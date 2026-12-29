@@ -169,6 +169,13 @@ const STOPPED: { readonly [reason: string]: "finished" | "length" | "refused" | 
   insufficient_system_resource: "broke_off",
 };
 
+/** What was written, the AI's thinking with it: some servers count that in their total alone, so all of the total that was
+ *  not sent counts as written where that is more. */
+function writtenOf({ prompt_tokens, completion_tokens, total_tokens }: Fields): number | null {
+  const [sent, written, all] = [count(prompt_tokens), count(completion_tokens), count(total_tokens)];
+  return sent === null || written === null || all === null ? written : Math.max(written, all - sent);
+}
+
 function readCompletion(given: Fields): Answered | Unread | null {
   const [choice] = list(given.choices);
   if (!isFields(choice) || !isFields(choice.message)) return null;
@@ -194,7 +201,7 @@ function readCompletion(given: Fields): Answered | Unread | null {
     model: modelOf(given),
     metered: metered({
       ...sentOf(usage.prompt_tokens, under(usage, "prompt_tokens_details")),
-      output: count(usage.completion_tokens),
+      output: writtenOf(usage),
       search: searches,
     }),
     cost: costIn(usage),
@@ -219,6 +226,8 @@ function wholeOf(body: string): unknown {
     function: { name: string; arguments: string };
     extra_content?: unknown;
   }[] = [];
+  /** The call last begun under each number. */
+  const numbered = new Map<number, (typeof calls)[number]>();
   const annotations: unknown[] = [];
   let why: unknown = null;
   for (const piece of eventsOf(body)) {
@@ -228,6 +237,8 @@ function wholeOf(body: string): unknown {
     const [choice] = list(piece.choices);
     if (!isFields(choice)) continue;
     const delta = under(choice, "delta");
+    // Mistral streams a model's thinking as a list of parts: https://docs.mistral.ai/studio-api/conversations/reasoning
+    if (Array.isArray(delta.content)) message.content = text(message.content) + wordsOf(delta.content);
     for (const name of ["content", "refusal", "reasoning_content", "reasoning"])
       if (isText(delta[name])) message[name] = text(message[name]) + delta[name];
     // Google signs an answer or a call here, and refuses a call sent back without it:
@@ -237,10 +248,15 @@ function wholeOf(body: string): unknown {
       message.reasoning_details = [...list(message.reasoning_details), ...delta.reasoning_details];
     annotations.push(...list(delta.annotations));
     for (const [at, { index, id, function: called, extra_content: extra }] of fieldsIn(delta.tool_calls).entries()) {
-      const place = count(index) ?? at;
-      calls[place] ??= { id: "", type: "function", function: { name: "", arguments: "" } };
-      const call = calls[place];
       const { name, arguments: takes }: Fields = isFields(called) ? called : {};
+      const place = count(index) ?? at;
+      let call = numbered.get(place);
+      // Some servers number no call, or all alike, so one with another id and a name is another call.
+      if (call === undefined || (call.id !== "" && text(id) !== "" && id !== call.id && text(name) !== "")) {
+        call = { id: "", type: "function", function: { name: "", arguments: "" } };
+        numbered.set(place, call);
+        calls.push(call);
+      }
       if (call.id === "") call.id = text(id);
       if (call.function.name === "") call.function.name = text(name);
       call.function.arguments += text(takes);
@@ -249,8 +265,7 @@ function wholeOf(body: string): unknown {
     why = choice.finish_reason ?? why;
   }
   if (why === null) return undefined;
-  const said = calls.filter(isFields);
-  if (said.length > 0) message.tool_calls = said;
+  if (calls.length > 0) message.tool_calls = calls;
   if (annotations.length > 0) message.annotations = annotations;
   return { ...whole, choices: [{ message, finish_reason: why }] };
 }
@@ -316,7 +331,7 @@ function readBuiltIn(given: Fields): Answered | Unread | null {
     model: modelOf(answer),
     metered: metered({
       ...sentOf(usage.prompt_tokens, under(usage, "prompt_tokens_details")),
-      output: count(usage.completion_tokens),
+      output: writtenOf(usage),
     }),
     cost: null,
     kept: words === "" && calls.length === 0 ? [] : [json(message)],

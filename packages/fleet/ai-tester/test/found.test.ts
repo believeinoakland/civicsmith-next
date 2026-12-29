@@ -283,6 +283,9 @@ test("where the AI could not be told, nothing else is asked under the key, and n
   for (const [answer, because, calls] of [
     [() => refusal(400, { message: "No." }), "form_refused", 1],
     [() => refusal(503, {}), "provider_unreachable", 8],
+    // The provider's filter stopped it, so nothing says that the AI had it.
+    [() => refusal(400, { code: "content_filter", message: "filtered" }), "form_refused", 1],
+    [() => Response.json({ choices: null, base_resp: { status_code: 1026 } }), "form_refused", 1],
   ] as const) {
     const ai = provider("openai-chat", (heard, call) => (call < calls ? answer() : plain(heard, call)));
     const { tester, over } = world(ai);
@@ -291,6 +294,16 @@ test("where the AI could not be told, nothing else is asked under the key, and n
     assert.ok(state?.state === "failed");
     assert.deepEqual([state.because, state.disclosure, ai.heard.length], [because, null, calls]);
   }
+});
+
+// canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+test("an AI that refuses to answer the statement was told it all the same, and the test goes on", async () => {
+  const ai = provider("openai-chat", (heard, call) =>
+    call === 0 ? { text: "I will not.", stopped: "refused" } : plain(heard, call),
+  );
+  const { tester, found } = world(ai);
+  await tester.start({ ...asked(ai.form), own: small() });
+  assert.equal((await found()).disclosure?.replied, "I will not.");
 });
 
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used

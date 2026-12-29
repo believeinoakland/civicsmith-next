@@ -38,6 +38,10 @@ const ENDS: readonly (readonly [
   ["payment due", "openai-chat", 402, {}, "credit_spent"],
   ["no such model", "openai-chat", 404, { message: "The model `m` does not exist" }, "model_unknown"],
   ["no such model, as a bad request", "openai-chat", 400, { code: "model_not_found", message: "m" }, "model_unknown"],
+  ["no credit, by a code in digits", "openai-chat", 429, { code: "1113", message: "Please recharge" }, "credit_spent"],
+  ["a key not taken, by a code in digits", "openai-chat", 429, { code: "1309", message: "Renew" }, "key_refused"],
+  ["a key not taken, as a bad request", "openai-chat", 400, { message: "API key not valid." }, "key_refused"],
+  ["no such model any more", "openai-chat", 410, { message: "Gone" }, "model_unknown"],
   ["a form not taken", "openai-chat", 400, { message: "Unrecognized request argument" }, "form_refused"],
 ];
 for (const [says, form, status, error, because] of ENDS)
@@ -49,6 +53,40 @@ for (const [says, form, status, error, because] of ENDS)
     assert.ok(heard.length <= 6, String(heard.length));
     assert.deepEqual(pauses, []);
   });
+
+test("a refusal that comes as an answer, or in a list, is known for what it is", async () => {
+  const cases: readonly (readonly [status: number, body: unknown, because: TestFailed])[] = [
+    [200, { choices: null, base_resp: { status_code: 1008, status_msg: "insufficient balance" } }, "credit_spent"],
+    [200, { choices: null, base_resp: { status_code: 2049, status_msg: "invalid api key" } }, "key_refused"],
+    [400, [{ error: { code: 400, message: "API key not valid. Please pass a valid API key." } }], "key_refused"],
+  ];
+  for (const [status, body, because] of cases) {
+    const { over, pauses } = trying(() => Response.json(body, { status }));
+    const state = await over();
+    assert.ok(state?.state === "failed", JSON.stringify(state));
+    assert.deepEqual([state.because, pauses], [because, []]);
+  }
+});
+
+test("a code does not make a refusal of the form a busy server, nor a busy server one without the model", async () => {
+  const odd = trying(() => refusal(400, { type: "api_error", message: "Unrecognized request argument" }));
+  const refused = await odd.over();
+  assert.ok(refused?.state === "failed" && refused.because === "form_refused");
+  assert.deepEqual(odd.pauses, []);
+  const down = trying((heard, call) =>
+    call === 0 ? refusal(503, { code: "model_not_found", message: "No channel" }) : plain(heard, call),
+  );
+  assert.equal((await down.found()).endedEarly, null);
+});
+
+test("a provider that is busy and says to wait no time is waited for all the same", async () => {
+  const { over, pauses } = trying(() => refusal(429, {}, { "retry-after": "0" }));
+  await over();
+  assert.ok(
+    pauses.every((ms) => ms >= 2_000),
+    String(pauses),
+  );
+});
 
 test("a redirect is not followed, so what is asked goes to the address given alone", async () => {
   const moved = new Map([["location", "https://elsewhere.example/"]]);
