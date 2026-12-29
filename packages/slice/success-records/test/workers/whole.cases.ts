@@ -63,7 +63,15 @@ const ready = async (w: World, draft: string) => {
       await rested();
       const { shown, found } = await w.done("ann", homeDetails, { ...on, document });
       const notPersonal = found.map(({ key }) => key);
-      await w.done("ann", checkHomeDetails, { ...on, document, shown, notPersonal, marked: [] });
+      await w.done("ann", checkHomeDetails, {
+        ...on,
+        document,
+        shown,
+        notPersonal,
+        marked: [],
+        lists: false,
+        publicAt: null,
+      });
     }
   }
   await w.done("ann", readyEvidence, { ...on, after: null });
@@ -208,7 +216,14 @@ export const Cases = casesObject({
         await rested();
         const { shown } = await w.done("ann", homeDetails, of);
         const marked = [{ what: "home_address", place: { at: "extent", extent: paragraph(para) } }];
-        await w.done("ann", checkHomeDetails, { ...of, shown, notPersonal: [], marked } as never);
+        await w.done("ann", checkHomeDetails, {
+          ...of,
+          shown,
+          notPersonal: [],
+          marked,
+          lists: false,
+          publicAt: null,
+        } as never);
         const doc = await compose();
         const [its] = doc.determinations[0]?.rules ?? [];
         const isCovered = doc.materials.some(({ travels }) => travels.as === "covered_copy");

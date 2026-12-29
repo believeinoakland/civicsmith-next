@@ -159,13 +159,13 @@ export const Cases = casesObject({
   },
 
   // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   "a cover that hides the words of one rule holds the minutes back from that rule alone, and where none is left from the case":
     async (state, env) => {
       const w = world(state, env);
       const { lease, question } = await begun(w);
       const said = ["The Board met without a notice.", "Mr. Dow of 510-555-0142 voted no."];
-      const { document: minutes } = await capture(w, "https://port.example.gov/minutes", said.join("\n\n"));
+      const { document: minutes } = await capture(w, "https://port.example.gov/minutes?sig=1", said.join("\n\n"));
       const read = (n: 0 | 1): WordsRead<Id<string>> => ({
         passage: { document: minutes as Id<string>, extent: paragraph(n) as never },
         words: said[n] ?? "",
@@ -236,7 +236,7 @@ export const Cases = casesObject({
       assert.deepEqual([wanted, made.evidence.facts.materials, pinned(made).heldBack], [[ended.document], null, []]);
     },
 
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   "a rule's own words out of a paper that the case doesn't carry are given where they are free and show no number, until it is removed":
@@ -244,7 +244,8 @@ export const Cases = casesObject({
       const w = world(state, env);
       const { lease, question } = await begun(w);
       const held = async (n: number, words: string, given: object) => {
-        const { document } = await capture(w, `https://port.example.gov/rule-${n}`, words);
+        const { document } =
+          n === 2 ? await bring(w, words) : await capture(w, `https://port.example.gov/rule-${n}`, words);
         return { document, norm: await normIn(w, document, { citation: `Rule ${n}`, ...given }, 1) };
       };
       const norms = [

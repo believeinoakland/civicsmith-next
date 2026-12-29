@@ -731,8 +731,8 @@ export type RegisterExtract = {
  *  number of an office or an organization, or the address of a place that is nobody's home. No member leaves either
  *  visible in what a case carries; but a number written just as a figure is, with nothing beside it that says what it
  *  is, is not found by itself, and may stand there unless a member covered it. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 export type HomeDetail = "home_address" | "phone_number";
 
 /** What a copy in which something is covered leaves out besides, that nobody marked, since it could hold what is covered
@@ -763,17 +763,20 @@ export type LeftOutOfCopy =
  *  container it came in; not at all, only its fingerprint, origin and archived copy; or, for a standard whose text is not
  *  free to publish, as the passages relied on, which the legs on it quote, with how it is cited, how its text may be had,
  *  and in words how a reader comes to read it; or, for a file the team keeps of a public register, as an extract of each
- *  row a leg cites, and never whole, since the rest of it is nobody's evidence here. A photo's copy is verified by
+ *  row a leg cites, and never whole, since the rest of it is nobody's evidence here; or, for a list of private persons by
+ *  race, sex, age or the like that wasn't public, not at all: its sealed fingerprint is stated, nothing of it is quoted,
+ *  and no finding rests on it alone. A photo's copy is verified by
  *  `pixels`, its `pixelsDigest`; `copy` is the digest of that file's bytes, and only informs. A cleaned copy says whether
  *  the document held nothing to clean, and then, and only then, the copy is the document's own file, under its own
  *  digest. */
 // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 // canon:fdjans — A published rendering that is an image is verified by its pixels
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
 // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 export type Travels =
   | { readonly as: "whole"; readonly container: Sha256Hex | null }
   | { readonly as: "photo_copy"; readonly copy: Sha256Hex; readonly pixels: Sha256Hex; readonly covered: boolean }
@@ -785,6 +788,7 @@ export type Travels =
       readonly leftOut: readonly LeftOutOfCopy[];
     }
   | { readonly as: "fingerprint" }
+  | { readonly as: "private_list" }
   | {
       readonly as: "passages_only";
       readonly citedAs: string;
@@ -794,7 +798,7 @@ export type Travels =
   | { readonly as: "register_extract"; readonly rows: readonly RegisterExtract[] };
 
 /** What stands in a covered copy, and in its text, where something is covered: of one length, whatever stood there. */
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 export const COVERED_MARK: "█████" = COVERED_MARKImpl;
 
 /** The secret a team keeps for one document, 64 lower-case hexadecimal characters drawn at random, by which its original's
@@ -872,6 +876,7 @@ export type ReleasedFromHold = {
  *  and its archived copy's. A withheld source has neither, but its receipts, and its document states every when by the
  *  day, and what is said of an earlier timestamp. It is a photo or a document a member supplied, since what this team's
  *  copy fetched has the site for its source: so its file travels only as a copy, without the dates inside the original.
+ *  Of a document that isn't shown whole a private link (`privateSite` of `slice/renditions`) isn't given: `origin` says so beside its site.
  *  Every document states its capture grade, how faithfully its copy was obtained, by the record's own letter whoever
  *  its source is, `null` where the record cannot tell it; the page says what it counts for, one lower for a withheld
  *  source's not shown to be genuine. It states who relies on it though self-attested only, `null` where all that is
@@ -921,7 +926,7 @@ export type ReleasedFromHold = {
 // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 export type Material = {
   readonly sha256: Sha256Hex;
   readonly document: Id<string>;

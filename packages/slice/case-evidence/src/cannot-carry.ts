@@ -6,6 +6,8 @@ import type * as C from "../contract.ts";
 /** What keeps a document from travelling at all, whoever gave it. The first row that fits is the answer. */
 function keptBack(travels: Carried): C.CannotCarry | null {
   if (travels.as === "held") return travels.passes ? null : "not_in_use";
+  // Such a list may be named beneath a finding, and nothing is worked out from it for a rule.
+  if (travels.as === "private_list") return "no_copy";
   if (travels.as !== "cannot") return null;
   // A member looks through the file in the archive, or what keeps the archive passes, and it may travel.
   if (travels.is === "archive") return travels.why === "holds_unlooked_through" || travels.passes ? null : "no_copy";
