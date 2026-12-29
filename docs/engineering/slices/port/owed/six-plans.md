@@ -134,8 +134,7 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 - `slice/plans` `MatterShown`, `MatterSupport`, `StandingOffer`, `OutcomeSays` -> none: `reads`, `part` and `withheld` stand in the place of `outcome`; `recognition` tells `cured` and `part`. `slice/plan-replies` reads `about.question` and `about.was` alone, and no screen of plans is on main.
 - `slice/plans` `beforeStartingOption`, `startOption` -> none: `states` are proposed and taken.
 - `slice/plans` `changePlan`, `closePlan`, `writeOption`, `decideOptions`, `setScenarioAside` -> none: a reason takes no draft's mark.
-- `slice/plans` `ScenarioShown`, `OptionDate`, `ReminderRefused` -> none: `sourceEnded` is new, and a reminder of such a date is refused.
-- `slice/plans` `PLAN_ITEMS`, `PlanSourceEndedCode` -> none: a Status that a source which phases wait on has ended is new; `app/plane` binds the list whole, and `edge/words` has its words.
+- `slice/plans` `ScenarioShown` -> none: `sourceEnded` is new.
 - `slice/plans` `OptionProposal` -> `slice/plan-replies`: a proposal that addresses nobody yet gives no `why`; whoever takes it up writes it.
 - `slice/plans` `MatterStands`, `PlansConsumer` -> none: only the head's rules on what is withheld and on what was done changed.
 - `substrate/obligations` `changeSeen`, `changeLimits`, `ChangeLimits` -> none: new, and asked by `slice/plans` alone.
@@ -146,6 +145,8 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 - `slice/plans` `MatterAsked`, `OutcomeUnknown`, `PlanChange` -> none: comments say that a member names a norm of a determination, and gives no outcome.
 - `slice/plans` `ScenarioShown`, `layOutScenario` -> none: a checkpoint as it is read gives its days (`afterDays`), so that it can be given back as it was; and an occurrence that can't be told to be the duty's is `occurrence_unread`.
 - `slice/plans` `remindMeOfOption`, `PlanCheck`, `repliesThatMarked`, `PLAN_ITEMS`, `adoptInto` -> none: comments say when a reminder ends, of what nothing is pointed out, that a reply whose routes ended is told, that a leaving is told each time, and that whoever adopts arms the scheduler. `slice/plan-replies`, the one user of the last, has no code yet and is told on this page, under "Owes".
+- `slice/plans` `PLAN_ITEMS`, `PlanSourceEndedCode` -> none: a Status that a source which phases wait on has ended is new; `app/plane` binds the list whole, and `edge/words` has its words.
+- `slice/plans` `OptionDate`, `ReminderRefused` -> none: `sourceEnded` is new, and a reminder of such a date is refused.
 - `slice/plans` `OfferUnknown` -> none: an offer given back is judged anew less often.
 - `slice/plans` `PLAN_TEAM_TEXTS`, `repliesThatMarked`, `MatterShown` -> none: comments and the head's rules "whose words" and "what is withheld" say what the code does: where a search's words stand and how many, a position never given, and that a determined matter is seen with its norm.
 - `slice/plans` * -> none: what else is bound stands as its contract had it. `slice/plan-replies` and `slice/assistant`, which use it, are contracts alone.
