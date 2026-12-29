@@ -28,8 +28,9 @@
 - `slice/action-keeping` `StatementKept`, `StatementShown` -> `slice/plans`: an outcome is told with its `part` and what wasn't looked at, or not at all.
 - `slice/action` `StatementRefused` -> `slice/plans`: the reason `no_case`; the way on is the case, or the letter without the statement.
 - `found/jurisdictions` * -> none: the blank `statement` is read by `slice/filings` alone.
+- `slice/filings` * -> none: `edge/words` has the words for all of it.
 
-Closes at its merge: `nek33717a`, `npe6bz1fm`, `n6ccem09j`, `n02tp8vg8`, `n8mf772sa`, `nq1bmdxws` (slice/filings); `n8a0z9sch`, `n7djav8f1`, `nppye56nx` (slice/action); `n3a1at4cm`, `nv4fhjnvq`, `nyk1nzg2j` (slice/action-keeping); and the notice that 1162's merge raises to slice/action-keeping on `Shows` of slice/norm-answers.
+Closes at its merge: `nek33717a`, `npe6bz1fm`, `n6ccem09j`, `n02tp8vg8`, `n8mf772sa`, `nq1bmdxws` (slice/filings); `n7djav8f1`, `nppye56nx` (slice/action); `nv4fhjnvq`, `nbgdeamta` (slice/action-keeping). `n8a0z9sch`, `n3a1at4cm` and `nyk1nzg2j` stay for 12a, which takes the member's claim out.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
