@@ -14,8 +14,9 @@ import { displayNameOf } from "@civicsmith/slice-public-read";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
 import { lineSeenBy, linesConcerning } from "@civicsmith/substrate-organisations";
-import { dateGiven, EVENT_ID, eventDocuments, eventOf } from "@civicsmith/substrate-time";
+import { EVENT_ID, eventDocuments, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { actDay } from "./act-day.ts";
 import { whoseWords } from "./as-sent.ts";
 import { bareWords } from "./cutting.ts";
 import { FILINGS_MAX } from "./declare.ts";
@@ -238,13 +239,18 @@ class Filling {
   }
   actDay(): Part {
     const { time, whole } = this.state.given;
-    return this.judged(({ act }) => {
+    return this.judged((held) => {
+      const { act } = held;
       if (act.event === null) return "not_recorded";
       const why = this.keptEvent(act.event);
       if (why !== null) return why;
-      const held = eventOf(time, whole(), act.event);
-      const day = held.ok ? dayOf(dateGiven(held.value)) : null;
-      return day === null ? "undetermined" : through(from(day, act.event), this.stating(act.event));
+      const event = eventOf(time, whole(), act.event);
+      const given = event.ok ? actDay(this.state, held, event.value) : null;
+      const day = dayOf(given?.when ?? null);
+      if (given === null || day === null) return "undetermined";
+      // A day that a statement goes by is known by what gives it there too, which each reader is to see.
+      const whys = given.by.flatMap((one) => this.kept(one) ?? []);
+      return whys.length > 0 ? joined(whys) : through(from(day, act.event), [...this.stating(act.event), ...given.by]);
     });
   }
   /** The norms found broken; where none was, those the act was judged by. One found kept is never named beside one

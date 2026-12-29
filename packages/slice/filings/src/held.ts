@@ -317,7 +317,7 @@ export type MarkHeld = {
   readonly as: C.StatedAs;
   readonly cites: readonly { readonly on: CiteHeld; readonly thing: Id<string> }[];
   /** Why it stands is the slot `whySlot(mark)` of the version's act. */
-  readonly resolved: "stands" | "claims_breach" | null;
+  readonly resolved: "stands" | null;
   /** The reasons that stood as it was resolved. */
   readonly covered: readonly ReasonHeld[];
 };

@@ -342,7 +342,7 @@ export const Cases = casesObject({
       await ended(w, it, "no_breach");
       assert.deepEqual(told(MINE), [
         `We opened an escalation with ${OFFICE}`,
-        `Our escalation with ${OFFICE} ended: since 2026-12-22 the evidence had shown that there was no breach`,
+        `Our escalation with ${OFFICE} ended: since 2026-12-22 the evidence had shown that there was no breach. What was looked at: the vote before the contract was signed (not looked at: whether the Town Clerk kept a copy of the contract)`,
       ]);
       const { norms } = (await w.done("ann", readDetermination, { determination: next })).determination;
       const vote = norms.find(({ norm }) => norm === other.vote)?.answers ?? [];

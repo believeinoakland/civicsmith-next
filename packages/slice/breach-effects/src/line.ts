@@ -82,7 +82,7 @@ export const curesPart = (
 ): boolean => later?.reads === "followed" && broken.every((one) => coversPart(later.part, one));
 /** Whether a norm that reads so was broken. */
 export const isBreach = (reads: Reads): boolean => reads === "not_followed";
-/** Whether a norm that was broken is shown now not to have been: it reads so on every part that it once read as broken on,
+/** Whether a norm that was broken is shown now not to have been: it reads so on every part that was broken,
  *  or on all of it. One that reads as followed on another part says nothing of those. */
 // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach

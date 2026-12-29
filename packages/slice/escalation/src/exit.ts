@@ -33,8 +33,8 @@ export function curesSeen(
   });
 }
 
-/** What the evidence shows of a norm that had read as not followed, on every part that it had, and how it came to: every change from the last time it
- *  read so on. Each outcome is told with the part of the norm it speaks of. */
+/** What the evidence shows of a norm that had read as not followed, on every part that was broken, and how it came to: every
+ *  change from the last time it read so on. Each outcome is told with the part of the norm it speaks of. */
 // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 // canon:kx7enk — An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
 function noBreachOf(one: Norm, held: HeldNorms): C.ShownNoBreach | null {

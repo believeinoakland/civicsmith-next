@@ -49,7 +49,7 @@ const place = {
 
 export const escalations: typeof C.escalations = look("escalations", PARSE.list, {
   purpose:
-    "Lists the escalations, newest first: each presses an office, stage by stage, over a rule that the evidence showed it did not follow. `breach` as `none_shown` says that no rule reads as not followed now, and not that there was no breach.",
+    "Lists the escalations, newest first: each presses an office, stage by stage, over a rule that the evidence showed it did not follow. `breach` as `none_shown` says that no rule reads as not followed now, and not that there was no breach. `ended` as `no_breach` names no part of a rule: read the escalation before you say what the evidence shows, and never tell that without the part it speaks of and what wasn't looked at.",
   args: shapes.record("What to list by, each null for any, and which page.", {
     project: shapes.orNull(shapes.text("A project's id.")),
     determination: shapes.orNull(shapes.text("A determination's id; every escalation of the same breach is listed.")),

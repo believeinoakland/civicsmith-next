@@ -103,7 +103,7 @@ export const breachEffects = vocabulary<Met | Told>()({
   to: "The last day",
   why: "Why",
   not_compliant:
-    "The evidence doesn't show that the later act followed the same rule, on the part of it that was broken.",
+    "The evidence doesn't show that the later act followed the same rule on every part of it that was broken.",
   another_office: "It is of an act of another office.",
   not_after: "It didn't come after the act that broke the rule.",
   order_untold: "It can't be told that it came after the act that broke the rule.",

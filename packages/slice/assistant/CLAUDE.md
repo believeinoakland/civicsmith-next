@@ -53,6 +53,7 @@ Beside the rules of the contract's head, three a change must keep:
 | is its member there                                                  | `attended`                                                                                                         |
 | what a use read, what a proposal names, and may this call see it     | `restsOf`, `seeing`, `counted` (`src/read.ts`)                                                                     |
 | may its AI have a document's words                                   | `aiMayHave`                                                                                                        |
+| was what a use read of a letter read in a file that gave way since   | `isOld`, by when it was read; `restsOf` says it of each use as `old` (`src/read.ts`)                               |
 | how much was spent, and what is left                                 | `spentBy`, `leftOf` (`src/spent.ts`); `spend` alone writes it                                                      |
 | where the words are                                                  | `src/words.ts`, one table                                                                                          |
 | which answer a mark is of                                            | `answerOf` (`src/runs.ts`)                                                                                         |

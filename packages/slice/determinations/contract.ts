@@ -782,7 +782,7 @@ export type Standing =
  *  there, `null` where that can't be told now. An act undone is never told as the norm followed. That the document says
  *  so is the word of the member who linked it. `part` is the part of the norm that was broken, as the breach reads now,
  *  `null` for all of it and where the norm is withheld or nothing is stated of it: a later act cures only where it followed it
- *  on every part that ever was broken. A piece whose document is gone for good is named with an empty address.
+ *  on every part that was broken (`broken` of `NormHeld`). A piece whose document is gone for good is named with an empty address.
  *
  *  Whether it `stands` is the rule of `slice/breach-effects` (what cures a breach). `because` says why one that nobody
  *  ended stands no more: `breach_reads_otherwise`, the norm doesn't read `not_followed` of the breach; `act_reads_otherwise`,
@@ -1409,8 +1409,9 @@ export const registerBreachEffects: (
   effects: EffectsOfBreach,
 ) => Outcome<true, EffectsRegistered> = beneath.registerBreachEffects;
 
-/** One determination of a line, with the event and the office of its act as they are read now. Of each norm: how it reads now for the project, whatever the determination stands, and
- *  the `part` of it that this speaks of, `null` for all of it; each part that it reads or ever read as broken; and how it
+/** One determination of a line, with the event and the office of its act as they are read now. Of each norm: how it reads
+ *  now for the project, whatever the determination stands, and the `part` of it that this speaks of, `null` for all of it;
+ *  each part on which it reads as broken, or did and was not shown followed since; and how it
  *  read when it was noted last, by which a change is told that its history doesn't have yet, with what its outcome and its
  *  earlier ones rest on (`NormHeld`). */
 export type DeterminationInLine = Pick<DeterminationListed, "determination" | "project"> & {

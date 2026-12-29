@@ -4,8 +4,9 @@ import type { PhrasingKind } from "@civicsmith/found-jurisdictions";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { holderOf } from "@civicsmith/substrate-organisations";
-import { dateGiven, eventOf } from "@civicsmith/substrate-time";
+import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { actDay } from "./act-day.ts";
 import { type CiteHeld, proposalsHeld, type ReasonHeld } from "./held.ts";
 import { PHRASINGS } from "./phrasings.ts";
 import { actionWhole, determinationRead, determinationsUnder, determinationWhole } from "./rests.ts";
@@ -48,7 +49,7 @@ function phrasesFor(state: State, language: string): readonly Finds[] {
   return (Object.keys(READS_AS) as readonly PhrasingKind[]).flatMap((kind) =>
     [
       ...new Set([
-        ...(PHRASINGS[primary]?.[kind] ?? []),
+        ...(kind === "assertion" ? [] : (PHRASINGS[primary]?.[kind] ?? [])),
         ...added.filter((one) => one.kind === kind).map((one) => one.phrase),
       ]),
     ].map((phrase): Finds => ({ for: READS_AS[kind], phrase, by: "list", in: finderOf(phrase) })),
@@ -71,7 +72,7 @@ function staffNamed(eyes: Eyes, cited: readonly string[]): readonly Finds[] {
     if (held === null) continue;
     const { event, office } = held.act;
     const read = event === null ? null : eventOf(time, whole(), event);
-    const day = read?.ok === true ? dateGiven(read.value) : null;
+    const day = read?.ok === true ? (actDay(state, held, read.value)?.when ?? null) : null;
     const holder = day === null ? null : holderOf(organisations, whole(), office, asJson(day) as never);
     if (holder?.ok === true && holder.value.holder !== null) officials.add(holder.value.holder);
     if (!eyes.sees(id as Id<string>)) continue;
@@ -90,7 +91,7 @@ function staffNamed(eyes: Eyes, cited: readonly string[]): readonly Finds[] {
 
 /** Why each sentence is pointed out now, by its key. `cited` are the determinations that the sentences cite, beside
  *  those the action rests on. At once, so that an approval is judged by it in its own transaction. */
-// canon:v0sc9r — The member resolves each sentence pointed out, and nothing is refused for wording alone
+// canon:v0sc9r — The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
 export function pointedIn(
   eyes: Eyes,
   of: {

@@ -57,13 +57,27 @@ const MOVED_TO: Readonly<Record<Exclude<C.Stage, "documentation">, string>> = {
   sustained_attention: "sustained attention",
   political_accountability: "political accountability",
 };
+/** The part of each norm that an end with "no breach" speaks of, with what wasn't looked at: no norm is named. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+function lookedAt(cleared: readonly C.ShownNoBreach[]): string {
+  const all = cleared.length === 1 ? "all that the rule asks" : "all that one rule asks";
+  const each = cleared.map(({ part }) =>
+    part === null ? all : `${part.speaksOf} (not looked at: ${part.notLookedAt.join("; ")})`,
+  );
+  return [...new Set(each)].join("; ");
+}
 /** What was done, with the office's label, and no norm, reason or name; nor, but of an end with "no breach", what the
  *  evidence showed, since that a rule was not followed is stated in the case alone, by Civicsmith. Each is of the past, for
  *  the evidence may show something else since. */
 // canon:kx7enk — An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
 // canon:nnqd0j — A published record of actions shows "stopped pursuing" with its date, the reason staying inside
-function saidOf({ did, to, ending }: ActDone, office: string, when: DateTime, since: string | null): OutwardAct | null {
+function saidOf(
+  { did, to, ending }: ActDone,
+  office: string,
+  when: DateTime,
+  cleared: { readonly since: string; readonly on: string } | null,
+): OutwardAct | null {
   const told = (what: string): OutwardAct => ({ is: "escalation", what, when });
   switch (did) {
     case "opened":
@@ -83,9 +97,11 @@ function saidOf({ did, to, ending }: ActDone, office: string, when: DateTime, si
         return told(
           `Our escalation with ${office} ended: all that there was to put right had been put right, and its consequences were addressed`,
         );
-      return since === null
+      return cleared === null
         ? null
-        : told(`Our escalation with ${office} ended: since ${since} the evidence had shown that there was no breach`);
+        : told(
+            `Our escalation with ${office} ended: since ${cleared.since} the evidence had shown that there was no breach. What was looked at: ${cleared.on}`,
+          );
     default:
       return null;
   }
@@ -154,8 +170,11 @@ function actsOf(state: State, one: Held): readonly Told[] | null {
   const office = entityOf(state.given.entities, state.given.whole(), one.office);
   const zone = zoneOf(state);
   if (!office.ok || zone === null) return null;
-  const cleared = [...(one.stands.ended?.norms.values() ?? [])].flatMap(({ noBreach }) => noBreach?.since ?? []);
-  const latest = cleared.toSorted((first, other) => Date.parse(first) - Date.parse(other)).at(-1);
+  const cleared = [...(one.stands.ended?.norms.values() ?? [])].flatMap(({ noBreach }) => noBreach ?? []);
+  const latest = cleared
+    .map((one) => one.since)
+    .toSorted((first, other) => Date.parse(first) - Date.parse(other))
+    .at(-1);
   const since = latest === undefined ? null : teamDay(state, latest);
   const acts: Told[] = [];
   for (const act of actsDone(state, one.escalation)) {
@@ -163,7 +182,15 @@ function actsOf(state: State, one: Held): readonly Told[] | null {
     if (published === "never") continue;
     if (published === "by_its_action" && (act.action === null || !isTold(state, one.project, act.action))) continue;
     const day = teamDay(state, act.at);
-    const said = day === null ? null : saidOf(act, office.value.label, { value: day, precision: "day", zone }, since);
+    const said =
+      day === null
+        ? null
+        : saidOf(
+            act,
+            office.value.label,
+            { value: day, precision: "day", zone },
+            since === null ? null : { since, on: lookedAt(cleared) },
+          );
     if (said === null) return null;
     acts.push({ action: one.escalation, act: said });
   }
