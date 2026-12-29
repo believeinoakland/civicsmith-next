@@ -10,9 +10,12 @@
 import type { Said, WordKey } from "@civicsmith/edge-words";
 import type { MemberFacts } from "@civicsmith/kernel-authority";
 import type { Branded, GradeLetter, JsonValue } from "@civicsmith/kernel-grammar";
+import type { MembersPage } from "@civicsmith/kernel-members";
 import type { ItemClass } from "@civicsmith/kernel-notice";
 import type { ActNeeds, Answer, Nature, Op, OpDescription, OutsideBound, RefusalFact } from "@civicsmith/kernel-ops";
+import type { ExpungeGround } from "@civicsmith/kernel-store";
 import type { IconName } from "@civicsmith/ui-assets";
+import type { AskedSays, AskedShown } from "@civicsmith/ui-feed";
 import {
   HANDED as HANDEDImpl,
   handedAddress as handedAddressImpl,
@@ -21,6 +24,12 @@ import {
   reviewSecret as reviewSecretImpl,
   screenAddress as screenAddressImpl,
 } from "./src/address.ts";
+import {
+  askAsked as askAskedImpl,
+  askedHere as askedHereImpl,
+  NOTHING_ASKED as NOTHING_ASKEDImpl,
+  openAssistant as openAssistantImpl,
+} from "./src/asked-work.ts";
 import { placeRows as placeRowsImpl } from "./src/frame.ts";
 import {
   act as actImpl,
@@ -1255,6 +1264,45 @@ export type RowsOptions = {
 /** Such a list, on its `sheet`, with the strip of what is held beneath it. What has columns is a `table`. */
 // canon:q1egev — The hold strip: how many, until when, and what changed since they were picked
 export const rows: (options: RowsOptions) => View = rowsImpl;
+
+// ---- what was asked, beside the button that asks ----
+
+/** The requests for work about a thing (`askedOfThing` of `ui/feed`), and the handles that begin as was typed. */
+export type AskedRead = {
+  readonly given: { readonly asked: readonly AskedShown[] };
+  readonly each: readonly Reading<MembersPage>[];
+};
+/** What a screen that draws them remembers for them: how the handle being typed begins; the ground chosen, and for what;
+ *  and what the member just removed for good, with whose work holds a copy of it yet. */
+export type AskedMemory = {
+  readonly handle: string | null;
+  readonly ground: { readonly of: string; readonly is: ExpungeGround["ground"] } | null;
+  readonly gone: { readonly says: AskedSays; readonly run: string | null; readonly others: readonly string[] } | null;
+};
+/** That memory, to begin with. */
+export const NOTHING_ASKED: AskedMemory = NOTHING_ASKEDImpl;
+/** Asks for the requests about a thing, kept fresh. */
+export const askAsked: (of: { readonly kind: string; readonly id: string }, memory: AskedMemory) => Ask<AskedRead> =
+  askAskedImpl;
+/** A screen that draws them, which reads and remembers them as `askedWork`. */
+export type AskedView = Pick<ScreenView<object, object>, "me"> & {
+  readonly readings: { readonly askedWork?: Reading<AskedRead | undefined> | undefined };
+  readonly memory: { readonly askedWork: AskedMemory };
+  readonly remember: (some: { readonly askedWork: AskedMemory }) => void;
+};
+/** Draws those that a button beside it asks for or, where no button stands, all `but` those shown elsewhere on the screen;
+ *  `null` where there is none: what is open, who has it as far as the member may know, how the assistant's work on it
+ *  stands, and each act that is theirs. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export const askedHere: (
+  view: AskedView,
+  shows: readonly AskedSays[] | { readonly but: readonly AskedSays[] },
+) => View | null = askedHereImpl;
+/** A button that opens the assistant's panel beside the screen it stands on, or beside the page of a question or project
+ *  whose work the panel is to show. Nothing is drawn where the assistant isn't there for the member. */
+// canon:78xxc3 — Where no account reaches a member, the assistant is absent, and settings say "not connected"
+export const openAssistant: (beside?: { readonly kind: string; readonly id: string } | null) => View =
+  openAssistantImpl;
 
 // ---- a screen ----
 
