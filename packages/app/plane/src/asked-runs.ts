@@ -86,13 +86,13 @@ export const assistsReader =
     // For this one reading, in which many requests may stand under one project.
     const asked = new Map<string | null, ReturnType<typeof served>>();
     const judged = judge(ctx);
-    return async ({ kind, subject }) => {
-      const { part, project, refused } = await judged({ kind, subject });
+    return async (request) => {
+      const { part, project, refused } = await judged(request);
       if (part === null || part === "explore" || (refused !== null && refused !== "runs_over")) return false;
       const page = asked.get(project) ?? served(project);
       asked.set(project, page);
       const mine = await page;
       if (!mine.ok || !serves(mine.value.serving[part])) return false;
-      return mine.value.suggestions || !ANALYSIS_WORK_KINDS.some(({ name }) => name === kind);
+      return mine.value.suggestions || !ANALYSIS_WORK_KINDS.some(({ name }) => name === request.kind);
     };
   };

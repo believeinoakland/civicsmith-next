@@ -204,6 +204,10 @@ const mayKnow = (state: State, ctx: CallContext, of: Whose, member: Actor): bool
   ctx.caller === of.held.asker ||
   isNamed(state, ctx, of, member) ||
   of.shared.some((project) => isVisible(state, project) && state.given.joined(project, member));
+/** A request as it was asked. */
+export const requestOf = ({ request: id, kind, receiver, ask, subject }: Held): WorkRequest => ({
+  ...{ id, kind, receiver, ask, subject },
+});
 /** What the call may do with a request beside marking it done, which its item and the page of what it is about offer alike:
  *  nothing of one that is done, can't be done now, or that the assistant has, at work or waiting. */
 // canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
@@ -217,7 +221,7 @@ export async function mayOf(
   const isFree = !of.done && asked.over === null && (run === null || run.stands === "ended");
   const isTheirs = isFree && has === ctx.caller;
   return {
-    start: isTheirs && run === null && (await assists(of)),
+    start: isTheirs && (await assists(requestOf(of))),
     take: isFree && mayTake(ctx, told),
     passOn: isTheirs && projects.length > 0,
     letGo: isTheirs && isTaken && (shared.length > 0 || of.asker !== ctx.caller),

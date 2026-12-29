@@ -11,7 +11,7 @@ import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { askHold, type ExpungeGround, expunge, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { WorkRequestId } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
-import { DAY, heldOf, ITEM, isAskedAlready, runOf, stillSo, toldOf, writeLine } from "./asked-whose.ts";
+import { DAY, heldOf, ITEM, isAskedAlready, requestOf, runOf, stillSo, toldOf, writeLine } from "./asked-whose.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
 import { isSession, keep, runIn, State } from "./state.ts";
 import { ASKED, ASKED_HANDED, ASKED_LINE, ASKED_OF, ASKED_WHAT, EXPUNGED } from "./tables.ts";
@@ -123,7 +123,8 @@ export async function eachOnce(
 
 /** Gives a request to the assistant in the call of the member who has it, who takes it with that, so that no other does
  *  while it is at work. Both are noted first, so that a run begun just as the program stopped is found by the next look;
- *  where the assistant refuses, the notes go, and the request is as it was. Pressed again it has the run it has. */
+ *  where the assistant refuses, the notes go, and the request is as it was. Pressed again it has the run it has, until that
+ *  has ended; then another begins. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:fxg4qc — Every AI run starts at a member's act, with four exceptions
 export async function startAssistantRun(state: State, ctx: CallContext, { item }: { readonly item: string }) {
@@ -131,41 +132,47 @@ export async function startAssistantRun(state: State, ctx: CallContext, { item }
   const told = await toldOf(state, ctx, heldOf(state, item));
   if (told === null || told.held.done || told.has !== ctx.caller) return refuse("asked_unknown");
   const { held, asked, isTaken } = told;
-  const has = await runOf(state, ctx, held, asked.says);
-  if (has !== null) return has.stands === "ended" ? refuse("asked_run_ended") : accept({ item });
+  const last = await runOf(state, ctx, held, asked.says);
+  if (last !== null && last.stands !== "ended") return accept({ item });
   if (asked.over !== null) return refuse("asked_over");
-  if (!(await state.given.assists(ctx)(held))) return refuse("not_for_assistant");
-  const { request: id, kind, receiver, ask, subject } = held;
+  if (!(await state.given.assists(ctx)(requestOf(held)))) return refuse("not_for_assistant");
+  const { request: id } = held;
   const mark = state.drawn();
   const noted = state.transact(ctx, (tx) => {
     // It may have gone, been marked done or been taken, while the call waited.
     const now = stillSo(state, ctx, tx, told);
     if (!now.ok) return refuse("asked_unknown");
+    // What was noted of a run that has ended stands again where this one is refused.
+    const [before] =
+      last === null
+        ? []
+        : runIn(tx, sql`SELECT at, mark FROM ${ASKED_HANDED} WHERE request = ${id} AND by_actor = ${ctx.caller}`);
     runIn(
       tx,
       sql`INSERT INTO ${ASKED_HANDED} (request, by_actor, at, mark) VALUES (${id}, ${ctx.caller}, ${state.instant()}, ${mark}) ON CONFLICT (request, by_actor) DO UPDATE SET at = excluded.at, mark = excluded.mark`,
     );
-    return accept(isTaken ? null : writeLine(state, tx, now.value, ctx, "taken", ctx.caller));
+    return accept({ before, line: isTaken ? null : writeLine(state, tx, now.value, ctx, "taken", ctx.caller) });
   });
   if (!noted.ok) return noted;
   if (state.handOver === null) throw new TypeError("feed: the member's route was not registered");
-  const taken = await state.handOver(ctx, { id, kind, receiver, ask, subject });
+  const taken = await state.handOver(ctx, requestOf(held));
   if (!taken.ok) {
     state.transact(ctx, (tx) => {
+      const { before, line } = noted.value;
       const gone = runIn(
         tx,
-        sql`DELETE FROM ${ASKED_HANDED} WHERE request = ${id} AND by_actor = ${ctx.caller} AND mark = ${mark} RETURNING request`,
+        before === undefined
+          ? sql`DELETE FROM ${ASKED_HANDED} WHERE request = ${id} AND by_actor = ${ctx.caller} AND mark = ${mark} RETURNING request`
+          : sql`UPDATE ${ASKED_HANDED} SET at = ${String(before.at)}, mark = ${String(before.mark)} WHERE request = ${id} AND by_actor = ${ctx.caller} AND mark = ${mark} RETURNING request`,
       );
       // Another press of theirs may have come to a run meanwhile, for which it is theirs.
-      if (gone.length > 0) runIn(tx, sql`DELETE FROM ${ASKED_LINE} WHERE request = ${id} AND line = ${noted.value}`);
+      if (gone.length > 0) runIn(tx, sql`DELETE FROM ${ASKED_LINE} WHERE request = ${id} AND line = ${line}`);
       return accept(true);
     });
     // No other route is offered it, and only a member's own session comes this far.
     return refuse(taken.code as ForeignCode);
   }
-  // A run whose time was over before it did anything is kept too, and answered by nothing.
-  const run = await state.given.run(ctx, id);
-  return run === null || run.stands === "ended" ? refuse("asked_run_ended") : accept({ item });
+  return accept({ item });
 }
 
 // ---- how one goes ----

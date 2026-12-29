@@ -249,7 +249,9 @@ export const Cases = casesObject({
       assert.deepEqual(await stands(item.id), ["run_estimate", []]);
 
       await asks("stop_run", { run: runs[0]?.run });
-      assert.deepEqual(await stands(item.id), ["run_stopped", ["forward_asked", "let_go_asked"]]);
-      assert.equal((await sends("start_assistant_on", { item: item.id })).code, "asked_run_ended");
+      assert.deepEqual(await stands(item.id), ["run_stopped", ["start_assistant_on", "forward_asked", "let_go_asked"]]);
+      await asks("start_assistant_on", { item: item.id });
+      assert.equal((await asks("runs", mine)).items.length, 2);
+      assert.deepEqual(await stands(item.id), ["run_estimate", []]);
     },
 });

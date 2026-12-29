@@ -107,11 +107,12 @@ export const Cases = casesObject({
       const item = await ask(w, "bo", [PIER, TIPS]);
       const page = async (who: string) =>
         (await w.done(who, askedOfThing, { of: { kind: "question", id: PIER } })).asked.map((one) => [
-          ...[one.item, one.by, one.taken, one.with, one.mayTake],
+          ...[one.item, one.by, one.taken, one.with],
+          (["mayTake", "mayStart", "mayPassOn", "mayLetGo"] as const).filter((may) => one[may]),
         ]);
       for (const who of ["ann", "dee"]) assert.deepEqual([await toTake(w, who), await queue(w, who)], [[WAITS], []]);
       assert.deepEqual([await queue(w, "bo"), await toTake(w, "bo"), await toTake(w, "cy")], [[item], [], []]);
-      assert.deepEqual(await page("ann"), [[item, "bo", false, "bo", true]]);
+      assert.deepEqual(await page("ann"), [[item, "bo", false, "bo", ["mayTake"]]]);
       const [untaken] = await w.done("ann", markItemsDone, { items: [item] });
       assert.equal(untaken?.outcome.ok === false && untaken.outcome.code, "item_anothers");
 
@@ -122,7 +123,14 @@ export const Cases = casesObject({
         ["taken", "asked_taken"],
       );
       assert.deepEqual([await queue(w, "ann"), await queue(w, "bo"), await toTake(w, "dee")], [[item], [], []]);
-      assert.deepEqual(await page("bo"), [[item, "bo", true, "ann", false]]);
+      assert.deepEqual(await page("bo"), [[item, "bo", true, "ann", []]]);
+      assert.deepEqual((await page("ann"))[0]?.[4], ["mayPassOn", "mayLetGo"]);
+      // It is met on the page of each thing it names.
+      const named = await w.done("dee", askedOfThing, { of: { kind: "project", id: TIPS } });
+      assert.deepEqual(
+        named.asked.map((one) => one.item),
+        [item],
+      );
       assert.equal(await w.refused("bo", letGoAsked, { item }), "asked_taken");
       const [others] = await w.done("bo", markItemsDone, { items: [item] });
       assert.equal(others?.outcome.ok === false && others.outcome.code, "item_anothers");
@@ -302,8 +310,16 @@ export const Cases = casesObject({
     assert.equal(await shown(), null);
     assert.equal((await w.done("bo", openItems, {})).count, 0);
     w.said.runs.set(request, { run, stands: "ended", says: "run_finished", proposed: 3 });
-    assert.deepEqual(await shown(), ["run_finished", []]);
-    assert.equal(await press(), "asked_run_ended");
+    // It may be given again, and what the last run proposed is told until the assistant takes it.
+    assert.deepEqual(await shown(), ["run_finished", ["start_assistant_on"]]);
+    w.said.refusing = "project_kept_away";
+    assert.equal(await press(), "project_kept_away");
+    assert.deepEqual(await shown(), ["run_finished", ["start_assistant_on"]]);
+    w.said.refusing = null;
+    await w.done("bo", startAssistantOn, { item });
+    assert.equal(w.said.given.length, 4);
+    w.said.runs.set(request, { run, stands: "ended", says: "run_nothing", proposed: 0 });
+    assert.deepEqual(await shown(), ["run_nothing", ["start_assistant_on"]]);
 
     // Its end leaves it open: the member marks it done.
     assert.equal((await w.done("bo", markItemsDone, { items: [item] }))[0]?.outcome.ok, true);
