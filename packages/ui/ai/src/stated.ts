@@ -148,8 +148,17 @@ type Days = NonNullable<NonNullable<Beside["dated"]>["days"]>;
 const daysCounted = (norms: readonly Beside[]): readonly Days[] => [
   ...new Map(norms.flatMap(({ dated }) => dated?.days ?? []).map((one) => [`${one.first} ${one.last}`, one])).values(),
 ];
-const daysShown = ({ first, last }: Days): View =>
-  first === last ? day(first) : together(day(first), called(" – "), day(last));
+/** Those days: the first and the last, or the month or the year that the event gives, where they are all of it. */
+function daysShown({ first, last }: Days, act: Event | null): View {
+  const given = act?.when?.value ?? "";
+  const [, year, month = "12"] = /^(\d{4})(?:-(\d{2}))?$/.exec(given) ?? [];
+  const ends =
+    year === undefined ? null : new Date(Date.UTC(Number(year), Number(month), 0)).toISOString().slice(0, 10);
+  if (first === last) return day(first);
+  return first === `${given}-01-01`.slice(0, 10) && last === ends
+    ? day(given)
+    : together(day(first), called(" – "), day(last));
+}
 /** The day of an act by the event itself, for one whose rules tell none, or the month or year where no more is known;
  *  `null` for one over a span of days, or on a day nobody knows. A time is of the day in the zone that it is held in, that
  *  of the place where it was. One held in UTC tells no place, so it stands with its time. A season is over a span of
@@ -171,7 +180,7 @@ function determinationShown(id: string, { given, each: read }: Stated, language:
   // Where the rules count it by other days, each has its own beside it, and the act none.
   const [counted, ...others] = daysCounted(norms);
   const isApart = others.length > 0;
-  const rules = norms.map((norm) => ruleOf(norm, parts, standing, isApart));
+  const rules = norms.map((norm) => ruleOf(norm, parts, standing, isApart ? { act } : null));
   const removed: readonly RemovedFrom[] = [
     ...given.act.removed,
     ...(act === null ? [] : [...act.removed, ...act.participantsRemoved]),
@@ -186,7 +195,7 @@ function determinationShown(id: string, { given, each: read }: Stated, language:
         words: strong(act === null ? said("screen.assistant.an-act") : said(codeWord("time", act.kind))),
         beneath: line(
           office?.is === "read" ? called(office.value.office.label) : said("screen.assistant.an-office"),
-          isApart ? null : counted !== undefined ? daysShown(counted) : act === null ? null : dayOf(act),
+          isApart ? null : counted !== undefined ? daysShown(counted, act) : act === null ? null : dayOf(act),
         ),
         says: standing.is === "superseded" ? small("screen.assistant.states-superseded") : null,
       }),
@@ -203,9 +212,14 @@ const partAt = <K extends Part["is"]>(parts: Parts, key: string, _is: K) =>
   parts.get(key) as Reading<Extract<Part, { readonly is: K }>> | undefined;
 
 /** One rule with what is stated of it, in the same look whichever outcome that is, and with the days it counts the act by
- *  where the rules differ on them; and what of it went since. */
+ *  where the rules differ on them, which `apart` tells; and what of it went since. */
 // canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
-function ruleOf(norm: Beside, parts: Parts, standing: Determination["standing"], isApart: boolean) {
+function ruleOf(
+  norm: Beside,
+  parts: Parts,
+  standing: Determination["standing"],
+  apart: { readonly act: Event | null } | null,
+) {
   const key = keyOf(norm);
   const rule = partAt(parts, `rule ${key}`, "rule");
   const name = rule?.is === "read" ? called(rule.value.rule.norm.citation) : said("screen.assistant.a-rule");
@@ -215,7 +229,7 @@ function ruleOf(norm: Beside, parts: Parts, standing: Determination["standing"],
     words: line(
       thing({ kind: "norm", id: norm.norm, name, card: [name] }),
       norm.portion === null ? null : called(String(norm.portion)),
-      isApart && norm.dated?.days ? daysShown(norm.dated.days) : null,
+      apart !== null && norm.dated?.days ? daysShown(norm.dated.days, apart.act) : null,
     ),
     says: outcomeOf(norm, standing),
   });

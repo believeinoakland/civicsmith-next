@@ -1573,4 +1573,6 @@ test("the day of an act is the one its rules count it by, else the one of the zo
     [2, 1, false],
     "each rule",
   );
+  const march = at({ value: "2026-03", precision: "month", zone: "UTC" }, on("UTC", "2026-03-01", "2026-03-31"));
+  assert.ok(march.includes('"day":"2026-03"') && !march.includes('"2026-03-31"'), "a month as it is given");
 });
