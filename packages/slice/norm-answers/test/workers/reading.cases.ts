@@ -168,6 +168,15 @@ export const Cases = casesObject({
       assert.deepEqual([from.worked.states.is, from.from.by.act, from.actShownBy], ["undetermined", null, []]);
       const kept = undated(() => false);
       assert.equal(kept.ok ? "stated" : kept.code, "not_publishable");
+      // Where a paper that may not go gives the day, a case that said it is missing would say what isn't so.
+      const { document: exact } = await bring(w, "It was signed on 3 March 2026.");
+      await eventAlso(w, of.event, exact, "2026-03-03");
+      for (const question of ["over_limit", "with_public_body"])
+        await w.done("ann", leaveOut, leaving(of, question, { document: exact }, "says_nothing"));
+      const without = normStatement(answersOf(w), ann, of, (document) => document !== exact, "undated");
+      assert.equal(without.ok ? "stated" : without.code, "not_publishable");
+      const every = undated(() => true);
+      assert.equal(every.ok ? every.value.states.worked.states.is : every.code, "asked_nothing");
       assert.equal(normStatement(answersOf(w), ann, of, null).ok, true);
       assert.equal(normNamed(answersOf(w), ann, of).ok, true);
     },

@@ -187,10 +187,14 @@ export const normStatement: typeof C.normStatement = (handle, ctx, of, mayGo, un
   const may = workingOf(narrowed, null, pair);
   if ("none" in may || may.worked === null || statesOf(may) !== statesOf(all)) return refuse("not_publishable");
   if (isActShown(may)) return accept({ states: stated(narrowed, eyes, may, outs), mark });
-  // Everything may go, and only no reader finds the day in it: then none is given, and the evidence says so.
-  const dayless = narrowed.undated();
-  const its = undated === undefined ? may : workingOf(dayless, null, pair);
-  return undated === undefined || "none" in its || its.worked === null
-    ? refuse("not_publishable")
-    : accept({ states: stated(dayless, eyes, its, outs), mark });
+  // Where only a paper that may not go gives the day, the outcome needs that one.
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  if (undated === undefined || (all.act.days !== null && isActShown(all))) return refuse("not_publishable");
+  // Else no reader finds the day in anything held: then none is given, and the evidence says so, while all that counts
+  // comes to the same.
+  const daylessBy = (goes: (document: Id<string>) => boolean) => state.narrowed(goes).undated();
+  const [its, whole] = [mayGo, () => true].map((goes) => workingOf(daylessBy(goes), null, pair));
+  if (its === undefined || "none" in its || its.worked === null) return refuse("not_publishable");
+  if (whole === undefined || "none" in whole || statesOf(its) !== statesOf(whole)) return refuse("not_publishable");
+  return accept({ states: stated(daylessBy(mayGo), eyes, its, outs), mark });
 };
