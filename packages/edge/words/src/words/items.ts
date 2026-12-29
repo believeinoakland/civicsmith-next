@@ -1068,7 +1068,7 @@ export const ITEMS = {
       table: "You asked how to read this table.",
       lint: "You asked what a remark on this calculation means.",
       respects: "You asked how these two may differ.",
-      judgments: "You asked whether these conflict.",
+      judgments: "You asked whether these disagree.",
       drafting: "You asked for a draft, or a look through, of this case's account.",
       responses: "You asked for responses to this case.",
       policy: "You asked for a policy to be read for statements.",

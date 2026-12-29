@@ -581,7 +581,7 @@ export const Cases = casesObject({
       const { question } = await does<{ question: string }>("open_question", {
         ...{ question: "Who let the pier?", project, ...none },
       });
-      const { draft } = await does<{ draft: string }>("start_draft", { project, case: null, title: "The pier" });
+      const { draft } = await does<{ draft: string }>("start_case_draft", { project, case: null, title: "The pier" });
       const source = { name: "The lease policy", address: null, retrieved: null, sha256: null };
       // Each is pressed as its page presses it, and answered with the sentence, the thing and the words it is told by.
       const presses: readonly (readonly [op: string, args: object, told: readonly (string | null)[]])[] = [
@@ -590,7 +590,7 @@ export const Cases = casesObject({
         ["ask_for_hypotheses", { question }, ["hypotheses", question, null]],
         ["ask_for_versions", { question }, ["versions", question, null]],
         ["ask_for_drafting", { project, draft, is: "flags" }, ["drafting", draft, null]],
-        ["ask_for_reading", { document, part: null, seeks: "date", for: null }, ["reading", document, null]],
+        ["ask_for_reading", { document, part: null, seeks: "names", for: null }, ["reading", document, null]],
         ["ask_for_follow", { want: "New leases", project }, ["follow", project, "New leases"]],
         [
           "ask_for_standing",
