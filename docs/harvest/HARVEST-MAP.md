@@ -2068,6 +2068,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1202** [A letter quotes the team's own words as nobody else's, and lists only exhibits that stand](rulings/1202.md). 29 December, a session, under Bob's delegation
 - **1203** [Work asked for in a project is shared with its members, and the first who takes it has it](rulings/1203.md). 29 December, a session, under Bob's delegation
 - **1206** [A request whose run has ended can be given to the assistant again](rulings/1206.md). 29 December, a session, under Bob's delegation
+- **1204** [A published case and a review copy treat a document by whether it was public](rulings/1204.md). 29 December, a session, under Bob's delegation
 - **1207** [What a public document says of people isn't hidden in a published case](rulings/1207.md). 29 December, Bob
 - **1208** [The paid run of the AI tests may begin, with `gpt-6-luna` and `claude-haiku-5-5`, within $8 for OpenAI and $9 for Anthropic](rulings/1208.md). 29 December, Bob
 - **1209** [The three mended AI modules go to `main` now, before the paid run](rulings/1209.md). 29 December, Bob
