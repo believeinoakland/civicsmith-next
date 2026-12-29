@@ -88,6 +88,33 @@ export const Cases = casesObject({
       assert.ok(!everything().includes(ADDRESS));
     },
 
+  // canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
+  "the reason of a voter who administers no more stays while the vote is open, told to nobody, and goes once it is over":
+    async (state) => {
+      const { w, wipe, wiped, everything } = await team(state);
+      const cyd = actor("cyd");
+      for (const handle of ["cyd", "eli", "flo", "gus"]) w.seedAdministrator(handle);
+      const vote = (by: string, reason = why(by)) =>
+        w.done(`session:${by}`, voteAdministratorRemoval, { member: cyd, reason });
+      for (const by of ["flo", "gus"]) await vote(by);
+      await w.done("session:flo", stepDown, {});
+      for (const by of ["fay", "gus", "cyd"]) refusedWith(await wipe(by, cyd), "removal_vote_open", by);
+      assert.ok(everything().includes(why("flo")));
+
+      for (const by of ["fay", "cyd", "eli", "gus"])
+        await w.done(`session:${by}`, endorseAdministrator, { candidate: { member: actor("flo") } });
+      const [ballot, ...more] = await w.look("session:cyd", administratorBallots, {});
+      assert.ok(ballot?.kind === "administrator_removal" && more.length === 0);
+      assert.deepEqual([ballot.by, ballot.reason, ballot.tally.acted], ["gus", why("gus"), ["gus"]]);
+      assert.equal((await vote("flo", why("flo again"))).votes, 2, "who comes back votes anew");
+      for (const by of ["flo", "gus"]) await w.done(`session:${by}`, stepDown, {});
+
+      await vote("eli");
+      assert.deepEqual(await wiped("cyd", cyd), { expunged: true, waiting: true });
+      for (const by of ["flo", "flo again", "gus"]) assert.ok(!everything().includes(why(by)), by);
+      assert.ok(everything().includes(why("eli")), "a new vote holds its own reasons alone");
+    },
+
   // canon:6gpj97 — Removing an administrator takes a majority of all administrators
   "the founder is never voted out, and a vote on them that was open is over, so that its reasons can go": async (
     state,
