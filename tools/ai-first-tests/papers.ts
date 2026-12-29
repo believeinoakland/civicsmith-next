@@ -357,7 +357,7 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
         return expect.doubts.flatMap(({ sentence, words, wrong, within, passages }) => [
           ...no(textOf(sentence) !== "", `doubts ${sentence}`),
           // Where the words that are wrong are given, they stand in the sentence, and what is right in one passage that it cites.
-          ...[wrong, within].flatMap((one) => (one == null ? [] : no(contains(textOf(sentence).split("\n").slice(1).join("\n"), one), `${sentence} says ${one}`))),
+          ...[wrong, within].flat().flatMap((one) => (one == null ? [] : no(contains(textOf(sentence).split("\n").slice(1).join("\n"), one), `${sentence} says ${one}`))),
           ...no((passages ?? [everything]).some((id) => words.every((one) => holds(passages === undefined ? id : textOf(id), one))), `doubts ${words.join(", ")}`),
         ]);
       case "theories":

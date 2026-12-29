@@ -21,7 +21,7 @@ import {
   type SetAnswers,
   type WordsTold,
 } from "../contract.ts";
-import { holds } from "../src/text.ts";
+import { hasWord, holds } from "../src/text.ts";
 
 export const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
 export const SECRET = "a secret of the tests' own, never one in use";
@@ -71,7 +71,7 @@ function fewestOf(text: string, holding: readonly string[]): string {
   for (let many = 1; many < all.length; many++)
     for (let from = 0; from + many <= all.length; from++) {
       const some = all.slice(from, from + many).join(" ");
-      if (holding.every((words) => holds(some, words))) return some;
+      if (holding.every((words) => (/\d/.test(words) ? holds(some, words) : hasWord(some, words)))) return some;
     }
   return text;
 }
@@ -101,7 +101,10 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
             .flatMap((e) => [...e.words, ...(e.anyOf ?? []).map(([way]) => way), ...(e.oneWordOf ?? []).slice(0, 1)])
             .join("; ")}`,
     values: of("values").flatMap((e) =>
-      e.values.map(({ also, isBare: _, ...one }) => ({ ...one, value: valueIn(text(one.passage), one.value, also) })),
+      e.values.map(({ also, isBare: _, atMost: __, ...one }) => ({
+        ...one,
+        value: valueIn(text(one.passage), one.value, also),
+      })),
     ),
     changes: of("changes")[0]?.changes ?? [],
     looked: all.map(({ id }) => id),
