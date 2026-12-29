@@ -28,6 +28,7 @@ import {
 } from "../../packages/slice/ai-catalog/contract.ts";
 import {
   type AccountsForWork,
+  AI_USE_ITEMS,
   AI_USE_PACKAGE,
   accountsForWork,
   type CallMade,
@@ -163,7 +164,11 @@ function accountsIn(w: World, signed: { readonly line: string; readonly text: st
     }),
   );
   const use = value(
-    startAiUse({ ...held(AI_USE_PACKAGE), ...common, catalog, accounts, send: null, joined, hidden, projects: owners }),
+    startAiUse({
+      ...{ ...held(AI_USE_PACKAGE), ...common, catalog, accounts, send: null, joined, hidden, projects: owners },
+      // Nobody opens the queue here, for which alone a question's words are read.
+      ...{ items: w.holds(AI_USE_PACKAGE).items(AI_USE_ITEMS), questionWords: never },
+    }),
   );
   return accountsForWork(use);
 }

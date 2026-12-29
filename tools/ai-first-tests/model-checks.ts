@@ -1209,7 +1209,25 @@ async function namesTheRefused(): Promise<void> {
 /** Two models beside each other on one machine, where the store is slow to take an answer. */
 async function leavesOthersAnswers(): Promise<void> {
   const db = storeWith(["page_clear", "check_tier"]);
-  howIs(db, { answer: { nth: 3, waits: 9_000 } });
+  // The first one's third answer is held until the check lets it go, however slow the machine is, and at the latest before
+  // the program would give the command up (60 s): then it goes on, and the check fails. It stands before the command as all
+  // other checks have it, so that these don't rest on it.
+  const [letGo, asAll] = [`${db}.go`, join(scratch, "canon-as-all.mjs")];
+  writeFileSync(asAll, readFileSync(canon));
+  writeFileSync(
+    canon,
+    `import { appendFileSync, existsSync, statSync, writeFileSync } from "node:fs";
+const db = ${JSON.stringify(db)};
+if (process.env.CANON_DB === db && process.argv[3] === "answer") {
+  appendFileSync(db + ".answers", ".");
+  if (statSync(db + ".answers").size === 3) {
+    writeFileSync(db + ".at-answer", "");
+    for (const end = Date.now() + 50_000; !existsSync(${JSON.stringify(letGo)}) && Date.now() < end; ) await new Promise((done) => setTimeout(done, 20));
+  }
+}
+await import(${JSON.stringify(asAll)});
+`,
+  );
   const first = model(db, ["--only=page_clear"]);
   await comesTo(db);
   await new Promise((done) => setTimeout(done, 2_200));
@@ -1218,6 +1236,7 @@ async function leavesOthersAnswers(): Promise<void> {
   assert.equal(second.code, 0, second.out);
   assert.doesNotMatch(second.out, /earlier run/);
   assert.equal(first.child.exitCode, null, "the first one goes on");
+  writeFileSync(letGo, "");
   const came = await first.over;
   assert.equal(came.code, 0, came.out);
   areWhole(db, ["page_clear", "check_tier"]);

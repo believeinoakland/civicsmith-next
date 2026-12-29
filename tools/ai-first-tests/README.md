@@ -8,7 +8,7 @@ None of them is run by `node`: that goes past the record of passes (`tools/build
 
     pnpm once tools/ai-first-tests/run.ts                 # the guard and step 1, with stand-ins
     pnpm once tools/ai-first-tests/checks.ts              # and store-checks.ts
-    pnpm once tools/ai-first-tests/model-checks.ts        # its twenty-five parts, two at once; or one, --part=<1-25>
+    pnpm once tools/ai-first-tests/model-checks.ts        # its twenty-six parts, two at once; or one, --part=<1-26>
     node tools/ai-first-tests/trials.ts [--papers=<folder>] [--forms=<name,name>] [--dry]
 
 `trials.ts` asks the good stand-in and the poor one ten items of every kind of question, invented or on the papers of every folder in `<folder>`, and keeps each kind by itself in that record. After a change of one question, of its key or of a page that it names, it runs that kind alone; after a change of what all of them go through (`trial.ts`, the adapters, the scoring) all of them. `--dry` says which would run. A new part of `model-checks.ts` goes into its list `PARTS`: a change within one part runs that part alone.
