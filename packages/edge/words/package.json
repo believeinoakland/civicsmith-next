@@ -146,6 +146,7 @@
     "@civicsmith/substrate-analysis-proposals": "workspace:*",
     "@civicsmith/substrate-calendar": "workspace:*",
     "@civicsmith/substrate-contracts": "workspace:*",
+    "@civicsmith/substrate-dataset-forms": "workspace:*",
     "@civicsmith/substrate-datasets": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*",
     "@civicsmith/substrate-interest-checks": "workspace:*",

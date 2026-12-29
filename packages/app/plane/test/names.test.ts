@@ -23,6 +23,7 @@ const LIBRARIES = [
   "slice/case-judging",
   "slice/run-kinds",
   "slice/seal-format",
+  "substrate/dataset-forms",
   "substrate/obligation-forms",
   "substrate/organisation-forms",
 ];
