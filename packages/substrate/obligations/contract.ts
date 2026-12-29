@@ -85,7 +85,7 @@ import type {
   VocabularyUnknown,
 } from "@civicsmith/substrate-obligation-forms";
 import type { BindingReader, Organisations } from "@civicsmith/substrate-organisations";
-import type { EventId, EventKind, Time } from "@civicsmith/substrate-time";
+import type { EventId, EventKind, LimitedTo, Time } from "@civicsmith/substrate-time";
 import {
   acceptObligationsProposal as acceptObligationsProposalImpl,
   arisingIn as arisingInImpl,
@@ -114,6 +114,8 @@ import { obligationsExpungedUnderHold as obligationsExpungedUnderHoldImpl } from
 import { obligationsChangedAfter as obligationsChangedAfterImpl } from "./src/feed.ts";
 import {
   bindingReader as bindingReaderImpl,
+  changeLimits as changeLimitsImpl,
+  changeSeen as changeSeenImpl,
   commitmentsReader as commitmentsReaderImpl,
   dutiesEnded as dutiesEndedImpl,
   everyDutyMet as everyDutyMetImpl,
@@ -1098,6 +1100,36 @@ export const stateKnownOn: (
   occurrence: OccurrenceKey,
   day: string,
 ) => Outcome<Transition | null, DateMalformed | ObligationUnknown | OccurrenceUnknown> = stateKnownOnImpl;
+
+/** Takes the handle, the call's context and one recorded change, by its obligation, its occurrence, the state it came to
+ *  and the instant that was derived as of, and answers whether the call may see it, by all it rests on as `transitionsOf`
+ *  says. One never recorded, or gone since, answers as one the call may not see. It answers at once, whatever the call's
+ *  class. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const changeSeen: (
+  obligations: Obligations,
+  ctx: CallContext,
+  change: Pick<Transition, "obligation" | "occurrence" | "state" | "asOf">,
+) => boolean = changeSeenImpl;
+
+/** Who may see a recorded change of state: `limitedTo`, by all it rests on that this package can ask about; and `item`, the
+ *  item of a trigger source that set its occurrence running, `null` for a trigger of another kind. Who sees that item is
+ *  its own package's to say, and whoever may not see it may not see the change. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export type ChangeLimits = { readonly limitedTo: LimitedTo; readonly item: Id<string> | null };
+/** Takes the handle, the context of the scheduler's own calls and one recorded change, as `changeSeen` does, and answers
+ *  who may see it, for a package that chooses whom something goes to: shown to nobody. It never names as let in who may
+ *  not see it, that `item` aside, and may leave out who may: an event counts as limited by each of its
+ *  attestations, and a change that rests on measured evidence or on a money fact of a table, whose days were recorded
+ *  without where they were read, or that isn't recorded, as seen by nobody. A matter's proceeding limits nobody: it is an
+ *  entity, which every member sees. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const changeLimits: (
+  obligations: Obligations,
+  whole: CallContext,
+  change: Pick<Transition, "obligation" | "occurrence" | "state" | "asOf">,
+) => ChangeLimits = changeLimitsImpl;
 
 /** A position in the feed of overdue occurrences: what the last change read says of itself, telling nothing of how many
  *  were recorded before it. Made only by `overdueNoticed`. */

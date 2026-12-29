@@ -5,7 +5,9 @@
 // the runs a reply starts and a plan's line of time are `slice/plan-replies`', above.
 //
 // A plan decides nothing and does nothing by itself. Choosing, starting, judging and closing are members' acts; what an
-// option starts is `slice/action`'s, and a plan never moves an escalation. The machine marks an option whose premise or
+// option starts is `slice/action`'s, and a plan never moves an escalation. No act here takes an outcome: whether a norm
+// was followed is what the evidence shows, read anew each time, and a member says of a suspected matter alone whether it
+// may be an infraction. The machine marks an option whose premise or
 // date changed, and no more. Nothing here holds a cost, an assignee, hours, a priority or a score, and nothing here is
 // ever published or filed on a docket. It lives in the meaning scope.
 //
@@ -18,13 +20,20 @@
 // | `opened` | looks alone, none at a reminder, and none of a counsel matter's; what would tell of a source is withheld (`tellsOfSource`, asked of each act whose words would be shown, by its id, and of each thing named) |
 // | a refusal | nothing: it answers exactly as one that does not exist, and no list, count, place on a page, item or refusal turns on it |
 //
-// Rule: what is withheld. A matter is seen by whoever sees its plan and the question or determination it is about. One
+// Rule: what is withheld. A matter is seen by whoever sees its plan and the question it is about, or the determination
+// with its norm. One
 // the call may not see is left out whole, with each comment, mark, act, check and day on it, and its id wherever it
 // would stand. Anything else named that the call may not see is left out of a list, or reads `null`. The answer then
 // says that something is withheld (`withheld`), and not what or how many. A word that turns on what is withheld, or
-// can't be read, reads `undetermined` unless what is seen decides it. A cure by a determination that the call may not
-// see is alone as none, in the history and the closing copy too, and nothing tells of it: every word reads as without
+// can't be read, reads `undetermined` unless what is seen decides it. A cure that the call may not
+// see (`cureOf` of `slice/breach-effects`) is alone as none, in the history and the closing copy too, and nothing tells of it: every word reads as without
 // it, and a phase that started by it, with all after it, as not started and never judged.
+//
+// Who sees a determination may not be told how a norm of it reads (`NormShown.withheld`). The matter is shown to them, and
+// says that this is withheld. While they aren't told how it reads now, its support and where it stands read
+// `undetermined`, and it is offered what a matter that may be an infraction is, whatever it reads, so that no offer tells.
+// Its escalation reads `null`, unless they may be told that the norm wasn't followed. A mark that the matter changed goes
+// to nobody from whom anything of how it reads, or once read, is withheld.
 //
 // What the call may not see it doesn't change either. An act that writes an option or a scenario again leaves it as it
 // was, where it is given `null` or left out, and is refused for nothing that it left so.
@@ -42,14 +51,14 @@
 //
 // Rule: what was done about a matter. It is read from the actions that this plan's options serving it started, its
 // escalation, and the cures of its determination: an account drafted; one approved, the approval standing; a notice of
-// the chance to fix sent; anything else sent; a cure that stands. A sending or an approval taken back counts for
+// the chance to fix sent; anything else sent; a cure that stands, of either kind (`CureShown.by`). A sending or an approval taken back counts for
 // nothing, and so does where a member moved an action, or an action of another plan. Its escalation is, of those of its
-// determination's line that pursue its very norm and portion, the one open or suspended, else the newest. One pursues
-// what the determination that it was opened on, or one that took that one's place before it ended, found broken. No
-// other is the matter's.
+// determination's line that pursue its very norm and portion (`EscalationListed.pursues`, which `slice/escalation` alone
+// says), the one open or suspended, else the newest. No other is the matter's.
 //
 // Rule: how a phase starts. It starts on the later of the day it was laid out with that start and the day below, and
-// once started stays so, unless the entry it rested on is taken back, or the judgment is replaced or counts no longer.
+// once started stays so, unless the entry it rested on is taken back, the cure stands no more, or the judgment is
+// replaced or counts no longer.
 // A judgment counts while its phase is started, its scenario not set aside and its checkpoint's condition word for word
 // the one judged; else it is history alone, and the checkpoint still to be judged. What hangs on something withheld
 // reads `undetermined`, and so does all after it.
@@ -62,6 +71,9 @@
 // | `matter` | the first day it stood so, or its escalation was at that stage |
 // | `occurrence` | the day the change to that state was recorded; of `null`, for the first occurrence whose trigger is not before the day the phase was laid out |
 //
+// An occurrence owed no more, its duty's source having ended before it was due, comes to none of those states, nor does a
+// first one come after that end: the phase that waits for it says that the source ended, and on what day.
+//
 // Rule: the plan's own days. They are read in the team's zone, and undetermined where none is held. All end as the plan
 // closes, and while it is paused only its day to look again is due.
 //
@@ -69,7 +81,7 @@
 // |---|---|---|
 // | a checkpoint | so many days after its phase started, the scenario not set aside | `judgeCheckpoint`; the condition laid out in other words, which asks anew by the same day |
 // | a review | once a day of the rhythm came since the later of the last review, the rhythm's setting and the plan's going on | `recordReview`, all that came at once |
-// | to look again | on its day | going on, or a pause anew |
+// | to look again | on its day | going on, after which it may be paused anew |
 // | preparation | on the day its member set, while it is wanted | done, dropped, or another day |
 //
 // Each goes to whoever took it up last, else to whoever laid it out or set it, while they take part in the plan's
@@ -86,8 +98,9 @@
 // the history alike; no act of any other settles it.
 //
 // Rule: whose words. What a member wrote is held once, under the act that wrote it (`Written`): the reason in a
-// dependency's basis too, and the text of a proposal beside the option adopted from it. Search, items, the history and
-// the closing copy name the act and hold no words; those of another package are read where they are held.
+// dependency's basis too, and the text of a proposal beside the option adopted from it. Items, the history and the
+// closing copy name the act and hold no words; what a search finds stands in the plan's document in the record too, each
+// text by its act, and goes from there with it; words of another package are read where they are held.
 //
 // Rule: acts that meet. An act reads and judges, waiting for what must be waited for, and in the transaction that
 // writes reads again, without waiting, all it judged by. So of two plans of a project that take one matter the second
@@ -101,6 +114,7 @@
 // caller is refused as one not held, and nothing tells of it.
 
 import type { PortionPath } from "@civicsmith/found-passages";
+import type { ListPart } from "@civicsmith/found-rule-questions";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { RestingReader } from "@civicsmith/intake-withholding";
 import type {
@@ -110,12 +124,14 @@ import type {
   ContributeReader,
   CounselMatterReader,
   JoinedReader,
+  JoinedSinceReader,
   KindOfWork,
   NotASession,
   PositionCode,
   ProjectReader,
 } from "@civicsmith/kernel-authority";
 import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { LastDepartureReader } from "@civicsmith/kernel-members";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type {
   CallContext,
@@ -128,7 +144,7 @@ import type {
   RunId,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
-import type { OutsideReader } from "@civicsmith/kernel-passages";
+import type { OutsideReader, RemovedNote } from "@civicsmith/kernel-passages";
 import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -160,19 +176,21 @@ import type {
   EntryUnknown,
   NothingThere,
   PositionMalformed,
+  Reason,
   RegistrationRefused,
   StatedRefused,
   TextMalformed,
   TooMany,
   Wording,
 } from "@civicsmith/slice-action";
-import type { ActionDates, BasisMalformed, ClockBasis, ClockId } from "@civicsmith/slice-action-dates";
+import type { ActionDates, BasisMalformed, ClockBasis, ClockId, DateSourceEnded } from "@civicsmith/slice-action-dates";
+import type { BreachEffects } from "@civicsmith/slice-breach-effects";
 import type { RiskTier } from "@civicsmith/slice-case-facts";
 import type {
   DeterminationId,
   Determinations,
   DeterminationUnknown,
-  NormOutcome,
+  NormShown,
   RestsOnHeld,
   Standing,
 } from "@civicsmith/slice-determinations";
@@ -193,8 +211,61 @@ import type {
   ObligationUnknown,
   OccurrenceState,
   OccurrenceUnknown,
+  OccurrenceUnread,
+  SourceEnded,
 } from "@civicsmith/substrate-obligations";
 import type { EventUnknown, Time } from "@civicsmith/substrate-time";
+import {
+  beforeStartingOption as beforeStartingOptionImpl,
+  changePlan as changePlanImpl,
+  closePlan as closePlanImpl,
+  commentOnPlan as commentOnPlanImpl,
+  decideOptions as decideOptionsImpl,
+  expungeFromPlan as expungeFromPlanImpl,
+  judgeCheckpoint as judgeCheckpointImpl,
+  layOutScenario as layOutScenarioImpl,
+  MATTER_ID as MATTER_IDImpl,
+  OPTION_ID as OPTION_IDImpl,
+  openPlan as openPlanImpl,
+  PLAN_ID as PLAN_IDImpl,
+  PLANS_PACKAGE as PLANS_PACKAGEImpl,
+  planHistory as planHistoryImpl,
+  planNotes as planNotesImpl,
+  plans as plansImpl,
+  prepareOption as prepareOptionImpl,
+  readActionPlan as readActionPlanImpl,
+  recordReview as recordReviewImpl,
+  remindMeOfOption as remindMeOfOptionImpl,
+  SCENARIO_ID as SCENARIO_IDImpl,
+  saveReport as saveReportImpl,
+  setScenarioAside as setScenarioAsideImpl,
+  startOption as startOptionImpl,
+  takeUpItem as takeUpItemImpl,
+  whereItStands as whereItStandsImpl,
+  writeOption as writeOptionImpl,
+} from "./src/declare.ts";
+import { plansExpungedUnderHold as plansExpungedUnderHoldImpl } from "./src/expunge.ts";
+import { PLAN_ITEMS as PLAN_ITEMSImpl } from "./src/items.ts";
+import { repliesThatMarked as repliesThatMarkedImpl } from "./src/marks.ts";
+import { adoptInto as adoptIntoImpl, judgeOption as judgeOptionImpl } from "./src/options.ts";
+import {
+  adoptedProposal as adoptedProposalImpl,
+  optionSeen as optionSeenImpl,
+  plansResting as plansRestingImpl,
+} from "./src/proposals.ts";
+import { plansReached as plansReachedImpl } from "./src/reached.ts";
+import { planWhole as planWholeImpl } from "./src/reading.ts";
+import { PLANS_READINGS as PLANS_READINGSImpl } from "./src/readings.ts";
+import { plansRebuild as plansRebuildImpl } from "./src/rebuild.ts";
+import { planAt as planAtImpl } from "./src/sight.ts";
+import {
+  mattersOutside as mattersOutsideImpl,
+  planMarkable as planMarkableImpl,
+  planReader as planReaderImpl,
+} from "./src/slots.ts";
+import { startPlans as startPlansImpl } from "./src/start.ts";
+import { PLAN_TEAM_TEXTS as PLAN_TEAM_TEXTSImpl, PLAN_TYPES as PLAN_TYPESImpl } from "./src/surface.ts";
+import { PLAN_MAX as PLAN_MAXImpl, PLANS_PAGE_MAX as PLANS_PAGE_MAXImpl } from "./src/values.ts";
 
 // ---- binding ----
 
@@ -205,29 +276,29 @@ import type { EventUnknown, Time } from "@civicsmith/substrate-time";
  *  the team something, so none is a source's. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them
-export declare const PLANS_PACKAGE: PackageDeclaration<MeaningScope>;
+export const PLANS_PACKAGE: PackageDeclaration<MeaningScope> = PLANS_PACKAGEImpl;
 /** What its rows name, for an export. */
-export declare const PLANS_READINGS: OwnerReadings;
+export const PLANS_READINGS: OwnerReadings = PLANS_READINGSImpl;
 /** A plan's id kind: prefix `PLAN`, opaque, so that no gap tells of one somebody may not see. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const PLAN_ID: IdKind<"PLAN">;
+export const PLAN_ID: IdKind<"PLAN"> = PLAN_IDImpl;
 /** A plan's id. */
 export type PlanId = Id<"PLAN">;
 /** The id kind of one matter of one plan: prefix `MATTER`, opaque. It is registered with the record as a kind of
  *  row, seen by whoever sees its plan and what it is about, so that a reply may be linked to the matter that arose
  *  from it. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const MATTER_ID: IdKind<"MATTER">;
+export const MATTER_ID: IdKind<"MATTER"> = MATTER_IDImpl;
 /** The id of a matter of a plan. */
 export type MatterId = Id<"MATTER">;
 /** An option's id kind: prefix `OPTION`, opaque. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const OPTION_ID: IdKind<"OPTION">;
+export const OPTION_ID: IdKind<"OPTION"> = OPTION_IDImpl;
 /** An option's id. */
 export type OptionId = Id<"OPTION">;
 /** A scenario's id kind: prefix `SCEN`, opaque. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const SCENARIO_ID: IdKind<"SCEN">;
+export const SCENARIO_ID: IdKind<"SCEN"> = SCENARIO_IDImpl;
 /** A scenario's id. */
 export type ScenarioId = Id<"SCEN">;
 /** Whether a plan is open, paused or closed. */
@@ -235,12 +306,13 @@ export type ScenarioId = Id<"SCEN">;
 export type PlanState = "open" | "paused" | "closed";
 /** A plan's bundle type, with those states: between `open` and `paused` either way, and from either to `closed`, which
  *  is the end. */
-export declare const PLAN_TYPES: readonly BundleType[];
+export const PLAN_TYPES: readonly BundleType[] = PLAN_TYPESImpl;
 /** What of a plan a search of the team's texts may find (`registerTeamText`): its title, its options and its
  *  scenarios' names. Whoever sees the plan finds them, so what is wanted of a matter, which fewer may see, is not
- *  among them, nor is a comment, a review or a report. */
+ *  among them, nor is a comment, a review or a report. It finds as much as one document of the record holds, some 900
+ *  KB: past that the longest-standing options' details are found no more, and stand on the plan's page alone. */
 // canon:5besgf — Fields and arms are resolved from registries, and the vocabulary a member can use is published
-export declare const PLAN_TEAM_TEXTS: readonly TeamText[];
+export const PLAN_TEAM_TEXTS: readonly TeamText[] = PLAN_TEAM_TEXTSImpl;
 /** Answers whether a finding a determination rests on falls short of the evidence bar of a project, `false` where
  *  the project declares none, and `null` where the finding's strength or the bar can't be read in the call. The
  *  composition root makes it from the packages that keep findings and `barOf` of `slice/project-stances`. */
@@ -265,6 +337,7 @@ export type PlansStart = {
   readonly dates: ActionDates;
   readonly holds: LitigationHolds;
   readonly determinations: Determinations;
+  readonly effects: BreachEffects;
   readonly escalations: Escalations;
   readonly filings: Filings;
   readonly inquiries: Inquiries;
@@ -277,8 +350,10 @@ export type PlansStart = {
   readonly contribute: ContributeReader;
   readonly counselMatter: CounselMatterReader;
   readonly joined: JoinedReader;
+  readonly joinedSince: JoinedSinceReader;
   readonly owners: ProjectReader;
   readonly activeMember: ActiveMemberReader;
+  readonly lastDeparture: LastDepartureReader;
   readonly short: ShortReader;
   readonly demandKinds: DemandKindReader;
   readonly zone: () => string | null;
@@ -318,20 +393,20 @@ export type PlansConsumer = "plan-reexamination";
  *  who holds contribute and, for a plan of a project, has joined it. */
 // canon:6yerxn — A member takes every act that commits the team
 // canon:7616x2 — A plan is never published, and a counsel packet is never published or fileable as it stands
-export declare const startPlans: (
+export const startPlans: (
   start: PlansStart,
 ) => Outcome<
   Plans,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startPlansImpl;
 /** Takes the handle, and returns what plans does over its own tables once a team's copy is put back: the consumer
  *  goes on from the end of each feed, what it compares with is made anew from how things stand, and what promises
  *  were met is asked again. Nothing is marked for a reply recorded before. */
-export declare const plansRebuild: (plans: Plans) => OwnerRebuild;
+export const plansRebuild: (plans: Plans) => OwnerRebuild = plansRebuildImpl;
 /** The most items one page of a read holds. A larger limit is read as this one, and one that is no positive whole
  *  number as 1. */
-export declare const PLANS_PAGE_MAX: 200;
+export const PLANS_PAGE_MAX: 200 = PLANS_PAGE_MAXImpl;
 /** A page of a read: its items, and the opaque position to read the next page after, or `null` when nothing more that
  *  the call may see follows. */
 // canon:m3nb22 — A count is a disclosure
@@ -342,7 +417,7 @@ export type PlansPage<T> = { readonly items: readonly T[]; readonly next: string
  *  a closing note or a report. A plan holds any number of options and scenarios. */
 // canon:h850gk — A plan holds any number of scenarios, and one set aside is kept and may be restored
 // canon:m3nb22 — A count is a disclosure
-export declare const PLAN_MAX: {
+export const PLAN_MAX: {
   readonly matters: 50;
   readonly dates: 20;
   readonly phases: 50;
@@ -350,7 +425,7 @@ export declare const PLAN_MAX: {
   readonly title: 200;
   readonly note: 2000;
   readonly long: 8000;
-};
+} = PLAN_MAXImpl;
 /** The id of one act on a plan, opaque. Everything a member wrote was written by an act, and is named by it. */
 export type PlanActId = Branded<string, "PlanActId">;
 /** Something a member wrote: the act that wrote it; the words, or `null` with why they are gone, expunged, or kept
@@ -383,8 +458,9 @@ type ActRefused = OpenRefused | PlanUnknown | PlanClosed;
 
 // ---- matters ----
 
-/** What a plan is to address, unchecked: something suspected, by its question, and whether the member takes it for a
- *  possible infraction; or one outcome of a determination, by its norm; and the reply it arose from, or `null`. */
+/** What a plan is to address, unchecked: something suspected, by its question, and whether it may be an infraction, which
+ *  says what the team looks into, and never that anybody broke a rule; or one norm of a determination; and the reply it
+ *  arose from, or `null`. */
 // canon:0pn2qs — Matter
 // canon:j4zh0b — A response that may itself be an infraction becomes a new suspected matter, linked both ways
 export type MatterAsked = {
@@ -399,7 +475,7 @@ export type MatterNotLive = "matter_not_live";
  *  may have it too. Plans of no project count together as those of one. */
 // canon:7px9v2 — Details of the action plan from its draft design: dispositions, one active plan per focus, two kinds of time, branches, flags
 export type MatterPlanned = "matter_planned";
-/** The determination has no outcome for that norm. */
+/** The determination names no such norm and portion. */
 export type OutcomeUnknown = "outcome_unknown";
 /** A plan is opened with no matter; an option serves none, and none that the call may not see; or a matter is named
  *  twice. */
@@ -428,36 +504,44 @@ export type MatterUnknown = "matter_unknown";
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type MatterStands =
   "undetermined" | "nothing_yet" | "documented" | "fix_offered" | "acting" | "stopped" | "fixed" | "ended";
-/** How well a matter is borne out: `hypothetical`, only suspected, whoever concluded its question; `established`,
- *  determined; `short`, determined on a finding below the evidence bar of the plan's project; or `undetermined`,
- *  where the determination reads so now, or that can't be told, as while a finding is withheld from the call. A plan
- *  of no project has no bar to be short of. */
+/** How well a matter is borne out: `hypothetical`, only suspected, whoever concluded its question; `established`, the
+ *  evidence shows how the act came out against the norm, whichever way; `short`, so too, but the determination rests on a
+ *  finding below the evidence bar of the plan's project; or `undetermined`, where the norm reads undetermined, has no
+ *  measure or nothing is stated of it, or that can't be told, as while a finding is withheld from the call. A plan of no
+ *  project has no bar to be short of. */
 // canon:mfsxfm — Action plan
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type MatterSupport = "established" | "short" | "undetermined" | "hypothetical";
 /** What the plan offers for a matter that may be an infraction, worked out at each read, never kept and never
  *  withdrawn: to document it, first and as the default; and the chance to fix, before anything else and again after
- *  each later step, `after` being the last of those that the call may see, `null` for none; and recognition, once a
- *  cure of it stands or its escalation, which pursued it alone, ended as restored (of several norms it says not
- *  which was broken), and never after "no breach". An option written from one names it. */
+ *  each later step, `after` being the last of those that the call may see, `null` for none; and recognition, while a
+ *  cure of it stands that the call may see, and by nothing else: `cured` says by which kind, the norm followed later or
+ *  the act undone, never the one as the other, and `part` which part of the norm was broken and what wasn't looked at,
+ *  `null` for all of it. An option written from one names it. */
 // canon:ppqfx5 — For a possible infraction, the first option the plan offers is to describe and document it
 // canon:0a4ywc — Every plan for an infraction offers the violating party the chance to fix and remediate
 // canon:38x8md — The chance to fix is offered before any other step and after each later one, and never withdrawn
 // canon:bgzrrs — When the violating party fixes the act, recognition is offered
+// canon:kcwkwe — Recognition is an action, resting on a compliant determination, a success record, or a cure by which the office undid the act
 // canon:r366w0 — Documenting is first and the default, never a gate, and a member who takes another step first records why
 export type StandingOffer =
   | { readonly offer: "document" }
   | { readonly offer: "chance_to_fix"; readonly after: Instant | null }
-  | { readonly offer: "recognition" };
+  | { readonly offer: "recognition"; readonly cured: "followed" | "undone"; readonly part: ListPart | null };
 /** A matter as it is read. Suspected: its question, where that stands, and whether the plan's project concluded it,
  *  or the team did outside any project, which is not yet a determination; and the determinations made since that
- *  rest on a finding on it. Determined: which, its norm, the outcome as it reads now, how the determination stands,
+ *  rest on a finding on it. Determined: which, its norm, how that reads now (`NormShown.reads`), `null` where nothing is
+ *  stated of it, and on which part of the norm, with what wasn't looked at, `null` for all of it, without which no outcome
+ *  is shown; whether anything of how it reads, or once read, is withheld from the call; how the determination stands;
  *  and the question it was suspected by, or `null`. Then its support; whether it may be an infraction, on which what
- *  is offered turns: of a suspected one, what a member said; of a determined one, that a member found the norm
- *  broken or the outcome unclear, though the determination read undetermined since. Then whether it is still one to
+ *  is offered turns: of a suspected one, what a member said; of a determined one, that it may, unless the evidence shows
+ *  that the norm was followed or asked nothing, on every part that once read as not followed, and nothing of how it reads is
+ *  withheld from the call. Then whether it is still one to
  *  plan for; what the team wants of it, or `null`; where it stands; what is offered; its escalation (rule: what was
- *  done about a matter), with which ending it was, `null` for none that the call may see; the reply it arose from,
- *  likewise; and who added it. */
+ *  done about a matter), `null` for none that the call may see, with which ending it was, `null` for one that hasn't ended
+ *  (`state`) and where the call may not be told that; the reply it arose from, likewise; and who added it. */
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 // canon:m3nb22 — A count is a disclosure
 // canon:h9ewz1 — Each matter records what the team wants of it, in its own words, and shows a plain state
 export type MatterShown = {
@@ -473,7 +557,9 @@ export type MatterShown = {
         readonly determination: DeterminationId;
         readonly norm: NormId;
         readonly portion: PortionPath | null;
-        readonly outcome: NormOutcome | "undetermined";
+        readonly reads: NormShown["reads"];
+        readonly part: ListPart | null;
+        readonly withheld: boolean;
         readonly standing: Standing;
         readonly was: QuestionId | null;
       };
@@ -502,15 +588,15 @@ export type MatterShown = {
 // canon:rk59kw — A plan may open as soon as an inquiry does, and may also rest on a compliant or unclear determination
 // canon:ep10xh — A plan is the team's, never a person's, and may name a project as its focus
 // canon:j4zh0b — A response that may itself be an infraction becomes a new suspected matter, linked both ways
-export declare const openPlan: Op<
+export const openPlan: Op<
   { readonly project: string | null; readonly title: Wording; readonly matters: readonly MatterAsked[] },
   { readonly plan: PlanShown },
   OpenRefused | MatterRefused,
   "authored"
->;
+> = openPlanImpl;
 /** One thing changed about a plan: its title; a matter added; one taken off, which keeps the options that serve it;
- *  that one is from now on an outcome of a determination, as a member says: a suspected one, of one that judged the
- *  same act; a superseded one, of the one that took its place (rule: one matter); that one is suspected again, the
+ *  that one is from now on a norm of a determination, which a member names: a suspected one, of one on the same act;
+ *  a superseded one, of the one that took its place (rule: one matter); that one is suspected again, the
  *  determination having been named in error; whether a suspected one may be an infraction; what the team wants of
  *  one, `null` for nothing said; the rhythm by which it is reviewed, as a rule of recurrence and its first day,
  *  `null` for none; or that it is paused, with a day to look again or `null`, or goes on. While it is paused what it
@@ -540,21 +626,22 @@ export type RhythmMalformed = "rhythm_malformed";
 /** The plan is paused already, or is not; or, to take up its day to look again, no such day is set. */
 // canon:c9dcdt — State and its transitions are legal for the type
 export type PauseNotSo = "pause_not_so";
-/** The matter is determined, so its outcome says whether it may be an infraction, and no member's word does. */
+/** The matter is determined, so the evidence says whether it may be an infraction, and no member's word does. */
 export type OutcomeSays = "outcome_says";
 /** A determined matter becomes another determination's only where that one took its own one's place, whether at once
  *  or by others between; the items name the one given. Or it is to be suspected again, and never was. */
 export type NotItsDetermination = "not_its_determination";
-/** Takes a plan, how it read, one change and why, which taking a matter off, making it suspected again, pausing and
+/** Takes a plan, how it read, one change and why, a reason in the member's own words, which taking a matter off, making it suspected again, pausing and
  *  resuming need, else `null`; and makes it, what stood before staying in the history. Rung: reasoned. */
 // canon:wv4anf — An action plan's states
 // canon:2r91pg — A paused plan carries a reason and an optional date to look again, and what it set running continues
-export declare const changePlan: Op<
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+export const changePlan: Op<
   {
     readonly plan: string;
     readonly seen: string;
     readonly change: PlanChange;
-    readonly reason: Wording | null;
+    readonly reason: Reason | null;
   },
   { readonly plan: PlanShown },
   | ActRefused
@@ -568,7 +655,7 @@ export declare const changePlan: Op<
   | PauseNotSo
   | DayMalformed,
   "authored"
->;
+> = changePlanImpl;
 /** Takes a plan, how it read, why it is closed, and what the team would do differently or `null`, and closes it for
  *  good, keeping where it stands (`WhereItStands`) as it was at that moment, just as it was read. A plan never
  *  closes itself. Its actions, escalations and watches go on; whoever linked a watch is asked about it by
@@ -576,17 +663,17 @@ export declare const changePlan: Op<
 // canon:wv4anf — An action plan's states
 // canon:06k47v — A closed plan keeps its reason, a frozen closing summary and an optional note
 // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
-export declare const closePlan: Op<
+export const closePlan: Op<
   {
     readonly plan: string;
     readonly seen: string;
-    readonly reason: Wording;
+    readonly reason: Reason;
     readonly differently: Wording | null;
   },
   { readonly plan: PlanShown },
   ActRefused | PlanMoved,
   "authored"
->;
+> = closePlanImpl;
 
 // ---- options ----
 
@@ -622,8 +709,8 @@ export type TierNotForThis = "tier_not_for_this";
  *  not see. */
 // canon:xhkyqk — What political accountability means, and lobbying only for legislation restoring an existing requirement
 export type RequirementMissing = "requirement_missing";
-/** The matters it serves have no such offer. An offer given back as it was read is not judged anew where one of them
- *  is withheld from the call. */
+/** The matters it serves have no such offer. One given back as it was read is not judged anew while the option serves all
+ *  it served, or where the whole record has it, since what made it stand may be withheld from the call. */
 export type OfferUnknown = "offer_unknown";
 /** The key is none of the option's dates; a fact names it (`date`). */
 export type OptionDateUnknown = "option_date_unknown";
@@ -657,16 +744,19 @@ export type Disposition = "open" | "chosen" | "declined" | "done" | "blocked";
  *  due; its basis, `null` where the call may not see what it names or its words are gone, and the day worked out
  *  from it, `null` where the basis names an event withheld; the entry of the option's action, not yet settled and
  *  seen by the call, that falls due the same day, both being certain, which is then the same date, the first stated
- *  where several do, or `null`; and the day the caller asked to be reminded of it, there or here, theirs alone, or
- *  `null`. */
+ *  where several do, or `null`; where there is none, and one of that day is owed no more since its law ended, that
+ *  (`sourceEnded`), and else `null`: no check points at such a date, and no reminder of it comes; and the day the caller
+ *  asked to be reminded of it, there or here, theirs alone, or `null`. */
 // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
 // canon:qd7rb1 — Computed dates are derived, never stored, and no deadline is invented
+// canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
 export type OptionDate = {
   readonly date: string;
   readonly says: Written;
   readonly basis: AsJson<ClockBasis> | null;
   readonly due: AsJson<DueDate> | null;
   readonly onClock: ClockId | null;
+  readonly sourceEnded: DateSourceEnded | null;
   readonly reminder: string | null;
 };
 /** How a member took a proposal up: as it was proposed, edited, or in their own words in its place. */
@@ -739,20 +829,20 @@ export type OptionShown = {
  *  wording changed since. A date given by its key keeps its reminders and its marks; one left out keeps a reminder
  *  asked for, which comes with its last words and is taken off by its key. Rung: reversible. */
 // canon:mqv3vn — What the team chose changes only by a member's act
-export declare const writeOption: Op<
+export const writeOption: Op<
   {
     readonly plan: string;
     readonly seen: string;
     readonly option: string | null;
     readonly states: OptionAsked;
-    readonly reason: Wording | null;
+    readonly reason: Reason | null;
   },
   { readonly option: OptionShown },
   ActRefused | PlanMoved | OptionUnknown | OptionStarted | ReasonMissing | OptionRefused,
   "authored"
->;
+> = writeOptionImpl;
 /** A day to be reminded is given for a date that is none of the option's, or while the option is not chosen or the
- *  plan is closed. To ask for none is refused for neither, nor for a date the option has no longer. */
+ *  plan is closed, or of which nothing is owed any more (`sourceEnded`). To ask for none is refused for neither, nor for a date the option has no longer. */
 export type ReminderRefused = "reminder_refused";
 /** The date stands on the clock of the option's action (`OptionDate.onClock`): the items name the action, and a fact
  *  the entry (`clock`). A reminder of it is asked for there (`remindMe` of `slice/action-dates`). To ask for none
@@ -765,34 +855,34 @@ export type DateOnClock = "date_on_clock";
 // canon:wksh9p — An option left unticked is undecided, and declining one is an act with a reason
 // canon:dt26kx — A deadline reminder is the member's own request, set when the option is chosen, and fires as asked
 // canon:6yerxn — A member takes every act that commits the team
-export declare const decideOptions: Op<
+export const decideOptions: Op<
   {
     readonly plan: string;
     readonly seen: string;
     readonly options: readonly string[];
     readonly as: Disposition;
-    readonly why: Wording | null;
+    readonly why: Reason | null;
     readonly remind: readonly { readonly option: string; readonly date: string; readonly on: string }[];
   },
   { readonly options: readonly OptionShown[] },
   ActRefused | PlanMoved | OptionUnknown | ReasonMissing | ReminderRefused | DateOnClock | DayMalformed,
   "authored"
->;
+> = decideOptionsImpl;
 /** Takes an option's date, and the day the caller asks to be reminded of it, or `null` for none, in place of any
  *  they had; it answers a reminder that came too. A reminder is the member's own request and comes as they asked,
  *  though the option was decided otherwise since or the plan was closed: they take it off here, whatever became of
- *  either. It ends once they see the plan no longer. Once the date stands on the action's clock its reminder is
- *  kept, answered and taken off there, one asked for here before moving with it (`PlansConsumer`). It needs no
- *  capability, and is told to nobody. On the ground of the caller's own settings. */
+ *  either. It ends as they leave the plan's project, though they are back before anybody looked, and is told to nobody
+ *  who doesn't see the plan. Once the date stands on the action's clock its reminder is kept, answered and taken off
+ *  there, one asked for here before moving with it (`PlansConsumer`). It needs no capability, and is told to nobody. On the ground of the caller's own settings. */
 // canon:dt26kx — A deadline reminder is the member's own request, set when the option is chosen, and fires as asked
 // canon:xenz0n — One date gives one reminder
 // canon:n6t54g — A reminder is a record of a member's request, never part of the action's document
-export declare const remindMeOfOption: Op<
+export const remindMeOfOption: Op<
   { readonly plan: string; readonly option: string; readonly date: string; readonly on: string | null },
   { readonly date: OptionDate },
   ArgumentsMalformed | NotASession | PlanUnknown | OptionUnknown | ReminderRefused | DateOnClock | DayMalformed,
   "authored"
->;
+> = remindMeOfOptionImpl;
 /** The option is not chosen. */
 export type OptionNotChosen = "option_not_chosen";
 /** The option addresses nobody, so it starts no action: it is prepared, and marked done. */
@@ -807,43 +897,49 @@ export type DocumentingNotBegun = "documenting_not_begun";
 /** Why an option is not started, beside what `slice/action` refuses. */
 export type StartRefused = OptionUnknown | OptionNotChosen | OptionStarted | OptionNotOutward | DocumentingNotBegun;
 /** Takes a chosen option, and answers what starting it would state, put together from the option for the member to
- *  complete: whom it speaks to and what it rests on, as far as the call may see, and whether anything of it is
- *  withheld; and every code by which the plan would refuse it. What the action itself would do and refuse is
+ *  complete: whom it speaks to and what it rests on, as far as the call may see; for one that speaks to an office and
+ *  takes up no recognition, those of Civicsmith's statements that a live matter of it was not followed which an action may
+ *  carry now (`judgeStated` of `slice/action`), of which the member takes off any; whether anything of it is
+ *  withheld; and every code by which the plan would refuse it. An account to the public or the press carries none. What the action itself would do and refuse is
  *  `beforeStarting` of `slice/action-dates`, given the same. */
 // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
-export declare const beforeStartingOption: Op<
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+// canon:d349za — Documenting an infraction: an account for an audience, drafted or assembled, sent to invite a response
+export const beforeStartingOption: Op<
   { readonly plan: string; readonly option: string },
   {
-    readonly states: Pick<ActionAsked, "to" | "rests">;
+    readonly states: Pick<ActionAsked, "to" | "rests" | "states">;
     readonly withheld: boolean;
     readonly refusedFor: readonly (StartRefused | PositionCode | PlanClosed)[];
   },
   ArgumentsMalformed | PlanUnknown | OptionUnknown,
   "look"
->;
+> = beforeStartingOptionImpl;
 /** Takes a chosen option, how the plan read, what its action states but for the project, which is the plan's, and
  *  why it goes before documenting the matter, or `null`; and starts it, once, in one commit with the option
  *  (`createFor` of `slice/action`), or refuses as that does. The action shows the plan and the option, and never
- *  that the option was the assistant's. The dates the option hangs on are not yet on the action's clock: the answer
- *  gives them, each to be stated there by the member. No escalation is opened, moved or ended by it. Rung:
- *  reversible. */
+ *  that the option was the assistant's; and that a norm was not followed stands in it only as those of Civicsmith's own
+ *  statements that the member gives with it. The dates the option hangs on are
+ *  not yet on the action's clock: the answer gives them, each to be stated there by the member. No escalation is opened,
+ *  moved or ended by it. Rung: reversible. */
 // canon:99rc80 — How the parts of Action connect
 // canon:e7erc9 — The plan never moves an escalation
 // canon:ar4tyb — The machine's disclosure stays on a suggestion and the option adopted from it, never on the actions or filings that follow
 // canon:r366w0 — Documenting is first and the default, never a gate, and a member who takes another step first records why
 // canon:x7ct7b — A clock entry computed from a profile is a proposal kept apart, and a member states every entry
-export declare const startOption: Op<
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+export const startOption: Op<
   {
     readonly plan: string;
     readonly seen: string;
     readonly option: string;
-    readonly states: Omit<ActionAsked, "project">;
-    readonly whyFirst: Wording | null;
+    readonly states: Omit<ActionAsked, "project" | "claimsBreach" | "override">;
+    readonly whyFirst: Reason | null;
   },
   { readonly action: ActionId; readonly dates: readonly OptionDate[] },
   ActRefused | PlanMoved | StartRefused | StatedRefused | ActionUnknown,
   "authored"
->;
+> = startOptionImpl;
 /** A mark the machine puts on a plan after a reply (rule: how a mark stands): an option's date changed; what it
  *  rests on changed; a phase's start now holds; or the routes the profile's guide gives next after such a reply, in
  *  its order. `because` is the reply after which the change was found, which need not have caused it. It decides
@@ -913,7 +1009,7 @@ export type ScenarioUnknown = "scenario_unknown";
 // canon:ztvdcy — Scenario
 // canon:h850gk — A plan holds any number of scenarios, and one set aside is kept and may be restored
 // canon:mjtjfb — A checkpoint's condition is written in words and judged by a member, never by the system
-export declare const layOutScenario: Op<
+export const layOutScenario: Op<
   {
     readonly plan: string;
     readonly seen: string;
@@ -930,49 +1026,53 @@ export declare const layOutScenario: Op<
   | MatterUnknown
   | ObligationUnknown
   | OccurrenceUnknown
+  | OccurrenceUnread
   | TooMany,
   "authored"
->;
+> = layOutScenarioImpl;
 /** The scenario is set aside already, or is not. */
 export type AsideNotSo = "aside_not_so";
 /** Takes a scenario, whether it is set aside or restored, and why. One set aside is kept whole, and its checkpoints are
  *  not due. Rung: reasoned. */
 // canon:h850gk — A plan holds any number of scenarios, and one set aside is kept and may be restored
-export declare const setScenarioAside: Op<
-  { readonly plan: string; readonly scenario: string; readonly aside: boolean; readonly reason: Wording },
+export const setScenarioAside: Op<
+  { readonly plan: string; readonly scenario: string; readonly aside: boolean; readonly reason: Reason },
   { readonly scenario: ScenarioShown },
   ActRefused | ScenarioUnknown | AsideNotSo,
   "authored"
->;
+> = setScenarioAsideImpl;
 /** The scenario has no such phase, or it has no checkpoint. */
 export type CheckpointUnknown = "checkpoint_unknown";
 /** The phase has not started, its checkpoint's day has not come, or that can't be told by the call. */
 export type CheckpointNotDue = "checkpoint_not_due";
 /** Takes a phase's checkpoint, how the plan read, whether the member judges its condition met, and a note, `null` for
- *  none, which judging it again needs; and records that. A later judgment stands in place of an earlier, which stays in
+ *  none, which judging it again needs and which no machine drafts; and records that. A later judgment stands in place of an earlier, which stays in
  *  the history: what hangs on it starts by the one that stands, and what a member already did stays done. The
  *  condition is words, and only a member judges it; one not met says nothing of any public body. Rung: reversible. */
 // canon:mjtjfb — A checkpoint's condition is written in words and judged by a member, never by the system
 // canon:qmmacp — The team's own checkpoint is never a finding about government, and a dependency date is never a legal deadline
 // canon:6yerxn — A member takes every act that commits the team
-export declare const judgeCheckpoint: Op<
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+export const judgeCheckpoint: Op<
   {
     readonly plan: string;
     readonly seen: string;
     readonly scenario: string;
     readonly phase: string;
     readonly met: boolean;
-    readonly note: Wording | null;
+    readonly note: Reason | null;
   },
   { readonly scenario: ScenarioShown },
   ActRefused | PlanMoved | ScenarioUnknown | CheckpointUnknown | CheckpointNotDue | ReasonMissing,
   "authored"
->;
+> = judgeCheckpointImpl;
 /** A scenario as it is read: each phase with what its start hangs on, `null` where that is something the call may
  *  not see; whether that holds, `undetermined` where it can't be told or is withheld, worked out at each read; the
- *  day it started; its checkpoint's day and the judgment that counts, or `null`; whether it is set aside, with why;
- *  and whether anything of it is withheld. */
+ *  day it started; where it waits for an occurrence of a duty that is owed no more, that the duty's source ended, and on
+ *  what day, else `null`; its checkpoint, so many days later, with its day and the judgment that counts, or `null`; whether it
+ *  is set aside, with why; and whether anything of it is withheld. */
 // canon:8ghvb1 — Undetermined is a first-class answer
+// canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
 export type ScenarioShown = {
   readonly scenario: ScenarioId;
   readonly name: Written;
@@ -983,7 +1083,9 @@ export type ScenarioShown = {
     readonly starts: PhaseStart | null;
     readonly started: boolean | "undetermined";
     readonly on: string | null;
+    readonly sourceEnded: SourceEnded | null;
     readonly checkpoint: {
+      readonly afterDays: number;
       readonly condition: Written;
       readonly day: string | null;
       readonly with: Actor | null;
@@ -1006,8 +1108,9 @@ export type ScenarioShown = {
  *  matters no longer live, or, while it addresses somebody, only suspected ones; it lobbies for a norm since
  *  superseded; a judgment leads nowhere; or a scenario that addresses somebody has no phase answering a hostile
  *  response. `undetermined` says that it can't be told: so read the checks over an option's matters wherever the plan
- *  withholds anything from the call, since one it may not see may read otherwise. One that lobbies for no existing
- *  requirement is refused as it is written, and so is never among these. */
+ *  withholds anything from the call, since one it may not see may read otherwise. Nothing is pointed out of a closed plan, a
+ *  scenario set aside, or an option declined or done; and one that lobbies for no existing requirement is refused as it
+ *  is written. */
 // canon:7px9v2 — Details of the action plan from its draft design: dispositions, one active plan per focus, two kinds of time, branches, flags
 // canon:dj0mga — Every plan is checked for a branch that answers a hostile response
 // canon:ewyefm — The gate is at the outward act, and a plan's premises not yet established are shown as hunch debt
@@ -1043,7 +1146,7 @@ export type Preparation = {
 export type PreparationUnknown = "preparation_unknown";
 /** Takes an option, and what it needs prepared, and lists it; or an item, and how it stands now. Rung: reversible. */
 // canon:e49y3a — Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"
-export declare const prepareOption: Op<
+export const prepareOption: Op<
   { readonly plan: string } & (
     | { readonly option: string; readonly says: Wording }
     | { readonly item: string; readonly stands: Preparation["stands"] }
@@ -1051,7 +1154,7 @@ export declare const prepareOption: Op<
   { readonly preparation: Preparation },
   ActRefused | OptionUnknown | PreparationUnknown,
   "authored"
->;
+> = prepareOptionImpl;
 /** Takes an item of preparation, a phase's checkpoint, before its day too, the plan's reviews or a paused plan's day
  *  to look again, and a day the caller sets themselves for preparation, else `null`; and routes what it asks for to
  *  the caller from now on. Each takes up for themselves: nobody can put another down. A dated entry of an action is
@@ -1059,7 +1162,7 @@ export declare const prepareOption: Op<
  *  reversible. */
 // canon:149fhq — Any member who can see an item may take it up by one act, which routes its to-dos to them
 // canon:nvzgn2 — The plan holds no costs, assignees or hours; it is not a project-management system
-export declare const takeUpItem: Op<
+export const takeUpItem: Op<
   {
     readonly plan: string;
     readonly item:
@@ -1072,22 +1175,22 @@ export declare const takeUpItem: Op<
   { readonly taken: true },
   ActRefused | PreparationUnknown | ScenarioUnknown | CheckpointUnknown | PauseNotSo | DayMalformed,
   "authored"
->;
+> = takeUpItemImpl;
 /** Takes a plan, how it read, and what the members decided as they looked it over, and keeps it as a review of that
  *  moment. Where the plan still reads so, it settles the marks on no option that the member was shown; where it was
  *  changed since, it is kept all the same and settles none. A review opens with what changed since the last:
  *  `planHistory` after that review's `historyAt`, or from the start where there is none. Rung: reversible. */
 // canon:e49y3a — Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"
-export declare const recordReview: Op<
+export const recordReview: Op<
   { readonly plan: string; readonly seen: string; readonly decided: Wording },
   { readonly review: PlanNote },
   ActRefused,
   "authored"
->;
+> = recordReviewImpl;
 /** Takes a plan, what in it a comment is on or `null` for the whole, and the words, and keeps it. It is seen as the
  *  plan is, and is in nothing published. Rung: reversible. */
 // canon:vgdj5n — Notes and comments inside a plan are never published
-export declare const commentOnPlan: Op<
+export const commentOnPlan: Op<
   {
     readonly plan: string;
     readonly on: { readonly option: string } | { readonly scenario: string } | { readonly matter: string } | null;
@@ -1096,18 +1199,18 @@ export declare const commentOnPlan: Op<
   { readonly comment: PlanNote },
   ActRefused | OptionUnknown | ScenarioUnknown | MatterUnknown,
   "authored"
->;
+> = commentOnPlanImpl;
 /** Takes a plan and a report of where it stands in the member's words, which may have begun as a draft of the
  *  assistant's, and keeps it with the plan. Nobody has to write one; it is never published, and holds no figure about a
  *  member. Rung: reversible. */
 // canon:b63k4j — Status reports may be drafted from the record, and are never required and never published
 // canon:8c4vng — A status report is never published, carries no figures about individual members, and is never required on a schedule
-export declare const saveReport: Op<
+export const saveReport: Op<
   { readonly plan: string; readonly says: Wording },
   { readonly report: PlanNote },
   ActRefused,
   "authored"
->;
+> = saveReportImpl;
 /** A review, a comment or a report as it is read: what it is on, `null` for the whole plan; its words; who wrote it,
  *  when; and for a review the position in the plan's history at which it was made, which `planHistory` reads on from,
  *  `null` for the others. */
@@ -1121,7 +1224,7 @@ export type PlanNote = {
 };
 /** Takes a plan, whether its reviews, comments or reports, `null` for all, a position (or `null`) and a limit, and
  *  answers them, newest first, and whether anything of the plan is withheld. */
-export declare const planNotes: Op<
+export const planNotes: Op<
   {
     readonly plan: string;
     readonly is: PlanNote["is"] | null;
@@ -1131,21 +1234,21 @@ export declare const planNotes: Op<
   PlansPage<PlanNote> & { readonly withheld: boolean },
   ArgumentsMalformed | PlanUnknown | PositionMalformed,
   "look"
->;
+> = planNotesImpl;
 
 // ---- reading it ----
 
 /** Where a plan stands, put together from the record with no words of the machine's: each matter with where it stands;
  *  each date awaited under its actions, with its basis, the earliest first; the checkpoints ahead; the litigation holds
  *  on its actions and project that the call may see, `null` where they can't be read, it being said beside every answer
- *  alike that there may be others (`holdsOver`); the actions that went on the grounds of an override; the options
- *  declined and the scenarios set aside, whose reasons their reads give; its escalations, with which ending it was; the
- *  watches it set running, with their last day, `null` where they can't be read; and whether anything is withheld. It
- *  rates nothing.
+ *  alike that there may be others (`holdsOver`); the options declined and the scenarios set aside, whose reasons their
+ *  reads give; its escalations, with which ending it was; the watches it set running, with their last day, `null` where
+ *  they can't be read; and whether anything is withheld. It rates nothing.
  *
  *  The copy kept at closing holds what whoever closed the plan could see. Each word is kept with what it turned on,
  *  and reads `undetermined` to who may not see that, but for a cure (rule: what is withheld); a date is kept by its
- *  id and its day, its basis being read anew. */
+ *  id and its day, its basis being read anew; and one that whoever closed the plan saw owed no more, its law having ended,
+ *  is told to those alone who may not see that end. */
 // canon:e49y3a — Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"
 // canon:06k47v — A closed plan keeps its reason, a frozen closing summary and an optional note
 // canon:pdvwdd — No ending is rated, and a matter's progress is a plain state
@@ -1164,7 +1267,6 @@ export type WhereItStands = {
     readonly day: string | null;
   }[];
   readonly holds: readonly LitigationHoldId[] | null;
-  readonly overridden: readonly ActionId[];
   readonly declined: readonly OptionId[];
   readonly aside: readonly ScenarioId[];
   readonly escalations: readonly {
@@ -1202,9 +1304,12 @@ export type PlanListed = {
 /** A plan as its page reads it: what a list shows; the kinds of work its project declares, which shape suggestions
  *  and nothing else; its matters; options; scenarios; checks; the marks that stand on no one option; its pause, with
  *  why, the day to look again and whoever that is with; its rhythm, with who set it and the next review's day; where
- *  it stood when it closed, or `null`; whether anything is withheld; and how it read. */
+ *  it stood when it closed, or `null`; what the call is told went, with a passage of a letter, or a document, removed
+ *  since, of what the plan works out itself, each once with the last day: the events its options' dates are counted from,
+ *  who holds the offices they address, and the duties its phases wait on; whether anything is withheld; and how it read. */
 // canon:mfsxfm — Action plan
 // canon:1fheh6 — A project's declared kind of work shapes what the assistant suggests and nothing else
+// canon:tnxf4b — The removal of cited material is never silent
 export type PlanShown = PlanListed & {
   readonly kindsOfWork: readonly KindOfWork[];
   readonly about: readonly MatterShown[];
@@ -1227,22 +1332,23 @@ export type PlanShown = PlanListed & {
     readonly next: string | null;
   } | null;
   readonly closing: WhereItStands | null;
+  readonly removed: readonly RemovedNote[];
   readonly withheld: boolean;
   readonly seen: PlanSeen;
 };
 /** Takes a plan and answers it whole, as far as the call may see. */
 // canon:mfsxfm — Action plan
-export declare const readActionPlan: Op<
+export const readActionPlan: Op<
   { readonly plan: string },
   { readonly plan: PlanShown },
   ArgumentsMalformed | PlanUnknown,
   "look"
->;
+> = readActionPlanImpl;
 /** Takes a project, a question or determination it is about, and a state, each `null` for any, a position (or `null`)
  *  and a limit, and answers the plans the call may see, newest first. To list by something the call may not see answers
  *  none, as by an id that names nothing. */
 // canon:m3nb22 — A count is a disclosure
-export declare const plans: Op<
+export const plans: Op<
   {
     readonly project: string | null;
     readonly about: string | null;
@@ -1253,16 +1359,50 @@ export declare const plans: Op<
   PlansPage<PlanListed>,
   ArgumentsMalformed | PositionMalformed,
   "look"
->;
+> = plansImpl;
 /** Takes a plan, and answers where it stands now. */
-export declare const whereItStands: Op<
-  { readonly plan: string },
-  WhereItStands,
-  ArgumentsMalformed | PlanUnknown,
-  "look"
->;
+export const whereItStands: Op<{ readonly plan: string }, WhereItStands, ArgumentsMalformed | PlanUnknown, "look"> =
+  whereItStandsImpl;
+/** What a matter is about, by its ids: its question; or its determination, the norm and the portion. */
+type MatterAbout =
+  | { readonly question: QuestionId }
+  | { readonly determination: DeterminationId; readonly norm: NormId; readonly portion: PortionPath | null };
+/** What an act put in the place of what stood, as it was put, so that what stood before is read at the act that put it
+ *  there: the plan's title; what a matter is about and was before (`null` for one added), whether it may be an infraction, what is wanted of it; the rhythm;
+ *  the day to look again; how an option was decided, a checkpoint judged; what an option states; or a scenario's
+ *  layout. What of it the call may not see is left out or `null`, as of the present. */
+// canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+export type PutByAct =
+  | { readonly title: Written }
+  | { readonly about: MatterAbout | null; readonly was: MatterAbout | null }
+  | { readonly infraction: boolean }
+  | { readonly wants: Written | null }
+  | { readonly rhythm: { readonly rule: string; readonly from: string } | null }
+  | { readonly lookAgain: string | null }
+  | { readonly as: Disposition }
+  | { readonly phase: PhaseKey; readonly met: boolean }
+  | {
+      readonly option: Pick<
+        OptionShown,
+        "summary" | "detail" | "category" | "serves" | "tier" | "lobbies" | "takesUp"
+      > & {
+        readonly to:
+          | Exclude<OptionTo, { readonly is: "office" }>
+          | { readonly is: "office"; readonly office: EntityId }
+          | null;
+        readonly dates: readonly Pick<OptionDate, "date" | "says" | "basis">[];
+      };
+    }
+  | {
+      readonly name: Written;
+      readonly phases: readonly (Pick<
+        ScenarioShown["phases"][number],
+        "key" | "name" | "options" | "starts" | "answersHostile"
+      > & { readonly checkpoint: { readonly afterDays: number; readonly condition: Written } | null })[];
+    };
 /** One act in a plan's history: its id; what was done; what it concerns, or `null`; whether it chose, declined or
- *  changed course; by whom, `null` for a mark of the machine's; when; and the words given for it, or `null`. */
+ *  changed course; by whom, `null` for a mark of the machine's; when; the words given for it, or `null`; and what it put
+ *  in the place of what stood, `null` for one that only adds. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export type PlanAct = {
   readonly act: PlanActId;
@@ -1288,12 +1428,13 @@ export type PlanAct = {
   readonly by: Actor | null;
   readonly at: Instant;
   readonly wrote: Written | null;
+  readonly put: PutByAct | null;
 };
 /** Takes a plan, whether only its decisions, which make its log of them, a position (or `null`) and a limit, and
  *  answers what was done to it, oldest first, and whether anything of the plan is withheld. A reminder is no act on
  *  it. */
 // canon:e49y3a — Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"
-export declare const planHistory: Op<
+export const planHistory: Op<
   {
     readonly plan: string;
     readonly decisions: boolean;
@@ -1303,18 +1444,20 @@ export declare const planHistory: Op<
   PlansPage<PlanAct> & { readonly withheld: boolean },
   ArgumentsMalformed | PlanUnknown | PositionMalformed,
   "look"
->;
+> = planHistoryImpl;
 
 // ---- for the package above, and for the root ----
 
-/** An option proposed for a plan (`slice/plan-replies`): what it would state, in plain words; why; and what of the
+/** An option proposed for a plan (`slice/plan-replies`): what it would state, in plain words, but for why nobody is
+ *  addressed yet, a reason that whoever takes it up writes; why; and what of the
  *  record it was reasoned from, by ids: a question, a determination, a norm, a consequence, or one of the project's
  *  earlier plans. */
 // canon:t5hfra — Suggested options come from reasoning over the matter, the profile's routes and the team's earlier plans; there is no fixed catalog
 // canon:0yfne9 — A premise not yet established is not bias: an option resting on a suspected matter is listed, shown as suspected
 export type OptionProposal = {
   readonly plan: string;
-  readonly states: Omit<OptionAsked, "summary" | "detail" | "dates"> & {
+  readonly states: Omit<OptionAsked, "summary" | "detail" | "to" | "dates"> & {
+    readonly to: Exclude<AddresseeAsked, { readonly is: "undetermined" }> | { readonly is: "undetermined" } | null;
     readonly summary: string;
     readonly detail: string | null;
     readonly dates: readonly { readonly says: string; readonly basis: AsJson<ClockBasis> }[];
@@ -1337,37 +1480,39 @@ export type PlanAt = {
  *  plan). It answers at once. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
-export declare const planAt: (plans: Plans, ctx: CallContext, id: unknown) => Outcome<PlanAt, PlanUnknown>;
+export const planAt: (plans: Plans, ctx: CallContext, id: unknown) => Outcome<PlanAt, PlanUnknown> = planAtImpl;
 /** Takes the handle and where a reply is, or would be, recorded: the action, its project or `null`, and the projects
  *  linked to that one by a reply (`linkedTo` of `slice/action`); and returns the open and paused plans it reaches:
  *  those of any of these projects; or, for an action of no project, the plan that action came from, and those of no
  *  project that share a matter with it. The one the action came from is first, then the newest. Internal: it applies
  *  no sight, and names hidden plans. */
 // canon:dswz3g — Each recorded response sets off a re-examination of every action with the same or a linked project as its focus
-export declare const plansReached: (
+export const plansReached: (
   plans: Plans,
   reply: { readonly action: ActionId; readonly project: Id<string> | null; readonly linked: readonly Id<string>[] },
-) => readonly PlanId[];
+) => readonly PlanId[] = plansReachedImpl;
 /** Takes the handle, the call's context, a position (or `null`) and a limit, and returns each reply that marked an
  *  open plan, once for each plan, with when, the newest first: while the reply stands, and the call is given at
- *  least one of its marks (rule: how a mark stands), or would be had it not been settled since. */
-export declare const repliesThatMarked: (
+ *  least one of its marks (rule: how a mark stands), or would be had it not been settled, or ended by a later reply,
+ *  since. After a position that it never gave there is nothing. */
+export const repliesThatMarked: (
   plans: Plans,
   ctx: CallContext,
   after: string | null,
   limit: number,
-) => PlansPage<{ readonly plan: PlanId; readonly reply: EntryId; readonly at: Instant }>;
+) => PlansPage<{ readonly plan: PlanId; readonly reply: EntryId; readonly at: Instant }> = repliesThatMarkedImpl;
 /** Takes the handle, the call's context, a plan and what an option would state, and returns that it may be written
  *  there, or refuses as `writeOption` would. It answers at once. */
-export declare const judgeOption: (
+export const judgeOption: (
   plans: Plans,
   ctx: CallContext,
   plan: PlanId,
   states: OptionAsked,
-) => Outcome<true, OptionRefused, OffendingItems>;
+) => Outcome<true, OptionRefused, OffendingItems> = judgeOptionImpl;
 /** Takes the same, and returns whether the call may see everything that it names, one that was taken off the plan or
  *  is held no longer being no reason to say otherwise. */
-export declare const optionSeen: (plans: Plans, ctx: CallContext, plan: PlanId, states: OptionAsked) => boolean;
+export const optionSeen: (plans: Plans, ctx: CallContext, plan: PlanId, states: OptionAsked) => boolean =
+  optionSeenImpl;
 /** What an option was adopted from: the proposal, whole as it was proposed; whether the assistant proposed it, with
  *  its run and the versions of the instructions that run was told, each `null` where there is none or it could not
  *  be read; and how it was taken up. */
@@ -1381,39 +1526,39 @@ export type AdoptedFrom = {
 };
 /** Takes the handle, an open transaction of the package above, which it joins, the context of a member's own act, a
  *  plan, what the option states and what it was adopted from; and writes it, undecided, as `writeOption` writes a
- *  new one, keeping the proposal's text beside it from then on; or refuses. It waits for nothing. */
+ *  new one, keeping the proposal's text beside it from then on; or refuses. It waits for nothing, so how well its
+ *  matters are borne out is noted by the consumer: whoever adopts arms the scheduler (`arm`) once that has landed, lest
+ *  a change before the next firing go unmarked. */
 // canon:peqeqq — A suggestion is kept apart and labeled as the machine's, and becomes an option only when a member adopts it
-export declare const adoptInto: (
+export const adoptInto: (
   plans: Plans,
   tx: Transaction,
   ctx: CallContext,
   plan: PlanId,
   states: OptionAsked,
   from: AdoptedFrom,
-) => Outcome<OptionId, ActRefused | OptionRefused, OffendingItems>;
+) => Outcome<OptionId, ActRefused | OptionRefused, OffendingItems> = adoptIntoImpl;
 /** Takes the handle, the call's context and a plan, and answers it as `readActionPlan` does. */
-export declare const planWhole: (
-  plans: Plans,
-  ctx: CallContext,
-  plan: PlanId,
-) => Promise<Outcome<PlanShown, PlanUnknown>>;
+export const planWhole: (plans: Plans, ctx: CallContext, plan: PlanId) => Promise<Outcome<PlanShown, PlanUnknown>> =
+  planWholeImpl;
 /** Takes the handle, the call's context and an option, and returns what was proposed as it was, `gone` once it is
  *  expunged or while the call may not see all it names, or `null` for one adopted from no proposal, or that the call
  *  may not see. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-export declare const adoptedProposal: (
+export const adoptedProposal: (
   plans: Plans,
   ctx: CallContext,
   option: OptionId,
-) => { readonly proposed: OptionProposal; readonly gone: null } | { readonly gone: "expunged" | "withheld" } | null;
+) => { readonly proposed: OptionProposal; readonly gone: null } | { readonly gone: "expunged" | "withheld" } | null =
+  adoptedProposalImpl;
 /** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to
  *  some projects (`registerRestingReader`): the plans seen by somebody outside those projects of which an option's
  *  date, or one in the text of the proposal it was adopted from, cites one of the documents. */
-export declare const plansResting: (plans: Plans) => RestingReader;
+export const plansResting: (plans: Plans) => RestingReader = plansRestingImpl;
 /** Takes the handle, and returns how a matter stands with whoever sees none of some projects, for `standsOutside` of
  *  `kernel/passages`, under the prefix `MATTER`: as its plan and what it is about stand. Internal: it applies no
  *  sight. */
-export declare const mattersOutside: (plans: Plans) => OutsideReader;
+export const mattersOutside: (plans: Plans) => OutsideReader = mattersOutsideImpl;
 
 // ---- removing what may not be held ----
 
@@ -1429,7 +1574,7 @@ export declare const mattersOutside: (plans: Plans) => OutsideReader;
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const expungeFromPlan: Op<
+export const expungeFromPlan: Op<
   {
     readonly what: readonly { readonly act: string }[];
     readonly ground: AsData<ExpungeGround>;
@@ -1438,7 +1583,7 @@ export declare const expungeFromPlan: Op<
   { readonly expunged: true },
   OpenRefused | NothingThere | GroundIncomplete | DemandKindUnlisted | HoldInPlace | HoldUnknown,
   "authored"
->;
+> = expungeFromPlanImpl;
 
 // ---- what members are told ----
 
@@ -1450,6 +1595,10 @@ export type OptionReminderCode = "reminder";
 /** What an item about a member who left says: that days of the plan were theirs to be told of, or milestones of the
  *  project. */
 export type PlanMemberLeftCode = "plan_days_of_one_who_left" | "milestones_of_one_who_left";
+/** What an item about a source that ended says: `source`, the citation of the norm or order; `day`, its last day in
+ *  force, or with `_by` the latest that may be; and `phases`, how many wait for what is owed no more. */
+// canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+export type PlanSourceEndedCode = "source_ended" | "source_ended_by";
 /** The kinds of item plans puts before members, for the composition root to bind to the catalog. One about a plan is
  *  seen only by who may see it and what the item is on, and nothing is sent outside the queue.
  *
@@ -1460,12 +1609,15 @@ export type PlanMemberLeftCode = "plan_days_of_one_who_left" | "milestones_of_on
  *  (`remindMeOfOption`). One date is one item: one that has moved to the action's clock (`PlansConsumer`) is
  *  `slice/action-dates`' to tell, and one still to move is not shown where the member has one on that entry.
  *
- *  A Status to a project's owners, once for each member who left it, or the team, and to whom a day of its plans,
+ *  A Status to a project's owners, once each time a member left it, or the team, and to whom a day of its plans,
  *  not ended yet, would still go had they stayed, or who had asked to be reminded of its milestones (`remindersLeft`
  *  of `slice/project-journal`), a project with no plan too. Who left is read in the owner's own call, from
  *  `projectHistory` and `participants` of `kernel/authority` and from who is active. For a plan of no project it
  *  goes to the administrators, when the member has left the team. It names those days that the owner may see. Dates
- *  under actions are `slice/action-dates`' to tell of. */
+ *  under actions are `slice/action-dates`' to tell of.
+ *
+ *  A Status, once for a plan not closed, a source and the day it ended, where a phase waits for what is owed no more by
+ *  that (`sourceEnded`), as the reader sees it: to whom their checkpoints go, if known to see it, else to all who do. */
 // canon:2r91pg — A paused plan carries a reason and an optional date to look again, and what it set running continues
 // canon:xenz0n — One date gives one reminder
 // canon:sfza3r — A wait on a question is seen wherever the question is; a reminder only by the member who asked for it
@@ -1475,11 +1627,12 @@ export type PlanMemberLeftCode = "plan_days_of_one_who_left" | "milestones_of_on
 // canon:dt26kx — A deadline reminder is the member's own request, set when the option is chosen, and fires as asked
 // canon:mjtjfb — A checkpoint's condition is written in words and judged by a member, never by the system
 // canon:qmmacp — The team's own checkpoint is never a finding about government, and a dependency date is never a legal deadline
-export declare const PLAN_ITEMS: readonly [
+export const PLAN_ITEMS: readonly [
   ItemKind<PlanDueCode>,
   ItemKind<OptionReminderCode>,
   ItemKind<PlanMemberLeftCode>,
-];
+  ItemKind<PlanSourceEndedCode>,
+] = PLAN_ITEMSImpl;
 
 // ---- slots of others ----
 
@@ -1489,17 +1642,17 @@ export declare const PLAN_ITEMS: readonly [
  *  latest of them, as last noted, `null` where one is not, none was adopted, or it can't be told. */
 // canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it
 // canon:j806g1 — A body's promise in a response, or a report's required responses, may be adopted by a member as duties
-export declare const planReader: (plans: Plans) => PlanReader;
+export const planReader: (plans: Plans) => PlanReader = planReaderImpl;
 /** Takes the handle, and returns the reader by which a member's watch mark follows a plan (`registerMarkable` of
  *  `slice/watches`, for the kind `plan`). */
 // canon:yjtmcf — Watch mark
-export declare const planMarkable: (plans: Plans) => MarkableReader;
+export const planMarkable: (plans: Plans) => MarkableReader = planMarkableImpl;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns this package's own
  *  expungings that went on under a hold, `over` being the plan, for `slice/litigation-holds`
  *  (`registerRemovedUnderHold`). Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const plansExpungedUnderHold: (
+export const plansExpungedUnderHold: (
   plans: Plans,
   after: string | null,
   limit: number,
-) => ReturnType<RemovedUnderHoldSource>;
+) => ReturnType<RemovedUnderHoldSource> = plansExpungedUnderHoldImpl;

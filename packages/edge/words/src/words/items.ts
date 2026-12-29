@@ -635,6 +635,39 @@ export const ITEMS = {
         "The escalation with {office} may move on to its next stage, by what the record holds now. Move it on, or say why not.",
     },
   },
+  plan_day_due: {
+    name: "A day your team set in a plan",
+    says: {
+      checkpoint_due: "A checkpoint of this plan is to be judged. Its day was {day}. Say whether its condition is met.",
+      review_due: "This plan is due to be looked over. Its day was {day}. Record what you decide.",
+      look_again:
+        "This plan is paused until {day}. Look at it again and let it go on; from there you can pause it until another day.",
+      preparation_due:
+        "Something an option of this plan needs was to be ready by {day}. Say how it stands, or set another day.",
+    },
+  },
+  option_reminder: {
+    name: "A reminder you asked for",
+    says: { reminder: "You asked to be reminded on {day} of a date that an option of this plan hangs on." },
+  },
+  plan_member_left: {
+    name: "What was with somebody who left",
+    says: {
+      plan_days_of_one_who_left:
+        "{member} was to be told of days set in the plans named here, and takes no part here now. Days not dealt with yet: {days}. Take them up, or ask somebody to.",
+      milestones_of_one_who_left:
+        "{member} had asked to be reminded of milestones named here, and takes no part here now. Milestones: {milestones}. Ask to be reminded yourself if somebody should be.",
+    },
+  },
+  plan_source_ended: {
+    name: "A law or an order that a plan waits on has ended",
+    says: {
+      source_ended:
+        "{source} has ended: its last day in force was {day}. Phases of this plan that wait for what is therefore owed no more: {phases}. What was done stays as it was. Go on, change the plan or stop: that is yours to decide.",
+      source_ended_by:
+        "{source} has ended: its last day in force was {day} at the latest. Phases of this plan that wait for what is therefore owed no more: {phases}. What was done stays as it was. Go on, change the plan or stop: that is yours to decide.",
+    },
+  },
   determination_undetermined: {
     name: "A determination to look at again",
     says: {
@@ -1055,6 +1088,39 @@ export const ITEMS = {
       taken_by_you: "You took this check, which {by} asked for. Say what you found.",
       passed_to_you: "{from} passed this check on to you. {by} asked for it. Say what you found.",
       from_owner: "{by}, an owner of the project, asked for it.",
+    },
+  },
+  work_asked: {
+    name: "Work you asked for",
+    says: {
+      next_step: "You asked what could be done next.",
+      hypotheses: "You asked what might explain this.",
+      versions: "You asked for ways to argue this.",
+      comparison: "You asked to have this compared with the rules.",
+      recipe: "You asked what to count, and how.",
+      table: "You asked how to read this table.",
+      lint: "You asked what a remark on this calculation means.",
+      respects: "You asked how these two may differ.",
+      judgments: "You asked whether these disagree.",
+      drafting: "You asked for a draft, or a look through, of this case's account.",
+      responses: "You asked for responses to this case.",
+      policy: "You asked for a policy to be read for statements.",
+      reading: "You asked for a reading of this document.",
+      follow: "You asked for something to follow.",
+      gathering: "You asked for a request or a regular search to be worked out.",
+      action: "You asked for a look at this action.",
+      filings: "You asked for the letter of this action to be looked through.",
+      theories: "You asked for theories a lawyer might weigh.",
+      script: "You asked for a wizard.",
+      registers: "You asked for something in the public registers.",
+      plan_options: "You asked for options for this plan.",
+      question_divided: "This can't be done any more: the question was divided.",
+      project_closed: "This can't be done while the project is closed.",
+      action_closed: "This can't be done any more: the action is over.",
+      text_sent: "This can't be done any more: the letter was sent.",
+      draft_closed: "This can't be done any more: the draft was published or set aside.",
+      sides_changed: "This can't be done any more: the two were decided, or aren't held as they were.",
+      file_waits: "This waits: something it rests on can't be used now.",
     },
   },
   check_untaken: {

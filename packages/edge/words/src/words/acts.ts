@@ -7,6 +7,35 @@ import type { ActPair } from "../bind.ts";
 import { OUTSIDE_ACTS } from "./outside/acts.ts";
 
 export const ACTS = {
+  open_plan: [
+    "Open a plan",
+    "A plan opens for what you name. Whoever sees its project may work on it, and nothing in it is published.",
+  ],
+  change_plan: ["Change the plan", "The plan changes as you say. What stood before stays in its history."],
+  write_option: ["Write this option", "It stands in the plan undecided. Earlier wordings stay readable."],
+  decide_options: [
+    "Decide",
+    "The plan says what your team does with these options, who decided and why. It can be decided anew at any time.",
+  ],
+  remind_me_of_option: ["Remind me", "You alone are reminded, on the day you set."],
+  start_option: ["Start this option", "An action begins from it. Nothing is sent, and an option is started only once."],
+  lay_out_scenario: ["Lay out this scenario", "Its phases start as you say. The earlier layout stays readable."],
+  set_scenario_aside: [
+    "Set aside, or take up again",
+    "A scenario set aside is kept whole, and its checkpoints ask for nothing.",
+  ],
+  judge_checkpoint: [
+    "Judge this checkpoint",
+    "What waits on your answer starts by it. You can judge it again, and the earlier answer stays in the history.",
+  ],
+  prepare_option: ["Say what it needs", "Whoever sees the plan sees it among what has to be prepared."],
+  take_up_item: ["Take this up", "What it asks for goes to you from now on. Another member can take it up after you."],
+  record_review: [
+    "Record this review",
+    "What you decided is kept with the plan. The next review opens with what changed since.",
+  ],
+  comment_on_plan: ["Comment", "Whoever sees the plan reads it. It is never published."],
+  save_report: ["Keep this report", "It is kept with the plan, and never published."],
   start_run: [
     "Start",
     "The assistant begins, within the limits you were shown. What it proposes is held apart until a member takes it up. You can stop it at any time.",
@@ -49,10 +78,7 @@ export const ACTS = {
     "The record says that you sent it, and on which day. Nobody is asked whether they read it.",
   ],
   accept_reading: ["Accept", "What was proposed for this document becomes your own statement about it."],
-  ask_for_reading: [
-    "Ask for a reading",
-    "Members see your request among the work to be done. The assistant may do it if a member hands it over.",
-  ],
+  ask_for_reading: ["Ask for a reading", "It goes to your queue, for you to do."],
   decline_reading: ["Decline", "The proposal is set aside for good, with your reason if you give one."],
   interpret_part: ["Read this part closely", "Names, dates and tables in this part are looked for."],
   measure_engine: [
@@ -410,10 +436,7 @@ export const ACTS = {
     "Adopt this set of bias statements",
     "It applies from now on. What was made under the one before is listed to be looked at again.",
   ],
-  ask_for_policy_reading: [
-    "Ask to read this policy for statements",
-    "Members see your request among the work to be done.",
-  ],
+  ask_for_policy_reading: ["Ask to read this policy for statements", "It goes to your queue, for you to do."],
   create_bias_set: ["Write a set of bias statements", "It is a draft and applies to nothing until it is adopted."],
   keep_statement: ["Keep this statement", "It stands, though its support has weakened. Your reason is recorded."],
   move_bias_set: ["Move it on", "Its words stay the same."],
@@ -459,7 +482,7 @@ export const ACTS = {
     "Of a contradiction, or a document that nothing confirms, the case says that you know, with your reason where you gave one. If it changes, you are asked again.",
   ],
   say_how_they_know: ["Save", "The case says this of how the source came to learn it."],
-  ask_for_drafting: ["Ask for a draft", "Members see your request among the work to be done."],
+  ask_for_drafting: ["Ask for a draft", "It goes to your queue, for you to do."],
   comment_on_case_draft: ["Comment", "Members of the project can read it. It can't be changed afterwards."],
   draw_review_copy: ["Draw the evidence again", "The draft shows the evidence as the record holds it now."],
   propose_drafting: ["Propose a draft", "It waits until a member decides."],
@@ -500,12 +523,9 @@ export const ACTS = {
   ],
   mark_photo: ["Mark what to cover", "A new copy is made with these areas covered."],
   withdraw_photo_mark: ["Take off this mark", "A new copy is made without it."],
-  ask_for_judgments: ["Ask to have these compared", "Members see your request among the work to be done."],
-  ask_for_respects: ["Ask how these may differ", "Members see your request among the work to be done."],
-  ask_for_responses: [
-    "Ask for responses to be looked for",
-    "Members see your request among the work to be done. The assistant may do it if a member hands it over.",
-  ],
+  ask_for_judgments: ["Ask to have these compared", "It goes to your queue, for you to do."],
+  ask_for_respects: ["Ask how these may differ", "It goes to your queue, for you to do."],
+  ask_for_responses: ["Ask for responses to be looked for", "It goes to your queue, for you to do."],
   decline_filing: ["Decline to list this", "It stays in your team's record, with your reason, and is not published."],
   file_to_docket: [
     "File on this case's docket",
@@ -573,7 +593,7 @@ export const ACTS = {
   remake_index: ["Make the search index again", "Searches may miss things until it is finished."],
   accept_follow: ["Follow it", "What was proposed is followed from now on, under your name."],
   answer_watch_question: ["Keep or stop this watch", "It goes on until the day you set, or ends."],
-  ask_for_follow: ["Ask for something to follow", "Members see your request among the work to be done."],
+  ask_for_follow: ["Ask for something to follow", "It goes to your queue, for you to do."],
   change_follow: ["Change", "What is followed stays the same. The earlier settings are kept."],
   clear_second_look: ["Done looking", "The mark is taken off. Who took it off is kept."],
   decline_follow: ["Decline", "The proposal is set aside for good, with your reason if you give one."],
@@ -629,7 +649,7 @@ export const ACTS = {
     "It becomes a draft of your team's. Members are offered it once you put it in use.",
   ],
   approve_wizard_script: ["Approve this script", "Your team can put it in use, change it and copy it from now on."],
-  ask_for_wizard_script: ["Ask for a wizard", "Members see your request among the work to be done."],
+  ask_for_wizard_script: ["Ask for a wizard", "It goes to your queue, for you to do."],
   copy_wizard_script: ["Copy this wizard", "You get a draft that your team can change. The original stays as it is."],
   finish_wizard: ["Finish", "The wizard is counted as finished once more. Nobody is told that it was you."],
   propose_wizard_script: ["Propose a wizard", "It waits until a member decides."],
@@ -653,7 +673,7 @@ export const ACTS = {
   ],
   answer_wait: ["Say what came of it", "You set a new day, or end the wait."],
   apply_statement: ["Apply a bias statement", "What it asks is applied here, and shown."],
-  ask_for_versions: ["Ask for ways to argue this", "Members see your request among the work to be done."],
+  ask_for_versions: ["Ask for ways to argue this", "It goes to your queue, for you to do."],
   change_leg: ["Change", "What it does for the answer is worked out anew. What it was stays in the history."],
   record_success: [
     "Record what changed for the better",
@@ -710,10 +730,7 @@ export const ACTS = {
     "Record what came back",
     "It is kept as evidence, with the date of what comes next. It may start a look at your plan's options.",
   ],
-  ask_about_action: [
-    "Ask for a look at this",
-    "It goes to the members' work. A member does it, or hands it to the assistant.",
-  ],
+  ask_about_action: ["Ask for a look at this", "It goes to your queue, for you to do."],
   propose_for_action: ["Propose this", "It is held apart, and changes nothing until a member takes it up."],
   accept_for_action: ["Take this up", "It becomes yours, and the record keeps that it was proposed."],
   begin_determination: [
@@ -756,7 +773,7 @@ export const ACTS = {
   take_up_escalation: ["Take this up", "What it asks for next comes to you."],
   ask_for_comparison: [
     "Ask for a comparison",
-    "It sets the act beside each rule, and never says which outcome that is.",
+    "It goes to your queue, for you to do. A comparison sets the act beside each rule, and never says which outcome that is.",
   ],
   propose_comparison: [
     "Send a comparison",
@@ -920,7 +937,7 @@ export const ACTS = {
   ],
   share_lead: ["Share this lead", "The project's members can read it from now on."],
   accept_standing: ["Take it up", "What was proposed runs from now on, under your name."],
-  ask_for_standing: ["Ask for a request or a regular search", "Members see your request among the work to be done."],
+  ask_for_standing: ["Ask for a request or a regular search", "It goes to your queue, for you to do."],
   change_request: ["Change this request", "You are the member behind it from now on."],
   change_sweep: ["Change this regular search", "If it is in force, it goes on as changed."],
   change_watch: ["Change this watch", "You are the member behind it from now on."],
@@ -985,7 +1002,7 @@ export const ACTS = {
   stop_standing: ["Stop asking", "Nothing more is looked for. What it found stays for a while."],
   accept_step: ["Take up this step", "It is planned as proposed, or as you changed it."],
   add_step_cost: ["Add a cost", "Everybody who sees the step can see it."],
-  ask_for_steps: ["Ask what could be done next", "Members see your request among the work to be done."],
+  ask_for_steps: ["Ask what could be done next", "It goes to your queue, for you to do."],
   end_step: ["This is done", "Each question it serves waits for somebody to say what it showed."],
   end_step_wait: ["End this wait", "The step no longer waits for it."],
   follow_question: ["Follow this question", "You are told what its steps bring. Only you are affected."],
@@ -1099,7 +1116,7 @@ export const ACTS = {
   adopt_money_binding: ["Say which columns hold the money", "Figures are read from this table by it."],
   ask_for_analysis: [
     "Ask for help with this calculation",
-    "The request comes to you: do it yourself, or start the assistant on it. Nothing changes until a member takes up what comes back.",
+    "It goes to your queue, for you to do. Nothing changes until a member takes up what comes back.",
   ],
   bind_workbook_input: ["Say where these cells come from", "The cells are tied to their source."],
   create_calculation: ["Make a calculation", "It is worked out now from what it names."],
@@ -1349,7 +1366,7 @@ export const ACTS = {
     "Say how this bears on it",
     "Your judgment stands beside the others'. It changes no answer and no strength.",
   ],
-  ask_for_hypotheses: ["Ask what might explain this", "Members see your request among the work to be done."],
+  ask_for_hypotheses: ["Ask what might explain this", "It goes to your queue, for you to do."],
   propose_hypothesis: ["Propose a hypothesis", "It is nobody's until a member takes it up."],
   take_up_hypothesis: [
     "Take up this hypothesis",
@@ -1405,7 +1422,7 @@ export const ACTS = {
   ],
   ask_for_filings: [
     "Ask for this letter to be looked through",
-    "A member, or the assistant in a run you start, points out sentences to look at again. Nothing in the letter changes.",
+    "It goes to your queue, for you to do. Sentences to look at again are pointed out, and nothing in the letter changes.",
   ],
   propose_for_filings: [
     "Point out these sentences",
@@ -1417,7 +1434,7 @@ export const ACTS = {
   ],
   ask_for_theories: [
     "Ask for theories a lawyer might weigh",
-    "A member, or the assistant in a run you start, suggests them. None goes into a packet until a member puts it there.",
+    "It goes to your queue, for you to do. None goes into a packet until a member puts it there.",
   ],
   propose_theory: [
     "Suggest this theory",
@@ -1663,6 +1680,10 @@ export const WARNED_ACTS = {
     "Withdraw",
     "Your team no longer stands behind these editions, for the reason you publish. They stay readable, marked as withdrawn. This can never be undone.",
   ],
+  expunge_asked_words: [
+    "Remove what you asked for good",
+    "What you asked is destroyed and leaves your queue. That it was done, and when, stays. This can never be undone.",
+  ],
   expunge_follow_words: [
     "Remove these words for good",
     "They are destroyed. That something was done, and when, stays. This can never be undone.",
@@ -1732,6 +1753,14 @@ export const WARNED_ACTS = {
   end_escalation: [
     "End this escalation",
     "It ends for good, as you say it did: with each rule settled and what came of it put right, or since the evidence shows no breach. It can't be opened again.",
+  ],
+  close_plan: [
+    "Close this plan",
+    "It closes for good, and keeps a copy of where it stood. Its actions, escalations and watches go on.",
+  ],
+  expunge_from_plan: [
+    "Remove these words for good",
+    "The words you chose are destroyed wherever the plan keeps them. Who did what and when stays, and so does your reason, so don't repeat the words in it. This can never be undone.",
   ],
   expunge_from_escalation: [
     "Remove these words for good",

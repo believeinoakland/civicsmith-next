@@ -44,9 +44,11 @@ const started = starter("intake-fetch", (w) => {
     }),
   );
   const mandates = new Map<string, MandateReader>();
-  const isSweeping = w.forgetters.includes(packageName("slice-sweeps"));
+  // Each kind that a package of its own answers for, where the test starts that one.
+  const answering = { sweep: "slice-sweeps", follow: "slice-follow-readings", run: null } as const;
   for (const kind of ["sweep", "follow", "run"] as const) {
-    if (kind === "sweep" && isSweeping) continue;
+    const its = answering[kind];
+    if (its !== null && w.forgetters.includes(packageName(its))) continue;
     value(registerMandateReader(fetching, kind, (ctx, act) => mandates.get(kind)?.(ctx, act) ?? null));
     value(registerActReader(provenance, kind, () => true));
   }

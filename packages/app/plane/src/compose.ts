@@ -222,6 +222,7 @@ import {
   registerHoldCheck,
   writesSoFar,
 } from "@civicsmith/kernel-store";
+import { registerRoute } from "@civicsmith/kernel-work";
 import { ACTION_ITEMS, ACTION_PACKAGE, actionKindReader, startActions } from "@civicsmith/slice-action";
 import {
   ACTION_DATES_ITEMS,
@@ -467,6 +468,15 @@ import {
   registerRestingSources,
   startOperations,
 } from "@civicsmith/slice-operations";
+import {
+  mattersOutside,
+  PLAN_ITEMS,
+  PLAN_TEAM_TEXTS,
+  PLAN_TYPES,
+  PLANS_PACKAGE,
+  plansResting,
+  startPlans,
+} from "@civicsmith/slice-plans";
 import {
   PROJECT_JOURNAL_ITEMS,
   PROJECT_JOURNAL_PACKAGE,
@@ -801,10 +811,11 @@ import {
   TIME_WORK_KIND,
 } from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
-import { FEED_ITEMS, FEED_PACKAGE, startFeed } from "@civicsmith/ui-feed";
+import { askedExpungedUnderHold, FEED_ITEMS, FEED_PACKAGE, memberRoute, startFeed } from "@civicsmith/ui-feed";
 
 import type { Installed, Release } from "../contract.ts";
 import { aboveReader, instanceNamer, nameReader } from "./above.ts";
+import { askedReader, assertAsked } from "./asked.ts";
 import {
   assistantReaders,
   DRAFTED,
@@ -822,9 +833,10 @@ import { DRAFTED as WIZARD_DRAFTED } from "./drafted.ts";
 import { escalationReaders } from "./escalating.ts";
 import { filingsReaders, passagesRemoved } from "./filings.ts";
 import { governmentReader } from "./governments.ts";
-import { casesOf, holdFeeds } from "./holds.ts";
+import { casesOf, holdFeeds, source } from "./holds.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
 import { PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
+import { plansReaders, shortReader } from "./planning.ts";
 import { casesStating, heldCasesOf, preparationsWorked } from "./prepared.ts";
 import { jurisdictionOf } from "./profiles.ts";
 import { archivesHolding, digestsOfDocuments } from "./published.ts";
@@ -2582,6 +2594,22 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   );
   // canon:6v3f9w — Nothing named in a litigation hold is purged
   kept(registerBundleAction(litigation, COUNSEL_PACKETS_PACKAGE.name, (bundle) => actionOfPacket(packets, bundle)));
+  const plans = kept(
+    startPlans({
+      ...holds(PLANS_PACKAGE),
+      ...common,
+      record: recordOf(PLANS_PACKAGE, PLAN_TYPES),
+      items: itemsOf(PLANS_PACKAGE, PLAN_ITEMS),
+      ...{ stances, journal, actions, dates, escalations, filings, inquiries, watches },
+      ...{ effects, obligations, norms, time, calendar },
+      holds: litigation,
+      lastDeparture: lastDepartureReader(members),
+      determinations: determining,
+      profiles: jurisdiction,
+      short: shortReader({ reading, stances, publication, importing }),
+    }),
+  );
+  for (const register of plansReaders(plans, { watches })) kept(register());
   const guides = kept(
     startGuides({
       ...holds(GUIDES_PACKAGE),
@@ -2694,7 +2722,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       preparing,
       journal,
     },
-    ...{ guides, scripts, actions, dates, escalations, filings, packets, assistant },
+    ...{ guides, scripts, actions, dates, escalations, filings, packets, assistant, plans },
   });
   for (const [name, feed] of Object.entries(feeds)) kept(registerRemovedUnderHold(litigation, name, feed));
   kept(registerRemovedUnderHold(litigation, "slice/litigation-holds", holdsExpungedUnderHold(litigation)));
@@ -2749,6 +2777,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       NRF: apart,
       NBF: apart,
       CASE: apart,
+      MATTER: mattersOutside(plans),
       THEME: apart,
       ENT: apart,
     })(asked);
@@ -2788,6 +2817,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [ACTION_DATES_PACKAGE.name]: datesResting(dates),
     [FILINGS_PACKAGE.name]: textsResting(filings),
     [COUNSEL_PACKETS_PACKAGE.name]: packetsResting(packets),
+    [PLANS_PACKAGE.name]: plansResting(plans),
   };
   for (const { name } of RESTING) kept(registerRestingReader(withholding, name, resting[name] as RestingReader));
   // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
@@ -2899,6 +2929,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     ...PROJECT_JOURNAL_TEAM_TEXTS,
     ...FILING_TEMPLATES_TEAM_TEXTS,
     ...FILINGS_TEAM_TEXTS,
+    ...PLAN_TEAM_TEXTS,
     ...PROJECTS_TEAM_TEXTS,
   ] as readonly TeamText[])
     kept(registerTeamText(finding, text));
@@ -3000,6 +3031,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     dates,
     filings,
     packets,
+    plans,
     pursued,
     signingCases,
   };
@@ -3014,7 +3046,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     ...{ ...reads, named, norms, steps, acts },
     ...{ publication, entities },
   });
-  kept(
+  const feed = kept(
     startFeed({
       ...holds(FEED_PACKAGE),
       ...common,
@@ -3035,6 +3067,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       answered: requestsAnsweredReader(projects),
       named,
       above: aboveReader({ ...reads, projects: recordOf(PLANE_PROJECTS), everyProject, whole: wholeNow, named }),
+      asked: askedReader({
+        ...{ record: own, ops: ownOps, instanceNamed, activeProject: common.activeProject, inquiries, norms, datasets },
+        ...{ money, analysis, analysisProposals, safety, drafts, publication, actions: actionKeeping.held, filings },
+        determinations: determining,
+      }),
       patience: (milliseconds) => {
         let waited: ReturnType<typeof setTimeout>;
         const over = new Promise((resolve) => {
@@ -3045,6 +3082,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       zone: () => profiles.zone() ?? "UTC",
     }),
   );
+  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+  assertAsked(bound.asked());
+  kept(registerRoute(bound.work, memberRoute(feed)));
+  kept(registerRemovedUnderHold(litigation, "ui/feed", source(askedExpungedUnderHold, feed)));
 
   works = () => !restorationUnderway(restoring) && common.custody().administrators.length > 0;
   return {
