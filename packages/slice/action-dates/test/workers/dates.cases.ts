@@ -33,7 +33,6 @@ import {
   officesMade,
   opened,
   receivedOn,
-  rested,
   sent,
   shown,
   stated,
@@ -335,12 +334,10 @@ export const Cases = casesObject({
     };
     const { obligation } = await w.done("ann", declareObligation, { fields, clause: "in time" });
     const stays = await lawUntil(w, office, "Harbour Ordinance 5", null);
-    await rested(state);
     const requested = async (...norms: readonly (string | null)[]) => {
       const laws = norms.map((of, at) => ({ level: "city", citation: words(`Test Stat. § 1.14${at}`), norm: of }));
       const action = await opened(w, office, { laws: laws as never });
       const { entry } = await sent(w, action, "2026-12-21", { receipt: receivedOn("2026-12-21") });
-      await rested(state);
       const dates = async () => (await w.done("ann", clocksProposed, { action })).dates;
       return { action, entry, dates, law: String((await shown(w, action)).laws[0]?.law) };
     };
@@ -353,7 +350,6 @@ export const Cases = casesObject({
     };
     assert.deepEqual(await reads(), ["pending", obligation, null]);
     assert.equal((await held.dates()).length, 1);
-    await rested(state);
     await repeal.isOn("2026-12-22");
     await w.pass(2 * DAY);
     assert.deepEqual(await reads(), ["source_ended", null, norm]);
