@@ -26,6 +26,8 @@ Drawn by Port B #14, 29 December 2026, on units 5a and 5b as built (`claude/sm-b
 - A member says which event it was. No page asks whether a duty was met in time, was broken or was followed.
 - No event is found or suggested for them, and none is chosen beforehand.
 - An event that a member can't see is in no list, and a match to it is told to nobody who can't see it: for them the duty stands as it did.
+- Only an event with a day is listed: one without can be in no span of days, and matched it would leave the duty undetermined. The page says so.
+- An act on a duty that was changed since the page was read isn't sent. What was typed stays, and the page then shows the change.
 - "No event that you can see" is said, and never that none happened.
 
 ## For the canon

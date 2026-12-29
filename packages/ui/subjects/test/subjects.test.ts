@@ -1150,6 +1150,8 @@ test("a day that a body states and the team's own are neither of them said to be
     state: "overdue",
     reason: null,
     met: null,
+    match: null,
+    evidence: [],
     derivation: { sourceInForce: { source: "norm", answer: { answer: "in_force" } }, level: "meaning" },
   };
   const duty = {

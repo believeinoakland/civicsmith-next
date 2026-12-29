@@ -1273,7 +1273,7 @@ export const ACTS = {
     "Say whether this used a power",
     "It is counted among the uses of that power, or not any more, as you say.",
   ],
-  match_occurrence: ["Say what met this duty", "It is shown as met, or met late."],
+  match_occurrence: ["Say what met this duty", "Whether that was in time is worked out from its day."],
   propose_to_obligations: ["Propose", "It waits until a member decides."],
   revise_obligation: ["Revise this duty", "Earlier versions are kept."],
   set_aside_obligations_proposal: ["Set aside", "The proposal is kept and never taken up."],
