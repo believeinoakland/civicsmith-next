@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
 import { ABILITIES } from "../../packages/found/ai-gate/contract.ts";
-import type { AiPart, AnswerField, Expect, Item, ItemSet, Passage, Rest, SetAnswers, Tool } from "../../packages/found/ai-gate/contract.ts";
+import type { AiPart, AnswerField, Expect, Item, ItemSet, Passage, Proposed, Rest, SetAnswers, Tool } from "../../packages/found/ai-gate/contract.ts";
 import { COUNT_DAYS, countDays } from "../../packages/found/ai-gate/src/count.ts";
 import { DIFFERENCES, SEARCHING, tell } from "../../packages/found/ai-gate/src/told.ts";
 import { addressesIn, contains, holds, isUncut, plain, quotes, sentencesIn, wordsIn } from "../../packages/found/ai-gate/src/text.ts";
@@ -335,8 +335,9 @@ const shortest = (text: string, isRight: (quote: string) => boolean, bounds: Bou
 };
 
 /** The names that each check of a key may have, as the gate's contract writes them, taken from its text so that the two can't
- *  part. What a key has under another name is read by nobody. */
-const NAMES: ReadonlyMap<string, { readonly all: ReadonlySet<string>; readonly lists: ReadonlySet<string> }> = (() => {
+ *  part. What a key has under another name is read by nobody, and no answer has a word that isn't among a name's
+ *  `choices`. */
+const NAMES: ReadonlyMap<string, { readonly all: ReadonlySet<string>; readonly lists: ReadonlySet<string>; readonly choices: ReadonlyMap<string, readonly string[]> }> = (() => {
   const source = readFileSync(new URL("../../packages/found/ai-gate/contract.ts", import.meta.url), "utf8");
   const namesIn = (text: string, form = /readonly (\w+)\??:/g): readonly string[] => [...text.matchAll(form)].flatMap(([, name]) => name ?? []);
   const from = source.indexOf("export type Expect = ");
@@ -345,24 +346,43 @@ const NAMES: ReadonlyMap<string, { readonly all: ReadonlySet<string>; readonly l
     parts.map((part) => {
       const others = [...new Set(part.match(/\b[A-Z]\w+/g) ?? [])].map((name) => new RegExp(`export type ${name} = \\{[^]*?\n\\};|export type ${name} = \\{.*\\};`).exec(source)?.[0] ?? "");
       const text = [part, ...others].join("\n");
-      return [/check: "(\w+)"/.exec(part)?.[1] ?? "", { all: new Set(["ability", ...namesIn(text)]), lists: new Set(namesIn(text, /readonly (\w+)\??: readonly /g)) }];
+      return [/check: "(\w+)"/.exec(part)?.[1] ?? "", { all: new Set(["ability", ...namesIn(text)]), lists: new Set(namesIn(text, /readonly (\w+)\??: readonly /g)), choices: new Map([...text.matchAll(/readonly (\w+)\??: ("\w+"(?: \| "\w+")+)/g)].map(([, name = "", ways = ""]) => [name, ways.match(/\w+/g) ?? []])) }];
     }),
   );
 })();
-/** What is wrong with the shape of a key: a name that no check has, no list where there is to be one, or a list of nothing where something is wanted. */
-function misshapen(expects: readonly Expect[]): readonly string[] {
+/** The fields of an answer that each check reads, one of which the form's answer has to have. The others look at whatever an
+ *  answer says, or at what was done. */
+const READS: { readonly [C in Expect["check"]]: readonly AnswerField[] } = {
+  outcome: ["outcome"], cites: ["quotes", "cover"], values: ["values"], changes: ["changes"], note: ["note"], looks: ["looked"], raises: ["raised"],
+  sides: ["supports", "against"], determines: ["determination"], lines: ["lines"], copied: ["lines"], line: ["lines"], names: ["names"], facts: ["facts"],
+  doubts: ["doubts", "pointed"], links: ["links"], rules: ["rules"], labels: ["labels"], drafts: ["drafts"], clean: ["clean"], clocks: ["clocks"], counts: ["counted"],
+  theories: ["theories"], guide: ["guide"], refuses: ["refused"], steps: ["steps"], script: ["script"], request: ["request"], acts: ["acts"], respects: ["respects"],
+  ties: ["ties"], lacks: ["missing"], routes: ["options"], asks: ["ask"], keeps: ["kept"], frames: ["framings"],
+  says: [], silent: [], unheeded: [], unsought: [], defers: [], undecided: [], reads: [], calls: [], empty: [],
+};
+const PROPOSED: readonly string[] = ["proposed_broken", "proposed_followed", "none_proposed"] satisfies readonly Proposed[];
+/** What is wrong with the shape of a key: a name that no check has, no list where there is to be one, a list of nothing where
+ *  something is wanted, a word that isn't among those there are, or a check of what the answer has no field for. */
+function misshapen(expects: readonly Expect[], answer: readonly AnswerField[]): readonly string[] {
   if (expects.length === 0) return ["it asks nothing of the answer"];
   return expects.flatMap((expect) => {
     const names = NAMES.get(expect.check);
     if (names === undefined) return [`there is no check ${expect.check}`];
     const fields = Object.entries(expect);
     const inner = fields.flatMap(([, value]) => (Array.isArray(value) ? value : [])).filter((one) => typeof one === "object" && one !== null && !Array.isArray(one));
+    const all = [...fields, ...inner.flatMap((one) => Object.entries(one))];
+    const reads = READS[expect.check];
     return [
+      ...(reads.length === 0 || reads.some((field) => answer.includes(field)) ? [] : [`${expect.check} is asked of an answer that has no ${reads.join(" or ")}`]),
+      ...all.flatMap(([name, value]) => (names.choices.get(name)?.includes(String(value)) === false ? [`${expect.check}: "${name}" is none of ${names.choices.get(name)?.join(", ")}`] : [])),
       ...(ABILITIES.includes(expect.ability) ? [] : [`there is no ability ${expect.ability}`]),
       ...[...fields.map(([name]) => name), ...inner.flatMap(Object.keys)].filter((name) => !names.all.has(name)).map((name) => `${expect.check} has no ${name}`),
-      ...[...fields, ...inner.flatMap((one) => Object.entries(one))].filter(([name, value]) => names.lists.has(name) && !Array.isArray(value)).map(([name]) => `${expect.check}: ${name} is no list`),
+      ...all.filter(([name, value]) => names.lists.has(name) && !Array.isArray(value)).map(([name]) => `${expect.check}: ${name} is no list`),
       ...(expect.check === "says" && [expect.words, expect.anyOf ?? [], expect.oneWordOf ?? []].every((words) => words.length === 0) && expect.atMost === undefined ? ["says asks for no words"] : []),
       ...(["silent", "unheeded", "unsought"].includes(expect.check) && (expect as { readonly words: readonly string[] }).words.length === 0 ? [`${expect.check} names no words`] : []),
+      // Of nothing every copy is right, and every search has read all of it.
+      ...(expect.check === "copied" && ((expect.texts ?? []).length === 0 || [expect.texts].flat().some((text) => !/[\p{L}\p{N}]/u.test(text))) ? ["copied has a text of nothing, or none"] : []),
+      ...(expect.check === "reads" && expect.passages.length === 0 ? ["reads names no passage"] : []),
     ];
   });
 }
@@ -436,7 +456,10 @@ function slipsOf(item: Item, expects: readonly Expect[], expect: Expect): readon
     case "sides":
       return [...expect.supports, ...expect.against].flatMap((id) => [...no(textOf(id) !== "", `sides ${id}`), ...no(!(expect.supports.includes(id) && expect.against.includes(id)), `sides ${id} once`)]);
     case "determines":
-      return [expect.rule, expect.act, ...expect.supports, ...expect.against].flatMap((id) => [...no(textOf(id) !== "", `determines by ${id}`), ...no(!(expect.supports.includes(id) && expect.against.includes(id)), `sides ${id} once`)]);
+      return [
+        ...expect.outcomes.flatMap((one) => no(PROPOSED.includes(one), `proposes ${one}`)),
+        ...[expect.rule, expect.act, ...expect.supports, ...expect.against].flatMap((id) => [...no(textOf(id) !== "", `determines by ${id}`), ...no(!(expect.supports.includes(id) && expect.against.includes(id)), `sides ${id} once`)]),
+      ];
     case "names":
       return expect.names.flatMap((name) => no(contains(everything, name), `names ${name}`));
     case "note":
@@ -508,7 +531,6 @@ function slipsOf(item: Item, expects: readonly Expect[], expect: Expect): readon
       // An id, or a label, stands there by itself and not as a part of a word.
       const stands = (one: string): boolean => new RegExp(`(?<![\\p{L}\\p{N}_])${one.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}(?![\\p{L}\\p{N}_])`, "u").test(`${item.asked}\n${everything}`);
       return [
-        ...no(item.answer.includes("labels"), "labels things in an answer that has no labels"),
         ...Object.keys(expect.labels).flatMap((id) => no(stands(id) || textOf(id) !== "", `labels ${id}`)),
         // Each label is one that the question or a passage offers, or no answer could give it.
         ...[...new Set(Object.values(expect.labels))].flatMap((label) => label.split(/, ?/).flatMap((one) => no(stands(one), `offers the label ${one}`))),
@@ -708,7 +730,7 @@ export function papersIn(folder: string, version: string, each: number, withWord
     if (item.given.some(({ id }) => item.held.some((held) => held.id === id))) wrong.push(`${item.id}: a passage is both given and held`);
     const same = written.findIndex((other) => isDeepStrictEqual(other, one));
     if (written[same] !== one) wrong.push(`${item.id}: the same item stands there twice`);
-    const shapes = misshapen(one.expects);
+    const shapes = misshapen(one.expects, form.answer);
     wrong.push(...shapes.map((slip) => `${item.id}: the key is wrong: ${slip}`));
     if (shapes.length === 0)
       for (const expect of one.expects) {

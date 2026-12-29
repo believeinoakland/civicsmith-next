@@ -281,7 +281,8 @@ const held = guard({
   // One trial is one step to the guard, with a ceiling of its own over all that was counted before it.
   ceilings: { step: CEILING, all: already + CEILING },
 });
-const before = held.spent();
+/** What this trial counts for, as the next run would settle it by the ledger. Another program's calls aren't among it. */
+const counts = (): number => held.spent(step);
 /** Ends the trial at once, where it is told to stop. */
 const ending = new AbortController();
 /** Why no other call goes out, as where the guard lets none out or costs can't be read, and trying again would change
@@ -289,8 +290,9 @@ const ending = new AbortController();
 let ended: { readonly code: string; readonly why: string } | null = null;
 /** Then nothing is waited for either. */
 const over = new AbortController();
-function endFor(code: string, why: string): void {
+function endFor(code: string, said: string): void {
   if (ended !== null) return;
+  const why = said.replace(/\s+/g, " ");
   ended = { code, why };
   console.log(`stopped: ${why}`);
   over.abort();
@@ -392,7 +394,7 @@ function keep(ran: Run): void {
   store.answer({ form: item.form, item: item.id, failed: said, cost, ms, whole: JSON.stringify({ run, model, protocol, gate: GATE_VERSION, ms, cost, failed, ...whole }, null, 1) });
 }
 const began = Date.now();
-await store?.take(CEILING, () => held.spent() - before, () => ending.abort());
+await store?.take(CEILING, counts, () => ending.abort());
 const test = runTest(
   {
     asked: {
@@ -485,12 +487,12 @@ const test = runTest(
 );
 const ticking = setInterval(() => {
   const said = test.said();
-  if (said.state === "running") console.log(`  ${Math.round((Date.now() - began) / 1000)} s: ${said.partsDone.length} parts, ${said.spent.calls} calls, ${inDollars(held.spent() - before)}`);
+  if (said.state === "running") console.log(`  ${Math.round((Date.now() - began) / 1000)} s: ${said.partsDone.length} parts, ${said.spent.calls} calls, ${inDollars(counts())}`);
 }, 30_000);
 const came = await test.over;
 clearInterval(ticking);
 await store?.close();
-const counted = held.spent() - before;
+const counted = counts();
 // The ledger of a hold that is still open is needed by the run that settles it.
 if (store?.isOpen() !== true) rmSync(scratch, { recursive: true, force: true });
 

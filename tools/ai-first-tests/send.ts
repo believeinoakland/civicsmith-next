@@ -42,9 +42,12 @@ export function overHttps({ account, gateway, key }: { account: string; gateway:
 }
 
 /** Sends a call by way of the guard. What the guard refuses is answered as a limit that was reached, by which the agent
- *  gives its step up and asks no more. `tell` is given one line for each, with no header and none of the words; where what
+ *  gives its step up and asks no more. An answer whose cost can't be written down is paid for and kept, and all that was held
+ *  for it goes on counting. `tell` is given one line for each, with no header and none of the words; where what
  *  is asked is private, the provider's message isn't in it either, since it may quote what was sent. */
-export async function sent(guard: Guard, send: Send, call: Call, tell: (line: string) => void, isPrivate = false): Promise<Response> {
+export async function sent(guard: Guard, send: Send, call: Call, tellLine: (line: string) => void, isPrivate = false): Promise<Response> {
+  // A provider's message may have several lines, and what is told is read by its lines (`model.ts`).
+  const tell = (line: string): void => tellLine(line.replace(/\s+/g, " "));
   const body = JSON.stringify(call.query);
   const held = guard.hold(call.step, body);
   if (!held.ok) {
@@ -59,7 +62,13 @@ export async function sent(guard: Guard, send: Send, call: Call, tell: (line: st
   } catch {
     // What it cost isn't known, and all it could goes on counting.
   }
-  const took = guard.settle(held.call, answer, response.status);
+  let took: number | null = null;
+  let unknown = "cost not stated";
+  try {
+    took = guard.settle(held.call, answer, response.status);
+  } catch (failure) {
+    unknown = `its cost can't be written down (${failure instanceof Error ? failure.message : "unknown"})`;
+  }
   if (!response.ok) {
     // The gateway's own errors are a list, and a provider's is one; Google's may stand in a list of one answer.
     const [first] = [answer].flat() as ({ readonly error?: unknown } | null | undefined)[];
@@ -67,7 +76,7 @@ export async function sent(guard: Guard, send: Send, call: Call, tell: (line: st
     const limits = [...response.headers].filter(([name]) => /^(x-ratelimit-|anthropic-ratelimit-|retry-after)/.test(name));
     tell(`refused: ${String(error?.type ?? error?.status)}, ${String(error?.code)}${isPrivate ? "" : `, ${String(error?.message).slice(0, 200)}`}; ${limits.map((one) => one.join(" ")).join(", ") || "no limits told"}`);
   }
-  tell(`sent: status ${response.status}, ${took === null ? "cost not stated, all it could counts" : inDollars(took)}`);
+  tell(`sent: status ${response.status}, ${took === null ? `${unknown}, all it could counts` : inDollars(took)}`);
   const kept = ["content-type", "retry-after", "cf-aig-log-id"].flatMap((name) => {
     const value = response.headers.get(name);
     return value === null ? [] : [[name, value] as const];

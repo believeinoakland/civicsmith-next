@@ -23,7 +23,7 @@ const run = (at: string, program: string, ...args: string[]) => {
 
 const PAPER =
   "The board met on 4 May 2031. The board approved $4,300 for the pool on 4 May 2031, after a long hearing at which many spoke, by a vote of five to two. The clerk may close the pool.\nThe clerk must post a notice within ten days. The fee is $20 a day, and it is paid to the clerk.";
-type Written = { readonly form: string; readonly expects: readonly object[]; readonly sentences?: readonly object[] };
+type Written = { readonly form: string; readonly page?: string; readonly expects: readonly object[]; readonly sentences?: readonly object[] };
 let made = 0;
 /** What is said to be wrong with an item's key, or nothing. */
 function slipOf(item: Written, withWords = true): string {
@@ -94,6 +94,12 @@ function slips(): void {
     [shaped([{ ability, check: "silent", words: "nobody" }]), /silent: words is no list/],
     [shaped([{ ability, check: "cites", quotes: [{ passage: "P1", holding: "$4,300" }], never: [] }]), /cites: holding is no list/],
     [shaped([{ ability, check: "labels", labels: { P1: "for" } }]), /an answer that has no labels/],
+    [{ form: "real_norm", expects: [{ ability, check: "values", values: [{ name: "fee", passage: "P1", value: "$20" }] }] }, /values is asked of an answer that has no values/],
+    [shaped([{ ability, check: "outcome", is: "anwsered" }]), /outcome: "is" is none of answered, not_in_record/],
+    [{ form: "real_policy", expects: [{ ability, check: "rules", rules: [{ kind: "shall", passage: "P1", who: "clerk", holding: "The clerk must post a notice" }] }] }, /rules: "kind" is none of must, must_not, may/],
+    [{ form: "propose_determination", expects: [{ ability, check: "determines", outcomes: ["broken"], rule: "P1", act: "P2", supports: [], against: [] }] }, /proposes broken/],
+    [shaped([{ ability, check: "reads", passages: [] }]), /reads names no passage/],
+    ...[[], ["$4,300", " "]].map((texts) => [{ form: "scan_typed", page: "a".repeat(64), expects: [{ ability, check: "copied", texts }] }, /copied has a text of nothing, or none/] as const),
     [{ form: "real_norm", expects: [{ ability, check: "labels", labels: { pool: "fee", poo: "fee" } }] }, /key is wrong: labels poo$/],
     [{ form: "real_norm", expects: [{ ability, check: "labels", labels: { pool: "fe" } }] }, /offers the label fe$/],
   ] as const) assert.match(slipOf(item), slip);
