@@ -1126,6 +1126,7 @@ export const ITEMS = {
       action_closed: "This can't be done any more: the action is over.",
       text_sent: "This can't be done any more: the letter was sent.",
       draft_closed: "This can't be done any more: the draft was published or set aside.",
+      plan_closed: "This can't be done any more: the plan is closed.",
       sides_changed: "This can't be done any more: the two were decided, or aren't held as they were.",
       file_waits: "This waits: something it rests on can't be used now.",
     },

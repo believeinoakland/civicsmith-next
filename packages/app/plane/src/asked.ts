@@ -22,6 +22,8 @@ import { actionOfFiling, FILINGS_WORK, type Filings, textsOfAction } from "@civi
 import { FOLLOW_WORK } from "@civicsmith/slice-following";
 import { GUIDE_WORK_KINDS } from "@civicsmith/slice-guides";
 import { type Inquiries, type InstanceNamer, questionOf } from "@civicsmith/slice-inquiry";
+import { PLAN_WORK } from "@civicsmith/slice-plan-replies";
+import { type Plans, planAt, planMarkable } from "@civicsmith/slice-plans";
 import { editionsOf, type Publication } from "@civicsmith/slice-publication";
 import { REGISTER_WORK } from "@civicsmith/slice-register-imports";
 import { STEP_WORK } from "@civicsmith/slice-steps";
@@ -62,6 +64,7 @@ type Reads = {
   readonly actions: HeldActions;
   readonly filings: Filings;
   readonly determinations: Determinations;
+  readonly plans: Plans;
 };
 /** A thing a request names, by what it is to be looked up as. */
 type Thing = { readonly is: keyof typeof SEES; readonly id: string };
@@ -100,6 +103,7 @@ const SEES = {
   case: ({ publication }: Reads, _: CallContext, id: string) => editionsOf(publication, id as Id<"CASE">).length > 0,
   script: async ({ ops }: Reads, ctx: CallContext, script: string) =>
     (await call(ops, ctx, readScript, { script, version: null })).ok,
+  plan: ({ plans }: Reads, ctx: CallContext, id: string) => planAt(plans, ctx, id).ok,
   /** Judged where the row says whether it can still be done, which tells both in one answer. */
   judged: () => true,
 } as const satisfies Record<string, (reads: Reads, ctx: CallContext, id: string) => boolean | Promise<boolean>>;
@@ -287,6 +291,20 @@ const ASKED: ReadonlyMap<string, Row<JsonValue>> = new Map([
     names: (ask) => (ask.want === "search" ? [] : maybe("project", ask.project)),
     about: { kind: "register" },
     words: (ask) => (ask.want === "search" ? ask.words : ""),
+  }),
+  row(PLAN_WORK, {
+    says: "plan_options",
+    names: ({ plan, reply }) => [as("plan")(plan), ...maybe("action", reply?.action)],
+    about: { kind: "plan" },
+    titled: ({ plans }, ctx, { plan }) => {
+      const title = planMarkable(plans).titled(ctx, plan as Id<string>);
+      return title.ok ? title.value : null;
+    },
+    over: ({ plans }, ctx, { plan }) => {
+      const at = planAt(plans, ctx, plan);
+      if (!at.ok) return "hidden";
+      return at.value.state === "closed" ? "plan_closed" : null;
+    },
   }),
 ]);
 

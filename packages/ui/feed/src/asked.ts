@@ -51,6 +51,7 @@ export const ASKED_OVER = [
   "action_closed",
   "text_sent",
   "draft_closed",
+  "plan_closed",
   "sides_changed",
   "file_waits",
 ] as const satisfies readonly C.AskedOver[];

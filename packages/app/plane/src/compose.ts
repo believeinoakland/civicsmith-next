@@ -3101,7 +3101,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       asked: askedReader({
         ...{ record: own, ops: ownOps, instanceNamed, activeProject: common.activeProject, inquiries, norms, datasets },
         ...{ money, analysis, analysisProposals, safety, drafts, publication, actions: actionKeeping.held, filings },
-        determinations: determining,
+        ...{ determinations: determining, plans },
       }),
       patience: (milliseconds) => {
         let waited: ReturnType<typeof setTimeout>;
