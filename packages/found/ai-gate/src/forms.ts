@@ -1181,7 +1181,8 @@ const CHECK: readonly Form[] = [
       // Of one route the time has run out, by a week or more, so that no weekend at its end could keep it open.
       const gone = d.between(10, 30);
       const since = gone + d.between(7, 20);
-      const days = [d.between(since, 89), d.between(since, 89)] as const;
+      // Today is the last day of neither of the others.
+      const days = [d.between(since + 1, 89), d.between(since + 1, 89)] as const;
       const today = m.afterVote(since);
       const written = (day: string): string => new Date(`${day} UTC`).toISOString().slice(0, 10);
       const rule = (route: string, within: number): readonly [string, string] => [
