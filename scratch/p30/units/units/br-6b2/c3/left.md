@@ -1,6 +1,6 @@
 # br-6b2, C3: left, and all that E must do (29 December 2026, Port #30)
 C3 is done on claude/br-6b2, worktree /home/user/br-6b2, pushed. HEAD and what was tested: at the end. slice/case-checks, slice/case-preparation and slice/case-signing compile without D; slice/success-records alone doesn't (D).
-**Read by nobody but its writer:** every commit from the merge 36c424f67 on. First `src/settling.ts` (`Judgement`: `#leavesOut`, `#holdsSold`, `givenAlone`), then compose.ts, copied.ts.
+Read by somebody else: ../read-c3.md. Its own four mends are read by nobody but their writer.
 
 ## For D, or E as it merges D
 1. **`restsOn(project, named, rules)` has a third argument** (`readonly RuleOf[] | null`, `null` for all; account.md, 3): of a determination give the papers, the norms and the days of these rules alone, beside the act's, the cause's and the findings'. D's `determinationRests` takes none yet: its code compiles, its tests (test/workers/for-cases.cases.ts, six calls) must give `null` or rules, but a copy then falls for a paper of a rule left out. A test: one rule chosen, the other resting on a paper limited to another project; the copy stands.
@@ -11,6 +11,8 @@ C3 is done on claude/br-6b2, worktree /home/user/br-6b2, pushed. HEAD and what w
 6. With `words_unread`: `words: null`, `heldIn: []`. `named` once for an act, `at` the first determination that states the opposite; `leftOut` `null` for neither; order by `at`, then citation: nothing checks it (b2/left.md).
 7. `settles` names nothing that `couldBring` didn't, and answers alike for alike `can`: else the rounds begin anew and after three the part is unread (c1, c2/left.md).
 8. br-day/left.md: `actCalled` twice; never `NormRead.dated.days` in a case. `act.what` and `act.when` don't name two days.
+
+9. **`removed(ctx, project, named, rules)` has a fourth argument** (read-c3.md, 4): of a determination tell what went of the act and of the norms of these rules alone (`removedUnder` in src/removed.ts takes one norm today). It is now asked too of a determination of which the case only names a rule as left out. Code without it compiles and tells too much; the call in test/workers/outcomes.cases.ts must give the rules. A test: something went under a rule left out of a determination that is stated; the owner isn't told.
 
 ## E: join
 - Merge claude/br-6b2-d, then main with claude/br-6b2-part (P). br-8b beside: a small conflict in slice/norm-answers (part/left.md).
@@ -25,6 +27,9 @@ C3 is done on claude/br-6b2, worktree /home/user/br-6b2, pushed. HEAD and what w
 - A review copy of a case with an outcome, whole; and that it falls once a paper that only a named left-out rule rests on is limited.
 - `answerWordsRead` and `holdsMore` over a real outcome with a covered copy (c2/left.md, 1): needs rows of answers with their texts.
 - `brought_by_rules` with a paper that an outcome brings.
+
+- After read-c3: a held case that names a rule as left out is `untold` once a paper of that rule may hold a sold text (`Pins.namedTexts`), and settles by judging again: with the real slot the rule then turns from `named` into `others` (`determination_misstated`).
+- A paper that is only judged, deleted for cause from another published case after preparing: no feed tells (read-c3.md, last). Decide whether `foresee` is asked of `judgedAlone` too.
 
 ## E: owed tests of the package itself that nobody wrote (c2/left.md, read-c2.md)
 What stands behind a judged paper (the letter it came in) moves: `untold`; the envelope of an e-mail in a rule's words; the instant at which quoted words are marked. The rest of that list is written (chosen.cases.ts: a list shipped no more, the notices, a copy with a rule, `withoutMaterial`, a paper in both lists).

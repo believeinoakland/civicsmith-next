@@ -1,14 +1,11 @@
-# P1 and P2, the part of a rule: what is left (branch claude/br-6b2-part)
+# The part of a rule: what is left (pull request 1162, branch claude/br-6b2-part)
 
-Built whole. P1 was read blind by the writer of P2 and mended. **The mends and all of P2 have been read by nobody but their writer** (commits in account.md). No pull request is open; body.md is its description. `pnpm check` results: end of account.md.
+P2 and the mends of P1 are read blind. 8b (1157) is on main and joined. Read by nobody but their writer (the joiner): 5532a06a4 (the merge of 8b: NormHeld, norm-answers src/reading.ts, for-above.ts), 22c942a20 (a cure covers every part ever broken), 0cf7c1ff4 (slice/escalation), 830bb883b (page of what is owed, one remedy), and the commit after it (escalation's test). Results: logs/ and the end of this page. Then: ci, the merge, closing the notices of body.md.
 
-## Whoever lands this takes claude/br-8b in first (it conflicts, both sides are kept)
-In a trial merge these conflict: `slice/determinations` contract.ts and src/beneath.ts, `slice/norm-answers` contract.ts, src/for-above.ts, test/workers/answers.cases.ts.
-1. **`NormHeld`** keeps 8b's `noted`, `rests`, `rested` and ours `part`, `broken`, `wasBroken`; the return of `normsHeld` has all. `DeterminationInLine.norms` picks 8b's three and our `broken`, `part` (8b drops `wasBroken` there: fine, nothing of ours reads it there).
-2. **A change to another part, not noted yet, is a change.** `slice/norm-answers` src/reading.ts, `documentsUnnoted` of 8b: filter by `outcome !== outcomeOf(working) || !samePart(one.part, partOf(working))`, as `isAlike` in src/noted.ts has it. 8b's `noted` is `(OutcomeKind | null)[]`: give each its part (`{reads, part}`), and compare both in `isUnnoted` of `slice/escalation` src/line.ts; else "no breach" is told by a history that lacks the last change.
-3. **"Followed" on another part is no "no breach".** `breachEnded` (`slice/breach-effects` src/above.ts, `isCleared` of src/line.ts) says `by: "determination"` only where the rule reads followed or asked nothing on every part it ever read as broken on (`broken`, `coversPart`). 8b must ask `by`, and never `reads`, for that: `exitNow` does. `noBreachOf` in src/exit.ts looks at `reads` too, but only once `by` says so: right as it stands. `endingOf` by `settled`: right.
-4. **Told with the part:** `ShownNoBreach` gains `part: ListPart | null` (from `shows.part`), and its `changes` pick `part` of `OutcomeHad` besides `outcome`; `ExitShown.norms[]` gains `part` beside `now` (from the same reading); a cure's `Pick<CureShown, "cure" | "by">` gains `part`. src/exit.ts and src/standing.ts keep and read back what is told once it ended, so the part goes in there too. Every purpose that tells `now` says: never an outcome without its part and what wasn't looked at.
-Notices for 3 and 4 are raised by the merge from docs/engineering/slices/port/owed/br-6b2-part.md; if they are met in the join, take their lines out of the page.
+## What the join made, for whoever joins next
+- `NormHeld` and `DeterminationInLine`: `wasBroken` is gone. `broken` is each part on which the norm reads or ever read as broken (none: never was). `noted` is `{reads, part}[]`, no longer `outcome[]`.
+- `slice/breach-effects` `curesPart(later, {broken})`: every part ever broken, no longer the one read now. `isCleared` the same. Who must know whether a cure stands asks `cureStands`/`CureShown.stands`, never the parts.
+- `slice/escalation`: `ExitShown.norms[].part`, `ShownNoBreach.part`, `changes[].part`, `cured.part`, `OpeningFacts.cures[].part`; `EscalationListed.breach` says `none_shown`, not `no_breach`; `breach_not_cleared` has no fact `reads`.
 
 ## What E does (claude/br-6b2 with claude/br-6b2-d and this)
 In a trial merge with claude/br-6b2 these conflict, each only because both add in one place, so both are kept: `slice/case-document` src/content.ts (an import), src/rules.ts (`partLine` beside `calledBy` and `leftOutItem`), `slice/case-facts` src/says.ts (`onPart`, `looked` stay), `tool/case-checker` src/specification.ts (take B2's line on `none`, ours on the fields and `part`), `ui/published` src/about.ts (an import), src/rules.ts (`partSaid`), test. With br-6b2-d also `slice/norm-answers` src/for-above.ts.
@@ -16,6 +13,9 @@ In a trial merge with claude/br-6b2 these conflict, each only because both add i
 - `slice/success-records`: `Editions.before` (src/earlier.ts) compares only outcomes with `samePart`, and passes over one on another part, as `readBefore` now judges: a `before` on another part is refused at publication. A cure is carried only by `coversPart(cure's rule, breach's rule)`; `isStatedSo`/`showed.ts` holds an outcome alike by its part too.
 - Every made-up `OutcomeTold` in tests of `slice/case-checks`, `slice/success-records` needs `part`; `part` is left out by no type.
 - §10d: the choice of rules on a screen names the part too.
+
+- **D (claude/br-6b2-d)** in the join, `slice/norm-answers` alone conflicts: `CLAUDE.md` (its list of ops: both), `src/for-above.ts` (imports of both; in `normsHeld` its `isPairHeld` in place of the inline test, with this branch's return as it stands, `part`, `broken`, `noted` with their parts, `rests`, `rested`). `documentsHad` takes the working, not the pair. Anything of D that reads `wasBroken` reads `broken.length > 0`, and anything that compares `noted` takes `one.reads` and `one.part`.
+- A case's own check of a cure (`coversPart` in case-judging) sees only the parts that the case states. What the record knows besides, that another part was broken once, is held by `cureStands` alone: E carries a cure only where that says so.
 
 ## Others
 - **9b:** `slice/action-keeping` src/judged.ts holds a statement as standing while `reads` is the same: it must hold the part too (a notice will say so). `gave` is told with its part.

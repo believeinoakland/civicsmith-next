@@ -23,3 +23,4 @@
 - 05:12 9b PAPER written (1794700b2; parts 9b-1, -2, -3). STARTED: 9b-1 (reads the paper; another team's accepted case: question if no sure way).
 - 05:33 1157 MERGED (8b): (c) done. Port B #10 works beside us (1150, 1152, 1159 merged).
 - 05:44 (d) WRITTEN (claude/br-marks 474579aba); reader and lander STARTED. Closes n79cffr60,nam4kt4v4,nnqmt961s,ng69xdpjq,n7tj85p2b.
+- 05:56 (d) READ (934fd49e5 by me): PR 1163, merge26 runs. STARTED: blind reader of C3 on claude/br-6b2.
