@@ -55,7 +55,7 @@ const UNREAD: Reading<never> = { is: "refused", refusal: { code: "failed" }, op:
 const NAMES = {
   entity: (id: string) => ({ label: `Name of ${id}`, kind: "office" }),
   document: () => ({ name: "City roster", address: null }),
-  event: () => ({ kind: "meeting", when: null, putOff: false }),
+  event: () => ({ kind: "meeting", when: null, putOff: false, participants: [] }),
 };
 const named = (given: unknown): Reading<never> => yes({ given, names: NAMES });
 const page = (...items: readonly unknown[]) => ({ items, next: null, removed: [] });
@@ -1436,6 +1436,7 @@ test("an answer that comes after a duty is held is quoted beside those quoted be
       obligor: "ENT-2",
       performance: { act: "Answer the recommendation" },
       source: { kind: "recommendation", cites: FROM, by: null },
+      trigger: { kind: "date", date: day("2026-10-30") },
       reported: [quote("finding_agreed")],
     },
     withdrawn: null,
@@ -1479,6 +1480,7 @@ test("a quotation is taken back alone: one that another member added stays, and 
       obligor: "ENT-2",
       performance: { act: "Answer the recommendation" },
       source: { kind: "recommendation", cites: FROM, by: null },
+      trigger: { kind: "date", date: day("2026-10-30") },
       reported: [elsewhere, agreed, agreed],
     },
     withdrawn,
