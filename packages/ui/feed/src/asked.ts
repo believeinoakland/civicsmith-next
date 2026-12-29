@@ -2,6 +2,7 @@
 // is still to do of them; giving one to the assistant; and how one goes, by a purge or an expunging of something it names, or of its own words. How
 // one is marked done is every to-do's (`marks.ts`), and what each names the composition root tells (`AskedReader`).
 import { canonicalJson, type Id, type Instant, instantAt, type JsonValue } from "@civicsmith/kernel-grammar";
+import type { ReadItem } from "@civicsmith/kernel-notice";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { despiteHold, whenExpunged } from "@civicsmith/kernel-passages";
 import { expungedAt } from "@civicsmith/kernel-record";
@@ -172,6 +173,24 @@ export const runOf = async (
   { request, handed }: Held,
   says: C.AskedSays,
 ): Promise<C.AskedRun | null> => (handed || says === "plan_options" ? await state.given.run(ctx, request) : null);
+
+/** A to-do about a run, which the assistant raises while one waits for its member. */
+const isOfRun = ({ kind, subject }: ReadItem): boolean => kind.class === "to_do" && subject.kind === "run";
+const saysWait = ({ id, detail }: ReadItem): boolean =>
+  id.startsWith(ITEM) && (detail.code === "run_estimate" || detail.code === "run_waits");
+/** Items without the assistant's own about a run that waits for the caller, where the request that run is for stands among
+ *  them and says so itself: it is one thing to do, and the request's says what was asked, and of what. */
+// canon:6mjkke — Your queue
+export async function eachOnce(
+  state: State,
+  ctx: CallContext,
+  items: readonly ReadItem[],
+): Promise<readonly ReadItem[]> {
+  if (!items.some(isOfRun)) return items;
+  const requests = items.filter(saysWait).map(({ id }) => id.slice(ITEM.length) as WorkRequestId);
+  const runs = new Set((await Promise.all(requests.map((one) => state.given.run(ctx, one)))).map((one) => one?.run));
+  return items.filter((one) => !isOfRun(one) || !runs.has(one.subject.id));
+}
 
 /** Gives a request to the assistant in the call of the member whose it is. It is noted first, so that a run begun just as
  *  the program stopped is found by the next look; where the assistant refuses, the note goes, and the request is as it was.

@@ -1125,9 +1125,9 @@ export const ITEMS = {
         "The assistant has it, and begins only once you accept what it would take. Open the assistant to see that.",
       run_waits: "The assistant has it, and waits for you. Open the assistant to see for what.",
       run_finished:
-        "The assistant has finished. Proposals of its that you can see: {proposed}. Decide on them, then mark this done.",
+        "The assistant has finished. Proposals of its that you can see: {proposed}. Decide on them, then mark this done. To have it look again, ask anew after that.",
       run_nothing:
-        "The assistant has finished, and there is nothing of its for you to decide. Do it yourself, or mark it done.",
+        "The assistant has finished, and there is nothing of its for you to decide. Do it yourself, or mark this done. To have it look again, ask anew after that.",
       run_stopped:
         "You stopped the assistant. Proposals of its that you can see: {proposed}. To have it try again, mark this done and ask anew.",
       run_bound:
@@ -1135,7 +1135,7 @@ export const ITEMS = {
       run_refused:
         "The assistant couldn't go on: no account served it, or something it rests on was withdrawn. Proposals of its that you can see: {proposed}. To have it try again, mark this done and ask anew.",
       run_broke_off:
-        "The assistant broke off before it was done. Proposals of its that you can see: {proposed}. To have it try again, mark this done and ask anew.",
+        "The assistant ended before it was done: its time was over, or there was a fault. Proposals of its that you can see: {proposed}. To have it try again, mark this done and ask anew.",
     },
   },
   check_untaken: {

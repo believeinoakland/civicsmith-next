@@ -10,6 +10,8 @@ import { expungedAt, heldAndVisible, type RecordHold } from "@civicsmith/kernel-
 import type { WorkKind } from "@civicsmith/kernel-work";
 import { ACTION_WORK } from "@civicsmith/slice-action-dates";
 import { actionOf, type HeldActions } from "@civicsmith/slice-action-keeping";
+import { myAi } from "@civicsmith/slice-ai-use";
+import { runOfRequest, runProgress } from "@civicsmith/slice-assistant";
 import { POLICY_STATEMENTS_WORK } from "@civicsmith/slice-bias";
 import { type CaseDrafts, DRAFTING_WORK, draftReached } from "@civicsmith/slice-case-drafts";
 import { VERSION_WORK } from "@civicsmith/slice-citing";
@@ -44,6 +46,7 @@ import { ORGANISATIONS_WORK_KINDS } from "@civicsmith/substrate-organisations";
 import { THEME_PLACEMENT_WORK } from "@civicsmith/substrate-ties";
 import { TIME_WORK_KIND } from "@civicsmith/substrate-time";
 import type { AskedOver, AskedReader, AskedSays } from "@civicsmith/ui-feed";
+import { PLANE_PACKAGE } from "./own.ts";
 
 type Reads = {
   readonly record: RecordHold;
@@ -79,6 +82,10 @@ type Row<Q> = {
   readonly over?: (reads: Reads, ctx: CallContext, ask: Q, project: Id<string> | null) => Promise<Over> | Over;
 };
 
+/** Every op that is asked here and in `asked-runs.ts`, for the start to hold against the packages the root names. */
+const LOOKS = [myAi, pairsToJudge, readCandidate, readScript, runOfRequest, runProgress].map((op) =>
+  describeOp(op as Parameters<typeof describeOp>[0]),
+);
 /** What another package's op answers this call. That the root doesn't name the package among those it depends on is a
  *  defect of its own, and never read as something hidden. */
 export const told: typeof call = async (ops, ctx, op, args) => {
@@ -307,10 +314,14 @@ const UNASKED: ReadonlySet<string> = new Set(
   ].map(({ name }) => name),
 );
 
-/** Throws where a kind of work is bound that nothing is told of here, naming it. */
+/** Throws where a kind of work is bound that nothing is told of here, or where a look that tells of one is another
+ *  package's that the root doesn't name, naming it. */
 export function assertAsked(kinds: readonly string[]): void {
   const untold = kinds.filter((kind) => !ASKED.has(kind) && !UNASKED.has(kind));
   if (untold.length > 0) throw new TypeError(`app/plane: no row in src/asked.ts for the work ${untold.join(", ")}`);
+  const unnamed = LOOKS.filter(({ owner }) => !PLANE_PACKAGE.dependsOn.includes(owner));
+  if (unnamed.length > 0)
+    throw new TypeError(`app/plane: own.ts doesn't name the packages of ${unnamed.map(({ name }) => name).join(", ")}`);
 }
 
 /** The documents that a thing named was read from or rests on: a table's, a payment's, a calculation's. Such a thing goes

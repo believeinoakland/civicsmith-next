@@ -216,7 +216,7 @@ export type AskedReader = (
  *    `run_nothing` where none is to be seen), or before that: since the member stopped it, at a bound, since no account
  *    served it or something was withdrawn that it rests on, or for a fault of its AI's or of the way to it.
  *
- *  A request that has none, or whose run was cut short before it began, has `null`. */
+ *  A request that has none, or whose run is only being opened or was cut short as it was, has `null`. */
 export type AskedRun = { readonly run: string } & (
   | { readonly stands: "works"; readonly says: null }
   | { readonly stands: "waits"; readonly says: "run_estimate" | "run_waits" }
@@ -880,7 +880,7 @@ export const checksOf: Op<
 // Where the assistant could take it, they may start it on the request (`startAssistantOn`). The run then waits until they
 // have seen what it would take. How it stands is asked of the run at each look: while it works there is nothing for the
 // member to do, so the request is in no list and no count; while it waits for them, and once it has ended, it is there and
-// says so. A run's end leaves the request open, for a member alone marks it done. A request has one run: to have the
+// says so, and the assistant's own item about that wait is left out of their feed. A run's end leaves the request open, for a member alone marks it done. A request has one run: to have the
 // assistant look anew they mark it done and ask again.
 
 /** The same member asked for the same already, and hasn't marked it done. */

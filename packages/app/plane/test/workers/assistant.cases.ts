@@ -212,7 +212,9 @@ export const Cases = casesObject({
           after: null,
           limit: 100,
         });
-        return items.filter(({ kind }) => kind === "work_asked");
+        // The assistant raises its own item of a run that waits: the request's says it, and one is enough.
+        assert.deepEqual(new Set(items.map(({ kind }) => kind)), new Set(["work_asked"]));
+        return items;
       };
       const stands = async (id: string) => {
         const one = (await queue()).find((each) => each.id === id);

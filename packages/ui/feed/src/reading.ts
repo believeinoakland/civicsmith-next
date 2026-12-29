@@ -20,6 +20,7 @@ import {
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { eachOnce } from "./asked.ts";
 import { doneBy } from "./marks.ts";
 import { isIn, type State } from "./state.ts";
 import { ASIDE, ASIDE_ITEM, ASIDE_OVER, LOOKED, MUTED_ITEM, MUTED_KIND, SNOOZE } from "./tables.ts";
@@ -301,7 +302,7 @@ export async function mineOf(
 ): Promise<readonly Mine[]> {
   const asked = new Asked(state, ctx);
   const all = await Promise.all(
-    items.map(async (item): Promise<Mine | null> => {
+    (await eachOnce(state, ctx, items)).map(async (item): Promise<Mine | null> => {
       const isToDo = item.kind.class === "to_do";
       if (doneBy(state, item) !== null) return null;
       const whose = isToDo ? await whoseOf(state, ctx, asked, item.addressed) : null;

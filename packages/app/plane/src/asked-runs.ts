@@ -41,7 +41,9 @@ const ENDS: { readonly [E in RunEnds]: Ended } = {
   credential_ended: "run_broke_off",
 };
 
-/** How the run of a request stands, read of the run itself. */
+/** How the run of a request stands, read of the run itself. One whose time was over has broken off, whether or not it had
+ *  begun: a member who left what it would take unanswered can't have the assistant on that request again, and the item
+ *  tells them what to do. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export const askedRunReader =
   (ops: PackageOps): AskedRunReader =>
@@ -51,15 +53,13 @@ export const askedRunReader =
     if (run === null) return null;
     const read = await told(ops, ctx, runProgress, { run });
     if (!read.ok) return null;
-    const { state, looks, pages, proposals } = read.value;
+    const { state, proposals } = read.value;
     if (state.state === "waiting") {
       const says = WAITS[state.wait.for];
       return says === null ? { run, stands: "works", says } : { run, stands: "waits", says };
     }
     if (state.state !== "ended") return { run, stands: "works", says: null };
     const { why } = state.end;
-    // So reads one that a stop cut short as it was opened too, which nobody was told of: the request is to be had anew.
-    if (why === "credential_ended" && looks + pages + proposals === 0) return null;
     const says = ENDS[why];
     return {
       run,
