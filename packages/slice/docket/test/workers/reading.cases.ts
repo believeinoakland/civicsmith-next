@@ -59,7 +59,8 @@ export const Cases = casesObject({
     // A page that anybody could open goes as it is, whatever is said of it or not.
     for (const is of [null, "to_cover", "private_list"] as const)
       assert.deepEqual(await bars(w, w.states("outcome", { printed: is && { is } }), await page()), []);
-    const given = () => w.read(w.letter());
+    // By a link that holds a key: nothing shows that it was public.
+    const given = () => w.fetched(`page-${++pages}?sig=1`, w.letter());
     assert.deepEqual(await bars(w, w.states("disclosure", { printed: null }), await given()), ["home_not_looked_for"]);
     assert.deepEqual(await bars(w, w.states("disclosure", { printed: none }), await given()), []);
     assert.deepEqual(await bars(w, w.states("outcome", { printed: { is: "to_cover" } }), await given()), [

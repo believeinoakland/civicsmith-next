@@ -8,7 +8,14 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHeld, type HeldFile, readBundle } from "@civicsmith/kernel-record";
 import { type EntryCapture, unlawfulOver } from "@civicsmith/slice-public-docket";
 import { whereStands } from "@civicsmith/slice-publication";
-import { type Carried, carriageLapsed, originalSeal, printedDetails, wasPublic } from "@civicsmith/slice-renditions";
+import {
+  type Carried,
+  carriageLapsed,
+  originalSeal,
+  printedDetails,
+  privateSite,
+  wasPublic,
+} from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
 import {
   archivedAt,
@@ -204,6 +211,13 @@ function captureOf(state: State, ctx: CallContext, document: InformationId): Hel
   return files.find(({ path }) => path === capture) ?? null;
 }
 
+/** An address as an entry states it of a document that wasn't public and of which it leaves something out: of a link that
+ *  opens the whole to whoever is given it, the site alone. */
+// canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
+function withoutLink(address: string): string {
+  const site = privateSite(address);
+  return site === null ? address : `${site} (a private link, which isn't given here)`;
+}
 /** What goes of a document that nothing bars, as its entry states it; `null` where that can't be told after all. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 // canon:yq4kcs — Only the submitter redacts its own material
@@ -218,8 +232,8 @@ function goes(
 ): Goes | null {
   const { capturing, renditions } = state.given;
   const file = captureOf(state, ctx, document);
-  const origin = stated ?? documentFacts(capturing, [document])[0]?.address ?? null;
-  if (file === null || origin === null) return null;
+  const address = documentFacts(capturing, [document])[0]?.address ?? null;
+  if (file === null || (stated === null && address === null)) return null;
   const carries = kind !== "reaction";
   const carried = goesAsCarried(kind) ? (copies.get(document) ?? null) : null;
   const instead = carried === null ? null : copyStated(carried);
@@ -228,6 +242,7 @@ function goes(
   const sealed = another || (!carries && (seals || sealedInPublic(state, document, file.sha256)));
   const seal = sealed ? originalSeal(renditions, ctx, document) : null;
   if (seal !== null && !seal.ok) return null;
+  const origin = stated ?? (sealed && !wasPublic(renditions, document) ? withoutLink(address ?? "") : (address ?? ""));
   const captured: EntryCapture = {
     sha256: seal === null ? file.sha256 : seal.value.fingerprint,
     sealed,
