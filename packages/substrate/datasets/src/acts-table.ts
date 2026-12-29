@@ -1,6 +1,6 @@
 // What both freezings of acts share: the columns, how one act becomes a row with why a cell of it is empty, and how the
 // table is held. What each cell rests on is gathered as the cell is filled (`Stated`), so none is told without it.
-import { isCalendarDate, parseEdtf } from "@civicsmith/found-civil-time";
+import { bounds, isCalendarDate, localDay, parseEdtf } from "@civicsmith/found-civil-time";
 import type { Extent } from "@civicsmith/found-passages";
 import type { Grade } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Instant, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
@@ -9,7 +9,7 @@ import { append, sql } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type { InForceRead, ObligationSource } from "@civicsmith/substrate-obligations";
 import { type ActHeld, type ActRead, type SourceWords, saidOfActs } from "@civicsmith/substrate-office-acts";
-import { dateGiven, type Event } from "@civicsmith/substrate-time";
+import { dateGiven, type Event, type eventsConcerning } from "@civicsmith/substrate-time";
 import type { CellUndetermined, CellWhy, ClassBy, Column, FrozenOf, FrozenUses, TableRow } from "../contract.ts";
 import {
   canonicalBytes,
@@ -25,7 +25,7 @@ import {
   usesOf,
 } from "./datasets.ts";
 import { weakest } from "./drawing.ts";
-import { must } from "./outcome.ts";
+import { accept, must, refuse } from "./outcome.ts";
 import { json } from "./shapes.ts";
 import { holdStandIn, secretOf, standInOf } from "./stand-in.ts";
 import { type DatasetsState, runIn } from "./state.ts";
@@ -93,6 +93,37 @@ export function daysOf(event: Event): { readonly earliest: string | null; readon
   }
   const day = when.value.slice(0, 10);
   return isCalendarDate(day) ? { earliest: day, latest: day } : { earliest: null, latest: null };
+}
+
+/** Whether an event's date may be one of the inclusive days, in the date's own zone, as `heldUses` and `occurrencesFor`
+ *  ask it. */
+export function mayLieIn(event: Event, from: string | null, to: string | null): boolean {
+  const { earliest, latest } = daysOf(event);
+  return (from === null || latest === null || latest >= from) && (to === null || earliest === null || earliest <= to);
+}
+
+/** Every event of a window that `eventsConcerning` reads in parts: each part takes up from the day that the last event
+ *  answered begins. Where one day has as many as it answers at once, and more follow, they can't all be read. */
+// canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
+export function readThrough(
+  read: (window: { readonly from: string | null; readonly to: string | null }) => ReturnType<typeof eventsConcerning>,
+  { from, to }: { readonly from: string | null; readonly to: string | null },
+  zone: string,
+): Outcome<readonly Event[], "date_malformed" | "unread" | "over"> {
+  const found = new Map<string, Event>();
+  for (let start = from; ; ) {
+    const part = read({ from: start, to });
+    if (!part.ok) return refuse(part.code === "date_malformed" ? "date_malformed" : "unread");
+    for (const event of part.value.events) found.set(event.id, event);
+    if (found.size > ACTS_MAX) return refuse("over");
+    // Those with no day come last, so all that have one were read.
+    const last = part.value.events.at(-1)?.when ?? null;
+    if (!part.value.truncated || last === null) return accept([...found.values()]);
+    const span = bounds(last);
+    const day = "refused" in span || span.earliest === null ? null : localDay(span.earliest, zone);
+    if (typeof day !== "string" || (start !== null && day <= start)) return refuse("unread");
+    start = day;
+  }
 }
 
 /** The id of what a provision is, at its version. */

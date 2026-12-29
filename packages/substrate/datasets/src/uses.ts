@@ -1,10 +1,12 @@
 // Frozen tables of the held uses of powers: what obligations answers for the member, one row per act, with what the
 // office said and decided, and beside it how many such acts are no row and why.
+import { isCalendarDate } from "@civicsmith/found-civil-time";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import { type HeldUse, heldUses, type ObligationId, obligationOf, standsOn } from "@civicsmith/substrate-obligations";
 import type { ActHeld } from "@civicsmith/substrate-office-acts";
+import { officesReadAlike } from "@civicsmith/substrate-organisations";
 import {
   dateGiven,
   EVENTS_CONCERNING_MAX,
@@ -25,7 +27,9 @@ import {
   forceOf,
   holdActs,
   joined,
+  mayLieIn,
   provisionOf,
+  readThrough,
   saidReader,
 } from "./acts-table.ts";
 import { classAsked, classesOf, relationships } from "./class-of.ts";
@@ -94,6 +98,7 @@ export function composeUses(
   const ask = { office: office as EntityId | null, from, to, limit: ACTS_MAX };
   const held = heldUses(state.obligations, ctx, powers === null ? ask : { ...ask, powers });
   if (!held.ok) return refuse(held.code);
+  if (from !== null && to !== null && from > to) return refuse("date_malformed");
   // More acts than one table takes are refused, naming the bound, never frozen short.
   // canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
   if (held.value.more) return over("table_over", null, ACTS_MAX);
@@ -166,9 +171,17 @@ export function composeUses(
   });
 }
 
+/** The day so many after one, or that one where none so far can be written. */
+function dayAfter(day: string | null, by: number): string | null {
+  if (day === null) return null;
+  const moved = new Date(Date.parse(day) + by * 86_400_000).toISOString().slice(0, 10);
+  return isCalendarDate(moved) ? moved : day;
+}
+
 /** The dated acts of a kind that uses a power, by the office asked for or by those whose powers these are, that are
- *  linked to no power of its own that the call sees; `null` where they can't all be read. One that was only done to the office is none
- *  of its own. */
+ *  linked to no power of its own that the call sees; `null` where they can't all be read. One that was only done to the
+ *  office is none of its own; an office that was corrected to another is that one. The days are those of the act's own
+ *  zone, as a use's are, so the events are read from a day before them to a day after. */
 // canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
 function unlinkedOf(
   state: DatasetsState,
@@ -183,6 +196,7 @@ function unlinkedOf(
       const read = obligationOf(state.obligations, ctx, power, state.now().slice(0, 10));
       if (read.ok) offices.add(read.value.fields.obligor);
     }
+  for (const one of [...offices]) for (const alike of officesReadAlike(state.organisations, one)) offices.add(alike);
   const found = new Map<string, { readonly event: Event; readonly office: EntityId }>();
   const known = new Set<string>();
   for (const one of offices) {
@@ -191,13 +205,18 @@ function unlinkedOf(
     for (const { event } of linked.value.uses) known.add(event);
   }
   for (const one of offices) {
-    const read = eventsConcerning(state.time, ctx, one, USE_KINDS, EVENTS_CONCERNING_MAX, { from, to });
-    if (!read.ok || read.value.truncated) return null;
+    const read = readThrough(
+      (window) => eventsConcerning(state.time, ctx, one, USE_KINDS, EVENTS_CONCERNING_MAX, window),
+      { from: dayAfter(from, -1), to: dayAfter(to, 1) },
+      state.zone(),
+    );
+    if (!read.ok) return null;
     const ids = idsOf(state, ctx, one);
-    for (const event of read.value.events) {
+    for (const event of read.value) {
+      if (dateGiven(event) === null || !mayLieIn(event, from, to)) continue;
       const roles = event.participants.filter(({ entity }) => ids.has(entity)).map(({ role }) => role);
       const isDoneTo = roles.includes("subject") && !roles.includes("decider");
-      if (!known.has(event.id) && !isDoneTo && dateGiven(event) !== null) found.set(event.id, { event, office: one });
+      if (!known.has(event.id) && !isDoneTo) found.set(event.id, { event, office: one });
     }
   }
   return [...found.values()];

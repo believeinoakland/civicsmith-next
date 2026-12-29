@@ -10,7 +10,7 @@ import { recordFact } from "@civicsmith/substrate-money";
 import { declareNorm } from "@civicsmith/substrate-norms";
 import { declareObligation, linkUse, matchOccurrence, occurrencesOf } from "@civicsmith/substrate-obligations";
 import { stateNoneOfAct, stateOfAct } from "@civicsmith/substrate-office-acts";
-import { recordLine, setSector } from "@civicsmith/substrate-organisations";
+import { correctOffice, recordLine, setSector } from "@civicsmith/substrate-organisations";
 import { recordPersonFact } from "@civicsmith/substrate-people";
 import { addParticipant, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -201,6 +201,21 @@ export const Cases = casesObject({
       });
       assert.deepEqual(await told(TIED, "relationship"), ["holds", false]);
 
+      // A line to the office that this one was entered twice as is a line to it.
+      const [TWICE, right] = ["2026-02-15", await entity(w)];
+      const twice = await event(w, "waiver", TWICE, [clerk]);
+      const ivo = await entity(w, "person", "Ivo Marsh");
+      const at = { event: twice.id, attestation: twice.attestations[0]?.id, vote: null };
+      await wrote(w, addParticipant, { ...at, entity: ivo, role: "subject" });
+      await wrote(w, linkUse, { obligation: power, event: twice.id, linked: true, reason: "it cites § 12" });
+      await wrote(w, recordLine, {
+        ...{ kind: "holds", from: ivo, to: right, role: null, capacity: "employee", title: null, valid: EVER },
+        basis: { passage: page(captured(w)) },
+      });
+      assert.deepEqual(await told(TWICE, "relationship"), ["none held", true]);
+      await wrote(w, correctOffice, { office: clerk, to: right }, w.ctx.ada);
+      assert.deepEqual(await told(TWICE, "relationship"), ["holds", true]);
+
       const other = await entity(w, "person", "Ivo Tarn");
       const lived = await event(w, "waiver", LIVES, [clerk]);
       const by = { event: lived.id, attestation: lived.attestations[0]?.id, vote: null };
@@ -234,6 +249,10 @@ export const Cases = casesObject({
         const { frozen } = held;
         return [frozen?.of === "uses" && frozen.unlinked, await readBy(w, held.key, w.ctx.bo)];
       };
+      // A use of the next day, as its own zone writes it, is linked all the same.
+      const night = { value: "2026-02-21T02:00", precision: "minute", zone: "UTC" };
+      const linked = await event(w, "waiver", night, [clerk]);
+      await wrote(w, linkUse, { obligation: power, event: linked.id, linked: true, reason: "it cites § 12" });
       const unlinked = await event(w, "waiver", "2026-02-20");
       assert.deepEqual(await beside(), [0, "shown"]);
       const { attestation } = await attested(w, unlinked.id, "2026-02-20", true);

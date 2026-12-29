@@ -15,7 +15,13 @@ import {
   standsOn,
 } from "@civicsmith/substrate-obligations";
 import type { ActHeld } from "@civicsmith/substrate-office-acts";
-import { dateGiven, EVENTS_CONCERNING_MAX, type Event, eventsConcerning } from "@civicsmith/substrate-time";
+import {
+  dateGiven,
+  EVENTS_CONCERNING_MAX,
+  type Event,
+  type EventWindow,
+  eventsConcerning,
+} from "@civicsmith/substrate-time";
 import type { ClassBy, FrozenOf, FrozenUses } from "../contract.ts";
 import { focusAllowed } from "./acts.ts";
 import {
@@ -26,7 +32,9 @@ import {
   eventCells,
   forceOf,
   holdActs,
+  mayLieIn,
   provisionOf,
+  readThrough,
   saidReader,
 } from "./acts-table.ts";
 import { classAsked, classesOf, relationships } from "./class-of.ts";
@@ -117,13 +125,13 @@ function eventsOf(state: DatasetsState, ctx: CallContext, asked: OccurrencesAske
   if (!read.ok) return refuse("obligation_unknown");
   const { modality, trigger } = read.value.fields;
   if (modality === "power" || trigger.kind !== "event") return refuse("duty_without_acts");
-  const of = (window: { from: string; to: string } | { undated: true }) =>
+  const of = (window: EventWindow) =>
     eventsConcerning(state.time, ctx, trigger.entity, [trigger.eventKind], EVENTS_CONCERNING_MAX, window);
-  const [dated, undated] = [of({ from: asked.from, to: asked.to }), of({ undated: true })];
+  const [dated, undated] = [readThrough(of, { from: asked.from, to: asked.to }, state.zone()), of({ undated: true })];
+  if (!dated.ok && dated.code === "over") return over("table_over", null, ACTS_MAX);
   if (!dated.ok) return refuse(dated.code === "date_malformed" ? "date_malformed" : "occurrences_unread");
-  if (!undated.ok) return refuse("occurrences_unread");
-  if (dated.value.truncated || undated.value.truncated) return over("table_over", null, ACTS_MAX);
-  const events = [...new Map([...dated.value.events, ...undated.value.events].map((one) => [one.id, one])).values()];
+  if (!undated.ok || undated.value.truncated) return refuse("occurrences_unread");
+  const events = [...new Map([...dated.value, ...undated.value.events].map((one) => [one.id, one])).values()];
   if (events.length > ACTS_MAX) return over("table_over", events.length, ACTS_MAX);
   return accept({ duty: read.value, events });
 }
@@ -166,7 +174,8 @@ async function derived(
       days: daysOf(event),
       occurrence: null,
     });
-    if (sourceInForce !== null && forceOf(sourceInForce) === "no") {
+    // One of the days asked would have been answered as outside, if it were.
+    if (sourceInForce !== null && forceOf(sourceInForce) === "no" && mayLieIn(event, from, to)) {
       stood.set(id, { as: "not_owed", on });
       continue;
     }

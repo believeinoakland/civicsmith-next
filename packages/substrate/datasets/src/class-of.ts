@@ -5,7 +5,15 @@ import { recognize } from "@civicsmith/found-id-spaces";
 import type { Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import { LINE_KINDS, type Line, lineSeenBy, linesConcerning, sectorsFor } from "@civicsmith/substrate-organisations";
+import {
+  LINE_KINDS,
+  type Line,
+  lineSeenBy,
+  linesConcerning,
+  officeReadAs,
+  officesReadAlike,
+  sectorsFor,
+} from "@civicsmith/substrate-organisations";
 import { localitiesFor } from "@civicsmith/substrate-people";
 import { dateGiven, type Event } from "@civicsmith/substrate-time";
 import type { ClassBy, Column, TableKey } from "../contract.ts";
@@ -208,22 +216,31 @@ function fromTable(
 const LINES_PAGE = 1_000;
 
 /** What gives the kinds of line held, as an act was done, between its subjects and whoever decided it or the office. A
- *  member's declared tie is never among them (`linesConcerning`). */
+ *  member's declared tie is never among them (`linesConcerning`). An office that was corrected to another is that one,
+ *  whichever of the two the line or the act names. */
 // canon:b0fwqj — A relationship column that is empty reads "none held", never "none"
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
 export function relationships(state: DatasetsState, ctx: CallContext, stated: Stated) {
+  const readAs = new Map<EntityId, EntityId>();
+  const standing = (id: EntityId): EntityId => {
+    const now = readAs.get(id) ?? officeReadAs(state.organisations, id);
+    readAs.set(id, now);
+    return now;
+  };
   const known = new Map<EntityId, readonly Line[]>();
   const linesOf = (subject: EntityId): readonly Line[] => {
     const read = known.get(subject);
     if (read !== undefined) return read;
     const lines: Line[] = [];
-    for (let after: string | null = null; ; ) {
-      const page = linesConcerning(state.organisations, ctx, subject, LINE_KINDS, "both", after, LINES_PAGE);
-      if (!page.ok) throw new TypeError(`datasets: a subject's lines were not read (${page.code})`);
-      lines.push(...page.value.lines);
-      const last = page.value.lines.at(-1);
-      if (!page.value.more || last === undefined) break;
-      after = last.id;
-    }
+    for (const one of officesReadAlike(state.organisations, subject))
+      for (let after: string | null = null; ; ) {
+        const page = linesConcerning(state.organisations, ctx, one, LINE_KINDS, "both", after, LINES_PAGE);
+        if (!page.ok) throw new TypeError(`datasets: a subject's lines were not read (${page.code})`);
+        lines.push(...page.value.lines);
+        const last = page.value.lines.at(-1);
+        if (!page.value.more || last === undefined) break;
+        after = last.id;
+      }
     known.set(subject, lines);
     return lines;
   };
@@ -233,11 +250,12 @@ export function relationships(state: DatasetsState, ctx: CallContext, stated: St
     return [...by.documents, ...by.events];
   };
   return (event: Event, subjects: readonly EntityId[], others: readonly EntityId[]): Cell => {
+    const deciding = new Set(others.map(standing));
     const between = subjects.flatMap((subject) =>
       linesOf(subject).filter(({ from, to }) => {
         if (!("entity" in from)) return false;
-        const other = from.entity === subject ? to.entity : from.entity;
-        return other !== subject && others.includes(other);
+        const [one, other] = [standing(from.entity), standing(to.entity)];
+        return one !== other && deciding.has(one === standing(subject) ? other : one);
       }),
     );
     const { held, unsure } = onDay(state, between, event);

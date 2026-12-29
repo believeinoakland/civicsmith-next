@@ -70,6 +70,9 @@ The new contract type-checks. So does the diff; of the code of `substrate/datase
 34. **A table whose state a calculation or a money fact of a table gave goes with that.** `tablesRemoved` doesn't tell of it on the document, since only that fact's own package knows which document it was; that package tells it.
 35. **A decision that was read in a text kept inside the team keeps the table whole,** as a reason does: `substrate/office-acts` asks it of whoever shows any of it.
 36. **How a source stood on an act's day is told by `standsOn` of `substrate/obligations`** (`sourceInForce`), for uses and for a duty's acts alike, over every day that the act may be of. *Why:* to read the power anew for each day counts all its uses each time, and to ask for an occurrence by its key goes through all that sets the duty running, so a table of thousands of acts wouldn't end. An act is asked for by its key only where its own zone puts it a day outside those asked for.
+37. **The events of the days asked are read in parts, up to the 5,000 that one table takes.** *Why:* `eventsConcerning` answers 500 at once, so a duty with more acts was refused, and so was any table of an office with more acts of discretion, with a bound of 5,000 told. Where one day alone fills a part and more follow, or over 500 acts have no known day, a duty's table is refused as `occurrences_unread`.
+38. **An act is unlinked by the days of its own zone,** as a use is asked for by them. *Why:* a linked act late on the last day would else be no row and be told as linked to nothing.
+39. **An office that was corrected to another is that one** where a relationship is told, and where it is asked which acts nobody linked. *Why:* `correctOffice` leaves what names the first as it was, so a line to the office now read would else be told as "none held". The cells keep the ids as they stand (ruling 18).
 
 ## Unit 4: rulings
 
