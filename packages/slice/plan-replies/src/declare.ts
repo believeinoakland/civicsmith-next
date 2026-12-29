@@ -40,7 +40,7 @@ import {
   orNull,
   parser,
   readsAsProposal,
-  reason,
+  reasonsLeft,
   refuse,
   TIERS,
   text,
@@ -124,13 +124,13 @@ export const PARSE = {
   optionProposals: parser<ArgsOf<typeof C.optionProposals>>({ plan: text, run: orNull(text) }),
   adoptOption: (input: unknown): Outcome<ArgsOf<typeof C.adoptOption>, "arguments_malformed"> => {
     if (typeof input !== "object" || input === null) return refuse("arguments_malformed");
-    const { reason: why, ...acceptance } = input as Readonly<Record<string, unknown>>;
+    const { reasons, ...acceptance } = input as Readonly<Record<string, unknown>>;
     const sent = parseAcceptance<OptionProposal>(acceptance);
     if (!sent.ok) return sent;
-    if (why === undefined || !orNull(reason)(why)) return refuse("arguments_malformed");
+    if (!reasonsLeft(reasons)) return refuse("arguments_malformed");
     const { taken } = sent.value;
     return taken.uptake === "as_proposed" || readsAsProposal(taken.content)
-      ? accept({ ...sent.value, reason: why as ArgsOf<typeof C.adoptOption>["reason"] })
+      ? accept({ ...sent.value, reasons: reasons as C.ReasonsLeft })
       : refuse("arguments_malformed");
   },
   setOptionProposalAside: parseSettingAside,
@@ -183,7 +183,7 @@ const PROPOSAL_SHAPE = record("One option for the plan, proposed to its members,
       record("One date.", {
         says: said("What is due, in words."),
         basis: json(
-          "Why it is due, never a day typed for a rule: a rule of the active profiles by its key with what it is counted from, a day that the body, a law, a report or a contract states with the passage that states it, the team's own window, or a lead before an event.",
+          "Why it is due, never a day typed for a rule: a rule of the active profiles by its key with what it is counted from, a day that the body, a law, a report or a contract states with the passage that states it, the team's own window, or a lead before an event, of which a member says why it matters: give no reason with it.",
         ),
       }),
     ),

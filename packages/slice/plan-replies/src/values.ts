@@ -80,6 +80,8 @@ const addressee = either(
   fields({ is: oneOf(["audience"]), described: wording }),
   fields({ is: oneOf(["undetermined"]) }),
 );
+/** A date's basis, which says of a day before an event no reason why it matters. */
+const basisGiven: Check = (value) => isObject(value) && !(value.basis === "dependency" && "why" in value);
 const isProposal = fields({
   plan: text,
   states: fields({
@@ -88,7 +90,7 @@ const isProposal = fields({
     category: oneOf(CATEGORIES),
     serves: listOf(text),
     to: orNull(addressee),
-    dates: listOf(fields({ says: text, basis: isObject })),
+    dates: listOf(fields({ says: text, basis: basisGiven })),
     tier: orNull(oneOf(TIERS)),
     lobbies: orNull(fields({ restores: orNull(text) })),
     takesUp: orNull(oneOf(OFFERS)),
@@ -97,7 +99,9 @@ const isProposal = fields({
   from: listOf(text),
 });
 /** A member's reason: no draft's mark goes with one. */
-export const reason = fields({ words: text, drafted: (value) => value === null });
+const reason = fields({ words: text, drafted: (value) => value === null });
+/** The reasons a proposal leaves to whoever takes it up, by their form. */
+export const reasonsLeft = fields({ nobodyYet: orNull(reason), dates: listOf(orNull(reason)) });
 /** An option as it is proposed, or written in the place of one, by its form alone: `slice/plans` judges what it states. */
 export const readsAsProposal = (value: unknown): value is OptionProposal => isProposal(value);
 

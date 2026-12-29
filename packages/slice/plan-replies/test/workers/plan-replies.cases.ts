@@ -37,12 +37,15 @@ import {
   planTimeline,
   proposalsExpungedUnderHold,
   proposeOption,
+  type ReasonsLeft,
   setOptionProposalAside,
   startedByReply,
 } from "../../contract.ts";
 import { world } from "./world.ts";
 
 const wrote = (words: string) => ({ words, drafted: null });
+/** Of a proposal that hangs on no date and says whom it would address. */
+const NO_REASONS = { nobodyYet: null, dates: [] } as const;
 const day = (value: string) => ({ value, precision: "day", zone: "America/Halifax" }) as const;
 const AI = aiIn(TIPS);
 const run = (name: string): Who => ({ ai: "ann", over: { kind: "project", item: TIPS }, run: name });
@@ -87,7 +90,7 @@ async function actionOn(w: World, one: OneOfEach, on: Planned) {
   const states = proposal(on, [one.question], { summary: "Write to the office", category: "other", tier: null, to });
   const held = await propose(w, "ann", states);
   const { option } = (
-    await w.done("ann", adoptOption, { proposal: held, taken: { uptake: "as_proposed" }, reason: null })
+    await w.done("ann", adoptOption, { proposal: held, taken: { uptake: "as_proposed" }, reasons: NO_REASONS })
   ).option;
   const chosen = { plan: on.plan, options: [option], as: "chosen", why: null, remind: [] } as const;
   await w.done("ann", decideOptions, { ...chosen, seen: await seenOf(w, on.plan) });
@@ -164,11 +167,11 @@ export const Cases = casesObject({
 
     // The machine decides nothing, and neither does a member who takes no part.
     assert.notEqual(
-      await w.refused(AI, adoptOption, { proposal: first, taken: { uptake: "as_proposed" }, reason: null }),
+      await w.refused(AI, adoptOption, { proposal: first, taken: { uptake: "as_proposed" }, reasons: NO_REASONS }),
       "accepted",
     );
     assert.equal(
-      await w.refused("cy", adoptOption, { proposal: first, taken: { uptake: "as_proposed" }, reason: null }),
+      await w.refused("cy", adoptOption, { proposal: first, taken: { uptake: "as_proposed" }, reasons: NO_REASONS }),
       "proposal_unknown",
     );
     const other = { ...proposal(on, []), plan: (await planOn(w, await opened(w, "Who signed it?"), "Another")).plan };
@@ -176,7 +179,7 @@ export const Cases = casesObject({
       await w.refused("bo", adoptOption, {
         proposal: first,
         taken: { uptake: "edited", content: other },
-        reason: null,
+        reasons: NO_REASONS,
       }),
       "arguments_malformed",
     );
@@ -184,7 +187,7 @@ export const Cases = casesObject({
     const { option } = await w.done("bo", adoptOption, {
       proposal: first,
       taken: { uptake: "edited", content },
-      reason: null,
+      reasons: NO_REASONS,
     });
     assert.equal(option.summary.words, "Ask the office for every lease");
     assert.equal(option.disposition, "open");
@@ -208,7 +211,10 @@ export const Cases = casesObject({
     );
     for (const decided of [first, second]) {
       const taken = { uptake: "as_proposed" } as const;
-      assert.equal(await w.refused("ann", adoptOption, { proposal: decided, taken, reason: null }), "proposal_unknown");
+      assert.equal(
+        await w.refused("ann", adoptOption, { proposal: decided, taken, reasons: NO_REASONS }),
+        "proposal_unknown",
+      );
       assert.equal(
         await w.refused("ann", setOptionProposalAside, { proposal: decided, reason: null }),
         "proposal_unknown",
@@ -223,7 +229,7 @@ export const Cases = casesObject({
     );
     assert.equal(await w.refused("ann", askForOptions, { plan: on.plan }), "plan_closed");
     assert.equal(
-      await w.refused("ann", adoptOption, { proposal: third, taken: { uptake: "as_proposed" }, reason: null }),
+      await w.refused("ann", adoptOption, { proposal: third, taken: { uptake: "as_proposed" }, reasons: NO_REASONS }),
       "plan_closed",
     );
     await w.done("ann", setOptionProposalAside, { proposal: third, reason: null });
@@ -247,7 +253,7 @@ export const Cases = casesObject({
     assert.deepEqual([forBo.proposals.map(({ proposal: held }) => held), forBo.withheld], [[seen], true]);
     assert.equal(await w.refused("bo", setOptionProposalAside, { proposal: hidden, reason: null }), "proposal_unknown");
     assert.equal(
-      await w.refused("bo", adoptOption, { proposal: hidden, taken: { uptake: "as_proposed" }, reason: null }),
+      await w.refused("bo", adoptOption, { proposal: hidden, taken: { uptake: "as_proposed" }, reasons: NO_REASONS }),
       "proposal_unknown",
     );
     // Once its words are gone it is withheld from him all the same, and from who saw it nothing more is.
@@ -257,7 +263,7 @@ export const Cases = casesObject({
         says: "They publish it",
         basis: { basis: "commitment", date: day("2027-03-01"), cites: { document, extent: paragraph(0) } },
       },
-      { says: "Before they meet", basis: { basis: "dependency", precedes: one.event, lead: 3, why: "They decide." } },
+      { says: "Before they meet", basis: { basis: "dependency", precedes: one.event, lead: 3 } },
     ];
     const dated = await propose(w, "ann", proposal(on, [one.question], { dates: dates as never }));
     await w.done("ann", expungeOptionProposal, {
@@ -291,28 +297,47 @@ export const Cases = casesObject({
   },
 
   // canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
-  "one that addresses nobody yet is adopted with the member's own word on why": async (state, env) => {
+  "the reasons a proposal leaves out are written by whoever takes it up": async (state, env) => {
     const { w } = world(state, env);
     const one = await oneOfEach(w);
     const on = await planOn(w, one.question);
-    const [held, other] = [
-      await propose(w, AI, proposal(on, [one.question], { to: { is: "undetermined" } })),
-      await propose(w, AI, proposal(on, [one.question])),
-    ];
+    const lead = {
+      says: "Before they meet",
+      basis: { basis: "dependency", precedes: one.event as never, lead: 3 },
+    } as const;
+    const leaves = proposal(on, [one.question], { to: { is: "undetermined" }, dates: [lead] });
+    const [held, other] = [await propose(w, AI, leaves), await propose(w, AI, proposal(on, [one.question]))];
+    // The machine writes no reason of a member's.
+    const why = { ...lead, basis: { ...lead.basis, why: "They decide." } };
+    const words = { ...leaves, states: { ...leaves.states, dates: [why] } };
+    assert.equal(
+      await w.refused(AI, proposeOption, { request: null, proposal: words as never }),
+      "arguments_malformed",
+    );
     const taken = { uptake: "as_proposed" } as const;
-    const reason = wrote("Nobody could tell us which office holds it.");
-    const drafted = { ...reason, drafted: { by: AI } } as never;
+    const nobodyYet = wrote("Nobody could tell us which office holds it.");
+    const dates = [wrote("They decide that day.")];
+    const drafted = { ...nobodyYet, drafted: { by: AI } } as never;
+    const refused = async (its: typeof held, reasons: ReasonsLeft) =>
+      w.refused("ann", adoptOption, { proposal: its, taken, reasons });
     assert.deepEqual(
       [
-        await w.refused("ann", adoptOption, { proposal: held, taken, reason: null }),
-        await w.refused("ann", adoptOption, { proposal: held, taken, reason: drafted }),
-        await w.refused("ann", adoptOption, { proposal: other, taken, reason }),
+        await refused(held, { nobodyYet: null, dates }),
+        await refused(held, { nobodyYet, dates: [null] }),
+        await refused(held, { nobodyYet, dates: [] }),
+        await refused(held, { nobodyYet: drafted, dates }),
+        await refused(other, { nobodyYet, dates: [] }),
       ],
-      ["reason_missing", "arguments_malformed", "arguments_malformed"],
+      ["reason_missing", "reason_missing", ...Array(3).fill("arguments_malformed")],
     );
-    const { option } = await w.done("ann", adoptOption, { proposal: held, taken, reason });
+    const { option } = await w.done("ann", adoptOption, { proposal: held, taken, reasons: { nobodyYet, dates } });
     assert.ok(option.to?.is === "undetermined" && option.origin.from === "assistant");
-    assert.deepEqual([option.to.why.words, option.origin.uptake], [reason.words, "as_proposed"]);
+    const [date] = option.dates;
+    assert.ok(date?.basis?.basis === "dependency");
+    assert.deepEqual(
+      [option.to.why.words, date.basis.why, option.origin.uptake],
+      [nobodyYet.words, "They decide that day.", "as_proposed"],
+    );
   },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -543,7 +568,7 @@ export const Cases = casesObject({
     const { option } = await w.done("ann", adoptOption, {
       proposal: adopted,
       taken: { uptake: "as_proposed" },
-      reason: null,
+      reasons: NO_REASONS,
     });
     const asked = { proposals: [open, aside, elsewhere], reason: "It names a person." };
     const confidential = { ...asked, ground: { ground: "confidential" } } as const;
@@ -584,7 +609,7 @@ export const Cases = casesObject({
       ["Thank the caretaker", true],
     ]);
     assert.equal(
-      await w.refused("ann", adoptOption, { proposal: open, taken: { uptake: "as_proposed" }, reason: null }),
+      await w.refused("ann", adoptOption, { proposal: open, taken: { uptake: "as_proposed" }, reasons: NO_REASONS }),
       "proposal_unknown",
     );
     // An adopted proposal's words go with its option.
@@ -784,7 +809,7 @@ export const Cases = casesObject({
     const on = await planOn(w, one.question);
     assert.deepEqual(await w.done("bo", legalBeside, { plan: on.plan }), { legal: null });
     const held = await propose(w, "ann", proposal(on, [one.question]));
-    await w.done("ann", adoptOption, { proposal: held, taken: { uptake: "as_proposed" }, reason: null });
+    await w.done("ann", adoptOption, { proposal: held, taken: { uptake: "as_proposed" }, reasons: NO_REASONS });
     const { legal } = await w.done("bo", legalBeside, { plan: on.plan });
     assert.ok(legal);
     const venue = (kind: string) => legal.venues.find((each) => each.kind === kind) ?? assert.fail(kind);
@@ -817,7 +842,7 @@ export const Cases = casesObject({
     assert.ok(!refused.ok);
     assert.deepEqual([refused.code, refused.items], ["rests_elsewhere", [on.plan]]);
     // Taken up, its date is the option's, and `slice/plans` tells of it.
-    await w.done("ann", adoptOption, { proposal: held, taken: { uptake: "as_proposed" }, reason: null });
+    await w.done("ann", adoptOption, { proposal: held, taken: { uptake: "as_proposed" }, reasons: NO_REASONS });
     await w.done("ann", limitToProjects, limiting);
   },
 });

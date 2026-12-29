@@ -339,15 +339,20 @@ export const optionProposals: Op<
   ArgumentsMalformed | PlanUnknown,
   "look"
 > = optionProposalsImpl;
-/** Takes a proposal, how it is taken up and a reason, and makes it an option of its plan, undecided, keeping where it
+/** The reasons that a proposal leaves to whoever takes it up, in their own words: why nobody is addressed yet, where what
+ *  is taken up says `undetermined`; and for each of its dates, in turn, why that day matters, where it is one before an
+ *  event (a dependency); `null` for any other. */
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+export type ReasonsLeft = { readonly nobodyYet: Reason | null; readonly dates: readonly (Reason | null)[] };
+/** Takes a proposal, how it is taken up and the reasons it leaves, and makes it an option of its plan, undecided, keeping where it
  *  came from and which of the three it was: as proposed, edited or in the member's own words. What is given in its place
- *  names the same plan, or the arguments are malformed. The reason is why nobody is addressed yet, in the member's own
- *  words, asked where what is taken up says so (`undetermined`), and `null` for any other. Rung: reversible. */
+ *  names the same plan, or the arguments are malformed. A reason
+ *  that is left out is `reason_missing`, and one that nothing asks for `arguments_malformed`. Rung: reversible. */
 // canon:peqeqq — A suggestion is kept apart and labeled as the machine's, and becomes an option only when a member adopts it
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:6yerxn — A member takes every act that commits the team
 export const adoptOption: Op<
-  Acceptance<OptionProposal> & { readonly reason: Reason | null },
+  Acceptance<OptionProposal> & { readonly reasons: ReasonsLeft },
   { readonly option: OptionShown },
   ActRefused | ProposalUnknown | ReasonMissing | OptionRefused,
   "authored"

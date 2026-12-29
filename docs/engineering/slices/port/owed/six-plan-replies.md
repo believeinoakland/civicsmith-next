@@ -1,6 +1,6 @@
 # `six-plan-replies`: the code of `slice/plan-replies`
 
-Written from its contract, by [`six-plans-contracts.md`](six-plans-contracts.md), "Owes". What is proposed for a plan, the runs a reply starts, a plan's line of time and what the profiles set beside its legal options; and the join to `app/plane` and `edge/words`. Nothing in `slice/plans` is changed.
+Written from its contract, by [`six-plans-contracts.md`](six-plans-contracts.md), "Owes". What is proposed for a plan, the runs a reply starts, a plan's line of time and what the profiles set beside its legal options; and the join to `app/plane` and `edge/words`. Of `slice/plans`, `OptionProposal` alone is changed.
 
 ## Met
 
@@ -32,7 +32,7 @@ Written from its contract, by [`six-plans-contracts.md`](six-plans-contracts.md)
   - What a reply came to: the rows of all the plans it reaches are written before anything is asked, so `cutShort` is also said of one whose turn never came.
   - `SupportIsHunch` is judged by what the call may see, and `SupportUnknown` says that a plan has to be an earlier one of the same project, as `OptionProposal` of `slice/plans` has it.
   - `expungeOptionProposal`: the ids of what a proposal named stay. Without them one withheld from a member was shown to them once its words were gone (`yw3b6b`).
-  - `adoptOption` takes a `reason`: why nobody is addressed yet, by the member who takes the proposal up, asked (`reason_missing`) where what is taken up says `undetermined`, and refused as malformed where it doesn't, since it would be kept nowhere. A proposal has had no such reason since `slice/plans` took it out: no AI words a member's reason (`4kb8pd`). *Tradeoff:* one line more to write before such a proposal can be taken up as it is.
+  - `adoptOption` takes `reasons` (`ReasonsLeft`): why nobody is addressed yet, and why the day of each date that stands before an event matters, by the member who takes the proposal up. Each is asked (`reason_missing`) where what is taken up leaves it out, and refused as malformed where nothing asks for it, since it would be kept nowhere. A proposal has neither: `slice/plans` took the first out of `OptionProposal` (`nw6e1shts`), and the second is taken out of it here, alike, since the head of its contract calls it a reason too. No AI words a member's reason (`4kb8pd`), and once taken up such words stood with no mark. *Tradeoff:* a line more to write for each before such a proposal can be taken up as it is, and the machine can't say of a date why it matters but in the proposal's own `why`.
 - **The assistant's part of plans.** `proposeOption` is offered with the work that asks for options alone (`parts: []`), and that work has a list of looks of its own, 28 in all, of some 28,400 bytes where 37,500 are the most: the plan, the plans before, its line of time, what the profiles set beside a legal option, and what its matters rest on. The part that checks has no room for them (37,700 already). *Tradeoff:* asked in any other way, the assistant can't read a plan.
 - What was proposed for a plan before is told to no run, since an AI's words would then bear out the next one's. *Tradeoff:* a run may propose again what stands proposed; members see both, each labeled.
 - The summary and why of a proposal are held to what was read, as free words; a role and a name to how they are printed (`named`); nothing of one is a quote, a cell or a text said again, so it has none of those. It names no project, so there is none to put in (`ofProject`).
@@ -58,5 +58,6 @@ Written from its contract, by [`six-plans-contracts.md`](six-plans-contracts.md)
 
 - `slice/plan-replies` `PlanRepliesStart` -> none: it is given `slice/breach-effects`, which keeps what a breach did since `slice/determinations` was cut in two. `app/plane` gives it here.
 - `slice/plan-replies` `PlanMoment` -> none: its comment says that a stage ahead is one that `slice/escalation` proposes to the call.
-- `slice/plan-replies` `adoptOption` -> none: it takes a `reason`; no screen calls it yet.
+- `slice/plan-replies` `adoptOption`, `ReasonsLeft` -> none: it takes the reasons a proposal leaves out; no screen calls it yet.
+- `slice/plans` `OptionProposal` -> none: a day before an event has no `why` in a proposal; `slice/plan-replies` asks it of whoever takes it up, here.
 - `slice/plan-replies` * -> none: `slice/assistant`, its one user, takes `ReplyRuns`, which stands as it was; `app/plane` fills `registerReplyRuns` here. No screen draws `BeforeReply` yet.

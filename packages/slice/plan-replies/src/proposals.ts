@@ -11,7 +11,6 @@ import {
   type Proposed,
   type WorkProposalId,
 } from "@civicsmith/kernel-work";
-import type { Reason } from "@civicsmith/slice-action";
 import {
   adoptInto,
   judgeOption,
@@ -129,7 +128,7 @@ function undecided(state: State, ctx: CallContext, proposal: string) {
 export async function adoptRun(
   state: State,
   ctx: CallContext,
-  { proposal, taken, reason }: Acceptance<OptionProposal> & { readonly reason: Reason | null },
+  { proposal, taken, reasons }: Acceptance<OptionProposal> & { readonly reasons: C.ReasonsLeft },
 ): Promise<Outcome<{ readonly option: OptionShown }, CodesOf<typeof C.adoptOption>, OffendingItems>> {
   must(judgeUptake(PLAN_WORK, taken), "a kind of work that vouches for nothing");
   const judge = (): Outcome<
@@ -144,17 +143,21 @@ export async function adoptRun(
     if (!at.acts.may) return refuse(at.acts.why);
     if (at.state === "closed") return refuseOf("plan_closed", [at.plan]);
     if (taken.uptake !== "as_proposed" && taken.content.plan !== at.plan) return refuse("arguments_malformed");
-    const { to } = (taken.uptake === "as_proposed" ? held.states : taken.content).states;
-    const nobodyYet = to?.is === "undetermined";
-    if (nobodyYet && reason === null) return refuse("reason_missing");
-    if (!nobodyYet && reason !== null) return refuse("arguments_malformed");
+    const { to, dates } = (taken.uptake === "as_proposed" ? held.states : taken.content).states;
+    if (reasons.dates.length !== dates.length) return refuse("arguments_malformed");
+    const left = [
+      { asked: to?.is === "undetermined", given: reasons.nobodyYet !== null },
+      ...dates.map(({ basis }, n) => ({ asked: basis.basis === "dependency", given: reasons.dates[n] !== null })),
+    ];
+    if (left.some(({ asked, given }) => given && !asked)) return refuse("arguments_malformed");
+    if (left.some(({ asked, given }) => asked && !given)) return refuse("reason_missing");
     return accept({ held, at, proposed: held.states });
   };
   const landed = state.transact(ctx, (tx) => {
     const now = judge();
     if (!now.ok) return now;
     const { held, at, proposed } = now.value;
-    const states = asAsked(taken.uptake === "as_proposed" ? proposed : taken.content, reason ?? undefined);
+    const states = asAsked(taken.uptake === "as_proposed" ? proposed : taken.content, reasons);
     const option = adoptInto(state.given.plans, tx, ctx, at.plan, states, {
       proposal,
       proposed,

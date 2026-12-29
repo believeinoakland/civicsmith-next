@@ -24,16 +24,19 @@ import type * as C from "../contract.ts";
 import { type Held, planSeen, type State } from "./state.ts";
 import { isOf } from "./values.ts";
 
-/** In the place of why nobody is addressed yet, until whoever takes the proposal up writes it. Nothing keeps it. */
+/** In the place of each reason that whoever takes the proposal up writes, until they do. Nothing keeps it. */
 const NOT_WRITTEN_YET: Reason = { words: "undetermined", drafted: null };
 /** What a proposal states, as `slice/plans` takes an option that is written: every date is a new one, and the words
- *  began as no draft, since the option's origin tells whose they were. `reason` is why nobody is addressed yet. */
-export const asAsked = ({ states }: OptionProposal, reason: Reason = NOT_WRITTEN_YET): OptionAsked => ({
+ *  began as no draft, since the option's origin tells whose they were. `reasons` are those a proposal leaves out. */
+export const asAsked = ({ states }: OptionProposal, reasons?: C.ReasonsLeft): OptionAsked => ({
   ...states,
-  to: states.to?.is === "undetermined" ? { is: "undetermined", why: reason } : states.to,
+  to: states.to?.is === "undetermined" ? { is: "undetermined", why: reasons?.nobodyYet ?? NOT_WRITTEN_YET } : states.to,
   summary: { words: states.summary, drafted: null },
   detail: states.detail === null ? null : { words: states.detail, drafted: null },
-  dates: states.dates.map(({ says, basis }) => ({ date: null, says: { words: says, drafted: null }, basis })),
+  dates: states.dates.map(({ says, basis }, n) => ({
+    ...{ date: null, says: { words: says, drafted: null } },
+    basis: basis.basis === "dependency" ? { ...basis, why: (reasons?.dates[n] ?? NOT_WRITTEN_YET).words } : basis,
+  })),
 });
 
 /** In the place of a day, which names nothing. */
@@ -43,7 +46,7 @@ type Basis = OptionProposal["states"]["dates"][number]["basis"];
 function basisNames(basis: Basis): Basis | null {
   if (basis.basis === "window") return null;
   if (basis.basis === "other_side") return { ...basis, date: NO_DAY };
-  if (basis.basis === "dependency") return { ...basis, lead: 0, why: "" };
+  if (basis.basis === "dependency") return { ...basis, lead: 0 };
   if ("cites" in basis) {
     const { document } = basis.cites;
     return {
