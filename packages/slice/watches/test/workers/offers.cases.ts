@@ -102,6 +102,8 @@ export const Cases = casesObject({
       w.clock.advance(DAY);
       await w.settle();
       assert.deepEqual(await told(w, "bo"), [[document, OTHER, named(DUES), "named_there", "Oakland"]]);
+      ask(w, OTHER, [city], { documents: ["INFO-2026-aaaaaaaaaaaaaaaa"] });
+      assert.deepEqual(await told(w, "bo"), [], "that is about something narrower too");
       w.asked.delete(OTHER);
 
       // A question whose leg rests on it needs no name; one that nobody asks any longer is none.

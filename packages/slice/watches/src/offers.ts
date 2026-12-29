@@ -58,11 +58,13 @@ type Bearing = {
   readonly since: Instant;
 };
 
-/** One reading of what a member holds, each thing asked of its owner once. */
+/** One reading of what a member holds, however many pages it takes: each thing is asked of its owner once, but whether a
+ *  project is hidden, which is asked each time. */
 class Offers {
   readonly #state: State;
   readonly #ctx: CallContext;
-  readonly #projects = new Map<string, Project | null>();
+  readonly #names = new Map<string, string | null>();
+  readonly #asked = new Map<EntityId, readonly QuestionListed[]>();
   constructor(state: State, ctx: CallContext) {
     this.#state = state;
     this.#ctx = ctx;
@@ -71,26 +73,26 @@ class Offers {
   /** The questions about any of these entities, by their ids. */
   async #about(entities: readonly EntityId[]): Promise<ReadonlyMap<string, QuestionListed>> {
     const { ops } = this.#state.given;
-    const found = new Map<string, QuestionListed>();
-    for (let from = 0; from < entities.length; from += NAMING_MAX) {
-      const some = entities.slice(from, from + NAMING_MAX);
+    const unread = entities.filter((entity) => !this.#asked.has(entity));
+    for (let from = 0; from < unread.length; from += NAMING_MAX) {
+      const some = unread.slice(from, from + NAMING_MAX);
       const counted = must(
         await call(ops, this.#ctx, questionsNaming, { about: some.map((entity) => ({ entity })) }),
         "how many questions are about something",
       );
-      for (const entity of some.filter((_, at) => (counted[at]?.questions ?? 0) > 0))
-        for (const one of await whole<QuestionListed>((after) =>
+      for (const [at, entity] of some.entries()) {
+        const read = (after: string | null) =>
           call(ops, this.#ctx, questions, {
             states: ASKED,
             about: { entity },
             project: null,
             after,
             limit: INQUIRY_PAGE_MAX,
-          }),
-        ))
-          found.set(one.question, one);
+          });
+        this.#asked.set(entity, (counted[at]?.questions ?? 0) > 0 ? await whole<QuestionListed>(read) : []);
+      }
     }
-    return found;
+    return new Map(entities.flatMap((entity) => this.#asked.get(entity) ?? []).map((one) => [one.question, one]));
   }
 
   /** The questions a leg of which still rests on one of these documents, as far as the call may see, with those
@@ -112,20 +114,21 @@ class Offers {
   // canon:aw74y2 — A discoverable project shows its existence and name, and accepts requests
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   async #project(id: Id<string>): Promise<Project | null> {
-    const known = this.#projects.get(id);
-    if (known !== undefined) return known;
     const { hidden, ops } = this.#state.given;
-    const read =
-      hidden(id)?.hidden === false ? await call(ops, this.#ctx, projectStanding, { project: id as never }) : null;
-    const project = read?.ok ? { project: id, name: read.value.name } : null;
-    this.#projects.set(id, project);
-    return project;
+    if (hidden(id)?.hidden !== false) return null;
+    if (!this.#names.has(id)) {
+      const read = await call(ops, this.#ctx, projectStanding, { project: id as never });
+      this.#names.set(id, read.ok ? read.value.name : null);
+    }
+    const name = this.#names.get(id) ?? null;
+    return name === null ? null : { project: id, name };
   }
 
   #asking({ about }: Pick<QuestionListed, "about">): Asking {
-    return about.flatMap((one) => {
-      const read = "entity" in one ? entityOf(this.#state.given.entities, this.#ctx, one.entity) : null;
-      return read?.ok ? [{ entity: read.value.id, kind: read.value.kind }] : [];
+    return about.flatMap((one): Asking => {
+      if (!("entity" in one)) return [{ entity: null, kind: "document" }];
+      const read = entityOf(this.#state.given.entities, this.#ctx, one.entity);
+      return read.ok ? [{ entity: read.value.id, kind: read.value.kind }] : [];
     });
   }
 
@@ -239,6 +242,8 @@ function itemOf(
 
 /** How many pieces one page looks through, however few of them bear on anything. */
 const PIECES_AT_ONCE = 50;
+/** What a call began to read, for its further pages: it is read whole at the first alone. */
+type Reading = { readonly pieces: readonly PieceToShare[]; readonly offers: Offers };
 /** What stands after every question's id: the place of a piece that was looked through whole. */
 const PASSED = "~";
 const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
@@ -247,29 +252,38 @@ const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
  *  told of, or the piece alone. */
 // canon:173kb6 — Whoever holds material limited to some projects is told of each discoverable project whose question it bears on, and can share it with those they pick
 // canon:m3nb22 — A count is a disclosure
-export const limitedBears = (state: State): ItemProducerSpec => ({
-  name: LIMITED_BEARS.description.name,
-  raises: [LIMITED_BEARS],
-  read: async (ctx, after, limit) => {
-    if (sessionRefused(ctx) !== null) return accept({ items: [], next: null });
-    const [document = "", question, more] = after?.split(" ") ?? ["", ""];
-    if (question === undefined || more !== undefined) return refuse("position_malformed" as string as ForeignCode);
-    const pieces = heldToShare(state.given.withholding, ctx)
-      .filter((piece) => piece.document >= document)
-      .toSorted((a, b) => byText(a.document, b.document));
-    const offers = new Offers(state, ctx);
-    const items: Item[] = [];
-    for (const [at, piece] of pieces.slice(0, PIECES_AT_ONCE).entries()) {
-      const found = await offers.of(piece, piece.document === document ? question : "");
-      const taken = found.slice(0, limit - items.length);
-      items.push(...taken.map((one) => itemOf(state, ctx, piece, one)).filter((item) => item !== null));
-      const isLast = at === pieces.length - 1;
-      if (taken.length < found.length || (items.length === limit && !isLast)) {
-        const next = taken.length === found.length ? PASSED : (taken.at(-1)?.question.question ?? PASSED);
-        return accept({ items, next: `${piece.document} ${next}` });
+export const limitedBears = (state: State): ItemProducerSpec => {
+  const begun = new WeakMap<CallContext, Reading>();
+  const readingOf = (ctx: CallContext, after: string | null): Reading => {
+    const known = after === null ? undefined : begun.get(ctx);
+    if (known !== undefined) return known;
+    const pieces = heldToShare(state.given.withholding, ctx).toSorted((a, b) => byText(a.document, b.document));
+    const reading = { pieces, offers: new Offers(state, ctx) };
+    begun.set(ctx, reading);
+    return reading;
+  };
+  return {
+    name: LIMITED_BEARS.description.name,
+    raises: [LIMITED_BEARS],
+    read: async (ctx, after, limit) => {
+      if (sessionRefused(ctx) !== null) return accept({ items: [], next: null });
+      const [document = "", question, more] = after?.split(" ") ?? ["", ""];
+      if (question === undefined || more !== undefined) return refuse("position_malformed" as string as ForeignCode);
+      const { pieces: all, offers } = readingOf(ctx, after);
+      const pieces = all.filter((piece) => piece.document >= document);
+      const items: Item[] = [];
+      for (const [at, piece] of pieces.slice(0, PIECES_AT_ONCE).entries()) {
+        const found = await offers.of(piece, piece.document === document ? question : "");
+        const taken = found.slice(0, limit - items.length);
+        items.push(...taken.map((one) => itemOf(state, ctx, piece, one)).filter((item) => item !== null));
+        const isLast = at === pieces.length - 1;
+        if (taken.length < found.length || (items.length === limit && !isLast)) {
+          const next = taken.length === found.length ? PASSED : (taken.at(-1)?.question.question ?? PASSED);
+          return accept({ items, next: `${piece.document} ${next}` });
+        }
       }
-    }
-    const last = pieces.length > PIECES_AT_ONCE ? pieces[PIECES_AT_ONCE - 1] : undefined;
-    return accept({ items, next: last === undefined ? null : `${last.document} ${PASSED}` });
-  },
-});
+      const last = pieces.length > PIECES_AT_ONCE ? pieces[PIECES_AT_ONCE - 1] : undefined;
+      return accept({ items, next: last === undefined ? null : `${last.document} ${PASSED}` });
+    },
+  };
+};

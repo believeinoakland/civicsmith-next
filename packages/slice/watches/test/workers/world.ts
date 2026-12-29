@@ -112,6 +112,8 @@ export type Asked = {
   words: string;
   state: QuestionListed["state"];
   about: readonly string[];
+  /** The documents it is about, beside those. */
+  documents?: readonly string[];
   cites: readonly string[];
   draws: readonly Id<string>[];
 };
@@ -626,7 +628,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
 
   /** The team's questions, by their ids, as `slice/question-reading` answers them; all of them asked as the world began. */
   const asked = new Map<string, Asked>();
-  const listedAs = (question: string, { words, state, about }: Asked): QuestionListed =>
+  const listedAs = (question: string, { words, state, about, documents = [] }: Asked): QuestionListed =>
     ({
       question,
       words,
@@ -635,7 +637,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
       askedBy: "cy",
       at: at(clock.now()),
       limited: false,
-      about: about.map((entity) => ({ entity })),
+      about: [...about.map((entity) => ({ entity })), ...documents.map((document) => ({ document }))],
       claim: null,
       published: false,
     }) as never;

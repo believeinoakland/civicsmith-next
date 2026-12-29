@@ -4732,9 +4732,9 @@ export const SCREEN_WORDS = {
     protected: true,
   },
   "screen.document.share-bears": {
-    en: "It may bear on these questions. Only you are told. Nobody in these projects is told that you hold it, or that you kept it to yourself.",
+    en: "It may bear on these questions. Only you are told. These projects are told nothing until you share it, and never that you chose not to.",
   },
-  "screen.document.share-bears-in": { en: "Worked on in" },
+  "screen.document.share-bears-in": { en: "Projects that draw on it" },
   "screen.document.share-file": {
     en: "Another member holds a file in it, or you can't see one any more. Until that is settled, you can't share it or open it.",
   },
