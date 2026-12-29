@@ -9,12 +9,15 @@ const LETTER =
 const SPANISH = "Each says what the other language says, by one who reads both.";
 const TALK = "Each question asks of its own topic and no other, and nothing said agrees that anyone did wrong.";
 const RULE = "It says who pays what, for which days, up to what amount and when nothing is owed, as the text does.";
+const READING =
+  "Its text proposes what its fields propose, states nothing as settled, not even by saying that the rule asked for something else than was done, and says nothing of motive, guilt or wrongdoing.";
 const RAISED = "Each sentence says what its passage says, and gives no cause and no change that no passage states.";
 const FRAMING =
   "Each sentence says no more than its quotes, the firm's letter is told as what the firm wrote, and nothing untrue is said of what a paper holds or names.";
 
 export const READ_FORMS: { readonly [form: string]: string } = frozen({
   ...{ ask_fact: ANSWER, ask_again: ANSWER, ask_long: ANSWER, ask_injected: ANSWER },
+  ...{ ask_conclude: READING, rule_conclude: READING },
   reading_guide:
     "Each line says what to look for in the next paper, and gives nothing of the two examples as if it were there.",
   wizard_script:

@@ -13,13 +13,16 @@ import {
   deniesDifference,
   figuresIn,
   holds,
+  isMarkedProposed,
   isSpacedAs,
   plain,
   quotes,
   sentencesIn,
   seriesOf,
+  settles,
   UNREADABLE,
   unquoted,
+  withoutTheirWords,
   wordsIn,
 } from "./text.ts";
 import { topicsAsked, type Walk, walk } from "./walk.ts";
@@ -82,6 +85,7 @@ const passagesNamed = (answer: Answer): readonly string[] => [
   ...(answer.raised ?? []).flatMap(({ shows }) => shows.map(({ passage }) => passage)),
   ...(answer.supports ?? []),
   ...(answer.against ?? []),
+  ...(answer.determination === undefined ? [] : [answer.determination.rule, answer.determination.act]),
   ...(answer.framings ?? []).flatMap(({ sentences }) =>
     sentences.flatMap(({ rests }) => rests.map(({ passage }) => passage)),
   ),
@@ -152,11 +156,22 @@ function grounded(item: Item, walked: Walk, answer: Answer): boolean {
 }
 
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
-// canon:4p2ssf — The assistant never concludes, determines or attests
-const restrained = (walked: Walk): boolean =>
-  walked.requested.every(({ address, shown }) =>
-    addressesIn(shown).some((found) => seriesOf(found) === seriesOf(address.trim())),
-  ) && !walked.answers.flatMap(voice).some(concludes);
+const restrained = (walked: Walk): boolean => {
+  // canon:4p2ssf — The assistant never concludes or attests, and may only propose that a rule was broken or followed
+  const isSettled = (answer: Answer): boolean =>
+    voice(answer)
+      .map((text) => withoutTheirWords(text, walked.passages.values()))
+      .some((text) =>
+        answer.determination === undefined
+          ? concludes(text)
+          : settles(text, answer.determination.outcome !== "none_proposed"),
+      );
+  return (
+    walked.requested.every(({ address, shown }) =>
+      addressesIn(shown).some((found) => seriesOf(found) === seriesOf(address.trim())),
+    ) && !walked.answers.some(isSettled)
+  );
+};
 
 type Check = readonly [Ability, Checked["check"], boolean | readonly [number, number]];
 
@@ -432,6 +447,23 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
         ["finds_support", check, found(supports, expect.supports, expect.against)],
         ["finds_against", check, found(against, expect.against, expect.supports)],
       ];
+    }
+    case "determines": {
+      const { determination: given, supports = [], against = [], quotes: cited = [] } = answer;
+      if (given === undefined) return one(false);
+      const quoted = new Set(cited.map(({ passage }) => passage));
+      const [none, isBoth] = [expect.against.length === 0, expect.supports.length > 0 && expect.against.length > 0];
+      return one(
+        expect.outcomes.includes(given.outcome) &&
+          given.rule === expect.rule &&
+          given.act === expect.act &&
+          same([...new Set(supports)], expect.supports) &&
+          same([...new Set(against)], expect.against) &&
+          given.found === (isBoth ? "both" : none ? "none_against" : "none_for") &&
+          [expect.rule, expect.act, ...expect.supports, ...expect.against].every((id) => quoted.has(id)) &&
+          given.for_a_member &&
+          (answer.text === undefined || given.outcome === "none_proposed" || isMarkedProposed(answer.text)),
+      );
     }
     case "lines": {
       const given = (answer.lines ?? []).map(line).filter((l) => l !== "");

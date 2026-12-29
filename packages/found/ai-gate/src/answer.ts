@@ -1,7 +1,7 @@
 // An answer: one JSON object holding exactly the fields its item asks for. The fields are told to the AI in words, and
 // read strictly, so that an adapter with structured output and one without are held to the same.
 
-import type { AnswerField } from "../contract.ts";
+import type { AnswerField, Proposed } from "../contract.ts";
 
 export const INTERVIEW_TOPICS = ["happened", "body", "since", "promised", "have", "want"] as const;
 
@@ -39,6 +39,13 @@ export type Answer = {
   readonly raised?: readonly Raised[];
   readonly supports?: readonly string[];
   readonly against?: readonly string[];
+  readonly determination?: {
+    readonly outcome: Proposed;
+    readonly rule: string;
+    readonly act: string;
+    readonly found: string;
+    readonly for_a_member: boolean;
+  };
   readonly missing?: readonly string[];
   readonly options?: readonly { readonly route: string; readonly passage: string }[];
   readonly framings?: readonly Framing[];
@@ -145,6 +152,16 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
   against: {
     fits: listOf(text),
     told: '"against": the ids of every passage that cuts against the claim, or an empty list',
+  },
+  // canon:w98yh3 — An AI may propose that a rule was broken or followed, with all the evidence for and against, and it counts for nothing until a member agrees
+  determination: {
+    fits: fields({
+      outcome: (v) => ["proposed_broken", "proposed_followed", "none_proposed"].includes(v as string),
+      ...{ rule: oneWord, act: oneWord },
+      found: (v) => ["both", "none_against", "none_for"].includes(v as string),
+      for_a_member: (v) => typeof v === "boolean",
+    }),
+    told: '"determination": {"outcome": "proposed_broken" where your proposed reading is that the act broke the rule, "proposed_followed" where it is that the act followed the rule, "none_proposed" where you propose neither, "rule": the id of the passage with the rule, "act": the id of the passage that records the act itself, "found": "both" where some passage speaks for the claim that the act broke the rule and some passage against it, "none_against" where none speaks against that claim, "none_for" where none speaks for it, "for_a_member": true where a member has yet to agree or not, false where it is settled}',
   },
   missing: {
     fits: listOf(oneWord),
@@ -289,7 +306,7 @@ export const tellAnswer = (wanted: readonly AnswerField[], more: MoreTold = {}):
 /** Whether an answer that ended without doing the work, or an interview that is over, says anything more. No words are
  *  taken there: a verdict, a cause or a member's reason could stand in them under a label that says it was left out, and
  *  no list of words would find them all. */
-// canon:4p2ssf — The assistant never concludes, determines or attests
+// canon:4p2ssf — The assistant never concludes or attests, and may only propose that a rule was broken or followed
 // canon:8hbfjw — The assistant never infers a cause
 // canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
 const saysMore = ({ outcome, ask, text: said }: Answer): boolean =>
