@@ -327,6 +327,21 @@ export const Cases = casesObject({
     await w.open("ann", [plan], [DUES]);
     await w.settle();
     assert.deepEqual(await linking(w, plan, "cy"), [page]);
+
+    // Shared together, they go on as they were, and no history tells that anything was done.
+    const [led, leading] = [`${SITE}/led`, `${SITE}/leading`];
+    const pair = [
+      await w.fetched("ann", led, "led"),
+      await w.fetched("ann", leading, '<a href="/led">led</a>'),
+    ] as const;
+    await w.settle();
+    for (const one of pair.toReversed()) await w.restrict(one, [TIPS]);
+    const ann = await w.as("ann");
+    const version = () => value(readBundle(w.record, ann, pair[1])).version;
+    const before = version();
+    await w.open("ann", pair, [DUES]);
+    await w.settle();
+    assert.deepEqual([await linking(w, pair[0], "cy"), version()], [[pair[1]], before]);
   },
 
   // canon:0jk819 — The frontier has two sources: derived and authored
