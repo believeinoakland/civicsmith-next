@@ -66,7 +66,7 @@ function successShown(view: MatterView, one: Records["now"], beside: View | null
   return layout(
     "box",
     layout("sheet", row({ key: String(success.success), words: strong(wordsOf(says)), beneath: day(on) })),
-    isDrafted ? small(origin({ by: "machine", facts: said("screen.case.began-machine") })) : null,
+    isDrafted ? small(origin({ by: "machine" }), said("screen.case.began-machine")) : null,
     strong(said("screen.matter.success-shown-by")),
     ...shownBy(things, showsOf(success.shownBy)),
     figuresShown(view, success),
