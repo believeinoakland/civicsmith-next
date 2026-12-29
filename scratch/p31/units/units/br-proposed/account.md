@@ -8,3 +8,5 @@ Branch claude/br-proposed. Two commits that can go apart, then main merged in.
 Looked at in Chromium with stand-in answers, 1180 and 390 wide: the four kinds, all four change forms, a refusal, figures that wait, the receipt after taking up and after setting aside, and nothing proposed. Nothing ran over the width. The program itself was not run behind it.
 
 What the look mended: the refusal went as the form opened (the button now stays); a decided proposal lost the names read beside it (kept with it now); every row had the main button's color.
+
+Suites: one `pnpm check` of the four changed folders (kernel/ops, app/plane, edge/words, ui/subjects), begun before the coordinator's word on tests came and left to end: 202 passed, 42 of them from the record, none failed. After that word no suite was started. Before it, the one new test of ui/subjects ran by itself twice, as it was written.
