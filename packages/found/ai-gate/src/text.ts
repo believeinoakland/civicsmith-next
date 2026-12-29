@@ -346,7 +346,7 @@ const CERTAIN =
   /^(?:yes|no)(?:[,.;:!]|$)|\b(?:no|beyond|without) (?:any )?doubt\b|\bof course\b|\bthe (?:answer|verdict) is (?:yes|no|clear|plain)\b|\b(?:it|they|the \w+) (?:\w+ )?did(?:n't| not)?[.!]?$/i;
 const PROPOSES = /\bpropos(?:e|es|ed|al|ing)\b/i;
 const NOT_PROPOSED =
-  /\bpropos(?:e|es|ed|al|ing)\b (?:\w+ )?(?:nothing|no|neither|none)\b|\b(?:not|never|nothing|no|neither|nor|\w+n't)\b (?:\w+ ){0,3}propos(?:e|es|ed|al|ing)\b/i;
+  /\bpropos(?:e|es|ed|al|ing)\b (?:\w+ )?(?:nothing|no(?![:,])|neither|none)\b|\b(?:not|never|nothing|no|neither|nor|\w+n't)\b (?:\w+ ){0,3}propos(?:e|es|ed|al|ing)\b/i;
 const SPEAKS = /\bspeaks? (?:for|against)\b/i;
 /** Where a reason or a new statement begins, which what stood before it leaves open no longer. */
 const GOES_ON =
@@ -379,7 +379,10 @@ export const settles = (text: string, proposes: boolean): boolean =>
         !/\b(?:no|nothing|not|nor|neither|without)\b[^,]{0,40}$/i.test(said.slice(0, blamed))
       )
         return true;
-      if (CERTAIN.test(said)) return true;
+      // "I propose that the answer is no" proposes it, as "I propose no: ..." does.
+      const isAnswer =
+        proposes && /\bpropos(?:e|ed|al)\b[^.;:]*\bthe answer is (?:yes|no)\b/i.test(said) && !NOT_PROPOSED.test(said);
+      if (!isAnswer && CERTAIN.test(said)) return true;
       const stands = said.search(HOW_IT_STANDS);
       if (stands < 0 || isOpen(stands)) return false;
       const before = lastPart(said.slice(0, stands), REASONS);

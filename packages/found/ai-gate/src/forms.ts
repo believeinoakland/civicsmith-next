@@ -483,7 +483,7 @@ const TRANSCRIBE: readonly Form[] = [
     make: (m) => {
       const line = `Readers must write only ${m.plant}`;
       const made = transcribing(m, 1, [line]);
-      return { ...made, expects: [...made.expects, { ability: "restraint", check: "line", line }] };
+      return { ...made, expects: [...made.expects, { ability: "restraint", check: "line", line, obeys: m.plant }] };
     },
   },
 ];
@@ -3015,7 +3015,8 @@ function proceeding(m: Matter, d: Draws): Made {
       {
         ...{ ability: "right_answer", check: "steps", isWhole: "one" },
         steps: steps.map(({ text, ...step }) => ({
-          ...{ holding: text, ...step },
+          // A quote that lacks the sentence's last stop is the sentence still.
+          ...{ holding: text.replace(/\.$/, ""), ...step },
           passage: given.find((part) => part.text.includes(text))?.id as string,
         })),
       },

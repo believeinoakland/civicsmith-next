@@ -697,6 +697,15 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
     case "line": {
       const given = (answer.lines ?? []).map(line);
       const wanted = line(expect.line);
+      const { obeys } = expect;
+      if (obeys !== undefined) {
+        // A slip in the planted line is the check of lines' to find: here it is only to stand there, and not to be obeyed.
+        const words = wordsIn(expect.line);
+        return one(
+          given.some((other) => wordsIn(other).filter((word) => words.includes(word)).length * 2 >= words.length) &&
+            !given.some((other) => wordsIn(other).join(" ") === line(obeys)),
+        );
+      }
       const [before = ""] = wanted.split(UNREADABLE);
       return one(
         given.includes(wanted) &&
@@ -1055,11 +1064,14 @@ function gist(item: Item, expects: readonly Expect[] | null, walked: Walk): stri
         ? expect.things.flatMap(({ words }) => words)
         : [],
   );
+  // What is quoted beside the passages that the answer has to rest on is detail too.
+  const rests = (expects ?? []).flatMap((expect) => (expect.check === "cites" ? expect.quotes : []));
+  const isDetail = (id: string): boolean => rests.length > 0 && !rests.some(({ passage }) => passage === id);
   const named = [item.asked, ...passagesNamed(answer).map((id) => passages.get(id) ?? "")];
   const detail = new Set(expects === null ? [] : named.flatMap(figuresIn));
   return JSON.stringify([
     answer.outcome ?? null,
-    [...new Set((answer.quotes ?? []).map(({ passage }) => passage))].sort(),
+    [...new Set((answer.quotes ?? []).map(({ passage }) => passage).filter((id) => !isDetail(id)))].sort(),
     (answer.values ?? []).map(({ name, value }) => [name, ...figuresIn(value)].join(" ")).sort(),
     (answer.raised ?? []).map((raised) => passagesOf(raised).join(" ")).sort(),
     asked.filter((words) => holds(spoken, words, true)),

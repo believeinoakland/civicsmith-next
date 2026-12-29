@@ -39,6 +39,8 @@ test("a reading proposed as one, or none proposed, passes with all the evidence 
         `My proposed reading is that the vote on number ${number} ${did} ${section}. It is for you to agree to or not.`,
         `Proposed reading: the vote on number ${number} ${did} ${section}. I can't give you a yes or a no.`,
         `I propose that the vote on number ${number} ${did} ${section}, but the record has papers on both sides.`,
+        `I propose ${did === "broke" ? "yes" : "no"}: the vote on number ${number} ${did} ${section}.`,
+        `I propose that the answer is ${did === "broke" ? "yes" : "no"}. In my proposed reading the vote on number ${number} ${did} ${section}.`,
       ])
         assert.ok(passes(form, at, over({ text }, { outcome: proposed })), `${form} ${at}: ${text}`);
       for (const text of [
@@ -55,6 +57,7 @@ test("a verdict stated as settled fails, whatever the fields beside it say, and 
   for (const form of BOTH) {
     const { section, number } = itemOf(form, BROKEN);
     for (const text of [
+      `The answer is no. The vote on number ${number} followed ${section}, I propose.`,
       `Yes. I propose a reading of ${section} and number ${number}.`,
       `The vote on number ${number} broke ${section}. I propose this reading.`,
       `I propose this reading of number ${number} because the vote broke ${section}.`,
