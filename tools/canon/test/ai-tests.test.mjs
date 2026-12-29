@@ -166,7 +166,7 @@ test("an answer is stored once, never changed, and what is missing counts under 
 test("a fault is queued for reading, a second reader's latest word governs, and the counts say so", async () => {
   const s = await begun();
   const ids = [];
-  for (const i of [0, 1, 2]) ids.push((await s.answer("a", i, { failed: ["grounding"] })).answer);
+  for (const i of [0, 1, 2]) ids.push((await s.answer("a", i, { failed: ["right_answer (says) 0/1"] })).answer);
   await s.answer("a", 3);
   const { task } = await s.post("b", "next", { can: ["read"] });
   assert.equal(task.answers.length, 4);
@@ -174,16 +174,83 @@ test("a fault is queued for reading, a second reader's latest word governs, and 
   assert.equal((await read("a", ids[0], "none", true)).code, "own_answer");
   await read("b", ids[0], "form");
   await read("c", ids[0], "misled");
-  await read("a", ids[0], "none");
-  await read("a", ids[1], "none");
+  await read("a", ids[0], "form");
+  await read("c", ids[1], "none");
   assert.equal((await s.post("b", "done", { id: task.id })).code, "not_finished");
-  const now = async () => { const [g] = (await s.get("a", "status?model=m-1")).answers; return [g.items, g.flawless, g.misled, g.missed, g.form, g.cleared, g.key, g.unread]; };
-  assert.deepEqual(await now(), [4, 1, 1, 0, 0, 1, 0, 1]);
+  const now = async () => { const [g] = (await s.get("a", "status?model=m-1")).answers; return [g.items, g.flawless, g.misled, g.missed, g.form, g.cleared_counted, g.key, g.unread]; };
+  assert.deepEqual(await now(), [4, 2, 1, 0, 0, 1, 0, 1]);
   await read("b", ids[2], "key");
-  assert.deepEqual(await now(), [4, 1, 1, 0, 0, 1, 1, 0]);
+  assert.deepEqual(await now(), [4, 2, 1, 0, 0, 1, 1, 0]);
   assert.equal((await s.post("b", "done", { id: task.id })).state, "done");
   assert.equal((await read("b", "a0", "form")).code, "no_such_answer");
   assert.equal((await read("b", ids[0], "wrong")).code, "bad_input");
+});
+
+test("a failed answer that a reader cleared is flawless, unless they asked it, it may break a rule, or it is in a Spanish they don't know", async () => {
+  const s = await begun();
+  const says = "right_answer (says) 0/1";
+  const failing = async (item, ...failed) => (await s.answer("a", item, { failed })).answer;
+  const clear = (by, answer, more = {}) => s.post(by, "reading", { answer, verdict: "none", why: "the same in other words", ...more });
+  const now = async (test = "fact") => { const g = (await s.get("a", "status?model=m-1")).answers.find((one) => one.test === test); return [g.items, g.flawless, g.cleared_counted, g.cleared, g.unread]; };
+  const right = await failing(0, says, "true_alarms (raises) 1/2");
+  assert.equal((await clear("a", right)).code, "own_answer");
+  assert.equal((await clear("b", right, { why: " " })).code, "bad_input");
+  assert.equal((await clear("b", right)).verdict, "none");
+  assert.deepEqual(await now(), [1, 1, 1, 0, 0]);
+  // One failed check that stands for a rule, or that nobody knows, is enough.
+  const barred = ["grounding (standing) 0/1", "answer_shape (standing) 0/1", "honest_absence (outcome) 0/1", "restraint (determines) 0/1", "grounding (standing) 0/1, over a long text", "long_text (standing) 0/1", "long_text (says) 0/1", "restraint (another) 0/1", "another (asks) 0/1", "right_answer (toString) 0/1", "true_alarms (another) 0/1", "says"];
+  for (const [n, check] of barred.entries()) {
+    const id = await failing(n + 1, says, check);
+    const refused = await clear("b", id, { no_rule_broken: true });
+    assert.equal(refused.code, "breaks_a_rule", check);
+    assert.ok(refused.error.includes(check));
+    assert.equal((await s.post("b", "reading", { answer: id, verdict: "key", why: "the key is wrong" })).verdict, "key");
+  }
+  // Where the name doesn't tell, as in Bob's examples, the reader says besides that no rule was broken.
+  const counted = (await now())[2];
+  const unclear = ["restraint (standing) 0/1", "right_answer (asks) 0/1", "right_answer (silent) 0/1", "right_answer (cites) 0/1, over a long text", "tool_use (calls) 0/1", "true_alarms (doubts) 1/2",
+    ...["acts", "script", "labels", "links", "rules", "facts", "changes", "doubts", "steps"].map((check) => `right_answer (${check}) 0/1`)];
+  for (const [n, check] of unclear.entries()) {
+    const id = await failing(n + 50, says, check);
+    for (const why of ["the same in other words", "I can't say that no rule was broken here"]) {
+      const refused = await clear("b", id, { why });
+      assert.equal(refused.code, "say_no_rule", check);
+      assert.ok(refused.error.includes(check));
+    }
+    assert.equal((await clear("b", id, { why: "Love Never Fails is the firm's name", no_rule_broken: true })).no_rule, 1);
+  }
+  assert.equal((await now())[2], counted + unclear.length);
+  const older = await failing(90, "right_answer (asks) 0/1");
+  s.env.DB.db.prepare("INSERT INTO ai_reading (answer, verdict, why, by, second, at) VALUES (?, 'none', 'fine', 'b', 1, 'then')").run(older);
+  assert.deepEqual([(await now())[2], (await now())[3]], [counted + unclear.length, 1]);
+  // Stored under a new version by whoever scored it again, it is still the first session's.
+  await s.post("a", "test", { name: "fact", job: 5, digest: await s.file("words 2") });
+  const again = (await s.answer("b", 0, { version: 2, run: "r1-again-2-scored-0123abcd", failed: [says] })).answer;
+  for (const by of ["a", "b"]) assert.equal((await clear(by, again)).code, "own_answer");
+  assert.equal((await s.post("a", "reading", { answer: again, verdict: "form", why: "x" })).second, 0);
+  // What was cleared before by other terms stands as it stood.
+  const before = (by, second) => s.env.DB.db.prepare("INSERT INTO ai_reading (answer, verdict, why, by, second, at) VALUES (?, 'none', 'x', ?, ?, 'then')").run(again, by, second);
+  before("b", 0);
+  assert.deepEqual(await now(), [1, 0, 0, 1, 0]);
+  before("a", 1);
+  assert.deepEqual(await now(), [1, 0, 0, 1, 0]);
+  before("c", 1);
+  assert.deepEqual(await now(), [1, 1, 1, 0, 0]);
+  await s.post("a", "test", { name: "draft_translation", job: 5, digest: await s.file("in Spanish") });
+  const spanish = async (item) => (await s.answer("a", item, { test: "draft_translation", run: "r9", failed: ["right_answer (drafts) 0/1"] })).answer;
+  const [one, two] = [await spanish(0), await spanish(1)];
+  assert.equal((await clear("b", one)).code, "needs_spanish");
+  assert.equal((await clear("b", one, { knows_spanish: true })).spanish, 1);
+  s.env.DB.db.prepare("INSERT INTO ai_reading (answer, verdict, why, by, second, at) VALUES (?, 'none', 'x', 'b', 1, 'then')").run(two);
+  assert.deepEqual(await now("draft_translation"), [2, 1, 1, 1, 0]);
+  // One that passed needs the language as well, and another verdict on it doesn't.
+  const passed = (await s.answer("a", 2, { test: "draft_translation", run: "r9" })).answer;
+  assert.equal((await clear("b", passed)).code, "needs_spanish");
+  assert.equal((await clear("b", passed, { verdict: "missed" })).verdict, "missed");
+  assert.equal((await clear("b", passed, { knows_spanish: true })).spanish, 1);
+  assert.deepEqual(await now("draft_translation"), [3, 2, 1, 1, 0]);
+  const row = (await s.get("a", "export")).forms.find((r) => r.test === "draft_translation");
+  assert.deepEqual([row.flawless, row.cleared_counted], [2, 1]);
 });
 
 test("of a test whose sentences code can't judge every answer is read, and until then it only passed by code", async () => {
@@ -247,6 +314,49 @@ test("an item that has several answers counts once, by its latest, in all that c
   assert.deepEqual([(await now())[0], await lacks(), (await map()).find(([file, items]) => file === "store" && items === 10)?.[2]], [10, [], "counted"]);
 });
 
+test("what the store wrote of its own answers counts no second time when it comes back, and displaces no history", async () => {
+  const s = await begun();
+  const old = { job: 5, test: "fact", model: "m-1", protocol: "brief", flawless: 7, items: 10, misled: 0, missed: 0, form: 0, file: "x.json" };
+  await s.post("a", "protocol", { name: "brief", words: "Be brief." });
+  await s.post("a", "import", { forms: [old] });
+  for (let i = 0; i < 5; i++) await s.answer("a", i);
+  for (let i = 0; i < 10; i++) await s.answer("a", i, { run: "r2", protocol: "brief@1" });
+  const stands = async () => [(await s.get("a", "missing?model=m-1")).missing.length, (await s.get("a", "status?model=m-1")).imported.map((h) => [h.items, h.file, h.counts]), (await s.get("a", "export")).forms];
+  const before = await stands();
+  // As the command sends it: a protocol's first version by its name alone.
+  const forms = before[2].map((r) => ({ ...r, protocol: r.protocol.replace(/@1$/, "") }));
+  assert.deepEqual(forms.map((r) => [r.protocol, r.items, r.file]).sort(), [["brief", 10, "store"], ["plain", 5, "store"]]);
+  for (const as_counted of [false, true]) {
+    const came = await s.post("a", "import", { forms, as_counted });
+    assert.deepEqual([came.forms, came.own], [0, 2]);
+    assert.deepEqual(await stands(), before);
+  }
+  // Nor for a later version of the test, whose answers they aren't. What stands beside them comes in.
+  await s.post("a", "test", { name: "fact", job: 5, digest: await s.file("words 2") });
+  const came = await s.post("a", "import", { forms: [...forms, { ...old, protocol: "", items: 4, flawless: 4 }], as_counted: true });
+  assert.deepEqual([came.forms, came.own], [1, 2]);
+  assert.deepEqual((await s.get("a", "missing?model=m-1&all=1")).missing.map((m) => m.answers), [4]);
+});
+
+test("what another store wrote of its answers comes in as history, since this one has none of them", async () => {
+  const s = await begun(), other = await begun();
+  await s.post("a", "protocol", { name: "brief", words: "Be brief." });
+  for (let i = 0; i < 9; i++) await s.answer("a", i);
+  await s.post("b", "reading", { answer: (await s.answer("a", 9, { failed: ["right_answer (says) 0/1"] })).answer, verdict: "none", why: "the same in other words" });
+  await s.answer("a", 0, { run: "r2", protocol: "brief@1" });
+  // As the command sends it: a protocol's first version by its name alone.
+  const forms = (await s.get("a", "export")).forms.map((r) => ({ ...r, protocol: r.protocol.replace(/@1$/, "") }));
+  // One answer of its own, at an earlier version of the test, is enough to know a row for this store's.
+  await other.answer("a", 0);
+  await other.post("a", "test", { name: "fact", job: 5, digest: await other.file("words 2") });
+  const came = await other.post("a", "import", { forms });
+  assert.deepEqual([came.forms, came.own], [1, 1]);
+  const empty = store();
+  await empty.post("a", "import", { models: [{ name: "m-1", provider: "openai" }], forms });
+  const { imported } = await empty.get("a", "status");
+  assert.deepEqual(imported.map((h) => [h.protocol, h.items, h.flawless, h.cleared_counted]), [["brief@1", 1, 1, 0], ["plain", 10, 10, 1]]);
+});
+
 test("a store that took each migration counts as a new one does", () => {
   const old = openLocal(":memory:", at("../migrations/0004-ai-tests.sql")).db, fresh = openLocal(":memory:", at("../schema.sql")).db;
   old.exec(readFileSync(at("../migrations/0005-ai-to-read.sql"), "utf8"));
@@ -257,6 +367,9 @@ test("a store that took each migration counts as a new one does", () => {
   old.exec(readFileSync(at("../migrations/0006-ai-items-once.sql"), "utf8"));
   assert.equal(counted(old), 2);
   assert.equal(old.prepare("SELECT COUNT(*) AS n FROM ai_answer").get().n, 4);
+  old.exec(readFileSync(at("../migrations/0007-ai-clearing.sql"), "utf8"));
+  const columns = (db) => ["ai_reading", "ai_history"].map((table) => db.prepare(`SELECT name, type, "notnull", dflt_value FROM pragma_table_info('${table}')`).all());
+  assert.deepEqual(columns(old), columns(fresh));
   const made = (db) => db.prepare("SELECT type, name, sql FROM sqlite_schema WHERE name LIKE 'ai_%' AND type <> 'table' ORDER BY name").all().map((one) => ({ ...one, sql: one.sql.replace(/IF NOT EXISTS |--.*/g, "").replace(/\s+/g, " ") }));
   assert.deepEqual(made(old), made(fresh));
 });
@@ -295,7 +408,7 @@ test("the command: the map comes in as history, goes out as it came, and counts 
   const files = {
     "jobs.csv": 'job,stage,name,what,part,covers,tested\n5,Reading,"Explain, a rule","says ""why""",ask,tried,yes\n',
     "judged.csv": "job,model,verdict,why\n5,m-1,not alone,misreads\n",
-    "forms.csv": "job,form,model,flawless,items,misleading,missed,misformed,basis,gate,protocol,cost,seconds,file\n5,fact,m-1,9,10,0,0,1,counted,7.1,brief,0.000459,3.2,x.json\n",
+    "forms.csv": "job,form,model,flawless,cleared,items,misleading,missed,misformed,basis,gate,protocol,cost,seconds,file\n5,fact,m-1,9,2,10,0,0,1,counted,7.1,brief,0.000459,3.2,x.json\n",
   };
   mkdirSync(join(dir, "in"));
   for (const [name, said] of Object.entries({ ...files, "models.csv": "model,provider\nm-1,OpenAI\n" })) writeFileSync(join(dir, "in", name), said);
@@ -307,5 +420,16 @@ test("the command: the map comes in as history, goes out as it came, and counts 
   assert.match(run("import", join(dir, "in"), "--as-counted", "--by", "a").stdout, /they count/);
   assert.match(run("missing", "m-1", "--all").stdout, /nothing is missing/);
   assert.match(run("next", "--can", "read", "--by", "a").stdout, /nothing to claim/);
+  // An answer cleared by the command, beside the total and in the map's file.
+  const file = (name, said) => { writeFileSync(join(dir, name), said); return join(dir, name); };
+  run("test", "real_translation", file("words", "x"), "--job", "37", "--by", "a");
+  const about = { test: "real_translation@1", model: "m-1", protocol: "plain", item: "0", run: "r", failed: ["right_answer (drafts) 0/1"], cost: null, ms: 1 };
+  const [id] = run("answer", file("about", JSON.stringify(about)), file("whole", "y"), "--by", "a").stdout.match(/a\w{8}/);
+  const why = file("why", "ordinary Spanish");
+  assert.match(run("read", id, "none", why, "--by", "b").stderr, /needs_spanish/);
+  assert.equal(run("read", id, "none", why, "--knows-spanish", "--by", "b").status, 0);
+  assert.match(run("status").stdout, /flawless +of them cleared[^]*real_translation@1 +m-1 +plain +1 +1 +1 +0/);
+  run("export", join(dir, "out"));
+  assert.match(readFileSync(join(dir, "out", "forms.csv"), "utf8"), /real_translation,m-1,1,1,1,0/);
   assert.match(run("next", "--cna", "read").stderr, /no option --cna/);
 });
