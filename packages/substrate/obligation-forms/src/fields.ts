@@ -6,10 +6,11 @@ import type { Id, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type { OffendingItems } from "@civicsmith/kernel-ops";
 import type { ClauseRef, VersionNumber } from "@civicsmith/substrate-contracts";
 import type { CitedPassage, EntityId } from "@civicsmith/substrate-entities";
-import type { MoneyFactId } from "@civicsmith/substrate-money";
+import type { MoneyFactId, MoneyKind, Phase, Stage } from "@civicsmith/substrate-money";
 import type { NormId } from "@civicsmith/substrate-norms";
 import type { EventKind } from "@civicsmith/substrate-time";
 import type {
+  ConditionLimit,
   DueBasis,
   Matter,
   Named,
@@ -19,6 +20,7 @@ import type {
   Performance,
   ReportedStatus,
   Trigger,
+  TriggerCondition,
 } from "../contract.ts";
 import { MODALITIES, SOURCE_KINDS } from "./lists.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -99,6 +101,33 @@ const EVENT_KINDS: Readonly<Record<EventKind, true>> = {
   termination: true,
   expiry: true,
   other: true,
+};
+
+/** The kinds, phases and stages of an amount, keyed so too. */
+// canon:v97h2v — The axes are separate, and each is a closed list
+const MONEY_KINDS: Readonly<Record<MoneyKind, true>> = {
+  revenue: true,
+  expenditure: true,
+  transfer: true,
+  allocation: true,
+  payment: true,
+  contribution: true,
+  gift: true,
+  income: true,
+  behested: true,
+  settlement: true,
+  debt: true,
+  balance: true,
+  fee_charged: true,
+  other: true,
+};
+const PHASES: Readonly<Record<Phase, true>> = { proposed: true, adopted: true, adjusted: true, actual: true };
+const STAGES: Readonly<Record<Stage, true>> = {
+  encumbered: true,
+  incurred: true,
+  paid: true,
+  assessed: true,
+  collected: true,
 };
 
 const id = (value: unknown): string | Misshapen => idText(value) ?? "arguments_malformed";
@@ -205,16 +234,45 @@ function source(value: unknown): ObligationSource | Misshapen {
   return notListed("source_kind");
 }
 
+/** One limit of a condition, `null` for none. */
+function limit(value: unknown): ConditionLimit | null | "arguments_malformed" {
+  if (value === null) return null;
+  if (!isObject(value) || !keysAre(value, ["limit", "including"])) return "arguments_malformed";
+  const fact = idText(value.limit);
+  if (fact === null || typeof value.including !== "boolean") return "arguments_malformed";
+  return { limit: fact as MoneyFactId, including: value.including };
+}
+
+const isAxis = <T extends string>(list: Readonly<Record<T, true>>, value: unknown): value is T | null =>
+  value === null || (typeof value === "string" && Object.hasOwn(list, value));
+
+/** A trigger's condition: one limit at the least, and which amount it is of. */
+// canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
+function condition(value: unknown): TriggerCondition | "arguments_malformed" {
+  if (!isObject(value) || !keysAre(value, ["from", "upTo", "of"])) return "arguments_malformed";
+  const [from, upTo] = [limit(value.from), limit(value.upTo)];
+  if (from === "arguments_malformed" || upTo === "arguments_malformed" || (from === null && upTo === null))
+    return "arguments_malformed";
+  const { of } = value;
+  if (!isObject(of) || !keysAre(of, ["kind", "phase", "stage"])) return "arguments_malformed";
+  const { kind, phase, stage } = of;
+  if (!isAxis(MONEY_KINDS, kind) || !isAxis(PHASES, phase) || !isAxis(STAGES, stage)) return "arguments_malformed";
+  return { from, upTo, of: { kind, phase, stage } };
+}
+
 function trigger(value: unknown): Trigger | Misshapen {
   if (!isObject(value)) return "arguments_malformed";
   switch (value.kind) {
     case "event": {
-      if (!keysAre(value, ["kind", "eventKind", "entity"])) return "arguments_malformed";
+      if (!keysAre(value, ["kind", "eventKind", "entity"], ["onlyWhere"])) return "arguments_malformed";
       if (typeof value.eventKind !== "string" || !Object.hasOwn(EVENT_KINDS, value.eventKind))
         return notListed("event_kind");
       const entity = id(value.entity);
       if (isBad(entity)) return entity;
-      return { kind: "event", eventKind: value.eventKind as EventKind, entity: entity as EntityId };
+      const held = { kind: "event", eventKind: value.eventKind as EventKind, entity: entity as EntityId } as const;
+      if (!("onlyWhere" in value)) return held;
+      const onlyWhere = condition(value.onlyWhere);
+      return onlyWhere === "arguments_malformed" ? onlyWhere : { ...held, onlyWhere };
     }
     case "recurrence": {
       if (!keysAre(value, ["kind", "rrule", "start", "zone"])) return "arguments_malformed";
@@ -441,6 +499,13 @@ export const namedIn = (fields: ObligationFields): Named => ({
   normsBeside: normsBeside(fields),
   entities: entitiesNamed(fields),
 });
+
+/** Every money fact the fields name, each once: those the performance cites, and the limits of the trigger's condition. */
+// canon:0ek1dp — A commitment's amount is a money fact that an obligation cites; an obligation never holds an amount
+export function moneyFactsIn({ performance, trigger }: ObligationFields): readonly MoneyFactId[] {
+  const { from = null, upTo = null } = (trigger.kind === "event" ? trigger.onlyWhere : undefined) ?? {};
+  return [...new Set([...performance.moneyFacts, ...[from, upTo].flatMap((one) => (one === null ? [] : [one.limit]))])];
+}
 
 /** Whether the due date may be said to be whose it says: a law's or an order's day where one would state it (`byLaw`), a
  *  report's under a source that is a recommendation, and a contract's under one that is a clause. */

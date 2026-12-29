@@ -26,6 +26,7 @@
     "@civicsmith/kernel-record": "workspace:*",
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
+    "@civicsmith/substrate-dataset-forms": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*",
     "@civicsmith/substrate-money": "workspace:*",
     "@civicsmith/substrate-obligations": "workspace:*",

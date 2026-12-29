@@ -23,7 +23,7 @@ const why = text("Why it is proposed.");
 export const modelUses = (forces: readonly string[]): Readonly<Record<string, ModelUse>> => ({
   read_norm: {
     purpose:
-      "Read a norm, such as a law, policy, standard or judgment: its portions, their force, whom it binds, and the days it was recorded as still in force. `adoptionsRemoved` and `impositionsRemoved` name a document from which one of those was removed, and the day: say so.",
+      "Read a norm, such as a law, policy, standard or judgment: its portions, their force, whom it binds, and the days it was recorded as still in force. In `whom`, `reliances` are the offices that relied on it for a decision, and `outside` those recorded as outside it: neither says by itself that it binds the office, or that it doesn't. `adoptionsRemoved`, `impositionsRemoved`, `reliancesRemoved` and `outsideRemoved` name a document from which one of those was removed, and the day: say so.",
     args: record("The norm.", { norm }),
   },
   norm_binds_at: {
@@ -37,8 +37,13 @@ export const modelUses = (forces: readonly string[]): Readonly<Record<string, Mo
   },
   whom_norm_binds: {
     purpose:
-      "Find whom a norm binds. `adoptionsRemoved` and `impositionsRemoved` name a document from which one of those was removed, and the day: say so.",
+      "Find whom a norm binds. `reliances` are the offices that relied on it for a decision, and `outside` those recorded as outside it: neither says by itself that it binds the office, or that it doesn't. `adoptionsRemoved`, `impositionsRemoved`, `reliancesRemoved` and `outsideRemoved` name a document from which one of those was removed, and the day: say so.",
     args: record("The norm.", { norm }),
+  },
+  what_office_is_outside: {
+    purpose:
+      "Find what an office is recorded as outside of: a norm, or all, or all of the kinds named, that a body issues, passes and adopts. It doesn't say by itself that a norm doesn't bind the office. `removed` names a document from which one of those was removed, and the day: say so.",
+    args: record("The office.", { body: text("The office's entity id.") }),
   },
   read_norm_proposal: {
     purpose: "Read a proposal about norms that no member may have adopted yet. It is never the norm itself.",

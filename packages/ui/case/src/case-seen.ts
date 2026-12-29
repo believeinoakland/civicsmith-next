@@ -33,6 +33,7 @@ import {
   valueIn,
 } from "./parts.ts";
 import type { Ground } from "./removing.ts";
+import { askRules, documentsNoticed, type Ruled } from "./rules-seen.ts";
 
 export type Beside<T, U> = { readonly given: T; readonly each: readonly Reading<U>[] };
 type Held = Answer<"heldDocument">;
@@ -68,6 +69,8 @@ export type Reads = {
   readonly check?: Beside<Answer<"checkCase">, Answer<"readCandidate"> | Held>;
   readonly questions?: Beside<Draft, Beside<Question, Held>>;
   readonly stances?: Answer<"stances">;
+  /** The acts that are set beside rules: those chosen for the case, and what else its owners may choose. */
+  readonly ruled?: Ruled;
   readonly lens?: Answer<"readLens">;
   /** For a member the case isn't checked for: the contradictions in what the project draws on. */
   readonly conflicts?: Answer<"candidates">;
@@ -83,7 +86,6 @@ export type Reads = {
   readonly history?: Beside<Answer<"questionHistory">, Held>;
   readonly events?: Beside<Answer<"readProject">, Answer<"timeline">>;
   readonly actions?: Answer<"projectActions">;
-  readonly determined?: Answer<"determinations">;
   readonly looks?: Beside<Answer<"projectStanding">, Answer<"readFrontier">>;
   readonly outcomes?: Beside<Draft, Answer<"outcomesCarried">>;
 };
@@ -275,7 +277,7 @@ export function asks(address: Address, memory: Memory): Asks {
           look(OPS.checkCase, { project, draft, opens: "closed" }),
           (checked) => [
             ...candidatesOf(checked).map((candidate) => look(OPS.readCandidate, { candidate })),
-            ...heldEach(wantedOf(checked)),
+            ...heldEach([...wantedOf(checked), ...documentsNoticed(checked.notices)]),
           ],
         ),
         questions: each(whole, (given) =>
@@ -290,6 +292,7 @@ export function asks(address: Address, memory: Memory): Asks {
           ...{ about: { project }, weights: null, states: null, order: "newest" as const },
           ...{ after: null, limit: MOST },
         }),
+        ruled: askRules(project, draft),
         lens: look(OPS.readLens, { project, after: null, limit: MOST }),
         suggested: refreshed(look(OPS.openDraftings, { project, request: null, after: null, limit: MOST })),
         credits: refreshed(look(OPS.credits, { project, draft, after: null, limit: MOST })),
@@ -319,10 +322,6 @@ export function asks(address: Address, memory: Memory): Asks {
               : [look(OPS.timeline, { over: objective?.scope.about ?? [], from: null, to: null, limit: MOST })],
           ),
           actions: look(OPS.projectActions, { project, after: null, limit: MOST }),
-          determined: look(OPS.determinations, {
-            ...{ project, event: null, office: null, norm: null, finding: null, outcome: null },
-            ...{ superseded: false, after: null, limit: MOST },
-          }),
           looks: each(look(OPS.projectStanding, { project }), () =>
             (["meaning", "content", "documents", "internet"] as const).map((level) =>
               look(OPS.readFrontier, { level, part: "looked", after: null, limit: LOOKS }),
@@ -397,7 +396,7 @@ export type Evidence = {
           ? readonly CopyMaterial[]
           : CaseDocument[Part])
     | null;
-};
+} & { readonly rulesLeftOut?: CaseDocument["rulesLeftOut"] | null };
 export const factsOf = (copy: Answer<"readReviewCopy">["copy"] | null): Evidence | null =>
   (copy?.evidence?.facts ?? null) as unknown as Evidence | null;
 /** The evidence in the draft's copy, `null` where none stands there or it isn't read. */

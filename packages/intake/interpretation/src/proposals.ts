@@ -172,7 +172,8 @@ const sentOf = (state: State, proposal: string): C.ReadingProposal =>
 const isSeen = (state: State, ctx: CallContext, row: Row): boolean =>
   seesDocument(state, ctx, String(row.document)) &&
   seesPurpose(state, ctx, { question: orNull(row.for_question), project: orNull(row.for_project) } as Purpose);
-function shownOf(state: State, ctx: CallContext, row: Row): C.ReadingProposed {
+/** `request` is the one the call asked by, which tells it nothing that it doesn't know. */
+function shownOf(state: State, ctx: CallContext, row: Row, request: string | null): C.ReadingProposed {
   const id = String(row.proposal) as WorkProposalId;
   const proposal = sentOf(state, id);
   const { document, machine, proposes } = proposal;
@@ -184,7 +185,7 @@ function shownOf(state: State, ctx: CallContext, row: Row): C.ReadingProposed {
   );
   return {
     id,
-    request: asked === undefined ? null : (String(row.request) as WorkRequestId),
+    request: asked === undefined && request === null ? null : (String(row.request) as WorkRequestId),
     proposal,
     // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
     by: isMachine && row.by_actor !== ctx.caller ? null : (String(row.by_actor) as Actor),
@@ -246,7 +247,7 @@ export function openRun(state: State, ctx: CallContext, asked: Listed) {
     }
     const next = items.at(-1)?.id ?? null;
     if (items.length === most) return accept({ items, next, ...leftOut });
-    const shown = shownOf(state, ctx, row);
+    const shown = shownOf(state, ctx, row, asked.request);
     left -= JSON.stringify(shown).length;
     if (items.length > 0 && left < 0) return accept({ items, next, ...leftOut });
     items.push(shown);

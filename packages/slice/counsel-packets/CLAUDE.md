@@ -26,7 +26,7 @@ The rules a change must keep stand at the head of `contract.ts`, each under its 
 1. A packet never says that there is a claim or that a protection applies, and carries its three marks in every form.
 2. What an exhibit is worth, what must be disclosed, the stamp, a briefing's template and what Civicsmith states of a norm are asked of `slice/filings`, and never worked out or kept here.
 3. A theory enters a packet only as a member puts it there.
-4. No member says in a packet, in words of their own, whether anybody followed a rule. `src/accusing.ts` alone judges it, by `wordsAccusing` of `slice/filings`; the statements challenged are given as they were said.
+4. No member says in a packet, in words of their own, whether anybody followed a rule. `src/accusing.ts` alone judges it, by `wordsAccusing` of `slice/filings`, which is given each passage that may be quoted with its document, and the packet's action, and alone tells whose words a document holds; the statements challenged are given as they were said.
 5. A packet reads no outcome that a member gave, and no claim that an action makes. Beside a norm it shows Civicsmith's statement whole or none (`src/stated.ts`), and never an outcome alone.
 6. The file names no member: what a page tells of who wrote or accepted something is left out in `outsideOf` (`src/show.ts`), and whatever is added to a page is judged there too.
 

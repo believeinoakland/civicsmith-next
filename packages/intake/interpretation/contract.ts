@@ -946,9 +946,9 @@ export const READING_WORK: WorkKind<ReadingWork, ReadingProposal> = READING_WORK
 /** Takes what is sought of a document, and asks for that work, answering the request's id, by which what it brings is
  *  found (`openReadingProposals`). It concerns the project `for` names; else one of the caller's to which its question
  *  and the document are both limited; else its question, unless the document is limited; else the document. It goes to
- *  the members' list of work, where a member does it or hands it to the assistant by a run; nothing here starts one.
- *  If the program ends first, it may stand in that list yet, and its answer is told as one
- *  (`ReadingProposed`). Admitted to a session of a member who holds contribute. Rung: reversible. */
+ *  the members' route (`kernel/work`): it stands with whoever asked until another takes it, who does it or hands it to
+ *  the assistant by a run; nothing here starts one. If the program ends first, that route may hold it yet, and its
+ *  answer is told as one (`ReadingProposed`). Admitted to a session of a member who holds contribute. Rung: reversible. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:0z3x76 — What the assistant may propose in extraction
 export const askForReading: Op<
@@ -1077,8 +1077,8 @@ export const proposeReading: Op<
 /** A proposed reading not yet decided: as the work kernel shapes one, with what each name earns, and the cap its chain
  *  computes, `null` for parts to interpret. Who proposed it is given for a member's; of a machine's it is given to the
  *  very run that proposed it, by which that knows its own again after a stop, and is `null` to anybody else: that a
- *  machine did is always said. The request it answers is given to who made that request (`askForReading`),
- *  and is `null` to any other. */
+ *  machine did is always said. The request it answers is given to who made that request (`askForReading`)
+ *  and to a call that asks by it, as whoever took the work has it from the feed; it is `null` to any other. */
 // canon:hptb16 — A machine-proposed reading is labeled as machine work and never counted as extraction coverage
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 export type ReadingProposed = Omit<OpenProposal<ReadingProposal>, "by"> & {

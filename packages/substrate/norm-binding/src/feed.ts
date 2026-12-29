@@ -1,10 +1,10 @@
-// The feed of what was done to adoptions, impositions and benchmark declarations: a row told in the transaction of each
+// The feed of what was done to each fact of whom a norm binds: a row told in the transaction of each
 // act, at a position of its own, and read back in order. It tells ids alone and applies no sight; a fact's kind is read
 // from it by the fact's id, its body from the row that keeps it, and how the fact stands from neither.
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { canonical, json, text } from "./shapes.ts";
+import { canonical, json, text, textOrNull } from "./shapes.ts";
 import { appendRow, BindingState, runIn } from "./state.ts";
 import { CHANGE, TABLE_OF } from "./tables.ts";
 
@@ -41,11 +41,14 @@ export function factKind(state: BindingState, id: string): FactKind | null {
   return told === undefined ? null : (text(told.fact_kind) as FactKind);
 }
 
-/** The body a fact is about, by the row that is kept, a withdrawn one's too. */
-function bodyOf(state: BindingState, is: FactKind, fact: string): C.BindingChanged["body"] {
-  const [row] = state.rows(sql`SELECT body FROM ${TABLE_OF[is]} WHERE id = ${fact}`);
+/** The body a fact is about, and the one all of whose norms it is of, by the row that is kept, a withdrawn one's too. */
+function bodiesOf(state: BindingState, is: FactKind, fact: string): Pick<C.BindingChanged, "body" | "allOf"> {
+  const [row] = state.rows(sql`SELECT * FROM ${TABLE_OF[is]} WHERE id = ${fact}`);
   if (row === undefined) throw new TypeError("norm-binding: a fact was told of that is kept nowhere");
-  return text(row.body) as C.BindingChanged["body"];
+  return {
+    body: text(row.body) as C.BindingChanged["body"],
+    allOf: textOrNull(row.all_of) as C.BindingChanged["allOf"],
+  };
 }
 
 /** The most changes one read answers. */
@@ -69,7 +72,7 @@ export function bindingsChangedAfter(
         fact,
         is,
         norms: json(row.norms),
-        body: bodyOf(state, is, fact),
+        ...bodiesOf(state, is, fact),
         did: text(row.did) as C.BindingChanged["did"],
       };
     });

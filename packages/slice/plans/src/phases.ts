@@ -5,6 +5,7 @@
 import { compareInstants, type Instant } from "@civicsmith/kernel-grammar";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import {
+  CONDITION_UNDETERMINED,
   dutyEnded,
   type ObligationFields,
   type Occurrence,
@@ -135,7 +136,10 @@ async function readNamed(
     return { occurrences: [one], whole: true, unseen: false, ...its };
   }
   const whole = state.given.whole();
-  const unseen = (await occurrenceAt(obligations, whole, ask)).ok || ((await recorded(whole)) ?? []).length > 0;
+  // One told why its event sets nothing running sees it, however others read its amount.
+  const isTold = "outside" in read && read.outside !== undefined;
+  const unseen =
+    !isTold && ((await occurrenceAt(obligations, whole, ask)).ok || ((await recorded(whole)) ?? []).length > 0);
   return { occurrences: [], whole: false, unseen, ...its };
 }
 /** Every occurrence set running from a day on, and those of a year ahead, by which it is told how early one may fall due.
@@ -148,11 +152,15 @@ async function readFrom({ state, ctx }: Eyes, obligation: string, from: string, 
   const near = ahead.ok && ahead.value.from <= from ? ahead : await untilYearAfter(from);
   if (!near.ok || near.value.from > from) return { ...UNREAD, removed: near.ok ? near.value.removed : [] };
   const { occurrences, undated, unread, removed } = near.value;
+  // One of which it isn't known whether its event lies within the duty's limits may be none, so it is no first one.
+  const isTold = ({ reason }: (typeof occurrences)[number]): boolean =>
+    !(CONDITION_UNDETERMINED as readonly (string | null)[]).includes(reason);
   return {
     occurrences: occurrences
+      .filter(isTold)
       .map((one) => known(state, obligation, one))
       .toSorted((one, other) => (one.triggered ?? "").localeCompare(other.triggered ?? "")),
-    whole: unread.length === 0 && undated.every(({ state: is }) => is === "discharged"),
+    whole: unread.length === 0 && undated.every(({ state: is }) => is === "discharged") && occurrences.every(isTold),
     unseen: false,
     removed: [...removed, ...[...occurrences, ...undated].flatMap(goneOf)],
     named: null,

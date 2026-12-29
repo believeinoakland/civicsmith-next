@@ -37,6 +37,7 @@ import { heldUsesRead } from "./powers.ts";
 import { obligationOfRead, obligationRestsRead } from "./reads.ts";
 import { listRemoved, passagesRemoved } from "./removed.ts";
 import { dayBand, isWords, text, whole } from "./shapes.ts";
+import { standsOnRead } from "./stands-on.ts";
 import { ObligationsState } from "./state.ts";
 import { OBLIGATION } from "./tables.ts";
 import {
@@ -192,6 +193,9 @@ export function obligationOf(obligations: Obligations, ctx: CallContext, id: unk
 export const obligationRests: typeof C.obligationRests = (obligations, ctx, id) =>
   obligationRestsRead(ObligationsState.of(obligations).serve(), ctx, id);
 
+export const standsOn: typeof C.standsOn = (obligations, ctx, ask) =>
+  standsOnRead(ObligationsState.of(obligations).serve(), ctx, ask);
+
 export function obligationKinds(obligations: Obligations) {
   return ObligationsState.of(obligations).names();
 }
@@ -252,15 +256,6 @@ export const overdueNow: typeof C.overdueNow = (obligations, ctx, ask) =>
 export const everyDutyMet: typeof C.everyDutyMet = (obligations, ctx, ask) =>
   allMet(ObligationsState.of(obligations).serve(), ctx, ask);
 
-export function heldUses(
-  obligations: Obligations,
-  ctx: CallContext,
-  ask: {
-    readonly office: EntityId | null;
-    readonly from: string | null;
-    readonly to: string | null;
-    readonly limit: number;
-  },
-) {
+export function heldUses(obligations: Obligations, ctx: CallContext, ask: Parameters<typeof heldUsesRead>[2]) {
   return heldUsesRead(ObligationsState.of(obligations).serve(), ctx, ask);
 }

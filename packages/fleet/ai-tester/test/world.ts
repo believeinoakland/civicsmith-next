@@ -1,8 +1,9 @@
 // The tester as the main program meets it, whole but for the platform: the contract's client, the Worker's code, and the
 // container's test, with a stand-in for storage, for the container's process, for the clock and for everything outside.
 
-import { randomBytes } from "node:crypto";
-import type { AiPart } from "@civicsmith/found-ai-gate";
+import { createHash, randomBytes } from "node:crypto";
+import { instructionsFor } from "@civicsmith/fleet-agent";
+import { type AiPart, drawSet } from "@civicsmith/found-ai-gate";
 import type { Sender } from "../container/caller.ts";
 import { type Running, runTest } from "../container/run.ts";
 import { type AiTester, aiTester, type TestAsked, type TestFound, type TestState } from "../contract.ts";
@@ -15,6 +16,15 @@ import type { provider } from "./provider.ts";
 
 export const SERVICE = "https://list.civicsmith.example";
 export const SECRET = "a secret of the tests' own, never one in use";
+
+/** How many forms the part has that is asked where no other is named: a small test asks one item of each. */
+export const ACCOUNTS = ((made) => (made.ok ? made.set.items.filter(({ part }) => part === "case_account").length : 0))(
+  drawSet(SECRET, 1, (text) => createHash("sha256").update(text).digest("hex"), instructionsFor),
+);
+/** The calls it then takes of an AI that answers nothing the gate can take, each answer being put right once. */
+export const CALLS = 2 * ACCOUNTS;
+/** How many askings are under way at once. */
+export const AT_ONCE = 4;
 
 const usd = (amount: string) => ({ amount, currency: "USD" });
 export const PRICES = [
@@ -69,6 +79,8 @@ export type World = {
   readonly broken: unknown[];
   /** Loses the container, as the platform may at any instant. */
   readonly lose: () => void;
+  /** Has the container take what it is asked from now on, and never answer. */
+  readonly freeze: () => void;
   readonly interrupt: () => void;
   readonly isUp: () => boolean;
 };
@@ -102,6 +114,12 @@ export function world(
     limits = limits.filter(({ at }) => at > now);
     for (const { over } of due) over.abort(new Error("the time is up"));
   };
+  const limit = (ms: number): AbortSignal => {
+    const over = new AbortController();
+    limits.push({ at: now + ms, over });
+    return over.signal;
+  };
+  let isFrozen = false;
   let calls: { at: number; holder: Holder }[] = [];
   const broken: unknown[] = [];
   const reached: string[] = [];
@@ -145,11 +163,7 @@ export function world(
           await given.pause?.();
           pass(ms);
         },
-        limit: (ms) => {
-          const over = new AbortController();
-          limits.push({ at: now + ms, over });
-          return over.signal;
-        },
+        limit,
         broke: (failure) => broken.push(failure),
         random: (bytes) => randomBytes(bytes),
         image: "image-7",
@@ -178,6 +192,7 @@ export function world(
             machines.push(machine);
             await given.comesUp;
           }
+          if (isFrozen) return new Promise(() => {});
           if (given.answers !== undefined) return given.answers();
           if (path === PATHS.start) {
             start(JSON.parse(init?.body ?? "") as Given, machine);
@@ -194,6 +209,7 @@ export function world(
       },
       keys: keys.tester,
       now: () => now,
+      limit,
       tendIn: async (seconds) => void calls.push({ at: now + seconds * 1000, holder }),
     });
     return holder;
@@ -251,6 +267,9 @@ export function world(
     broken,
     lose: () => {
       machines = [];
+    },
+    freeze: () => {
+      isFrozen = true;
     },
     isUp: () => machines.length > 0,
     interrupt: () => {

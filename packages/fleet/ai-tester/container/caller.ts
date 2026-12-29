@@ -7,8 +7,8 @@ import type { AiTested, EndedEarly } from "../contract.ts";
 import type { AdapterName } from "../src/adapters.ts";
 import { addressOf, callsTo } from "../src/asked.ts";
 import { type Fields, isFields, KEY_SAYS, type KeySays } from "../src/wire.ts";
-import type { Purse, Usage } from "./money.ts";
-import { errorIn, meaningOf, type Refusal } from "./refusal.ts";
+import { type Purse, sentOf, type Usage } from "./money.ts";
+import { errorIn, isMiswritten, isUnexplained, meaningOf, type Refusal, statusOf } from "./refusal.ts";
 
 export type Sender = (
   url: string,
@@ -24,10 +24,13 @@ export type Sender = (
 /** The most tokens an AI may write in one answer, from what a model that reasons first may need down to what the
  *  longest answer asked for takes. An AI that writes less at most is let less. */
 const WRITES = [16_384, 8_192, 4_096, 2_048] as const;
+export const WRITES_LEAST = Math.min(...WRITES);
 /** The tokens a page's picture is weighed at: more than any provider is known to count for one of its size, some models
  *  counting many times what others do. */
 const PICTURE = 30_000;
 const TRIES = 8;
+/** How often a call is made that is refused with nothing said of why, where the AI answered before. */
+const TRIES_UNEXPLAINED = 4;
 const CALL_MS = 10 * 60_000;
 const WAIT_MOST_MS = 5 * 60_000;
 const ANSWER_MOST_BYTES = 8 * 1024 * 1024;
@@ -39,8 +42,9 @@ const KEY_ASKED_MS = 5_000;
 const DEEPEST = 32;
 /** As deep as anything of an answer is taken. What is deeper is dropped, since it could not be written out again. */
 const ANSWER_DEEPEST = 200;
-/** What a gateway says when it gave up on an answer that may have been written. */
-const GATEWAY = new Set([502, 504, 520, 524]);
+/** Statuses that don't say whether an answer was written, whatever error is stated with them: a time that ran out, a
+ *  conflict, a part that failed, a request sent too early, a caller that left, and a gateway that gave up waiting. */
+const UNSURE = new Set([408, 409, 424, 425, 499, 502, 504, 520, 524]);
 
 /** What the keyholder says of a call it did not send. */
 const KEPT_BACK: ReadonlySet<KeySays> = new Set(["awaited", "absent", "too_long"]);
@@ -57,17 +61,23 @@ const UNSENT = new Set([
 
 export type Conversation = { readonly told: string; readonly tools: Item["tools"]; readonly history: Turn[] };
 export type Called =
-  | { readonly ok: true; readonly reply: Reply }
-  | { readonly ok: false; readonly why: EndedEarly | "too_long" | "unreached" | "form_refused" };
+  /** `isFiltered`: the provider's own filter answered in the AI's place, so that nothing says the AI had it.
+   *  `heldBackAt`: the bound lowered for the account's sake at which the answer was cut, or may have been, so that it is no
+   *  failure of the AI's and none of its answers; `null` for any other. */
+  | { readonly ok: true; readonly reply: Reply; readonly isFiltered: boolean; readonly heldBackAt: number | null }
+  /** `over_rate`: more than the account may send in a minute, whatever is let be written. The provider answers, so it is
+   *  not one that is silent (`unreached`). */
+  | { readonly ok: false; readonly why: EndedEarly | "too_long" | "unreached" | "over_rate" | "form_refused" };
 
 type Tried =
   | "ceiling"
   | "closed"
   | { readonly answered: Answered; readonly ms: number }
-  | { readonly refused: Refusal; readonly wait: number | null }
+  | { readonly miswritten: true; readonly ms: number }
+  | { readonly refused: Refusal; readonly wait: number | null; readonly isUnexplained?: boolean }
   | { readonly key: KeySays };
 /** What a request asks of the AI beside the conversation, which its refusals may change. */
-type Manner = { readonly writes: number; readonly limit: number };
+type Manner = { readonly writes: number; readonly limit: number; readonly isStoreNamed: boolean };
 
 /** The names the field goes by that says the most the AI may write, in the order they are tried, in the one form where
  *  servers differ on it: the models that reason refuse the older, and older servers the newer. */
@@ -86,14 +96,25 @@ const toolOf = ({ name, does, takes }: Item["tools"][number]) => ({
   whole: true,
 });
 
-const usageOf = ({ metered }: Answered): Usage => ({
-  input: metered.input,
-  cacheRead: metered.cache_read ?? 0,
-  cacheWrite: (metered.cache_write ?? 0) + (metered.cache_write_long ?? 0),
-  output: metered.output,
-});
+/** What an answer took. One that says something took something, and so did one cut at its length, if only to think; so a
+ *  zero stated for it is taken for not stated. */
+function usageOf({ metered, text, calls, stopped, kept }: Answered): Usage {
+  const { input, output, cache_read, cache_write, cache_write_long } = metered;
+  const cacheRead = cache_read ?? 0;
+  const cacheWrite = cache_write ?? 0;
+  const cacheWriteLong = cache_write_long ?? 0;
+  // A remark is written too: it is in what goes back, and not in the answer's words.
+  const isWritten = text !== "" || calls.length > 0 || kept.length > 0 || stopped === "length";
+  return {
+    input: isWritten && input === 0 && cacheRead + cacheWrite + cacheWriteLong === 0 ? null : input,
+    cacheRead,
+    cacheWrite,
+    cacheWriteLong,
+    output: isWritten && output === 0 ? null : output,
+  };
+}
 
-/** What the adapter's word for a refusal is here, for one that came within a stream. */
+/** What the adapter's word for a refusal is here. */
 const MEANS: { readonly [W in Unread["what"]]: Refusal } = {
   credential_refused: "key_refused",
   no_credit: "credit_spent",
@@ -103,6 +124,10 @@ const MEANS: { readonly [W in Unread["what"]]: Refusal } = {
   down: "busy",
   limit: "busy",
 };
+
+/** Whether an answer is the word of a provider's filter alone, which the adapter gives as a refusal with nothing in it. */
+const isFilter = ({ stopped, text, model, metered }: Answered): boolean =>
+  stopped === "refused" && text === "" && model === null && metered.input === null;
 
 const isDeeper = (value: JsonValue, most: number): boolean =>
   typeof value === "object" &&
@@ -152,6 +177,22 @@ function jsonOf(text: string | null): unknown {
   }
 }
 
+/** What holds the error that ended a stream, wherever its form puts it: in the event, in the response the event tells of,
+ *  or in the choice that broke off. `null` for a stream that tells of none. */
+function streamedError(text: string | null): unknown {
+  const events = [...(text ?? "").matchAll(/^data:(.*"(?:error|failed_generation)".*)$/gm)].map(([, data = ""]) =>
+    shortened(jsonOf(data), ANSWER_DEEPEST),
+  );
+  for (const event of events.reverse()) {
+    if (!isFields(event)) continue;
+    const [choice]: readonly unknown[] = Array.isArray(event.choices) ? event.choices : [];
+    const holder = [event, event.response, choice].find((one) => isFields(one) && isFields(one.error));
+    if (holder !== undefined) return holder;
+    if (event.type === "error" || typeof event.failed_generation === "string") return event;
+  }
+  return null;
+}
+
 export type CallerDeps = {
   readonly send: Sender;
   readonly now: () => number;
@@ -175,6 +216,7 @@ export class Caller {
   /** What this AI was found to take, for the rest of the test. */
   #writes: number = WRITES[0];
   #limit = 0;
+  #isStoreNamed = true;
   #answered = false;
   readonly answeredAs = new Set<string>();
 
@@ -199,18 +241,32 @@ export class Caller {
 
   /** Says the next thing in a conversation, which grows by it and by what is answered. */
   async say(talk: Conversation, messages: readonly Message[]): Promise<Called> {
-    talk.history.push({ from: "us", messages });
-    let manner: Manner = { writes: this.#writes, limit: this.#limit };
+    // The provider kept the call it could not take, so what is said to that one goes as words.
+    const said = messages.map((one) =>
+      one.kind === "result" && one.call === MISWRITTEN.id ? ({ kind: "words", text: one.text } as const) : one,
+    );
+    talk.history.push({ from: "us", messages: said });
+    let manner: Manner = { writes: this.#writes, limit: this.#limit, isStoreNamed: this.#isStoreNamed };
+    /** The account's limit, and not the AI, lowered what may be written. */
+    let isHeldBack = false;
+    let unexplained = 0;
     for (let tries = 0; ; ) {
-      const { writes, limit } = manner;
+      const { writes, limit, isStoreNamed } = manner;
       const got = await this.#try(talk, manner);
       if (got === "ceiling") return { ok: false, why: "ceiling" };
       if (got === "closed") return { ok: false, why: "unreached" };
       if ("answered" in got) {
         this.#answered = true;
-        const { kept } = got.answered;
+        const { kept, stopped } = got.answered;
         if (kept.length > 0) talk.history.push({ from: "ai", kept });
-        return { ok: true, reply: this.#replyOf(got.answered, got.ms) };
+        const reply = this.#replyOf(got.answered, got.ms);
+        return { ok: true, reply, isFiltered: false, heldBackAt: isHeldBack && stopped === "length" ? writes : null };
+      }
+      if ("miswritten" in got) {
+        this.#answered = true;
+        // A call cut at its length comes so too.
+        const reply: Reply = { ...SILENT, calls: [MISWRITTEN], stopped: "calls", ms: got.ms };
+        return { ok: true, reply, isFiltered: false, heldBackAt: isHeldBack ? writes : null };
       }
       if ("key" in got) {
         if (got.key === "absent") return { ok: false, why: "key_absent" };
@@ -226,13 +282,23 @@ export class Caller {
         continue;
       }
       const { refused } = got;
+      if (got.isUnexplained && ++unexplained < TRIES_UNEXPLAINED) {
+        await this.#deps.pause(got.wait || 1000 * 2 ** unexplained, this.#deps.closing);
+        continue;
+      }
       const lower = WRITES.find((most) => most < writes);
       switch (refused) {
         case "filtered":
-          return { ok: true, reply: { ...SILENT, stopped: "refused" } };
+          return { ok: true, reply: { ...SILENT, stopped: "refused" }, isFiltered: true, heldBackAt: null };
         case "too_long":
           // Some count what may be written with what was sent.
           if (lower === undefined) return { ok: false, why: "too_long" };
+          manner = { ...manner, writes: lower };
+          break;
+        case "over_rate":
+          // What may be written counts in it, so a lower bound may fit.
+          if (lower === undefined) return { ok: false, why: "over_rate" };
+          isHeldBack = true;
           manner = { ...manner, writes: lower };
           break;
         case "limit_renamed":
@@ -240,29 +306,39 @@ export class Caller {
             return { ok: false, why: "form_refused" };
           this.#limit = Math.max(this.#limit, limit + 1);
           break;
+        case "store_unknown":
+          if (this.#adapter.name !== "openai-chat" || !isStoreNamed) return { ok: false, why: "form_refused" };
+          this.#isStoreNamed = false;
+          break;
         case "writes_less":
           if (lower === undefined) return { ok: false, why: "form_refused" };
-          this.#writes = Math.min(this.#writes, lower);
+          // One text's own bound, lowered before for its length or the account's sake, says nothing of the others'.
+          if (writes < this.#writes) manner = { ...manner, writes: lower };
+          else this.#writes = lower;
           break;
         case "busy":
           tries += 1;
           if (tries === TRIES) return { ok: false, why: "unreached" };
-          await this.#deps.pause(got.wait ?? Math.min(60_000, 1000 * 2 ** tries), this.#deps.closing);
+          await this.#deps.pause(got.wait || Math.min(60_000, 1000 * 2 ** tries), this.#deps.closing);
           break;
         default:
           return { ok: false, why: refused };
       }
-      manner = { writes: Math.min(manner.writes, this.#writes), limit: this.#limit };
+      manner = {
+        writes: Math.min(manner.writes, this.#writes),
+        limit: this.#limit,
+        isStoreNamed: this.#isStoreNamed,
+      };
     }
   }
 
-  async #try({ told, tools, history }: Conversation, { writes, limit }: Manner): Promise<Tried> {
+  async #try({ told, tools, history }: Conversation, { writes, limit, isStoreNamed }: Manner): Promise<Tried> {
     const { model } = this.#ai;
     const { now, closing, ending } = this.#deps;
     const bound = limit === 0 ? {} : { bound: BOUNDS[limit] ?? null };
     const outgoing = this.#adapter.write({
       model,
-      settings: { ...this.#settings, ...bound },
+      settings: { ...this.#settings, ...bound, ...(isStoreNamed ? {} : { store: null }) },
       told,
       tools: tools.map(toolOf),
       answer: null,
@@ -300,36 +376,54 @@ export class Caller {
       }
       const text = await textOf(response);
       const given = shortened(jsonOf(text), ANSWER_DEEPEST);
-      const isStated = isFields(given) && isFields(given.error);
+      // Google gives its error in a list. An error in any other shape than a provider's own, as a text alone, is not
+      // stated here on purpose: whoever wrote it, the call then counts at the most it could cost.
+      const holder: unknown = Array.isArray(given) ? given[0] : given;
+      const isStated = isFields(holder) && isFields(holder.error);
       const came = { date: new Date(now()).toUTCString() };
       for (const [name, value] of headers) Object.assign(came, { [name]: value });
       const read =
-        status === 200 && text !== null && !isStated
-          ? this.#adapter.read({
-              by: "request",
-              status,
-              headers: came,
-              body: isFields(given) ? JSON.stringify(given) : text,
-            })
+        (status === 200 || status >= 400) && text !== null
+          ? this.#adapter.read(
+              { by: "request", status, headers: came, body: isFields(given) ? JSON.stringify(given) : text },
+              history,
+            )
           : null;
-      if (read !== null && !("what" in read)) {
+      // An answer cut before it said a word may come as an error.
+      const isAnswer =
+        (status === 200 && !isStated) || (read !== null && !("what" in read) && read.stopped === "length");
+      if (isAnswer && read !== null && !("what" in read) && !isFilter(read)) {
         this.#purse.settle(held, usageOf(read));
         if (read.model !== null) this.answeredAs.add(read.model);
         return { answered: read, ms: Math.max(0, Math.round(now() - began)) };
       }
+      const error = errorIn(given ?? streamedError(text));
+      if (isMiswritten(status, error)) {
+        // The AI wrote, and what that took nobody says.
+        this.#purse.settle(held, "unknown");
+        return { miswritten: true, ms: Math.max(0, Math.round(now() - began)) };
+      }
+      // Cloudflare's gateway says by a code of its own, whatever the status, that it lost the provider.
+      const isLost =
+        isFields(given) && given.success === false && read !== null && "what" in read && read.what === "down";
       // An answer that failed or could not be read may have been charged, and so may one that a gateway lost. A server
       // that states an error of its own did not answer.
-      const isCharged = status === 200 || GATEWAY.has(status) || (status >= 500 && !isStated);
+      const isCharged = status === 200 || UNSURE.has(status) || (status >= 500 && !isStated) || isLost;
       this.#purse.settle(held, isCharged ? "unknown" : "not_charged");
       const isMore = this.#answered && (tools.length > 0 || pictures > 0);
       // A redirect says that the address is not the form's.
       const refused =
         status >= 300 && status < 400
           ? "model_unknown"
-          : read !== null && !isFields(given)
-            ? MEANS[read.what]
-            : meaningOf(status, errorIn(given), isMore);
-      return { refused, wait: waitOf(headers, now()) };
+          : isLost
+            ? "busy"
+            : this.#meant(status, meaningOf(status, error, isMore), read);
+      const isEnding = refused === "model_unknown" || refused === "key_refused" || refused === "form_refused";
+      return {
+        refused,
+        wait: waitOf(headers, now()),
+        isUnexplained: this.#answered && isEnding && isUnexplained(statusOf(status, error), error),
+      };
     } catch (failure) {
       const cause = failure instanceof Error ? (failure.cause as Fields | undefined) : undefined;
       this.#purse.settle(held, UNSENT.has(String(cause?.code)) ? "not_charged" : "unknown");
@@ -337,9 +431,26 @@ export class Caller {
     }
   }
 
+  /** What a refusal means: by `refusal.ts`; and where that finds nothing in it, by the adapter, which knows the
+   *  providers' codes. */
+  #meant(status: number, meant: Refusal, read: Answered | Unread | null): Refusal {
+    // One that answered before is there, whatever an error within an answer says of the model.
+    if (status === 200 && meant === "model_unknown" && this.#answered) return "busy";
+    if (read === null || (meant !== "busy" && meant !== "form_refused")) return meant;
+    const known = "what" in read ? MEANS[read.what] : "filtered";
+    if (status === 200) return known;
+    // Some call every error their server's. A model that answered before is there, whatever is refused now, and a server
+    // that is down may not know its models.
+    const isUnsure =
+      known === "form_refused" ||
+      (known === "busy" && !("what" in read && read.what === "limit")) ||
+      (known === "model_unknown" && (this.#answered || status >= 500));
+    return isUnsure ? meant : known;
+  }
+
   #replyOf(answered: Answered, ms: number): Reply {
     const { text, calls, stopped, model } = answered;
-    const { input, cacheRead, cacheWrite, output } = usageOf(answered);
+    const used = usageOf(answered);
     const isLong = text.length > TEXT_MOST;
     return {
       text: text.slice(0, TEXT_MOST),
@@ -350,13 +461,16 @@ export class Caller {
       })),
       stopped: (isLong && stopped === "finished") || stopped === "length_unknown" ? "length" : stopped,
       model,
-      input: input === null ? null : input + cacheRead + cacheWrite,
-      output,
+      input: used.input === null ? null : sentOf(used),
+      output: used.output,
       ms,
     };
   }
 }
 
+/** A call that the AI wrote so that its provider could not take it: as one whose arguments cannot be read, which is what
+ *  other providers hand over in its place, so that it counts alike. */
+const MISWRITTEN: Reply["calls"][number] = { id: "miswritten", tool: "", takes: null };
 const SILENT: Reply = { text: "", calls: [], stopped: "finished", model: null, input: null, output: null, ms: null };
 
 /** How many pictures a request holds, and the most tokens it can be counted at: a token is a byte at least, but for a

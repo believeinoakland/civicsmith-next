@@ -26,7 +26,7 @@
 // | `waived` | a member waived it |
 // | `met`, `met_late` | a member recorded the day; late only if that is after the latest day it may fall on |
 // | `nothing_owed` | what it depended on was canceled |
-// | `source_ended` | the law it rests on ended before it fell due (rule: a date whose law ended) |
+// | `source_ended` | the law it rests on, or the portion of it, ended before it fell due (rule: a date whose law ended) |
 // | `undetermined` | it can't be told, with why in `due`: its rule, its event or its calendar can't be read, or doesn't settle a day; an event that the call may not see can't be read |
 // | `overdue` | the latest day it may fall on has passed |
 // | `possibly_overdue` | the earliest has passed, and the latest hasn't |
@@ -37,8 +37,8 @@
 // has ended none is told; reopened, one that passed meanwhile is told, once.
 //
 // Rule: a date whose law ended. It is owed no more once that law's last day in force has passed, where the first day it may
-// fall on comes after that; `ended` says which norm and what day. What fell due by that day stays, as do a date that was
-// met, though it is never called late, and whatever was sent. A date rests on the law it names, by the norm that the
+// fall on comes after that; `ended` says which norm, which portion where that alone ended, and what day. What fell due by
+// that day stays, as do a date that was met, though it is never called late, and whatever was sent. A date rests on the law it names, by the norm that the
 // action's list holds for it; one that a law sets and that names none, on all the laws of the list, and goes once every
 // one has ended; and where the list holds no norm for it, on what the adopted duties that are the same date rest on
 // (`startedBy`), and goes once each has ended. A promise, a window, the other side's own day or a day before an event
@@ -47,8 +47,8 @@
 // the end reads the date as without it, and is told when it passes.
 //
 // Rule: what is told of a law that ended. One item for each action that goes on and each norm that a law of its list
-// names, or that a date of it went by. It is worked out at each read, and nothing here keeps that it was told: what a member
-// did with it is kept under its key, which is the action, the norm and the last day:
+// names, or that a date of it went by; and one for each portion that a date went by, where the law itself goes
+// on. It is worked out at each read, and nothing here keeps that it was told: what a member did with it is kept under its key, which is the action, the norm, the last day and the portion:
 //
 // | What happens | The item |
 // |---|---|
@@ -84,6 +84,7 @@
 // told of its own refusal is passed on whole.
 
 import type { Jurisdiction, When } from "@civicsmith/found-civil-time";
+import type { PortionPath } from "@civicsmith/found-passages";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { RestingReader } from "@civicsmith/intake-withholding";
 import type {
@@ -499,10 +500,11 @@ export type ClockStands =
   | "taken_back"
   | "undetermined";
 
-/** That the law a date rests on ended before the date fell due: its norm, the last day it was in force, and whether it is
- *  known to have been so on that day (`exact`); where it isn't, that is the latest day that may be. */
+/** That the law a date rests on ended before the date fell due: its norm; `portion`, there only where the duty that
+ *  the date is rests on a portion that ended while the rest of the law went on; the last day it was in force; and whether
+ *  it is known to have been so on that day (`exact`); where it isn't, that is the latest day that may be. */
 // canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
-export type DateSourceEnded = { readonly norm: NormId } & SourceEnded;
+export type DateSourceEnded = { readonly norm: NormId; readonly portion?: PortionPath } & SourceEnded;
 
 /** A dated entry as it is read: what is due; its basis and the date worked out from it, with how it was counted and
  *  whether the calendar it was counted on was confirmed; whether the law sets it, as the due date itself says; whose it
@@ -1068,9 +1070,12 @@ export type MemberLeftCode = "dates_of_one_who_left";
 
 /** What an item about a law that ended says: that it did, with `source`, the norm's citation, `day`, the last day it was in
  *  force, and `dates`, how many dates of the action are owed no more by that; `_by` where that day is the latest that may
- *  be; and `_no_date` where no date of the action changes, which comes without `dates`. */
+ *  be; and `_no_date` where no date of the action changes, which comes without `dates`. `portion_`
+ *  where a portion alone ended, which `portion` names by its path. */
 // canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
-export type SourceEndedCode = "source_ended" | "source_ended_by" | "source_ended_no_date" | "source_ended_by_no_date";
+export type SourceEndedCode =
+  | ("source_ended" | "source_ended_by" | "source_ended_no_date" | "source_ended_by_no_date")
+  | ("portion_ended" | "portion_ended_by");
 
 /** The kinds of item this package puts before members, for the composition root to bind to the catalog. Each is seen
  *  only by who may see what it is about, and nothing is sent outside the queue.
@@ -1088,8 +1093,8 @@ export type SourceEndedCode = "source_ended" | "source_ended_by" | "source_ended
  *  of actions under way with pending dates; for actions of no project, to the administrators, when the member has
  *  left the team: it names those dates.
  *
- *  A Status, once, to whoever is told of an action that goes on, when a law it goes under has ended (rule: what is told
- *  of a law that ended): it names the dates that went. It offers `stateClock`, and `changeWithReason` and `moveAction` of
+ *  A Status, once, to whoever is told of an action that goes on, when a law it goes under, or a portion of one, has
+ *  ended (rule: what is told of a law that ended): it names the dates that went. It offers `stateClock`, and `changeWithReason` and `moveAction` of
  *  `slice/action`: going on, changing or stopping stays a member's act. */
 // canon:4vgeqc — A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
 // canon:m9b3rh — An overdue date notifies once, a nearing date changes display only, and nothing repeats unless asked

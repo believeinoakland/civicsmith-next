@@ -19,8 +19,11 @@ import type { Column, DrawMade, Estimate, Table, TableRow, Visit } from "@civics
 import type { Page } from "@civicsmith/substrate-entities";
 import type { MoneySet } from "@civicsmith/substrate-money";
 import {
+  type AskedMemory,
+  type AskedRead,
   called,
   link,
+  NOTHING_ASKED,
   type OpRef,
   type Phrase,
   type Reading,
@@ -67,6 +70,9 @@ export type Period = Extract<FiguresChosen["resolution"], { readonly over: unkno
 export type Tried = Bundle<Trial, Labeled>;
 type Labeled = { readonly labels?: FactLabels };
 export type Memory = {
+  readonly askedWork: AskedMemory;
+  /** Something that the work asked for here names, for a page that is of none such. */
+  readonly askedOn: { readonly kind: string; readonly id: string } | null;
   readonly form: FormName | "";
   /** How many times a form was sent, so that its fields begin blank for the next. */
   readonly made: number;
@@ -125,6 +131,8 @@ export type Memory = {
   readonly turnedAccounts: Turned;
 };
 export const BEGUN: Memory = {
+  askedWork: NOTHING_ASKED,
+  askedOn: null,
   form: "",
   made: 0,
   source: {
@@ -203,6 +211,8 @@ export type Rested =
   | { readonly labels: FactLabels };
 export type SpotRead = { readonly estimate: Estimate; readonly visits: readonly Visit[] };
 export type Reads = {
+  /** The work that the member asked for about what the page is of. */
+  readonly askedWork?: AskedRead;
   readonly read?: Named<Calculation>;
   readonly workbook?: Named<Workbook>;
   /** A table, with the documents that hold the file it was read from, and the one that says how settled its data is. */

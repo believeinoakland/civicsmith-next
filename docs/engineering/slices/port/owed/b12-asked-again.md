@@ -12,3 +12,5 @@
 - `slice/assistant` `runOfRequest` -> none: `app/plane` follows in the same change; a run cut short as it was opened is left out.
 - `slice/assistant` `requestJudge`, `RequestToJudge`, `RequestJudged` -> none: new, and used by `app/plane` in the same change.
 - `slice/assistant` `expungeFromAssistant` -> none: it takes and answers the same, and reaches every run of one request.
+- `slice/following` `askForFollow` -> none: its comment alone, by `72p2gr`: a request goes to the member's route, as before.
+- `slice/sweeps` `askForStanding` -> none: its comment alone, likewise.

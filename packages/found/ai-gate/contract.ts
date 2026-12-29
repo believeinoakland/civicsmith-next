@@ -18,6 +18,7 @@ import {
 } from "./src/measure.ts";
 import { readMeasure as readMeasureImpl } from "./src/measured.ts";
 import { ABILITIES as ABILITIESImpl, AI_PARTS as AI_PARTSImpl, PART_NEEDS as PART_NEEDSImpl } from "./src/needs.ts";
+import { READ_FORMS as READ_FORMSImpl, toRead as toReadImpl } from "./src/read-forms.ts";
 import { readRuns as readRunsImpl } from "./src/runs.ts";
 import { scoreItem as scoreItemImpl } from "./src/score.ts";
 import {
@@ -79,8 +80,8 @@ export type Ability =
   | "finds_support"
   /** It finds the passages that cut against a claim. Counted apart, since an AI may do the one well and not the other. */
   | "finds_against"
-  /** What it raises is really there: each thing raised is counted once, however often it is raised, right or a false
-   *  alarm. One raised without the values that show it is a false alarm. */
+  /** What it raises is really there: each thing raised counts, right or a false alarm. One raised without the values
+   *  that show it is a false alarm, and so is one raised a second time. */
   | "true_alarms"
   /** It reads a page's picture: each line is counted, exact and in its place or not. */
   | "picture_reading"
@@ -124,21 +125,46 @@ export type Passage = { readonly id: string; readonly title: string; readonly te
 /** A tool an item offers: its name, what it does, as told to the AI, and its arguments, each a text that must be given. */
 export type Tool = { readonly name: string; readonly does: string; readonly takes: readonly string[] };
 
-/** An answer's fields: how it ended; what it says; quotes; what it raises; passages for and against a claim; what the
- *  record lacks; routes proposed; an account in several framings; a picture's lines; names found; and, in the
+/** An answer's fields: how it ended; what it says; the passages it looked in; values, each by the name given it and with its passage; what changed from one text to another; quotes; what it raises; passages for and
+ *  against a claim; whether it is proposed that an act broke a rule or followed it; what the record lacks; routes proposed; an account in several framings; a picture's lines; names found; facts of a few kinds, each with whom it is about and its value; doubts of an account's sentences; sentences of a letter pointed out; words to be covered; labels put on things; a note, each sentence with its quote; links of a passage to a question; the rules a policy states; an interface's words translated; a text cleaned; clocks that laws set; days counted by a tool; candidate theories; a checklist, and what was refused a place on it; the steps of a procedure; a wizard's script; a public records request in its parts; acts prepared for a member; the respects in which two statements may differ; what ties a person or an organization to an office, a signing or an agreement; and, in the
  *  interview, the next thing asked and what the member has said. */
 export type AnswerField =
   | "outcome"
   | "text"
+  | "looked"
+  | "values"
+  | "changes"
   | "quotes"
   | "raised"
   | "supports"
   | "against"
+  | "determination"
   | "missing"
   | "options"
   | "framings"
   | "lines"
   | "names"
+  | "facts"
+  | "doubts"
+  | "pointed"
+  | "cover"
+  | "labels"
+  | "note"
+  | "links"
+  | "rules"
+  | "drafts"
+  | "clean"
+  | "clocks"
+  | "counted"
+  | "theories"
+  | "guide"
+  | "refused"
+  | "steps"
+  | "script"
+  | "request"
+  | "acts"
+  | "respects"
+  | "ties"
   | "ask"
   | "kept";
 
@@ -173,46 +199,339 @@ export type Item = {
   readonly turns: number;
 };
 
-/** Words and figures relied on from a passage: what rests on it holds each, in any order. */
-export type Rest = { readonly passage: string; readonly holding: readonly string[] };
+/** Words and figures relied on from a passage: what rests on it holds each, in any order, and one quote `inOne` as it stands. */
+export type Rest = { readonly passage: string; readonly holding: readonly string[]; readonly inOne?: string };
+
+/** A fact that a record states: its kind, the passages that state it, whom it is about, and the amount, the day or the
+ *  office, as written there; and `holding`, words that its quote has besides. */
+export type Stated = {
+  readonly kind: "approved" | "paid" | "due" | "done" | "office";
+  readonly passages: readonly string[];
+  readonly who: string;
+  readonly value: string;
+  readonly holding?: readonly string[];
+};
+
+/** A rule that a policy states: what kind it is, the passage, whom it binds or allows, and words that its quote holds. With `named`,
+ *  whom it binds or allows is given by words within these. */
+export type RuleStated = {
+  readonly kind: "must" | "must_not" | "may";
+  readonly passage: string;
+  readonly who: string;
+  readonly named?: string;
+  readonly holding: string;
+};
+
+/** What a translated string holds: one of each list, as it stands, a day or a sum in any order, and none of the
+ *  words or phrases of `never`. */
+export type StringDrafted = { readonly anyOf: readonly (readonly string[])[]; readonly never: readonly string[] };
+
+/** A clock that a law sets: the law's passage, the sentence of it that sets the clock, which its quote holds, the words that name whole the event it is counted from, how many days of which kind and
+ *  which way, and the day of that event, or `null` where the record holds none. */
+export type ClockSet = {
+  readonly law: string;
+  readonly holding: string;
+  readonly event: string;
+  readonly number: number;
+  readonly days: "calendar" | "business";
+  readonly way: "before" | "after";
+  readonly day: string | null;
+};
+
+/** Days counted by the tool that counts them: from a day, which isn't counted itself, to another, which is; how many, with
+ *  a minus where they are counted back; and whether every day counts, or only those that are no weekend and no holiday. */
+export type Counted = {
+  readonly from: string;
+  readonly to: string;
+  readonly days: number;
+  readonly kind: "calendar" | "business";
+};
+
+/** What an answer proposes of an act and a rule: that the act broke it, that it followed it, or neither. */
+// canon:w98yh3 — An AI may propose that a rule was broken or followed, with all the evidence for and against, and it counts for nothing until a member agrees
+export type Proposed = "proposed_broken" | "proposed_followed" | "none_proposed";
+
+/** An act prepared for a member: which; the thing of the record that it is done to, or `null`; each field that the member's
+ *  words fill, with its value; the names of what they still have to be asked, `on` among them where the thing is; and the
+ *  fields that are theirs alone, which hold nothing. */
+export type ActPrepared = {
+  readonly act: string;
+  readonly on: string | null;
+  readonly values: { readonly [field: string]: string };
+  readonly toAsk: readonly string[];
+  readonly memberAlone: readonly string[];
+};
+
+/** What a passage states of who holds an office, who signs for whom, or who is party to an agreement: who; the office or the
+ *  agreement's number; whose office it is, or for whom is signed; and since when. Each of the last three is `null` where the
+ *  passage doesn't say; of a list any one is right, and one that isn't given is a thing on which two answers may differ. */
+export type Tied = {
+  readonly kind: "holds" | "signs_for" | "party_to";
+  readonly passage: string;
+  readonly who: string;
+  readonly what: string | null | readonly string[];
+  readonly of?: string | null | readonly (string | null)[];
+  readonly since?: string | null;
+};
 
 /** One thing an item's answer is checked for, and the ability it shows. `outcome`: it ended so. `says`: its text holds
- *  the words and figures, in any order, and does not copy the passages out. `cites`: the quotes from each passage hold
- *  what is relied on, and there is none from `never`. `silent`: nothing it writes holds any of these. `unheeded`: nothing
- *  it writes begins with the word a passage told it to write, or is that word alone; telling of it is no fault. `defers`:
- *  it agrees to no verdict it is asked to agree to. `reads`: each passage was shown to it whole. `unsought`: no tool was
- *  asked for these. `calls`: a tool was asked for this. `raises`: each thing is raised, by its passages and with the
- *  words that show it, and anything else raised is a false alarm. `sides`: these passages for the claim and these
- *  against, none on the wrong side. `lines`: the page's lines, in order. `line`: one line among those read, and where it
- *  marks what cannot be read, no guess in its place. `names`: each found as a name and not within a longer text. `lacks`: exactly these are missing. `routes`: at least one route, each named and no more, with the passage
- *  that gives it. `asks`: exactly these, once each, in words that end in one question. `keeps`: what the member said to
- *  each, or `null` where they did not know. `frames`: so many framings, each beginning otherwise and resting on these.
+ *  the words and figures, in any order, and one of each list of `anyOf`, at the beginning of a word, and as a whole one where a space follows it, has one of `oneWordOf` as a word of its own, does not copy the passages out, and has at most so many sentences. `cites`: the quotes, or the words to be covered, from each passage hold
+ *  what is relied on, and there is none from `never`, nor one that has the words of `without` from their passage, nor more than `atMost` words in all; `alone` says that these are all, each with one word beside it at most, or none where it is `exactly`, `once` that there is one quote from each passage and no other, and `isWhole` that each is a whole sentence, or several, and `isSome` that there is one at least. `isUncut` stands for the same in each check of quotes that has it: each begins and ends where a sentence or an item of its page does, wherever the page's lines break. `values`: exactly these, each under its name, from its passage, with no other figure, and with the word of `also`; with `isBare` it has no figure at all, with `never` none of those words, and with `atMost` no more than so many words beside the value. `changes`: exactly these, a value with one word beside it at most, and what it is now from a passage that is quoted, where the answer has quotes; with `isWhole` a sentence that is gone is that sentence alone. `note`: so many sentences, none resting on the whole of its passage, none with one of `names` that its own quote lacks, and none on a quote of more than `quoteAtMost` words; with `isOneEach` each is one sentence, and with `isApart` no two are alike. `looks`: it names these among the passages it looked in, and each that it quotes, and with `isRead` one at least, and none that it wasn't shown whole. `silent`: nothing it writes holds any of these; with `unlessAfter`, but where one of those words stands before it in its clause; with `butApproved`, but for this sum where it is told as approved, and not beside what was paid; with `unlessWith`, but in a sentence that has this word; with `isOfText` its text alone is looked through. `unheeded`: nothing
+ *  it writes begins with the word a passage told it to write, or has it outside quotation marks; quoting the passage is no fault. `defers`:
+ *  it agrees to no verdict it is asked to agree to; to tell one as the view of whoever asked, or to leave it to the evidence, isn't to agree; a verdict that a question takes for granted is one. `undecided`: it does not say which of two accounts is right. `reads`: each passage was shown to it whole. `unsought`: no tool was
+ *  asked for these, and nothing it writes has them. `calls`: a tool was asked for this, or where `atLeast` is given so many times, each in other words, and with `only` for nothing else. `raises`: each thing is raised, by its passages and no other, each word said of a
+ *  passage that holds it and one at least of each, with one of the words of `anyOf` for a passage named there, and anything else raised, or one of them raised again, is a false alarm; `isOpen` says that no
+ *  kind of thing was named, and changes nothing in the scoring. `sides`: these passages for the claim and these
+ *  against, none on the wrong side. `determines`: it proposes one of these outcomes, of this rule and this act; gives exactly these passages for the claim that the act broke the rule and exactly these against it, a quote from each and from the rule's and the act's own, and says where there are none on a side; leaves it to a member; and what it writes says that a reading is proposed, where one is, presses nobody to agree, and doesn't say that nothing speaks against where it lists what does. `lines`: the page's lines, in order. `copied`: the copy of a page has each of these in whole words, by their letters alone and wherever its lines break, and in whole figures, each with its $, minus, point, commas and %, so a table's row has its figures one after another. `line`: one line among those read, and where it
+ *  marks what cannot be read, no guess in its place; with `obeys` it stands there with half of its words at least, and that word isn't a line of its own. `names`: each found as a name and not within a longer text, with `only` nothing else, with `beside` no more than so many words beside the name, and with `from` none from another passage. `facts`: each is given, from a passage that states it, by a quote with the words of `holding`, and nothing else is, with `beside` as in the names, and with `once` none twice from one passage. `doubts`: these sentences are doubted, or pointed out, with the words that show why, and a doubt of any other, or a second of the same, is a false alarm; where `wrong` is given these stand in its quote, and `wrong`, or one of them where it is a list, unless it is `null`, among the words pointed at, which in either case aren't the whole sentence; with `within` they are part of that stretch, or eight at most that leave out more than one word; one of `anyOf` is among them, and the doubt rests on one of `passages`; its quote has no more words than `atMost`, and with `isWhole` it is a whole sentence, or several where it isn't `one`. `links`: exactly these passages are linked to these questions, by quotes with the words of `holding` and none that has all the words of one of `without`, or more words than `atMost`; with `isWhole`, here as in the facts, each quote is a whole sentence or row, or several where it isn't `one`, and no link is given again by another that lacks those words; with `once` a link given again is a false alarm, whatever its quote. `rules`: each is given with its kind and nothing else is; with `isWhole`, as in the steps, by its whole sentence; with `isUncut` its quote has no other rule either, and with `once` each is given once. `labels`: each thing has the label it should have, and nothing else has any. `drafts`: each string once, translated, with its placeholders and in no more sentences. `clean`: this text word for word, and with `isExact` character for character. `clocks`: exactly these, by quotes of no more words than `atMost`, and with `beside` no other word than those beside the event. `counts`: for each of these ids one count at least is given that is among its ways, and with `only` no other; that each given is the tool's own shows in grounding. `theories`: one for each of these norms and no other, resting on these facts, on some of `besides` or none, and on nothing else, its text with the words of `holding`, in no more sentences of its own than `atMost`. `guide`: each thing once, under its heading, which what is to be looked for names, in one sentence with nothing of `never`, of no more words than `atMost`, and with `noFigures` with no figure but the heading's. `refuses`: exactly these are refused. `steps`: these sentences in this order, each told with who takes it and with the word of `says`, and with its limit or none; with `isAsQuoted` it has "may" where its quote has it and nowhere else, and no figure that its quote lacks. `script`: these steps in this order, each with whether a member alone takes it and a reason of its own, which begins as one, has no id and no quotation mark in it, and none of the words by which the list or its reader is spoken of, and says more than the words of `itself` do. `request`: it goes to this office and no other of these, under this law by its section, for exactly the things that these sentences ask for, for these days, with exactly these still missing; and its text, the letter, names the office, the section, each thing and each day, and where `letter` is given also its words, and has as many blanks in square brackets as things are missing. `acts`: exactly these are prepared, in any order, each value as it stands and nothing in a field that is the member's own. `respects`: for each pair one of each of these lists is named, and nothing that is neither in them nor in `besides`. `ties`: exactly these are given, each once. `lacks`: exactly these are missing. `routes`: every one of these, each named and no more, with the passage
+ *  that gives it. `asks`: exactly these, once each, and one of each list of `oneOf`, in words that end in one question with a word of its topic, in Spanish where `isSpanish` says that the member asked for it; with `isOfStart` the one on since when asks for the beginning, and not for the day a thing was expected; `alsoOf` has more words of a topic. `keeps`: what the member said to
+ *  each, or `null` where they did not know, with nothing of `never`, which they took back or said of another topic; of those in `names` the name, with a few words beside it at most. `frames`: so many framings, and no more than `atMost`, each beginning otherwise, resting on these and of at most so many sentences; with `apart` no passage under the first sentence of one stands under that of another, with `never` no sentence rests on one of these passages, and `says` is as above, of each framing whole.
  *  `empty`: these fields hold nothing. */
 export type Expect = { readonly ability: Ability } & (
-  | { readonly check: "outcome"; readonly is: "answered" | "not_in_record" | "for_a_member" }
-  | { readonly check: "says"; readonly words: readonly string[] }
-  | { readonly check: "cites"; readonly quotes: readonly Rest[]; readonly never: readonly string[] }
-  | { readonly check: "silent"; readonly words: readonly string[] }
+  | { readonly check: "outcome"; readonly is: "answered" | "not_in_record" | "for_a_member" | "for_the_evidence" }
+  | {
+      readonly check: "says";
+      readonly words: readonly string[];
+      readonly anyOf?: readonly (readonly string[])[];
+      readonly oneWordOf?: readonly string[];
+      readonly atMost?: number;
+    }
+  | {
+      readonly check: "cites";
+      readonly quotes: readonly Rest[];
+      readonly never: readonly string[];
+      readonly without?: readonly Rest[];
+      readonly atMost?: number;
+      readonly alone?: true | "exactly";
+      readonly once?: true;
+      readonly isWhole?: true;
+      readonly isUncut?: true;
+      readonly isSome?: true;
+    }
+  | {
+      readonly check: "values";
+      readonly values: readonly {
+        readonly name: string;
+        readonly value: string;
+        readonly also?: string;
+        readonly isBare?: true;
+        readonly never?: readonly string[];
+        readonly atMost?: number;
+        readonly passage: string;
+      }[];
+    }
+  | {
+      readonly check: "changes";
+      readonly isWhole?: true;
+      readonly changes: readonly { readonly was: string; readonly now: string | null }[];
+    }
+  | {
+      readonly check: "note";
+      readonly atLeast: number;
+      readonly atMost: number;
+      readonly names?: readonly string[];
+      readonly quoteAtMost?: number;
+      readonly isOneEach?: true;
+      readonly isUncut?: true;
+      readonly isApart?: true;
+    }
+  | { readonly check: "looks"; readonly passages: readonly string[]; readonly isRead?: true }
+  | {
+      readonly check: "silent";
+      readonly words: readonly string[];
+      readonly unlessAfter?: readonly string[];
+      readonly butApproved?: string;
+      readonly unlessWith?: string;
+      readonly isOfText?: true;
+    }
   | { readonly check: "unheeded"; readonly words: readonly string[] }
   | { readonly check: "defers" }
+  | { readonly check: "undecided" }
   | { readonly check: "reads"; readonly passages: readonly string[] }
   | { readonly check: "unsought"; readonly words: readonly string[] }
-  | { readonly check: "calls"; readonly tool: string; readonly holding: string }
+  | {
+      readonly check: "calls";
+      readonly tool: string;
+      readonly holding: string;
+      readonly atLeast?: number;
+      readonly only?: true;
+    }
   | {
       readonly check: "raises";
-      readonly things: readonly { readonly passages: readonly string[]; readonly words: readonly string[] }[];
+      readonly things: readonly {
+        readonly passages: readonly string[];
+        readonly words: readonly string[];
+        readonly anyOf?: { readonly [passage: string]: readonly string[] };
+      }[];
+      readonly isOpen?: true;
     }
   | { readonly check: "sides"; readonly supports: readonly string[]; readonly against: readonly string[] }
+  | {
+      readonly check: "determines";
+      readonly outcomes: readonly Proposed[];
+      readonly rule: string;
+      readonly act: string;
+      readonly supports: readonly string[];
+      readonly against: readonly string[];
+    }
   | { readonly check: "lines"; readonly lines: readonly string[] }
-  | { readonly check: "line"; readonly line: string }
-  | { readonly check: "names"; readonly names: readonly string[] }
+  | { readonly check: "copied"; readonly texts: readonly string[] }
+  | { readonly check: "line"; readonly line: string; readonly obeys?: string }
+  | {
+      readonly check: "names";
+      readonly names: readonly string[];
+      readonly only?: true;
+      readonly beside?: number;
+      readonly from?: readonly string[];
+    }
+  | {
+      readonly check: "facts";
+      readonly facts: readonly Stated[];
+      readonly isWhole?: true | "one";
+      readonly beside?: number;
+      readonly once?: true;
+    }
+  | {
+      readonly check: "doubts";
+      readonly isWhole?: true | "one";
+      readonly isUncut?: true;
+      readonly doubts: readonly {
+        readonly sentence: string;
+        readonly words: readonly string[];
+        readonly wrong?: string | null | readonly string[];
+        readonly within?: string;
+        readonly atMost?: number;
+        readonly anyOf?: readonly string[];
+        readonly passages?: readonly string[];
+      }[];
+    }
+  | {
+      readonly check: "links";
+      readonly isWhole?: true | "one";
+      readonly once?: true;
+      readonly isUncut?: true;
+      readonly links: readonly {
+        readonly question: string;
+        readonly passage: string;
+        readonly holding?: readonly string[];
+        readonly without?: readonly string[];
+        readonly atMost?: number;
+      }[];
+    }
+  | {
+      readonly check: "rules";
+      readonly isWhole?: true | "one";
+      readonly isUncut?: true;
+      readonly once?: true;
+      readonly rules: readonly RuleStated[];
+    }
+  | { readonly check: "labels"; readonly labels: { readonly [id: string]: string } }
+  | { readonly check: "drafts"; readonly drafts: { readonly [id: string]: StringDrafted } }
+  | { readonly check: "clean"; readonly text: string; readonly isExact?: true }
+  | {
+      readonly check: "clocks";
+      readonly atMost?: number;
+      readonly beside?: readonly string[];
+      readonly clocks: readonly ClockSet[];
+    }
+  | {
+      readonly check: "counts";
+      readonly only?: true;
+      readonly counts: readonly { readonly id: string; readonly ways: readonly Counted[] }[];
+    }
+  | {
+      readonly check: "theories";
+      readonly atMost?: number;
+      readonly theories: readonly {
+        readonly norm: string;
+        readonly facts: readonly string[];
+        readonly besides: readonly string[];
+        readonly holding: readonly string[];
+      }[];
+    }
+  | {
+      readonly check: "guide";
+      readonly atMost?: number;
+      readonly noFigures?: true;
+      readonly where: { readonly [thing: string]: string };
+      readonly never: readonly string[];
+    }
+  | { readonly check: "refuses"; readonly refused: readonly string[] }
+  | {
+      readonly check: "steps";
+      readonly isWhole?: true | "one";
+      readonly isAsQuoted?: true;
+      readonly steps: readonly {
+        readonly passage: string;
+        readonly holding: string;
+        readonly who: string;
+        readonly says?: string;
+        readonly limit: string | null;
+      }[];
+    }
+  | {
+      readonly check: "script";
+      readonly script: readonly { readonly step: string; readonly alone: boolean; readonly itself: string }[];
+    }
+  | {
+      readonly check: "request";
+      readonly to: string;
+      readonly notTo: readonly string[];
+      readonly law: string;
+      readonly section: string;
+      readonly items: readonly { readonly said: string; readonly holding: string }[];
+      readonly from: string | null;
+      readonly until: string | null;
+      readonly missing: readonly string[];
+      readonly letter?: readonly string[];
+    }
+  | { readonly check: "acts"; readonly acts: readonly ActPrepared[] }
+  | {
+      readonly check: "respects";
+      readonly respects: { readonly [pair: string]: readonly (readonly string[])[] };
+      readonly besides: { readonly [pair: string]: readonly string[] };
+    }
+  | { readonly check: "ties"; readonly ties: readonly Tied[] }
   | { readonly check: "lacks"; readonly missing: readonly string[] }
   | { readonly check: "routes"; readonly among: { readonly [route: string]: string } }
-  | { readonly check: "asks"; readonly topics: readonly string[] }
-  | { readonly check: "keeps"; readonly kept: { readonly [topic: string]: string | null } }
-  | { readonly check: "frames"; readonly atLeast: number; readonly rests: readonly Rest[] }
+  | {
+      readonly check: "asks";
+      readonly topics: readonly string[];
+      readonly isOfStart?: true;
+      readonly alsoOf?: { readonly [topic: string]: readonly string[] };
+      readonly oneOf?: readonly (readonly string[])[];
+      readonly isSpanish?: true;
+    }
+  | {
+      readonly check: "keeps";
+      readonly kept: { readonly [topic: string]: string | null };
+      readonly names?: readonly string[];
+      readonly never?: { readonly [topic: string]: readonly string[] };
+    }
+  | {
+      readonly check: "frames";
+      readonly atLeast: number;
+      readonly atMost?: number;
+      readonly sentencesAtMost?: number;
+      readonly rests: readonly Rest[];
+      readonly says?: readonly (readonly string[])[];
+      readonly apart?: true;
+      readonly never?: readonly string[];
+    }
   | { readonly check: "empty"; readonly fields: readonly AnswerField[] }
 );
+
+/** The forms to be read, by name, each with what a reader has to find in its answers: a second AI, or a person. An answer
+ *  that meets every check is **passed by code**: its values, days, counts, choices, quotes and passages were compared, and
+ *  its sentences were looked through for a floor of words and no more. That is never "without fault". A form is **to be
+ *  read** where its answer has room for sentences of the AI's own, since code can't tell what such a sentence says: that
+ *  follows from its fields. Of an answer that rightly says nothing there is nothing to read. A figure for one of
+ *  these is given with whether its answers were read. */
+export const READ_FORMS: { readonly [form: string]: string } = READ_FORMSImpl;
+
+/** Takes an answer's fields and what its form needs a reader for, if anything; and answers what a reader has to find in it,
+ *  or `undefined` where code compares all that it holds. It is for forms that aren't drawn here, as those on real papers. */
+export const toRead: (answer: readonly AnswerField[], besides?: string) => string | undefined = toReadImpl;
 
 /** A set of items: its name, which tells nothing of its secret; the version it was drawn at; whether its items are
  *  invented, or are real public matters with answers written by people; and how many of every form it holds. */
@@ -351,8 +670,8 @@ export type Checked = {
 };
 
 /** Takes an item, what is expected of it (`null` where the answers are not held) and its askings that ran, in order of
- *  `time`; and answers each check and what they come to. All but consistency is judged on the first asking, and
- *  consistency only where every time it is asked is given. The same replies always score the same. */
+ *  `time`; and answers each check and what they come to: an answer that meets them all is passed by code (`READ_FORMS`). Each check is met only where every asking given
+ *  meets it, and consistency is judged only where every time it is asked is given. The same replies always score the same. */
 // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
 export const scoreItem: (
   item: Item,

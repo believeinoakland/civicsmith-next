@@ -151,6 +151,12 @@ export const appliedWords = (say: Say, { statement, effect }: AppliedStatement):
 export const whenWords = (say: Say, when: DateTime | null): string =>
   when === null ? say("label.undetermined") : say("label.when_in_zone", { when: when.value, zone: when.zone });
 
+/** When a duty is due, before that day and after it; of one that has no day, both reasons there may be, since the case
+ *  doesn't state which. */
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+export const dueWords = (say: Say, due: DateTime | null): string =>
+  due === null ? say("label.due_none") : say("label.due", { due: whenWords(say, due) });
+
 /** One amount with the unit or the currency it is in, as a reader and a sentence write it. */
 function amountWords(signed: string, { unit, currency }: Figure): string {
   const [sign, amount] = signed.startsWith("-") ? ["-", signed.slice(1)] : ["", signed];
@@ -682,7 +688,7 @@ function restsOn(teller: Teller, leg: CaseLeg): { readonly target: string; reado
       under: [
         list([
           say("label.owed", { by: occurrence.owedBy, to: occurrence.owedTo ?? say("label.not_stated") }),
-          say("label.due", { due: whenWords(say, occurrence.due) }),
+          dueWords(say, occurrence.due),
           heldIn(occurrence.heldIn),
         ]),
       ],

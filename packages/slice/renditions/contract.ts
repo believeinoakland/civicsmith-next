@@ -7,8 +7,8 @@
 // **Never evidence.** None of these is a capture or content, and none is graded or can be cited. A picture and a
 // translation say what they were made from; a copy is asked for, and told of, by its document. All are made by this
 // program, but a translation, which names its model. The file of a copy is made of its document's file and never of the
-// text read of it, so a new reading changes none; the text that goes with a covered copy is of the current reading, and
-// leaves out what it can't vouch for (`coveredText`).
+// text read of it, so a new reading changes none; the text that goes with a covered copy is read from that
+// copy's own file, and leaves out what it can't vouch for (`coveredText`).
 //
 // **Sight and use.** A document the call may not see answers exactly as one that is not held, in every item that takes
 // a context. Whether the file may be used is asked at each use, and of a file read a part at a time at each part: one
@@ -626,13 +626,17 @@ export const soldTextAskable: (renditions: Renditions, ctx: CallContext, documen
 //
 //   a covered copy    what happens                                    then
 //   none              a case asks for it (`coverDocument`, `carry`)   being made, while the call waits
-//   being made        it is read back, and shows none of it           standing, for these places, however often asked
+//   being made        it is read back, and shows none of it           standing, for these places in this reading,
+//                                                                       however often asked
 //   being made        it can't be made, or not now                    none; the answer says which, and why
-//   standing          a case covers other places                      standing, and another beside it
+//   standing          a case covers other places, or the document     standing, and another beside it
+//                       is read again
 //   being made        its document comes to count as a member's, or   made anew in the same call, cleaned or not as the
 //                       as fetched, meanwhile                           document then asks
 //   standing          the same, once it stands                        none: made anew, cleaned or not, when next asked
 //                                                                       for; what a case stated of it lapses
+//   standing          it was made before its text was read from its   what a case stated of it lapses, and another is
+//                       own file                                        made when next asked for
 //   any               its document goes out of use, or is expunged,   as any other copy, above
 //                       or a team's copy is put back
 
@@ -753,7 +757,8 @@ export type CarriageStated = {
 };
 
 /** Takes the handle, what a prepared case states of its documents and the instant it was prepared, and returns those of
- *  which that no longer holds: whose copy now is another, or stands no more, or was another at any time since, a mark
+ *  which that no longer holds: whose copy now is another, or stands no more, or is a covered one from before its text
+ *  was read from its own file, or was another at any time since, a mark
  *  having been made or withdrawn though the copy is again the one stated; whose archive is stated and may not travel
  *  now; that are out of use or are held no more; or of which it cannot be told, as that of an archive nobody was told
  *  may travel (`carry`). Whether what a case covers was decided anew since is for whoever keeps those decisions. It is
@@ -930,14 +935,24 @@ export const coverDocument: (
 > = coverDocumentImpl;
 
 /** Takes the handle, the call's context, a document and the digest of its covered copy, and returns the text a case
- *  carries with that copy, in the units of the document's current reading and at their places, so that a passage quoted
- *  is found where it is cited: `slice/case-facts`' `COVERED_MARK` stands where something is covered. A unit of which it
- *  can't be told that nothing covered is left in it is not among them, and `leftOut` gives its place: one in which a
- *  member covered an area or a page by hand, since no reading says which of its words stood there; any of a picture
- *  that is covered whole, since the copy shows none of it; and one that may hold something covered whose words are not
- *  found there as often as it is covered there, as where a machine read them otherwise than they were found, or the
- *  document was read again since the copy was made. What nobody read in the document is in neither, as it is not in the
- *  document's own text. */
+ *  carries with that copy, which is read from the copy's own file as that is made and kept with it: so it tells nothing
+ *  that the file doesn't, one file has one text, whatever was marked and by whom. It holds the
+ *  document's own words, without its comments, its notes and what was struck out with changes tracked, as a case tells of
+ *  a document that travels whole. `slice/case-facts`' `COVERED_MARK` stands where something is covered: the copy itself
+ *  has the mark there, but for a page of a PDF, which has a black area and in its text nothing, and a chart, which loses a cell's value; there
+ *  the mark is put where words of the document's are missing.
+ *
+ *  Its units stand at the document's own places, so that a passage quoted is found where it is cited. `leftOut` gives
+ *  each place of which nothing is told: where the copy has no words left, and where it can't be told which of its words
+ *  stand there, or whether all that was meant is gone. Such are a page of a PDF of which half a word was covered, or
+ *  whose words then read in another order; one so long that it is read in runs, where anything of it is covered; and one
+ *  that shows a picture and on which a member marked an area, since words that nobody sees may lie beside the picture's.
+ *
+ *  One thing no program reads in the file: a page that is a picture, whose words a machine read, or one with letters whose
+ *  font doesn't say which they are. Where nothing is covered on such a page the copy shows it as the document does, and
+ *  its words are told as the document's current reading has them, unless something that is covered elsewhere stands in
+ *  them; else a page that a machine read is in `leftOut`. A machine's words of a picture beside a document's text are in
+ *  neither, nor is what nobody read. A copy that was made before texts were kept so has none, and reads `copy_unknown`. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 export const coveredText: (

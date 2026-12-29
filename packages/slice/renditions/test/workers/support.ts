@@ -804,14 +804,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
         if (tables.some((table) => String(name).includes("slice_renditions") && String(name).endsWith(`_${table}`)))
           state.storage.sql.exec(`DELETE FROM "${name}"`);
     },
-    /** Rewrites what each covered copy keeps of the words it covers. */
-    recover: (as: (letters: string) => string): void => {
-      const [table] = state.storage.sql
-        .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%slice_renditions%covered'")
-        .toArray();
-      for (const { rowid, letters } of state.storage.sql.exec(`SELECT rowid, letters FROM "${table?.name}"`).toArray())
-        state.storage.sql.exec(`UPDATE "${table?.name}" SET letters = ? WHERE rowid = ?`, as(String(letters)), rowid);
-    },
     /** Has the scanner find something in a file that was in use. */
     hold: async (capture: string): Promise<void> => {
       verdicts.set(capture, ["Eicar-Signature"]);

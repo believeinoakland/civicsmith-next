@@ -11,7 +11,7 @@ import { bytesOf, concat, digestOf, latin1 } from "../platform.ts";
 import { pause } from "../reading.ts";
 import { noPlace, Room, unproven, unreadable } from "../refusal.ts";
 import { type Copy, type LeftOuts, type Passages, shownOr } from "../words.ts";
-import { type Area, type Matrix, meets, type Rect, Shown, Walk, walkContent } from "./content.ts";
+import { type Area, boxOf, type Matrix, meets, type Rect, Shown, START, times, Walk, walkContent } from "./content.ts";
 import { cutFonts } from "./font-cut.ts";
 import {
   compressed,
@@ -36,8 +36,10 @@ import {
 import { Kept } from "./kept.ts";
 import { Names } from "./names.ts";
 import { bytesIn, checkPicture, cutPicture, isCoded } from "./pictures.ts";
+import { type Recoded, recodeContents } from "./recode.ts";
 import { isAsNamed, ownUnder, saidIn, tellsIn, tellsPacked, withFonts, withoutTags, wordsIn } from "./said.ts";
 import { scrubbed } from "./scrub.ts";
+import { Sight } from "./sight.ts";
 
 type Entries = Readonly<Record<string, PdfValue>>;
 
@@ -91,13 +93,21 @@ function onSheet({ box: [bx0, by0, bx1, by1], turn, unit }: Sheet, b: readonly n
   }
 }
 
-/** What is asked of a page: areas of it, or all of it for the first place that says so. */
+/** What is asked of a page: areas of it, those among them that were marked by sight, or all of it for the first place
+ *  that says so; and whether the letters that show nothing go from it too. */
 interface PageCut {
   readonly areas: Area[];
+  readonly seen: Area[];
   whole: number | null;
+  isCleared: boolean;
 }
 
-function cutsOf(g: Graph, asked: readonly Asked[], fields: Map<number, string>): Map<number, PageCut> {
+function cutsOf(
+  g: Graph,
+  asked: readonly Asked[],
+  bySight: ReadonlySet<number>,
+  fields: Map<number, string>,
+): Map<number, PageCut> {
   const cuts = new Map<number, PageCut>();
   for (const { place, index } of asked) {
     if (place.at === "metadata") {
@@ -125,10 +135,12 @@ function cutsOf(g: Graph, asked: readonly Asked[], fields: Map<number, string>):
       rect = onSheet(sheet, place.box);
       if (!meets(rect, sheet.box)) throw noPlace("place_absent", index);
     }
-    const cut = cuts.get(page) ?? { areas: [], whole: null };
+    const cut = cuts.get(page) ?? { areas: [], seen: [], whole: null, isCleared: false };
     cuts.set(page, cut);
-    if (rect) cut.areas.push({ rect, place: index });
-    else cut.whole ??= index;
+    if (rect) {
+      cut.areas.push({ rect, place: index });
+      if (bySight.has(index)) cut.seen.push({ rect, place: index });
+    } else cut.whole ??= index;
   }
   return cuts;
 }
@@ -169,17 +181,23 @@ export function* drawnBy(g: Graph, annotation: Entries): Generator<PdfValue> {
   }
 }
 
+function* annotationsDrawn(g: Graph): Generator<PdfValue> {
+  for (const page of g.pages) for (const a of annotationsOf(g, page)) yield* drawnBy(g, g.dict(a) ?? {});
+}
+
 /** The text a page shows, its annotations' included, and what it uses; `cut`, the page written again without that. */
 async function walkPage(
   walk: Walk,
   g: Graph,
   page: number,
   areas: readonly Area[],
+  sight: Sight | null = null,
 ): Promise<{ readonly text: string; readonly again: Awaited<ReturnType<typeof walkContent>> | null }> {
   const shown = new Shown();
   const plain = await contentOf(g, page);
   if (!plain) walk.partial = true;
-  const again = plain ? await walkContent(walk, plain, g.inherited(page, "Resources"), SAME, areas, shown) : null;
+  const resources = g.inherited(page, "Resources");
+  const again = plain ? await walkContent(walk, plain, resources, SAME, areas, shown, 0, START, sight) : null;
   if (!again && areas.length) throw unproven("page_unread", areas[0]!.place);
   for (const a of annotationsOf(g, page)) {
     const d = g.dict(a);
@@ -194,6 +212,47 @@ async function walkPage(
     }
   }
   return { text: shown.text, again };
+}
+
+/** Annotations that mark what is beneath them and hide none of it, and the window that one opens. */
+const MARKUP = /^(?:Highlight|Underline|Squiggly|StrikeOut|Popup)$/;
+/** Whether a reader is shown an annotation nowhere: by its flags, or for its place. */
+const isUnseen = (g: Graph, annotation: Entries, sheet: Rect): boolean => {
+  const r = g.numbers(annotation.Rect);
+  if (g.name(annotation.Subtype) === "Popup") return false;
+  const [x0, y0, x1, y1] = r?.length === 4 ? ordered(r) : [0, 0, 0, 0];
+  // Its second flag hides it, and its sixth on a screen.
+  return (
+    ((g.number(annotation.F) ?? 0) & 34) !== 0 || x1 - x0 < 0.5 || y1 - y0 < 0.5 || !meets([x0, y0, x1, y1], sheet)
+  );
+};
+
+/** What a page paints and in which order, with what lies over it: `plain`, without what is in `areas`. */
+async function sightOf(g: Graph, page: number, plain: Uint8Array, areas: readonly Area[]): Promise<Sight> {
+  const { box: sheet } = sheetOf(g, page);
+  const sight = new Sight(g, sheet);
+  const walk = new Walk(g, null);
+  await walkContent(walk, plain, g.inherited(page, "Resources"), SAME, [], new Shown(), 0, START, sight);
+  sight.ends();
+  for (const a of annotationsOf(g, page)) {
+    const d = g.dict(a);
+    if (!d || MARKUP.test(g.name(d.Subtype) ?? "") || isUnseen(g, d, sheet) || inAreas(g, d, areas).length) continue;
+    const looks = g.dict(d.AP)?.N;
+    const s = isStream(g.get(looks)) ? g.get(looks) : g.get(g.dict(looks)?.[g.name(d.AS) ?? ""]);
+    const drawn = isStream(s) ? await g.plain(s) : null;
+    if (!drawn || !isStream(s)) continue;
+    // What it draws is fitted from its own box to its place on the page.
+    const own = (g.numbers(s.dict.Matrix) ?? SAME) as unknown as Matrix;
+    const [x0, y0, x1, y1] = ordered(g.numbers(d.Rect)!);
+    const from = boxOf(own, ordered(g.numbers(s.dict.BBox) ?? [0, 0, x1 - x0, y1 - y0]));
+    const [w, h] = [(x1 - x0) / (from[2] - from[0] || 1), (y1 - y0) / (from[3] - from[1] || 1)];
+    const m = times(own, [w, 0, 0, h, x0 - from[0] * w, y0 - from[1] * h]);
+    const layers = sight.enters(d);
+    const look = sight.within(sight.start, s.dict, m);
+    await walkContent(walk, drawn, s.dict.Resources, m, [], new Shown(), 0, { ...START, look }, sight);
+    sight.leaves(layers);
+  }
+  return sight;
 }
 
 const inAreas = (g: Graph, annotation: Entries, areas: readonly Area[]): Area[] => {
@@ -232,6 +291,7 @@ const SOUGHT_MOST = 32 * 1024 * 1024;
 export async function redactPdf(
   bytes: Uint8Array,
   asked: readonly Asked[],
+  bySight: ReadonlySet<number>,
   passages: Passages,
   leftOut: LeftOuts,
   allow: boolean,
@@ -242,7 +302,7 @@ export async function redactPdf(
   g.release();
   const original = await saidBy(bytes);
   const fields = new Map<number, string>();
-  const cuts = cutsOf(g, asked, fields);
+  const cuts = cutsOf(g, asked, bySight, fields);
 
   const walk = new Walk(g, (s, m, areas) => cutPicture(g, s, m, areas));
   const gone = new Set<number>();
@@ -259,7 +319,7 @@ export async function redactPdf(
       continue;
     }
     if (cut.whole !== null) await cutWhole(walk, g, page, cut.whole, passages, { gone, parted }, leftOut);
-    else await cutAreas(walk, g, page, cut.areas, passages, { gone, parted }, leftOut);
+    else await cutAreas(walk, g, page, cut, passages, { gone, parted }, leftOut);
     // A page's own words are let go once it is known what to look for of them.
     for (const [at, shown] of walk.words) {
       if (UNKNOWN_WORD.test(shown.text)) unknown ??= at;
@@ -280,7 +340,17 @@ export async function redactPdf(
   if (walk.cutShapes) leftOut.add("drawings");
   if (walk.cutDescriptions) leftOut.add("text_descriptions");
   removeFields(g, fields, passages);
-  for (const n of await cutFonts(g, walk.fonts, leftOut)) gone.add(n);
+  const recoded = new Map<number, NonNullable<ReturnType<Recoded["get"]>>>();
+  for (const n of await cutFonts(g, walk.fonts, leftOut, recoded)) gone.add(n);
+  await recodeContents(g, walk, recoded, annotationsDrawn(g), rest, {
+    contentOf: (page) => contentOf(g, page),
+    setContent: async (page, plain) => {
+      const content = await g.addStream(copyOf({}), plain);
+      setPage(g, page, (d) => {
+        d.Contents = ref(content);
+      });
+    },
+  });
   for (const n of gone) g.objects.delete(n);
   const names = new Names(passages);
   await rest();
@@ -325,13 +395,20 @@ async function cutAreas(
   walk: Walk,
   g: Graph,
   page: number,
-  areas: readonly Area[],
+  cut: PageCut,
   passages: Passages,
   out: Out,
   leftOut: LeftOuts,
 ): Promise<void> {
-  const { again } = await walkPage(walk, g, page, areas);
-  const left = await dropAnnotations(walk, g, page, areas, passages, out, leftOut);
+  const { areas } = cut;
+  const plain = cut.seen.length ? await contentOf(g, page) : null;
+  const sight = plain && (await sightOf(g, page, plain, areas));
+  const unseen = sight ? sight.settle(cut.seen, areas) : null;
+  cut.isCleared = unseen !== null;
+  if (unseen) leftOut.add("hidden_words");
+  const { again } = await walkPage(walk, g, page, areas, cut.isCleared ? sight : null);
+  if (cut.isCleared && !sight?.isAll) throw unproven("letters_unseen", cut.seen[0]!.place);
+  const left = await dropAnnotations(walk, g, page, areas, passages, out, leftOut, cut.isCleared);
   const content = await g.addStream(
     copyOf({}),
     concat([bytesOf("q\n"), again!.bytes, bytesOf("Q\n"), ...areas.map((a) => bytesOf(black(a.rect)))]),
@@ -359,6 +436,7 @@ async function cutWhole(
     const held = walk.fonts.get(key);
     const into = held ?? { ...use, before: new Map<number, number>(), after: new Set<number>() };
     if (!held) walk.fonts.set(key, into);
+    into.isCut = true;
     for (const [code, bytes] of use.before) walk.note(into, code, bytes);
   }
   const annotations = annotationsOf(g, page).length > 0;
@@ -444,19 +522,23 @@ async function dropAnnotations(
   passages: Passages,
   out: Out,
   leftOut: LeftOuts,
+  isCleared = false,
 ): Promise<PdfValue[]> {
   const left: PdfValue[] = [];
+  const { box: sheet } = sheetOf(g, page);
   for (const a of annotationsOf(g, page)) {
     const d = g.dict(a);
     if (!d) continue;
     const hit = inAreas(g, d, areas);
-    if (!hit.length) {
+    const goes = isCleared && !hit.length && isUnseen(g, d, sheet);
+    if (!hit.length && !goes) {
       left.push(a);
       continue;
     }
     const said = await wordsOf(g, d, STANDS);
     const rect = g.numbers(d.Rect);
-    if (rect?.length === 4 && !hit.some((h) => covers(h.rect, rect)))
+    if (goes) leftOut.add("hidden_words");
+    else if (rect?.length === 4 && !hit.some((h) => covers(h.rect, rect)))
       leftOut.add(g.name(d.Subtype) === "Link" ? "links" : "notes");
     const n = refOf(a);
     if (n !== null) out.gone.add(n);
@@ -681,6 +763,13 @@ async function provePdf(
     if (!plain.trimEnd().endsWith(boxes.trimEnd())) throw unproven("copy_differs");
     const content = bytesOf(plain.slice(0, plain.lastIndexOf(boxes.trimEnd())));
     await walkContent(check, content, g.inherited(page, "Resources"), SAME, cut.areas, new Shown());
+    if (cut.isCleared) {
+      const sight = await sightOf(g, page, content, cut.areas);
+      if (sight.settle(cut.seen, cut.areas)) throw unproven("still_hidden", cut.seen[0]!.place);
+      const { box: sheet } = sheetOf(g, page);
+      if (annotationsOf(g, page).some((a) => g.dict(a) !== null && isUnseen(g, g.dict(a)!, sheet)))
+        throw unproven("still_hidden", cut.seen[0]!.place);
+    }
     if (check.words.size) throw unproven("still_shown", [...check.words.keys()][0]!);
     for (const a of annotationsOf(g, page))
       if (inAreas(g, g.dict(a) ?? {}, cut.areas).length) throw unproven("still_shown", cut.areas[0]!.place);

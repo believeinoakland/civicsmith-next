@@ -125,6 +125,8 @@ export const PARSE = {
     limit: number,
   }),
   limitedBearings: parser<ArgsOf<typeof C.limitedBearings>>({ document: text }),
+  limitedLook: parser<ArgsOf<typeof C.limitedLook>>({ document: text }),
+  setLimitedLooks: parser<ArgsOf<typeof C.setLimitedLooks>>({ on: flag }),
   expungeSecondLookNotes: parser<ArgsOf<typeof C.expungeSecondLookNotes>>({ item, ground }),
 };
 
@@ -178,6 +180,8 @@ export const expungeSecondLookNotes: typeof C.expungeSecondLookNotes = act(
 );
 
 export const limitedBearings: typeof C.limitedBearings = look("limited_bearings", PARSE.limitedBearings, null);
+export const limitedLook: typeof C.limitedLook = look("limited_look", PARSE.limitedLook, null);
+export const setLimitedLooks: typeof C.setLimitedLooks = act("set_limited_looks", PARSE.setLimitedLooks, "reversible");
 
 // ---- the kinds of item ----
 
@@ -233,7 +237,16 @@ export const LIMITED_BEARS: ItemKind<C.LimitedBearsCode> = must(
     class: "noticed",
     // canon:dn2z24 — Which Noticed items cannot be set aside, and what they offer instead
     setAside: false,
-    says: ["bears_on", "bears_on_first", "named_there", "cited_there", "both_there"],
+    says: [
+      "bears_on",
+      "bears_on_first",
+      "named_there",
+      "cited_there",
+      "both_there",
+      "read_there",
+      "read_there_unsaid",
+      "several_ways",
+    ],
   }),
   "the kind limited_bears",
 );

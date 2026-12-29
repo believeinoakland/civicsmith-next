@@ -176,7 +176,7 @@ export const Cases = casesObject({
   },
 
   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-  "asking for a follow puts it on the members' list, for a project the member has joined": async (state, env) => {
+  "asking for a follow asks the members' work for it, for a project the member has joined": async (state, env) => {
     const w = world(state, env);
     const want = "New filings of the mayor";
     const { request } = await w.done("bo", askForFollow, { want, project: TIPS });

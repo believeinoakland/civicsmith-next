@@ -146,6 +146,8 @@ class Running {
   #panels: { assistant: Instance | null; guide: Instance | null } = { assistant: null, guide: null };
   #assistantOpen = false;
   #guideShown = false;
+  /** Whether the assistant's panel stands before the guide's where both are open: the last to be opened does. */
+  #assistantFirst = false;
   #guideBegun = false;
   #menuOpen = false;
   #ring: { readonly op: string; readonly again: boolean } | null = null;
@@ -229,6 +231,7 @@ class Running {
       },
       show: (shown) => {
         this.#guideShown = shown;
+        if (shown) this.#assistantFirst = false;
         this.#redraw();
       },
       ring: (op, again = false) => this.#ringed(op, again),
@@ -784,11 +787,23 @@ class Running {
     if (this.#away !== null || this.#window.document.visibilityState !== "visible") return false;
     return instance === this.#here || instance === this.#docked();
   }
-  /** What stands in the dock now. */
+  /** What stands in the dock now. Closing the one before the other shows that other again. */
+  // canon:00kyqw — The wizard's guide rings the real control, and a labeled draft has a dashed edge
   #docked(): Instance | null {
     if (this.#me === null) return null;
-    if (this.#guideShown && this.#panels.guide !== null) return this.#panels.guide;
-    return this.#assistantOpen && this.#servesAssistant ? this.#panels.assistant : null;
+    const guide = this.#guideShown ? this.#panels.guide : null;
+    const assistant = this.#assistantOpen && this.#servesAssistant ? this.#panels.assistant : null;
+    return this.#assistantFirst ? (assistant ?? guide) : (guide ?? assistant);
+  }
+  /** Whether the assistant's panel is open and in sight, and not behind a wizard's guide. */
+  get #assistantSeen(): boolean {
+    return this.#assistantOpen && (this.#assistantFirst || !this.#guideShown || this.#panels.guide === null);
+  }
+  #showAssistant(shown: boolean): void {
+    this.#set(() => {
+      this.#assistantOpen = shown;
+      this.#assistantFirst = shown;
+    });
   }
   /** Whether the assistant is there for the member: an account serves them, and they are offered what its panel uses. */
   // canon:78xxc3 — Where no account reaches a member, the assistant is absent, and settings say "not connected"
@@ -1079,6 +1094,8 @@ class Running {
             return this.#headed(instance, content.heading);
           case "keep":
             return instance.given.keep(content.given);
+          case "assistant":
+            return this.#opensAssistant(content.beside);
           case "thing": {
             const screen = this.#map.opening(content.kind);
             const lines = { tip: content.card };
@@ -1124,6 +1141,32 @@ class Running {
         },
       ),
     ]);
+  }
+
+  /** A button that opens the assistant's panel, and the page of a thing with it where that isn't before the member; none
+   *  where the assistant isn't there for them, or stands open beside that page already. */
+  // canon:78xxc3 — Where no account reaches a member, the assistant is absent, and settings say "not connected"
+  #opensAssistant(beside: { readonly kind: string; readonly id: string } | null): Content {
+    if (!this.#servesAssistant) return several();
+    const screen = beside === null ? null : this.#map.opening(beside.kind);
+    const at = screen === null || beside === null ? null : screenAddress(screen.at, { subject: beside.id });
+    const isHere = at === null || (this.#here?.screen.id === screen?.id && this.#here?.address.subject === beside?.id);
+    if (isHere && this.#assistantSeen) return several();
+    return element(
+      "button",
+      { type: "button", class: "cs-btn", "data-tone": "quiet" },
+      [icon("machine"), sayIt("screen.shell.open-assistant")],
+      {
+        key: "open-assistant",
+        tip: guidance(sayIt("screen.shell.open-assistant-means")),
+        on: {
+          click: () => {
+            this.#showAssistant(true);
+            if (!isHere && at !== null) this.go(at);
+          },
+        },
+      },
+    );
   }
 
   #ringing(op: string, act: Content): Content {
@@ -1238,7 +1281,7 @@ class Running {
         const found = this.#map.landmark(mark);
         return found === null ? null : screenAddress(found.at);
       },
-      assistant: this.#servesAssistant ? { open: this.#assistantOpen } : null,
+      assistant: this.#servesAssistant ? { open: this.#assistantSeen } : null,
       panel,
       menuOpen: this.#menuOpen,
       askPace:
@@ -1259,7 +1302,7 @@ class Running {
         menu: () => this.#set(() => (this.#menuOpen = !this.#menuOpen)),
         theme: (theme) => this.#choose({ theme }),
         pace: (pace) => this.#choose({ pace }),
-        assistant: () => this.#set(() => (this.#assistantOpen = !this.#assistantOpen)),
+        assistant: () => this.#showAssistant(!this.#assistantSeen),
         rail: (width) => this.#set(() => this.#device.set("rail", width)),
         dock: (width) => this.#set(() => this.#device.set("dock", width)),
         dockSide: () =>

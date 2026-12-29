@@ -4,7 +4,9 @@
 // .../structured-outputs, .../streaming-responses and .../tools-web-search;
 // https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations;
 // https://docs.grok.com/developers/tools/web-search; https://platform.kimi.ai/docs/api/responses; and
-// https://docs.perplexity.ai/docs/agent-api/tools/web-search, whose searches come as items of another name.
+// https://docs.perplexity.ai/docs/agent-api/tools/web-search, whose searches come as items of another name. The marks on an
+// answer's messages (`phase`) stand in OpenAI's package `openai` 7.82.1 (`ResponseOutputMessage`), read on 29 December
+// 2026; Mistral's own has them in this form too. No other form has any in the packages of their providers.
 
 import type { JsonValue, Message } from "@civicsmith/found-ai-gate";
 import type { Adapter, Answered, Asking, OwnSearch, Turn, Unread } from "../../contract.ts";
@@ -13,20 +15,25 @@ import { count, type Fields, fieldsIn, isFields, isText, json, list, parsed, tex
 import { BROKEN, guarded, refusalOf } from "./refusals.ts";
 import { addedBy, isFlag, ownOf, readsSettings, searchIn, type Taken } from "./settings.ts";
 import {
+  argumentsBack,
+  bodyText,
   type Call,
   costIn,
   eventsOf,
+  idsOf,
   isStream,
   isThere,
   known,
   metered,
   modelOf,
   mostWritten,
+  nameBack,
   pictureAddress,
   resultOf,
   sentOf,
   takesOf,
   toolsAs,
+  untilSaid,
 } from "./shared.ts";
 
 /** Where the form's own provider takes it. */
@@ -115,6 +122,23 @@ function bodyOf(asking: Asking, isPlan: boolean): { readonly [field: string]: Js
   };
 }
 
+const isCall = ({ type }: Fields): boolean => type === "function_call";
+
+/** An answer's items with its calls so that no server refuses the next request for how the AI wrote them. */
+function withCallsBack(items: readonly Fields[], ids: readonly string[]): readonly Fields[] {
+  const left = [...ids];
+  return items.map((item) =>
+    isCall(item)
+      ? {
+          ...item,
+          call_id: left.shift(),
+          name: nameBack(text(item.name)),
+          arguments: argumentsBack(item.arguments),
+        }
+      : item,
+  );
+}
+
 /** Reasoning not kept with the provider can be sent back only where it came sealed. */
 const isSendable = (item: Fields): boolean => item.type !== "reasoning" || isText(item.encrypted_content);
 
@@ -160,26 +184,37 @@ const STATUS: { readonly [status: string]: "finished" | "length" | "broke_off" }
   queued: "broke_off",
 };
 
-function readResponse(given: Fields): Answered | Unread | null {
+function readResponse(given: Fields, turns: readonly Turn[]): Answered | Unread | null {
   if (!Array.isArray(given.output)) return null;
   const status = known(STATUS, text(given.status));
   if (status === "broke_off") return BROKEN;
   const items = fieldsIn(given.output);
   const parts = partsOf(items);
-  const calls: readonly Call[] = items
-    .filter(({ type }) => type === "function_call")
-    .map((item) => ({ id: text(item.call_id), tool: text(item.name), takes: takesOf(item.arguments) }));
+  const called = items.filter(isCall);
+  const ids = idsOf(
+    called.map((item) => text(item.call_id)),
+    turns,
+  );
+  const calls = called.map(
+    (item, at): Call => ({ id: ids[at] ?? "", tool: text(item.name), takes: takesOf(item.arguments) }),
+  );
   const why = under(given, "incomplete_details").reason;
   const isRefused = why === "content_filter" || parts.some(({ type }) => type === "refusal");
   // Calls are acted on only in an answer known to be whole.
   const isUsable = status === "finished" && !isRefused;
   const usage = under(given, "usage");
   const searched = searchedIn(items);
+  // Where the provider marks the final answer, only that is the answer. A remark so marked is never part of one, so that
+  // an answer of remarks alone has no words, and isn't known to be whole.
+  const final = partsOf(items.filter(({ phase }) => phase === "final_answer"));
+  const answer = final.length > 0 ? final : partsOf(items.filter(({ phase }) => phase !== "commentary"));
+  const isRemark = parts.length > 0 && answer.length === 0;
+  const ended = status === "finished" && isRemark ? undefined : status;
   return {
-    text: parts.map((part) => (part.type === "refusal" ? text(part.refusal) : text(part.text))).join(""),
+    text: answer.map((part) => (part.type === "refusal" ? text(part.refusal) : text(part.text))).join(""),
     calls: isUsable ? calls : [],
     searched,
-    stopped: isRefused ? "refused" : isUsable && calls.length > 0 ? "calls" : (status ?? "length_unknown"),
+    stopped: isRefused ? "refused" : isUsable && calls.length > 0 ? "calls" : (ended ?? "length_unknown"),
     model: modelOf(given),
     metered: metered({
       ...sentOf(usage.input_tokens, under(usage, "input_tokens_details")),
@@ -188,7 +223,10 @@ function readResponse(given: Fields): Answered | Unread | null {
     }),
     cost: costIn(usage),
     // Calls that nobody answers can't be sent back.
-    kept: !isUsable && calls.length > 0 ? [] : items.filter(isSendable).map(json),
+    kept:
+      !isUsable && calls.length > 0
+        ? []
+        : withCallsBack(untilSaid(items.filter(isSendable), "reasoning"), ids).map(json),
   };
 }
 
@@ -206,10 +244,10 @@ function lastOf(body: string): unknown {
   return { ...response, output: items };
 }
 
-const read: Adapter["read"] = (came) => {
+const read: Adapter["read"] = (came, turns = []) => {
   if (came.by !== "request") return BROKEN;
   if (came.status >= 400) return refusalOf(came);
-  return guarded(came, isStream(came) ? lastOf(came.body) : parsed(came.body), readResponse);
+  return guarded(came, isStream(came) ? lastOf(came.body) : parsed(came.body), (given) => readResponse(given, turns));
 };
 
 const form = (name: string, isPlan: boolean): Adapter => ({
@@ -224,7 +262,7 @@ const form = (name: string, isPlan: boolean): Adapter => ({
     by: "request",
     path: "/responses",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify(bodyOf(asking, isPlan)),
+    body: bodyText(bodyOf(asking, isPlan)),
   }),
   read,
 });

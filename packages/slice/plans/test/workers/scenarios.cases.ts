@@ -1,10 +1,12 @@
 // Scenarios: when a phase starts by each kind of start and how it goes back; checkpoints judged; a scenario laid out
 // again, set aside and restored; what a member who sees less is told and keeps; and what the plan points out of itself.
 import assert from "node:assert/strict";
+import { recordFact } from "@civicsmith/substrate-money";
 import { matchOccurrence, occurrencesOf, reviseObligation } from "@civicsmith/substrate-obligations";
 import { holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, DUES, TIPS, type Who, type World } from "@civicsmith/world";
+import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { opened as asked } from "@civicsmith/world/slice-inquiry";
 import {
@@ -335,6 +337,36 @@ export const Cases = casesObject({
       );
       const early = await judging(w, plan.plan, scenario, "fixed", true, null, "cy");
       assert.equal(await w.refused("cy", judgeCheckpoint, early), "checkpoint_not_due");
+    },
+
+  // canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a phase that waits for a duty's first occurrence isn't started by one of which it isn't known whether its amount sets it running":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await deeds.breach(w);
+      const { plan } = await opens(w, { about: [breachOf(one)] });
+      const { document } = await bring(w, "Awards over $50,000 are read by the board.");
+      const unnamed = { stated: false } as const;
+      const { fact: limit } = await w.done("ann", recordFact, {
+        ...{ figure: "$50,000", kind: "allocation", phase: "adopted", stage: null, adjusts: null, standing: null },
+        ...{ basis: "budgetary", period: { period: on("2026-12-01"), fiscal: null }, debtPart: null },
+        ...{ payer: unnamed, payee: unnamed, balanceClass: null, buys: null, concerns: [] },
+        ...{ source: { passage: { document, extent: paragraph(0) } }, method: "typed", inquiry: null },
+      } as never);
+      const of = { kind: null, phase: null, stage: null };
+      const onlyWhere = { from: { limit, including: false }, upTo: null, of };
+      const trigger = { kind: "event", eventKind: "award", entity: one.office, onlyWhere };
+      const obligation = await deeds.duty(w, one.office, "2026-12-21", "2027-01-10", trigger);
+      const starts = { on: "occurrence", obligation, occurrence: null, state: "undetermined" } as const;
+      const { scenario } = await lays(w, plan.plan, [phase("first", { starts })]);
+      await w.done("ann", holdEvent, {
+        ...{ kind: "award", status: "scheduled", where: null, concerns: [one.office], within: null },
+        attestation: { testimony: { basis: "I was there.", date: on("2026-12-22") } },
+      } as never);
+      await pass(w, 2);
+      const [read] = (await scenarioRead(w, plan.plan, scenario)).phases;
+      assert.equal(read?.started, "undetermined");
     },
 
   // canon:h850gk — A plan holds any number of scenarios, and one set aside is kept and may be restored

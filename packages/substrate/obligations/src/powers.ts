@@ -221,14 +221,16 @@ export async function linkRun(
   return accept({ event: event.value.id, linked: a.linked, by: ctx.caller as Actor, at: at as Instant, reason });
 }
 
-/** The held uses of powers the call may see, of an office or of every one, oldest first, with whether more were
+/** The held uses of powers the call may see, of an office or of every one, and of the powers named where any are (one that
+ *  is none it sees has none, and isn't told of), oldest first, with whether more were
  *  held: what a member freezes into a table. Events merged into one are one use of the power, though each was linked. */
-// canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+// canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
 export function heldUsesRead(
   state: ObligationsState,
   ctx: CallContext,
   ask: {
     readonly office: EntityId | null;
+    readonly powers?: readonly ObligationId[];
     readonly from: string | null;
     readonly to: string | null;
     readonly limit: number;
@@ -242,7 +244,9 @@ export function heldUsesRead(
       ? state.rows(sql`SELECT id FROM ${OBLIGATION} WHERE modality = 'power' ORDER BY id`)
       : state.rows(sql`SELECT id FROM ${OBLIGATION} WHERE modality = 'power' AND obligor = ${ask.office} ORDER BY id`);
   const found: { readonly use: HeldUse; readonly start: number | null }[] = [];
+  const named = ask.powers === undefined ? null : new Set<string>(ask.powers);
   for (const row of rows) {
+    if (named !== null && !named.has(text(row.id))) continue;
     const held = seenHeld(state, ctx, row.id);
     if (held === null) continue;
     const office = fieldsOf(held).obligor;

@@ -19,7 +19,7 @@ export const ACTS = {
   ],
   ask_for_options: [
     "Ask for options",
-    "It goes to the members' work. A member does it, or hands it to the assistant. What comes back is held apart until somebody takes it up.",
+    "It goes to your queue. Do it yourself, or start the assistant on it if you have one. If it is for a project, its members see it too, and one of them may take it. What comes back is held apart until somebody takes it up.",
   ],
   propose_option: ["Propose this option", "It is held apart, and is no option until a member takes it up."],
   adopt_option: [
@@ -89,7 +89,7 @@ export const ACTS = {
   accept_reading: ["Accept", "What was proposed for this document becomes your own statement about it."],
   ask_for_reading: [
     "Ask for a reading",
-    "It goes to your queue. Do it yourself, or start the assistant on it if you have one.",
+    "It goes to your queue. Do it yourself, or start the assistant on it if you have one. If it is for a project, its members see it too, and one of them may take it.",
   ],
   decline_reading: ["Decline", "The proposal is set aside for good, with your reason if you give one."],
   interpret_part: ["Read this part closely", "Names, dates and tables in this part are looked for."],
@@ -450,7 +450,7 @@ export const ACTS = {
   ],
   ask_for_policy_reading: [
     "Ask to read this policy for statements",
-    "It goes to your queue. Do it yourself, or start the assistant on it if you have one.",
+    "It goes to your queue. Do it yourself, or start the assistant on it if you have one. If it is for a project, its members see it too, and one of them may take it.",
   ],
   create_bias_set: ["Write a set of bias statements", "It is a draft and applies to nothing until it is adopted."],
   keep_statement: ["Keep this statement", "It stands, though its support has weakened. Your reason is recorded."],
@@ -499,7 +499,7 @@ export const ACTS = {
   say_how_they_know: ["Save", "The case says this of how the source came to learn it."],
   ask_for_drafting: [
     "Ask for a draft",
-    "It goes to your queue. Do it yourself, or start the assistant on it if you have one.",
+    "It goes to your queue. Do it yourself, or start the assistant on it if you have one. If it is for a project, its members see it too, and one of them may take it.",
   ],
   comment_on_case_draft: ["Comment", "Members of the project can read it. It can't be changed afterwards."],
   draw_review_copy: ["Draw the evidence again", "The draft shows the evidence as the record holds it now."],
@@ -541,8 +541,14 @@ export const ACTS = {
   ],
   mark_photo: ["Mark what to cover", "A new copy is made with these areas covered."],
   withdraw_photo_mark: ["Take off this mark", "A new copy is made without it."],
-  ask_for_judgments: ["Ask to have these compared", "It goes to your queue, for you to do."],
-  ask_for_respects: ["Ask how these may differ", "It goes to your queue, for you to do."],
+  ask_for_judgments: [
+    "Ask to have these compared",
+    "It goes to your queue, for you to do. If it is for a project, its members see it too, and one of them may take it.",
+  ],
+  ask_for_respects: [
+    "Ask how these may differ",
+    "It goes to your queue, for you to do. If it is for a project, its members see it too, and one of them may take it.",
+  ],
   ask_for_responses: [
     "Ask for responses to be looked for",
     "It goes to your queue. Do it yourself, or start the assistant on it if you have one.",
@@ -616,7 +622,7 @@ export const ACTS = {
   answer_watch_question: ["Keep or stop this watch", "It goes on until the day you set, or ends."],
   ask_for_follow: [
     "Ask for something to follow",
-    "It goes to your queue. Do it yourself, or start the assistant on it if you have one.",
+    "It goes to your queue. Do it yourself, or start the assistant on it if you have one. If it is for a project, its members see it too, and one of them may take it.",
   ],
   change_follow: ["Change", "What is followed stays the same. The earlier settings are kept."],
   clear_second_look: ["Done looking", "The mark is taken off. Who took it off is kept."],
@@ -628,6 +634,10 @@ export const ACTS = {
   mark_watched: ["Watch", "You are told when it changes. Only you see that you watch it."],
   name_meetings: ["Say whose meetings this is about", "Civicsmith then looks at it before that body meets."],
   propose_follow: ["Propose to follow", "It waits until a member decides."],
+  set_limited_looks: [
+    "Say whether an AI may look through what you hold in confidence",
+    "It holds for all that you hold, now and later. Only you are told.",
+  ],
   set_follow_end: ["Set its last day", "After that day it is no longer read."],
   stop_follow: ["Stop following", "It is no longer read. What came in stays."],
   take_over_follow: ["Take over", "From now on its site is asked under your name in the record."],
@@ -699,7 +709,7 @@ export const ACTS = {
   apply_statement: ["Apply a bias statement", "What it asks is applied here, and shown."],
   ask_for_versions: [
     "Ask for ways to argue this",
-    "It goes to your queue. Do it yourself, or start the assistant on it if you have one.",
+    "It goes to your queue. Do it yourself, or start the assistant on it if you have one. If it is for a project, its members see it too, and one of them may take it.",
   ],
   change_leg: ["Change", "What it does for the answer is worked out anew. What it was stays in the history."],
   record_success: [
@@ -759,7 +769,7 @@ export const ACTS = {
   ],
   ask_about_action: [
     "Ask for a look at this",
-    "It goes to your queue. Do it yourself, or start the assistant on it if you have one.",
+    "It goes to your queue. Do it yourself, or start the assistant on it if you have one. If it is for a project, its members see it too, and one of them may take it.",
   ],
   propose_for_action: ["Propose this", "It is held apart, and changes nothing until a member takes it up."],
   accept_for_action: ["Take this up", "It becomes yours, and the record keeps that it was proposed."],
@@ -803,7 +813,7 @@ export const ACTS = {
   take_up_escalation: ["Take this up", "What it asks for next comes to you."],
   ask_for_comparison: [
     "Ask for a comparison",
-    "It goes to your queue. Do it yourself, or start the assistant on it if you have one. A comparison sets the act beside each rule, and never says which outcome that is.",
+    "It goes to your queue. Do it yourself, or start the assistant on it if you have one. If it is for a project, its members see it too, and one of them may take it. A comparison sets the act beside each rule, and never says which outcome that is.",
   ],
   propose_comparison: [
     "Send a comparison",
@@ -969,7 +979,7 @@ export const ACTS = {
   accept_standing: ["Take it up", "What was proposed runs from now on, under your name."],
   ask_for_standing: [
     "Ask for a request or a regular search",
-    "It goes to your queue. Do it yourself, or start the assistant on it if you have one.",
+    "It goes to your queue. Do it yourself, or start the assistant on it if you have one. If it is for a project, its members see it too, and one of them may take it.",
   ],
   change_request: ["Change this request", "You are the member behind it from now on."],
   change_sweep: ["Change this regular search", "If it is in force, it goes on as changed."],
@@ -1035,13 +1045,16 @@ export const ACTS = {
   stop_standing: ["Stop asking", "Nothing more is looked for. What it found stays for a while."],
   accept_step: ["Take up this step", "It is planned as proposed, or as you changed it."],
   add_step_cost: ["Add a cost", "Everybody who sees the step can see it."],
+  take_asked: ["Take this on", "It is yours to do from now on, and leaves the others' lists."],
+  let_go_asked: ["Let it go", "It goes back to whoever asked for it, and others may take it."],
+  forward_asked: ["Pass on", "It is in the queue of the member you choose, and leaves yours."],
   start_assistant_on: [
     "Start the assistant on it",
     "It shows first what this would take. Nothing is spent until you accept. You can stop it at any time.",
   ],
   ask_for_steps: [
     "Ask what could be done next",
-    "It goes to your queue. Do it yourself, or start the assistant on it if you have one.",
+    "It goes to your queue. Do it yourself, or start the assistant on it if you have one. If it is for a project, its members see it too, and one of them may take it.",
   ],
   end_step: ["This is done", "Each question it serves waits for somebody to say what it showed."],
   end_step_wait: ["End this wait", "The step no longer waits for it."],
@@ -1244,6 +1257,8 @@ export const ACTS = {
   record_norm_adoption: ["Record that this body adopted it", "It binds the body from that day."],
   record_norm_force: ["Say how binding these words are", "It holds from now on."],
   record_norm_imposition: ["Record that one rule requires another", "It is shown with both."],
+  record_norm_reliance: ["Record that this office relied on it", "It is listed with the policy."],
+  record_outside_norm: ["Record that this office is outside it", "It is listed with what the office is outside of."],
   record_norm_known_through: ["Say up to which day it was in force", "It is known to be in force up to that day."],
   set_aside_norms_proposal: ["Set aside", "The proposal is kept and never taken up."],
   withdraw_norm_binding: ["Withdraw this", "It stays readable, marked as withdrawn."],
@@ -1256,6 +1271,15 @@ export const ACTS = {
   revise_obligation: ["Revise this duty", "Earlier versions are kept."],
   set_aside_obligations_proposal: ["Set aside", "The proposal is kept and never taken up."],
   withdraw_obligation: ["Withdraw this duty", "It stays readable, marked as withdrawn, and falls due no more."],
+  accept_office_acts_proposal: ["Accept", "What the document states is entered as your own act."],
+  propose_to_office_acts: ["Propose", "It waits until a member decides."],
+  set_aside_office_acts_proposal: ["Set aside", "The proposal is kept and never taken up."],
+  state_none_of_office_act: [
+    "Say that this document states none",
+    "It is shown as your word on this document, and on no other.",
+  ],
+  state_of_office_act: ["State what the office said or decided", "It is shown on the act, with the words quoted."],
+  withdraw_office_act_statement: ["Withdraw this", "It stays readable, marked as withdrawn, and counts for nothing."],
   accept_organisations_proposal: ["Accept", "What was proposed is entered as your own act."],
   attest_ties: ["Say that you have no other ties", "Your word is recorded, under your name."],
   declare_tie: [
@@ -1408,7 +1432,7 @@ export const ACTS = {
   ],
   ask_for_hypotheses: [
     "Ask what might explain this",
-    "It goes to your queue. Do it yourself, or start the assistant on it if you have one.",
+    "It goes to your queue. Do it yourself, or start the assistant on it if you have one. If it is for a project, its members see it too, and one of them may take it.",
   ],
   propose_hypothesis: ["Propose a hypothesis", "It is nobody's until a member takes it up."],
   take_up_hypothesis: [
@@ -1465,7 +1489,7 @@ export const ACTS = {
   ],
   ask_for_filings: [
     "Ask for this letter to be looked through",
-    "It goes to your queue. Do it yourself, or start the assistant on it if you have one. Sentences to look at again are pointed out, and nothing in the letter changes.",
+    "It goes to your queue. Do it yourself, or start the assistant on it if you have one. If it is for a project, its members see it too, and one of them may take it. Sentences to look at again are pointed out, and nothing in the letter changes.",
   ],
   propose_for_filings: [
     "Point out these sentences",
@@ -1477,7 +1501,7 @@ export const ACTS = {
   ],
   ask_for_theories: [
     "Ask for theories a lawyer might weigh",
-    "It goes to your queue. Do it yourself, or start the assistant on it if you have one. None goes into a packet until a member puts it there.",
+    "It goes to your queue. Do it yourself, or start the assistant on it if you have one. If it is for a project, its members see it too, and one of them may take it. None goes into a packet until a member puts it there.",
   ],
   propose_theory: [
     "Suggest this theory",

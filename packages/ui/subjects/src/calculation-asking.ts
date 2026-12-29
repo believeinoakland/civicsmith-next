@@ -69,8 +69,30 @@ const asking = (
       const ask = asked(given);
       return "missing" in ask ? ask : ({ project: given.chosen(at(view, "project")) || null, ask } as never);
     },
+    // What was asked is told here by something it names, once it stands.
+    next: async (_answer, given) => {
+      const ask = asked(given);
+      if (!("missing" in ask)) view.remember({ askedOn: aboutOf(view, ask) });
+    },
     ...(then !== undefined && { then }),
   });
+/** Something that a request names, by which it is found. */
+function aboutOf({ memory: { source } }: CalculationView, ask: AnalysisAsked): CalculationView["memory"]["askedOn"] {
+  if ("lint" in ask) return { kind: "calculation", id: String(ask.lint.calculation) };
+  if ("types" in ask) return { kind: "table", id: String(ask.types.table) };
+  // Of a table's place its file is sent, and the request names a document that holds it.
+  const from = source.table.chosen?.passage.document;
+  if ("structure" in ask) return from === undefined ? null : { kind: "document", id: String(from) };
+  const { tables, documents, facts, calculations } = ask.recipe;
+  const named = (kind: string, ids: readonly unknown[]) => ids.slice(0, 1).map((id) => ({ kind, id: String(id) }));
+  const [first = null] = [
+    ...named("table", tables),
+    ...named("document", documents),
+    ...named("money", facts),
+    ...named("calculation", calculations),
+  ];
+  return first;
+}
 
 /** What a question is asked from where the page is of something: a table, a trail's figures or a calculation. */
 const chosenIn = (from: From | null) => ({

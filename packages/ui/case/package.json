@@ -54,6 +54,8 @@
     "@civicsmith/slice-renditions": "workspace:*",
     "@civicsmith/slice-review-copies": "workspace:*",
     "@civicsmith/slice-success-records": "workspace:*",
+    "@civicsmith/substrate-entities": "workspace:*",
+    "@civicsmith/substrate-norms": "workspace:*",
     "@civicsmith/substrate-time": "workspace:*",
     "@civicsmith/ui-shell": "workspace:*",
     "@civicsmith/ui-signing": "workspace:*"

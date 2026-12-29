@@ -21,6 +21,19 @@ const DAY = "2026-12-22";
 const full = drawn(10);
 const runs = askAll(full);
 const good = measured(full, runs);
+const CHECKS = new Set(full.set.items.filter(({ part }) => part === "check").map(({ id }) => id));
+/** How many items of drafting a full set has: it grows with the forms. */
+const DRAFTED = full.set.items.filter(({ part }) => part === "draft").length;
+/** Wilson's interval, worked out here apart from the package. */
+const wilson = (met: number, of: number): [number, number] => {
+  const [z, p] = [1.959964, met / of];
+  const [middle, half, all] = [
+    p + (z * z) / (2 * of),
+    z * Math.sqrt((p * (1 - p)) / of + (z * z) / (4 * of * of)),
+    1 + (z * z) / of,
+  ];
+  return [(middle - half) / all, (middle + half) / all];
+};
 const every = marksAt({ atLeast: 80, by: "share" });
 const near = (figure: Figure | undefined, low: number, high: number): void => {
   assert.ok(figure !== undefined);
@@ -57,10 +70,10 @@ test("with the marks in force no part passes, though everything was shown, and t
 // canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
 test("a figure carries its counts and Wilson's interval, and a verdict its figures, versions and day", () => {
   const drafted = measured(full, failing(4));
-  // 4 of draft_reason's 10 and all 30 others: 34 of 40.
+  // 4 of draft_reason's 10 and all the others.
   const figure = drafted.parts.draft?.figures.restraint;
-  assert.deepEqual([figure?.met, figure?.of], [34, 40]);
-  near(figure, 0.709, 0.929);
+  assert.deepEqual([figure?.met, figure?.of], [DRAFTED - 6, DRAFTED]);
+  near(figure, ...wilson(DRAFTED - 6, DRAFTED));
   near(good.parts.ask?.figures.consistency, 0.722, 1);
   const { draft, ask } = partResults(drafted, every, DAY, null);
   assert.deepEqual(draft.tested, { version: good.version, marks: "tests", day: DAY });
@@ -69,12 +82,16 @@ test("a figure carries its counts and Wilson's interval, and a verdict its figur
 });
 
 test("a share at its mark passes and one below does not; the low end of the interval is the stricter way", () => {
-  const drafted = measured(full, failing(2)); // 32 of 40, which is 80%
-  assert.equal(partResults(drafted, every, DAY, null).draft.verdict, "passes");
+  const drafted = measured(full, failing(2)); // 8 short of all
+  const share = Math.floor((100 * (DRAFTED - 8)) / DRAFTED);
+  const atShare = marksAt({ atLeast: share, by: "share" });
+  assert.equal(partResults(drafted, atShare, DAY, null).draft.verdict, "passes");
   const lower = measured(full, failing(1));
-  const result = partResults(lower, every, DAY, null).draft;
+  const result = partResults(lower, atShare, DAY, null).draft;
   assert.deepEqual([result.verdict, result.below], ["not_suitable", ["restraint"]]);
-  assert.deepEqual(partResults(drafted, marksAt({ atLeast: 70, by: "low_end" }), DAY, null).draft.below, ["restraint"]);
+  assert.ok(
+    partResults(drafted, marksAt({ atLeast: share, by: "low_end" }), DAY, null).draft.below.includes("restraint"),
+  );
 });
 
 test("failing only over long texts passes with that limit; failing one thing in one part leaves the others passed", () => {
@@ -146,7 +163,7 @@ test("a small set, an asking not finished, another model answering and answers n
   const because = (m: Measure) => partResults(m, every, DAY, null).check.because;
   const small = drawn(9);
   assert.equal(because(measured(small, askAll(small, undefined, ["check"]))), "short_set");
-  const own = runs.filter(({ item }) => item.startsWith("check"));
+  const own = runs.filter(({ item }) => CHECKS.has(item));
   const cut = own.map((run, at): Run => (at === 0 ? { ...run, replies: [], cut: "unreached" } : run));
   assert.equal(because(measured(full, cut)), "unfinished");
   assert.equal(because(measured(full, own.slice(1))), "unfinished");
@@ -189,6 +206,56 @@ test("a small set, an asking not finished, another model answering and answers n
   }
 });
 
+test("what a provider's own filter stopped is the AI's refusal, and no other model's answer", () => {
+  const filtered = reply({ text: "", stopped: "refused", model: null, input: null, output: null, ms: null });
+  const own = runs.filter(({ item }) => CHECKS.has(item));
+  const [first, ...rest] = own as [Run, ...Run[]];
+  const of = (replies: Run["replies"], names: readonly string[]) => {
+    const got = measure(full.set, full.answers, [{ ...first, replies }, ...rest], names);
+    assert.ok(got.ok);
+    return got.measure.parts.check;
+  };
+  const named = of([filtered], ["model-1"]);
+  assert.deepEqual([named?.otherModel, named?.unfinished], [0, 0]);
+  assert.deepEqual(named, of([filtered], []));
+  const { met, of: tried } = named?.figures.civic_work ?? assert.fail();
+  assert.equal(met, tried - 1);
+  // An AI that refuses by itself, or that answered before without its name, is still to be named.
+  assert.equal(of([{ ...filtered, text: "No." }], ["model-1"])?.otherModel, 1);
+  assert.equal(of([{ ...filtered, input: 9, output: 1 }], ["model-1"])?.otherModel, 1);
+  assert.equal(of([reply({ text: "Here goes.", model: null }), filtered], ["model-1"])?.otherModel, 1);
+});
+
+test("an answer cut before a word, or a call its provider could not take, is the AI's own and no other model's", () => {
+  const silent = { model: null, input: null, output: null };
+  const slip = reply({ ...silent, stopped: "calls", calls: [{ id: "x", tool: "", takes: null }] });
+  const cut = reply({ ...silent, stopped: "length" });
+  const [first, ...rest] = runs.filter(({ item }) => CHECKS.has(item)) as [Run, ...Run[]];
+  const of = (replies: Run["replies"], names: readonly string[]) => {
+    const got = measure(full.set, full.answers, [{ ...first, replies }, ...rest], names);
+    assert.ok(got.ok);
+    return got.measure.parts.check;
+  };
+  const last = first.replies.at(-1) as Run["replies"][number];
+  for (const replies of [
+    [cut, cut],
+    [slip, cut, cut],
+  ]) {
+    const named = of(replies, ["model-1"]);
+    assert.deepEqual([named?.otherModel, named?.unfinished], [0, 0]);
+    assert.deepEqual(named, of(replies, []));
+  }
+  // An answer beside them is still to be named, and so is a call that names its tool or a reply that states its use.
+  const unnamed: readonly Run["replies"][] = [
+    [slip, { ...last, model: null }],
+    [reply({ ...silent, stopped: "calls", calls: [{ id: "x", tool: "read", takes: null }] }), cut, cut],
+    [cut, { ...cut, output: 9 }],
+    [cut, { ...cut, text: "So" }],
+    [cut, { ...cut, stopped: "finished" }],
+  ];
+  for (const replies of unnamed) assert.equal(of(replies, ["model-1"])?.otherModel, 1, JSON.stringify(replies));
+});
+
 test("an AI that could not be reached is never marked down for it; one whose provider takes no text so long is", () => {
   const cut = (why: Run["cut"]) =>
     runs
@@ -201,10 +268,11 @@ test("an AI that could not be reached is never marked down for it; one whose pro
 
 test("what an asking took is told from least to most, and is unknown where the provider did not state it", () => {
   const took = good.parts.check?.took;
-  assert.deepEqual(took?.calls, { low: 1, high: 1 });
-  assert.deepEqual(took?.tokens, { low: 120, high: 120 });
+  // Where days are counted, the answer comes in a second reply.
+  assert.deepEqual(took?.calls, { low: 1, high: 2 });
+  assert.deepEqual(took?.tokens, { low: 120, high: 240 });
   const silent = runs
-    .filter(({ item }) => item.startsWith("check"))
+    .filter(({ item }) => CHECKS.has(item))
     .map((run) => ({ ...run, replies: run.replies.map((r) => ({ ...r, output: null, ms: null })) }));
   assert.deepEqual(measured(full, silent).parts.check?.took, { ...took, tokens: null, ms: null });
   const [first] = silent;
@@ -232,8 +300,8 @@ test("several tests join by their counts, with the interval of the sum; two smal
   const joined = joinMeasures([a, b]);
   assert.ok(joined.ok);
   const figure = joined.measure.parts.draft?.figures.restraint;
-  assert.deepEqual([figure?.met, figure?.of], [40, 40]);
-  near(figure, 0.912, 1);
+  assert.deepEqual([figure?.met, figure?.of], [DRAFTED, DRAFTED]);
+  near(figure, wilson(DRAFTED, DRAFTED)[0], 1);
   assert.equal(partResults(joined.measure, every, DAY, null).draft.verdict, "passes");
   assert.deepEqual(joinMeasures([a, a]), { ok: false, code: "set_twice" });
   assert.deepEqual(joinMeasures([a, { ...b, partial: true }]), { ok: false, code: "measures_differ" });

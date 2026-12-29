@@ -96,6 +96,12 @@ const byName = new Map(
   }),
 );
 const byLetter = new Map([...byName].map(([name, letter]) => [letter, name]));
+/** The letters written as one that a map may spell out, each with the one it is. */
+const JOINED = new Map([..."\ufb00\ufb01\ufb02\ufb03\ufb04"].map((one) => [one.normalize("NFKC"), one]));
+
+/** The one letter that shows these: themselves, or the joined form of several; null where there is none. */
+export const oneOf = (letters: string): string | null =>
+  [...letters].length === 1 ? letters : (JOINED.get(letters) ?? null);
 
 /** The letter a glyph's name means, or null where the name tells none. */
 export function letterOf(name: string): string | null {
@@ -111,7 +117,7 @@ export function letterOf(name: string): string | null {
 
 /** The name of the glyph that shows a letter, or null where it has no plain one. */
 export const nameOfLetter = (letter: string): string | null =>
-  /^[A-Za-z]$/.test(letter) ? letter : (byLetter.get(letter) ?? null);
+  /^[A-Za-z]$/.test(letter) ? letter : (byLetter.get(oneOf(letter) ?? "") ?? null);
 
 /** The font every reader carries that `base` names, by the names files give it; null for any other. */
 export function carriedFont(base: string): string | null {

@@ -13,9 +13,17 @@ import {
 import { registerRowKind } from "@civicsmith/kernel-record";
 import { registerBesideNorms, type SlotClosed } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
-import { besideNorms, bindsAtRun, whomItBindsRun } from "./binding.ts";
+import { besideNorms, bindsAtRun, outsideOfRun, whomItBindsRun } from "./binding.ts";
 import * as D from "./declare.ts";
-import { declareBenchmarkRun, factSeen, recordAdoptionRun, recordImpositionRun, withdrawBindingRun } from "./facts.ts";
+import {
+  declareBenchmarkRun,
+  factSeen,
+  recordAdoptionRun,
+  recordImpositionRun,
+  recordOutsideRun,
+  recordRelianceRun,
+  withdrawBindingRun,
+} from "./facts.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
   acceptNormsProposalRun,
@@ -65,6 +73,9 @@ export function startNormBinding(
   const provisions = [
     provide(D.recordAdoption, recordAdoptionRun),
     provide(D.recordImposition, recordImpositionRun),
+    provide(D.recordReliance, recordRelianceRun),
+    provide(D.recordOutside, recordOutsideRun),
+    provide(D.outsideOf, outsideOfRun),
     provide(D.declareBenchmark, declareBenchmarkRun),
     provide(D.bindsAt, bindsAtRun),
     provide(D.whomItBinds, whomItBindsRun),

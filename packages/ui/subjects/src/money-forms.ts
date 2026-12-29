@@ -43,7 +43,7 @@ import {
 } from "./parts.ts";
 import { eventSaid } from "./timeline-page.ts";
 
-const KINDS = {
+export const KINDS = {
   revenue: "receipt",
   expenditure: "outlay",
   transfer: "outlay",
@@ -59,8 +59,8 @@ const KINDS = {
   fee_charged: "receipt",
   other: null,
 } as const satisfies Readonly<Record<MoneyKind, "receipt" | "outlay" | null>>;
-const PHASES = ["proposed", "adopted", "adjusted", "actual"] as const satisfies readonly Phase[];
-const STAGES = {
+export const PHASES = ["proposed", "adopted", "adjusted", "actual"] as const satisfies readonly Phase[];
+export const STAGES = {
   outlay: ["encumbered", "incurred", "paid"],
   receipt: ["assessed", "collected"],
 } as const satisfies Readonly<Record<string, readonly Stage[]>>;
@@ -75,7 +75,7 @@ const CLASSES = [
   "net_investment_in_capital_assets",
   "unrestricted",
 ] as const satisfies readonly BalanceClass[];
-const choicesOf = (codes: readonly Parameters<typeof codeWord<"money">>[1][]): readonly Choice[] =>
+export const choicesOf = (codes: readonly Parameters<typeof codeWord<"money">>[1][]): readonly Choice[] =>
   codes.map((value) => ({ value, words: said(codeWord("money", value)) }));
 
 const HOLDERS: readonly EntityKind[] = ["institution", "body", "office"];
