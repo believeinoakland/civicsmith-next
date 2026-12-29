@@ -8,7 +8,12 @@ type Told = "words" | "part" | "decided" | "said";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
-  Told | OfficeActs.ActPart | OfficeActs.Decided | OfficeActs.SaidBy | At<OfficeActs.PartRead, "is"> | "differ"
+  | Told
+  | OfficeActs.ActPart
+  | OfficeActs.Decided
+  | OfficeActs.SaidBy
+  | At<OfficeActs.PartRead, "is">
+  | At<OfficeActs.ActRead, "decision.decided">
 >;
 
 // canon:xp48ts — What an office decided in a case is never told as whether a rule was followed
