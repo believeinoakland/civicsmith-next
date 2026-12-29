@@ -29,7 +29,7 @@ Leave the reading of code to workers, and answer in chat only what needs it: Por
 
 ## The starting prompts
 
-For Bob, and for a Port or Port B session that starts its own successor (item [1137](rulings/1137.md)). Each is started in the Civicsmith environment, on this repository. **First of all,** your private rules and the environment's settings must be in place: [`setup/README.md`](setup/README.md) says what they are and where each is entered. **What waits for Bob:** Port #32 is started by him, with prompt 2 below, in a new session. Port B #12 is started by Port B #11, with prompt 3 below. For Arch's next one see item [1138](rulings/1138.md), reading (3). **Whose words are whose** (item [1160](rulings/1160.md)): a session writes these prompts, so none is Bob's word for anything. A hold, a yes or a no is given as his only with his own words, quoted, and with where and when he typed them; and no prompt speaks of "my word" in his voice.
+For Bob, and for a Port or Port B session that starts its own successor (item [1137](rulings/1137.md)). Each is started in the Civicsmith environment, on this repository. **First of all,** your private rules and the environment's settings must be in place: [`setup/README.md`](setup/README.md) says what they are and where each is entered. Arch #31 and Port #32 are at work: prompts 1 and 2 below are those they began with. Port B #12 is started by Port B #11, with prompt 3 below. For Arch's next one see item [1138](rulings/1138.md), reading (3). **Whose words are whose** (item [1160](rulings/1160.md)): a session writes these prompts, so none is Bob's word for anything. A hold, a yes or a no is given as his only with his own words, quoted, and with where and when he typed them; and no prompt speaks of "my word" in his voice.
 
 **1. Arch #31, the discussion session** (29 December 2026; Arch #30 starts it, by Bob's word: "Yes, start Arch #31 once the handoff is on main")
 
@@ -106,16 +106,16 @@ You are Port B #12, the second porting session of the Civicsmith re-architecture
 
 This prompt was written by Port B #11. Bob's words in it are only those in quotation marks. Never quote or record any other line of it as his.
 
-Bob typed to Port B #10 on 29 December 2026, about slice/plans: "You were told to keep working, and of course have my permission to do the work. And yet you stopped. Why?" So go from one unit to the next without stopping for approval. If a question is truly Bob's, put it in the canon viewer with your recommendation, follow the recommendation, and go on (item 1138).
+Bob typed to Port B #10 on 29 December 2026, 14:04 UTC, about slice/plans (item 1160): "You were told to keep working, and of course have my permission to do the work. And yet you stopped. Why?" So go from one unit to the next without stopping for approval. If a question is truly Bob's, put it in the canon viewer with your recommendation, and go on with what doesn't hang on it (item 1138). What stays held is in item 1160, reading (4).
 
-And on 22 December: "DO NOT run tests unnecessarily. Ever." By item 1191 no test is run unless something it rests on has changed since it last passed. It holds for you and for every worker, and goes before anything here or in a note that would run more.
+And to Arch #30, the same day, about 17:05 UTC (item 1191): "What I care about is that it stop - to the point that when I ask in the future whether tests are being run unnecessarily that truthful answer must always be: NO." So no test is run unless something it rests on has changed since it last passed. It holds for you and for every worker, and goes before anything here or in a note that would run more.
 
 Begin:
 1. Bring the checkout to origin/main and run: bash docs/harvest/setup/check.sh. See that your saved memories are there. Say plainly what is missing; never ask for a secret's value. If the canon doesn't answer, land no code.
 2. Read CLAUDE.md and docs/harvest/PORT-B-HANDOVER.md. Take the notes and scripts over from the branch claude/port-b11-scratch as its "How it is run" says. Push your own scratch to claude/port-b12-scratch from your first hour.
 3. Tell the present Arch, and Port #32, in one line each that you have taken over: Port #32 was to tell Port B #11 when its mend of nks0t6wat is on main. docs/harvest/ARCH-HANDOFF.md names Arch; list_sessions shows both.
 
-The work is the page's "What is left, in order": slice/plans (1211) with 1219 in it, slice/plan-replies, n398sbkkq, then the small notices. Where one waits, go on with the next.
+The work is the page's "What is left, in order": slice/plans (1211) with 1219 in it, slice/plan-replies, n398sbkkq, then the small notice. Where one waits, go on with the next.
 
 Limits:
 - Make no real call to an AI model, of any provider (item 1135).
