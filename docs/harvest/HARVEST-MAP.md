@@ -2020,6 +2020,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1154** [An outcome names the part of the rule it speaks of, and what was not looked at: how it was built](rulings/1154.md). 29 December, a session, under Bob's delegation
 - **1155** [A letter or a filing carries Civicsmith's own statement whole or not at all, and "not followed" waits for a case that says so](rulings/1155.md). 29 December, a session, under Bob's delegation
 - **1156** [A case states the rules that its owners put there, each whole, and names one left out that points the other way](rulings/1156.md). 29 December, a session, under Bob's delegation
+- **1157** [A case says exactly which act it speaks of](rulings/1157.md). 29 December, Bob
 
 ### Leaning, not yet firm
 
