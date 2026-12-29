@@ -142,9 +142,18 @@ function moreShown(rest: readonly Reading<Stated>[], known: Known): View | null 
 
 /** The names that a zone table gives to UTC. */
 const UTC = /^(Etc\/)?(UTC|UCT|GMT|Universal|Zulu|Greenwich)$/i;
-/** The day of an act, or the month or year where no more is known; `null` for one over a span of days, or on a day nobody
- *  knows. A time is of the day in the zone that it is held in, that of the place where it was. One held in UTC tells no
- *  place, and by which day the law counts it isn't told, so it stands with its time. A season is over a span of days. */
+type Days = NonNullable<NonNullable<Beside["dated"]>["days"]>;
+/** The days that the rules' outcomes count the act by, each once; more than one where two rules are read by the days of
+ *  two places. */
+const daysCounted = (norms: readonly Beside[]): readonly Days[] => [
+  ...new Map(norms.flatMap(({ dated }) => dated?.days ?? []).map((one) => [`${one.first} ${one.last}`, one])).values(),
+];
+const daysShown = ({ first, last }: Days): View =>
+  first === last ? day(first) : together(day(first), called(" – "), day(last));
+/** The day of an act by the event itself, for one whose rules tell none, or the month or year where no more is known;
+ *  `null` for one over a span of days, or on a day nobody knows. A time is of the day in the zone that it is held in, that
+ *  of the place where it was. One held in UTC tells no place, so it stands with its time. A season is over a span of
+ *  days. */
 // canon:exh7c2 — Every world date-time is held with its precision and its zone
 function dayOf({ when, putOff }: Event): View | null {
   if (when === null || putOff) return null;
@@ -159,7 +168,10 @@ function determinationShown(id: string, { given, each: read }: Stated, language:
   const [event, office] = [partAt(parts, "event", "event"), partAt(parts, "office", "office")];
   const act = event?.is === "read" ? event.value.event : null;
   const { standing, norms } = given;
-  const rules = norms.map((norm) => ruleOf(norm, parts, standing));
+  // Where the rules count it by other days, each has its own beside it, and the act none.
+  const [counted, ...others] = daysCounted(norms);
+  const isApart = others.length > 0;
+  const rules = norms.map((norm) => ruleOf(norm, parts, standing, isApart));
   const removed: readonly RemovedFrom[] = [
     ...given.act.removed,
     ...(act === null ? [] : [...act.removed, ...act.participantsRemoved]),
@@ -174,7 +186,7 @@ function determinationShown(id: string, { given, each: read }: Stated, language:
         words: strong(act === null ? said("screen.assistant.an-act") : said(codeWord("time", act.kind))),
         beneath: line(
           office?.is === "read" ? called(office.value.office.label) : said("screen.assistant.an-office"),
-          act === null ? null : dayOf(act),
+          isApart ? null : counted !== undefined ? daysShown(counted) : act === null ? null : dayOf(act),
         ),
         says: standing.is === "superseded" ? small("screen.assistant.states-superseded") : null,
       }),
@@ -190,9 +202,10 @@ type Parts = ReadonlyMap<string, Reading<Part>>;
 const partAt = <K extends Part["is"]>(parts: Parts, key: string, _is: K) =>
   parts.get(key) as Reading<Extract<Part, { readonly is: K }>> | undefined;
 
-/** One rule with what is stated of it, in the same look whichever outcome that is; and what of it went since. */
+/** One rule with what is stated of it, in the same look whichever outcome that is, and with the days it counts the act by
+ *  where the rules differ on them; and what of it went since. */
 // canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
-function ruleOf(norm: Beside, parts: Parts, standing: Determination["standing"]) {
+function ruleOf(norm: Beside, parts: Parts, standing: Determination["standing"], isApart: boolean) {
   const key = keyOf(norm);
   const rule = partAt(parts, `rule ${key}`, "rule");
   const name = rule?.is === "read" ? called(rule.value.rule.norm.citation) : said("screen.assistant.a-rule");
@@ -202,6 +215,7 @@ function ruleOf(norm: Beside, parts: Parts, standing: Determination["standing"])
     words: line(
       thing({ kind: "norm", id: norm.norm, name, card: [name] }),
       norm.portion === null ? null : called(String(norm.portion)),
+      isApart && norm.dated?.days ? daysShown(norm.dated.days) : null,
     ),
     says: outcomeOf(norm, standing),
   });

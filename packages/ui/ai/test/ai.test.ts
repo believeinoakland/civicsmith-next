@@ -1539,12 +1539,14 @@ test("of many acts that an answer bears on ten are shown whole, and that more st
 });
 
 // canon:exh7c2 — Every world date-time is held with its precision and its zone
-test("the day of an act is the one of the zone it is held in, and an instant that tells no place stands with its time", () => {
-  const at = (when: object) => {
+test("the day of an act is the one its rules count it by, else the one of the zone it is held in, and an instant that tells no place stands with its time", () => {
+  const at = (when: object, ...dated: readonly (object | null)[]) => {
+    const rule = { norm: "STD-1", portion: null, inForce: null, binds: null, withheld: false, says: null, reads: null };
+    const norms = dated.map((one) => ({ ...rule, shows: { none: "no_list" }, dated: one }));
     const event = { kind: "meeting", when, putOff: false, removed: [], participantsRemoved: [] };
     const act = { event: "EVT-1", office: "ENT-1", removed: [] };
     const one = {
-      given: { project: "PROJ-1", act, norms: [], standing: { is: "live" } },
+      given: { project: "PROJ-1", act, norms, standing: { is: "live" } },
       each: [yes({ is: "event", event })],
     };
     const memory = followed(ENDED, { result: answered({ determinations: ["DETR-1"] }), mark: "m1" });
@@ -1552,6 +1554,23 @@ test("the day of an act is the one of the zone it is held in, and an instant tha
   };
   const evening = { value: "2026-03-10T21:30:00", precision: "second", zone: "America/Los_Angeles" };
   assert.ok(at(evening).includes('"2026-03-10"'));
-  const instant = at({ value: "2026-03-11T04:30:00", precision: "second", zone: "UTC" });
+  const inUtc = { value: "2026-03-11T04:30:00", precision: "second", zone: "UTC" };
+  const instant = at(inUtc, null, { zone: "America/Los_Angeles", days: null });
   assert.ok(instant.includes('"2026-03-11T04:30:00Z"') && !instant.includes('"2026-03-11"'));
+
+  const on = (zone: string, first: string, last = first) => ({ zone, days: { first, last } });
+  /** How often a day is drawn, and whether the instant is. */
+  const drawn = (view: string) => [
+    view.split('"day":"2026-03-10"').length - 1,
+    view.split('"day":"2026-03-11"').length - 1,
+    view.includes('"2026-03-11T04:30:00Z"'),
+  ];
+  const oakland = on("America/Los_Angeles", "2026-03-10");
+  assert.deepEqual(drawn(at(inUtc, oakland, null, oakland)), [1, 0, false], "once, beside the act");
+  assert.deepEqual(drawn(at(inUtc, on("America/Los_Angeles", "2026-03-10", "2026-03-11"))), [1, 1, false]);
+  assert.deepEqual(
+    drawn(at(inUtc, oakland, on("America/New_York", "2026-03-11"), oakland)),
+    [2, 1, false],
+    "each rule",
+  );
 });
