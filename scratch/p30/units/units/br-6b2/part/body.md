@@ -1,5 +1,3 @@
-Holds pull request 1157 (escalation goes by what the evidence shows), which merges first.
-
 **An outcome names the part of the rule it speaks of** (Bob's item 1114; canon `d738cc`, `0bwqpp`, `rk77wf`, `7kx8wp`, `qqqxdc`, `c4nwjv`, `vs0tsj`). A published list of questions may ask about a part of its rule. It then names the part and what isn't looked at, and every outcome says both, whichever way it comes out: "On when and where the agenda was posted: the rule was followed. Not looked at: what the agenda says of each item." A list that asks about all of its rule says that. Nothing becomes undetermined by it.
 
 - `found/rule-questions`: a list has `part`, never left out: one without the field is refused, not taken for a list of the whole rule. Words of the law that the list doesn't look at are marked so, with why.
