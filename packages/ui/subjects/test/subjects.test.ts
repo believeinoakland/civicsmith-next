@@ -48,6 +48,7 @@ import { proceeding } from "../src/proceeding.ts";
 import { PARTY_ROLES } from "../src/proceeding-forms.ts";
 import { standard } from "../src/standard.ts";
 import { timeline } from "../src/timeline.ts";
+import { eventSaid } from "../src/timeline-page.ts";
 
 const NOW = Date.parse("2026-12-24T12:00:00.000Z");
 const yes = (value: unknown): Reading<never> => ({ is: "read", value: value as never });
@@ -700,6 +701,35 @@ test("a post with no stated end is said of whoever may hold it, and a parent tha
 });
 
 // ---- the Timeline ----
+
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+test("an event is told by what it concerned, with its number, the other party and the larger event, wherever it was read", () => {
+  const LABELS = [
+    { id: "ENT-1", label: "City Council", kind: "body" },
+    { id: "ENT-5", label: "Harbour lease", kind: "contract" },
+    { id: "ENT-6", label: "Acme Paving", kind: "institution" },
+  ] as const;
+  const award = {
+    ...{ ...EVENT, kind: "award", concerns: ["ENT-1", "ENT-5"] },
+    participants: [{ entity: "ENT-6", role: "recipient", vote: null, attestation: "ATT-1" }],
+  };
+  const texts = (event: object, names: object | null = null) => JSON.stringify(eventSaid({ event, names } as never));
+  const numbers = new Map([["ENT-5", ["2041-17"]]]);
+  const told = { labels: { is: "read", value: LABELS }, numbers, larger: { ...EVENT, kind: "meeting" } };
+  const read = texts({ ...award, told });
+  const said = ["screen.matter.concerning", "Harbour lease (2041-17)", "City Council", "Acme Paving", "time.meeting"];
+  const places = said.map((one) => read.indexOf(one));
+  assert.ok(places[0] !== -1 && places.every((at, nth) => nth === 0 || at > (places[nth - 1] ?? 0)), read);
+  const names = {
+    entity: (id: string) => LABELS.find((one) => one.id === id) ?? null,
+    numbers: (id: string) => numbers.get(id) ?? [],
+  };
+  assert.ok(texts(award, names).includes("Harbour lease (2041-17)"));
+  assert.ok(texts({ ...award, concerns: [] }, names).includes("screen.matter.concerned-untold"));
+  // Of more events than are told so at once, what is not told isn't said to be unknown.
+  const bare = texts({ ...award, told: null }, names);
+  assert.ok(!bare.includes("Harbour lease") && !bare.includes("concerned-untold"), bare);
+});
 
 const day = (value: string, precision = "day") => ({ value, precision, zone: "America/Los_Angeles" });
 const FROM = { document: "INFO-1", extent: { kind: "pdf-page", page: 6, ref: "page 7" } };

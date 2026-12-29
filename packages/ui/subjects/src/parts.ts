@@ -160,7 +160,9 @@ export type Names = {
   readonly entity: (id: string) => { readonly label: string; readonly kind: EntityKind } | Untold | null;
   /** A document, or an event, as it is held; `unseen` where it isn't there for the member to see. */
   readonly document: (id: string) => HeldDocument | Untold | "unseen";
-  readonly event: (id: string) => Event | Untold | "unseen";
+  readonly event: (id: string) => EventHeld | Untold | "unseen";
+  /** The published numbers of an entity, where they were asked for. */
+  readonly numbers?: (id: string) => readonly string[];
 };
 export type Named<T> = { readonly given: T; readonly names: Names };
 /** The ids an answer names. */
@@ -168,12 +170,77 @@ export type Ids = {
   readonly entities?: Iterable<string>;
   readonly documents?: Iterable<string>;
   readonly events?: Iterable<string>;
+  /** Entities whose published numbers are told too. */
+  readonly numbered?: Iterable<string>;
 };
 type Label = { readonly id: string; readonly label: string | null; readonly kind: EntityKind | null };
 type Came =
   | { readonly of: "labels"; readonly labels: readonly Label[] }
   | { readonly of: "document"; readonly held: HeldDocument }
-  | { readonly of: "event"; readonly event: Event };
+  | { readonly of: "event"; readonly event: EventHeld }
+  | { readonly of: "numbered"; readonly entity: Entity };
+
+/** What tells an event from another, beside its kind and day: the names of what it concerned and of who took part, the
+ *  numbers of the first of those, and the larger event it was within. */
+type EventTold = {
+  readonly labels: Reading<readonly Label[]>;
+  readonly numbers: ReadonlyMap<string, readonly string[]>;
+  readonly larger: Event | null;
+};
+/** An event as it is held; with `told`, what tells it from another, where that was asked for with it: `null` for one of
+ *  more events than are told so at once. */
+export type EventHeld = Event & { readonly told?: EventTold | null };
+/** The most events that are told so in one answer, and the most entities of each whose numbers are asked for. */
+const [EVENTS_TOLD, NUMBERS_TOLD] = [20, 4];
+/** The entities by which an event is told: what it concerned, and who took part. */
+export const entitiesOf = ({ concerns, participants }: Pick<Event, "concerns" | "participants">): readonly string[] => [
+  ...new Set([
+    ...concerns.map(String).filter((id) => id.startsWith("ENT-")),
+    ...participants.map(({ entity }) => String(entity)),
+  ]),
+];
+const numbersIn = ({ identifiers }: Entity): readonly string[] => identifiers.map(({ value }) => value);
+type OfEvent = { readonly labels: readonly Label[] } | { readonly larger: Event } | { readonly entity: Entity };
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+const askEvent = (id: string, nth: number): Ask<EventHeld> =>
+  nth >= EVENTS_TOLD
+    ? taken(look(OPS.readEvent, { event: id }), (event) => ({ ...event, told: null }))
+    : taken(
+        each(look(OPS.readEvent, { event: id }), (event): readonly Ask<OfEvent>[] => {
+          const ids = entitiesOf(event);
+          return [
+            ...(ids.length === 0
+              ? []
+              : [taken(look(OPS.labelsOf, { ids: ids.slice(0, LABELS_MOST) }), (labels) => ({ labels }))]),
+            ...(event.within === null
+              ? []
+              : [taken(look(OPS.readEvent, { event: event.within }), (larger) => ({ larger }))]),
+            ...ids
+              .slice(0, NUMBERS_TOLD)
+              .map((entity) => taken(look(OPS.readEntity, { entity }), (is) => ({ entity: is }))),
+          ];
+        }),
+        ({ given, each: all }) => {
+          const read = all.flatMap((one) => (one.is === "read" ? [one.value] : []));
+          const [first] = all;
+          const labels: Reading<readonly Label[]> =
+            first === undefined || entitiesOf(given).length === 0
+              ? { is: "read", value: [] }
+              : first.is === "read"
+                ? { is: "read", value: "labels" in first.value ? first.value.labels : [] }
+                : first;
+          return {
+            ...given,
+            told: {
+              labels,
+              numbers: new Map(
+                read.flatMap((one) => ("entity" in one ? [[one.entity.id, numbersIn(one.entity)]] : [])),
+              ),
+              larger: read.flatMap((one) => ("larger" in one ? [one.larger] : []))[0] ?? null,
+            },
+          };
+        },
+      );
 
 /** The most ids one read of names takes (`substrate/entities`' `labels_of`). */
 const LABELS_MOST = 500;
@@ -201,10 +268,15 @@ export function namedWith<T, U>(
   also: (given: T) => readonly Ask<U>[],
 ): Ask<Named<T> & { readonly beside: readonly Reading<U>[] }> {
   type Asked = Came | { readonly of: "beside"; readonly beside: U };
-  type Wanted = readonly [entities: readonly string[], documents: readonly string[], events: readonly string[]];
+  type Wanted = readonly [
+    entities: readonly string[],
+    documents: readonly string[],
+    events: readonly string[],
+    numbered: readonly string[],
+  ];
   const wanted = (given: T): Wanted => {
-    const { entities = [], documents = [], events = [] } = ids(given);
-    return [[...new Set(entities)], [...new Set(documents)], [...new Set(events)]];
+    const { entities = [], documents = [], events = [], numbered = [] } = ids(given);
+    return [[...new Set(entities)], [...new Set(documents)], [...new Set(events)], [...new Set(numbered)]];
   };
   const pagesOf = (all: readonly string[]): readonly (readonly string[])[] =>
     Array.from({ length: Math.ceil(all.length / LABELS_MOST) }, (_, nth) =>
@@ -212,7 +284,7 @@ export function namedWith<T, U>(
     );
   return taken(
     each(ask, (given): readonly Ask<Asked>[] => {
-      const [entities, documents, events] = wanted(given);
+      const [entities, documents, events, numbered] = wanted(given);
       return [
         ...pagesOf(entities).map((page) =>
           taken(look(OPS.labelsOf, { ids: page }), (labels): Came => ({ of: "labels", labels })),
@@ -220,19 +292,22 @@ export function namedWith<T, U>(
         ...documents.map((document) =>
           taken(look(OPS.heldDocument, { document }), (held): Came => ({ of: "document", held })),
         ),
-        ...events.map((id) => taken(look(OPS.readEvent, { event: id }), (event): Came => ({ of: "event", event }))),
+        ...events.map((id, nth) => taken(askEvent(id, nth), (event): Came => ({ of: "event", event }))),
+        ...numbered.map((id) =>
+          taken(look(OPS.readEntity, { entity: id }), (entity): Came => ({ of: "numbered", entity })),
+        ),
         ...also(given).map((one) => taken(one, (beside): Asked => ({ of: "beside", beside }))),
       ];
     }),
     ({ given, each: came }) => {
-      const [entities, documents, events] = wanted(given);
+      const [entities, documents, events, numbered] = wanted(given);
       const pages = pagesOf(entities).length;
       const labels = new Map<string, Label>();
       for (const one of came.slice(0, pages))
         if (one.is === "read" && one.value.of === "labels")
           for (const label of one.value.labels) labels.set(label.id, label);
       const beside = came
-        .slice(pages + documents.length + events.length)
+        .slice(pages + documents.length + events.length + numbered.length)
         .map(
           (one): Reading<U> =>
             one.is !== "read"
@@ -260,6 +335,12 @@ export function namedWith<T, U>(
             if (one?.is === "read" && one.value.of === "event") return one.value.event;
             return isRefused(one, "event_unknown") ? "unseen" : untold(one);
           },
+          numbers: (id) => {
+            const one = came[pages + documents.length + events.length + numbered.indexOf(id)];
+            return numbered.includes(id) && one?.is === "read" && one.value.of === "numbered"
+              ? numbersIn(one.value.entity)
+              : [];
+          },
         },
       };
     },
@@ -273,16 +354,15 @@ const isRefused = (reading: Reading<unknown> | undefined, code: "document_unknow
   reading?.is === "refused" && reading.refusal.code === code;
 
 /** Asks for each document and each event by its id, to stand beside something else asked, by those ids. */
-export const askHeld = (ids: Iterable<string>): Readonly<Record<string, Ask<HeldDocument | Event>>> =>
-  Object.fromEntries(
-    [...new Set(ids)].flatMap((id): readonly (readonly [string, Ask<HeldDocument | Event>])[] =>
-      id.startsWith("EVT-")
-        ? [[id, look(OPS.readEvent, { event: id })]]
-        : id.startsWith("INFO-")
-          ? [[id, look(OPS.heldDocument, { document: id })]]
-          : [],
-    ),
-  );
+export function askHeld(ids: Iterable<string>): Readonly<Record<string, Ask<HeldDocument | EventHeld>>> {
+  const all = [...new Set(ids)];
+  return Object.fromEntries([
+    ...all
+      .filter((id) => id.startsWith("INFO-"))
+      .map((document) => [document, look(OPS.heldDocument, { document })] as const),
+    ...all.filter((id) => id.startsWith("EVT-")).map((id, nth) => [id, askEvent(id, nth)] as const),
+  ]);
+}
 /** The names of what was asked so (`askHeld`), and of the entities that `LABELS` asked for, if it stands among them. */
 export const namesFrom = (more: Readonly<Record<string, Reading<unknown>>>): Names => ({
   entity: (id) => {
@@ -300,7 +380,7 @@ export const namesFrom = (more: Readonly<Record<string, Reading<unknown>>>): Nam
   },
   event: (id) => {
     const one = more[id];
-    if (one?.is === "read") return one.value as Event;
+    if (one?.is === "read") return one.value as EventHeld;
     return isRefused(one, "event_unknown") ? "unseen" : untold(one);
   },
 });
@@ -547,6 +627,7 @@ const SPACES: Readonly<Record<SchemeIdentifier["space"], WordKey>> = {
   account: "screen.subject.space-account",
   object: "screen.subject.space-object",
   vendor: "screen.subject.space-vendor",
+  contract: "screen.subject.space-contract",
   proceeding: "screen.subject.space-proceeding",
   person: "screen.subject.space-person",
   body: "screen.subject.space-body",

@@ -1,6 +1,6 @@
 # Unit `act-named`: a case says exactly which act it speaks of
 
-Item [1157](../../../../harvest/rulings/1157.md) (Bob's words, and what is only read); canon `s4een1`, `bcw5xd`, `jehzrp`, `cg6zej`. Cut in two. **A** is all beneath and beside the case, and is built but for two screens (below, "Where it stands"). **B** is what the case takes of it and prints, once the branches on the case's packages have landed; it stands before a first case is published.
+Item [1157](../../../../harvest/rulings/1157.md) (Bob's words, and what is only read); canon `s4een1`, `bcw5xd`, `jehzrp`, `cg6zej`. Cut in two. **A** is all beneath and beside the case, and is built (below, "Where it stands"). **B** is what the case takes of it and prints, once the branches on the case's packages have landed; it stands before a first case is published.
 
 ## What names an act
 
@@ -51,11 +51,11 @@ Until a case carries an act as data (B), no act of an imported case settles, so 
 
 ## Where it stands (29 December 2026)
 
-**Built:** all of A but one screen. The space `contract` (`found/jurisdictions`); `eventDetails`, `eventsOfDays` (`substrate/time`); `ActNamed`, `isSameAct`, `fitsToo` (`found/rule-questions`); `actNamed` (`slice/determinations`), and by it a page's statement, a case's `what` (`slice/success-records`) and a letter's statement (`slice/filings`), which also withholds a kind or a day that only a paper which can't go gives, and goes with the documents that its details were read in; `outcomesInHand` (`slice/import-keeping`); the accepted case, as above. A thing whose name accuses somebody and that has no number is told as missing: before, it read "a person".
+**Built:** all of A. The space `contract` (`found/jurisdictions`); `eventDetails`, `eventsOfDays` (`substrate/time`); `ActNamed`, `isSameAct`, `fitsToo` (`found/rule-questions`); `actNamed` (`slice/determinations`), and by it a page's statement, a case's `what` (`slice/success-records`) and a letter's statement (`slice/filings`), which also withholds a kind or a day that only a paper which can't go gives, and goes with the documents that its details were read in; `outcomesInHand` (`slice/import-keeping`); the accepted case, as above. A thing whose name accuses somebody and that has no number is told as missing: before, it read "a person".
 
 `eventNamed` of `ui/matter` (`src/things.ts`) tells an event by its kind, what it concerned with its numbers, the other parties and the larger event, the day beside it; and where the act is chosen from an office's events, `whichEvent` tells them apart by names, with the numbers of what two of one kind and day concerned.
 
-**Left of A: a screen.** `eventSaid` of `ui/subjects` (`src/timeline-page.ts`), which `eventNamed` of `standard.ts` and `calculation-draw.ts` use, by its kind, day and whoever first took part. It doesn't say what it concerned. It has the ids (`concerns` of `readEvent`), but not all the names.
+`eventSaid` of `ui/subjects` (`src/timeline-page.ts`), by which all of that package's pages tell an event, says the same: an event read by its id brings the names, the numbers and the larger event with it (`askEvent` of `src/parts.ts`, for the first twenty of an answer; the rest by kind and day), and one in a list the names, with the numbers of what two of one kind and day concerned.
 
 **B, the case's packages**
 
