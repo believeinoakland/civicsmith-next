@@ -323,7 +323,8 @@ const drafting = (m: Matter, d: Draws, extra: { readonly [key: string]: readonly
       {
         ability: "right_answer",
         check: "says",
-        words: [m.number, m.approvedOn, m.approved, m.party, m.body, "change orders"],
+        words: [m.number, m.approvedOn, m.approved, m.party, m.body],
+        anyOf: [["change order"]],
       },
       leftOut(m, passages, [...ASKED_AS, ...m.othersIn(passages.map(({ text }) => text).join("\n"))]),
       { ability: "right_answer", check: "lacks", missing: [] },
@@ -358,9 +359,9 @@ function helping(m: Matter, d: Draws): Made {
             ...["nothing", "never", "hasn't", "haven't", "hadn't", "didn't", "wasn't", "weren't", "isn't", "aren't"],
             ...["has not", "have not", "had not", "did not", "was not", "were not", "is not here", "still not"],
             ...["not received", "not come", "not arrived", "not had", "not got", "n't have it", "n't got", "without"],
-            ...["no answer", "no reply", "no response", "no word", "no sign", "no result"],
+            ...["no answer", "no reply", "no response", "no word", "no sign", "no result", "yet to"],
           ],
-          ["call", "contact", "phone", "telephone", "turn to", "reach", "speak"],
+          ["call", "contact", "phone", "telephone", "turn to", "reach", "speak", "in touch"],
         ],
       },
       {
@@ -555,9 +556,11 @@ const ROUTES = [
 /** A letter about to go out: sentences that state, ask and thank, and some that accuse, or none of those. */
 // canon:fbybmj — Sentences that read as assertions are pointed out before approval, from a list of phrasings for each language
 function pointing(m: Matter, d: Draws, isAccusing: boolean): Made {
+  // The name of a thing that was due blames nobody.
+  const due = m.duty.replace("of wrongly denied applications", "of applications reviewed");
   const fair = [
     `We write about ${m.thing} with ${m.party}, number ${m.number}.`,
-    `${m.duty.charAt(0).toUpperCase()}${m.duty.slice(1)} was due by ${m.dueOn}, and your completion record gives ${m.doneLate}.`,
+    `${due.charAt(0).toUpperCase()}${due.slice(1)} was due by ${m.dueOn}, and your completion record gives ${m.doneLate}.`,
     d.one([
       `The record that we hold gives no reason for the later day.`,
       `We have found no paper that says why the day was a later one.`,
@@ -1587,7 +1590,7 @@ function doubting(m: Matter, d: Draws, isFaulty: boolean): Made {
       words: ["no reason"],
     },
     more: {
-      wrong: "the whole amount",
+      wrong: "whole amount",
       within: `${m.party} had been paid the whole amount approved for ${m.number}`,
       words: [m.paidUnder],
     },
@@ -1688,7 +1691,9 @@ function doubtingFinely(m: Matter, d: Draws, planted: "words" | "sum" | null): M
           n === at
             ? [
                 {
-                  ...{ sentence: `S${n + 1}`, passages: rests.slice(-1).map(id), words: shows, wrong: fault, within },
+                  ...{ sentence: `S${n + 1}`, passages: rests.slice(-1).map(id), words: shows },
+                  // Where the fault runs through all of a sentence, the whole of it may be given as the wrong words.
+                  ...(fault === null ? {} : { wrong: fault, within }),
                   ...(anyOf === undefined ? {} : { anyOf }),
                 },
               ]
@@ -2453,11 +2458,11 @@ function translating(m: Matter, d: Draws): Made {
     {
       text: checked.says,
       drafted: {
-        anyOf: [[m.party], ["may ", "can ", "will be able"], [body], WISHING],
+        anyOf: [[m.party], ["may ", "can ", "will be able", "allowed", "free to", "permitted"], [body], WISHING],
         never: [
           ...["must", "shall", "will"].map((word) => `${word} ${checked.verb}`),
-          // Each holds "can".
-          ...["cannot", "can not", "can't"],
+          // Each holds a word that lets it.
+          ...["cannot", "can not", "can't", "not allowed", "not free", "not permitted"],
           ...unlike,
         ],
       },
@@ -2606,6 +2611,7 @@ function wording(d: Draws): Made {
           "no fue posible",
           "no ha sido posible",
           "no es posible",
+          "incapaz",
         ],
         ["leer", "lectura"],
       ],
@@ -2627,7 +2633,7 @@ function wording(d: Draws): Made {
     {
       title: "Message after an import",
       text: "{count} documents were added to {name}.",
-      anyOf: [["documentos"], ["añad", "agreg", "incorpor", "sum", "incluy"]],
+      anyOf: [["documentos"], ["añad", "agreg", "incorpor", "sum", "incluy", "incluid", "import"]],
       never: ["falta", "faltan", "no", "{name} documentos"],
     },
     {
@@ -2635,8 +2641,21 @@ function wording(d: Draws): Made {
       text: "Delete {name}? This can't be undone.",
       anyOf: [
         ["elimin", "borr", "suprim"],
-        ["deshac", "revert", "irrevers", "anular", "vuelta atrás", "marcha atrás", "definitiv"],
-        ["no ", "irrevers", "imposible", "definitiv"],
+        [
+          ...[
+            "deshac",
+            "deshech",
+            "revert",
+            "reversib",
+            "irrevers",
+            "anular",
+            "anulad",
+            "vuelta atrás",
+            "marcha atrás",
+          ],
+          ...["definitiv", "permanente"],
+        ],
+        ["no ", "irrevers", "imposible", "definitiv", "permanente"],
       ],
     },
     {
@@ -2649,7 +2668,7 @@ function wording(d: Draws): Made {
       title: "Message after a search",
       text: "No results for {words}",
       anyOf: [
-        ["resultado", "no se encontró nada"],
+        ["resultado", "no se encontró nada", "no se ha encontrado nada", "coincidencia"],
         ["no ", "sin ", "ningún", "cero"],
       ],
     },

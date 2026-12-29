@@ -390,7 +390,8 @@ const WRONG: readonly Wrong[] = [
     each("doubts", () => ({ wrong: "", quote: "" })),
   ],
   [
-    "account_doubted account_doubted_finely account_doubted_sum",
+    // In the other two the fault may run through all of a sentence.
+    "account_doubted",
     "the whole sentence said to be wrong",
     each("doubts", (one, item) => ({ wrong: item.given.find(({ id }) => id === one["sentence"])?.text ?? "" })),
   ],
