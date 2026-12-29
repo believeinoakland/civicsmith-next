@@ -45,11 +45,14 @@ const REFUSALS: { readonly [kind: string]: readonly [number, string, string] } =
 };
 /** As Google's of a quota has, it has several lines. */
 const MESSAGE = "as asked:\n* and as told";
+/** As OpenAI says it of a request that no waiting brings through. */
+const TOO_LARGE = { error: { type: "tokens", code: "rate_limit_exceeded", message: "Request too large for the model in organization org-x on tokens per min (TPM): Limit 30000, Requested 45123." } };
 const OVERLOADED = { error: { type: "server_error", code: "overloaded", message: "overloaded" } };
 /** The provider of a trial where it does otherwise than well, as `STAND_IN` says: `slow:<ms>`; `silent:<n>` from the nth call
  *  on until it runs out of time, `silent_once:<n>`, `lost` on the first call of each item, `gone:<pattern>` on every call of
  *  these items; `uncounted` with no use stated; `other:<name>` as another model; one of `REFUSALS` on every call, or `filter_once:<n>`;
  *  with status 200 on every call of these items `unreadable:<pattern>`, or the provider's error by `error200:<pattern>`;
+ *  `too_large:<pattern>` finds these larger than the account may send in a minute, and `held_back:<pattern>` does until less may be written, and then cuts the answer;
  *  `form:<pattern>` refuses the form of these, and `form:<pattern>|gone:<pattern>` brings none to the others; `busy:<file>` is overloaded for as long as the file is there, `fast:<file>` then turns calls away as too fast, and `each_fast:<file>` in every other run, which the file counts; or `writes:<file>`, which answers well and writes down what it was sent. `item` tells which item is asked. */
 export function misbehaving(how: string | undefined, item: () => string, out: (call: Call, body: string) => Promise<Response>): (call: Call, body: string) => Promise<Response> {
   const [, kind = "", given = ""] = /^(\w+):?(.*)$/.exec(how ?? "") ?? [];
@@ -68,6 +71,8 @@ export function misbehaving(how: string | undefined, item: () => string, out: (c
     const isOfThese = (named: string): boolean => kind === named && new RegExp(these).test(item());
     if (isOfThese("unreadable")) return new Response("<html>upstream</html>", { status: 200 });
     if (isOfThese("error200")) return Response.json(OVERLOADED);
+    const isHeldBack = isOfThese("held_back");
+    if (isOfThese("too_large") || (isHeldBack && JSON.parse(body).max_output_tokens > 2_048)) return Response.json(TOO_LARGE, { status: 429 });
     if (isOfThese("form")) return Response.json({ error: { type: "invalid_request_error", code: "unsupported_value", message: "as asked" } }, { status: 400 });
     if (kind === "busy" && existsSync(given)) return Response.json(OVERLOADED, { status: 503 });
     if (isTurnedAway || (kind === "fast" && existsSync(given))) return Response.json({ error: { type: "requests", code: "rate_limit_exceeded", message: MESSAGE } }, { status: 429 });
@@ -75,6 +80,7 @@ export function misbehaving(how: string | undefined, item: () => string, out: (c
     const refusal = REFUSALS[kind === "filter_once" && nth === Number(given) ? "filter" : kind];
     if (refusal !== undefined) return Response.json({ error: { type: refusal[1], code: refusal[2], message: MESSAGE } }, { status: refusal[0] });
     const answer = await out(call, body);
+    if (isHeldBack) return Response.json({ ...((await answer.json()) as object), status: "incomplete", incomplete_details: { reason: "max_output_tokens" } });
     if (kind !== "uncounted" && kind !== "other") return answer;
     const { usage, ...said } = (await answer.json()) as { readonly usage: unknown };
     return Response.json(kind === "other" ? { ...said, usage, model: given } : said);

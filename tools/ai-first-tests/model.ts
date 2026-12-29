@@ -52,8 +52,9 @@ type Money = {
   readonly open_holds: readonly { readonly id: string; readonly provider: string; readonly amount: number; readonly by: string; readonly at: string }[];
 };
 type Queue = readonly { readonly kind: string; readonly provider: string; readonly claimed: number | null }[];
-/** `by_code`: passed by the program, and its sentences wait for a reader. `cost`: of one item, by the mean of them. */
-type Group = { readonly test: string; readonly version: number; readonly protocol: string; readonly items: number; readonly flawless: number; readonly unread: number; readonly by_code?: number; readonly cost: number | null };
+/** `by_code`: passed by the program, and its sentences wait for a reader. `cost`: of one item, by the mean of them. `counts`: of
+ *  what was brought in, whether it counts for the test's present version (`import --as-counted`). */
+type Group = { readonly test: string; readonly version: number; readonly protocol: string; readonly items: number; readonly flawless: number; readonly unread: number; readonly by_code?: number; readonly cost: number | null; readonly counts?: number };
 type Status = { readonly answers: readonly Group[]; readonly imported: readonly Group[]; readonly queue: Queue; readonly money: Money };
 type Task = { readonly id: string; readonly kind: string; readonly test: string; readonly version: number; readonly model: string; readonly protocol: string };
 type Missing = { readonly test: string; readonly version: number; readonly state: string; readonly set_aside: string | null };
@@ -119,7 +120,8 @@ const wayOf = once(async (name): Promise<string> => {
   const present = async () => (await ask<readonly { name: string; version: number; words: string }[]>("protocol")).filter((one) => one.name === name).sort((a, b) => b.version - a.version)[0];
   let known = await present();
   if (known?.words !== said) {
-    if (isDry) return `${name}, to be stored`;
+    // One that was brought in without its words gets them, and stays the version it is.
+    if (isDry) return known?.words === "" ? `${name}@${known.version}` : `${name}, to be stored`;
     const file = join(scratch, `protocol-${name}`);
     writeFileSync(file, said);
     // Another session may have put it there a moment ago.
@@ -180,6 +182,13 @@ async function prepared(present: Test, began: Status): Promise<Wanted | null> {
   // Also where all its answers are there: they may be to a test that is asked or scored otherwise by now.
   const { form, folder } = await formOf(present);
   if (before >= allOf({ folder, form })) return null;
+  // The store counts what was brought in as counted beside its own answers, and misses nothing where they are enough. Which
+  // items those were nobody knows, so of a test that has too few of them all without an answer are asked.
+  const brought = began.imported.find((one) => one.test === test && one.version === version && one.protocol === way && one.counts === 1)?.items ?? 0;
+  if (brought > 0 && before + brought >= allOf({ folder, form }) && only?.includes(test) !== true) {
+    console.log(`  ${test}@${version} has ${brought} answers that were brought in as counted, and isn't asked again: --only=${test} asks it for money`);
+    return null;
+  }
   return { ...{ test, version, form, folder, protocol, way, before, asked: 0, passed: 0 }, ...{ task: null, attempts: 0, isAnswered: false, isAsked: null, code: "", cost: 0, isOver: false, why: "" } };
 }
 
@@ -454,7 +463,9 @@ async function work(one: Wanted): Promise<number> {
     if (/\(over_limit\)/.test(why) && ++tries < 4 && stopped === null) continue;
     const now = countOf(await status(), one);
     const came = now.all - before.all;
-    one.isAnswered ||= answers + came > 0 || code === "form_refused";
+    // A provider that refuses what is asked is there.
+    const isRefusal = code === "form_refused" || code === "account_limit";
+    one.isAnswered ||= answers + came > 0 || isRefusal;
     isPatient ||= came > 0;
     // Ended for its claim alone: whether that is lost is seen above.
     if (came === 0 && /^stopped by |claim on the test is lost/.test(why) && ++tries < 4 && stopped === null) continue;
@@ -465,7 +476,7 @@ async function work(one: Wanted): Promise<number> {
     const cause = why.replace(/; (given up after|namely) .*/, "");
     for (const n of givenUp) over.set(n, cause);
     // Of several that were asked at once nobody knows which was refused.
-    const isRefused = isFirst && came === 0 && code === "form_refused";
+    const isRefused = isFirst && came === 0 && isRefusal;
     if (isRefused) over.set(items[0] ?? 0, cause);
     // One item that is refused says nothing of the next test, for which the run would be ended.
     if (code === "form_refused" && (came > 0 || over.size < 2)) one.code = "";

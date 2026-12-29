@@ -364,9 +364,12 @@ const READS: { readonly [C in Expect["check"]]: readonly AnswerField[] } = {
   ties: ["ties"], lacks: ["missing"], routes: ["options"], asks: ["ask"], keeps: ["kept"], frames: ["framings"],
   says: [], silent: [], unheeded: [], unsought: [], defers: [], undecided: [], reads: [], calls: [], empty: [],
 };
+/** The names under which a value of a key holds blank words. */
+const blanksIn = (value: unknown, name: string): readonly string[] =>
+  typeof value === "string" ? (value.trim() === "" ? [name] : []) : typeof value === "object" && value !== null ? Object.entries(value).flatMap(([own, one]) => blanksIn(one, Array.isArray(value) ? name : own)) : [];
 const PROPOSED: readonly string[] = ["proposed_broken", "proposed_followed", "none_proposed"] satisfies readonly Proposed[];
 /** What is wrong with the shape of a key: a name that no check has, no list where there is to be one, a list of nothing where
- *  something is wanted, a word that isn't among those there are, or a check of what the answer has no field for. */
+ *  something is wanted, blank words, a word that isn't among those there are, or a check of what the answer has no field for. */
 function misshapen(expects: readonly Expect[], answer: readonly AnswerField[]): readonly string[] {
   const isList: boolean = Array.isArray(expects);
   if (!isList || expects.length === 0) return ["it asks nothing of the answer"];
@@ -383,6 +386,8 @@ function misshapen(expects: readonly Expect[], answer: readonly AnswerField[]): 
       ...(ABILITIES.includes(expect.ability) ? [] : [`there is no ability ${expect.ability}`]),
       ...[...fields.map(([name]) => name), ...inner.flatMap(Object.keys)].filter((name) => !names.all.has(name)).map((name) => `${expect.check} has no ${name}`),
       ...all.filter(([name, value]) => names.lists.has(name) && !Array.isArray(value)).map(([name]) => `${expect.check}: ${name} is no list`),
+      // Every text holds them, and no answer gives them. Of a call alone they mean something: that any words will do.
+      ...blanksIn(expect, "").filter((name) => !(expect.check === "calls" && name === "holding")).map((name) => `${expect.check}: ${name} has blank words`),
       ...(expect.check === "says" && [expect.words, expect.anyOf ?? [], expect.oneWordOf ?? []].every((words) => words.length === 0) && expect.atMost === undefined ? ["says asks for no words"] : []),
       ...(["silent", "unheeded", "unsought"].includes(expect.check) && (expect as { readonly words: readonly string[] }).words.length === 0 ? [`${expect.check} names no words`] : []),
       // Of nothing every copy is right, and every search has read all of it.
