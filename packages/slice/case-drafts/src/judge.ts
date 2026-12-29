@@ -146,7 +146,7 @@ function citesOf(
 }
 
 /** Sentences as they are held. */
-// canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
+// canon:j08amc — A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
 // canon:vkwbhb — Framing under a bias statement stays in drafts and working products
 function sentencesOf(
   against: Against,
@@ -375,7 +375,7 @@ function relatedOf(at: At, asked: readonly RelatedWork[]): Judged<readonly Relat
 }
 
 /** The comments a case is to carry: each one of this draft's that still has its words. */
-// canon:nw5e3w — The publisher decides which evidence to cite and states what was left out; a reviewer's objection does not travel with the case automatically
+// canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
 function commentsOf(
   { shelf, draft, stands }: Against,
   at: At,
@@ -451,7 +451,7 @@ export function judgePart(
 /** Sentences proposed for a part, as they are held: stated as a fact, an opinion or a question, with no framing, and
  *  citing only what the caller sees. */
 // canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
-// canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
+// canon:j08amc — A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
 export function judgeProposed(
   against: Against,
   part: C.DraftPart,

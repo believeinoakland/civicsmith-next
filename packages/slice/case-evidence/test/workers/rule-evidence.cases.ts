@@ -89,7 +89,7 @@ export const Cases = casesObject({
       assert.equal((await w.items("bo", C.CASE_EVIDENCE_PACKAGE)).length, 2);
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
   // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
   // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -140,7 +140,7 @@ export const Cases = casesObject({
     assert.equal(again.ok ? null : again.code, "rule_evidence_registered");
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   "one that a finding cites crosses as it did, and one limited once it is in a held case ends that case": async (
     state,

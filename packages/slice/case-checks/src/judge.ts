@@ -148,7 +148,7 @@ const STATED_BY: Readonly<Record<StatedCheck, readonly EvidencePart[]>> = {
  *  that couldn't be read. Words that accuse stand in what a reader of the draft reads, but for a comment, a tie and what
  *  is opened of the thinking, of which a reader outside is told nothing; the rest tells of what was determined inside the
  *  team. */
-// canon:c02xkd — A member's own words never say that an office or an official broke a rule
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function statedFaults(

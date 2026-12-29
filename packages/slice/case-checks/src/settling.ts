@@ -124,7 +124,7 @@ export class Judgement {
   /** Judges what a composition reached for its rules: `more` where something is held back that wasn't, and `untold` where
    *  nothing can be told of any document. */
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
   async judges(making: Making): Promise<"more" | "untold" | "stands"> {
     // Only a member's own session is told of any document, so nothing is held back by what another call is told.

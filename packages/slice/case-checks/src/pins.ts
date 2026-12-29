@@ -74,7 +74,7 @@ export type Pins = {
   readonly materials: readonly MaterialPin[];
   /** Each document held back from a rule, and whether a member had limited it to named projects. The case says nothing of
    *  one that nothing else brings: what moves it is never told as a cause, and may let the case state more. */
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   readonly heldBack: readonly { readonly document: string; readonly limited: boolean }[];
   /** Each document that was judged, may go and isn't carried: what shows how a rule stood, of which bodies the office is
    *  part, a rule's words, or the act. An outcome may rest on it. */

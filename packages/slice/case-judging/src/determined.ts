@@ -15,7 +15,7 @@ import {
   type ShownBy,
   statesNotFollowed,
 } from "@civicsmith/slice-case-document";
-import type { AcceptedWork } from "@civicsmith/slice-case-facts";
+import type { AcceptedWork, WhyUntold } from "@civicsmith/slice-case-facts";
 import { hasOutcome } from "./of-rules.ts";
 import { blank, plain } from "./stated.ts";
 
@@ -78,8 +78,12 @@ const wordsOf = ({ act, rests, norms, rules = [] }: CaseDetermination): readonly
   ]),
 ];
 
+/** The kinds of reason beside which the rule's words stand by themselves. Which of them is right the document can't tell:
+ *  it is the team's record's to say. */
+// canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+const NO_ROWS: Readonly<Record<WhyUntold, true>> = { words_unread: true, unread: true, removed: true, held_back: true };
 /** Whether a rule tells what it must: of one with an outcome, each question once, and only such answered or left out
- *  of; of one without, what it asks beside what was done, or that no outcome is stated here and nothing more. */
+ *  of; of one without, what it asks beside what was done, where its list gives no reason here and its words are given. */
 // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
 function isRuleTold(rule: CaseRule, resolves: Resolves): boolean {
@@ -94,9 +98,25 @@ function isRuleTold(rule: CaseRule, resolves: Resolves): boolean {
   }
   return (
     (rule.none !== "overridden" || rule.overriddenBy.length > 0) &&
-    (rule.none === "not_stated" || rule.rows.length > 0) &&
+    (Object.hasOwn(NO_ROWS, rule.none) || rule.words === null || rule.rows.length > 0) &&
     rule.rows.every(({ did }) => did === null || isStated(did, resolves))
   );
+}
+
+/** Each determination, by its place, that something left out is said to point the other way than, though it states no
+ *  rule as followed or not followed; and each of which that is said by a rule that it states itself, twice of one rule,
+ *  or with the rule left blank. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+function wronglyLeftOut({ determinations, rulesLeftOut }: CaseDocument): readonly number[] {
+  const named = rulesLeftOut?.named ?? [];
+  const again = repeated(named.map(({ at, norm, portion }) => JSON.stringify([at, norm, portion])));
+  return named.flatMap(({ at, norm, title, citedAs, portion }, place) => {
+    const rules = determinations[at]?.rules ?? [];
+    const points = rules.some((one) => hasOutcome(one) && /^(?:not_)?followed$/.test(one.worked.states.is));
+    const isStatedHere = rules.some((one) => one.norm === norm && one.portion === portion);
+    const isNamed = ![title, citedAs, ...(portion === null ? [] : [portion])].some(blank);
+    return points && !isStatedHere && isNamed && !again.has(place) ? [] : [at];
+  });
 }
 
 // canon:zx7qjw — A determination rests on published, held or accepted findings
@@ -107,7 +127,7 @@ export function unsupportedDeterminations(doc: CaseDocument, resolves: Resolves)
   const members = new Set(doc.findings.map(({ key }) => key));
   const named = new Set(doc.outcomes.flatMap(breachesOf).map(({ determination }) => determination));
   const again = repeated(doc.determinations.map(({ determination }) => determination));
-  return [...doc.determinations.entries()].flatMap(([place, one]) => {
+  const unsound = [...doc.determinations.entries()].flatMap(([place, one]) => {
     const { rests, norms, rules = [], cause, effect = null } = one;
     const isCaused = (said: SaidAndShown): boolean => isStated(said, resolves) && said.shownBy.some(isCarried);
     const own = rests.flatMap((on) => (on.from === "this_case" ? [on.finding] : []));
@@ -129,6 +149,7 @@ export function unsupportedDeterminations(doc: CaseDocument, resolves: Resolves)
       (effect === null || isCaused(effect));
     return sound ? [] : [place];
   });
+  return [...new Set([...unsound, ...wronglyLeftOut(doc)])].sort((a, b) => a - b);
 }
 
 /** The reasons that no case gives, since each tells of something it keeps back. */

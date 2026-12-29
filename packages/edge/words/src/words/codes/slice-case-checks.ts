@@ -5,7 +5,8 @@ import type * as CaseChecks from "@civicsmith/slice-case-checks";
 import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
 
 /** The codes a person meets in this package's answers, but for the three lists that have vocabularies of their own, and
- *  the outcomes of a rule that an edition gave (`rule_reads_otherwise`), whose words are `rule-questions`'. */
+ *  the outcomes of a rule that an edition gave (`rule_reads_otherwise`), whose words are `rule-questions`', and the
+ *  reasons a case gives for stating none (`rule_not_stated`), whose words are `case-facts`'. */
 type Met = Codes<
   | CaseChecks.LateDisclosureCode
   | At<CaseChecks.CaseJudged, "foreseen">
@@ -44,10 +45,13 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     over: "because it doesn't hold any more",
     breach_not_stated:
       "because the case doesn't state that the rule was not followed, or that the later act followed it",
+    replaced:
+      "because another determination took the place of this one. Choose that one instead if the case is to say it.",
+    not_of_case: "because it rests on no finding of the case, or the act isn't set beside this rule any more",
     act: "The act",
     cause: "Why the act fell short",
     words_unread: "because the rule's own words can't be read",
-    words_not_given: "because the rule's own words may not be published, or are too long to give",
+    words_not_given: "because the rule's own words may not be published",
     reason_gone:
       "because the words that said why something was left out were removed. Lay it again, and leave it out again with a reason.",
     not_publishable: "because what is stated inside the team can't be published as it stands",
@@ -169,7 +173,14 @@ export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "noti
   determination_left_out: "This determination reads undetermined, so the case leaves it out.",
   outcome_left_out:
     "This outcome doesn't hold any more, or the case doesn't state what it is an outcome of, so the case leaves it out.",
-  rule_not_stated: "The case states no outcome of this rule.",
+  rule_not_stated:
+    "The case states no outcome of this rule, and says why, or that the rule's words aren't given. This sentence could point to a source. You can publish with it, or take the rule out and publish the facts alone.",
+  rule_held_by: "This is why the case states no outcome of this rule. The case doesn't say it.",
+  rule_not_given: "You put this rule into the case, and the case leaves it out.",
+  left_out_others:
+    "The case says that something that points the other way was left out, and not what. This sentence could point to a source. It stays while what it speaks of is left out.",
+  left_out_against:
+    "You left out what Civicsmith states of this act by this rule, though it points the other way than what the case states. The case says so while it stays out.",
   rule_reads_otherwise: "An earlier edition said otherwise of this rule.",
   left_out_unmentioned: "These were left out of a question of this rule, and the case doesn't mention them.",
   brought_by_rules:

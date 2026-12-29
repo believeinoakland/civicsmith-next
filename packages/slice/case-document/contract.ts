@@ -175,7 +175,7 @@ export type Cite =
  *  question, or as the team's own reason, such as why it chose the subject. A reason is the team's to give and has
  *  no evidence but its word; it stands only among the case's statements about itself. All but a fact are shown to
  *  the reader as what they are. */
-// canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+// canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
 export type Sentence = {
   readonly text: string;
   readonly cites: readonly Cite[];
@@ -193,7 +193,7 @@ export type Evidence = {
   readonly texts: readonly string[];
   readonly claim: { readonly text: string; readonly adopted: boolean } | null;
   readonly role: LegRole | null;
-  // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+  // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
   readonly determined?: readonly NormJudged["outcome"][];
 };
 
@@ -248,15 +248,27 @@ export type RuleRow = { readonly requires: string; readonly did: SaidAndShown | 
  *  rule by its place there; and the outcome it stated. */
 // canon:kjhgd2 — Every edition after the first states what changed in it, and why
 export type ReadBefore = { readonly edition: number; readonly at: JudgedRef; readonly reads: OutcomeKind };
-/** What a determination states of one rule. `rows` is empty for a rule with an outcome, and for one that is
- *  `not_stated`, since what was laid before a list's questions isn't shown where nothing is stated by it: the act's own
- *  words stand beside the rule's. A document with rows in either is `case_malformed`, so none can tell what stood in
- *  the way. `before` is there only where this rule has an outcome and an earlier edition gave another, which the page
+/** What a determination states of one rule. `rows` is empty for a rule with an outcome; for one whose list gives none
+ *  here (`WhyUntold`), since what was laid before a list's questions isn't shown where nothing is stated by it: the act's
+ *  own words stand beside the rule's; and where the rule's words aren't given. A document with rows in any of these is
+ *  `case_malformed`, so none can tell what stood in the way, and so is one that says `words_unread` and gives the words.
+ *  `before` is there only where this rule has an outcome and an earlier edition gave another, which the page
  *  then says; else it is left out, and nothing is said. A document with it beside a rule without an outcome is
  *  `case_malformed`, so that a rule of which nothing is stated never tells that something was; so is one where it gives
  *  the same outcome, or names an edition that isn't before the document's own. */
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 export type CaseRule = RuleStated & { readonly rows: readonly RuleRow[]; readonly before?: ReadBefore };
+/** What Civicsmith states of an act of a case, that the case's owners left out though it points the other way than what is
+ *  stated here. `named`: each rule, once for an act; `at`, the first determination here that states of the same act that a
+ *  rule was followed where this one was not, or that one was not where this one was; in the order of `at`, and of the
+ *  citations within it. `others`: that something was left out so which can't be told of, and no more is said than that. It
+ *  is Civicsmith's, and stays while the rule is left out. A document with neither is `case_malformed`. */
+// canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+export type RulesLeftOut = {
+  readonly named: readonly ({ readonly at: number } & Pick<RuleNamed, "norm" | "title" | "citedAs" | "portion">)[];
+  readonly others: boolean;
+};
 /** Takes the rules of a determination and returns whether any was not followed. Where none was there is no cause and no
  *  effect to state. */
 // canon:nh6ewp — The published form of an obligation-against-act finding
@@ -738,6 +750,8 @@ export type CaseDocument = {
   /** What the evidence shows of the acts set beside a rule on the findings of this case, and what the outcomes below
    *  name. */
   readonly determinations: readonly CaseDetermination[];
+  /** What points the other way than these and was left out; left out itself where nothing was. */
+  readonly rulesLeftOut?: RulesLeftOut;
   /** What members carried into this edition of what came of it. */
   readonly outcomes: readonly CaseOutcome[];
   readonly lens: BiasManifest;
@@ -749,7 +763,7 @@ export type CaseDocument = {
   readonly people: readonly NamedPerson[];
   readonly ties: readonly TieAttestation[];
   /** Reviewers' comments the publisher chose to include. */
-  // canon:nw5e3w — The publisher decides which evidence to cite and states what was left out; a reviewer's objection does not travel with the case automatically
+  // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
   readonly comments: readonly { readonly by: Credit | Recipient; readonly at: CaseMoment; readonly text: string }[];
   /** What is opened of the project's own thinking; empty unless the publisher opened it to the public. */
   readonly thinking: readonly OpenedThinking[];
@@ -826,7 +840,8 @@ export type CaseTooLarge = "case_too_large";
  *  where they are no facts at all. A field no such document has is one, and so is a key given to a second finding,
  *  material, calculation or bias statement of one list, and the edition of another team's work where the leg that rests
  *  on it names another. So is a determination with both `norms` and `rules`, or with `rules` and no `effect`, and
- *  `rows` beside an outcome or `not_stated`, and `before` beside a rule without an outcome, with the outcome that the
+ *  `rows` beside an outcome, a reason of `WhyUntold` or words not given, `words_unread` beside words, `rulesLeftOut` that
+ *  names nothing and says of nothing else, and `before` beside a rule without an outcome, with the outcome that the
  *  rule has now, or of an edition that isn't before this one. The path is the names from the document down, joined by periods, a place
  *  in a list in brackets, from zero, as in `findings[0].claim`. */
 export type CaseMalformed = "case_malformed";
@@ -918,7 +933,8 @@ export const chainFacts: (document: CaseDocument) => ChainFacts = chainFactsImpl
  *  - a timeline item, an outward act, a determination, an outcome, a level's answer, a search, an exclusion, a bias
  *    statement, a contradiction or the edition before: all the document states of it; of a rule its words, Civicsmith's
  *    sentences, what an earlier edition is said to have read, what each question asks and quotes, and the words of every passage laid, those of a look and of a
- *    keeper among them, but none that a machine read and nobody checked, which count for nothing in an outcome. */
+ *    keeper among them, but none that a machine read and nobody checked, which count for nothing in an outcome; and what
+ *    was left out of the case though it points the other way (`RulesLeftOut`). */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
@@ -1395,6 +1411,9 @@ export type FixedWordKey =
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
   | `rule.before.${OutcomeKind}`
   | `rule.none.${WhyNoneStated}`
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  | "rule.left_out_against"
+  | "rule.left_out_others"
   | `rule.reads.${QuestionRead["reads"]}`
   | `rule.through.${Exclude<ReadThrough, "whole">}`
   | `rule.left_out.${LeftOutTold["why"]}`
@@ -1424,7 +1443,7 @@ export type FixedWordKey =
   | `origin.${OriginKind | "not_stated"}`
   | "grounds.asserted_enough"
   | "leg.needed"
-  // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+  // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
   | `sentence.${Exclude<Sentence["as"], "fact">}`
   // canon:6y14ap — It publishes never looked, undetermined and no subjects as first-class answers
   | `level.${SearchLevel}`

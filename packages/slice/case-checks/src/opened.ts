@@ -105,8 +105,8 @@ const LEFT_OUT = { leftOut: "says_of_a_rule" } as const;
  *  to (`checkStated` of `slice/case-judging`): a reason is said to be left out; and where the claim itself says it, the
  *  question's words stand for that too. Whether a rule was followed a case tells in Civicsmith's words alone, and what a
  *  member wrote inside is theirs to have written. */
-// canon:c02xkd — A member's own words never say that an office or an official broke a rule
-// canon:6eecha — A project's thinking stays inside, and a case opens of it what its publisher chooses
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+// canon:50fjkk — Opened to the public, a hidden project's thinking crosses with the signed case, labeled as thinking and never relied on
 function withoutAccusing(document: CaseDocument, opened: readonly Opened[]): readonly OpenedThinking[] {
   const said = new Map<number, Set<string>>();
   for (const { check, at } of checkStated(document, statedParts(document))) {

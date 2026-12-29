@@ -46,7 +46,7 @@ async function begun(w: World) {
 
 export const Cases = casesObject({
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
   "papers that only show how a rule stood are judged, carried by no case and wanted of nobody": async (state, env) => {
     const w = world(state, env);
@@ -259,7 +259,7 @@ export const Cases = casesObject({
     },
 
   // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a leg says that a standard binds only by papers that may go, and else what it says where nothing is known": async (
     state,
     env,
@@ -348,7 +348,7 @@ export const Cases = casesObject({
     assert.deepEqual([heldBack, judgedAlone], [[{ document: limited.document, limited: true }], [open.document]]);
   },
 
-  // canon:c02xkd — A member's own words never say that an office or an official broke a rule
+  // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
   "what is opened of the thinking leaves out a reason that says whether a rule was followed, and says so": async (
     state,
     env,

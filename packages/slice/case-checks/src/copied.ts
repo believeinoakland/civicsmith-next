@@ -35,7 +35,7 @@ import { basesOf, givenBySlots, isLimited, isObservation, seesMaterial, slotSees
 import type { State } from "./state.ts";
 import { namesAny } from "./stated.ts";
 import { stillOf } from "./still.ts";
-import { tellsUnfree, unfreeAmong } from "./unfree.ts";
+import { tellsUnfree, textsMark, unfreeAmong } from "./unfree.ts";
 import { asJson, isObject } from "./values.ts";
 
 type Is = (cite: DraftCite) => boolean;
@@ -59,27 +59,33 @@ type Rests = {
   readonly opens: C.CaseKept["opens"];
   readonly at: Instant;
   readonly quoted: readonly QuotedAs[];
-  /** The documents it states, or gives a search's or a rule's words of, that were held to no passages as it was taken. */
+  /** The documents it states, or gives a search's or a rule's words of, that were held to no passages as it was composed. */
   readonly free: readonly string[];
 };
 /** What a copy rests on, as `stands` is given it back: no words, and of each quoted only the mark of how it read. No
  *  team's copy brings it: what is put back is drawn anew. */
 export function restsMade(state: State, composed: C.CaseComposed, making: Making): JsonValue {
   const { project, draft, stands } = composed.asked.draft;
-  const stated = making.reach.materials.flatMap(({ material }) => (isObservation(material) ? [] : [String(material)]));
-  const quoted = [...making.quoted.values()];
-  // A rule's words may be given from a document that the copy doesn't state.
-  const given = quoted.flatMap(({ from }) => (isObservation(from.document) ? [] : [String(from.document)]));
-  const told = [...new Set([...stated, ...making.lookedIn, ...given])];
+  const stated = new Set(
+    making.reach.materials.flatMap(({ material }) => (isObservation(material) ? [] : [String(material)])),
+  );
+  const told = [...new Set([...stated, ...making.lookedIn])];
   const unfree = unfreeAmong(state, told, composed.asked.draft);
+  const pins = pinsOf(composed.pins);
+  // How its documents are held to such texts may have moved while it was judged, or can't be told: then none is passed over.
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  const isMoved = pins === null || pins.texts === null || textsMark(state, pins) !== pins.texts;
+  // One that it doesn't state was free by itself as its words were given.
+  const isFree = (one: string): boolean =>
+    isMoved || !unfree.has(one) || (!stated.has(one) && tellsUnfree(state, one as Id<string>));
   const rests: Rests = {
     on: { project, draft, stands },
     pins: composed.pins,
     evidencePins: composed.evidencePins,
     opens: composed.asked.opens,
     at: composed.asked.at,
-    quoted,
-    free: told.filter((one) => !unfree.has(one)),
+    quoted: [...making.quoted.values()],
+    free: told.filter(isFree),
   };
   return asJson(rests);
 }
@@ -99,7 +105,7 @@ function isQuestionOpen({ given }: State, project: string, question: string): bo
 /** Whether all that a copy was drawn from is held and may still be shown so, to a reader outside too. A document whose source may be
  *  told otherwise since counts as one that may not, since only a member's session can be told how. */
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function standsStill(state: State, rests: JsonValue): boolean {
   if (!isObject(rests) || !Array.isArray(rests.quoted) || !Array.isArray(rests.free)) return false;
   const { on, pins: kept, evidencePins, opens, at, quoted, free } = rests as unknown as Rests;
@@ -146,8 +152,9 @@ export function cutByForm({ given }: State): Cut {
 }
 /** The evidence of a copy, with every telephone number and street address left out of what it gives from a document that no
  *  member looked through yet, and every bare number that may be one: of its passages, of what was read there for a rule,
- *  and of the words of a member, or of Civicsmith, that may repeat it, or of which it can't be told while the part of the
- *  copy that shows them is unread. A case waits for that look, and a copy may be read before it. */
+ *  and of the words of a member, or of Civicsmith, that may repeat it. They are cut too where that can't be told: while
+ *  the part of the copy that shows them is unread, and where what shows them is something that the case doesn't carry,
+ *  since nobody is ever asked to look through that. A case waits for that look, and a copy may be read before it. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export function coveredByForm(making: Making, evidence: CopyEvidence): Composed["evidence"] {
@@ -157,7 +164,6 @@ export function coveredByForm(making: Making, evidence: CopyEvidence): Composed[
       return one?.travels.as === "unchecked" ? [String(one.stated)] : [];
     }),
   );
-  if (unlooked.size === 0) return evidence;
   const cut = cutByForm(making.state);
   const { facts } = evidence;
   const isUnlooked = (text: string): boolean => unlooked.has(text);
@@ -175,8 +181,9 @@ export function coveredByForm(making: Making, evidence: CopyEvidence): Composed[
   }
   const isOfUnlooked = (key: string): boolean => (from.get(key)?.size ?? 0) > 0;
   const shows = (by: Cite | { readonly notCarried: true }): boolean => {
-    // While the chain is unread nothing tells what a finding rests on, nor whether something isn't carried for good.
-    if ("notCarried" in by) return facts.chain === null || facts.calculations === null;
+    if ("notCarried" in by) return true;
+    if (unlooked.size === 0) return false;
+    // While the chain is unread nothing tells what a finding rests on.
     if (by.to === "leg") return facts.chain === null || from.get(by.finding)?.has(by.leg) === true;
     if (by.to === "finding") return facts.chain === null || isOfUnlooked(by.finding);
     if (by.to === "calculation") return isCalculated(by.calculation);

@@ -290,7 +290,7 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
       openIssues: work.openIssues.length,
       publisherRemoved,
     })),
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   determination_left_out: ({ now: { pins } }) =>
     pins.leftOut.undetermined.map((determination) => ({ determination: determination as Id<string> })),
   outcome_left_out: ({ now: { pins, ofRules } }) => [

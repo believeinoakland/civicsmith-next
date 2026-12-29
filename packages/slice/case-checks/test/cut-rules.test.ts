@@ -53,7 +53,7 @@ test("a number read where nobody looked is in no passage, no word on a sum and n
 });
 
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
-test("a cause shown by a finding is cut where the chain is unread, since nothing tells then what the finding rests on", () => {
+test("a cause is cut where nothing tells whether what shows it was looked through: the chain is unread, or the case doesn't carry it", () => {
   const id = profileId("test-port-ellery");
   const profile = id === null ? null : get(id);
   assert.ok(profile);
@@ -66,9 +66,13 @@ test("a cause shown by a finding is cut where the chain is unread, since nothing
   };
   const cause = { says: `They had ${HIDDEN} wrong.`, shownBy: [{ to: "finding", finding: "F-1" }] };
   const one = { determination: "DETR-1", act: {}, rests: [], norms: [], rules: [], cause, effect: null };
-  const saidWith = (chain: object[] | null) => {
-    const facts = { chain, calculations: [], determinations: [one], outcomes: [] };
-    return JSON.stringify(coveredByForm(making as never, { facts, undrawn: [] } as never)).includes(HIDDEN);
+  const saidWith = (chain: object[] | null, its = one, within: object = making) => {
+    const facts = { chain, calculations: [], determinations: [its], outcomes: [] };
+    return JSON.stringify(coveredByForm(within as never, { facts, undrawn: [] } as never)).includes(HIDDEN);
   };
-  assert.deepEqual([saidWith(null), saidWith([{ key: "F-1", claim: "", legs: [{ leg: 1 }] }])], [false, true]);
+  const read = [{ key: "F-1", claim: "", legs: [{ leg: 1 }] }];
+  assert.deepEqual([saidWith(null), saidWith(read)], [false, true]);
+  // What the case doesn't carry nobody is asked to look through, though all that it does carry was.
+  const uncarried = { ...one, cause: { ...cause, shownBy: [{ notCarried: true }] } };
+  assert.equal(saidWith(read, uncarried as never, { ...making, reach: { materials: [] } }), false);
 });

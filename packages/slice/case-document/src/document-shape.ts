@@ -110,7 +110,7 @@ import type {
   StatementWriter,
   TieAttestation,
 } from "../contract.ts";
-import { ruleShape } from "./rule-shape.ts";
+import { ruleShape, rulesLeftOut } from "./rule-shape.ts";
 import {
   chosen,
   count,
@@ -912,7 +912,7 @@ const caseId = id("CASE");
 
 // canon:fzgj82 — The case document states its identity, its findings and their roles, the bar, the exclusions and what was searched
 // canon:ta68p1 — A case document without its manifest block is refused
-const fields: Shape<CaseDocument> = object<CaseDocument>({
+const always: Fields<Omit<CaseDocument, "rulesLeftOut">> = {
   format: caseFormat,
   language: word("en"),
   method: object({
@@ -959,7 +959,12 @@ const fields: Shape<CaseDocument> = object<CaseDocument>({
   ties: list(tie),
   comments: list(object({ by: reader, at: moment, text })),
   thinking: list(thinking),
-});
+};
+const nothingLeftOut = object(always);
+const someLeftOut = object<CaseDocument>({ ...always, rulesLeftOut });
+const fields = chosen<CaseDocument>((row) =>
+  has(row, "rulesLeftOut") ? someLeftOut : (nothingLeftOut as Shape<CaseDocument>),
+);
 
 /** Where a rule says what an edition read that isn't before this one, or `null`. */
 // canon:kjhgd2 — Every edition after the first states what changed in it, and why

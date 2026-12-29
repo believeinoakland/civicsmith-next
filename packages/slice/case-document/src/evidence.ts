@@ -23,6 +23,7 @@ import type {
   Evidence,
   JudgedRef,
   NormJudged,
+  RulesLeftOut,
   SentenceEvidence,
 } from "../contract.ts";
 import {
@@ -189,7 +190,7 @@ const passagesOf = (rule: OutcomeTold): readonly WordsRead<Sha256Hex>[] => [
 
 /** All that is stated of a rule set beside an act. A document left out is named with a member's words, which show
  *  nothing. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 function ruleTexts(say: Say, rule: CaseRule): readonly (string | null)[] {
   const { norm, title, citedAs, portion, words, inForce, binding, rows } = rule;
   return [
@@ -225,10 +226,16 @@ const CALLED: Readonly<Record<OutcomeKind, readonly NormJudged["outcome"][]>> = 
 };
 
 /** All that is stated of a determination: the act and who acted, what it rests on, each rule with what is stated of it,
- *  why the act fell short and what came of it, and who set it beside the rules and when; and what it is called, by which
+ *  why the act fell short and what came of it, what was left out though it points the other way, and who set it beside
+ *  the rules and when; and what it is called, by which
  *  a sentence is refused that says otherwise. */
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
-function determinationTexts(say: Say, chain: ReadonlyMap<string, ChainFinding>, one: CaseDetermination): Evidence {
+function determinationTexts(
+  say: Say,
+  chain: ReadonlyMap<string, ChainFinding>,
+  one: CaseDetermination,
+  leftOut: RulesLeftOut["named"],
+): Evidence {
   const { act, rests, norms, rules, cause, effect, by, at } = one;
   const short = rules === undefined ? fellShort(norms) : statesNotFollowed(rules);
   const held = texts(
@@ -253,6 +260,13 @@ function determinationTexts(say: Say, chain: ReadonlyMap<string, ChainFinding>, 
     ...(rules ?? []).flatMap((rule) => ruleTexts(say, rule)),
     cause !== "not_established" ? cause.says : short ? say("determination.cause_not_established") : null,
     effect ? effect.says : effect === null && short ? say("determination.effect_not_stated") : null,
+    ...leftOut.flatMap(({ norm, title, citedAs, portion }) => [
+      norm,
+      title,
+      citedAs,
+      portion,
+      say("rule.left_out_against", { cited_as: citedAs }),
+    ]),
     creditWords(say, by),
     at,
   );
@@ -441,7 +455,7 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
         const leg = chain.get(cite.finding)?.legs[cite.leg];
         if (leg === undefined) return null;
         // A leg on a finding holds what that finding claims, so a sentence may no more deny it here than there.
-        // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+        // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
         const beneath = leg.target.kind === "inquiry" ? lists.answering.get(leg.target.inquiry) : undefined;
         return { texts: legTexts(leg), claim: beneath === undefined ? null : claimOf(beneath), role: leg.role };
       }
@@ -469,7 +483,8 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
       }
       case "determination": {
         const determination = document.determinations[cite.item];
-        return determination === undefined ? null : determinationTexts(say, chain, determination);
+        const leftOut = document.rulesLeftOut?.named.filter(({ at }) => at === cite.item) ?? [];
+        return determination === undefined ? null : determinationTexts(say, chain, determination, leftOut);
       }
       case "outcome": {
         const outcome = document.outcomes[cite.item];

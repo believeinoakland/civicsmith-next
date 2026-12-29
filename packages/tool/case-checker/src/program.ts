@@ -307,7 +307,7 @@ function sayNone(words: Fixed, rule: CaseRule | undefined): string {
 
 /** What came of each rule. A sentence is said to be Civicsmith's only where it came out the same here by a list and a
  *  calendar that this program knows, and what it rests on stands in the case. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 function* ruleLines(say: Say, { document }: OpenCaseFile, check: CaseCheck, words: Fixed): Generator<string> {
   const unknown = new Set(
     [check, ...check.findings].flatMap(({ missing }) =>

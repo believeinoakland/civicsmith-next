@@ -166,7 +166,7 @@ const passageOf = ({ stated }: Stated, extent: Extent, quoted: string): CitedPas
  *  one of them that the question is about, where they name several; and where there is none, the one the question is
  *  about, if that is one alone. Nothing else in the record says which one a leg measures. It is told by what counts in the
  *  project and may go alone, so that a leg tells nothing that a rule doesn't (rule: the rules of a case). */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function bindingStated(

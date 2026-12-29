@@ -158,7 +158,7 @@ const vouchesFor = (state: State, ctx: CallContext, document: Id<string>, member
  *  must hold it back: no act of this package tells anybody of it. */
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 function broughtByRules(
   state: State,
   ctx: CallContext,

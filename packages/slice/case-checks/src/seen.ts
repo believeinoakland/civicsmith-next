@@ -27,7 +27,7 @@ export function opensOf(state: State, ctx: CallContext, id: Id<string>): Opens {
 }
 
 /** Whether a member limited a document to named projects, whoever asks. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const isLimited = ({ given }: State, document: string): boolean =>
   limitedTo(given.time, document as Id<string>).length > 0;
 
@@ -126,7 +126,7 @@ export function seenOfCase(checking: C.Checking, ctx: CallContext, kept: C.CaseP
 
 /** Whether a prepared case states one of these documents, has one behind what it states, or rests on one that it doesn't
  *  carry (`Pins.judgedAlone`); `null` for one that this program can't read. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function caseStates(
   checking: C.Checking,
   kept: C.CasePins,

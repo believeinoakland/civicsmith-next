@@ -35,6 +35,7 @@ import {
   STATED,
   SUMS,
   stated,
+  statedIfSo,
   textOf,
 } from "./rules-support.ts";
 import { ANA, digest, extent, faultsOf, inOrder, instant, said, unnamed } from "./support.ts";
@@ -339,7 +340,7 @@ test("a list of a record's days that says more than the look tells is found, and
     const answers = answering("approved_first", { looks: [look({ listed: [{ ...listed, ...over }] as never })] });
     const asked = { ...askedOf(), answers: answers.filter(({ question }) => question !== "named_in_order") };
     const given = { asked, ...(dated === undefined ? {} : { dated }) };
-    const rule = OUTCOME_KINDS.map((comes) => stated({ ...given, comes })).find((one) => !("none" in one));
+    const rule = OUTCOME_KINDS.map((comes) => statedIfSo({ ...given, comes })).find((one) => one !== null);
     assert.ok(rule);
     return judged(ruled([rule]));
   };
@@ -534,7 +535,7 @@ test("the checks of the document judge a determination by its rules as by its no
   const caused = { says: "The agenda left it out", shownBy: [{ to: "material", material: SHAS.minutes }] } as const;
   assert.deepEqual(checkCaseDocument(ruled([STATED], { cause: caused, effect: caused })), []);
   const { title, citedAs, portion, norm, inForce, binding, words } = told;
-  const none = { title, citedAs, portion, norm, inForce, binding, words, heldIn: [], none: "not_stated", rows: [] };
+  const none = { title, citedAs, portion, norm, inForce, binding, words, heldIn: [], none: "held_back", rows: [] };
   // Beside a rule of which nothing is stated, either would tell that there was an outcome.
   holds(ruled([none as CaseRule], { cause: caused }), "determination_overstated");
   holds(ruled([none as CaseRule], { effect: caused }), "determination_overstated");
@@ -549,9 +550,27 @@ test("the checks of the document judge a determination by its rules as by its no
   );
   holds(ruled([STATED, STATED]), "determination_unsupported");
   holds(ruled([{ ...none, none: "no_list" } as CaseRule]), "determination_unsupported");
+  // A rule whose words may not be given has none to set beside what was done.
+  assert.deepEqual(
+    faultsOf(ruled([{ ...none, none: "no_list", words: null } as CaseRule]), "determination_unsupported"),
+    [],
+  );
   holds(ruled([{ ...none, none: "overridden", overriddenBy: [] } as never]), "determination_unsupported");
   holds(ruled([altered({ answers: [{ ...told.answers[0], question: "other" }] })]), "determination_unsupported");
   assert.deepEqual(faultsOf(ruled([none as CaseRule]), "determination_overstated"), []);
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  const other = { at: 0, norm: "LAW-2026-0099-other" as typeof norm, title, citedAs, portion };
+  const leftOut = (named: readonly object[], of = ruled([STATED])) =>
+    ({ ...of, rulesLeftOut: { named, others: false } }) as CaseDocument;
+  assert.deepEqual(faultsOf(leftOut([other]), "determination_unsupported"), []);
+  for (const one of [
+    leftOut([{ ...other, norm, portion }]),
+    leftOut([other, other]),
+    leftOut([{ ...other, title: " " }]),
+    leftOut([other], ruled([none as CaseRule])),
+  ])
+    holds(one, "determination_unsupported");
+  holds(leftOut([{ ...other, at: 3 }]), "determination_unsupported", { determination: 3 });
 
   const ofContract = { determination: 0, material: SHAS.contract };
   const papers = (over: object) => ruled([STATED], {}, { contract: over });

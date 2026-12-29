@@ -79,7 +79,7 @@ import { againstOfficeStated, cureStands, fellShort, statesNotFollowed } from ".
 import { capturesOf, chainFacts, isUnnamed, listsOf, rowsOf, withheldAs } from "./facts.ts";
 import { gradingMethodText } from "./method-text.ts";
 import { isDayAlone, statesDay } from "./moments.ts";
-import { againstBlocks, type RuleTeller, ruleItem, sayInOneLine } from "./rules.ts";
+import { againstBlocks, leftOutItem, type RuleTeller, ruleItem, sayInOneLine } from "./rules.ts";
 import type { Say } from "./words.ts";
 
 export type Section = { readonly section: EditionSection; readonly heading: string; readonly blocks: readonly Block[] };
@@ -299,7 +299,7 @@ class Teller {
   }
 
   /** A sentence, with how its author states it where that is not as fact, and what it cites. */
-  // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+  // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
   sentence(sentence: Sentence): string {
     const beside = [
       ...(sentence.as === "fact" ? [] : [this.say(`sentence.${sentence.as}`)]),
@@ -473,7 +473,35 @@ function leftOut(teller: Teller): readonly Block[] {
           ),
         ]),
     heading(say("label.exclusions")),
-    ...orEmpty(say, listed(doc.exclusions.map(({ what, why }) => say("label.excluded", { what, why })))),
+    ...orEmpty(say, [
+      ...listed(doc.exclusions.map(({ what, why }) => say("label.excluded", { what, why }))),
+      ...rulesLeftOut(teller),
+    ]),
+  ];
+}
+
+/** What Civicsmith states of the acts of the case that its owners left out though it points the other way, each beneath its
+ *  act; and that something more was, where no more can be told of it. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+function rulesLeftOut({ doc, inOneLine: say }: Teller): readonly Block[] {
+  const { named = [], others = false } = doc.rulesLeftOut ?? {};
+  const acts = [...new Set(named.map(({ at }) => at))];
+  return [
+    ...listed(
+      acts.map((at) => {
+        const act = doc.determinations[at]?.act;
+        const unknown = say("label.not_stated");
+        return item(
+          say("determination.act", {
+            office: act?.office ?? unknown,
+            what: act?.what ?? unknown,
+            when: act === undefined ? unknown : whenWords(say, act.when),
+          }),
+          [list(named.filter((one) => one.at === at).map((one) => leftOutItem(say, one)))],
+        );
+      }),
+    ),
+    ...(others ? [paragraph(say("rule.left_out_others"))] : []),
   ];
 }
 
@@ -1090,6 +1118,7 @@ function determinations(teller: Teller): readonly Block[] {
           ...norms.map((norm) => normLines(teller, norm)),
           ...(rules ?? []).map((rule) => ruleItem(ruleTeller(teller), rule)),
           ...causeAndEffect(teller, one),
+          ...(doc.rulesLeftOut?.named ?? []).filter((left) => left.at === place).map((left) => leftOutItem(say, left)),
           say(rules === undefined ? "determination.made_by" : "determination.set_by", who),
         ]),
       ];

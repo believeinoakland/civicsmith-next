@@ -130,7 +130,7 @@ const statedBy = ({ pins }: Looked, id: string) =>
  *  may let the case state more now, and an outcome may rest on one that was only judged, so either is settled by judging
  *  the case again. Of the first nothing is ever a cause, nor told as removed: the case says nothing of it. Of the second
  *  it is one that it went, or went out of use. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 function judgedMoved(looking: Looking, state: State, { pins }: Looked, id: string, isGone = false): void {
   const isAlone = pins.judgedAlone.includes(id);
