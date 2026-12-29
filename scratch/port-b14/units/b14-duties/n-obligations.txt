@@ -1,0 +1,89 @@
+n9s40my49  requirement  m2h4y2  A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change cwj6cnsjf: Harvest map §6 item 961 (a session, 27 December 2026, under Bob's delegation, from his words in items 957 and 958): a standard that a body adopted and a law that it passed hold for its departments too, on the same terms as its policies.
+    title before:
+      A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+    title now:
+      A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+    body before:
+      A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+      
+      - the body issued it;
+      - the body adopted it;
+      - a norm that binds the body incorporates it;
+      - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+    body now:
+      A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+      
+      - the body issued it;
+      - the body adopted it;
+      - the body is part of a body that issued it, where it is a policy or a law, or that adopted it, and isn't outside it;
+      - it is a policy, and a member has recorded that the body relied on it to justify one of its decisions, citing that decision;
+      - a norm that binds the body incorporates it;
+      - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+  cited at: packages/substrate/obligations/src/fields.ts (obligorBinding), packages/substrate/obligations/test/workers/acts.cases.ts (Cases.a person's binding is read on the read's date, and under a court's source as under a law)
+
+nk5tyf9p7  requirement  b386fv  One accepting act covers every kind of proposal, and the record keeps how it was taken up  (open)
+  change cdzb4n32s: Harvest map §6 item 1228 (Bob, 29 December 2026, about 21:20 and 21:22 UTC, typed in chat to Arch #32: "Set aside suggestions should still be visible in the project, though not factored into the project, and visually indicated to have been set aside"; and, of how that was read, "Yes, that's what I meant, including the signing part").
+  change c4prs44h1: Harvest map §6 items 1232 to 1237 (Bob, 29 December 2026, 21:36 to 21:44 UTC, in the canon viewer, on q0adhka2h, q86nftam3, qp7hd160h, qmq8p7kxw, qmgjrxhp0 and qsby3ezjv): what his ruling on suggestions set aside (item 1228) covers, what the owners are told, that a published case names those against its claims, that both acts are kept, and when a placement in a theme is proposed again. The readings with them are Arch #32's, marked so in the items.
+  change c3yz25g2r: Harvest map §6 items 1235 and 1237 (Bob, 29 December 2026): two readings by Arch #32, not Bob's words and marked so in the items, for him to overturn. A published case names a set-aside suggestion only where all that it rests on is open to the whole project, and says nothing of one that rests on something limited; and what it is for a theme's test or a document to have changed.
+  change cxs67jz0e: Harvest map §6 item 1232 (Bob, 29 December 2026, on q0adhka2h): what was set aside stays visible as "a list of project notes that can be referred back to and reconsidered at a later point in the investigation." The list gets its screen entry, from Port B #14's design of item 1229, checked against items 1228 and 1232 to 1237. That it is a screen of its own, and holds nothing suggested for the whole team, are Arch #32's readings, for Bob to overturn.
+    body before:
+      One accepting act covers every kind of proposal. The member takes it up as proposed, takes it up edited, or writes their own, and the record keeps which. A member may instead set a proposal aside, with a reason if they wish. That is final: the proposal is kept, is no longer open, and is not taken up later.
+    body now:
+      One accepting act covers every kind of proposal. The member takes it up as proposed, takes it up edited, or writes their own, and the record keeps which.
+      
+      A member may instead set a proposal aside, with a reason if they wish, whether an AI or a member made it. A pattern that Civicsmith noticed, a step of a plan and a question keep rules of their own. What was set aside is no longer open, and it isn't deleted:
+      
+      - Every member who may see what it rests on still sees it in the project, marked as set aside, with who did it, when, and the reason if one was given.
+      - It stands in a place of its own, apart from what was accepted. One list, opened from the project's page, holds all that was set aside there, for members to refer back to and reconsider.
+      - Nothing in the project rests on it, counts it or takes its wording. Two things still tell of it: the published ratio of what the machine proposed to what members cited counts it as proposed, and a published case names what was set aside of the suggestions against its claims, but for those that rest on something limited, of which it says nothing.
+      - A member may still take it up later, like any other. The record then keeps both acts: who set it aside, when, and the reason if one was given; and who took it up, and when. Every member who may see what it rests on sees both.
+      
+      The list also holds a held document that was suggested for a question and turned down, which only those who may see the document see there, and the proposal to watch a source that an owner declined. A sentence pointed out in a filing is no such proposal: it is resolved.
+      
+      Not built yet: the project has no such list, and nothing set aside can be taken up later. A suggested answer that was set aside is shown on its question's page together with the rejected and hidden ones, once a member asks for them. What was set aside of most other kinds is shown on no page.
+  cited at: packages/substrate/obligations/src/expunged.ts (takeWords), packages/substrate/obligations/src/uptake.ts (takeUp), packages/substrate/obligations/test/workers/proposals.cases.ts (Cases.two acceptances of one proposal at once hold one obligation)
+
+nn05smy29  flaw  setAsideObligationsProposal  (open)
+  from: report by port-b-14 2026-12-29T21:49:19.822Z
+      Once a document is expunged, a proposal that cites it and was set aside loses what it proposed, but keeps the reason the member gave (`aside_reason`). The reason may quote the proposal, and so what went. `substrate/office-acts` drops it (`src/expunged.ts`, `take`); Arch #32 ruled so for `substrate/money` (29 December 2026, item 1229), and the same fault stands here. Nobody is shown the reason today; the reading of proposals set aside, which item 1229 adds, would show it.
+      
+      Mend, in the first pull request of item 1229: the statement that empties the proposal sets the reason to none too, and a row so emptied is neither read, taken up nor counted.
+
+npdj8k7mc  flaw  overdueNow  (open)
+  from: report by port-b-14 2026-12-29T22:25:36.944Z
+      A power that a member enters is treated as something that falls due. Read in the code of `main` on 29 December 2026; nothing was run.
+      
+      What goes wrong: a power says what an office may do, and owes nothing. But the form asks a trigger and a due date of it too, and no reader of occurrences asks which of the three an obligation is.
+      
+      - `triggersOf` (`src/occurrences.ts:212`) and `instancesOf` (`:313`, which finds an event trigger's events by itself, `:335`) go by the trigger alone, and so do `ofEvent`, `givenNow` and `amongEvents` (`src/named.ts:44`, `:102`, `:135`).
+      - `adopted` (`src/overdue-now.ts:204`) takes every obligation that isn't withdrawn, and `recordPart` (`src/transitions.ts:237`) records changes for each.
+      
+      Example: an office may waive a fee, held as a power set off by its decisions. The day after each decision the power reads "overdue", the change is recorded for good, and members are told of it (`src/sources.ts:230` of `slice/understanding`). A power with a date is overdue once.
+      
+      What it breaks: `a1s848`, `s45pxs`, `6t0dsw`. A team would be told that an office is late with something it never owed. No screen enters a power yet, so nobody has met it.
+      
+      What to do: a power gives no occurrence, by any of the five doors above, so that nothing is overdue, recorded or a live deadline; the head of `Trigger` says so. A guard in `triggersOf` alone isn't enough, since what is recorded comes by `instancesOf`. It goes before unit 5b of docs/engineering/slices/port/owed/like-cases-screens.md, whose page enters powers.
+
+n2j97jjcy  flaw  matchOccurrence  (open)
+  from: report by port-b-14 2026-12-29T23:07:46.244Z
+      A match made by mistake can't be taken back. Read in the code of `main` on 29 December 2026; nothing was run.
+      
+      What goes wrong: `matchOccurrence` takes one of an event, an exception or a payment, and refuses a call with none of them (`src/matching.ts:51`). So a member can put another event in the place of a wrong one, and can't say that none met the duty after all.
+      
+      Example: a member chooses a letter of 20 February as the report that a court ordered by 1 March. It was about something else, and no report was filed. The duty reads "met" for good. Withdrawing the whole duty is the only way out, and then it is asked of nobody.
+      
+      What it breaks: `nee22w`, a match is "correctable by a later act that keeps the earlier one".
+      
+      Nobody meets it before a page sends a match (`n6fm377m1`).
+      
+      What to do: a call with none of the three takes back the match that the caller sees govern, with a reason, and keeps it. It names what it takes back, so that a match which the caller can't see stands for whoever can. Drawn in docs/engineering/slices/port/owed/like-cases-duties.md, with its contract in docs/engineering/slices/contracts/like-cases-duties.diff.
+
+nr4yzxyfd  requirement  0ae5gx  Powers  (open)
+  change cr2sexvpf: Harvest map §6 item 1241 (sessions, under Bob's delegation of technical questions, items 208 and 243, 29 December 2026; none of it his words): the screens of like cases as Port B #14 drew them (docs/engineering/slices/port/owed/like-cases-screens.md): a page for one power, and lines on Person, Calculation and How this date was worked out. Checked against the entries on discretion, powers and reasons. None is built yet.
+    body before:
+      What an office may do, read from the instruments that grant it, as of a date. The system lists powers and follows their use; it never says an act was within or outside one.
+    body now:
+      What an office may do, read from the instruments that grant it, as of a date. The system lists powers and follows their use; it never says an act was within or outside one. A power never falls due and is never overdue (not built yet).
+  cited at: (nowhere in this package)

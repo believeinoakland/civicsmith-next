@@ -59,3 +59,7 @@ Tue Dec 29 21:25:01 UTC 2026
 - aside part 1 READ sound ec9db3f5b. JOINT-2 = claude/sm-b14-joint-2 = aside + acts (+ signing when passed): opens after 1271 is in
 - 1271 MERGED, 8 closed, Arch told. joint-2 merged (one conflict in edge/words acts.ts by hand)
 - 1274: folds of 1271 in. Power = 71c24g (ui/subjects). Five notices on ui/subjects: na1xhpyhd na6sz375q nbn2x3cbf nm7053877 nwtzfnste: close with 1241 what it does
+- JOINT-2 PR = 1275 (1229 part 1 + 1241), lander runs. Next joint-3: signing (2a) + aside-slices (2b) + duties step 1
+- duties step 1 BUILT c88c1decb (1242 asked), reader going; joins joint-3
+- handover being drafted: claude/sm-b14-handover (STATE: lines to fill)
+- 1242 confirmed; next free 1243. Arch sees 1275 in if it isn't merged when #14 stops; Arch tells Bob when the prompt is on main
