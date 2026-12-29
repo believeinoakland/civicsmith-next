@@ -27,3 +27,6 @@ Read: the notice, the entries, the whole diff, and the code beneath (norms, time
 
 ## The older flaw
 Holds, and origin/main has it: flaw-purge.md, on `startObligations`. Not mended here.
+
+## Afterwards: nexvwf0mv mended on the branch
+The notice says norms answers `eventUndated`; in fact it leaves the bound out (`boundSeen`), so it reads as not stated. The guard therefore asks the events that the recorded changes name.

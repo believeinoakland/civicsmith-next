@@ -15,14 +15,14 @@ Design on paper, item 1199. Read at `0df60e637`; 1227 has come in since and touc
 
 - **A use now, a part later.** New `AiUse` `limited_look`. An `AiPart` stands in some 20 tables (`found/ai-gate/src/needs.ts:36`, `fleet/agent/src/bounds.ts:44`, `instructions.ts:10`, `table.ts:10`, `dist/*`), which we may not open. Till then `chooseToLook` judges the AI as for `check`, **and** asks `AiUseStart.looksTested(ai)`, which `app/plane` answers `false`, and which left out is `false`. With the part, that slot goes. *Tradeoff:* one slot built to be removed.
 - **Not `ask` or `check` with a use alone:** an AI that passed those would be offered for a job nobody tested, against 1161.
-- **Not a run,** though `bearing.md` point 4 says "opens it as it opens exploring" and gives `run-kinds` a kind. A run is over a question, a project or the record, never over a document (`run-kinds/src/kinds.ts:103`); it reads by tools, and this has none; it leaves a row, a credential, a log and looks, each another place that could tell who holds what. `askOnce` has no tool and no search "whatever its leave says" (`fleet/agent/contract.ts:462`). **`slice/run-kinds` isn't opened.** *Tradeoff:* no run record; what `weerrh` and `n2q6py` want kept (AI, version, day, how far) is kept with the result.
+- **Not a run,** though `bearing.md` point 4 says "opens it as it opens exploring" and gives `run-kinds` a kind. A run is over a question, a project or the record, never over a document (`run-kinds/src/kinds.ts:102`); it reads by tools, and this has none; it leaves a row, a credential, a log and looks, each another place that could tell who holds what. `askOnce` has no tool and no search "whatever its leave says" (`fleet/agent/contract.ts:462`). **`slice/run-kinds` isn't opened.** *Tradeoff:* no run record; what `weerrh` and `n2q6py` want kept (AI, version, day, how far) is kept with the result.
 
 ### Who pays
 
 `chooseToLook(ctx, {holder, projects, act, room, reads})`, for the scheduler alone:
 
 1. Work is judged as the holder's in **one** project: of those the material is limited to and the holder has joined, the first by id that has an account turned on; else the first joined; else none. Then the usual order (`ai-accounts/src/ranking.ts:20`), the holder's own ranking with it.
-2. **Struck from that list:** an account of any project the material isn't limited to, and any lent account. A member may put another project's account on their own list (`ranking.ts:75`), which could be the asking project's, whom 1161 rules out. A lender agreed to work that teammates ask for.
+2. **Struck from that list:** an account of any project the material isn't limited to, and any lent account. A member may put another project's account on their own list (`ranking.ts:81`), which could be the asking project's, whom 1161 rules out. A lender agreed to work that teammates ask for.
 3. `agreed` is empty, so work moves between accounts of one owner only; at a limit it waits (`choose.ts:306`).
 4. The AI must pass the privacy checks of **every** project the material is limited to. `catalog.offered` takes one project (`ai-catalog/contract.ts:1224`), so it is asked for each. *Tradeoff:* the strictest project decides.
 5. A holder never told of a provider has nothing sent there (`recipient_not_told`, `choose.ts:318`): names decide.
@@ -34,10 +34,10 @@ Design on paper, item 1199. Read at `0df60e637`; 1227 has come in since and touc
 
 ### The total without names
 
-- **The call is counted as nobody's.** `AI_CALL.member` and `USE_HOLD.member` stay `null`, as with exploring; a new column `whose` names the holder, read by two things alone: the holder's own `aiUse {mine}` and the judging of the hold (`calls.ts:88`). `units.md` leans the other way (the member stays, `linesOf` strips it). But the name leaves by several doors: lines (`looks.ts:97`), each member's use of a limit (`limits.ts:240`), alerts and reached limits by member (`attention.ts:56`), and any door built later. With `null` all are shut. *Tradeoff:* a budget per member doesn't bind looks (`choose.ts:166`); the account's other limits do.
+- **The call is counted as nobody's.** `AI_CALL.member` and `USE_HOLD.member` stay `null`, as with exploring; a new column `whose` names the holder, read by two things alone: the holder's own `aiUse {mine}` and the judging of the hold (`calls.ts:107`). `units.md` leans the other way (the member stays, `linesOf` strips it). But the name leaves by several doors: lines (`looks.ts:97`), each member's use of a limit (`limits.ts:240`), alerts and reached limits by member (`attention.ts:50`), and any door built later. With `null` all are shut. *Tradeoff:* a budget per member doesn't bind looks (`choose.ts:166`); the account's other limits do.
 - **No end-user name** goes to the provider, or whoever has its console could join the calls to a person's others.
 - **One sum for a calendar month,** by an op of its own, `aiLooksCost {account, month}`: money where all calls told it, else tokens. No day, AI or number of calls, since calls are nearly documents. `aiUse` of an account leaves this use out. A span freely asked would be no better than days: one asks for a single day. *Tradeoff:* who reads the sum daily, or the account's limit, still sees that something was read that day. That can't be hidden from who pays, and names nobody.
-- `estimates.ts:31` counts steps by part: this use is left out there, or looks would bend the estimate of a check.
+- `estimates.ts:25` counts steps by part: this use is left out there, or looks would bend the estimate of a check.
 
 ### What is read, and what never
 
@@ -48,7 +48,7 @@ Design on paper, item 1199. Read at `0df60e637`; 1227 has come in since and touc
 | Its text | the document's own units. Not the envelope (an e-mail's sender), which may tell who gave it; nor what is kept inside the team (`keptFrom(text, null)`, `5cajqx`) | `unitsHeld`, `unitsNamed` |
 | Question | state `open`; not itself kept to projects; drawn on by a discoverable project that isn't "no AI" and lacks the document | `questionsFrom`, `heldQuestion`, `projectsDrawing` |
 
-- **A question kept to some projects isn't read,** even where the holder is in one: its words would go to another project's account and provider. Exploring leaves it out too (`exploring.ts:114`). Names decide.
+- **A question kept to some projects isn't read,** even where the holder is in one: its words would go to another project's account and provider. Exploring leaves it out too (`exploring.ts:121`). Names decide.
 - *Found:* the scheduler's call sees all. A reader that merely called `unitsNamed(whole)` would send a paywalled standard's text.
 - *Tradeoff of the envelope:* an e-mail's subject line is missed.
 
@@ -97,10 +97,11 @@ Two tables in `slice/watches`, kept of the document alone as `NAMED` is (`tables
 | Shared with more projects | results stand; a project that has it now isn't named. If one says "no AI": as below |
 | A project of the document, or the team, turns "no AI" | judged at each telling, so results are silent at once and names decide; rows go at the round |
 | The asking project turns "no AI" | no further reading. What was read stands: it is the holder's |
-| The asking project turns hidden | not named from that instant (`offers.ts:138`); rows of a question that no discoverable project draws on go |
+| The asking project turns hidden | not named from that instant (`offers.ts:140`); rows of a question that no discoverable project draws on go |
 | Handed on | results stand, since none rests on who held it; the new holder is told afresh, the old one nothing |
+| The holder turns looks off for themselves | no more reading of what they hold, and names alone decide at once |
 | Holder leaves the team | nobody to tell: no look, nothing shown; rows go after 30 days without a holder |
-| Looks turned off | no more reading. What was read stands: it is paid for, and vanishing notices would tell that somebody turned it off |
+| The account's owner turns looks off | no more reading. What was read stands: it is paid for, and vanishing notices would tell that somebody turned it off |
 
 ### Cut short
 
@@ -122,7 +123,7 @@ A notice by names that the AI's "no" overtakes goes away. It has the question's 
 
 - The notice (`LIMITED_BEARS`), with a new way of bearing: "An AI read it and thinks that it bears on this question: {reason}", marked "Hint · machine work". For several pieces it leads to each one's page.
 - On the document's page, for the holder alone (op `limitedLook {document}`): when it was read, by which AI, how much; the questions that it bears on, each with passage and reason; those it was judged not to bear on.
-- Where nothing was read, **one sentence for every cause**: "No AI has looked through this. The names in it decide." A cause could tell of a hidden project among those it is limited to (`heldToShare` names such to no one: `withholding/contract.ts:624`), or of somebody's limit.
+- Where nothing was read, **one sentence for every cause**: "No AI has looked through this. The names in it decide." A cause could tell of a hidden project among those it is limited to (`heldToShare` names such to no one: `intake/withholding/contract.ts:627`), or of somebody's limit.
 - **A switch of the holder's own,** for all that they hold: names only. `sywts2` gives it already ("A member may turn it off for themselves"). It is on at first.
 
 ## 3. Who learns what
@@ -192,7 +193,7 @@ One after the other, each read by somebody else. In all some 1,650 lines.
 - **`app/plane`:** new `src/limited-looks.ts` (questions, text, holder, payer's projects), `compose.ts` (some three lines), one case in `test/workers/program.cases.ts`: with the real start nothing is asked.
 - **`edge/words`:** `items.ts`, `acts.ts`, codes.
 - *Cases:* each row of "what is kept" that names a transaction or "at once"; the table of names and AI; a look cut short goes on; a hidden project and one with "no AI"; nobody else is answered anything.
-- *Closes* `n9m0sache`, `n6t9q5qzj`, `nhh7ff29p`. *Risk:* high: this is where who holds what could leak. A blind reading.
+- *Closes* `n9m0sache`, `n6t9q5qzj`, `nhh7ff29p`. *Risk:* high: this is where who holds what could leak. A blind reading. After `sm-b11-third` and `sm-b12-unbound`, each with one file there.
 
 ### Piece 4, `look-shown`: the holder's page. Some 250 lines
 
@@ -206,7 +207,7 @@ One after the other, each read by somebody else. In all some 1,650 lines.
 | `slice/assistant` | 2 | files above; contract +1,500 bytes at most | nothing of theirs; ours, `sm-b11-replies` |
 | `slice/run-kinds` | none | not opened | |
 | `ui/ai` | 1 | four files and a case | ours, `b12-ai-capable` |
-| `ui/document` | 4 | four files and a case | no open branch of today seen there; to be asked |
+| `ui/document` | 4 | four files and a case | no current branch of theirs seen there; to be asked |
 | `app/plane` | 1, 3 | `compose.ts` some four lines, one new file, one case | `claude/br-route-2` (`compose.ts`, `program.cases.ts`): own lines only |
 | `edge/words` | 1, 3, 4 | own lines only | `br-route-2`, `br-10f-2`, `br-people-1` |
 
