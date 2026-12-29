@@ -429,7 +429,7 @@ test("a sentence of an item asks only for the values its package gives with that
     expertise_declared: ["member", "expertise"],
     export_begun: ["bound", "reason", "signer"],
     leads_left_out: ["count", "bound"],
-    limited_bears: ["question", "projects", "name"],
+    limited_bears: ["question", "projects", "count", "bound", "names"],
     first_in_named: ["member", "reason"],
     finding_moved: ["causes", "cited", "latest", "days"],
     published_moved: ["causes", "cited", "latest", "days"],

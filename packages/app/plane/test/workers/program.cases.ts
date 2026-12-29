@@ -660,13 +660,23 @@ export const Cases = casesObject({
       await does(bo, "limit_to_projects", { documents: [document], projects: [tips], reason: "It was in confidence." });
 
       type Said = { readonly code: string; readonly values: Readonly<Record<string, unknown>> };
-      type Item = { readonly kind: string; readonly summary: Said; readonly detail: Said };
+      type Item = {
+        readonly kind: string;
+        readonly instances: readonly { readonly id: string }[];
+        readonly summary: Said;
+        readonly detail: Said;
+      };
       const noticed = async (cookie: string) => {
         const args = { order: "usual", class: "noticed", after: null, limit: 50 };
         const { items } = await does<{ items: readonly Item[] }>(cookie, "read_feed", args);
         return items
           .filter(({ kind }) => kind === "limited_bears")
-          .map(({ summary, detail }) => [summary.values, detail.code, detail.values]);
+          .map(({ instances, summary, detail }) => [
+            instances.map(({ id }) => id),
+            summary.values,
+            detail.code,
+            detail.values,
+          ]);
       };
       const bearings = (cookie: string) => does<readonly object[]>(cookie, "limited_bearings", { document });
       // While hidden projects alone draw on it, nothing is told, though what the document names is looked through.
@@ -678,7 +688,7 @@ export const Cases = casesObject({
       await does(fay, "draw_on_question", { project: dues, question });
       await until(async () => (await noticed(bo)).length > 0);
       assert.deepEqual(await noticed(bo), [
-        [{ question: asked, projects: "Dues" }, "named_there", { name: "Harbor Clerk" }],
+        [[document], { question: asked, projects: "Dues" }, "named_there", { names: "Harbor Clerk" }],
       ]);
       const projects = [{ project: dues, name: "Dues" }];
       assert.deepEqual(await bearings(bo), [{ question, words: asked, projects }]);

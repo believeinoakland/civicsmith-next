@@ -19,10 +19,18 @@ export type NamedHere = {
   readonly name: string;
   readonly since: Instant;
 };
-export const namedIn = (state: State, documents: readonly InformationId[]): readonly NamedHere[] =>
+/** The entities that any of some documents names. */
+export const entitiesNamed = (state: State, documents: readonly string[]): readonly EntityId[] =>
   state
     .rows(
-      sql`SELECT * FROM ${NAMED} WHERE document IN (SELECT value FROM json_each(${JSON.stringify(documents)})) ORDER BY document, entity`,
+      sql`SELECT DISTINCT entity FROM ${NAMED} WHERE document IN (SELECT value FROM json_each(${JSON.stringify(documents)}))`,
+    )
+    .map((row) => String(row.entity) as EntityId);
+/** Where any of some entities is named, whoever may see the document. */
+export const namesOf = (state: State, entities: readonly EntityId[]): readonly NamedHere[] =>
+  state
+    .rows(
+      sql`SELECT * FROM ${NAMED} WHERE entity IN (SELECT value FROM json_each(${JSON.stringify(entities)})) ORDER BY entity, document`,
     )
     .map((row) => ({
       document: String(row.document) as InformationId,

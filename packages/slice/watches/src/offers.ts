@@ -5,7 +5,7 @@ import type { InformationId } from "@civicsmith/intake-capture";
 import { heldToShare, type PieceToShare, shareWithProjects } from "@civicsmith/intake-withholding";
 import { projectStanding } from "@civicsmith/kernel-authority";
 import { compareInstants, type Id, type Instant, type Outcome } from "@civicsmith/kernel-grammar";
-import type { Item, ItemProducerSpec, ItemSubject } from "@civicsmith/kernel-notice";
+import type { Item, ItemProducerSpec } from "@civicsmith/kernel-notice";
 import { type CallContext, call, type ForeignCode } from "@civicsmith/kernel-ops";
 import {
   drawingsOf,
@@ -23,7 +23,7 @@ import type * as C from "../contract.ts";
 import { type Asking, tellingOf } from "./bearing.ts";
 import { LIMITED_BEARS } from "./declare.ts";
 import { documentSubjects } from "./marked.ts";
-import { type NamedHere, namedIn } from "./named.ts";
+import { entitiesNamed, type NamedHere, namesOf } from "./named.ts";
 import { type State, sessionRefused } from "./state.ts";
 import { accept, must, refuse } from "./values.ts";
 
@@ -48,30 +48,46 @@ async function whole<T>(
 const ASKED: readonly QuestionListed["state"][] = ["open", "concluded"];
 
 type Project = C.LimitedBearing["projects"][number];
-/** That one piece bears on a question: the projects that could be shared with; the document of the piece by which it is
- *  told, by a name of an entity that stands there, or by a leg, for which `name` is `null`; and since when that stands. */
+/** A question that pieces of the material bear on: those that some project told lacks, in the order they came in; the
+ *  projects told, each lacking one of them at least; whether a leg rests on every one, on some or on none; the names by
+ *  which the others are told; and since when the first bears on it. */
 type Bearing = {
   readonly question: QuestionListed;
   readonly projects: readonly [Project, ...Project[]];
-  readonly lead: InformationId;
-  readonly name: string | null;
+  readonly pieces: readonly PieceToShare[];
+  readonly cited: "every" | "some" | "none";
+  readonly names: readonly string[];
   readonly since: Instant;
 };
 
-/** One reading of what a member holds, however many pages it takes: each thing is asked of its owner once, but whether a
- *  project is hidden, which is asked each time. */
+const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+/** One reading of some pieces that a member holds, however many pages it takes: each thing is asked of its owner once,
+ *  but whether a project is hidden, which is asked each time. */
 class Offers {
   readonly #state: State;
   readonly #ctx: CallContext;
+  readonly #pieces: readonly PieceToShare[];
+  /** Every document of the pieces, each with the place of its piece. */
+  readonly #documents: ReadonlyMap<string, number>;
   readonly #names = new Map<string, string | null>();
   readonly #asked = new Map<EntityId, readonly QuestionListed[]>();
-  constructor(state: State, ctx: CallContext) {
+  readonly #cited = new Map<string, InformationId[]>();
+  #about: ReadonlyMap<string, QuestionListed> | null = null;
+  /** How many documents the legs on them were read of. */
+  through = 0;
+  constructor(state: State, ctx: CallContext, pieces: readonly PieceToShare[]) {
     this.#state = state;
     this.#ctx = ctx;
+    this.#pieces = pieces;
+    this.#documents = new Map(pieces.flatMap(({ goes }, at) => goes.map(({ document }) => [document, at])));
+  }
+  get isRead(): boolean {
+    return this.through === this.#documents.size;
   }
 
   /** The questions about any of these entities, by their ids. */
-  async #about(entities: readonly EntityId[]): Promise<ReadonlyMap<string, QuestionListed>> {
+  async #askedOf(entities: readonly EntityId[]): Promise<ReadonlyMap<string, QuestionListed>> {
     const { ops } = this.#state.given;
     const unread = entities.filter((entity) => !this.#asked.has(entity));
     for (let from = 0; from < unread.length; from += NAMING_MAX) {
@@ -95,19 +111,24 @@ class Offers {
     return new Map(entities.flatMap((entity) => this.#asked.get(entity) ?? []).map((one) => [one.question, one]));
   }
 
-  /** The questions a leg of which still rests on one of these documents, as far as the call may see, with those
+  /** Reads which questions have a leg that still rests on the documents, as far as the call may see, up to a number of
    *  documents. */
-  async #citing(documents: readonly InformationId[]): Promise<ReadonlyMap<string, readonly InformationId[]>> {
+  async readLegs(most: number): Promise<void> {
     const { ops } = this.#state.given;
-    const found = new Map<string, InformationId[]>();
-    for (const document of documents) {
+    for (const document of [...this.#documents.keys()].slice(this.through, most) as InformationId[]) {
       const legs = await whole((after) =>
         call(ops, this.#ctx, restingOn, { on: document, after, limit: INQUIRY_PAGE_MAX }),
       );
       for (const question of new Set(legs.filter(({ live }) => live).map((leg) => String(leg.question))))
-        found.set(question, [...(found.get(question) ?? []), document]);
+        this.#cited.set(question, [...(this.#cited.get(question) ?? []), document]);
+      this.through += 1;
     }
-    return found;
+  }
+
+  /** The questions that the pieces may bear on, by their ids, once the legs on every document are read. */
+  async questions(): Promise<readonly string[]> {
+    this.#about ??= await this.#askedOf(entitiesNamed(this.#state, [...this.#documents.keys()]));
+    return [...new Set([...this.#about.keys(), ...this.#cited.keys()])].sort(byText);
   }
 
   /** A project that anybody may learn of, by its name; `null` for one that is hidden, one the holder is in too. */
@@ -132,61 +153,52 @@ class Offers {
     });
   }
 
-  /** What one piece bears on, by the ids of the questions, which come after the one given. */
-  async of(piece: PieceToShare, after: string): Promise<readonly Bearing[]> {
-    const documents = piece.goes.map(({ document }) => document);
-    const named = namedIn(this.#state, documents);
-    const about = await this.#about([...new Set(named.map(({ entity }) => entity))]);
-    const citing = await this.#citing(documents);
-    const found: Bearing[] = [];
-    for (const id of [...new Set([...about.keys(), ...citing.keys()])].filter((id) => id > after).sort()) {
-      const question = about.get(id) ?? (await this.#question(id));
-      if (question === null) continue;
-      const telling = tellingOf(this.#asking(question));
-      const names = named
-        .filter(({ entity }) => telling.includes(entity))
-        .sort((a, b) => telling.indexOf(a.entity) - telling.indexOf(b.entity));
-      const one = await this.#bearing(piece, question, names, citing.get(id) ?? []);
-      if (one !== null) found.push(one);
-    }
-    return found;
-  }
   async #question(question: string): Promise<QuestionListed | null> {
     const read = await call(this.#state.given.ops, this.#ctx, readQuestion, { question });
     return read.ok && ASKED.includes(read.value.state) ? read.value : null;
   }
 
-  async #bearing(
-    piece: PieceToShare,
-    question: QuestionListed,
-    names: readonly NamedHere[],
-    cited: readonly InformationId[],
-  ): Promise<Bearing | null> {
-    const [document = names[0]?.document] = cited;
-    if (document === undefined) return null;
-    const bearing = new Set([...cited, ...names.map((one) => one.document)]);
-    const limits = piece.goes.filter((one) => bearing.has(one.document));
-    const drawing = await whole((after) =>
-      call(this.#state.given.ops, this.#ctx, drawingsOf, {
-        question: question.question,
-        after,
-        limit: INQUIRY_PAGE_MAX,
-      }),
-    );
+  /** What bears on a question, and whom it is told of; `null` where nobody that may be told of lacks any of it. */
+  async of(id: string): Promise<Bearing | null> {
+    const question = this.#about?.get(id) ?? (await this.#question(id));
+    if (question === null) return null;
+    const cited = new Set<string>(this.#cited.get(id));
+    const telling = tellingOf(this.#asking(question));
+    const named = new Map<string, NamedHere[]>();
+    for (const one of namesOf(this.#state, telling))
+      if (this.#documents.has(one.document)) named.set(one.document, [...(named.get(one.document) ?? []), one]);
     // Whether a project is at work or has concluded isn't asked: that would tell its state.
-    const lacking = drawing.filter(({ project }) => limits.some(({ limitedTo }) => !limitedTo.includes(project)));
-    const told: Project[] = [];
-    for (const { project } of lacking) told.push(...[await this.#project(project)].filter((one) => one !== null));
-    const [first, ...more] = told;
-    if (first === undefined) return null;
-    const isCited = cited.length > 0;
-    const known = isCited ? piece.at : (names[0]?.since ?? piece.at);
+    const drawing = await whole((after) =>
+      call(this.#state.given.ops, this.#ctx, drawingsOf, { question: id, after, limit: INQUIRY_PAGE_MAX }),
+    );
+    const known: Project[] = [];
+    for (const { project } of drawing) known.push(...[await this.#project(project)].filter((one) => one !== null));
+
+    const places = new Set([...cited, ...named.keys()].map((document) => this.#documents.get(document) ?? 0));
+    const found = [...places]
+      .sort((a, b) => a - b)
+      .flatMap((at) => {
+        const piece = this.#pieces[at];
+        const bearing = piece?.goes.filter(({ document }) => cited.has(document) || named.has(document)) ?? [];
+        const lacking = known.filter(({ project }) => bearing.some(({ limitedTo }) => !limitedTo.includes(project)));
+        if (piece === undefined || lacking.length === 0) return [];
+        const isCited = bearing.some(({ document }) => cited.has(document));
+        const names = isCited ? [] : bearing.flatMap(({ document }) => named.get(document) ?? []);
+        names.sort((a, b) => telling.indexOf(a.entity) - telling.indexOf(b.entity));
+        const [first] = names;
+        return [{ piece, lacking, isCited, name: first?.name ?? null, since: first?.since ?? piece.at }];
+      });
+    const [first, ...more] = known.filter((one) => found.some(({ lacking }) => lacking.includes(one)));
+    const [since, ...others] = found.map((one) => one.since).sort(compareInstants);
+    if (first === undefined || since === undefined) return null;
+    const legs = found.filter(({ isCited }) => isCited).length;
     return {
       question,
       projects: [first, ...more],
-      lead: document,
-      name: isCited ? null : (names[0]?.name ?? null),
-      since: compareInstants(known, question.at) > 0 ? known : question.at,
+      pieces: found.map(({ piece }) => piece),
+      cited: legs === 0 ? "none" : legs === others.length + 1 ? "every" : "some",
+      names: [...new Set(found.flatMap(({ name }) => name ?? []))],
+      since: compareInstants(since, question.at) > 0 ? since : question.at,
     };
   }
 }
@@ -199,40 +211,56 @@ export async function bearingsRun(
   const refused = sessionRefused(ctx);
   if (refused !== null) return refuse(refused);
   const piece = heldToShare(state.given.withholding, ctx).find((one) => one.document === document);
-  const found = piece === undefined ? [] : await new Offers(state, ctx).of(piece, "");
-  return accept(
-    found.map(({ question, projects }) => ({ question: question.question, words: question.words, projects })),
-  );
+  if (piece === undefined) return accept([]);
+  const offers = new Offers(state, ctx, [piece]);
+  await offers.readLegs(piece.goes.length);
+  const found: C.LimitedBearing[] = [];
+  for (const id of await offers.questions()) {
+    const one = await offers.of(id);
+    if (one !== null)
+      found.push({ question: one.question.question, words: one.question.words, projects: one.projects });
+  }
+  return accept(found);
 }
 
 // ---- the item ----
 
-/** The item of one question. The projects are named in its words: `kernel/notice` lets an item refer to none but those
- *  the call sees in full, and the holder may be in none of these, though anybody may learn of them. */
+/** The most pieces one item lists, no more than a screen names one by one; of more, it says how many there are. */
+const PIECES_SHOWN = 10;
+
+/** The item of one question, about the question, so that whoever mutes it has muted the question. The projects are named
+ *  in its words: `kernel/notice` lets an item refer to none but those the call sees in full, and the holder may be in
+ *  none of these, though anybody may learn of them. */
 // canon:yhdy2t — One check across many instances is one item with many instances
 // canon:aw74y2 — A discoverable project shows its existence and name, and accepts requests
 function itemOf(
   state: State,
   ctx: CallContext,
-  piece: PieceToShare,
-  { question, projects, lead, name, since }: Bearing,
+  { question, projects, pieces, cited, names, since }: Bearing,
 ): Item<C.LimitedBearsCode> | null {
-  const [subject] = documentSubjects(state, ctx, [piece.document]);
-  const [read] = documentSubjects(state, ctx, [lead]);
-  if (subject === undefined || read === undefined) return null;
+  const listed = pieces.slice(0, PIECES_SHOWN).map(({ document }) => document);
+  const instances = documentSubjects(state, ctx, listed);
+  const [first, ...others] = instances.map(({ kind, id }) => ({ op: shareWithProjects, on: { kind, id } }));
+  if (first === undefined) return null;
   const asks = { kind: "question", id: question.question } as const;
-  const refOf = ({ kind, id }: ItemSubject) => ({ kind, id });
   const values = { question: question.words, projects: projects.map((one) => one.name).join(", ") };
+  const named = { names: names.join(", ") };
   return {
     kind: LIMITED_BEARS,
-    key: `${piece.document}:${question.question}`,
-    subject,
-    instances: [],
+    key: question.question,
+    subject: { ...asks, title: question.words },
+    instances,
     case: asks,
-    summary: { code: "bears_on", values },
-    detail: name === null ? { code: "cited_there", values: {} } : { code: "named_there", values: { name } },
-    basis: { rests: [refOf(subject), ...(read.id === subject.id ? [] : [refOf(read)]), asks], derivation: null },
-    door: [{ op: shareWithProjects, on: refOf(subject) }],
+    summary:
+      pieces.length > PIECES_SHOWN
+        ? { code: "bears_on_first", values: { ...values, count: pieces.length, bound: PIECES_SHOWN } }
+        : { code: "bears_on", values },
+    detail:
+      cited === "every"
+        ? { code: "cited_there", values: {} }
+        : { code: cited === "none" ? "named_there" : "both_there", values: named },
+    basis: { rests: [...instances.map(({ kind, id }) => ({ kind, id })), asks], derivation: null },
+    door: [first, ...others],
     options: [],
     raised: { at: since },
     deadline: null,
@@ -240,50 +268,49 @@ function itemOf(
   };
 }
 
-/** How many pieces one page looks through, however few of them bear on anything. */
-const PIECES_AT_ONCE = 50;
-/** What a call began to read, for its further pages: it is read whole at the first alone. */
-type Reading = { readonly pieces: readonly PieceToShare[]; readonly offers: Offers };
-/** What stands after every question's id: the place of a piece that was looked through whole. */
-const PASSED = "~";
-const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+/** How many documents one page reads the legs on, and how many questions one page looks through, however few come of
+ *  them. */
+const DOCUMENTS_AT_ONCE = 500;
+const QUESTIONS_AT_ONCE = 50;
+/** A place: how many documents the legs were read of, no question being told before that is done; or the last question
+ *  looked through. */
+const PLACE = /^(?:legs (\d{1,9})|INQ-\S+)$/;
 
-/** Tells each member of the limited material they hold. A place in it names a piece and a question that the member was
- *  told of, or the piece alone. */
+/** Tells each member of the limited material they hold, a question at a time by the ids: each with all its pieces, so
+ *  that none is told twice. What a call began to read serves its further pages; where it is gone it is read anew. */
 // canon:173kb6 — Whoever holds material limited to some projects is told of each discoverable project whose question it bears on, and can share it with those they pick
 // canon:m3nb22 — A count is a disclosure
 export const limitedBears = (state: State): ItemProducerSpec => {
-  const begun = new WeakMap<CallContext, Reading>();
-  const readingOf = (ctx: CallContext, after: string | null): Reading => {
+  const begun = new WeakMap<CallContext, Offers>();
+  const readingOf = (ctx: CallContext, after: string | null): Offers => {
     const known = after === null ? undefined : begun.get(ctx);
     if (known !== undefined) return known;
-    const pieces = heldToShare(state.given.withholding, ctx).toSorted((a, b) => byText(a.document, b.document));
-    const reading = { pieces, offers: new Offers(state, ctx) };
-    begun.set(ctx, reading);
-    return reading;
+    const offers = new Offers(state, ctx, heldToShare(state.given.withholding, ctx));
+    begun.set(ctx, offers);
+    return offers;
   };
   return {
     name: LIMITED_BEARS.description.name,
     raises: [LIMITED_BEARS],
     read: async (ctx, after, limit) => {
       if (sessionRefused(ctx) !== null) return accept({ items: [], next: null });
-      const [document = "", question, more] = after?.split(" ") ?? ["", ""];
-      if (question === undefined || more !== undefined) return refuse("position_malformed" as string as ForeignCode);
-      const { pieces: all, offers } = readingOf(ctx, after);
-      const pieces = all.filter((piece) => piece.document >= document);
+      const place = after === null ? null : PLACE.exec(after);
+      if (after !== null && place === null) return refuse("position_malformed" as string as ForeignCode);
+      const told = place !== null && place[1] === undefined ? place[0] : "";
+      const offers = readingOf(ctx, after);
+      await offers.readLegs(told === "" ? Number(place?.[1] ?? 0) + DOCUMENTS_AT_ONCE : Number.POSITIVE_INFINITY);
+      if (!offers.isRead) return accept({ items: [], next: `legs ${offers.through}` });
+      const left = (await offers.questions()).filter((id) => id > told);
       const items: Item[] = [];
-      for (const [at, piece] of pieces.slice(0, PIECES_AT_ONCE).entries()) {
-        const found = await offers.of(piece, piece.document === document ? question : "");
-        const taken = found.slice(0, limit - items.length);
-        items.push(...taken.map((one) => itemOf(state, ctx, piece, one)).filter((item) => item !== null));
-        const isLast = at === pieces.length - 1;
-        if (taken.length < found.length || (items.length === limit && !isLast)) {
-          const next = taken.length === found.length ? PASSED : (taken.at(-1)?.question.question ?? PASSED);
-          return accept({ items, next: `${piece.document} ${next}` });
-        }
+      let through = 0;
+      for (const id of left.slice(0, QUESTIONS_AT_ONCE)) {
+        if (items.length === limit) break;
+        through += 1;
+        const one = await offers.of(id);
+        const item = one === null ? null : itemOf(state, ctx, one);
+        if (item !== null) items.push(item);
       }
-      const last = pieces.length > PIECES_AT_ONCE ? pieces[PIECES_AT_ONCE - 1] : undefined;
-      return accept({ items, next: last === undefined ? null : `${last.document} ${PASSED}` });
+      return accept({ items, next: through < left.length ? (left[through - 1] ?? null) : null });
     },
   };
 };

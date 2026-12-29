@@ -400,10 +400,13 @@ export const ITEMS = {
     name: "What you hold in confidence may be of use to another project",
     says: {
       bears_on:
-        "What you hold in confidence may bear on this question: “{question}” Projects that draw on it: {projects}. Only you are told.",
-      named_there: "The question is about {name}, and that name stands in it.",
+        "What you hold in confidence may bear on this question: “{question}” These projects draw on it, and you haven't shared all of that with them: {projects}. Only you are told.",
+      bears_on_first:
+        "What you hold in confidence may bear on this question: “{question}” These projects draw on it, and you haven't shared all of that with them: {projects}. Only you are told. There are {count} pieces, and the first {bound} are listed here. As you share those, others take their place.",
+      named_there: "It names what the question is about: {names}.",
       cited_there:
         "The question already rests on it, and it isn't shared with every project that draws on the question.",
+      both_there: "The question already rests on some of it. Some names what the question is about: {names}.",
     },
   },
   copy_due: {

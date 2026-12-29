@@ -109,6 +109,7 @@ export const NAMED = table(
   "named",
   (t) => [
     sql`CREATE TABLE ${t} (document TEXT NOT NULL, entity TEXT NOT NULL, name TEXT NOT NULL, since TEXT NOT NULL, PRIMARY KEY (document, entity))`,
+    sql`CREATE INDEX ${t}_by_entity ON ${t} (entity, document)`,
   ],
   { key: ["document", "entity"], bundleColumn: "document", exportClass: "never" },
 );

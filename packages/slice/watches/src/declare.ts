@@ -233,7 +233,7 @@ export const LIMITED_BEARS: ItemKind<C.LimitedBearsCode> = must(
     class: "noticed",
     // canon:dn2z24 — Which Noticed items cannot be set aside, and what they offer instead
     setAside: false,
-    says: ["bears_on", "named_there", "cited_there"],
+    says: ["bears_on", "bears_on_first", "named_there", "cited_there", "both_there"],
   }),
   "the kind limited_bears",
 );

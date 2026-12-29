@@ -833,18 +833,22 @@ export const limitedBearings: Op<
   "look"
 > = limitedBearingsImpl;
 
-/** What an item about limited material says: that it may bear on a question (`bears_on`); and by what: it names an entity
- *  that the question is about (`named_there`, with the name that stands there), or a leg of the question rests on it
- *  (`cited_there`). The first gives the question's words and the projects' names. */
-export type LimitedBearsCode = "bears_on" | "named_there" | "cited_there";
+/** What an item about limited material says: that it may bear on a question (`bears_on`, or `bears_on_first` where
+ *  there is more than the item lists, with how much there is and how much it lists), with the question's words and the
+ *  projects' names; and by what: all of it names something the question is about (`named_there`, with the names that
+ *  stand there), a leg of the question rests on each piece (`cited_there`), or some pieces bear on it the one way and
+ *  some the other (`both_there`, with the names). */
+export type LimitedBearsCode = "bears_on" | "bears_on_first" | "named_there" | "cited_there" | "both_there";
 
 /** Material that a member holds, limited to some projects, may bear on a question that another discoverable project draws
- *  on: a Noticed item told to that member alone, in their own session, once for each question and piece. Its subject is
- *  the piece, an archive with the files and copies that would go along being one; its case is the question; its words
- *  name the projects, which `limitedBearings` answers by their ids too; and its door is `shareWithProjects`, for just
- *  those the holder picks.
- *  It names every discoverable project that draws on the question and that the material isn't shared with. That a hidden
- *  project could use it is told in no way, even to a holder who is in it.
+ *  on: a Noticed item told to that member alone, in their own session, once for each question. Its subject and its
+ *  case are the question; its instances are the pieces of the member's material that bear on it, an archive with the
+ *  files and copies that would go along being one, in the order they came in and 10 at most, of more than which it says
+ *  how many there are; and its door is `shareWithProjects`, once for each piece listed, for just the projects that the
+ *  holder picks.
+ *  Its words name every discoverable project that draws on the question and that one of the pieces at least isn't shared
+ *  with; which those are of one piece, `limitedBearings` answers. That a hidden project could use it is told in no way,
+ *  even to a holder who is in it.
  *
  *  Material bears on a question, open or concluded, where a leg of the question rests on it, or where it names, by a name
  *  the registry holds or a reference resolved in it, an entity the question is about; an institution, such as the city
@@ -854,9 +858,10 @@ export type LimitedBearsCode = "bears_on" | "named_there" | "cited_there";
  *
  *  Nobody else is told: not who else reads the material, nor an administrator, nor anybody in those projects, whether or
  *  not the holder shares it. It is worked out as it is read and written nowhere. That a project has closed or concluded
- *  isn't told, nor taken into account, since a discoverable project doesn't show it. It leaves once the material is
- *  shared with every project named, opened, handed on or removed, or bears on the question no longer; it is quieted by
- *  the member's mute, and has the same key if it comes back. */
+ *  isn't told, nor taken into account, since a discoverable project doesn't show it. A piece leaves it once it is
+ *  shared with every such project, opened, handed on or removed, or bears on the question no longer, and the item goes
+ *  with the last. The member's mute quiets it for the question, material that they come to hold later among it; its key
+ *  is the question's id, so it has the same if it comes back. */
 // canon:173kb6 — Whoever holds material limited to some projects is told of each discoverable project whose question it bears on, and can share it with those they pick
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:aw74y2 — A discoverable project shows its existence and name, and accepts requests
