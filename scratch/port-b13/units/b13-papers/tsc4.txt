@@ -1,0 +1,5 @@
+(node:9250) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:9262) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+packages/slice/determinations/contract.ts(1234,9): error TS2551: Property 'determinationsOfActs' does not exist on type 'typeof import("/home/user/sm-b13-papers/packages/slice/determinations/src/for-above")'. Did you mean 'determinationsSeen'?

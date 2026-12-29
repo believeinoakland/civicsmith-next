@@ -27,9 +27,9 @@ All are the session's, on technical questions; none is in Bob's words.
 **Canon:** no text is asked for.
 
 **Notices closed,** with proof (acts.cases.ts and sets.cases.ts of `substrate/datasets`)
-- `n33c4cax9`: the columns are filled ("a reason and a decision are the office's own before a reported one ..."). What is left, the recipes and the screens (units 4 and 5), is notice NEWNOTICE.
+- `n33c4cax9`: the columns are filled ("a reason and a decision are the office's own before a reported one ..."). What is left, the recipes and the screens (units 4 and 5), is notice `nk11dd1v5`.
 - `nr12shgm7` (`2pb6vf`): "a duty's table has every dated act with how the duty stood to it, and tells the others beside, each once"; the same act is never in both kinds of column (`columnsOf`).
 - `nwz9d3t5s` (`4x1he7`): the grades with and without a reason, a class and a decision are held equal in the first case named.
 - The notice that 1253 raises on `substrate/datasets` (`Occurrences`, `occurrenceAt`, `heldUses`, `standsOn`): taken in here.
 
-**Checks:** CHECKS
+**Checks:** `pnpm check` of `substrate/datasets`, `substrate/analysis` and `substrate/people` and the plane's own cases passed; `edge/words`' `bound.test.ts` after its one mend, and `slice/question-reading`'s `strength.test.ts`. `canon package-keys --check` and `canon merged --dry-run` name nothing of this unit.

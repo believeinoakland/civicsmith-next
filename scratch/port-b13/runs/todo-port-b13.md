@@ -43,3 +43,7 @@
 - papers of units 4 and 8 (and 9b) redrawn by a worker on sm-b13-papers -> p19/b13-papers
 - screens = item 1225; next free 1226; Arch #32 takes over from #31 (its id comes)
 - Arch #32 = session_012hdw2SBmCvC1jh4rAF9xig, told of 1253 and that 1225 is ours
+- papers of 8 (8a ours now, 8b with #33), 4, 9b DRAWN on claude/sm-b13-papers b9ae9942e7, pages p19/b13-papers; unread by another; canon texts for Arch: keys of substrate/like-cases, slice/policy-use; sentences 3va9ag, wg6dga or rh116q
+- 1253: ci failed once on app/plane names.test (use-counts missing in LIBRARIES), mended ff3b92b763, pushed; my own commits being read by ac496; then bg.sh 1253
+- my commits on joint READ sound; bg.sh 1253 runs again
+- unit 3 BUILT b6a2a6c71a (ids n33c4cax9,nr12shgm7,nwz9d3t5s + 1253's notice on datasets; new flaw nk11dd1v5 substrate/analysis for the rest); blind reader going; lands after 1253 (by #14)
