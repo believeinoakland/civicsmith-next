@@ -32,7 +32,7 @@ All 144 tests are registered in the live store (101 at version 2, 43 at version 
 4. **The map and Bob's page** "Civicsmith AI model map" (slug `f4c0fa5b-7363-4d4e-a7f7-437e2b126d91`), by `map/README.md` on the branch.
 5. **Then join `main` into `claude/ai-tests-answers`,** which also takes a real contract number of the county papers out of a test there. The branch's history is left as it is; Bob was told.
 
-**Beside it, first of all: record item 1175.** Pull request 1208 merged at 20:32 UTC (`d21f01eb5`), and `nymfre95t` is closed. Your first recording worker writes the item and makes the folds its description asks for, checked against items [1216](rulings/1216.md) and [1218](rulings/1218.md), which are later. Items 1208 and 1209 aren't the pull requests of those numbers.
+**Item [1175](rulings/1175.md) is recorded** (pull request 1208, merged 20:31 UTC; `nymfre95t` is closed). Its description asked for no text, so nothing was folded. Items 1208 and 1209 aren't the pull requests of those numbers.
 
 **How answers are judged** (`design.md`, in the store): what can be a value, a day, a passage or a choice has a field, and code compares it. What only a sentence can say wrong is a reader's, and the test says so. The lists of words are neither lengthened nor loosened, and Bob isn't asked about them again (1183). A mend of a check is tried on the readers' right answers before it is kept. The pass marks are his (item [1119](rulings/1119.md)): one standard to offer an AI, one to publish.
 
@@ -67,7 +67,7 @@ Port #33 (`session_012hdw2ScGbbMhxLZdVMPTka`) has the main chain; Port B #13 (`s
 | 4 | Port #33's small mends | 1224 |
 | after 1204 | Port #33: photos that were public, shown as they are | 1217 |
 
-**Next free item: 1225.** 1205 is stopped, with no code. Of the numbers given out, those not named here are recorded; 1175 is owed.
+**Next free item: 1225.** 1205 is stopped, with no code. Of the numbers given out, those not named here are recorded.
 
 **The plan goes on in its order,** with no further word from Bob (item 1160, readings 2 and 3): `ui/action`, the rest of `ui/matter`, `ui/wizards` and the installer, once the open notices are worked off; like cases and what a government is held to come before the trial installation (Bob, item [954](rulings/954.md)), and he is told before that. The trial installation (item [454](rulings/454.md)) now puts up nine helpers and four images, more than its item says. The proposed determination (items 1125, 1127, 1158) and AI readings of poor pages and tables (1120, 1122) come after the installer.
 
@@ -92,7 +92,7 @@ Port #33 (`session_012hdw2ScGbbMhxLZdVMPTka`) has the main chain; Port B #13 (`s
 
 ## Folds
 
-Every contract is folded. Without code on `main`: the installer and `substrate/dataset-forms`. **Waiting for their code:** what items 995, 1014, 1015, 1017, 1018 and 1023 say of units 6c and 12; those of items 973, 1057 and 1058 and `6mfsp9`, with like cases. Still true as worded, "not built": `8fe7av`, `wp95fe`, `1a76ee`, `nj9e72`. **To fold:** item 1175's; and with `ui/wizards`, `1zf3sf`'s acts (item [972](rulings/972.md)). `q0306b` asks the same of evidence as `1vvs96` now does of a determination left out; nobody builds that yet.
+Every contract is folded. Without code on `main`: the installer and `substrate/dataset-forms`. **Waiting for their code:** what items 995, 1014, 1015, 1017, 1018 and 1023 say of units 6c and 12; those of items 973, 1057 and 1058 and `6mfsp9`, with like cases. Still true as worded, "not built": `8fe7av`, `wp95fe`, `1a76ee`, `nj9e72`. **To fold:** with `ui/wizards`, `1zf3sf`'s acts (item [972](rulings/972.md)). `q0306b` asks the same of evidence as `1vvs96` now does of a determination left out; nobody builds that yet.
 
 **To make one:** read each entry again first (`show <key> --full`), since a fold sets its whole text; `canon fold <file> --as architect --by "<session>"`; `canon applied <question> <change> --as architect`.
 
