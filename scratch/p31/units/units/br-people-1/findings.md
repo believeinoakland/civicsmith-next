@@ -14,3 +14,5 @@ Looked for, and none found:
 - The buttons: neither preselected nor primary, both under the question; the wrong one is refused before a copy is made. Where nothing can be covered, one button, and the screen says the case must do without such a list.
 - 62e63227d: "Due" is true before and after the day; an excused duty keeps its day (`occurrenceStated`), one whose law ended or event was canceled has none, and the sentence for none is true of each. nymfre95t closes: what was untrue is gone; that the reader isn't told which reason holds is decision 5.
 Open, not this part's: see left.md.
+6. Widened by 1: a mark of the whole page was refused as no cover for what was read on it (`detail_unplaced`); it counts now, for any kind.
+7. Flaw notice raised (slice/renditions PhotoMark): a photo of such a list marked before members were asked still counts as marked.

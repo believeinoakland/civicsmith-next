@@ -29,3 +29,13 @@
 - 15:16 1201 MERGED (notices unit 8 whole). NEXT place: unit 9's thanks; then n57qwv19m.
 - 15:17 1201 = item 1168. UNIT 6 WRITTEN (1d7387ca5, 6f8c0659a); blind reader and lander STARTED.
 - 15:23 PEOPLE 2a = PR 1204: first reader mended two leaks (15ca338cf, 50921f898); SECOND READER STARTED. Not merged until a reading finds nothing. The paper lacks 'both' and the null reader: 2b's writer adds them.
+- 15:25 UNIT 17 READ (343bb8859 by me): PR 1206, merge26 runs. STARTED: unit 9's thanks (claude/br-thanks). NEXT: n57qwv19m; 2b after 1204 and part 1.
+- 15:26 UNIT 6 READ (8f92f1f77 by me): PR 1207, merge26 runs. STARTED: lists that ask about open words, n57qwv19m (claude/br-open-words).
+- 15:30 1206 MERGED (unit 17).
+- 15:30 1206 = item 1170; 1207 will be 1171 (one line to Arch when merged). PEOPLE part 1 = PR 1208: first reader mended two leaks (3156dcfe7); SECOND READER STARTED; not merged until a reading finds nothing. n0725y7e7 (PhotoMark) for 3a.
+- 15:35 PEOPLE 2a READ TWICE (15305c515, 8a0a64aab by me): PR 1204, merge26 runs; 2b's writer reads it first.
+- 15:35 STARTED: unit 18 (claude/br-asked), design first; Arch asked whether the tool touches the AI tests: part 1 of it doesn't merge before the answer.
+- 15:36 ARCH: unit 18's tool may merge (day in full, counted-from, kind of days; the program says whether reached, as of a named day). 1204 will be item 1172.
+- 15:37 br-open-words WRITTEN; blind reader and lander STARTED.
+- 15:37 1207 MERGED (unit 6) = item 1171.
+- 15:42 1204's ci FAILED (edge/words: a new type with codes has no words); its second reader mends it; then merge26 again (no ids).

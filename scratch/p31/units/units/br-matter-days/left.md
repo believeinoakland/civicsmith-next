@@ -1,3 +1,3 @@
-- No pull request: a blind reader reads first, then opens it with body.md. After the merge close ids.txt.
-- Left open on these packages, not this unit's: n4e73evq6 and nndb69wva (ui/matter), ndeq09c47 (slice/norm-answers), all of item 1158, not built (owed/spirit.md); n4kwf4sxp (ui/question), of item 1161. `canon notices --below` lists them.
-- For the reader to judge: a paper whose text a machine read and nobody checked (`unchecked`) also leaves a search open. The form gives that reason, but not which paper. `ng2cn4z21` asks only for those read in part, so it isn't added.
+- Pull request 1206, head 1b91088a8, ready, no auto-merge. 343bb8859 (the reader's mends) is read by nobody but the reader.
+- After the merge close ids.txt (four, all rightly closed).
+- Left open on these packages, not this unit's: n4e73evq6, nndb69wva (ui/matter), ndeq09c47 (slice/norm-answers), item 1158; n4kwf4sxp (ui/question), item 1161.

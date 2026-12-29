@@ -1,5 +1,6 @@
 # br-people-1: left
-1. A blind reader reads look.ts, said.ts, standing.ts, tables.ts and `list_uncovered` of slice/case-evidence, and `standingAt` in slice/renditions src/covering.ts; then opens the pull request with body.md. After the merge: `canon notices-done` with ids.txt. nymfre95t closes only once pull request 1192 is on main too (it makes `due` null where the law or order ended first).
-2. nv1kw2js3 stays open till 3a.
-3. For 2b: the text of a delimited file is one unit, so on the screen a member can mark only all of it, or nothing, by its text; columns come with 2b. Till then such a list waits or goes covered whole. The rule "a cell covered for one kind, in which another was found, is by hand" (`standingAt`) must hold for columns too.
-4. No pull request is open.
+1. After the merge: `canon notices-done` with ids.txt, all 14 (1192 is on main, so nymfre95t too). nv1kw2js3 stays open till 3a.
+2. The reader's own mends, one commit, named in the report: read coversOf (case-evidence look.ts), COVERED (renditions tables.ts) and the words, by somebody else.
+3. For 2b: the text of a delimited file is one unit, so on the screen a member can mark only all of it, or nothing, by its text. The rule "a cell covered for one kind, in which another was found, is by hand" (`standingAt`) must hold for columns too. A number that a machine read passes by one area of its kind on that page, also where two were read there: the member is told to look at the picture (`unread`).
+4. For 3a, or before it: a photo of such a list marked before members were asked of lists still counts as marked (flaw notice on slice/renditions PhotoMark, raised here). It needs a column of MARK, and must be in before the first case is published. The comment of `AreaShows` should then say that "person" is also what tells who a listed person is.
+5. As the paper has it, 3a: rows of a register, names in the case's own words, titles and addresses, review copies of documents nobody looked through.
