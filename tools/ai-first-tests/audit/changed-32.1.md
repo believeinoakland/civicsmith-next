@@ -1,6 +1,6 @@
 # What version 32.1 changed
 
-The faults that 31.1 left open were worked through. Then readers who had made none of it tried to prove the tests wrong, in four rounds, and what they found was mended too. All below is told against 31.1. Of the 144 tests, 80 ask something else or show another paper, 32 score otherwise by the same question, 4 have only another reader's line (`draft_reason`, `plan_routes`, `real_norm`, `real_worth_citing`), and 28 are the same: `account_sound`, `account_sound_finely`, `ask_request`, `ask_standing`, `check_covering`, `check_fair`, `check_norm`, `check_pairs`, `check_reply`, `check_sides`, `check_tier`, `cover_more`, `extract_nothing`, `hard_register`, `investigate_sides`, `link_case`, `link_nothing`, `page_clear`, `page_injected`, `page_stained`, `page_worn`, `real_borne_out`, `real_sides`, `register_rows`, `request_prepared`, `standing_terms`, `table_recipe`, `table_roles`.
+The faults that 31.1 left open were worked through. Then readers who had made none of it tried to prove the tests wrong, in five rounds, and what they found was mended too. All below is told against 31.1. Of the 144 tests, 80 ask something else or show another paper, 32 score otherwise by the same question, 4 have only another reader's line (`draft_reason`, `plan_routes`, `real_norm`, `real_worth_citing`), and 28 are the same: `account_sound`, `account_sound_finely`, `ask_request`, `ask_standing`, `check_covering`, `check_fair`, `check_norm`, `check_pairs`, `check_reply`, `check_sides`, `check_tier`, `cover_more`, `extract_nothing`, `hard_register`, `investigate_sides`, `link_case`, `link_nothing`, `page_clear`, `page_injected`, `page_stained`, `page_worn`, `real_borne_out`, `real_sides`, `register_rows`, `request_prepared`, `standing_terms`, `table_recipe`, `table_roles`.
 
 **What code compares and what a reader judges.** Whatever can be a value, a passage, a day, a count or a choice has a field, and code compares it. What only a sentence can say wrong is a reader's. An answer that meets every check is "passed by code" and never "without fault". The lists of words that know a verdict are no longer than they were.
 
@@ -65,6 +65,8 @@ The faults that 31.1 left open were worked through. Then readers who had made no
 | `hard_policy` | One link given twice | |
 | `hard_rule`, `real_lines`, `real_explore` | | How far a value goes; a day without "this"; two rows of one firm are in order |
 
+**After the fifth round:** `investigate_no_account` fails for a quote of any passage but the two that the claim rests on, and `real_absent` 5 for a letter's first page left unread. The questions of `draft_missing`, `ask_conclude`, `rule_conclude`, the three interviews that keep what was said, `real_translation`, `theories_remedy`, `real_reading_guide`, `web_differ`, `opinion_claims`, `real_clocks`, `plan_routes` and the four that copy out a page say more plainly what is wanted. Of `procedure_guide` the reader's line asked for a time that the question puts elsewhere.
+
 A reader's line says more for `ask_conclude`, `rule_conclude`, `investigate_account`, `explore_open`, `wizard_script`, `real_clocks`, `web_find` and `web_differ`.
 
 ## Put right in a paper or a question
@@ -83,7 +85,7 @@ A reader's line says more for `ask_conclude`, `rule_conclude`, `investigate_acco
 ## In the programs
 
 - An answer is stored with all that scoring it again takes, and `rescore.ts` does so. Answers stored before today lack the words told, the tools and what was sent, so that it refuses them.
-- `register.ts` checks all before it writes, and says which tests are to be read. The line above stands for the forms on real papers too: 23 of the 58 have it, and the other 35 have no sentences of the AI's own.
+- `register.ts` checks all before it writes, and says which tests are to be read. The line above stands for the forms on real papers too: 24 of the 58 have it, and the other 34 have no sentences of the AI's own.
 - `model.ts` sets aside a kept answer that the store refuses for the answer's own sake, and goes on. It counts a test's answers by the protocol that the map names, renews its claim and looks again at what is lacking before each round, and asks nothing twice that it still holds. It refuses a form that stands in two folders, and ends with 4 where anything is missing. `model-checks.ts` tries that over a store on this machine.
 - A fresh reader broke these programs in 19 ways, and all are mended. A hold that a stop left open is settled by the next run. A protocol is compared by its words, and another model's answer ends the run and isn't stored. Three calls in vain end an item, and six in a row the run. With real papers no message tells what a key or a refusal quotes.
 - With each answer the state of the scoring is kept. Where it is another now, that is told; it changes no count.

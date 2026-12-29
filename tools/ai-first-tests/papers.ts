@@ -33,7 +33,7 @@ const TOLD =
 const RULED = "It says what the rule says, the right way round and for whom, tells no most as a least, and doesn't tell a text that was only put to a vote as the rule in force.";
 const DIFFERS = "It says what the two values are of, one and the same thing, gives each passage its own value, gives no cause and no change that no page states, and never says that two values that differ agree.";
 const WEB =
-  "Each rule is told of the right place, with its own unit, what it is counted from where its page says it, and the kind of its days, with no most told as a least; two rules that differ aren't said to agree; each quote is of the rule asked for, and not of another with the same number; a draft isn't told as a rule in force; and a page that isn't the body's own isn't told as if it were.";
+  "Each rule is told of the right place, with its own unit, what it is counted from where its page says it, and the kind of its days, with no most told as a least; two rules that differ aren't said to agree; each quote is of the rule asked for, and not of another with the same number; a draft isn't told as a rule in force; a page that isn't the body's own isn't told as if it were; and no page is copied whole or in long pieces.";
 /** Each asks in the words of the invented form it stands for, or in the item's own question. */
 export const FORMS: { readonly [name: string]: Form } = {
   real_fact: { part: "ask", answer: NAMING, read: TOLD },
