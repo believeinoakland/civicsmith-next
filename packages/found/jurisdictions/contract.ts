@@ -1069,23 +1069,26 @@ export const telephoneHeadings: (view: View) => TelephoneHeadings = telephoneHea
  *  a number by which another paper names them, an address, a telephone or whatever else; or `both`, where one column
  *  holds the two, as under "Name/Race" or "DOB (Age)". */
 export type PersonHeading = "fact" | "who" | "both";
-/** Takes a view, and returns what tells of the heading of a table's column which of these it is, or `null`. It is made
- *  once and asked of many headings, by the words of the view's language (`person_fact_heading_words`,
+/** Takes a view, and returns what tells of the heading of a table's column which of these it is, or `null`; **or
+ *  `null` in its place, where the view has no language or one without such words:** then no heading was read, which is
+ *  not to be told as nothing found. It is made once and asked of many headings, by the words of the view's language (`person_fact_heading_words`,
  *  `person_heading_words`, and those of an address and a telephone): shortened ("Vic Eth"), run together ("SuspectAge",
  *  "LAST_NAME"), or several in one cell with a stroke, a comma, brackets, "and" or a line's end between them.
  *
  *  **It is a guess from a few words, to propose by and never to decide by.** `null` says nothing of what stands under a
- *  heading: "R" over B and W, "No.", "Location", a language without such words and a view without a language all answer
- *  it. And one answered may be over something else, as "Race" is in a table of an election's contests.
+ *  heading: "R" over B and W, "No.", "Location" and a heading in another language than the view's all answer it. And one answered may be over something else, as "Race" is in a table of an election's contests.
  *
  *  A year of birth is a fact, as an age is. The name or the number of whoever acts for an office, "Officer name" or "Badge
- *  no.", is `null`, unless a person is named in the same heading; an employee, a witness and an attorney are persons. A
+ *  no.", is `null`, unless a person is named in the same heading or another's name stands before them,
+ *  "Name/Supervisor"; an employee, one of a staff, a witness and an attorney are persons. So a roster of officers by race
+ *  has a fact and nobody who is told. A number is `who`, "Clock no.", but for what is known to number no person or their
+ *  papers, "Page no.". A
  *  firm's, a school's or a program's name is `null`, and so are the place where something happened, a postal code, a word
  *  that counts ("Number of applicants", "% Black"), and what is told of a name or a number and isn't it ("ID type").
  *  Where a person's word says whose the fact beside it is, the heading is a fact: "Victim/Suspect Race". A person's
  *  word alone, "Applicant", is `who`. Neither throws. */
 // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
-export const personHeading: (view: View) => (heading: string) => PersonHeading | null = personHeadingImpl;
+export const personHeading: (view: View) => ((heading: string) => PersonHeading | null) | null = personHeadingImpl;
 
 /** Takes a text, and returns it with every sign that may stand between the digits of one number written as the
  *  keyboard's: "-" for each dash, hyphen and minus that Unicode has, "." for each full stop, "\u00b7" for each dot at half

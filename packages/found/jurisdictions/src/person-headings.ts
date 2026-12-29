@@ -27,9 +27,10 @@ type Tags = readonly (readonly [Tag, readonly RegExp[]])[];
 function plain(heading: string): string {
   return (
     heading
-      .normalize("NFC")
+      .normalize("NFKC")
       // A word that a line's end broke, and words run together.
       .replace(/(\p{L})[-\u00ad]\s*[\r\n]\s*(?=\p{Ll})/gu, "$1")
+      .replace(/\p{Cf}/gu, "")
       .replace(/(\p{Ll}\p{M}*)(?=\p{Lu})/gu, "$1 ")
       .replace(/(\p{Lu})(?=\p{Lu}\p{Ll}{2})/gu, "$1 ")
       .toLowerCase()
@@ -66,10 +67,11 @@ function tagged(words: readonly string[], tags: Tags): readonly (Tag | null)[] {
   return found;
 }
 
-export function personHeading(view: View): (heading: string) => PersonHeading | null {
+export function personHeading(view: View): ((heading: string) => PersonHeading | null) | null {
   const read = languageWords(view);
-  if (!read.ok) return () => null;
+  if (!read.ok) return null;
   const { words: held } = read.words;
+  if (held.person_fact_heading_words.length === 0 || held.person_heading_words.length === 0) return null;
   const patterns = (kind: LanguageWordKind, value?: string, isOfOne = false): RegExp => {
     const all = held[kind]
       .filter((one) => value === undefined || one.value === value)
@@ -140,28 +142,33 @@ export function personHeading(view: View): (heading: string) => PersonHeading | 
     const all = parts.map(({ words, isWithin }) => {
       const tags = tagged(words, whos);
       const isClean = tags.every((is) => is === "whole" || is === "person" || is === "beside");
-      const [first, last] = [tags[0] === "person", tags.at(-1) === "person"];
+      const isOne = (is: Tag | null | undefined): boolean => is === "person" || is === "official";
       return {
         tags,
         isWithin,
-        first,
-        last,
+        first: isOne(tags[0]),
+        last: isOne(tags.at(-1)),
+        isAlone: tags.every((is) => isOne(is) || is === "whole" || is === "beside"),
         isWhole: isClean && tags.includes("whole"),
         isPerson: isClean && tags.includes("person"),
       };
     });
     if (all.some(({ tags }) => tags.includes("own"))) return true;
-    const has = (tag: Tag): boolean => all.some(({ tags }) => tags.includes(tag));
-    // "Officer name", "Officer (ID)": whoever acts for an office stands there for what they did.
-    if (!(has("official") && !has("person")) && (has("name") || all.some(({ isWhole }) => isWhole))) return true;
+    // "Officer name", "Officer (ID)": whoever acts for an office stands there for what they did. "Name/Supervisor" has
+    // another's name before them.
+    const official = all.some(({ tags }) => tags.includes("person"))
+      ? -1
+      : all.findIndex(({ tags }) => tags.includes("official"));
+    const others = official < 0 ? all : all.slice(0, all[official]!.isWithin ? 0 : official);
+    if (others.some(({ tags, isWhole }) => isWhole || tags.includes("name"))) return true;
     // A person alone heads their names, but not where it says whose the fact beside it is: "Victim/Suspect race",
     // "Race of applicant or owner", "Race (applicant)"; nor where it is asked whether they are one, "Tenant?".
     return (
       !isAsked &&
       all.some(({ isPerson, isWithin }, n) => {
         const [previous, next] = [all[n - 1], all[n + 1]];
-        const isOfNext = next !== undefined && !next.isWithin && next.first && !next.isPerson;
-        const isOfPrevious = previous !== undefined && (isWithin || (previous.last && !previous.isPerson));
+        const isOfNext = next !== undefined && !next.isWithin && next.first && !next.isAlone;
+        const isOfPrevious = previous !== undefined && (isWithin || (previous.last && !previous.isAlone));
         return isPerson && !isOfNext && !isOfPrevious;
       })
     );
@@ -176,8 +183,9 @@ export function personHeading(view: View): (heading: string) => PersonHeading | 
     const parts = all.filter(({ words }) => !endsCount(words));
     if (parts.length === 0) return null;
     // "Adult/Juvenile" is one heading.
-    if (wholeFact.test(parts.flatMap(({ words }) => words).join(" "))) return "fact";
-    const [isFact, isWho] = [tellsFact(parts), tellsWho(parts, /\?\s*$/.test(heading))];
+    const [joined, isAsked] = [parts.flatMap(({ words }) => words).join(" "), /\?\s*$/.test(heading)];
+    if (wholeFact.test(joined) || (isAsked && wholeFact.test(`${joined} ?`))) return "fact";
+    const [isFact, isWho] = [tellsFact(parts), tellsWho(parts, isAsked)];
     return isFact ? (isWho ? "both" : "fact") : isWho ? "who" : null;
   };
 }

@@ -129,6 +129,30 @@ const HEADINGS = {
     "Gend.",
     "Race-Ethnicity",
     "Lic. holder race",
+    // As police, housing and personnel files write them.
+    "Vict Descent",
+    "RAC_WHITE",
+    "VRACE",
+    "DEFSEX",
+    "SUSPAGE",
+    "racename",
+    "R/E",
+    "A/J",
+    "Adult/Juv.",
+    "M or F",
+    "Is Juvenile",
+    "Citizen (Y/N)",
+    "U.S. Citizen?",
+    "Minor?",
+    "Spanish Surname",
+    "Pref. Lang.",
+    "Basis of Discrimination",
+    "Medical Condition",
+    "Elderly",
+    "Hair Color",
+    "Race of Officer/Employee",
+    "\uff32\uff41\uff43\uff45",
+    "Ra\u200bce",
   ],
   // Who they are.
   who: [
@@ -283,6 +307,40 @@ const HEADINGS = {
     "Client Contact Info",
     "Name & Title",
     "Name, Title",
+    // A number of whatever isn't known to be nobody's, and what is run together.
+    "Personnel No.",
+    "Payroll ID",
+    "Stop ID",
+    "RD#",
+    "C.R. No.",
+    "Case \u2116",
+    "Cause No.",
+    "FBI #",
+    "Voucher No.",
+    "Card Number",
+    "EEID",
+    "DATEOFBIRTH",
+    "idnumber",
+    "lastnm",
+    "nameofapplicant",
+    "Date Born",
+    "Born",
+    "Staff Name",
+    "Name/Supervisor",
+    "Name & Badge",
+    "Terminated Employee",
+    "Employee Terminated",
+    "Person Searched",
+    "Permit Holder",
+    "Renter",
+    "Violator",
+    "Informant",
+    "Retiree",
+    "Teacher",
+    "Referred By",
+    "Matter",
+    "Ref.",
+    "Picture",
   ],
   // The two in one column.
   both: [
@@ -470,23 +528,34 @@ const HEADINGS = {
     "Color",
     "Member Since",
     "Party Size",
+    "Page No.",
+    "Item #",
+    "Resolution No.",
+    "Council District No.",
+    "Star No.",
+    "Supervisor ID",
+    "Officer Name, Badge No.",
+    "Project ID",
+    "Medical Exam",
+    "Aluminum",
+    "Usage",
   ],
 } as const;
 
 // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
 test("a heading says race or the like, who a person is, both or neither, shortened, run together or two in one cell", () => {
-  const says = reader("en");
+  const says = reader("en")!;
   for (const [is, headings] of Object.entries(HEADINGS))
     for (const heading of headings) assert.equal(String(says(heading)), is, JSON.stringify(heading));
 });
 
 // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
-test("what a profile adds of its own words is read too, and with no language or one not held nothing is said", () => {
+test("what a profile adds of its own words is read too, and with no language or one not held there is no reader", () => {
   const word = (re: string, value: string) => [{ pattern: { re }, value, basis: "TEST" }];
   const says = reader("en", {
     person_fact_heading_words: word("raza", "word"),
     person_heading_words: word("nombre", "name"),
-  });
+  })!;
   assert.deepEqual(["Raza", "Nombre", "Nombre/Raza", "Race"].map(says), ["fact", "who", "both", "fact"]);
-  for (const none of [reader(), reader("fr")]) assert.deepEqual(["Race", "Name"].map(none), [null, null]);
+  assert.deepEqual([reader(), reader("fr")], [null, null]);
 });
