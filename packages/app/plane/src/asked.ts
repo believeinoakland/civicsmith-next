@@ -336,7 +336,8 @@ const ASKED: ReadonlyMap<string, Row<JsonValue>> = new Map([
   }),
   row(REGISTER_WORK, {
     says: "registers",
-    alone: true,
+    // What is sought for a project is its members' to do; a search is told to whoever made it alone.
+    alone: ({ want }) => want === "search",
     names: (ask) => (ask.want === "search" ? [] : maybe("project", ask.project)),
     about: { kind: "register" },
     words: (ask) => (ask.want === "search" ? ask.words : ""),

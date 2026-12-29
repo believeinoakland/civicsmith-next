@@ -40,7 +40,7 @@ import {
   turnsOnHeld,
   versionHeld,
 } from "./recorded.ts";
-import { type Pair } from "./spelling.ts";
+import { officeNow, type Pair } from "./spelling.ts";
 import type { State } from "./state.ts";
 import { documentsIn, idsIn, zoneOf } from "./then.ts";
 
@@ -140,10 +140,9 @@ export function partOfDocuments(state: State, within: CallContext | null, { proj
   const all = new Set<EntityId>([office]);
   const documents = new Set<string>();
   for (const body of all) {
-    const read = partOfHeld(state, body);
-    for (const line of read.ok ? read.value.lines : []) {
+    for (const { line, to } of partOfHeld(state, body)) {
       if (!lineCounts(state, within, project, line)) continue;
-      all.add(line.to.entity);
+      all.add(to);
       for (const one of lineDocuments(state, line) ?? []) documents.add(one);
     }
   }
@@ -161,11 +160,11 @@ function bodiesOf(state: State, within: CallContext | null, { project, event, of
   const all = new Set<EntityId>([office]);
   if (zone !== null && days !== null)
     for (const body of all) {
-      const read = partOfHeld(state, body);
-      const lines = read.ok ? read.value.lines.filter((line) => lineCounts(state, within, project, line)) : [];
+      const leads = partOfHeld(state, body).filter(({ line }) => lineCounts(state, within, project, line));
+      const lines = leads.map(({ line }) => line);
       for (const { line, still: isStill } of linesThen(state, lines, days, zone)) {
         if (isStill) still.push(line.id);
-        all.add(line.to.entity);
+        all.add(officeNow(state, line.to.entity));
         for (const one of lineDocuments(state, line) ?? []) shownBy.add(one);
       }
     }

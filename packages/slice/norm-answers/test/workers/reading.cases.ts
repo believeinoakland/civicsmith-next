@@ -3,13 +3,15 @@
 import assert from "node:assert/strict";
 import { limitToProjects, registerRestingReader } from "@civicsmith/intake-withholding";
 import { recordAdoption } from "@civicsmith/substrate-norm-binding";
-import { markDatedFactsStale, readEvent, setStatus, splitEvent } from "@civicsmith/substrate-time";
+import { holdEvent, markDatedFactsStale, readEvent, setStatus, splitEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, DUES, MINE, TIPS } from "@civicsmith/world";
 import { bring, capture, limit, withholdingOf } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { aboveOf } from "@civicsmith/world-stances";
 import {
+  actsHere,
+  documentsCount,
   lay,
   leaveOut,
   NORM_ANSWERS_PACKAGE,
@@ -226,6 +228,42 @@ export const Cases = casesObject({
       const { document: fresh } = await bring(w, words.replace("at the quay", "at  the quay"));
       await laid(w, of, "over_limit", await price(fresh));
       assert.equal((await read(w, of, "bo")).reads, "asked_nothing");
+    },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "an act counts in a project, on its days and unless canceled, by the papers that count there; another's change nothing":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of, contract: paper } = await begun(w);
+      const theirs = async (words: string) => (await bring(w, words, { limitedTo: [DUES] })).document as string;
+      const elsewhere = await eventOn(w, await theirs("Signed on 9 March 2026."), "2026-03-09");
+      const told = await w.done("ann", holdEvent, {
+        ...{ kind: "award", status: "scheduled", where: null, concerns: [], within: null },
+        attestation: { testimony: { basis: "The clerk told me of it.", date: null } },
+      } as never);
+      const here = (project: string) =>
+        actsHere(
+          answersOf(w),
+          [of.event, elsewhere, told.id, "EVT-none"].map((event) => ({ project, event: event as never })),
+        );
+      const none = { counts: false, days: null, off: false };
+      const on = (first: string, last = first) => ({ counts: true, days: { first, last }, off: false });
+      const tips = [on("2026-03-03"), none, none, none];
+      assert.deepEqual(here(TIPS), tips);
+      assert.deepEqual(here(DUES), [on("2026-03-03"), on("2026-03-09"), none, none]);
+
+      const later = await theirs("It was countersigned on 5 March 2026.");
+      await eventAlso(w, of.event, later, "2026-03-05");
+      assert.deepEqual([here(TIPS), here(DUES)[0]], [tips, on("2026-03-03", "2026-03-05")]);
+      const { attestations } = await eventAlso(w, of.event, await theirs("The signing is canceled."), "2026-03-03");
+      const { datedFact, passage: where } = attestations.at(-1)?.by as { datedFact: string; passage: unknown };
+      const canceled = { event: of.event, status: "canceled", attestation: { datedFact, passage: where } };
+      await w.done("ann", setStatus, canceled as never);
+      assert.deepEqual([here(TIPS), here(DUES)[0]], [tips, { counts: true, days: null, off: true }]);
+
+      const lists = [[paper], [paper, later], [later], ["INFO-none"], []] as never;
+      assert.deepEqual(documentsCount(answersOf(w), TIPS, lists), [true, false, false, false, true]);
+      assert.deepEqual(documentsCount(answersOf(w), DUES, lists), [true, true, true, false, true]);
     },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later

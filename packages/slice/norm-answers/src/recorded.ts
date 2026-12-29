@@ -18,7 +18,7 @@ import {
   relationsAt,
   versionInForce,
 } from "@civicsmith/substrate-norms";
-import { type LineId, lineSeenBy, linesConcerning } from "@civicsmith/substrate-organisations";
+import { type LineId, lineSeenBy, linesConcerning, officesReadAlike } from "@civicsmith/substrate-organisations";
 import { type Attestation, datedFactOf, eventDocuments, eventOf, teamTime } from "@civicsmith/substrate-time";
 import { onceHeld } from "./once.ts";
 import { officeNow } from "./spelling.ts";
@@ -75,11 +75,21 @@ export const boundHeld = (
 export const lineSeenHeld = (state: State, line: LineId) =>
   onceHeld(state, named("line", line), () => lineSeenBy(state.given.organisations, line));
 const LINES = 1000;
-/** The lines by which a body is part of others. */
+/** The lines by which a body is part of others, those of each office that is read as it among them, since what cites a
+ *  corrected office still does; and beside each the body it leads to, as that reads today. One that leads to the body
+ *  itself, as between an office and the one it was corrected to, says nothing and is left out. */
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
 export const partOfHeld = (state: State, body: EntityId) =>
-  onceHeld(state, named("part of", body), () =>
-    linesConcerning(state.given.organisations, state.given.whole(), body, ["part_of"], "from", null, LINES),
-  );
+  onceHeld(state, named("part of", body), () => {
+    const { organisations, whole } = state.given;
+    return officesReadAlike(organisations, body)
+      .flatMap((one) => {
+        const read = linesConcerning(organisations, whole(), one, ["part_of"], "from", null, LINES);
+        return read.ok ? read.value.lines : [];
+      })
+      .map((line) => ({ line, to: officeNow(state, line.to.entity) }))
+      .filter(({ to }) => to !== body);
+  });
 export const entityHeld = (state: State, entity: string) =>
   onceHeld(state, named("entity", entity), () => entityOf(state.given.entities, state.given.whole(), entity));
 
