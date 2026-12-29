@@ -1107,8 +1107,11 @@ type AnswersNow<T, Refused extends string> = (
   ctx: CallContext,
   id: unknown,
 ) => Outcome<T, Refused>;
-/** The determination as it is held (`AnswersNow`). */
-export const determinationOf: AnswersNow<DeterminationHeld, DeterminationUnknown> = reading.determinationOf;
+/** The determination as it is held (`AnswersNow`). Where the context is the whole record's own, `within` is the call for
+ *  which it is asked (rule: asked once): it says nothing of what is seen. */
+export const determinationOf: (
+  ...of: [...Parameters<AnswersNow<DeterminationHeld, DeterminationUnknown>>, within?: CallContext]
+) => Outcome<DeterminationHeld, DeterminationUnknown> = reading.determinationOf;
 /** Takes the handle, the call's context and an id from outside, and answers as `readDetermination` does. It is a
  *  promise. */
 export const determinationWhole: (
@@ -1202,12 +1205,14 @@ export type DeterminationMark = Branded<string, "DeterminationMark">;
 /** Takes the handle, a project and questions, and returns the determinations made there that rest on a finding on one
  *  of them, whichever case published it, and whose place none took, with the act it is of, the event and the office as they
  *  read today, by which two of one act are known; and how each stands and its mark, both `null` for one on a held finding
- *  not yet known to be published, of which nothing else is asked, since that case may ask this in turn. The mark is made as it is read. It answers at once. Internal: it applies no sight. */
+ *  not yet known to be published, of which nothing else is asked, since that case may ask this in turn. The mark is made as it is read. It answers at once. `within` is
+ *  the call for which it is asked (rule: asked once). Internal: it applies no sight. */
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 export const determinationsOnFindings: (
   determinations: Determinations,
   project: Id<string>,
   findings: readonly QuestionId[],
+  within?: CallContext,
 ) => readonly {
   readonly determination: DeterminationId;
   readonly event: EventId;
@@ -1232,7 +1237,7 @@ export type Statement = NormStatement & {
 export type NoStatement = "no_statement";
 /** Takes the handle, the call's context, a determination, one norm of it, and which documents may go where the statement is
  *  to stand, `null` for a place inside the team; and returns the statement, or refuses, as `normStatement` of
- *  `slice/norm-answers` judges it. It answers at once. */
+ *  `slice/norm-answers` judges it. It answers at once. `within` is as `determinationOf` takes it. */
 export const statementOf: (
   determinations: Determinations,
   ctx: CallContext,
@@ -1240,6 +1245,7 @@ export const statementOf: (
   of: { readonly norm: NormId; readonly portion: PortionPath | null },
   mayGo: ((document: Id<string>) => boolean) | null,
   undated?: "undated",
+  within?: CallContext,
 ) => Outcome<Statement, DeterminationUnknown | NoStatement, OffendingItems> = stating.statementOf;
 /** Takes the handle and a mark, and returns whether the statement is still what it was: `same`; `moved`, it would read
  *  otherwise now or rests on something else; or `gone`, there is none. Which documents may go where it stands isn't asked:

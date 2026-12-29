@@ -178,7 +178,7 @@ function broughtByRules(
     findings: findings.flatMap(({ question, version }) => (named.has(question) && version !== null ? [question] : [])),
     rules: asked.chosen,
   };
-  const all = reader(state.given.whole(), project, of);
+  const all = reader(state.given.whole(), project, of, ctx);
   const shown = reader(ctx, project, of);
   const heldBack = rules === undefined ? null : new Set<string>(rules.allBut);
   const isLeftOut = (document: Id<string>): boolean =>

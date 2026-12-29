@@ -4,7 +4,7 @@
 import { type Extent, extentCovers, type Passage } from "@civicsmith/found-passages";
 import type { ReadThrough, WordsRead } from "@civicsmith/found-rule-questions";
 import { passageText, textsHeld, unitsHeld } from "@civicsmith/intake-text";
-import type { Id } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { CONTENT_PAGE_MAX, contentNamed, contentWhere, type PieceNamed } from "@civicsmith/slice-content";
 import { onceIn } from "./once.ts";
@@ -44,7 +44,10 @@ export const isChecked = (state: State, document: string, place: Extent, words: 
 
 /** The words at a place of a document as it reads now, `null` where they can't be read. */
 export function textAt(state: State, passage: Passage<Id<string>>): WordsRead<Id<string>> | null {
-  const read = passageText(state.given.text, state.given.whole(), passage.document, passage.extent);
+  const key = `held words ${canonicalJson([passage.document, passage.extent] as unknown as JsonValue)}`;
+  const read = onceIn(state, null, key, () =>
+    passageText(state.given.text, state.given.whole(), passage.document, passage.extent),
+  );
   if (!read.ok || read.value.read !== "whole" || read.value.parts.length === 0) return null;
   const words = read.value.parts.map(({ text }) => text).join("\n");
   if (!read.value.machineRead) return { passage, words, text: "own" };

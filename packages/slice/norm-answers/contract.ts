@@ -786,11 +786,13 @@ export const askForMissing: Op<
 /** Takes the handle, the call's context, and acts with norms from outside, and returns each as `readNormAnswers` does,
  *  or why it is refused, at once, so that it may be asked within a transaction. A portion held here that nobody finds in
  *  its norm any more is read all the same, as one whose words can't be (`words_unread`). What several share, as an act, its day,
- *  an office or a norm, is worked out once. */
+ *  an office or a norm, is worked out once. Where the context is the whole record's own, `within` is the call for which it
+ *  is asked (rule: asked once): it says nothing of what is seen. */
 export const normsRead: (
   answers: NormAnswers,
   ctx: CallContext,
   of: readonly ActAndNorm[],
+  within?: CallContext,
 ) => readonly Outcome<NormRead, PairRefused>[] = above.normsRead;
 /** Takes the handle, a transaction, and acts with norms, each as `normNamed` took it, and holds each from then on,
  *  though nothing is laid for it: its outcome is noted, compared at each firing and told in the feed. It joins the
@@ -957,7 +959,7 @@ export type NoNormStatement = "not_stated" | "withheld" | "not_publishable";
  *  It asks the reader of every document that counts, also after one was refused, so that whoever gave it knows which
  *  stand in the way; and of no other, so that one that is gone, or that is limited to projects of which this is none, is
  *  told to nobody by it. So nothing that would change what is stated is passed over in silence, and no published answer tells that something was removed
- *  or is held back. */
+ *  or is held back. `within` is as `normsRead` takes it. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 export const normStatement: (
   answers: NormAnswers,
@@ -965,6 +967,7 @@ export const normStatement: (
   of: ActAndNorm,
   mayGo: ((document: Id<string>) => boolean) | null,
   undated?: "undated",
+  within?: CallContext,
 ) => Outcome<{ readonly states: NormStatement; readonly mark: AnswersMark }, PairRefused | NoNormStatement> =
   statementImpl;
 

@@ -4,8 +4,9 @@
 import type { OutcomeKind } from "@civicsmith/found-rule-questions";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import type { CarriedInCase, RulesAsked } from "@civicsmith/slice-case-checks";
-import { type DeterminationHeld, determinationOf } from "@civicsmith/slice-determinations";
+import type { DeterminationHeld } from "@civicsmith/slice-determinations";
 import { actKey } from "./earlier.ts";
+import { heldWhole } from "./once.ts";
 import { asking, type Ruled, ruled } from "./ruling.ts";
 import type { State } from "./state.ts";
 import { type Determined, type IsStated, onFindings, ruleKey } from "./stating.ts";
@@ -50,16 +51,16 @@ export function leftOutIn(
   for (const { determination, is } of onFindings(state, project, of, isStated)) {
     if (is === "unread") return "unread";
     if (is !== "live") continue;
-    const read = determinationOf(state.given.determinations, state.given.whole(), determination);
-    if (!read.ok) return "unread";
-    const act = actKey(read.value);
-    for (const norm of read.value.norms) {
+    const read = heldWhole(state, determination);
+    if (read === null) return "unread";
+    const act = actKey(read);
+    for (const norm of read.norms) {
       const other = norm.reads === null ? undefined : OPPOSITE[norm.reads];
       const at = other === undefined ? -1 : says.findIndex((all, place) => acts[place] === act && all.has(other));
       const its = stated[at];
       if (its === undefined || told.has(keyOf(act, norm)) || chosen.has(ruleKey({ ...norm, determination }))) continue;
       told.add(keyOf(act, norm));
-      const held = { ...read.value, norms: [norm] };
+      const held = { ...read, norms: [norm] };
       // The case lists none of its papers, and gives none of its words.
       const listed = (document: Id<string>) => can.listed(document)?.sha256 ?? sha256(document);
       const one = ruled(state, held, asking(state, held, norm, can), can, its.act, listed);

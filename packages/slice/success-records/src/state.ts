@@ -85,8 +85,17 @@ export class State {
   /** The document a creation of this package's own is about to hand the record, for the check that only its acts write
    *  one; set and cleared within one step that waits for nothing. */
   writing: string | null = null;
-  constructor(given: C.SuccessRecordsStart) {
+  /** The call it answers now, `null` for none, by which what that call worked out is found again (`once.ts`). */
+  readonly within: CallContext | null;
+  constructor(given: C.SuccessRecordsStart, within: CallContext | null = null) {
     this.given = given;
+    this.within = within;
+  }
+  /** The same, while it answers a call what a case is given; it writes nothing. */
+  during(within: CallContext): State {
+    const its = new State(this.given, within);
+    its.ownActs = this.ownActs;
+    return its;
   }
   static of(handle: C.Successes | State): State {
     const held: object = handle;

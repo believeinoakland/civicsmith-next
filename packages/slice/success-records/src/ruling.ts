@@ -5,6 +5,7 @@
 import type { Extent, PortionPath } from "@civicsmith/found-passages";
 import { LIST_MAX, type ListPart, type OutcomeKind, type Told, workOut } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type Id, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import { onceInCall } from "@civicsmith/kernel-ops";
 import type { RuleOf } from "@civicsmith/slice-case-check-forms";
 import type { CarriedInCase } from "@civicsmith/slice-case-checks";
 import {
@@ -14,12 +15,13 @@ import {
   type WhyNoneStated,
   type WhyUntold,
 } from "@civicsmith/slice-case-facts";
-import { contentNamed, type PieceNamed } from "@civicsmith/slice-content";
+import type { PieceNamed } from "@civicsmith/slice-content";
 import { type DeterminationHeld, type NormShown, type Statement, statementOf } from "@civicsmith/slice-determinations";
 import { stoodFor } from "@civicsmith/slice-norm-answers";
 import type { BindingBasis } from "@civicsmith/substrate-norm-binding";
 import { type NormId, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { wordsAt } from "./act-told.ts";
+import { onceGoing, pieceHeld } from "./once.ts";
 import { bindsBecause, inForceBecause, isAnotherDays, UNTOLD_HERE } from "./said.ts";
 import type { State } from "./state.ts";
 import { documentsNamed, Walk } from "./walked.ts";
@@ -56,6 +58,13 @@ export const partOf = ({ shows }: Pick<NormShown, "shows">): ListPart | null => 
 
 // ---- how the rule stood ----
 
+/** How a rule stood by all that counts in the project. */
+export const stoodAll = (state: State, pair: Parameters<typeof stoodFor>[1]): Stood | null =>
+  onceInCall(state.given.ops, state.within, `stood ${JSON.stringify(pair)}`, () =>
+    stoodFor(state.given.answers, pair, null, state.within),
+  );
+/** Which documents may go where nothing asks. */
+const every = (): boolean => true;
 type Stood = NonNullable<ReturnType<typeof stoodFor>>;
 /** What lacks for an outcome, by all that counts in the project (`stoodFor` of `slice/norm-answers`). */
 export type Lacks = Stood["lacks"];
@@ -93,7 +102,10 @@ function standing(
   body: string,
 ): { readonly lacks: Lacks; readonly as: (stated: Statement | null) => Standing } {
   const pair = { project, event: event ?? "", office, norm, portion };
-  const [all, may] = [null, goes].map((which) => stoodFor(state.given.answers, pair, which, null));
+  const all = stoodAll(state, pair);
+  const may = onceGoing(state, `stood going ${JSON.stringify(pair)}`, goes, (these) =>
+    stoodFor(state.given.answers, pair, these, state.within),
+  );
   // A copy of the case rests on what says of which bodies the office is part too, whatever list the rule has or lacks.
   for (const document of [...(all?.rests ?? []), ...(all?.partOf ?? [])]) goes(document);
   const same = (one: "inForce" | "binds"): Told =>
@@ -143,8 +155,8 @@ export function broughtBy(state: State, norm: NormShown, statement: Statement): 
     .filter(({ document }) => documents.has(document));
   const each = [...new Map(pieces.map((one) => [JSON.stringify([one.document, one.address]), one])).values()];
   const rows = each.filter((piece) => {
-    const [held] = contentNamed(state.given.contents, state.given.whole(), [piece]);
-    return held != null && "sheet" in held.place && held.place.sheet === DELIMITED;
+    const held = pieceHeld(state, piece);
+    return held !== null && "sheet" in held.place && held.place.sheet === DELIMITED;
   });
   return [...documents].sort().map((document) => ({ document, rows: rows.filter((one) => one.document === document) }));
 }
@@ -170,6 +182,30 @@ function whyUntold({ shows, answers }: NormShown, { unread, held, reasonsGone }:
   return held.some(({ gone }) => gone) || reasonsGone.length > 0 || isSumGone ? "removed" : "held_back";
 }
 
+/** Civicsmith's statement of a norm of a determination, by the whole record's read; `null` for none. When it was made
+ *  (`at`) is of no use here: no case tells it, and one kept for the call has that of its first making. */
+export function statementFor(
+  state: State,
+  determination: Id<string>,
+  { norm, portion }: Pick<NormShown, "norm" | "portion">,
+  goes: ((document: D) => boolean) | null,
+  undated?: "undated",
+): Statement | null {
+  const { determinations, whole } = state.given;
+  const key = `statement ${JSON.stringify([determination, norm, portion, goes !== null, undated ?? null])}`;
+  return onceGoing(state, key, goes ?? every, (these) => {
+    const stated = statementOf(
+      determinations,
+      whole(),
+      determination,
+      { norm, portion },
+      goes && these,
+      undated,
+      state.within ?? undefined,
+    );
+    return stated.ok ? stated.value : null;
+  });
+}
 /** A norm of a determination with what is stated of it by what may go: asked of each before the act is told, which is
  *  called by the days that its outcomes go by. `goes` notes in `asked` each document that it is asked about. */
 type Asking = {
@@ -180,7 +216,6 @@ type Asking = {
   readonly statement: Statement | null;
 };
 export function asking(state: State, held: DeterminationHeld, norm: NormShown, can: CarriedInCase): Asking {
-  const { determinations, whole } = state.given;
   const of: RuleOf = { determination: held.determination, norm: norm.norm, portion: norm.portion };
   const asked = new Set<D>(wordsOf(state, norm.norm, norm.portion));
   const goes = (document: D): boolean => {
@@ -189,8 +224,7 @@ export function asking(state: State, held: DeterminationHeld, norm: NormShown, c
   };
   // Of an act that its papers date by a month or a year alone the case says what they show: nothing that turns on the day
   // is known, and it isn't said that something can't be published.
-  const stated = statementOf(determinations, whole(), held.determination, norm, goes, "undated");
-  return { of, norm, asked, goes, statement: stated.ok ? stated.value : null };
+  return { of, norm, asked, goes, statement: statementFor(state, held.determination, norm, goes, "undated") };
 }
 /** What is stated by a working: the outcome, with what is missing of it, why the rule asked nothing, the judgments that it
  *  turns on, and how the act compares; by which steps is no part of it. */

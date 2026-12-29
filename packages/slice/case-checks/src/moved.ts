@@ -4,6 +4,7 @@
 // (`CHECKED` of `slice/case-check-forms`).
 
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { type CHECKED, FORESEEN_VOIDS, type MovedCause } from "@civicsmith/slice-case-check-forms";
 import { CASE_FORMAT, type CaseDocument, CHECKS_VERSION, readCaseDocument } from "@civicsmith/slice-case-document";
@@ -392,7 +393,13 @@ function acknowledgedMoved(looking: Looking, state: State, { pins, draft }: Look
 
 type OfSlots = Pick<Heads, "outward_acts" | "determinations">;
 /** Reads both slots on from where they stood. One that can't tell from there, or at all, is told of as untold. */
-function slotsMoved(looking: Looking, state: State, { pins, draft }: Looked, from: OfSlots): OfSlots {
+function slotsMoved(
+  looking: Looking,
+  state: State,
+  { pins, draft }: Looked,
+  from: OfSlots,
+  within?: CallContext,
+): OfSlots {
   const { project } = draft;
   const asked = {
     draft: draft.draft,
@@ -421,7 +428,7 @@ function slotsMoved(looking: Looking, state: State, { pins, draft }: Looked, fro
     ),
     determinations: told(
       from.determinations,
-      (was) => state.determinations?.movedAfter(project, { ...asked, words }, was) ?? null,
+      (was) => state.determinations?.movedAfter(project, { ...asked, words }, was, within) ?? null,
       () => looking.move("determination_misstated", "determination_changed"),
     ),
   };
@@ -447,7 +454,7 @@ export function goneSince(state: State, of: Pick<Looked, "draft" | "opens" | "ev
 
 /** What of a case has moved, over every feed, mark and state it rests on. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-export function lookAt(state: State, of: Looked, last: C.MovedMark | null): Look {
+export function lookAt(state: State, of: Looked, last: C.MovedMark | null, within?: CallContext): Look {
   const { given } = state;
   const { pins, document, draft } = of;
   const { project } = draft;
@@ -459,7 +466,7 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null): Look
     (Object.keys(TOLD) as FeedName[]).map((feed) => [feed, readFeed(looking, state, of, feed, from.feeds[feed])]),
   ) as Heads["feeds"];
 
-  const slots = slotsMoved(looking, state, of, from);
+  const slots = slotsMoved(looking, state, of, from, within);
   const acknowledged = lastAct(state, project, draft.draft);
   acknowledgedMoved(looking, state, of, from.acknowledged);
 

@@ -6,6 +6,7 @@ import { useChangesAfter } from "@civicsmith/intake-file-safety";
 import { attributionsChanged } from "@civicsmith/intake-sources";
 import { documentsGone } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { lensMovedAfter } from "@civicsmith/slice-bias";
 import type { MoveTold, RuleOf } from "@civicsmith/slice-case-check-forms";
@@ -159,7 +160,7 @@ export type Heads = {
   readonly determinations: string | null;
   readonly acknowledged: number;
 };
-export function headsOf(state: State, project: Id<string>, of: OfCase): Heads {
+export function headsOf(state: State, project: Id<string>, of: OfCase, within?: CallContext): Heads {
   const feeds = Object.fromEntries(
     (Object.keys(FEEDS) as FeedName[]).map((feed) => [feed, readOn(state, feed, project, null)]),
   ) as Record<FeedName, Kept>;
@@ -167,7 +168,8 @@ export function headsOf(state: State, project: Id<string>, of: OfCase): Heads {
     feeds,
     outward_acts: slotMoved(() => state.outwardActs?.movedAfter(project, of, null) ?? null)?.next ?? null,
     determinations:
-      slotMoved(() => state.determinations?.movedAfter(project, { ...of, words: [] }, null) ?? null)?.next ?? null,
+      slotMoved(() => state.determinations?.movedAfter(project, { ...of, words: [] }, null, within) ?? null)?.next ??
+      null,
     acknowledged: lastAct(state, project, of.draft),
   };
 }
