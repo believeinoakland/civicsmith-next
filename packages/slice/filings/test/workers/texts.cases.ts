@@ -177,7 +177,7 @@ export const Cases = casesObject({
         { code: "sentence_unresolved", sentences: [claims], blanks: [] },
         { code: "words_accuse", sentences: [claims, own], blanks: [] },
       ]);
-      const complied = "The City of Port Ellery complied with P.E.B.L. § 21.";
+      const complied = "The City of Port Ellery complied with the bylaw.";
       const cites = [{ determination: mine.determination }];
       const { text: wrong } = await prepare(w, await start(), complied, { marks: [mark(complied, { cites })] });
       assert.deepEqual(await refusals(w, wrong), [
