@@ -447,6 +447,10 @@ test("what an earlier edition is said to have read is held to the editions", () 
   // Nor where the newest edition gave the same as now under another determination, by which nothing is said to differ.
   const by = [byRules([told({ is: "followed" })], other)];
   assert.deepEqual(judge(editions(broke, by, followed())), right);
+  // Though that edition calls the act otherwise, as where its day wasn't told yet.
+  const act = { ...(followed()[0] as CaseDetermination).act, what: "An act", when: null };
+  const called = by.map((one) => ({ ...one, act }));
+  assert.deepEqual(judge(editions(broke, called, followed())), right);
   assert.deepEqual(judge(editions(broke, [byRules([told()], other)], followed())), wrong);
   // Another rule; and one whose record another took the place of, which its citation still tells.
   const broken = { is: "not_followed" } as const;

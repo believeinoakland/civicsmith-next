@@ -11,19 +11,11 @@ const partOf = (rule: CaseRule): ListPart | null => ("none" in rule ? null : rul
 // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 const keyOf = (determination: string, rule: CaseRule): string =>
   JSON.stringify([determination, rule.norm, rule.portion, partOf(rule)?.key ?? null]);
-/** Whether an edition gives the same outcome of a rule under another determination of an act called the same: which act
- *  that is only the record tells, and the newest edition that stated the rule may be this one. */
-const givesSame = (
-  { determinations }: CaseDocument,
-  { act }: Pick<CaseDetermination, "act">,
-  rule: CaseRule,
-  reads: OutcomeKind,
-): boolean =>
-  determinations.some(
-    ({ act: { office, what }, rules = [] }) =>
-      office === act.office &&
-      what === act.what &&
-      rules.some((one) => isSameRule(rule, one) && samePart(partOf(rule), partOf(one)) && readsOf(one) === reads),
+/** Whether an edition gives the same outcome of a rule under another determination. Whether that is of the same act only
+ *  the record tells, and an act may be called otherwise from one edition to the next, so it is taken to be. */
+const givesSame = ({ determinations }: CaseDocument, rule: CaseRule, reads: OutcomeKind): boolean =>
+  determinations.some(({ rules = [] }) =>
+    rules.some((one) => isSameRule(rule, one) && samePart(partOf(rule), partOf(one)) && readsOf(one) === reads),
   );
 /** Whether two editions name one rule, as a reader of both can tell: one record may take another's place since, so an id
  *  that differs settles nothing where the citation or the words are the same. */
@@ -60,7 +52,7 @@ export function readBefore(
     return made;
   };
   let untold = false;
-  const isWrong = ({ determination: id, act }: CaseDetermination, rule: CaseRule): boolean => {
+  const isWrong = ({ determination: id }: CaseDetermination, rule: CaseRule): boolean => {
     const reads = readsOf(rule);
     if (reads === null) return false;
     const { before } = rule;
@@ -73,7 +65,7 @@ export function readBefore(
       }
       const own = held.stated.get(keyOf(id, rule));
       if (own === undefined) {
-        if (before === undefined && givesSame(held.document, { act }, rule, reads)) return false;
+        if (before === undefined && givesSame(held.document, rule, reads)) return false;
         continue;
       }
       if (before === undefined) return own.reads !== reads;
