@@ -95,20 +95,23 @@ const DROP = `UPDATE ai_task SET state = 'dropped' WHERE state = 'open' AND test
 
 /** The verdict that governs an answer. */
 const VERDICT = "(SELECT r.verdict FROM ai_reading r WHERE r.answer = a.id ORDER BY r.second DESC, r.id DESC LIMIT 1)";
+/** Whether an answer waits for a reader: a fault, or any answer to a test whose sentences code can't judge. */
+const WAITS = `(a.failed <> '[]' OR EXISTS (SELECT 1 FROM ai_test w WHERE w.name = a.test AND w.version = a.version AND w.to_read = 1))
+  AND NOT EXISTS (SELECT 1 FROM ai_reading r WHERE r.answer = a.id)`;
 const SAME = "a.test = t.test AND a.version = t.version AND a.model = t.model AND a.protocol = t.protocol";
 
 // ---------- tests, materials, protocols ----------
 
 async function putTest(db, env, body, by) {
   const name = text(body.name, "name", { form: NAME }), job = count(body.job, "job", { min: 1, max: 999 }), at = stamp();
-  const notes = text(body.notes, "notes", { max: 4000, or: "" }), { digest } = body;
+  const notes = text(body.notes, "notes", { max: 4000, or: "" }), { digest } = body, reader = body.to_read === true ? 1 : 0;
   await fileOf(env, digest);
   const done = await db.batch([
     // One imported without words gets them, and stays the version it is.
-    db.prepare("UPDATE ai_test SET digest = ?2, job = ?3, written_by = ?4, written_at = ?5, notes = ?6 WHERE name = ?1 AND digest = '' AND state = 'draft' AND version = (SELECT MAX(version) FROM ai_test WHERE name = ?1)").bind(name, digest, job, by, at, notes),
-    db.prepare(`INSERT INTO ai_test (name, version, job, digest, written_by, written_at, notes)
-      SELECT ?1, COALESCE((SELECT MAX(version) FROM ai_test WHERE name = ?1), 0) + 1, ?3, ?2, ?4, ?5, ?6
-      WHERE NOT EXISTS (SELECT 1 FROM ai_present WHERE name = ?1 AND digest = ?2 AND state <> 'retired')`).bind(name, digest, job, by, at, notes),
+    db.prepare("UPDATE ai_test SET digest = ?2, job = ?3, written_by = ?4, written_at = ?5, notes = ?6, to_read = ?7 WHERE name = ?1 AND digest = '' AND state = 'draft' AND version = (SELECT MAX(version) FROM ai_test WHERE name = ?1)").bind(name, digest, job, by, at, notes, reader),
+    db.prepare(`INSERT INTO ai_test (name, version, job, digest, written_by, written_at, notes, to_read)
+      SELECT ?1, COALESCE((SELECT MAX(version) FROM ai_test WHERE name = ?1), 0) + 1, ?3, ?2, ?4, ?5, ?6, ?7
+      WHERE NOT EXISTS (SELECT 1 FROM ai_present WHERE name = ?1 AND digest = ?2 AND state <> 'retired')`).bind(name, digest, job, by, at, notes, reader),
     db.prepare(DROP).bind(name),
     db.prepare(`${TASK} SELECT ?2, 'confirm', name, version, '', '', '', '', 5, ?3, ?4 FROM ai_present
       WHERE name = ?1 AND written_by = ?3 AND written_at = ?4 ON CONFLICT DO NOTHING`).bind(name, newId("k"), by, at),
@@ -259,12 +262,12 @@ async function finish(db, body, by) {
   const task = await one(db, `UPDATE ai_task AS t SET state = CASE WHEN ?3 THEN 'set_aside' ELSE 'done' END, note = ?4
     WHERE t.id = ?1 AND t.state = 'open' AND t.claimed_by = ?2 AND (NOT ?3 OR t.kind = 'ask') AND CASE t.kind
       WHEN 'ask' THEN ?3 OR COALESCE((SELECT a.n FROM ai_count a WHERE ${SAME}), 0) >= ${ENOUGH}
-      WHEN 'read' THEN NOT EXISTS (SELECT 1 FROM ai_answer a WHERE ${SAME} AND a.failed <> '[]' AND NOT EXISTS (SELECT 1 FROM ai_reading r WHERE r.answer = a.id))
+      WHEN 'read' THEN NOT EXISTS (SELECT 1 FROM ai_answer a WHERE ${SAME} AND ${WAITS})
       ELSE ?4 <> '' END RETURNING *`, id, by, aside ? 1 : 0, note);
   if (task) return task;
   const now = await notHeld(db, id, by);
   if (aside) refuse("bad_input", "only an asking is set aside");
-  refuse("not_finished", { ask: `fewer than ${ENOUGH} answers are stored; go on, or set it aside and say why`, read: "a fault is still unread" }[now.kind] ?? "say in a note what came of it", 409);
+  refuse("not_finished", { ask: `fewer than ${ENOUGH} answers are stored; go on, or set it aside and say why`, read: "an answer still waits for a reader" }[now.kind] ?? "say in a note what came of it", 409);
 }
 
 // ---------- money ----------
@@ -324,16 +327,23 @@ async function putAnswer(db, env, body, by) {
   const id = newId("a"), at = stamp();
   const [stored] = await db.batch([
     db.prepare(`INSERT INTO ai_answer (id, ${Object.keys(a).join(", ")}, by, at) VALUES (${Array(13).fill("?").join(", ")}) ON CONFLICT DO NOTHING`).bind(id, ...Object.values(a), by, at),
-    // A fault is a task to read, one for all of a test's, unless one is open.
+    // What waits for a reader is a task to read, one for all of a test's, unless one is open.
     db.prepare(`${TASK} SELECT ?2, 'read', a.test, a.version, a.model, m.provider, a.protocol, '', 5, a.by, a.at
       FROM ai_answer a JOIN ai_model m ON m.name = a.model JOIN ai_present p ON p.name = a.test AND p.version = a.version
-      WHERE a.id = ?1 AND a.failed <> '[]' ON CONFLICT DO NOTHING`).bind(id, newId("k")),
+      WHERE a.id = ?1 AND ${WAITS} ON CONFLICT DO NOTHING`).bind(id, newId("k")),
   ]);
   if (stored.meta.changes) return { answer: id, already: false };
   // The same sent again, as after a connection lost, is no fault.
   const was = await one(db, "SELECT * FROM ai_answer WHERE run = ? AND item = ?", a.run, a.item);
   if (was && Object.keys(a).every((field) => was[field] === a[field])) return { answer: was.id, already: true };
   refuse("answer_exists", `item ${a.item} of run ${a.run} has another answer, which is never changed`, 409);
+}
+/** One model's answers to a test at a version, whoever asked: to go on from them, or to score them again. */
+async function listed(db, q) {
+  const { name, version } = await presentOf(db, q("test")), model = await modelOf(db, q("model"));
+  const at = q("version") ? count(Number(q("version")), "version", { min: 1 }) : version;
+  return { test: name, version: at, model: model.name, answers: await all(db, `SELECT a.id, a.item, a.run, a.protocol, a.failed, a.cost, a.ms, a.by, a.at, ${VERDICT} AS verdict, substr(a.r2_key, ${PREFIX.length + 1}) AS digest
+    FROM ai_answer a WHERE a.test = ?1 AND a.version = ?2 AND a.model = ?3 AND (?4 = '' OR a.protocol = ?4) ORDER BY a.at, a.id`, name, at, model.name, q("protocol") ?? "") };
 }
 async function getAnswer(db, id) {
   const found = (await one(db, `SELECT a.*, substr(a.r2_key, ${PREFIX.length + 1}) AS digest, ${VERDICT} AS verdict FROM ai_answer a WHERE a.id = ?`, id)) ?? refuse("no_such_answer", `no answer ${id}`, 404);
@@ -368,16 +378,17 @@ async function missing(db, body, by) {
 }
 
 /** For each test at its present version, model and protocol: the store's answers by what they came to. Each stands in one
- *  column. Flawless failed no check, by the program's count; a fault that a reader cleared stands apart. */
+ *  column. Flawless failed no check, and was read where the test's sentences are to be read; until then it passed `by_code`.
+ *  A fault that a reader cleared stands apart. */
 async function figures(db, model) {
   const groups = new Map();
-  for (const a of await all(db, `SELECT p.job, a.test, a.version, p.state, a.model, a.protocol, a.failed, a.cost, a.ms, ${VERDICT} AS verdict
+  for (const a of await all(db, `SELECT p.job, a.test, a.version, p.state, a.model, a.protocol, a.failed, a.cost, a.ms, p.to_read, ${VERDICT} AS verdict
       FROM ai_answer a JOIN ai_present p ON p.name = a.test AND p.version = a.version WHERE ?1 = '' OR a.model = ?1 ORDER BY p.job, a.test, a.model, a.protocol`, model)) {
     const key = JSON.stringify([a.test, a.model, a.protocol]);
-    if (!groups.has(key)) groups.set(key, { job: a.job, test: a.test, version: a.version, state: a.state, model: a.model, protocol: a.protocol, from: "answers", items: 0, flawless: 0, misled: 0, missed: 0, form: 0, cleared: 0, key: 0, unread: 0, costs: [], times: [] });
+    if (!groups.has(key)) groups.set(key, { job: a.job, test: a.test, version: a.version, state: a.state, model: a.model, protocol: a.protocol, from: "answers", items: 0, flawless: 0, misled: 0, missed: 0, form: 0, cleared: 0, key: 0, unread: 0, by_code: 0, costs: [], times: [] });
     const g = groups.get(key), failed = a.failed !== "[]";
     g.items += 1;
-    g[a.verdict === null ? (failed ? "unread" : "flawless") : a.verdict === "none" ? (failed ? "cleared" : "flawless") : a.verdict] += 1;
+    g[a.verdict === null ? (failed ? "unread" : a.to_read ? "by_code" : "flawless") : a.verdict === "none" ? (failed ? "cleared" : "flawless") : a.verdict] += 1;
     if (a.cost !== null) g.costs.push(a.cost);
     g.times.push(a.ms);
   }
@@ -403,7 +414,7 @@ async function exported(db) {
   const replaced = new Set(fresh.map(key));
   return {
     jobs: await all(db, "SELECT job, stage, name, what, part, covers, tested FROM ai_job ORDER BY job"),
-    forms: [...old.filter((h) => !replaced.has(key(h))), ...fresh.map((g) => ({ ...g, basis: g.items >= ENOUGH ? "counted" : "first look", gate: `v${g.version}`, file: "store" }))].sort((a, b) => a.job - b.job || (a.test < b.test ? -1 : a.test > b.test ? 1 : 0)),
+    forms: [...old.filter((h) => !replaced.has(key(h))), ...fresh.map((g) => ({ ...g, basis: g.unread + g.by_code > 0 ? "not read yet" : g.items >= ENOUGH ? "counted" : "first look", gate: `v${g.version}`, file: "store" }))].sort((a, b) => a.job - b.job || (a.test < b.test ? -1 : a.test > b.test ? 1 : 0)),
     judged: await all(db, "SELECT job, model, verdict, why FROM ai_judged ORDER BY job, model"),
   };
 }
@@ -457,6 +468,7 @@ export async function aiTests(request, env, who) {
       case "GET status": return json(await status(db, q("model")));
       case "GET export": return json(await exported(db));
       case "GET missing": return json(await missing(db, { model: q("model"), all: q("all") === "1" }));
+      case "GET answers": return json(await listed(db, q));
       case "GET test": return json(await all(db, "SELECT * FROM ai_test WHERE ?1 = '' OR name = ?1 ORDER BY job, name, version", q("name") ?? ""));
       case "GET protocol": return json(await all(db, "SELECT * FROM ai_protocol ORDER BY name, version"));
       case "GET material": return json(await all(db, "SELECT * FROM ai_material ORDER BY at"));

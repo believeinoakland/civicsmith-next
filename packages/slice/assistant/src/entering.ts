@@ -17,7 +17,7 @@ import { barred, mayBeAttended, type Run, runAt, runKept } from "./runs.ts";
 import { runIn, type State } from "./state.ts";
 import { ANSWER, WORK } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
-import { allWordsOf, askedOf, dropWords, putWords, wordsOf } from "./words.ts";
+import { allWordsOf, askedOf, askedSince, dropWords, putWords, wordsOf } from "./words.ts";
 
 export type Entered = { readonly ctx: CallContext; readonly run: AtWork };
 
@@ -101,7 +101,7 @@ export const endsAsFound = (
 
 /** Whether a document whose words the run holds may be read in it no more, by a use of its own or by a turn said before
  *  in a run that had read it. What rests on it goes from what the run found or was given back, with every note made
- *  since, which may tell of it, and the step is begun anew without them. */
+ *  and all that was asked of a tool since, which may tell of it, and the step is begun anew without them. */
 // canon:hjk254 — The assistant never reads material under a keep-away limit
 async function lostSome(state: State, ctx: CallContext, held: Held, run: AtWork): Promise<boolean> {
   const { answer } = run.work;
@@ -110,12 +110,18 @@ async function lostSome(state: State, ctx: CallContext, held: Held, run: AtWork)
   const turns = asked !== null && "before" in asked ? asked.before : [];
   const told = tellable(state, run, turns);
   const rests = restsOf(state, run, answer, "read");
-  const holds = allWordsOf(state, run, answer, "used").map(({ id }) => ({ id, of: rests.get(id)?.documents ?? [] }));
+  const holds = allWordsOf(state, run, answer, "used").map(({ id }) => {
+    const { documents = [], old = false } = rests.get(id) ?? {};
+    return { id, of: documents, old };
+  });
   const may = aiMayHave(state, run, [...new Set<Id<string>>(holds.flatMap(({ of }) => of))]);
-  const lost = holds.filter(({ of }) => !of.every((document) => may.has(document)));
+  const lost = holds.filter(({ of, old }) => old || !of.every((document) => may.has(document)));
   if (lost.length === 0 && told.length === turns.length) return false;
   // With less to send, an account is chosen as though nobody had told how much it is.
+  const ids = new Set(lost.map(({ id }) => id));
+  const since = askedSince(state, run, answer, told.length < turns.length ? "all" : (id) => ids.has(id));
   await beginsAgain(state, ctx, held, run, { reads: 0 }, (tx) => {
+    for (const { id, left } of since) putWords(tx, run, answer, "used", left, id);
     for (const { id } of lost) dropWords(tx, run, answer, "used", id);
     if (words !== null && asked !== null && told.length < turns.length)
       putWords(tx, run, run.openedBy === "standing" ? 0 : answer, "asked", {
@@ -125,6 +131,8 @@ async function lostSome(state: State, ctx: CallContext, held: Held, run: AtWork)
     for (const kind of ["answered", "sent_back"] as const) dropWords(tx, run, answer, kind);
     if (wordsOf(state, run, answer, "result")?.is !== "proposed") dropWords(tx, run, answer, "result");
     dropUnsent(state, tx, run);
+    // Its owner holds the letter still and would take what quotes it, so none that a stop left goes out again.
+    if (lost.some(({ old }) => old)) dropWords(tx, run, answer, "sent");
   });
   return true;
 }

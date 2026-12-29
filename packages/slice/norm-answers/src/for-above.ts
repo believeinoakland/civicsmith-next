@@ -22,7 +22,7 @@ import { type Pair, pairNamed, pairNow, spellingsOf } from "./spelling.ts";
 import { idOf, State } from "./state.ts";
 import { HAD } from "./tables.ts";
 import { type ActDay, actDay, documentsIn, normTold, zoneOf } from "./then.ts";
-import { accept, readAs, refuse } from "./values.ts";
+import { accept, orNullText, readAs, refuse } from "./values.ts";
 
 /** What a call names; or a portion that was held here and that nobody finds in its norm any more, as where the text went: it
  *  is read as one whose words can't be, for it is withheld from nobody. */
@@ -108,18 +108,16 @@ export const daysOfAct: typeof C.daysOfAct = (handle, event) => {
 
 const BROKEN = "not_followed";
 type Read = { readonly outcome: string | null; readonly part: ListPart | null };
-/** Each part of a norm on which it was broken by the last that was told of it: by how it reads `now`, by what was noted last
- *  and by its history. One on which it came to read as followed since, or as asking nothing, is none, and stays none when
- *  its list asks about another part. */
+/** Each part of a norm on which it reads as broken, by how it reads `now`, by what was noted last and by its history. One on
+ *  which it came to read as followed since, or as asking nothing, is none, and stays none when nobody can tell of it any
+ *  more, or its list asks about another part; it is one again once it reads as broken again. */
 // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
 function partsBroken(state: State, pair: Pair, now: Read): readonly (ListPart | null)[] {
   const had = spellingsOf(state, pair)
-    .flatMap((one) =>
-      state.rows(sql`SELECT outcome, part, from_at, until_at FROM ${HAD} WHERE pair = ${one} AND outcome IS NOT NULL`),
-    )
+    .flatMap((one) => state.rows(sql`SELECT outcome, part, from_at, until_at FROM ${HAD} WHERE pair = ${one}`))
     .map((row) => ({
-      outcome: String(row.outcome),
+      outcome: orNullText(row.outcome),
       part: row.part === null ? null : readAs<ListPart>(row.part),
       from: String(row.from_at),
       until: String(row.until_at),
@@ -130,15 +128,14 @@ function partsBroken(state: State, pair: Pair, now: Read): readonly (ListPart | 
     from: since,
     until: null,
   }));
-  const before = [...had, ...noted]
-    .filter(({ outcome }) => outcome !== null)
-    .sort((one, other) => (one.from < other.from ? -1 : one.from > other.from ? 1 : 0));
+  const before = [...had, ...noted].sort((one, other) => (one.from < other.from ? -1 : one.from > other.from ? 1 : 0));
   // Of two acts found to be one, what the one read says nothing of the other, so only what it read afterwards does.
   const isStill = (one: (typeof before)[number]): boolean => {
     const { until } = one;
     const since = until === null ? [] : before.filter(({ from }) => from >= until);
-    const last = [...since, now].findLast(({ outcome, part }) => outcome !== null && coversPart(part, one.part));
-    return last?.outcome !== "followed" && last?.outcome !== "asked_nothing";
+    return ![...since, now].some(
+      ({ outcome, part }) => (outcome === "followed" || outcome === "asked_nothing") && coversPart(part, one.part),
+    );
   };
   const broken = [now, ...before.filter((one) => one.outcome === BROKEN && isStill(one)).toReversed()]
     .filter(({ outcome }) => outcome === BROKEN)

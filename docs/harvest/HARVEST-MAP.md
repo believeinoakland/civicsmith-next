@@ -2001,6 +2001,20 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1134** [Arch #26 is the lead Arch, and gives out the numbers of items](rulings/1134.md). 29 December, Bob
 - **1135** [No AI model is tested until the AI tests have themselves been tested, debugged and corrected](rulings/1135.md). 29 December, Bob
 - **1136** [Four more places in six AI tests are mended, although each mend lets some answers pass that failed](rulings/1136.md). 29 December, Bob
+- **1137** [Port and Port B each refresh themselves at half their context](rulings/1137.md). 29 December, Bob
+- **1138** [While Bob is away no session stops to ask him: its questions wait in the viewer](rulings/1138.md). 29 December, Bob
+- **1139** [The day of an act is told in the place's own time](rulings/1139.md). 29 December, a session, under Bob's delegation
+- **1140** [The founder is never voted out, and the reasons in an open vote stay, as built](rulings/1140.md). 29 December, a session, under Bob's delegation
+- **1141** [A duty whose law has ended is owed no more, as built](rulings/1141.md). 29 December, a session, under Bob's delegation
+- **1142** [An administrator's reset link does nothing for whoever made it, as built](rulings/1142.md). 29 December, a session, under Bob's delegation
+- **1143** [Whoever concludes is told when nothing for the finding counts, and isn't refused](rulings/1143.md). 29 December, a session, under Bob's delegation
+- **1144** [The assistant can propose in analysis, from what a member hands over and nothing else](rulings/1144.md). 29 December, a session, under Bob's delegation
+- **1145** [A counsel packet reads as moved when the evidence shows something else of a rule](rulings/1145.md). 29 December, a session, under Bob's delegation
+- **1146** [An escalation begins, goes on and ends by what the evidence shows, as built](rulings/1146.md). 29 December, a session, under Bob's delegation
+- **1147** [Whoever holds limited material can share it with more projects that they pick](rulings/1147.md). 29 December, a session, under Bob's delegation
+- **1148** [Whoever holds limited material is told, once for each question, which projects it may bear on](rulings/1148.md). 29 December, a session, under Bob's delegation
+- **1149** [A member's reason for an act takes no mark of a machine's draft](rulings/1149.md). 29 December, a session, under Bob's delegation
+- **1150** [A passage goes from a sent letter for real, and with it what an AI had made of the letter's old file](rulings/1150.md). 29 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

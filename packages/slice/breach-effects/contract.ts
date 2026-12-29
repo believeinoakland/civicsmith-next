@@ -38,7 +38,7 @@
 //
 // | A cure is | Shown by | Stands while | Told as |
 // |---|---|---|---|
-// | `followed`: a later act of the same office that follows the norm | its determination, which reads `followed` for that norm, on every part on which the norm reads as broken, or did when that part was last read (`broken` of `NormHeld`), or on all of it | the newest of its line is live and does, it is another act still, and the dates don't put it before this one | the norm was followed later |
+// | `followed`: a later act of the same office that follows the norm | its determination, which reads `followed` for that norm, on every part on which the norm reads as broken, or did and was not shown followed since (`broken` of `NormHeld`), or on all of it | the newest of its line is live and does, it is another act still, and the dates don't put it before this one | the norm was followed later |
 // | `undone`: the act itself canceled, withdrawn or reversed | a passage of the office's own document in the record, dated after the act | that passage can be read, and the record tells both still | the act was undone, and never that the norm was followed |
 //
 // Each is linked by a member, and stands only while the breach does. That the office merely stops, or promises to, is no

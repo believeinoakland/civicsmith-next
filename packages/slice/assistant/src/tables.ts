@@ -6,11 +6,13 @@
 import { declareTable, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./values.ts";
 
-type Creating = Parameters<Parameters<typeof declareTable>[0]["migrations"][number]["statements"]>[0];
+type Statements = Parameters<typeof declareTable>[0]["migrations"][number]["statements"];
+type Creating = Parameters<Statements>[0];
 const table = (
   name: string,
   create: (table: Creating) => readonly Statement[],
   more: Partial<Parameters<typeof declareTable>[0]> = {},
+  ...later: readonly Statements[]
 ): TableDeclaration =>
   must(
     declareTable({
@@ -20,7 +22,7 @@ const table = (
       purge: "clear",
       exportClass: "never",
       bundleColumn: "project",
-      migrations: [{ step: 1, statements: create }],
+      migrations: [create, ...later].map((statements, at) => ({ step: at + 1, statements })),
       ...more,
     }),
     `the table ${name}`,
@@ -90,11 +92,19 @@ export const PROPOSAL = table("proposal", (t) => [
   sql`CREATE TABLE ${t} (n INTEGER NOT NULL, answer INTEGER NOT NULL, id TEXT NOT NULL, project TEXT, op TEXT NOT NULL, state TEXT NOT NULL, held_as TEXT, held_id TEXT, code TEXT, at TEXT NOT NULL, PRIMARY KEY (n, id))`,
 ]);
 /** What the words of a use, of a find or what a proposal names are of (`WordsOf` of `slice/run-kinds`): a row for each
- *  thing, by which it is judged who may see them. `sort` is `document`, `thing` or `work`, with the project of the last. */
-export const RESTS = table("rests", (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER NOT NULL, answer INTEGER NOT NULL, role TEXT NOT NULL, id TEXT NOT NULL, project TEXT, sort TEXT NOT NULL, what TEXT NOT NULL, within TEXT NOT NULL, PRIMARY KEY (n, role, id, sort, what, within))`,
-  sql`CREATE INDEX ${t}_by_what ON ${t} (what, sort)`,
-]);
+ *  thing, by which it is judged who may see them. `sort` is `document`, `thing` or `work`, with the project of the last.
+ *  `at` is when it was read, or sent: what was read in a letter's file that gave way is told by that alone. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export const RESTS = table(
+  "rests",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER NOT NULL, answer INTEGER NOT NULL, role TEXT NOT NULL, id TEXT NOT NULL, project TEXT, sort TEXT NOT NULL, what TEXT NOT NULL, within TEXT NOT NULL, PRIMARY KEY (n, role, id, sort, what, within))`,
+    sql`CREATE INDEX ${t}_by_what ON ${t} (what, sort)`,
+  ],
+  {},
+  // What was kept before there was an instant counts as read before any.
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN at TEXT NOT NULL DEFAULT '1970-01-01T00:00:00.000Z'`],
+);
 /** A request to capture that a run made, until it ended, and what it came to. The address stands with the words. */
 export const CAPTURE = table("capture", (t) => [
   sql`CREATE TABLE ${t} (request TEXT PRIMARY KEY, n INTEGER NOT NULL, answer INTEGER NOT NULL, project TEXT, used TEXT NOT NULL, state TEXT NOT NULL, ended INTEGER NOT NULL, document TEXT, expires TEXT)`,
@@ -181,12 +191,13 @@ export const FIND_WORDS = table(
   { exportClass: "exported", bundleColumn: "question", key: ["find"] },
 );
 /** Each expunging of this package's own: by an act, whose reason stands here alone, or of what came of a document that
- *  was expunged, whose own act has the reason. `hold` says whether it went on under a litigation hold, or while none
+ *  was expunged, or of a letter's file that gave way after one was, whose own act has the reason. `hold` says whether it went on under a litigation hold, or while none
  *  could be asked. */
 export const EXPUNGED = table("expunged", (t) => [
   sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, what TEXT NOT NULL, project TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, ground TEXT NOT NULL, hold TEXT NOT NULL, reason TEXT)`,
 ]);
-/** The secret of this copy, how far each feed was read, and what of a document expunged a litigation hold keeps. */
+/** The secret of this copy, how far each feed was read, what of a document expunged a litigation hold keeps, and up to
+ *  which file of a letter what the web had of it went. */
 export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], {
   bundleColumn: null,
 });

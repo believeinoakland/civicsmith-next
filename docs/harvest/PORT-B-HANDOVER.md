@@ -1,4 +1,4 @@
-# Port B: where it stands (29 December 2026, 06:20 UTC)
+# Port B: where it stands (29 December 2026, 07:30 UTC)
 
 For a session that starts with nothing but this repository. Port B #10 (`session_012hdw2V9yPUx14YRWPPheyQ`) did the notices and repairs that Bob named, beside Port #30 ([`HANDOFF.md`](HANDOFF.md)), and stops with this page. **Whatever isn't begun waits for Bob's word,** given by himself. Read heads, notices and pull requests again: what is said here is of the hour above.
 
@@ -13,15 +13,15 @@ For a session that starts with nothing but this repository. Port B #10 (`session
 - **1158:** a counsel packet reads as moved when the evidence shows something else of a norm.
 - **1160:** whoever holds limited material can share it with more projects.
 - **1161:** the holder, and nobody else, is told once for each question of the discoverable projects that their material may bear on.
+- **1153:** a passage can be taken out of a sent letter (`registerSentLetters` is called), and what an AI had read, asked or suggested of the letter's old file goes with it, in `slice/assistant` and `slice/docket-inbox`.
 
-**So all that Bob named for #10 is on main but 1153,** below.
+**So all that Bob named for #10 is on main.** He is away: questions wait in the viewer (item 1138), and what isn't begun waits for his answer there.
 
 ## What waits, and on whom
 
 | What | Where it stands | Waits for |
 |---|---|---|
-| **1153,** the call of `registerSentLetters` in `app/plane` | Read, sound, open. **Not to merge before `nc2qhkg7v` is mended:** `slice/assistant` keeps what its runs read in a letter's old file, some of it for good, after a passage was removed. The notice says how to mend it. Then land 1153 with `n3127b7gv`, `nwx14fh45`, `naawrv7c0` | Bob's word for the mend |
-| **`slice/plans`,** claude/sm-b8-plans, `986167730` (`b8-plans`) | See below | Bob's word alone: 3b-3, 3b-4, 8a, 8b are on main |
+| **`slice/plans`,** claude/sm-b8-plans, `986167730` (`b8-plans`) | See below | Bob's word alone, asked in the viewer by `qfavkzxx0` (on `sjx0qb`; it asks for plan-replies too): 3b-3, 3b-4, 8a, 8b are on main |
 | **`slice/plan-replies`,** claude/sm-b8-replies, `347977f77` (`b8-replies`), with the assistant's plan parts (`nst23x94x`) | See below | plans |
 | **`slice/counsel-packets`, unit C** (`n78cx7s93`, `ns50yvt8f`; `b8-packets`): Civicsmith's own statement in a packet, some 100 lines | Needs two functions of `slice/filings`, named in `n78cx7s93` | 9b (Port #30, claude/br-9b), then Bob |
 | **Like cases and what a government is held to,** claude/sm-b9-like, `f632a8ccf` (`b9-like`, `b8-like`) | See below | the main chain (item 954), then Bob |
@@ -39,9 +39,10 @@ For a session that starts with nothing but this repository. Port B #10 (`session
 
 **The notices.** The plan is `scratch/p30/units/notices/plan.md` on claude/p30-scratch. Units 1 to 4 are done, 7 (1160, 1161) too, and 5 is in Port #30's 6b-2. **Not begun: 10, 11, 12, 13, 14, 8, 9, 6 and 15;** Port #30's notes count them as its own, after 6b-2. Look there and in HANDOFF.md before taking one. Unit 6 (`nw7g5vgd9`) has its design on claude/p29-scratch, `scratch/p29/runs/notes/design-nw7g5vgd9.md`.
 - **Six of `close-now.md` failed the check** (`close-a.md`, `close-b.md` in `units/`): `nsjkknxr0` (unit 7, closed by 1160); `npccwqyzk` slice/docket and `ndpp1n2z6` slice/docket-signing (**unit 10, which names neither package:** a list of private persons by race that the team adds to a docket goes public uncovered); `n817c8gtv` ui/case (unit 11); `nvxf2fsdx` kernel/work (item 1125, Bob's word); `n7bb45kqx` substrate/calendar (item 1128, in no unit: the assistant can't ask for a due date, nor whether one is reached).
-- **Raised by #10:** `nbxh6a7e9` (no act asks for the assistant's work in analysis; its button is `ui/subjects`', Port #30's); `nc2qhkg7v` (above); `nfzahd6gp` on `Transition` of `substrate/obligations` (a member who sees one of two documents on an end loses a deadline that by their own reading is still pending).
+- **Raised by #10:** `nbxh6a7e9` (no act asks for the assistant's work in analysis; its button is `ui/subjects`', Port #30's); `nfzahd6gp` on `Transition` of `substrate/obligations` (a member who sees one of two documents on an end loses a deadline that by their own reading is still pending).
 - **From 1152, for Port #30:** until `slice/case-checks` takes its notice, a case can say "Fell due" of a duty that had ended with its law. `ui/subjects`, `slice/action-dates` and `slice/filings` have one each too.
-- `nebxk0z4n` stays open for unit 14's sentence. Of the 88 notices of Port B's packages (others.md) about 25 ask nothing: nobody has checked or closed them.
+- `nebxk0z4n` stays open for unit 14's sentence. Of the 88 notices of Port B's packages (others.md) about 25 ask nothing: nobody has closed them. Of `slice/assistant`'s, eight were read and ask nothing: `nxqayekpp`, `n5qhwjg40`, `nafayvrrp`, `nph9mm9rt`, `nyecdm7sc`, `n55th7vrx`, `n9h90bf2f`, `nj8veatz0` (`b10-letters/read-mend.md`).
+- **Small, older than 1153, not mended:** the address at which the assistant waits for a sign-in is told to its member until the consumer has run; an answer caught between composing and sending goes whole; `intake/gathering` keeps the words by which a capture's address was found, and nobody has looked whether a removed passage can stand in them.
 
 **What the assistant and its panel don't do yet:** search registers (`REGISTERS_WAIT.assisted`, until several AIs are judged to work, `3gq50j`); judge pairs or name respects (`RESPECTS_NAMED_MIN`, `ofJudging`); show an act's day in its place (built in 1147; the panel must take it in, `nrz7egzvx`); expunge a run's words from a screen (`expungeFromAssistant`, with `DeviceKept.drop`); use accepted standards (`n8aa83yzx`, unit 12 of [`held-to.md`](../engineering/slices/port/owed/held-to.md)); "Help me write this", speech and the rest under "Owes" of [`ui-ai-panel.md`](../engineering/slices/port/owed/ui-ai-panel.md). The check of answers still withholds some right ones. The panel was seen on its bench alone. No real AI has been called.
 
@@ -66,7 +67,7 @@ Nothing below is folded or numbered. `ci` waits for none of it. Reasons and trad
 **Decisions that want an item number** (numbered as in the pull request, or in its order; all by the session, none Bob's words):
 - **1150:** (1) a vote on the founder that was open is over, told to nobody, its reasons removable. (2) While a vote is open, older words about the member can go; only the vote's reasons stay, and the act says `waiting`. (3) The founder is refused before the last administrator is. (4) A vote whose reason was removed before still counts. (5) The reason of a voter who stepped down isn't held back. (6) A vote the last administrator cast on themself isn't open while they are the last.
 - **1152:** (1) no new state: `discharged`, with why. (2) The last day in force is told, and what is due on it is owed; an unsure end gives the latest day, `exact: false`. (3) Nothing goes before the end has come. (4) A doubt takes no duty away. (5) Not ended: what was amended, renumbered, recodified, has a later version, was superseded by a norm still in force, is in force again, or was overridden in part. (6) "Met" stays; "met late" and undetermined go. (7) Contract clauses, practice, dependencies and recommendations are left out.
-- **1153:** (1) the reader is registered last of what `slice/filings` gives beneath it. (2) `compose` also returns the withholding handle and the context that sees the whole record, for the test alone.
+- **1153:** (1) the reader is registered last of what `slice/filings` gives beneath it. (2) `compose` also returns the withholding handle and the context that sees the whole record, for the test alone. In `slice/assistant`: (3) what was read is told apart by when it was asked for, not by its words. (4) The number of looks is still told whole. (5) Why a member set a find aside stays; how the AI judged it goes. (6) An AI's use of a tool, and a proposal about to go out, are first asked whether the AI may still have all it was given. (7) What a letter showed a run of the web goes as a whole. (8) What an AI asked of its tools after it was given what went is no longer shown to it. (9) In a later run the assistant's turns are left out where that run had ever read the old file. (10) The consumer is asked at every firing. In `slice/docket-inbox`: (11) the same, told apart by when it was suggested. (12) Such a suggestion can still be expunged by its id. (13) What a filing states stays. (14) A member's reason stays, to be expunged by an act of its own.
 - **1154:** (1) the tool comes only with its own work, handed over only by a member whose suggestions are on. (2) Each kind of work has only the looks it needs: no web, no capture, no search or list of the record. (3) A source's words are told apart from the AI's. (4) After a stop a proposal is found again by what its owner holds. (5) What names a table is of the documents it was read from; a structure, and what is read of a workbook, of the document that holds the file; of several ways to a table one open to the team counts alone.
 - **1155:** (1) concluding isn't refused for want of a leg that counts; the gate is the case's. (2) "Counts" is `ang3nk`'s own words: supports, and an earned grade on any axis, however low. (3) Where that can't be told, `undetermined`. (4) Before a project concludes on a reading it doesn't stand on, the page tells it as the whole team reads it. (5) Who may see a leg changes which legs are named, never the state.
 - **1158:** (1) a changed outcome, or statement of an action, is told only where nothing of that determination or action is withheld (`by: null`). (2) A statement that moved and moves again is no new move. (3) A version kept from before would read as moved; none is installed.
@@ -76,7 +77,7 @@ Nothing below is folded or numbered. `ci` waits for none of it. Reasons and trad
 
 ## For Bob
 
-- **Open in the viewer:** `q5h88f6cz`: should somebody who is made an administrator first choose a new password? (`qy34mxaqn` is Port #30's.) The six of #9 are all answered: `qg10p41t7` (1106), `qs9wxebng` (1108), `qfahwq7eq` (1086, 1111), `qvd0sm1xw` (1105), `qggegaq87` (1097), `qanphsb1e` (1104).
+- **Open in the viewer:** `q5h88f6cz`: should somebody who is made an administrator first choose a new password? `qfavkzxx0`: may plans and plan-replies begin? (`qy34mxaqn` is Port #30's.) The six of #9 are all answered: `qg10p41t7` (1106), `qs9wxebng` (1108), `qfahwq7eq` (1086, 1111), `qvd0sm1xw` (1105), `qggegaq87` (1097), `qanphsb1e` (1104).
 - **Decided by the session, which he may want otherwise:** the reason of a voter who has stepped down can be removed while the others' vote is open (1150, 5); concluding tells that nothing counts and doesn't refuse (1155, 1); a contract's end doesn't end a duty under its clause (1152, 7); two administrators who share their only computer can't use each other's links (1159, 1).
 
 ## How it is run
@@ -97,6 +98,7 @@ Nothing below is folded or numbered. `ci` waits for none of it. Reasons and trad
 - **Two workers in one worktree see each other's uncommitted edits.** Give each its own, or say which files are whose, and commit by file name.
 - **A branch stacked on another takes the lower one in by a merge** each time that one moves, and main once it has landed. Its pull request shows the lower one's changes until then. It lands behind it.
 - **A list of who must act ages:** `slice/assistant` came onto main after `n3127b7gv` was written, and stood in its way unseen.
+- **Look at `pnpm-lock.yaml` before a commit:** an install here once dropped 970 lines of it, every platform's build tools (mended in 1153). It holds only the links that a changed package.json asks for.
 - `pnpm check` of six packages at once ran out of time: a few at a time.
 - **Hand every changed binding of a program to `dist/bundler`** (`src/programs.ts`): else `ci` alone finds it.
 - **Where reader after reader finds faults in what is kept, taken or worded, one rule and a table replace the patches,** and the code is held against it (1085, 1089, 1108, 1110).
