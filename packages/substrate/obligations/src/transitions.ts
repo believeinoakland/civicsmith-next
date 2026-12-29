@@ -24,6 +24,7 @@ import type {
   TransitionCause,
 } from "../contract.ts";
 import { type Behind, daysFrom, eventBeside } from "./behind.ts";
+import { conditionOf, documentsOfFacts, heldAgainst, liesOf, limitsOfFacts } from "./condition-read.ts";
 import { parseTransitions } from "./declare.ts";
 import { fillFeed, tell, tellUnanswered } from "./feed.ts";
 import { obligorBinding } from "./fields.ts";
@@ -35,7 +36,6 @@ import { dayOf, deriveOccurrence, type Instance, instancesOf, windowStart } from
 import { accept, must, refuse } from "./outcome.ts";
 import {
   daysStand,
-  forceOf,
   isTheirs,
   limitsOf,
   type Rests,
@@ -70,7 +70,8 @@ const NOTICED_MAX = 500;
 /** How many recorded changes a read takes from storage at once while it fills a page with those the call may see. */
 const BATCH = 200;
 
-/** Why a state changed, from the last recorded (its state and what it rested on) and what is derived now: a match is
+/** Why a state changed, from the last recorded (its state and what it rested on) and what is derived now: an amount, where
+ *  the event lies otherwise by it to the trigger's condition, or that was given or taken away; else a match is
  *  the cause where the governing match differs from the one the last change rested on, whatever second it was made in. */
 // canon:35b01g — Transition, of an occurrence
 function causeOf(
@@ -79,6 +80,7 @@ function causeOf(
   rests: Rests,
 ): TransitionCause {
   if (last === undefined) return "first_derived";
+  if (last.rests.amounts?.lies !== rests.amounts?.lies) return "source_changed";
   if (rests.match !== null && !sameMatch(rests.match, last.rests.match)) return "matched";
   if (rests.evidence !== null && (now === "met" || now === "met_late")) return "evidence_read";
   if (last.state === "pending" && now === "overdue") return "due_passed";
@@ -200,11 +202,12 @@ function markAnswered(state: ObligationsState, ctx: CallContext, id: string, hel
  *  rests on. Where a due date can come before its trigger, triggers still ahead are gone through too (`lastAhead`). An
  *  occurrence once recorded is derived for as long as the obligation gives it, though its trigger, moved or counted from
  *  otherwise since, lies outside the days looked in: what was recorded last would else stand though it is so no more. What
- *  is no occurrence, its source not having been in force, is recorded only where it once was one, as owed no more, and
- *  whatever it is once it is one again; what is owed no more for its source having ended before it was due is an
- *  occurrence, and recorded as any. Whether it was in force is asked for each reading of the source that the limited
- *  documents telling of it make (`readingsBy`), and what is recorded is told to those readings that lack it
- *  (`ForceRests.told`), one row for each state they come to. So nothing is told twice, and no deadline or notice is lost, or
+ *  is no occurrence, its event lying outside the condition or its source not having been in force, is recorded only where it
+ *  once was one, as owed no more, and whatever it is once it is one again; what is owed no more for its source having ended before it was due is an
+ *  occurrence, and recorded as any. Whether it was in force, and how the event lies by the amounts
+ *  held of it, is asked for each reading that the limited documents telling of these make (`readingsBy`), and what is
+ *  recorded is told to those readings that lack it (`Rests.told`), one row for each state they come to. A state that turns
+ *  on an amount alone, or on its not being told, rests on no match, which may be to an event that the reader can't see. So nothing is told twice, and no deadline or notice is lost, or
  *  hints at something, by what somebody can't see. A firing repeated appends nothing more. A withdrawn obligation is no
  *  longer adopted, so nothing more is recorded for it.
  *  Occurrences whose trigger source could not be read are not derived, so nothing is recorded for them. Nor is anything
@@ -258,9 +261,12 @@ async function recordPart(
   const derived = read
     .flatMap((one) => ("unread" in one ? [] : [one]))
     .sort((a, b) => byDay(a.trigger, b.trigger))
-    .map(({ trigger, resting }) =>
-      deriveOccurrence(state, ctx, id, Number(held.row.version), fields, trigger, asOf, force, resting),
-    );
+    .map(({ trigger, resting }) => {
+      const one = deriveOccurrence(state, ctx, id, Number(held.row.version), fields, trigger, asOf, force, resting);
+      // Each event's own alone, since only so many projects are told apart.
+      const limitedTo = limitsOfFacts(state, ctx, one.lies?.by ?? []);
+      return { ...one, resting, amounts: limitedTo };
+    });
   const changes = new Map(derived.map(({ occurrence: { key } }) => [key, recordedOf(state, held, key)]));
   const isStale = turnsOnStale(state, ctx, source, [...changes.values()].flat());
   const missed = instances.unread ?? read.flatMap((one) => ("unread" in one ? [one.unread] : []))[0];
@@ -271,22 +277,27 @@ async function recordPart(
     if (refused !== undefined) markUnread(tx, id, refused, asOf);
     if (next === null) runIn(tx, sql`DELETE FROM ${EVENTS_UNREAD} WHERE obligation = ${id} AND why = 'truncated'`);
     else markUnread(tx, id, { why: "truncated", code: null }, asOf);
-    for (const { occurrence, by: standsBy, rests: read } of isStale ? [] : derived) {
-      const { key } = occurrence;
+    for (const { occurrence, by: standsBy, rests: read, resting, amounts } of isStale ? [] : derived) {
+      const { key, trigger } = occurrence;
       // What an exception had excused already is changed by no end, so none is recorded of it.
-      const { sourceEnded: _, ...own } = occurrence.derivation;
-      const { stands } = standsBy(readerOf([]).force, null);
-      const force = read.force ?? null;
+      const { sourceEnded: _, heldAgainst: __, ...own } = occurrence.derivation;
+      const { force = null, ...others } = read;
       const recorded = changes.get(key) ?? [];
       const { sets, ...among } = readingsBy(
         state,
-        force === null ? [] : limits,
-        [...recorded].reverse().flatMap((one) => forceOf(one) ?? []),
+        [force === null ? [] : limits, amounts],
+        [...recorded].reverse().map((one) => json<Rests>(one.rests)),
       );
+      const amounting = new Set<string>(amounts.flat());
       const readings = sets.map((set) => {
         const { by, force: reader } = readerOf(set);
-        const its = standsBy(reader, null);
-        const { holds } = its;
+        const sees = withSight(
+          ctx,
+          set.filter((one) => amounting.has(one)),
+        );
+        const lies = liesOf(state, sees, fields, trigger, resting);
+        const its = standsBy(reader, lies);
+        const { none, stands } = its;
         const end = force === null || stands === "discharged" ? null : its.sourceEnded;
         const sight = withSight(ctx, set);
         const last = recorded.find((one) => isTheirs(state, sight, one, held.gone(text(one.recorded_at) as Instant)));
@@ -294,26 +305,24 @@ async function recordPart(
           ...own,
           ...(force === null ? {} : { sourceInForce: its.inForce }),
           ...(end === null ? {} : { sourceEnded: end }),
+          ...(lies === null ? {} : { heldAgainst: heldAgainst(lies) }),
         };
-        return {
-          set,
-          by,
-          holds,
-          back: holds === "no" ? "back" : end === null ? null : "ended",
-          last,
-          derivation,
-        } as const;
+        const back = none === "source" ? "back" : (none ?? (end === null ? null : "ended"));
+        // What of it a match or evidence has no part in.
+        const byAmount = none === "outside" || (back === null && its.byAmount);
+        return { set, by, holds: its.holds, stands, back, byAmount, lies, last, derivation } as const;
       });
       type Reading = (typeof readings)[number];
       const withEnd = readings.some(({ back }) => back === "ended");
-      const isLacking = ({ back, last }: Reading): boolean => {
+      const isLacking = ({ back, last, stands }: Reading): boolean => {
         const was = last === undefined ? null : takenBack(last);
+        if (back === "outside") return last !== undefined && text(last.state) !== "discharged";
         if (back === "back") return last !== undefined && (text(last.state) !== "discharged" || was === "ended");
         return last === undefined || was !== back || (was === null && text(last.state) !== stands);
       };
       let isTold = false;
       const record = (told: readonly [Reading, ...Reading[]]): void => {
-        const [{ back, last }] = told;
+        const [{ back, last, stands, byAmount }] = told;
         const isGone = back !== null;
         const reached = isGone ? "discharged" : stands;
         // One of this very instant has the key, one that stands no more and that a hold keeps, or other readings': the
@@ -322,30 +331,39 @@ async function recordPart(
         if (runIn(tx, same).length > 0) return;
         // What is owed no more goes with the documents that say so, so it is recorded as those read it who see the least;
         // any other state by those who see the most.
-        const { holds, derivation, ...as } = isGone ? told[0] : (told.at(-1) ?? told[0]);
+        const { holds, derivation, lies, ...as } = isGone ? told[0] : (told.at(-1) ?? told[0]);
         const behind = ({ by, derivation: { sourceInForce } }: Pick<Reading, "by" | "derivation">) =>
           force && forceBehind(state, by, force.source, sourceInForce, force.days, withEnd);
         const idsOf = (one: ReturnType<typeof behind>) =>
           [...new Set([...(one?.documents ?? []), ...(one?.norms ?? [])])].sort();
+        const amountsIn = (one: Pick<Reading, "lies">) => documentsOfFacts(state, ctx, one.lies?.by ?? []);
         const bears = behind({ ...as, derivation });
-        const on = () => told.map((one) => idsOf(behind(one)).filter((id) => !id.startsWith("EVT-")));
+        const on = () =>
+          told.map((one) => [
+            ...new Set([...idsOf(behind(one)).filter((id) => !id.startsWith("EVT-")), ...amountsIn(one)]),
+          ]);
+        const condition = conditionOf(fields);
         const rests: Rests = {
-          ...read,
+          ...others,
+          ...(byAmount ? { match: null, dated: [], evidence: null } : {}),
           force: force && {
             ...force,
             holds,
             by: idsOf(bears),
             events: bears?.events ?? [],
             ...(back === "ended" ? { ended: true as const } : {}),
-            ...(told.length === readings.length
-              ? {}
-              : { told: { ...among, sets: told.map(({ set }) => set), on: on() } }),
           },
+          ...(lies === null || condition === null ? {} : { amounts: { condition, lies: lies.lies, by: lies.by } }),
+          // Where neither a law or an order nor an amount is asked, all are told the same.
+          ...(told.length === readings.length || (force === null && lies === null)
+            ? {}
+            : { told: { ...among, sets: told.map(({ set }) => set), on: on() } }),
         };
-        // Only what is owed no more goes with whatever its source's answer turned on: no other state rests on that.
-        const turnedOn = isGone ? ((bears?.documents ?? []) as readonly Id<string>[]) : [];
-        const days = daysFrom(state, ctx, id, fields, { trigger: occurrence.trigger, derivation }, rests);
-        const documents = [...new Set([...days, ...turnedOn])].sort();
+        // Only what is owed no more goes with whatever said so, its source's answer or its event's amounts: no other state
+        // rests on that.
+        const turnedOn = back === "outside" ? amountsIn({ lies }) : isGone ? (bears?.documents ?? []) : [];
+        const days = daysFrom(state, ctx, id, fields, { trigger, derivation }, rests);
+        const documents = [...new Set([...days, ...(turnedOn as readonly Id<string>[])])].sort();
         const at = recordedAt(state, held, [...texts, ...documents]);
         const before = last && { state: text(last.state), rests: json<Rests>(last.rests) };
         if (!isTold) tell(state, tx, { obligation: id as ObligationId, occurrence: key, did: "state_recorded", at });
@@ -358,7 +376,7 @@ async function recordPart(
             as_of: asOf,
             recorded_at: at,
             cause: isGone && last !== undefined ? "source_changed" : causeOf(before, reached, rests),
-            trigger: JSON.stringify(occurrence.trigger),
+            trigger: JSON.stringify(trigger),
             derivation: untold(placeless(derivation, held.gone(at))),
             rests: JSON.stringify({ ...rests, eventBeside: eventBeside(state, ctx, occurrence, rests) }),
             documents: canonical(documents),
@@ -368,9 +386,13 @@ async function recordPart(
         );
       };
       const lacking = readings.filter(isLacking);
-      for (const back of [null, "ended", "back"] as const) {
-        const [first, ...more] = lacking.filter((one) => one.back === back);
-        if (first !== undefined) record([first, ...more]);
+      for (const back of [null, "ended", "outside", "back"] as const) {
+        const its = lacking.filter((one) => one.back === back);
+        // Of what stands, that whose amount can't be told is a state of its own.
+        for (const among of [its.filter((one) => !one.byAmount), its.filter((one) => one.byAmount)]) {
+          const [first, ...more] = among;
+          if (first !== undefined) record([first, ...more]);
+        }
       }
     }
     return accept(true);
@@ -673,7 +695,7 @@ const LIVE: ReadonlySet<string> = new Set(["pending", "overdue", "undetermined"]
  *  recorded transition leaves it pending, overdue or undetermined, where the call may see that transition and the
  *  obligation is not a person's under a law that is a benchmark for them today and still gives what started it, with
  *  what its due date is counted from as that stands now. Which they are is read from the recorded transitions alone: the
- *  last of each occurrence that is told to the call (`ForceRests.told`), picked in storage. */
+ *  last of each occurrence that is told to the call (`Rests.told`), picked in storage. */
 // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 export function liveDeadlinesRead(

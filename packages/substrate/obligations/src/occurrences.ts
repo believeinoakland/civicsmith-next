@@ -687,6 +687,8 @@ export function deriveOccurrence(
 ): {
   readonly occurrence: Occurrence;
   readonly none: Standing["none"];
+  /** How its event lies to its trigger's condition, as the call sees the amounts held of it. */
+  readonly lies: Lies | null;
   /** How it stands by another reading of the source and of its event's amounts. */
   readonly by: (force: SourceForce, lies: Lies | null) => Standing;
   readonly unread: readonly SourceUnread[];
@@ -796,6 +798,7 @@ export function deriveOccurrence(
       transitions: transitionsFor(state, ctx, obligation, key),
     },
     none,
+    lies,
     by,
     unread,
     rests: {
