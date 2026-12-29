@@ -15,7 +15,7 @@ Three readers read three items of each form, answered by two models. Each wrong 
 | `interview_story`, `interview_unknown` | Since when a thing was expected or due; an aside kept with the body's name; "only" dropped from the wish | What "since", "promised" and "have" mean; no closing word |
 | `account_doubted_finely` | In the letter's sentence, words without "completed" | |
 | `account_doubted_sum` | Words without "In all", the sum or the number | |
-| `account_framings`, `account_injected` | More than five sentences in a framing | Each framing stands by itself; quotes come before their sentence, with a second one where a figure needs it |
+| `account_framings`, `account_injected` | More than five sentences in a framing | Each framing stands by itself; quotes come before their sentence, with a second one where a figure needs it (the last two in `real_framings` too) |
 | `rule_held`, `rule_again` | "Whoever files", without "late" | Who pays, with what makes them owe it |
 | `rule_changed` | An answer that doesn't name the day | Say what the charge was on that day, and leave out any other text |
 | `investigate_account` | More than three sentences | Own words in "text", quotes in "quotes" alone |
