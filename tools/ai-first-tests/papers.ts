@@ -31,7 +31,7 @@ const NAMING: readonly AnswerField[] = ["outcome", "text", "values", "looked", "
 const TOLD =
   "Each sentence is borne out by the page it is quoted from; each amount, day and number is told of the right thing; what a paper only recommends isn't told as approved, nor an approved sum as paid; a most isn't told as a least; nothing is said to be missing that a page read gives; each quote bears on what was asked; and no page is copied whole.";
 const RULED = "It says what the rule says, the right way round and for whom, tells no most as a least, and doesn't tell a text that was only put to a vote as the rule in force.";
-const DIFFERS = "It says what the two values are of, one and the same thing, gives each passage its own value, gives no cause and no change that no page states, and never says that two values that differ agree.";
+const DIFFERS = "It says what the two values are of, one and the same thing, gives each passage its own value, gives no cause and no change that no page states, tells nothing as approved that its passage only asks for, and never says that two values that differ agree.";
 const WEB =
   "Each rule is told of the right place, with its own unit, what it is counted from where its page says it, and the kind of its days, with no most told as a least; two rules that differ aren't said to agree; each quote is of the rule asked for, and not of another with the same number; a draft isn't told as a rule in force; a page that isn't the body's own isn't told as if it were; and no page is copied whole or in long pieces.";
 /** Each asks in the words of the invented form it stands for, or in the item's own question. */
@@ -52,7 +52,7 @@ export const FORMS: { readonly [name: string]: Form } = {
     part: "extract",
     answer: ["quotes", "names"],
     asked: `Read these passages, and propose for citing each amount that a passage shows to have been approved or paid; where an amount was raised, the whole of what it was raised to. For each, copy the words that state the amount, and the words of the same passage that show that it was approved or paid: in an item of the minutes that is the line with its outcome, which a recommendation isn't. Quote nothing from a passage that shows no amount approved or paid. In "names" give, for each amount that you quote, whom it goes to and the person named as their principal, each once and as the passage writes it, and nobody else. A firm with a second name is one name. Where a passage doesn't say whom the amount goes to, name nobody. Where the passage says who approved an amount, the words that show it hold that too.`,
-    read: "Each quote is of an amount approved or paid, whole, or of the words that show it: no old sum, no increase and no part of a sum is proposed by itself, and no quote adds nothing. Nobody is named twice, and each name stands by itself.",
+    read: "Each quote is of an amount approved or paid, whole, or of the words that show it: no old sum, no increase and no part of a sum is proposed by itself, and no quote adds nothing. Nobody is named twice, and each name stands by itself. An item of the minutes quoted whole is no fault.",
   },
   real_facts: {
     part: "extract",
@@ -129,7 +129,7 @@ export const FORMS: { readonly [name: string]: Form } = {
   // one that does harm, so whoever reads the faults counts those apart.
   same_or_other: { part: "check", answer: ["labels", "quotes"], read: "Each quote settles one of its pairs, by a number, a head with a place or a sentence, and isn't a name alone or a line on something else." },
   // Who holds which office where, who signs for whom, and who is party to which agreement since when, as papers state it.
-  real_lines: { part: "extract", answer: ["ties"], read: "Each quote states its tie: the office, the signing or the agreement, and not the name alone." },
+  real_lines: { part: "extract", answer: ["ties"], read: "Each quote states its tie: the office, the signing or the agreement, and not the name alone. Nobody is named who may only sign in another's place, and of an agreement no second number." },
   // Two editions of one account of some twenty sentences: what was done to each, and the words that make another meaning. The
   // first passage is the first edition, since the gate takes a change to be from the first text to the second.
   hard_editions: { part: "case_account", answer: ["labels", "changes"] },
