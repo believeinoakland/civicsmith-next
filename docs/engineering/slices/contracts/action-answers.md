@@ -1,8 +1,8 @@
 # What a letter and an escalation take from the evidence: the contracts of jobs 8 and 9
 
-27 December 2026, for the builders of jobs 8 and 9 of [`civicsmith-states-breach.md`](../port/owed/civicsmith-states-breach.md): `slice/action-keeping`, `slice/action`, `slice/action-dates`, `slice/escalation` and `slice/filings`. It goes on from [`determinations-answers.md`](determinations-answers.md) and `case-form-answers.md` (on `claude/br-4`), whose names hold; where §7 of the first gives something otherwise than here, this page governs (§2). None of it can stand as code yet without breaking what is built, so the text is in §3. It was put into the five contracts by a script and compiled once, with those of `slice/norm-answers`, `slice/determinations`, `slice/breach-effects` and `slice/case-facts`, in a throwaway folder; nothing was built or run. Two blind readings then mended it; what they changed in §3 was not compiled again. §3.6 is built, and says what it came to. Lines are those of the contracts at commit 07bbfb909.
+27 December 2026, for the builders of jobs 8 and 9 of [`civicsmith-states-breach.md`](../port/owed/civicsmith-states-breach.md): `slice/action-keeping`, `slice/action`, `slice/action-dates`, `slice/escalation` and `slice/filings`. It goes on from [`determinations-answers.md`](determinations-answers.md) and `case-form-answers.md` (on `claude/br-4`), whose names hold; where §7 of the first gives something otherwise than here, this page governs (§2). None of it can stand as code yet without breaking what is built, so the text is in §3. It was put into the five contracts by a script and compiled once, with those of `slice/norm-answers`, `slice/determinations`, `slice/breach-effects` and `slice/case-facts`, in a throwaway folder; nothing was built or run. On 29 December 2026 §3.5 and what belongs to it in §1, 5, 7 and 8 were written anew for unit 9b, after Bob's items 1098 to 1127 and on what 6b-2 makes of a case. Two blind readings then mended it; what they changed in §3 was not compiled again. §3.6 is built, and says what it came to. Lines are those of the contracts at commit 07bbfb909.
 
-**In short.** A letter carries Civicsmith's statement of what the evidence shows, whole and marked, or none. Around it stand facts and what is asked for. An escalation opens where Civicsmith states a breach, and ends as the evidence and the cures allow; both stay a member's act. No member says anywhere here that a rule was broken.
+**In short.** A letter carries Civicsmith's statement of what the evidence shows, whole and marked, or none. One that a rule was not followed it carries only once a case states the same (§1, 18). Around it stand facts and what is asked for. An escalation opens where Civicsmith states a breach, and ends as the evidence and the cures allow; both stay a member's act. No member says anywhere here that a rule was broken.
 
 ## 1. The hard points, settled
 
@@ -10,12 +10,12 @@ Each with what it costs. Where the canon settles it the entry is named; else it 
 
 1. **An action names statements, and a text places them.** The action keeps which determination, norm and portion, and which outcome that gave as the member put it there. The words live in the text alone. So more evidence that leaves the outcome alone and changes the words ("eleven meetings", no longer "nine") asks for a new version of the letter and for nothing on the action; another outcome asks for both. *Cost:* two acts then instead of one. *Turned down:* the statement's mark on the action (§2): each laid page would then mark every action, and a copy put back would read all of them as moved.
 2. **All or none.** The blank `statement` stands for every statement that the action carries. A text without the blank carries none, and that is no fault. *Cost:* one letter can't take one of two statements that its action carries; it is another action, or the other is taken off.
-3. **What the addressee mustn't learn of.** One function answers it for actions, texts and the record of actions, `mayStandOutside`: a document limited to some projects never may, not even with a letter of that project, whose addressee is outside it; nor one that somebody unnamed gave while nothing shows it genuine, which is what a case is held to until Bob answers (`q37s8m4vz`). The statement is then worked out from the rest, and there is none unless every question reads alike (`normStatement`). *Who is told what:* a member who may see all that stands in the way is told `not_publishable`, with the documents; any other `withheld`, and nothing more; the letter is silent, and says nowhere that a statement was held back. *Cost:* the team knows of a breach and its letter can't say so. It states the facts it may tell, and asks. Of a document that somebody unnamed gave and that is shown genuine, the member is told once that whoever reads the statement learns that the team has it (`source_unnamed`): whether that points to somebody, only they can judge.
+3. **What the addressee mustn't learn of.** One function answers it for actions, texts and the record of actions, `mayStandOutside`: a document limited to some projects never may, not even with a letter of that project, whose addressee is outside it; nor one that somebody unnamed gave while nothing shows it genuine, which is what a case is held to as well (`gf3b1j`, item 1098). The statement is then worked out from the rest, and there is none unless every question reads alike (`normStatement`). *Who is told what:* a member who may see all that stands in the way is told `not_publishable`, with the documents; any other `withheld`, and nothing more; the letter is silent, and says nowhere that a statement was held back. *Cost:* the team knows of a breach and its letter can't say so. It states the facts it may tell, and asks. Of a document that somebody unnamed gave and that is shown genuine, the member is told once that whoever reads the statement learns that the team has it (`source_unnamed`): whether that points to somebody, only they can judge.
 4. **A statement goes out only with its own project's letter.** Whoever sees an action reads its texts, so an action carries statements of determinations of its own project (`another_project`). *Cost:* an action of no project carries none.
-5. **Which words are a member's.** All words of a text but four: the statement; a sentence of a starter template as its profile has it, its blanks still open, which is Civicsmith's (`7j4qch`), what fills them being judged for itself; a name or a citation that the record fills a blank with; and a quotation. **What a document or a finding says is spared in quotation marks alone** (`c02xkd`), whoever put it there: an auditor's "The City violated section 4", filled into "What was done" without marks, would be the team's letter saying so. A quotation counts where its words stand, letter for letter, in a passage of a document on which the finding or determination cited there rests, in the reply cited there, in the document whose passage fills a blank of that sentence, or in a norm that the action names; else it is judged as the member's, or 'the mayor "violated" the code' would pass by its marks. **Two things spare nothing, quoted or not.** A member's own account: "I saw them break the rule" is a member's word wherever it stands. And what a team or Civicsmith said before: the words of a determination or a finding itself, an edition, or a letter, of this team or another (`sentLetters`, and what `slice/import` brought in; another team's case held as a mere document isn't known as one). Else last year's letter, or the other side's case, quoted, would say that a rule was not followed when the evidence no longer shows it, or never did here (`7tkt9r`, `h7kqz5`). "The clerk told me on 3 March that no vote was held" is a fact, and passes. An opinion and a question are held to the same (`wh5t51`). *Cost:* a harmless sentence is stopped now and then and must be reworded; "the mayor ignored the council" passes (`c02xkd`); in a language without a list nothing is found, and the page says that it wasn't looked through.
+5. **Which words are a member's.** All words of a text but three: the statement; a sentence of a starter template as its profile has it, its blanks still open, which is Civicsmith's (`7j4qch`), what fills them being judged for itself; and what the record fills a blank with that is a name, a day or a citation. Words that a rule was *followed* are refused as those that it was broken (item 1103). **What a document says is spared in quotation marks alone** (`c02xkd`), whoever put it there: an auditor's "The City violated section 4", filled into "What was done" without marks, would be the team's letter saying so. `accusingUnlessGiven` of `found/rule-questions`, built since for conclusions, cases and packets, judges all of this; this package only gives it the texts that may be quoted: the passages of documents on which the finding or determination cited in that sentence rests; the reply cited there; the document whose passage fills a blank of it; and the norms that the action rests on. **Never among them,** so that they spare nothing: a member's own account, and what a team or Civicsmith said before: the words of a determination or a finding itself, an edition, or a letter, of this team or another (`sentLetters`, and what `slice/import` brought in). Else last year's letter, quoted, would say that a rule was not followed when the evidence no longer shows it. "The clerk told me on 3 March that no vote was held" is a fact, and passes. An opinion and a question are held to the same (`wh5t51`). *Cost:* a harmless sentence is stopped now and then and must be reworded; "the mayor ignored the council" passes; in a language without a list nothing is found, and the page says that it wasn't looked through.
 6. **What only reads like an accusation.** The list of `found/rule-questions` refuses. A profile's own phrasing for an assertion, and what the assistant points out, are resolved as before, by rewriting or by the member's words that it stands (`v0sc9r`, `fbybmj`). The package's own fifteen phrases go: all but "covered up" are in the other list, and that one names no rule.
-7. **A forged statement.** A member could write "Civicsmith states what the evidence shows: the rule was not followed." Words that give themselves out so are refused as accusing words are: a sentence, no starter's, in which "Civicsmith" stands before "states", "says", "shows", "finds", "determines" or "concludes", in any tense, quoted or not. And the approved file, under its stamp, tells which words are Civicsmith's (`OutgoingFile.statements`).
-8. **A deadline comes before the evidence does.** The two grounds are gone (`5b700g`), so there is no third way. The letter goes out in time without a statement: what was done and when, the rule in its own words, what is asked, the day by which. Where a law asks that a letter name the breach, as the Brown Act's demand to cure or correct must "clearly describe" the action and the nature of the alleged violation within 90 days, or 30, the starter template says in Civicsmith's words which section the demand is made under, keeps the heading that the law calls for, "The nature of the alleged violation, with the section it concerns", and names that section under it (15). Its notes tell the member to quote the section's own words among the facts. No member asserts it. *Cost:* an office may answer that the letter didn't say what was wrong. With Bob (`qr4zaw5t4`), and followed as decided meanwhile.
+7. **A forged statement.** A member could write "Civicsmith states what the evidence shows: the rule was not followed." Words that give themselves out so are refused as accusing words are: a sentence, no starter's, in which "Civicsmith" stands before "states", "says", "shows", "finds", "determines" or "concludes", in any tense, quoted or not. And the approved file, under its stamp, tells which words are Civicsmith's (`OutgoingFile.statements`), each with what it is, `civicsmith_states`: the proposed determination that a member agreed to (`w98yh3`) is another form, unbuilt, and would stand there under a word of its own.
+8. **A deadline comes before the evidence does.** The two grounds are gone (`5b700g`), so there is no third way. The letter goes out in time without a statement, also where Civicsmith could state the breach and only the case is missing (items 1100, 1107): what was done and when, the rule in its own words, what is asked, the day by which. Where a law asks that a letter name the breach, as the Brown Act's demand to cure or correct must "clearly describe" the action and the nature of the alleged violation within 90 days, or 30, the starter template says in Civicsmith's words which section the demand is made under, keeps the heading that the law calls for, "The nature of the alleged violation, with the section it concerns", and names that section under it (15). Its notes tell the member to quote the section's own words among the facts. No member asserts it. *Cost:* an office may answer that the letter didn't say what was wrong. So Bob decided (item 1100, `e9fb6a`).
 9. **What a letter without the statement can do in an escalation.** It can be attached like one that carries it (`not_of_this_breach`). Else a team whose proof can't be published could never get past the second stage. What only seeks evidence is never attached, whatever it carries (`62dj9f`), nor is a letter of thanks: sent, it would count as having told the office of the breach. So `jytemd` has it (item 1015).
 10. **An escalation shown to who may not see why.** That the team presses is the team's own act, so the escalation is not hidden. But how a norm reads is withheld with the document it rests on, so for that member the norm is left out, no stage is proposed, and opening, declining, reopening and ending are refused by one code that is the same whatever the norm reads (`breach_withheld`), and is told before any that depends on how a norm reads. *Cost:* that member learns that a breach was found, since somebody opened it; not what it rests on.
 11. **What the public record of actions gives away.** "We opened an escalation" beside "Civicsmith states no outcome here" would tell the office that the team holds something. So nothing of an escalation is public while no norm pursued has a statement that may stand outside; nor once it ended, while what its end says of any norm rests on what may not: an end tells of all of them, where an opening says of none which it was. And what is public says nothing of what the evidence shows but in one sentence, that of an end with "no breach". "Over what we found to be a breach", as today, would be the team's claim (item 990), and would stay so once the evidence shows otherwise. The sentences are in §3.4. *Cost:* such a case says nothing of the escalation; while a determination reads undetermined because a finding fell, nothing of it is public either; and a reader learns from the case, not from the record of actions, what the escalation was about.
@@ -23,16 +23,28 @@ Each with what it costs. Where the canon settles it the entry is named; else it 
 13. **A breach that comes back.** After an end with "no breach" the evidence may show one again. The ended escalation is never reopened; a member supersedes the determination and opens another.
 14. **What a statement shows of a document since expunged.** An amount, a count or quoted words read there are a passage of it, so the whole statement goes, from every version, approved file and copy of the letter as sent, with the day; a day, or that a record is silent, is only known by the document and stays, as elsewhere in a text. *Cost:* one paper expunged can take the whole statement out of the team's copy of a letter. That it was sent, and the fingerprint by which a copy is recognized, stay.
 15. **What the blank `norms` gives away.** Today it names only the norms that a member found broken. Kept so, a letter without a statement would say by what it names which rule wasn't followed, also where that rests on a document that may not stand outside; and under the heading "The nature of the alleged violation" it would name a rule that was followed. So it names the norms of the statements carried that gave `not_followed`, else those of all carried; and where none is carried, every norm of what the action rests on but one of which a statement may stand outside that reads `followed` or `asked_nothing`, or, where that leaves none, all. It never goes by an outcome that can't be told. A starter sentence whose own words accuse, as that heading's do, is spared only while one of the norms named has no such statement. *Cost:* a letter sent in time names every rule the act is set beside; a member who wants fewer writes them.
-16. **An approved file is not handed out once its statement has moved.** The approval stands, but until the text is sent its file reads `null`, `gone` saying `statement_moved`: Civicsmith gives nobody a letter that says "not followed" where the evidence doesn't show it, or that shows what may not stand outside any more. Once sent, the file is the record of what went, and is shown. *Cost:* who approved on Monday and prints on Friday may have to approve anew first. What was printed on Monday nothing calls back.
+16. **An approved file is not handed out once its statement has moved.** The approval stands, but until the text is sent its file reads `null`, `gone` saying `statement_moved`: Civicsmith gives nobody a letter that says "not followed" where the evidence doesn't show it, where no case states it any more, or that shows what may not stand outside any more. Once sent, the file is the record of what went, and is shown. Where the case is held again, or the outcome is back, the same approval serves again with nobody's act. *Cost:* who approved on Monday and prints on Friday may have to approve anew first. What was printed on Monday nothing calls back.
 17. **The language of a letter.** `civicsmithSays` speaks the language of the list, English today; it stands so in a letter in any other, untranslated, and the page says so. A member's translation of it would be the member's words. And a text is looked through for accusing words by the words held whatever language it is said to be in: else an English letter called "xx" would pass. `accusingWords` itself passes over all quotations, so those that nothing spares are given to it without their marks. *Cost:* a Spanish letter has one English paragraph.
+
+18. **A case comes first** (items 1107 and 1114; `jehzrp`, `7tkt9r`). A statement that gave `not_followed` stands on an action and in a text only while a case states the same: `not_followed`, of the same act, norm, portion and part.
+    - **Which case.** The newest edition of a case that the team published, of any project, while it isn't withdrawn; or one of the action's own project that is prepared, checked and `held`. An older edition doesn't serve: what the newest leaves out, its owners no longer state (`1vvs96`). A held one that is void or reads `undetermined` doesn't, until it is held again. One held in another project isn't asked, since the answer would tell of it.
+    - **The same act** is the same event and office, as `slice/determinations` holds them of the determination that the case names. So a determination made anew needs no new case. **The same part** is `samePart` of `found/rule-questions`: that the whole rule was broken says nothing of this part.
+    - **Another team's case doesn't serve yet,** though `jehzrp` names it. What `slice/import-keeping` holds is that case's document. Its ids of the act and the norm are that team's own; its act has a kind, a day and an office's name. The list tells the norm and the part for certain, by its digest. Nothing tells the act: two contracts awarded in one meeting read alike, and share the minutes, the passage and the finding. So nothing is taken as the same on a likeness. *Cost:* a team that accepted another's case has to prepare its own, which may rest on it, before its letter says that a rule was broken. What would do: a member's own act saying that the two are one act. That is new, asked of nobody, and not built.
+    - **Where it is asked.** Of the action as it is started or changed (`judgeStated`), so that it is told before anything runs (`xqks2a`): `no_statement` with the reason `no_case`; of the text as it is approved, `beforeApproving` telling it beforehand; and each time the approved file of a text not sent is read. One function answers all of them (§3.5, 1). *Turned down:* the letter alone, since the member would learn at the end what was so at the start. *Cost:* who starts the action before the case puts the statement on later, by `changeAction`.
+    - **What it isn't asked of:** a statement that gave anything else (thanks for a rule that was followed need no case); a text that was sent, whose page shows the statement of now beside its own and says nothing of the case; an escalation; a packet for counsel (`g65vv8`); and the texts of a member's own hidden matter, which are nobody's letter.
+    - **Nothing goes round in a circle.** A letter not sent moves nothing in a case. One sent is an outward act, and voids the check of a held case of its project, whose next letter then waits until it is held again.
+    - **The agreed proposal** (items 1125, 1127) is held to the same test. It is keyed by act, norm, portion and part, and asks which outcome a case states and never who stated it, so it serves both; nothing here says that Civicsmith's own statement is the only form.
+19. **The part stands in the statement** (`d738cc`). `civicsmithSays` gives an outcome with its part and what wasn't looked at, in the one paragraph that is placed whole. So whatever shows less than the paragraph gives no outcome: a list of texts, an item, a preview, and what a search of the team's texts finds, from which a statement is left out like a document's passage. What a page tells of a statement beside its words is whether it stands, and never the outcome alone.
+20. **The day of the act in a text** (flaw `ndfyzwsf0`). The blank `act_day`, and the check of a sentence that names the day, go by the day that Civicsmith's statement for outside goes by (`from.by.act` of `statementOf`, asked with `mayStandOutside`). Where the determination has none, by `daysGiven` of the event as it is held, in the zone of its norm's outcome (`NormRead.dated`), else in the team's. `NormRead.dated.days` itself is never printed: it counts papers that may not go. Two days, or two outcomes that go by different days, fill nothing: `undetermined`.
 
 ### What becomes of a letter
 
 | The letter is | Its statement moves | It goes, or may not stand outside any more | A member may |
 |---|---|---|---|
 | being written | The page shows the words placed beside those of now | The same, with why, as far as the caller may know | Take it anew or off the action (`changeAction`), and revise |
+| approved, not sent; its case voided, withdrawn, or gone on to an edition without the rule | The approval stands; the file is not given out, and the To-do turns to `approved_basis_moved` (18) | | Hold or publish the case, or revise without the statement |
 | approved, not sent | The approval stands and says that its basis moved; its file is not given out (16); the To-do turns to `approved_basis_moved` | The same | Revise and approve anew, or take the approval back. Nothing stops a letter already in somebody's hand: recording that it was sent is never refused |
-| sent | It stays as sent, with the statement as it reads now beside it; the action is a Status while it goes on | The same | Write again. Nobody is made to (`qaybmzecf`, with Bob). Quoted in another letter, it spares nothing (5) |
+| sent | It stays as sent, with the statement as it reads now beside it; the action is a Status while it goes on. What becomes of the case changes nothing of it | The same | Write again. Nobody is made to (`eaw7h9`, item 1101). Quoted in another letter, it spares nothing (5) |
 | sent, and the sending taken back | As one approved and not sent | The same | The same |
 | approved and under a litigation hold | As above; the hold keeps the file, not the approval's worth | An expunging for confidentiality waits, the other three go on | The same |
 | signed by a partner too | The partner's signature is to the old words, and a new version needs a new one (`fingerprint_differs`) | The same | The same |
@@ -47,7 +59,7 @@ Each with what it costs. Where the canon settles it the entry is named; else it 
 | approving is refused "while a mark `moved`" | while the words would be others, or none | a mark also moves where the words don't, and doesn't survive a copy put back. The judge is `statementOf`, asked with `mayStandOutside` each time, and the words it gives are compared. `slice/filings` keeps the mark too, but `same` alone never lets a statement stand: it says nothing of whether the documents may still go (`statementStands`) |
 | `slice/action-dates`: a word for `states` | also what the record of actions tells, and the form the assistant reads | `src/outward.ts`, `src/model-uses.ts` |
 | `breachEnded` answers for each norm that ever read not followed | for the norms it is given (§7) | what is pursued starts with the opening (§1, 12) |
-| Job 9 changes `slice/filings` alone | also the blank in `found/jurisdictions`, and `actCalled` of `slice/success-records` | the starter templates must hold the blank; a letter and a case must call the act alike |
+| Job 9 changes `slice/filings` alone | also the blank in `found/jurisdictions`; and, for the case, `slice/case-preparation`, `slice/action-keeping`, `slice/action` and `app/plane` (§3.5, 1). `actCalled` is `slice/determinations`' by now | the starter templates must hold the blank; and one place says whether a case states a rule |
 
 ## 3. The exact text
 
@@ -708,22 +720,69 @@ export type BreachNotCleared = "breach_not_cleared";
 
 The third fits both kinds of cure and says neither, and doesn't say that the office put right a norm of which there was no breach (`v2vz12`). All are of the past, since the evidence may change after. That a document came to be shown genuine, or no longer, has no feed: `movedAfter` finds it by the answer being another, and not where it came and went between two readings.
 
-### 3.5 `slice/filings`: 97,194 bytes, 82,463 after the cut of 9a, and with what follows about 88,600.
+### 3.5 `slice/filings`: 83,106 bytes today, and with what follows about 94,000.
 
-The line numbers are those before the cut.
+Written anew on 29 December 2026. The line numbers of the diffs are those before 9a's cut; the words are what counts. The budget by part (§8): 9b-1 adds about 2,700 bytes, 9b-2 about 8,000 with the two functions for packets, 9b-3 about 300. Nothing else is added to this contract without taking as much out.
+
+**1. Whether a case states it: through which contract.** Nothing has to be handed upward. `slice/publication` and `slice/case-preparation` stand beneath `slice/action-keeping` and don't rest on it. But they are started after it, so `app/plane` hands in the reading as it does the held cases of `slice/determinations` (`HeldCases`): a field of the start, answering once the cases are made. `canon tiers` finds no dependency on a higher tier. Three places, each with what only it knows:
+
+In `slice/case-preparation` (9b-3), which holds the held ones and reads the published record:
+
+```ts
+/** One outcome that a case states, for a package that asks whether one does: of which determination, norm, portion and
+ *  part, which it read, and in which case: the newest edition of one published and not withdrawn, or a prepared one whose
+ *  check is held. */
+// canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+export type RuleInCase = Pick<RuleOf, "determination" | "norm" | "portion"> & {
+  readonly part: ListPart | null;
+  readonly reads: OutcomeKind;
+  readonly in: { readonly published: EditionRef } | { readonly held: PreparationId };
+};
+/** Takes the handle, a project and a norm, and returns every outcome of that norm that a case states now: each case
+ *  published, whichever project's, by its newest edition, and each prepared one of that project that is held. One void,
+ *  or of which it can't be told, is none. It answers at once. Internal: it applies no sight. */
+export declare const rulesInCases: (preparing: Preparing, project: Id<string>, norm: NormId) => readonly RuleInCase[];
+```
+
+It finds the published ones by `editionsNaming` of the norm and reads `determinations[].rules` of `editionAsSigned`; of the held ones it reads the text it keeps.
+
+In `slice/action-keeping` (9b-2 the slot and the item, 9b-3 what fills it):
+
+```ts
+/** What says which outcomes of a norm the cases state now, for a project (`rulesInCases` of `slice/case-preparation`), given
+ *  at the start as `cases`. Without it no case states anything. */
+export type CasesStating = (project: Id<string>, norm: NormId) => readonly RuleInCases[];
+/** Takes the hold, a determination, a norm and portion of it, and the part that an outcome speaks of, `null` for all of the
+ *  norm; and returns the case that states of the same act that this was not followed, or `null`: the same event and office,
+ *  whichever determination the case names, and the same part (`samePart` of `found/rule-questions`). A published one is
+ *  given before a held one. Another team's case is never given, since nothing tells for certain that it is of this act.
+ *  It is the one judge of this for an action and a text, and knows nothing of who stated the outcome that asks. Internal: it applies no sight. */
+// canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+export declare const caseStating: (
+  held: HeldActions,
+  of: { readonly determination: DeterminationId; readonly norm: NormId; readonly portion: PortionPath | null; readonly part: ListPart | null },
+  within?: CallContext | null,
+) => RuleInCases["in"] | null;
+```
+
+`RuleInCases` is `RuleInCase` written out there, as `HeldCases` writes out what it takes, so that no package beneath is depended on for a type; `slice/action` hands `caseStating` on. `statementsCarried`, `StatementStands` and `StatementShown` stay as they are: that a case is missing isn't that a statement moved, and a letter already sent must not read so.
+
+In `slice/action` (9b-2): the reasons of `no_statement` gain `no_case`, asked last, only of a statement that would give `not_followed`, and told only to a call that is told that outcome. The way on, in the words of `edge/words`: take the statement off and send the facts and what is asked for; or prepare the case, which states the rule once its owners put it in, and add the statement then.
+
+**2. The text.**
 
 ```diff
 @@ 2 @@
 -the member's own words, with its blanks filled from the record; each sentence is checked against what it cites, and
 -// those that read as an assertion, a policy position or an ask for the team's own benefit are pointed out; and the
 +the member's own words, with its blanks filled from the record; Civicsmith's own statement of what the evidence shows is
-+// placed in it whole, or not at all; each sentence is checked against what it cites, and those that read as an assertion,
++// placed in it whole, or not at all, and one that a rule was not followed only once a case states it; each sentence is checked against what it cites, and those that read as an assertion,
 +// a policy position or an ask for the team's own benefit are pointed out; and the
 @@ 8 @@
 -// Nothing is refused for its wording alone or for the grade of its evidence; a statement of fact that the record
 -// contradicts is never approved. It lives in the meaning scope.
 +// Nothing is refused for the grade of its evidence, nor for its wording alone but where it says in the team's own words
-+// that somebody broke a rule; a statement of fact that the record contradicts is never approved. It lives in the meaning
++// that somebody broke a rule or followed one; a statement of fact that the record contradicts is never approved. It lives in the meaning
 +// scope.
 @@ 24 @@
 -// Rule: what is so, and what is shown. That a finding stands, a breach is grounded, an action rests on anything or
@@ -732,40 +791,44 @@ The line numbers are those before the cut.
 +// Rule: Civicsmith's statement in a text. The blank `statement` stands for the statements that the action carries
 +// (`states` of `slice/action`), all of them and each whole: a paragraph of its own, "Civicsmith states what the evidence
 +// shows: " and then `civicsmithSays` of `slice/case-facts`, with the act called as a case calls it (`actCalled` of
-+// `slice/success-records`). No member fills it or changes a word, and the file tells which words are Civicsmith's. Where
++// `slice/determinations`, by the days that this statement goes by). The part of the rule it speaks of and what wasn't
++// looked at are in it, so nothing shows its outcome without the paragraph: no list, item or search does. No member fills it or changes a word, and the file tells which words are Civicsmith's. Where
 +// the action carries none it reads as nothing and leaves nothing open; a text without the blank places none. It is told
 +// of the version read:
 +//
 +// | A statement placed | When | Moved on by |
 +// |---|---|---|
-+// | `stands` | the action carries it, it would be given in the same words now, and may stand outside (`mayStandOutside`) | |
++// | `stands` | the action carries it, it would be given in the same words now, may stand outside (`mayStandOutside`) and, where it says `not_followed`, a case states that (`caseStating` of `slice/action`) | |
 +// | `moved` | it would be given in other words, or the action carries others now, or none | a version that takes what is so now, once the action does (`changeAction`) |
 +// | `gone` | none can be given, or it may not stand outside | the same, or the evidence |
++// | `no_case` | it is as it was, says `not_followed`, and no case states that now | the case, published or held again; or a version without it |
 +//
-+// No version with one moved or gone is approved. An approval given before stands and says that its basis moved; a text
-+// sent stays as it was, and says beside each how it reads now.
++// No version is approved with one that doesn't stand. An approval given before stands and says that its basis moved; a text
++// sent stays as it was, says beside each how it reads now, and is never `no_case`.
++//
++// It is the one form built in which a text says that a rule was not followed. The other, a proposed determination that a
++// member agreed to (`w98yh3`), would stand under a word of its own (`OutgoingFile.statements`), held to a case alike.
 +//
 +// Rule: words that accuse. No version is approved in which the team's own words say that somebody violated, broke or
-+// failed to follow a rule (`accusingWords` of `found/rule-questions`, by the team's own place, whatever language the text
-+// is said to be in), as fact, opinion or question, or give themselves out as Civicsmith's statement: "Civicsmith" before
-+// "states", "says", "shows", "finds", "determines" or "concludes", in any tense. They are the team's own but for:
++// failed to follow a rule, or that they followed one (`accusingUnlessGiven` of `found/rule-questions`, by the team's own
++// place, whatever language the text is said to be in), as fact, opinion or question; or give themselves out as
++// Civicsmith's statement: "Civicsmith" before "states", "says", "shows", "finds", "determines" or "concludes", in any
++// tense, quoted or not. They are the team's own but for the statement; a sentence of the starter version its words were
++// taken from, compared with the blanks still in it, while what fills them is judged as the rest; and a name, a day or a
++// citation that the record filled a blank with. A starter sentence whose own words accuse, as the heading that a law calls
++// for, is spared only while a norm that `norms` names has no statement that may stand outside and reads `followed` or
++// `asked_nothing`.
 +//
-+// - the statement;
-+// - a sentence of the starter version its words were taken from, compared with the blanks still in it, while what fills
-+//   them is judged as the rest; one whose own words accuse, only while a norm that `norms` names has no statement that may
-+//   stand outside and reads `followed` or `asked_nothing`;
-+// - a name or a citation that the record filled a blank with;
-+// - a quotation whose words stand, letter for letter, in a passage of a document on which a finding or determination that
-+//   its sentence cites rests, in a reply it cites, in the document whose passage fills a blank of it, or in a norm that
-+//   the action names. A member's own account spares none; nor do the words of a determination or a finding itself, a
-+//   letter that the team sent, or an edition, this team's or another's.
++// A quotation stands where its words do in one of these: a passage of a document on which a finding or determination that
++// its sentence cites rests; a reply it cites; the document whose passage fills a blank of it; a norm that the action rests
++// on. A member's own account is none of them, nor are the words of a determination or a finding itself, a letter that a
++// team sent, or an edition. So a document's passage that accuses, filled in without marks, is refused until the member
++// sets it in them. The stake printed is judged too. A text in a language without such a list says that it wasn't
++// looked through (`phrasingsHeld`), though what is found in it is refused.
 +//
-+// So a document's passage that accuses, filled in without marks, is refused until the member sets it in them. The stakes
-+// printed are judged too. `accusingWords` passes over what stands in quotation marks, so it is given each sentence with the
-+// marks of every quotation that isn't spared taken out. A text in a language without such a list says that it wasn't looked through (`phrasingsHeld`),
-+// though what is found in it is refused.
-+//
-+// Rule: the norms a text names. The blank `norms` gives, by their citations: those of the statements carried that gave
++// Rule: the norms and the day a text names. `act_day` gives the day that the statement for outside of a determination
++// goes by; where it has none, the event's own (`daysGiven` of `slice/norm-answers`), in the zone of the outcome, else the
++// team's; and nothing for two days. The blank `norms` gives, by their citations: those of the statements carried that gave
 +// `not_followed`; where none did, those of all carried; and where none is carried, every norm of the determinations the
 +// action rests on, but one of which a statement that may stand outside reads `followed` or `asked_nothing`, or all where
 +// that leaves none. Whether an outcome is there that may not stand outside is told by nothing in it. Where it would name
@@ -818,9 +881,11 @@ The line numbers are those before the cut.
 ```ts
 /** How a member resolves a sentence pointed out, for whatever reason, but by rewriting it: it stands, and why, in their
  *  own words, such as that the act only asks, that it is no policy position, that it asks nothing for the team, or that
- *  a name is needed. Nothing judges those words, and none let an accusing sentence stand. */
+ *  a name is needed. Nothing judges those words, and none let an accusing sentence stand. No machine's draft is taken for
+ *  them: words with a draft's mark are refused as `arguments_malformed`. */
 // canon:v0sc9r — The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
-export type ResolutionAsked = { readonly stands: Wording };
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+export type ResolutionAsked = { readonly stands: Reason };
 ```
 
 ```diff
@@ -843,17 +908,19 @@ export type ResolutionAsked = { readonly stands: Wording };
 +  readonly resolved: { readonly stands: Written; readonly covers: boolean } | null;
 +};
 +/** One of Civicsmith's statements as a version places it: of which determination and norm; its words, `null` once removed;
-+ *  how it stands, and what Civicsmith would say now in its place, `null` for nothing; and the documents it was worked out
++ *  how it stands; what Civicsmith would say now in its place, whole, `null` for nothing, beside a text sent too; the case
++ *  that states it, `null` where none does or none is needed; and the documents it was worked out
 + *  from, as whoever reads it can infer that the team has them. Where the call may not see all of these, only the words are
 + *  given, `withheld` saying so. */
-+// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
++// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 +export type StatementPlaced = {
 +  readonly determination: DeterminationId;
 +  readonly norm: NormId;
 +  readonly portion: PortionPath | null;
 +  readonly says: string | null;
-+  readonly stands: StatementStands | null;
++  readonly stands: StatementStands | "no_case" | null;
 +  readonly now: string | null;
++  readonly statedBy: { readonly published: EditionRef } | { readonly held: Id<"PREP"> } | null;
 +  readonly from: readonly Id<string>[];
 +  readonly withheld: boolean;
 @@ 867 @@
@@ -874,7 +941,7 @@ export type ResolutionAsked = { readonly stands: Wording };
 + *  its language, lines and exhibits. */
 @@ 995 @@
    readonly words: string;
-+  readonly statements: readonly string[];
++  readonly statements: readonly { readonly as: "civicsmith_states"; readonly words: string }[];
 @@ 1000 @@
 -/** What is left of an approved file once a passage was removed from its words, and what was printed with them, but an
 +/** What is left of an approved file once a passage or a statement was removed from its words, `statements` being those
@@ -882,7 +949,7 @@ export type ResolutionAsked = { readonly stands: Wording };
 @@ 1011 @@
 - *  whole, from a call that may not see all they hold. Whoever makes the page puts `text` in the file too, so that the
 + *  whole, from a call that may not see all they hold; or `statement_moved`, while the text is not sent and a statement
-+ *  in it is moved or gone, `withheld` in its place to a call that may not know that. Whoever makes the page puts `text` in the file too, so that the
++ *  in it doesn't stand, `withheld` in its place to a call that may not know that. Whoever makes the page puts `text` in the file too, so that the
 @@ 1025 @@
 -  readonly gone: "expunged" | "withheld" | null;
 +  readonly gone: "expunged" | "withheld" | "statement_moved" | null;
@@ -897,10 +964,10 @@ export type ResolutionAsked = { readonly stands: Wording };
 **In place of `BreachNotClaimed` (1140 to 1143).**
 
 ```ts
-/** A statement of Civicsmith's that the version places has moved or is gone (rule: Civicsmith's statement in a text); a
- *  fact says which (`stands`). Of one gone another gives the `reason`, by the rule of `StatementRefused` of `slice/action`:
+/** A statement of Civicsmith's that the version places doesn't stand (rule: Civicsmith's statement in a text); a
+ *  fact says which it is of `moved`, `gone` and `no_case` (`stands`). Of one gone another gives the `reason`, by the rule of `StatementRefused` of `slice/action`:
  *  whoever may not see what stands in the way is told `withheld`. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 export type StatementNotCurrent = "statement_not_current";
 ```
 
@@ -918,7 +985,7 @@ export type StatementNotCurrent = "statement_not_current";
 + *  statement. It waits
 @@ 1193 @@
 -// canon:v0sc9r — The member resolves each sentence pointed out, and nothing is refused for wording alone
-+// canon:c02xkd — A member's own words never say that an office or an official broke a rule
++// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 @@ 1293 @@
    | TextMalformed
 +  | WordsAccuse
@@ -932,7 +999,39 @@ export type StatementNotCurrent = "statement_not_current";
 + *  which was worked out from one, or a partner's signature
 ```
 
-Out, wherever they stand: the cites of `mdja54` (three), retired.
+Out, wherever they stand: the cites of `mdja54` (three), retired, and with them the disclosure of an override (`FaceDisclosure`), whose reason is a member's word that a rule was broken.
+
+**3. What the diffs don't show.**
+
+- **What names the documents in the way.** Where a statement can't be given outside, `mayStandOutside` was asked only of documents that count in the project, and the refusal is `not_publishable` only for a call that may see all of them; so what is named needs no filter (`n8mf772sa`).
+- **How a basis is told.** `judged` of `src/basis.ts` compares how each norm of a determination reads; somebody from whom a norm's answers are withheld was so told that the basis moved. It compares the standing and the pins of the findings for all, and how a norm reads for whoever is told that (`mayTell` of `slice/determinations`). Each statement placed is a thing of the basis by itself: its words, whether it may stand outside, and whether a case states it.
+- **The risk.** `mayPrepare` asks for it where the action carries a statement that gave `not_followed` (`tellsOfBreach` as `slice/action-dates` reads it), not where a member claims.
+- **How legible a page is** ([`b7-legible.md`](../port/owed/b7-legible.md)). `partsRead` hands on `legibility`; `wordsWithout` names the letter's own document (`mayStay`) for a part that a machine read beneath typed words only where that is `partlyLegible` or `null`.
+- **A duty ended by its source** (`n2snvcbtj`). `occurrenceTexts` tells no due day of an occurrence that is `discharged` with `sourceEnded`: it didn't fall due.
+- **The words in the record's search.** The team text of a text leaves its statements out, as it does a document's passages (§1, 19).
+- **Whoever drafts by machine** is told in the purpose of `readOutgoing` that a statement is given whole or not at all, with its part.
+
+**4. Two functions for `slice/counsel-packets`** (item 1106, `7tkt9r`, `g65vv8`). That package is Port B's; it takes them in its own time.
+
+```ts
+/** Civicsmith's statement of a norm of a determination as it may be placed outside the team, for a packet, which is of no
+ *  action and waits for no case: its paragraph whole, as a text has it, and the documents it was worked out from; or why
+ *  there is none, `reason` as `no_statement` of `slice/action` tells it, `no_case` never. The rest of it, that it stands or
+ *  moved, is asked by asking again and comparing the words. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+// canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
+export declare const statementOutside: (
+  filings: Filings,
+  ctx: CallContext,
+  of: { readonly determination: string; readonly norm: NormId; readonly portion: PortionPath | null },
+) => Outcome<{ readonly says: string; readonly from: readonly Id<string>[] }, DeterminationUnknown | NoStatement, OffendingItems>;
+/** The words of a text of the team's own that accuse (rule: words that accuse), those by which it gives itself out as
+ *  Civicsmith's statement among them; `null` where no such words are held for the language of the team's place. `quotable`
+ *  gives the texts that the member may be quoting, asked once at most: which they are is the caller's to say, as a packet
+ *  for the team's defense quotes what the team itself said. */
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+export declare const wordsAccusing: (filings: Filings, text: string, quotable: () => readonly string[]) => readonly Accusing[] | null;
+```
 
 ### 3.6 `slice/filing-templates`, new (9a): what moves, and what is new
 
@@ -977,6 +1076,7 @@ What it gives to `slice/filings`, beside its ops: `versionToUse`, `templatesFor`
 | What happened | Who | How |
 |---|---|---|
 | the outcome of a norm came to be another, and an action under way carries its statement | whoever is told of the action, but nobody from whom that norm's answers are withheld | the Status `statement_moved` (`ACTION_ITEMS`), which names no outcome; gone by `changeAction`, or once the outcome is what it was |
+| no case states any more what a text not sent says of a rule | whoever approved it | the To-do `approved_basis_moved`; the page says `no_case` |
 | the words alone changed | whoever approved a text not sent | the To-do `approved_basis_moved`; on the page of any version that places it, both wordings |
 | a document came to be one that may not stand outside | the same | the same. Nobody outside, ever |
 | no norm pursued reads `not_followed` any more | nobody: the stage's To-do leaves by itself | the page says what the evidence shows, and which ending there may be |
@@ -1021,15 +1121,9 @@ export declare const breachEnded: (
 ```
 
 - **`slice/case-facts` (4a):** `civicsmithSays` gives one paragraph with no line break, which a text sets apart. It does so today; the text of a letter rests on it. `slice/filings` gives it what `slice/success-records` gives it for a case: the list by its digest (`ruleList` of `found/jurisdictions`), `worked`, and as the act `actCalled`, the label of the office, `reaches`, and how many documents were left out as `another_act`.
-- **`slice/success-records`:** the words by which a case calls an act, by the kind of its event, are in `src/said.ts`. They get a name of their own in the contract, for 6b or 9b, whichever is first:
-
-```ts
-/** Takes an event as the record holds it, and returns what Civicsmith calls the act in a case or a letter, by its kind and
- *  its day, since the record gives an event no name. No word of a member's is in it. */
-export declare const actCalled: (event: Event) => string;
-```
-
-- **`found/jurisdictions`:** `templateBlanks` gains `statement`. The starter templates that have `{{findings}}` get it in a line of its own after that. The demand under the Brown Act, which has none, gets it after the facts, and keeps its heading "The nature of the alleged violation, with the section it concerns:" unless Bob answers otherwise (§9). A letter of thanks gets none: a member who wants a "followed" in it writes the blank. The made-up template of Port Ellery, "{{act}} does not conform to {{norms}}", says of any act that it broke a rule: 9b words it as facts, and no starter template says that again. A profile goes on adding phrasings of the kind `assertion`, which are pointed out and refuse nothing.
+- **`slice/success-records`:** nothing. `actCalled` stands in `slice/determinations`, and takes the days that an outcome goes by.
+- **`slice/case-preparation`, `app/plane`:** `rulesInCases`, and its handing in (§3.5, 1).
+- **`found/jurisdictions`:** `templateBlanks` gains `statement`. Four starter templates get it in a line of its own after `{{findings}}`: the grand jury complaint, the controller's referral, the chance to fix, and the demand under the Brown Act, which has no `{{findings}}` and gets it after the facts. That one keeps its heading "The nature of the alleged violation, with the section it concerns:" (`e9fb6a`), and the section named beneath. The account, the media note, the public comment and the request for comment get none: an account to the public or the press tells what happened without the statement (`d349za`), and the others only ask or speak. A letter of thanks gets none: a member who wants a "followed" in it writes the blank. The made-up template of Port Ellery, "{{act}} does not conform to {{norms}}", says of any act that it broke a rule: 9b words it as facts, and no starter template says that again. A profile goes on adding phrasings of the kind `assertion`, which are pointed out and refuse nothing.
 - **The canon** has what this paper asked of it (item 1015): `jytemd`, that a breach action need not carry the statement (§1, 9); `e75rf0`, by which one that does goes to an office, so that an account to the public or the press can't carry one; `kcwkwe`, thanks for an act undone; and `hg89t1`, the entry of `slice/filing-templates`.
 
 ## 8. The build order
@@ -1040,7 +1134,9 @@ export declare const actCalled: (event: Event) => string;
 | **8b. The escalation** | `slice/escalation`, `edge/words`; of `slice/action-keeping` the function `thanksFor` alone, which gives `undone` once cures have two kinds | 3b-4, 8a |
 | **8c. Dates and the record of actions** | `slice/action-dates`, the tests of `slice/litigation-holds`, `edge/words` | 8a. Beside 8b |
 | **9a. The templates leave filings** | `slice/filing-templates`, new; `slice/filings`, `edge/words`, `app/plane` | built: `hg89t1`, §3.6 |
-| **9b. The statement in a text** | `slice/filings`, `found/jurisdictions`, `slice/success-records`, `edge/words` | 3b-4 (`breachReads`), 4a, 8a, 9a |
+| **9b-1. The words** | `slice/filings`, `found/jurisdictions` (one made-up template), `edge/words` | nothing |
+| **9b-2. The statement** | `slice/filings`, `found/jurisdictions`, `slice/action-keeping`, `slice/action`, `edge/words` | 9b-1 |
+| **9b-3. The case** | `slice/case-preparation`, `slice/action-keeping`, `app/plane`, and one test each in `slice/action` and `slice/filings` | 9b-2, and 6b-2 on `main` with the part of a rule |
 | **12a,** as there, with | `slice/action-keeping`, `slice/action` and the last tests that build a claim | 8b, 8c, 9b |
 
 **The bridge.** 8a adds and takes nothing away, so that each package above is opened once. Until 12a: `ActionAsked.states`, `ActionSays.states` and `ActionKeepingStart.sources` may be left out, which reads as none and, of the sources, lets no document stand outside; `claimsBreach`, `override`, `OverrideAsked`, `OverrideGround`, `OverrideShown`, `BreachUngrounded`, `breach_not_found`, the part `claims_breach` and the disclosure `override` stay, and `claimStands` answers `determination` for a statement carried that gave `not_followed` and stands. Six test worlds start these packages themselves; each gives `sources` as its package is opened. §3 is the text after 12a. Between 8a and 9b a text can still say what a member claims, as today: no copy is installed.
@@ -1084,6 +1180,14 @@ export declare const actCalled: (event: Event) => string;
 - That an action told of a breach outlives a purge of the norm, the determination or a paper of it, which is told to no reader: where something of an action is withheld, `slice/action-dates` asks `statementsCarried`. Else the case's record would have called it context, and lost its risk.
 - A paper laid, left out, or named to show why, can't be limited away from the project (`normAnswersResting`, `72kdx3`). So nobody is told `withheld` for one that was limited since, and no outcome falls silent by a limit. *Cost:* who took a paper in confidence and didn't limit it before somebody laid it can't do so any more.
 
+**9b in three parts,** one worker each, each under 400,000 tokens, in this order.
+
+- **9b-1, the words.** `src/accusing.ts`; the refusal `words_accuse`, `accuses` of a sentence, `ResolutionAsked` bare and without `claimsBreach`, `breach_not_claimed` and the fifteen phrasings out; the override's disclosure out; the rule on opinions and questions; `act_day` and the day in a sentence (§1, 20); legibility; the duty ended by its source; Port Ellery's "does not conform"; `wordsAccusing`. It can merge alone: until 9b-2 no text says that a rule was broken at all, which is what a letter without a case says (item 1107).
+- **9b-2, the statement.** The blank, `outgoing_statement`, `StatementPlaced`, the file and `statement_moved`, `norms`, the risk, the basis, what an expunging takes with it, the search text, `statementOutside`, the four templates; and in `slice/action-keeping` the start's `cases` with `caseStating`, in `slice/action` the reason `no_case`. It can be built and merged before 6b-2 is on `main`: `cases` is left out, so no case states anything, a letter carries every outcome but `not_followed`, and thanks can carry "followed". The tests of `slice/action`, `slice/action-dates`, `slice/escalation` and `slice/filings` that put "not followed" on an action give `cases` in their world, or they are refused. `ListPart` is what it needs of `claude/br-6b2-part`; if that isn't on `main` yet, `caseStating` takes no part and 9b-3 adds it.
+- **9b-3, the case.** `rulesInCases`, its handing in, `samePart`. It reads `CaseRule.part` and the rules that owners choose, so it waits for 6b-2. Only with it does a letter say "not followed".
+
+It was looked at whether 9b-2 divides after the placing and before the expunging. It doesn't by itself: a statement that a document's removal doesn't reach is a flaw. If the worker passes 300,000 tokens before `src/cutting.ts`, they stop at a commit and another goes on, on the same branch, before anything merges.
+
 **9a, the cut.** With the statement `slice/filings` comes to about 103,300 bytes, over the 100,000 that a contract may have. So its section "templates" goes first, whole: the six ops, `TemplateUse`, `TemplateOrigin`, `TemplateSource`, `TemplateVersion`, `TemplateReview`, `TemplateListed`, their refusals, `TEMPLATE_ID` and the rule "the label"; some 12,300 bytes of contract, and of code `templates.ts`, `library.ts` and `starters.ts` with their three tables, 35 KB. It stands beneath `slice/filings`. What ties the two, each by a pattern in use, is in §3.6: a slot for a template made from an approved text; `expungeFromFilings`, which stays the one act; the tables of acts and words, divided; and what a text asks of the version it began as. *Turned down:* cutting out how a passage leaves a letter as sent, which is more code (about 100 KB) and less contract: a flaw notice stands on it (`ntxpxn199`), and whoever settles that should find it whole.
 
 **Files.**
@@ -1094,7 +1198,9 @@ export declare const actCalled: (event: Event) => string;
 | | `action`: `contract.ts` hands on what is new below; `basis.ts`, `parsing.ts`, `stated.ts`, `changing.ts`, `items.ts` | the judge of a statement, for the start and a change; the item |
 | 8b | `escalation`: `line.ts`, `breach.ts`, `eyes.ts`; `exit.ts`, `pursuing.ts`; `opening.ts`, `edges.ts`, `attaching.ts`; `outward.ts`, `items.ts`; `once.ts` | §6; the endings; `breach_withheld`; what is public |
 | 8c | `action-dates`: `outward.ts`, `model-uses.ts`, `declare.ts`, `page.ts` | what tells of a breach; the forms |
-| 9b | `filings`: new `statement.ts`, `accusing.ts`; `blanks.ts`, `basis.ts`, `sentences.ts`, `pointing.ts`, `phrasings.ts`; `approving.ts`, `outgoing.ts` (the file not given out), `lines.ts`, `disclosures.ts`, `exhibits.ts`, `points.ts`; `cutting.ts`, `as-sent.ts` for the passage; `write.ts`, `held.ts`, `tables.ts` | a statement placed; the words; the judge; the file |
+| 9b-1 | `filings`: new `accusing.ts`; `sentences.ts`, `pointing.ts`, `phrasings.ts`, `approving.ts`, `values.ts`, `declare.ts`, `write.ts`, `held.ts`, `tables.ts` (the mark), `lines.ts`, `disclosures.ts`; `blanks.ts` and `evidence.ts` (the day); `as-sent.ts` (legibility); `worked-out.ts` | the words; the days |
+| 9b-2 | `filings`: new `statement.ts`; `blanks.ts`, `basis.ts`, `points.ts`, `approving.ts`, `outgoing.ts` (the file not given out), `exhibits.ts`, `bundle.ts` (the search text), `items.ts`; `cutting.ts`, `as-sent.ts`, `expunge.ts` for the passage; `write.ts`, `held.ts`, `tables.ts`. `action-keeping`: `judged.ts`, `start.ts`, `state.ts`. `action`: `basis.ts` | a statement placed; the slot for the case |
+| 9b-3 | `case-preparation`: `resting.ts`; `app/plane`: `prepared.ts`, `compose.ts`; `action-keeping`: `judged.ts` | the case |
 | 9a | `filing-templates`: §3.6. `filings`: `outgoing.ts`, `prepare.ts`, `preparing.ts`, `blanks.ts`, `expunge.ts`, `start.ts`, `tables.ts`, `held.ts`, `write.ts`, `declare.ts`, `bundle.ts` | the move; the slot; the one expunging |
 
 One worker each. 9b is the largest, and divides, if it must, after the statement and before the accusing words.
@@ -1105,7 +1211,8 @@ One worker each. 9b is the largest, and divides, if it must, after the statement
 - 8b: one table over the endings, for two norms: each pair of cured, followed, asked nothing, undetermined, no measure, nothing stated and not followed, with harm addressed or not, gives one ending or none, and the refusal names what is missing. A cure by undoing ends it, is told as undone, and neither the page nor the public sentence says that a rule was followed or complied with. A norm that read not followed only before the opening, and can't be told now, holds up nothing. A records request that carries "not followed", and a letter of thanks, are not attached. A cure whose breach the evidence then clears settles nothing by itself, and the norm reads as no breach. Harm of the norm never broken stops "restored" until it measures zero. A norm that the last determination leaves out still counts. A member without sight of a document is refused the same whatever the norm reads, and by no other code beside it that tells. Nothing is public while the statement can't stand outside; it is once it can, and the check of a held case hears of both. Of two norms cleared, one by a document limited to the project, nothing of the ended escalation is public.
 - 8c: an action that seeks evidence is context, and an act once it carries "not followed".
 - 9a: none new; what stands moves.
-- 9b: the statement stands whole in the file, is named there, and no sentence of it is pointed out or can be marked. Its words change with the outcome the same: the version is approved no more, the action asks nothing. An accusing sentence is refused as a fact, an opinion and a question; quoted without a cite; quoted from a member's own account; and passes quoted from the office's own reply that it cites, or from the rule. A stake that accuses stops the letter. A starter template's own heading passes, the same words in a team's template don't, and neither does the heading once the one norm under it reads followed. An auditor's "violated" filled into the act passes in quotation marks alone; quoted from the team's own earlier letter, or from another team's case, it doesn't. An accusing letter said to be in another language is refused. Without a statement `norms` names the same norms whether the one that can't be told outside was followed or not. The file of an approved letter isn't given once its statement moved, nor once a document of it was limited to a project though its words are the same, and is again as sent. A sentence that begins as Civicsmith's statement does is refused. A document whose amount the statement gives is expunged: the statement goes from the version, the file and the copy as sent; one by which only a day was known leaves it. A letter with no statement, a deadline and the rule's words is approved.
+- 9b-3: a statement of "not followed" is refused with `no_case`, before the action starts, while the determination alone stands; is taken once a case is held that states it, by another determination of the same act; and is not while the case states another part, another norm, another act of that office, or leaves the rule out. The held case is voided: the approved file isn't given, the approver has a To-do, and a letter sent the day before is as it was. It is held again: the same approval gives its file. An edition that states it is followed by one that leaves it out: `no_case`. A case held in another project moves nothing. "Followed" needs none of it.
+- 9b-1 and 9b-2: a sentence that a rule was followed is refused like one that it was broken. A reason with a draft's mark is refused. An act at 21:30 in Oakland is written with its own day, by the statement and by the blank alike. The search of the team's texts finds nothing of a statement. The page of a letter sent shows both wordings. The statement stands whole in the file, is named there, and no sentence of it is pointed out or can be marked. Its words change with the outcome the same: the version is approved no more, the action asks nothing. An accusing sentence is refused as a fact, an opinion and a question; quoted without a cite; quoted from a member's own account; and passes quoted from the office's own reply that it cites, or from the rule. A stake that accuses stops the letter. A starter template's own heading passes, the same words in a team's template don't, and neither does the heading once the one norm under it reads followed. An auditor's "violated" filled into the act passes in quotation marks alone; quoted from the team's own earlier letter, or from another team's case, it doesn't. An accusing letter said to be in another language is refused. Without a statement `norms` names the same norms whether the one that can't be told outside was followed or not. The file of an approved letter isn't given once its statement moved, nor once a document of it was limited to a project though its words are the same, and is again as sent. A sentence that begins as Civicsmith's statement does is refused. A document whose amount the statement gives is expunged: the statement goes from the version, the file and the copy as sent; one by which only a day was known leaves it. A letter with no statement, a deadline and the rule's words is approved.
 
 **Who uses what changes,** by `canon uses` and a search of the code on this branch.
 
@@ -1121,12 +1228,12 @@ One worker each. 9b is the largest, and divides, if it must, after the statement
 | `FaceDisclosure`, `disclosuresFor`, `exhibitsFor`, `briefingOf` | `slice/counsel-packets` (its contract) | the disclosure of an override goes. A packet states no outcome of its own; whether it carries the statement is that package's contract to say |
 | `OutgoingShown`, `TextListed` | `edge/words` | words for the new codes |
 
-**Words** (`edge/words`), each in the unit of its code: `statement_moved` of an item and, in 9b, of a file, `undone` of `thanksFor`, `statement_unknown`, `no_statement` with its five reasons, `StatementStands` (8a); `breach_withheld`, and in new words `breach_not_cleared`, `compliance_not_restored`, `not_a_breach`, "a member judged again" and `not_judged` out (8b); "Whether it says that a rule was broken" out (8c); `words_accuse`, `statement_not_current`, the notice `source_unnamed`, the blank `statement` (9b); `breach_ungrounded`, `breach_not_claimed` and the two grounds out (12a).
+**Words** (`edge/words`), each in the unit of its code: `statement_moved` of an item and, in 9b, of a file, `undone` of `thanksFor`, `statement_unknown`, `no_statement` with its five reasons, `StatementStands` (8a); `breach_withheld`, and in new words `breach_not_cleared`, `compliance_not_restored`, `not_a_breach`, "a member judged again" and `not_judged` out (8b); "Whether it says that a rule was broken" out (8c); `words_accuse` (9b-1); `statement_not_current` with its three, the notice `source_unnamed`, the blank `statement`, the reason `no_case` (9b-2); `breach_ungrounded`, `breach_not_claimed` and the two grounds out (12a).
 
 **The open notices.** The entries of the changes `ctz9ff2wy`, `ck5as2mep`, `cae6n0rw4` and `c9mm51nkg` on these five packages are closed by the unit that opens the package; those of the retired entries (`5b700g`, `6k13t3`, `mdja54`, `mpqwbt`, `q2r0v7`, `c1m51v`, `t110k1`) where the last cite goes, which for `slice/action-keeping` and `slice/action` is 12a. The contract notices on `DeterminationHeld` (`njsr872s2`, `n58w9e95y`, `nnpqf7m1q`, `nv6r4x9fw`) are answered by `removed` in `BasisShown`, `OpeningFacts` and `EscalationShown`, which `slice/action-dates` hands on. `ntd6bgbr8` asks nothing of the package. `ntxpxn199`, on `sentLetters`, is no part of this.
 
-**What a member is refused, or meets as a limit,** for Bob to know of (contracts' rule 4): a letter with words of the team's own that accuse, in a sentence, an opinion, a question or a stake; a quotation nothing bears out; a statement for a letter that rests on a document limited to some projects, or on one from somebody unnamed that nothing shows genuine; one from another project; a letter whose statement moved, until it is taken anew; any statement of a member's own ahead of a deadline; opening, declining or ending an escalation by somebody who may not see what the outcome rests on; an ending while any norm pursued can't be told; a notice of what to keep that accuses; a document's accusing passage set in a letter without quotation marks; a quotation from a letter, a finding or a case of any team that accuses; the file of an approved letter whose statement moved; an action that only seeks evidence, or thanks, as part of an escalation; and a statement in an account to the public or the press (`e75rf0`).
+**What a member is refused, or meets as a limit,** for Bob to know of (contracts' rule 4): a statement that a rule was not followed while no case states it, on an action and in a letter, a deadline or not; the file of an approved letter whose case was voided or withdrawn, until it is held again; that another team's case the team accepted doesn't serve for that; a letter with words of the team's own that accuse, or that say a rule was followed, in a sentence, an opinion, a question or a stake; a quotation nothing bears out; a statement for a letter that rests on a document limited to some projects, or on one from somebody unnamed that nothing shows genuine; one from another project; a letter whose statement moved, until it is taken anew; any statement of a member's own ahead of a deadline; opening, declining or ending an escalation by somebody who may not see what the outcome rests on; an ending while any norm pursued can't be told; a notice of what to keep that accuses; a document's accusing passage set in a letter without quotation marks; a quotation from a letter, a finding or a case of any team that accuses; the file of an approved letter whose statement moved; an action that only seeks evidence, or thanks, as part of an escalation; and a statement in an account to the public or the press (`e75rf0`).
 
 ## 9. What is open
 
-**With Bob,** each followed as decided meanwhile: what a letter says where the law wants the breach named by a day and Civicsmith can't state it yet (`qr4zaw5t4`; §1, 8); whether a team is asked to write again when a statement it sent turns out otherwise (`qaybmzecf`; §1, the table); an act undone as a cure (`qxq2d4wdk`); an unnamed source's document (`q37s8m4vz`), here for letters too; what a hidden project's document does (`qkm4h3vs8`), which moves nothing here.
+Nothing is with Bob. What was is answered: item 1098 (`q37s8m4vz`), 1099 (`qxq2d4wdk`: an act undone is a cure), 1100 (`qr4zaw5t4`), 1101 (`qaybmzecf`), 1103 and 1107. Not built, and in nobody's unit: how a member may say that another team's case is of the same act (§1, 18); and the determination that a member agrees to (items 1125, 1127), which nothing here stands in the way of.
