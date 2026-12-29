@@ -9934,6 +9934,8 @@ export const SCREEN_WORDS = {
   "screen.subject.zone-needed": {
     en: "A day can't be recorded without a time zone, and none is known for your team's place. An administrator sets it in the team's settings.",
   },
+  // Beside the litigation holds on a plan, an empty list too, to every member alike (`WhereItStands` of `slice/plans`).
+  "screen.plan.other-holds": { en: "There may be other litigation holds, which you can't see.", protected: true },
   "screen.subject.zone-waiting": {
     en: "The time zone of your team's place is still being read. Try again in a moment.",
   },
