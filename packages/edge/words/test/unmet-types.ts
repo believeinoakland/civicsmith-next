@@ -1656,9 +1656,13 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused"],
     between_packages: ["MoneyReaderClosed", "PartyReaderClosed"],
   },
+  "substrate/dataset-forms": {
+    shape: ["ClassBy", "FrozenOf"],
+  },
   "substrate/datasets": {
     between_packages: ["CaptureOver", "CountedGradeWhy", "DrawStanding"],
     starting: ["RegistrationRefused", "SlotClosed"],
+    told_an_ai: ["frozenStands"],
   },
   "substrate/entities": {
     starting: ["KindsUnregistered", "PassageJudgeRegistered"],
