@@ -63,6 +63,8 @@ export class Judgement {
   #went = new Set<string>();
   /** Asked about for something that the case states, and not only for a rule left out, of which it gives no words. */
   readonly #serves = new Set<string>();
+  /** Whether what is read there may stand in the case. */
+  serves = (document: string): boolean => this.#serves.has(document);
   constructor(asking: Asking, could: readonly RuleEvidence[]) {
     this.#asking = asking;
     this.#state = asking.state;
@@ -259,7 +261,7 @@ export class Judgement {
     return {
       heldBack: held.sort().map((document) => ({ document, limited: isLimited(this.#state, document) })),
       judgedAlone,
-      givenAlone: judgedAlone.filter((one) => isGiven.has(one) && this.#serves.has(one)),
+      givenAlone: judgedAlone.filter((one) => isGiven.has(one) && this.serves(one)),
     };
   }
 }

@@ -138,8 +138,10 @@ function statedIn(making: Making, chain: ChainMade, judged: Judgement): C.Stated
   return {
     // By what it quotes a copy of a draft is known to give words that read otherwise since.
     ...carriedIn(making, judged, (at) => {
-      making.quote(at);
       const { document } = at;
+      // Of what only a rule left out was read by the case gives no words.
+      if (!judged.serves(document)) return;
+      making.quote(at);
       // A rule's words may be given from a document that the case doesn't state, which no copy counts among its own.
       const isStated = making.reach.materials.some(({ material }) => material === document);
       if (!isStated && !orElse(() => tellsUnfree(making.state, document), true)) making.lookedIn.add(document);

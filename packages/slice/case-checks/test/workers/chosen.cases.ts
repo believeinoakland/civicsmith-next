@@ -11,6 +11,7 @@ import { drawCaseId } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, SECOND, TIPS, value, type World } from "@civicsmith/world";
 import { arrivedAt, bring, capture } from "@civicsmith/world/intake-capture";
+import { paragraph } from "@civicsmith/world/slice-content";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import * as C from "../../contract.ts";
 import { composerOf } from "../../src/composer.ts";
@@ -120,6 +121,8 @@ export const Cases = casesObject({
       let why: readonly unknown[] = [];
       slots.stating = (stated) => {
         why = [CHOSEN, LEFT].map((rule) => stated.whyNot(code as Id<string>, rule));
+        const passage = { document: open, extent: paragraph(0) as never };
+        assert.ok(stated.asCarried({ passage, words: "The Board gave notice.", text: "own" }) !== null);
         return NOTHING_DETERMINED;
       };
       const made = await composed(w, draft, {}, "ann", choosing([CHOSEN]));
@@ -141,6 +144,8 @@ export const Cases = casesObject({
       const composer = composerOf(checksOf(w) as unknown as State);
       const drawn = value(await composer.compose(await w.as("ann"), made.asked.draft));
       assert.equal(composer.stands(drawn.rests), true);
+      // Of the words that only the rule left out was judged by it gives none.
+      assert.ok(!JSON.stringify((drawn.rests as { readonly quoted: unknown }).quoted).includes(open));
       await limit(w, code);
       assert.equal(composer.stands(drawn.rests), false);
       await w.done("ann", openToTeam, { documents: [code], reason: "It may be read by all." });
