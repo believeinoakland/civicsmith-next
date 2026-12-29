@@ -16,7 +16,7 @@ Written from its contract, by [`six-plans-contracts.md`](six-plans-contracts.md)
 
 ## Owes
 
-- The member's route of `kernel/work`, which the main chain builds in `ui/feed` (`asked-work.md`, of its branch claude/br-route): `app/plane` registers none yet, so every request, one for options too, is refused as `route_absent`, and a reply says so for each plan (`notAsked`). What the assistant does with one stands behind it. Whoever lands second adds the row for `PLAN_WORK` to that unit's table in `app/plane` (its §8, point 2), or the start fails: it names the plan, and where a reply is named its action and entry; it leads to the plan's page; `planAt` tells whether the plan is seen, and that one closed can't be done any more (`plannedOf` of `src/assisting.ts`); it is shared for `askForOptions`, and the asker's alone where a reply is named, since that run begins by itself.
+- Part 4 of asked work ([`asked-work.md`](../../contracts/asked-work.md), the main chain's): the row for `PLAN_WORK` stands in `src/asked.ts` of `app/plane` since 1231. There the request is to be shared for `askForOptions`, and the asker's alone where a reply is named, since that run begins by itself.
 
 ## Decided
 
@@ -57,6 +57,7 @@ Written from its contract, by [`six-plans-contracts.md`](six-plans-contracts.md)
 
 ## Must act
 
+- `ui/feed` * -> none: two more codes a request may be told by, `plan_options_reply` and `plan_closed`, with their words here; claude/br-route-2 was told of the first.
 - `slice/plan-replies` `PlanRepliesStart` -> none: it is given `slice/breach-effects`, which keeps what a breach did since `slice/determinations` was cut in two. `app/plane` gives it here.
 - `slice/plan-replies` `PlanMoment` -> none: its comment says that a stage ahead is one that `slice/escalation` proposes to the call.
 - `slice/plan-replies` `adoptOption`, `ReasonsLeft` -> none: it takes the reasons a proposal leaves out; no screen calls it yet.
