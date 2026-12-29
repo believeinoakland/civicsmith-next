@@ -329,7 +329,7 @@ async function composedOn(
   const pins: Pins = {
     ...making.rests,
     form: 4,
-    ...(making.judged?.pins(making) ?? { heldBack: [], judgedAlone: [] }),
+    ...(making.judged?.pins(making) ?? { heldBack: [], judgedAlone: [], givenAlone: [] }),
     format: CASE_FORMAT,
     checks: CHECKS_VERSION,
     by: ctx.caller,
@@ -477,6 +477,8 @@ function withoutMaterial({ value: made, of }: Composed): Composed {
     "calculations",
     "timeline",
     "contradictions",
+    "determinations",
+    "outcomes",
   ];
   const { facts, undrawn } = made.evidence;
   const empty = Object.fromEntries(gone.map((part) => [part, EMPTY[part as keyof typeof EMPTY]]));

@@ -1,0 +1,74 @@
+// What a copy of a draft gives of a rule, while nobody has looked through a document that it was worked out from.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { combine, get, profileId } from "@civicsmith/found-jurisdictions";
+import { coveredByForm } from "../src/copied.ts";
+import { determinationCut } from "../src/cut-rules.ts";
+import { namesAny } from "../src/stated.ts";
+
+const [MINUTES, CONTRACT] = ["the minutes", "the contract"];
+const HIDDEN = "510-555-0142";
+const read = (document: string, words: string) => ({ passage: { document, extent: {} }, words, text: "own" });
+/** A rule of which each place of words names a telephone number, all but the last read in the minutes. */
+const RULE = {
+  ...{ norm: "LAW-1", title: "A rule", citedAs: "R 1", portion: null, heldIn: [], rows: [] },
+  words: `The rule gives ${HIDDEN}.`,
+  ...{ inForce: {}, binding: {}, list: {}, questions: [], stands: {}, reaches: [] },
+  answers: [
+    {
+      question: "price",
+      laid: [
+        {
+          ...{ laid: "laid-1", day: null, votes: null, elsewhere: [], through: "whole" },
+          of: { document: MINUTES, as: "minutes", marks: [], copy: "B", had: "from_body", dated: null },
+          shows: read(MINUTES, `Call ${HIDDEN}.`),
+          sums: { each: [{ read: read(MINUTES, "$5"), said: `The fee of ${HIDDEN}` }], through: "whole" },
+        },
+      ],
+      ...{ looks: [], keeper: [] },
+    },
+  ],
+  leftOut: [{ question: "price", document: CONTRACT, why: "another_act", says: `It is of ${HIDDEN}.` }],
+  by: { corrected: [], level: "city", act: null, place: {}, actShownBy: [], dated: [] },
+  worked: { reads: [{ shown: [], gave: [{ by: "laid-1", why: "words_unknown", sentences: [`Call ${HIDDEN}.`] }] }] },
+  says: `The minutes say: "Call ${HIDDEN}."`,
+};
+
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+test("a number read where nobody looked is in no passage, no word on a sum and nothing Civicsmith says, and others stay", () => {
+  const isUnlooked = (one: string) => one === MINUTES;
+  const cutting = {
+    isUnlooked,
+    names: (value: unknown) => namesAny(value, isUnlooked),
+    shows: (by: object) => "material" in by && by.material === MINUTES,
+    cut: (text: string) => text.replaceAll(HIDDEN, "[left out]"),
+  };
+  const cause = { says: `They had ${HIDDEN} wrong.`, shownBy: [{ to: "material", material: MINUTES }] };
+  const given = { determination: "DETR-1", act: {}, rests: [], norms: [], rules: [RULE], cause, effect: null };
+  const made = determinationCut(cutting as never, given as never);
+  const kept = JSON.stringify(made).match(/[^"]*510-555-0142[^"]*/g);
+  // The rule's words are held in no document here, and what is said of the contract was looked through.
+  assert.deepEqual(kept, [`The rule gives ${HIDDEN}.`, `It is of ${HIDDEN}.`]);
+  assert.equal(JSON.stringify(made).split("[left out]").length - 1, 5);
+});
+
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+test("a cause shown by a finding is cut where the chain is unread, since nothing tells then what the finding rests on", () => {
+  const id = profileId("test-port-ellery");
+  const profile = id === null ? null : get(id);
+  assert.ok(profile);
+  const place = combine([profile]);
+  assert.ok(place.ok);
+  const making = {
+    reach: { materials: [{ material: "INFO-1" }] },
+    stated: () => ({ stated: MINUTES, travels: { as: "unchecked" } }),
+    state: { given: { jurisdiction: () => place } },
+  };
+  const cause = { says: `They had ${HIDDEN} wrong.`, shownBy: [{ to: "finding", finding: "F-1" }] };
+  const one = { determination: "DETR-1", act: {}, rests: [], norms: [], rules: [], cause, effect: null };
+  const saidWith = (chain: object[] | null) => {
+    const facts = { chain, calculations: [], determinations: [one], outcomes: [] };
+    return JSON.stringify(coveredByForm(making as never, { facts, undrawn: [] } as never)).includes(HIDDEN);
+  };
+  assert.deepEqual([saidWith(null), saidWith([{ key: "F-1", claim: "", legs: [{ leg: 1 }] }])], [false, true]);
+});

@@ -1,14 +1,30 @@
 // The words of a passage as the case may quote them.
 import { contentAddress } from "@civicsmith/found-passages";
 import { passageText } from "@civicsmith/intake-text";
-import { canonicalJson, sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CitedPassage } from "@civicsmith/slice-case-facts";
 import { checkPassage, writeExtractedText } from "@civicsmith/slice-case-judging";
+import { contentNamed } from "@civicsmith/slice-content";
 import { coveredText } from "@civicsmith/slice-renditions";
 import type { At } from "./legs.ts";
-import type { Making, Stated } from "./making.ts";
+import type { Making, Quoted, Stated } from "./making.ts";
+import type { State } from "./state.ts";
 import { asJson } from "./values.ts";
 
+/** How the words at a place read now, in the sight of the whole record, by a mark that only the project's secret makes;
+ *  `null` where they can't be read, or no secret is held. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export function readsAs(state: State, project: string, from: Quoted): Sha256Hex | null {
+  const { given } = state;
+  const as = (told: unknown) => state.under(project, `quoted ${canonicalJson(asJson(told))}`);
+  if ("address" in from) {
+    const [one] = contentNamed(given.contents, given.whole(), [from]);
+    return one == null ? null : as([one.text, one.readInPart, one.stale]);
+  }
+  const read = passageText(given.text, given.whole(), from.document, from.extent);
+  // How legible its page was is no part of how it reads, and a copy drawn before that was told still stands.
+  return read.ok ? as(read.value.parts.map(({ legibility: _, ...part }) => part)) : null;
+}
 /** A passage in the words that travel. Of a copy in which something is covered they are the copy's: the record's own
  *  where they stand there still, else those of the part cited, with what is covered marked. Of a part that the copy's
  *  text leaves out nothing may be quoted, since what is covered may stand in it; nor of anything while there is no copy,
@@ -52,9 +68,13 @@ export function asCovered(
   return covered !== null && stands(covered) ? covered : null;
 }
 /** Whether the words at a place of a document stand in what travels of it: whatever stands under what its copy covers, or
- *  leaves out, is told by nothing else of the case either. */
+ *  leaves out, is told by nothing else of the case either. While that copy isn't made, and of a photo with an area covered,
+ *  it can't be told where they stand. */
 export function standsCarried(making: Making, one: Stated, extent: CitedPassage["extent"]): boolean {
-  if (one.travels.as !== "covered_copy") return true;
+  const { travels } = one;
+  if (travels.as === "photo_copy") return !travels.copy.covered;
+  if (travels.as === "waiting" || travels.as === "cannot") return travels.is !== "covered";
+  if (travels.as !== "covered_copy") return true;
   const { given } = making.state;
   const read = passageText(given.text, given.whole(), one.material, extent);
   if (!read.ok) return false;

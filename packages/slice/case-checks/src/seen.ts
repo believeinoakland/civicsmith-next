@@ -26,6 +26,11 @@ export function opensOf(state: State, ctx: CallContext, id: Id<string>): Opens {
   return one.keptTo === null ? [] : [[one.keptTo]];
 }
 
+/** Whether a member limited a document to named projects, whoever asks. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const isLimited = ({ given }: State, document: string): boolean =>
+  limitedTo(given.time, document as Id<string>).length > 0;
+
 /** Whether a member may see all that a case states, no call of theirs being asked: a document by having joined a
  *  project that opens it, now and as it was composed; a standard not public by having joined one that keeps it; and a
  *  question, a member's account, or a calculation by the project it was made in, also while that isn't hidden. */

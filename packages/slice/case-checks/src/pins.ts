@@ -57,7 +57,7 @@ export type Grounds = {
 };
 export type Pins = {
   /** 2 since each finding has its `offices`, and `concerned` stands; 3 since `measured` and `officeAct` do; 4 since
-   *  `heldBack` and `judgedAlone` do. */
+   *  `heldBack`, `judgedAlone` and `givenAlone` do. */
   readonly form: 4;
   /** The form of the text and the checks it was judged by: another program's case is void. */
   readonly format: string;
@@ -80,6 +80,9 @@ export type Pins = {
    *  part, a rule's words, or the act. An outcome may rest on it. */
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
   readonly judgedAlone: readonly string[];
+  /** Those of them whose words the case gives all the same, as a rule's own: removed for good, they stay in no text of it. */
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  readonly givenAlone: readonly string[];
   /** The mark of which texts not known to be free its documents and archives hold, or may, and of the members' words on
    *  what can't be told (`textsMark`), `null` where that couldn't be told. */
   readonly texts: Sha256Hex | null;

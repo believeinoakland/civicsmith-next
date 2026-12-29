@@ -3,20 +3,27 @@
 import assert from "node:assert/strict";
 import type { WordsRead } from "@civicsmith/found-rule-questions";
 import { captureAddress } from "@civicsmith/intake-gathering";
-import { recordShownGenuine } from "@civicsmith/intake-sources";
+import { recordGiver, recordShownGenuine } from "@civicsmith/intake-sources";
+import { expungeDocument, limitToProjects } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { RuleOf } from "@civicsmith/slice-case-check-forms";
+import { drawOn, setStance } from "@civicsmith/slice-project-stances";
+import { drawCaseId } from "@civicsmith/slice-publication";
 import { createEntity } from "@civicsmith/substrate-entities";
 import { recordAdoption } from "@civicsmith/substrate-norm-binding";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { TIPS, type World } from "@civicsmith/world";
-import { bring, capture } from "@civicsmith/world/intake-capture";
+import { SECOND, TIPS, value, type World } from "@civicsmith/world";
+import { arrivedAt, bring, capture } from "@civicsmith/world/intake-capture";
 import { pagesOf } from "@civicsmith/world/intake-fetch";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { paragraph } from "@civicsmith/world/slice-content";
+import { opened } from "@civicsmith/world/slice-inquiry";
+import { publicationOf } from "@civicsmith/world/slice-publication";
 import * as C from "../../contract.ts";
+import { composerOf } from "../../src/composer.ts";
 import { pinsOf } from "../../src/pins.ts";
-import { composed, drafted, finding, normIn, pause, standard, tarred, wants } from "./support.ts";
+import type { State } from "../../src/state.ts";
+import { composed, drafted, finding, judged, kept, normIn, pause, standard, tarred, wants, worded } from "./support.ts";
 import { checksOf, NOTHING_DETERMINED, slotsOf, world } from "./world.ts";
 
 const LEASE = "The lease of the berth runs for ten years.";
@@ -45,7 +52,9 @@ export const Cases = casesObject({
     const w = world(state, env);
     const { lease, question } = await begun(w);
     const { document: limited } = await bring(w, "The Board adopted the rule in private.\n", { limitedTo: [TIPS] });
-    const { document: open } = await capture(w, "https://port.example.gov/rule", "The Board adopted the rule.");
+    const { document: open } = await bring(w, "The Board adopted the rule.\n", {});
+    const onTheCounter = { giver: "no_one", reason: "It lay on the counter." } as const;
+    await w.done("ann", recordGiver, { document: open, arrived: arrivedAt(w, open), ...onTheCounter });
     const { document: leaked } = await bring(w, "A clerk says that the Board adopted the rule.\n", {});
     await givenBySomeone(w, leaked);
     const shown = { by: "issuer", who: "The Port", how: "The clerk confirmed it in writing." } as const;
@@ -85,6 +94,49 @@ export const Cases = casesObject({
       new Set([`${limited} true`, `${leaked} false`]),
     );
     assert.deepEqual(judgedAlone, [open]);
+    // Why it is so its owner is told, and no reason where the slot gives none.
+    const unstated = [{ ...VOTES, why: null }];
+    slots.stating = () => ({ ...NOTHING_DETERMINED, unstated, unbroken: ["ACT-one"] });
+    const { notices } = await judged(w, await composed(w, draft));
+    const told = notices.filter(({ notice }) => notice === "rule_not_stated" || notice === "outcome_left_out");
+    assert.deepEqual(told, [
+      { notice: "outcome_left_out", carried: "ACT-one", why: "breach_not_stated" },
+      { notice: "rule_not_stated", ...VOTES, why: null },
+    ]);
+    slots.stating = null;
+    await pause();
+    await w.pass(SECOND);
+    const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
+    const of = kept(await composed(w, draft, { as }, "ann", worded(question)));
+    const composer = composerOf(checksOf(w) as unknown as State);
+    const whole = (await composed(w, draft)).asked.draft;
+    const drawn = value(await composer.compose(await w.as("ann"), whole));
+    await w.pass(SECOND);
+    const look = (after: C.MovedMark | null = null) => {
+      const { causes, untold, expunged, mark } = C.whatMoved(checksOf(w), of, after);
+      return { told: [causes, untold, expunged], mark };
+    };
+    const first = look();
+    assert.deepEqual(first.told, [[], false, false]);
+    const gone = async (document: string) => {
+      const ground = { ground: "unlawful_to_hold" } as const;
+      await w.done("ann", expungeDocument, { document, ground, reason: "It names a child." });
+      await w.settle();
+    };
+    // What befalls one held back ends no case; that one which was only judged is gone does, and neither was stated.
+    await gone(leaked);
+    const second = look(first.mark);
+    assert.deepEqual([second.told, composer.stands(drawn.rests)], [[[], true, false], true]);
+    await w.done("ann", limitToProjects, {
+      documents: [open],
+      projects: [TIPS],
+      reason: "It was given in confidence.",
+    });
+    const third = look(second.mark);
+    assert.deepEqual(third.told, [["determination_changed"], true, false]);
+    assert.equal(composer.stands(drawn.rests), false);
+    await gone(open);
+    assert.deepEqual(look(third.mark).told, [["determination_changed"], true, false]);
     // Another project can't take away what an outcome here rests on; of what is held back nothing is said.
     const states = (one: Id<string>) => C.caseStates(checksOf(w), made.pins, [one]);
     assert.deepEqual(papers.map(states), [false, true, false]);
@@ -136,6 +188,8 @@ export const Cases = casesObject({
       needed = [[VOTES, 1]];
       const none = await composed(w, draft);
       assert.deepEqual([reached(none), none.evidence.facts.materials?.length], [[lease], 1]);
+      // Nothing rests on what no rule was let have, so what befalls it later ends no case.
+      assert.deepEqual([pinned(none).heldBack.length, pinned(none).judgedAlone], [1, []]);
     },
 
   // canon:8ghvb1 — Undetermined is a first-class answer
@@ -167,13 +221,14 @@ export const Cases = casesObject({
 
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
-  "a rule's own words out of a paper that the case doesn't carry are given where they are free and show no number":
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a rule's own words out of a paper that the case doesn't carry are given where they are free and show no number, until it is removed":
     async (state, env) => {
       const w = world(state, env);
       const { lease, question } = await begun(w);
       const held = async (n: number, words: string, given: object) => {
         const { document } = await capture(w, `https://port.example.gov/rule-${n}`, words);
-        return await normIn(w, document, { citation: `Rule ${n}`, ...given }, 1);
+        return { document, norm: await normIn(w, document, { citation: `Rule ${n}`, ...given }, 1) };
       };
       const norms = [
         await held(1, "Every lease is put to a vote.", {}),
@@ -182,12 +237,25 @@ export const Cases = casesObject({
       ];
       let given: readonly unknown[] = [];
       slotsOf(w).settles = (can) => {
-        given = norms.map((norm) => can.ruleWords(norm, null));
+        given = norms.map(({ norm }) => can.ruleWords(norm, null));
         return { brings: [], holdBack: [] };
       };
-      const made = await composed(w, await drafted(w, [question], [lease]));
+      slotsOf(w).stating = (stated) => {
+        for (const { norm } of norms) stated.ruleWords(norm, null);
+        return NOTHING_DETERMINED;
+      };
+      const draft = await drafted(w, [question], [lease]);
+      const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
+      const made = await composed(w, draft, { as }, "ann", worded(question));
       assert.deepEqual(given, [{ words: "Every lease is put to a vote.", heldIn: [] }, null, null]);
       assert.deepEqual([reached(made), made.wants.length], [[lease], 0]);
+      const rule = norms[0]?.document ?? "";
+      assert.deepEqual(pinned(made).givenAlone, [rule]);
+      await w.pass(SECOND);
+      const ground = { ground: "unlawful_to_hold" } as const;
+      await w.done("ann", expungeDocument, { document: rule, ground, reason: "It names a child." });
+      await w.settle();
+      assert.equal(C.whatMoved(checksOf(w), kept(made), null).expunged, true, "its words stand in the text");
     },
 
   // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
@@ -281,18 +349,30 @@ export const Cases = casesObject({
   },
 
   // canon:c02xkd — A member's own words never say that an office or an official broke a rule
-  "what is opened of the thinking leaves out a claim that says whether a rule was followed, and says so": async (
+  "what is opened of the thinking leaves out a reason that says whether a rule was followed, and says so": async (
     state,
     env,
   ) => {
     const w = world(state, env);
     const { document: lease } = await capture(w, "https://port.example.gov/lease", LEASE);
-    const question = await finding(w, [lease], {}, "The Harbor Board violated the charter");
+    const question = await finding(w, [lease]);
+    const other = await opened(w, "Was the charter kept to?");
+    const { stance } = await w.done("ann", drawOn, { project: TIPS, question: other });
+    const why = { to: "dismissed", reason: "The Harbor Board violated the charter.", was: stance.act } as const;
+    await w.done("ann", setStance, { project: TIPS, question: other, ...why });
+    await w.settle();
     const draft = await drafted(w, [question], [lease]);
     const made = await composed(w, draft, { opens: "public" });
     const thinking = (made.document ?? assert.fail(wants(made).join())).thinking;
-    const [asks, concluded] = thinking;
-    assert.ok(asks?.is === "question" && concluded?.is === "concluded");
-    assert.deepEqual([concluded.text, concluded.why], [asks.text, { leftOut: "says_of_a_rule" }]);
+    const said = thinking.flatMap((one) =>
+      one.is === "concluded" || one.is === "ruled_out" ? [[one.is, one.text, one.why]] : [],
+    );
+    assert.deepEqual(
+      new Set(said.map((one) => JSON.stringify(one))),
+      new Set([
+        JSON.stringify(["concluded", "The lease was approved without a vote", null]),
+        JSON.stringify(["ruled_out", "Was the charter kept to?", { leftOut: "says_of_a_rule" }]),
+      ]),
+    );
   },
 });

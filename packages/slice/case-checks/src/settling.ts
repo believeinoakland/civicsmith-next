@@ -10,20 +10,21 @@ import { canonicalJson, type Id, type Sha256Hex, sha256 } from "@civicsmith/kern
 import type { RuleOf } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import { cannotCarry, materialOf, type RuleEvidence, reachOf } from "@civicsmith/slice-case-evidence";
-import { caseFilePath, checkAnswerWords, readStatedParts, writeExtractedText } from "@civicsmith/slice-case-judging";
+import { checkAnswerWords, writeExtractedText } from "@civicsmith/slice-case-judging";
 import { contentNamed } from "@civicsmith/slice-content";
 import { unlawfulOver } from "@civicsmith/slice-public-docket";
-import { ruleFiles } from "@civicsmith/slice-publication";
 import { coveredText } from "@civicsmith/slice-renditions";
 import { type Norm, type NormId, normDocuments, normOf, portionOf } from "@civicsmith/substrate-norms";
 import type { StandardDetail } from "@civicsmith/substrate-standards";
 import type * as C from "../contract.ts";
 import type { ChainMade } from "./chain.ts";
 import { cutByForm } from "./copied.ts";
-import { Making, type Stated } from "./making.ts";
+import { Making, type Quoted, type Stated } from "./making.ts";
 import type { Pins } from "./pins.ts";
 import { asCovered } from "./quoted.ts";
+import { isLimited } from "./seen.ts";
 import { isSession, type State } from "./state.ts";
+import { statedParts } from "./stated.ts";
 import { UnfreeTexts } from "./unfree.ts";
 import { asJson, orElse } from "./values.ts";
 
@@ -48,11 +49,11 @@ export class Judgement {
   readonly #from = new Map<string, string>();
   /** Of which only passages may go: held back from every rule but as what holds the rule's own words. */
   readonly #passages = new Set<string>();
-  readonly #limited = new Set<string>();
   /** Where each was last reached. */
   readonly #found = new Map<string, Making>();
-  /** What was asked about since the last round began. */
+  /** What was asked about since the last round began, and what of that was let go for some rule or standard. */
   #asked = new Set<string>();
+  #went = new Set<string>();
   constructor(state: State, could: readonly RuleEvidence[]) {
     this.#state = state;
     this.#could = new Map(could.map((one) => [one.document, one]));
@@ -63,18 +64,24 @@ export class Judgement {
     const alone = [...this.#alone].map((document) => ({ document: document as Id<string>, findings: [], rows: [] }));
     return [...this.#could.values(), ...alone].filter(({ document }) => !this.#all.has(document));
   }
+  couldBring = (document: string): boolean => this.#could.has(document);
   /** Whether a document that a round reached is there to be judged alone. */
   isAlone = (document: string): boolean => this.#alone.has(document);
   foundOf = (document: string): Making | undefined => this.#found.get(document);
   begins(): void {
     this.#asked = new Set();
+    this.#went = new Set();
   }
 
   /** Whether a document may go for a rule, or, for `null`, for a standard that a leg names. */
   mayGo(document: string, rule: RuleOf | null): boolean {
     this.#asked.add(document);
-    return this.whyNot(document, rule) === null;
+    const goes = this.whyNot(document, rule) === null;
+    if (goes) this.#went.add(document);
+    return goes;
   }
+  /** Has a document reached by the next round, of which words are asked before any round reached it. */
+  reachesNext = (document: string): void => void this.#asked.add(document);
   whyNot(document: string, rule: RuleOf | null): WhyNot | null {
     const why = this.#all.get(document);
     if (why !== undefined) return why;
@@ -82,7 +89,9 @@ export class Judgement {
     if (this.#from.has(heldKey(rule, document))) return "covered";
     return this.#passages.has(document) && !this.#holds(rule.norm, document) ? "not_included" : null;
   }
-  isPassagesOnly = (document: string): boolean => this.#passages.has(document);
+  /** Whether words read in a document are given for no rule: it may not go, or no text of it does, by which a reader
+   *  could hold them to it. */
+  isKept = (document: string): boolean => this.#all.has(document) || this.#passages.has(document);
   #holds(norm: string, document: string): boolean {
     const { norms, whole } = this.#state.given;
     const held = normDocuments(norms, whole(), norm as NormId);
@@ -112,29 +121,26 @@ export class Judgement {
     return lacking.length > 0;
   }
 
-  /** Judges what a composition reached for its rules: `more` where something is held back that wasn't, `unread` where a
-   *  document of which nothing is wanted can't be read now. */
+  /** Judges what a composition reached for its rules: `more` where something is held back that wasn't, and `untold` where
+   *  nothing can be told of any document. */
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
-  async judges(making: Making): Promise<"more" | "unread" | "stands"> {
+  async judges(making: Making): Promise<"more" | "untold" | "stands"> {
     // Only a member's own session is told of any document, so nothing is held back by what another call is told.
-    if (!isSession(making.ctx)) return "unread";
+    if (!isSession(making.ctx)) return "untold";
     const { given } = this.#state;
     let isMore = false;
-    let isUnread = false;
     const brought = making.reach.materials.filter(({ by }) => by.includes("determination"));
     // What a leg cites is judged too, since a rule or a standard may rest on it: what holds nothing back is no more.
     for (const { material, by, behind } of making.reach.materials) {
       const here = making.materials.get(material);
       this.#found.set(material, making);
-      if (here !== undefined && "limitedUncited" in here && here.limitedUncited) this.#limited.add(material);
       const isCited = by.some((one) => one !== "determination");
       const isUnlawful = () =>
         !isCited && [material, ...behind].some((one) => unlawfulOver(given.docket, one as Id<string>) !== null);
       const why = (here === undefined ? "not_told" : cannotCarry(here)) ?? (isUnlawful() ? "deleted_for_cause" : null);
       if (why !== null) isMore = (this.holdAll(material, why) && this.#isConcerned(material)) || isMore;
-      else if (here?.is === "unread" && this.isAlone(material)) isUnread = true;
     }
     // How much of a text goes along is counted over all that does, so over what is held back and what is judged alone not.
     const goes = making.reach.materials.filter(
@@ -158,8 +164,15 @@ export class Judgement {
         isMore = true;
       }
     }
-    return isUnread ? "unread" : isMore ? "more" : "stands";
+    return isMore ? "more" : "stands";
   }
+  /** Whether something asked about that the case doesn't carry can't be read now. Nothing is wanted of it, so it would
+   *  pass unjudged. */
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  restsUnread = (isCarried: (document: string) => boolean): boolean =>
+    [...this.#asked].some(
+      (one) => !isCarried(one) && !this.#all.has(one) && this.#found.get(one)?.materials.get(one)?.is === "unread",
+    );
   /** Holds back what was asked about of an unnamed source that the case doesn't carry: it would rest on somebody and not
    *  say so. Whether there was any. */
   // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
@@ -172,14 +185,17 @@ export class Judgement {
   }
 
   /** What a prepared case is watched by beside what it carries. */
-  pins(making: Making): Pick<Pins, "heldBack" | "judgedAlone"> {
+  pins(making: Making): Pick<Pins, "heldBack" | "judgedAlone" | "givenAlone"> {
     const isReached = new Set<string>(making.reach.materials.map(({ material }) => material));
     const held = [...new Set([...this.#all.keys(), ...this.#from.values(), ...this.#passages])].filter(
       this.#isConcerned,
     );
+    const judgedAlone = [...this.#went].filter((one) => !this.#all.has(one) && !isReached.has(one)).sort();
+    const isGiven = new Set<string>([...making.quoted.values()].map(({ from }) => from.document));
     return {
-      heldBack: held.sort().map((document) => ({ document, limited: this.#limited.has(document) })),
-      judgedAlone: [...this.#asked].filter((one) => !this.#all.has(one) && !isReached.has(one)).sort(),
+      heldBack: held.sort().map((document) => ({ document, limited: isLimited(this.#state, document) })),
+      judgedAlone,
+      givenAlone: judgedAlone.filter((one) => isGiven.has(one)),
     };
   }
 }
@@ -187,9 +203,13 @@ export class Judgement {
 // ---- what a rule is given ----
 
 /** How a case carries what a rule rests on: of what it reaches as it is there, and of what is only judged as the rounds
- *  found it. */
+ *  found it. `gives` is told of each place whose words are given. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
-export function carriedIn(making: Making, judged: Judgement): C.CarriedInCase {
+export function carriedIn(
+  making: Making,
+  judged: Judgement,
+  gives: (at: Quoted) => void = () => undefined,
+): C.CarriedInCase {
   const { given } = making.state;
   const reached = new Map<string, boolean>(
     making.reach.materials.map(({ material, by }) => [
@@ -201,8 +221,10 @@ export function carriedIn(making: Making, judged: Judgement): C.CarriedInCase {
   const wordsOf = (read: Read): Read | "waits" | null => {
     const { document } = read.passage;
     const within = making.materials.has(document) ? making : judged.foundOf(document);
-    // One that no round reached is reached by the next.
-    if (within === undefined) return read;
+    if (within === undefined) {
+      judged.reachesNext(document);
+      return read;
+    }
     const here = within.materials.get(document);
     if (here?.is === "unread") return "waits";
     const one = within.stated(document);
@@ -214,8 +236,11 @@ export function carriedIn(making: Making, judged: Judgement): C.CarriedInCase {
       const one = isCarried(document) ? making.stated(document) : null;
       return one === null ? null : { sha256: one.stated, copy: one.grade };
     },
-    // Of one that goes by its passages alone no text travels, by which a reader could hold words of it to it.
-    asCarried: (read) => (judged.isPassagesOnly(read.passage.document) ? null : wordsOf(read)),
+    asCarried: (read) => {
+      const its = judged.isKept(read.passage.document) ? null : wordsOf(read);
+      if (its !== null && its !== "waits") gives(read.passage);
+      return its;
+    },
     ruleWords: (norm, portion) => {
       const held = normOf(given.norms, given.whole(), norm as NormId);
       if (!held.ok) return null;
@@ -226,8 +251,10 @@ export function carriedIn(making: Making, judged: Judgement): C.CarriedInCase {
       if (!isFree(making, held.value) && !isReliedOn(making, norm, portion, passages)) return null;
       const all = passages.map((passage) => {
         const text = passageText(given.text, given.whole(), passage.document, passage.extent);
-        if (!text.ok || text.value.read !== "whole" || text.value.parts.length === 0) return null;
-        const words = text.value.parts.map((part) => part.text).join("\n");
+        if (!text.ok || text.value.read !== "whole") return null;
+        const parts = text.value.parts.filter(({ says }) => says === "document");
+        if (parts.length === 0) return null;
+        const words = parts.map((part) => part.text).join("\n");
         const carried = wordsOf({ passage, words, text: "own" });
         // Nobody is asked to make a copy of one that isn't carried, so nothing waits for it.
         return carried === "waits" && !isCarried(passage.document) ? null : carried;
@@ -238,6 +265,7 @@ export function carriedIn(making: Making, judged: Judgement): C.CarriedInCase {
       if (words.length < all.length) return "waits";
       const whole = words.join("\n");
       if (whole.length > LIST_MAX.text) return null;
+      passages.forEach(gives);
       const heldIn = passages.flatMap(({ document, extent }): Passage<Sha256Hex>[] => {
         const one = isCarried(document) ? making.stated(document) : null;
         return one === null ? [] : [{ document: one.stated, extent }];
@@ -375,7 +403,7 @@ export async function settled(asking: Asking, judged: Judgement): Promise<Beginn
   for (;;) {
     const these = judged.reaches();
     const round = await begins(these);
-    if (round.found === "unread") return null;
+    if (round.found === "untold") return null;
     const brings = needs(asking, round, judged);
     if (brings === null) return null;
     if (round.found === "more" || brings === "more") continue;
@@ -384,14 +412,19 @@ export async function settled(asking: Asking, judged: Judgement): Promise<Beginn
         by.some((one) => one !== "determination") ? [material] : [],
       ),
     );
+    // What the rules could bring was told as the rounds began.
+    if (!brings.every(({ document }) => judged.couldBring(document))) return "moved";
     const isBrought = new Set<string>(brings.map(({ document }) => document));
-    if (judged.holdsUnnamed((one) => isBrought.has(one) || isCited.has(one))) continue;
+    const isCarried = (one: string) => isBrought.has(one) || isCited.has(one);
+    if (judged.holdsUnnamed(isCarried)) continue;
+    if (judged.restsUnread(isCarried)) return null;
     if (alike(these, brings)) return { making: broughtIn(round.making, brings), chain: round.chain };
     const last = await begins(brings);
-    if (last.found === "unread") return null;
+    if (last.found === "untold") return null;
     const again = needs(asking, last, judged);
     if (again === null) return null;
-    if (last.found === "more" || again === "more") continue;
+    if (last.found === "more" || again === "more" || judged.holdsUnnamed(isCarried)) continue;
+    if (judged.restsUnread(isCarried)) return null;
     return alike(again, brings) ? { making: broughtIn(last.making, brings), chain: last.chain } : "moved";
   }
 }
@@ -411,7 +444,9 @@ function broughtIn(making: Making, brings: readonly RuleEvidence[]): Making {
  *  answer does, from that rule; or something asked about only as the rules were stated. Then the rounds go on. */
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 export function holdsMore(making: Making, document: CaseDocument, judged: Judgement): boolean {
-  let isMore = judged.takesAsked();
+  const isCarried = new Set<string>(making.reach.materials.map(({ material }) => material));
+  let isMore = judged.holdsUnnamed((one) => isCarried.has(one));
+  isMore = judged.takesAsked() || isMore;
   const { given } = making.state;
   const covered = making.reach.materials.flatMap(({ material, by }) => {
     const one = by.includes("determination") ? making.stated(material) : null;
@@ -419,8 +454,7 @@ export function holdsMore(making: Making, document: CaseDocument, judged: Judgem
   });
   if (covered.length === 0 || !document.determinations.some(({ rules }) => rules?.some((rule) => !("none" in rule))))
     return isMore;
-  const files = new Map(ruleFiles(document).files.map(({ as, text }) => [caseFilePath(as), text]));
-  const parts = readStatedParts(document, (path) => files.get(path) ?? null);
+  const parts = statedParts(document);
   for (const { one, digest } of covered) {
     const text = coveredText(given.renditions, making.ctx, one.material, digest);
     if (!text.ok) continue;
