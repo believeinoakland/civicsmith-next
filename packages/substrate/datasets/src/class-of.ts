@@ -1,6 +1,6 @@
 // The class of those whom acts were done to, as the member picked it for the table, and the lines held between them and
 // whoever decided. Each value told rests on what states it; "not stated" and "none held" rest on nothing.
-import { validAt } from "@civicsmith/found-civil-time";
+import { type DateTime, type Validity, validAt } from "@civicsmith/found-civil-time";
 import { recognize } from "@civicsmith/found-id-spaces";
 import type { Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
@@ -102,7 +102,7 @@ function fromRecord(
     };
   return (subject, event) => {
     const [facts = []] = localitiesFor(state.people, ctx, [subject]);
-    const { held, unsure } = onDay(facts, event);
+    const { held, unsure } = onDay(state, facts, event);
     const told = held.length > 0 ? held : unsure;
     for (const value of new Set(told.map((fact) => fact.value)))
       stated.byAny(told.filter((fact) => fact.value === value).map(({ cites }) => [cites.document]));
@@ -113,13 +113,17 @@ function fromRecord(
   };
 }
 
+/** Whether what holds for a time held on a day; a period stated without a zone is of the jurisdiction's. */
+const standsAt = (state: DatasetsState, valid: Line["valid"], day: Event["when"]) =>
+  validAt(valid as unknown as Validity, day as unknown as DateTime, { jurisdiction: state.jurisdiction() });
+
 /** Of things that hold for a time, those that held as the act was done, and those of which that can't be told. */
-function onDay<T extends { readonly valid: Line["valid"] }>(all: readonly T[], event: Event) {
+function onDay<T extends { readonly valid: Line["valid"] }>(state: DatasetsState, all: readonly T[], event: Event) {
   const when = dateGiven(event);
   const held: T[] = [];
   const unsure: T[] = [];
   for (const one of all) {
-    const stands = when === null ? null : validAt(one.valid as never, when as never);
+    const stands = when === null ? null : standsAt(state, one.valid, when);
     if (stands === "in") held.push(one);
     else if (stands !== "out") unsure.push(one);
   }
@@ -185,7 +189,7 @@ function fromTable(
     const when = dateGiven(event);
     const given = new Set<string | null>();
     for (const { space, value, valid } of read.value.identifiers) {
-      const stands = valid === null || when === null ? "in" : validAt(valid as never, when as never);
+      const stands = valid === null || when === null ? "in" : standsAt(state, valid, when);
       if (stands === "out") continue;
       for (const found of classes.get(`${space} ${value}`) ?? []) given.add(stands === "in" ? found : null);
     }
@@ -231,7 +235,7 @@ export function relationships(state: DatasetsState, ctx: CallContext, stated: St
         return other !== subject && others.includes(other);
       }),
     );
-    const { held, unsure } = onDay(between, event);
+    const { held, unsure } = onDay(state, between, event);
     const kinds = [...new Set(held.map(({ kind }) => kind))];
     for (const kind of kinds) stated.byAny(held.filter((line) => line.kind === kind).map(seenBy));
     if (kinds.length > 0) return joined(kinds);
