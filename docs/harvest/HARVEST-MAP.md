@@ -2100,6 +2100,8 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1238** [Of what a member asks of the public registers for a project, only a search in their own words stays theirs alone](rulings/1238.md). 29 December, a session, under Bob's delegation
 - **1239** [Before a case is signed, an owner decides on each AI suggestion against a claim that nobody has taken up](rulings/1239.md). 29 December, Bob
 - **1241** [A power of an office has a page of its own, with the acts that used it and what documents say of each](rulings/1241.md). 29 December, a session, under Bob's delegation
+- **1244** [Before a case is signed, the owners also decide on each other answer that an AI suggested to the same question, and say whether it speaks against the claim](rulings/1244.md). 29 December, Bob
+- **1245** [In the tests of AIs, three marks that counted a right answer as wrong are put right, and two questions are made plainer](rulings/1245.md). 29 December, Bob
 
 ### Leaning, not yet firm
 
