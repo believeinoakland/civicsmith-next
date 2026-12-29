@@ -31,6 +31,7 @@ What fills a session is command output, notices and documents, not talk with Bob
 ## Recording
 
 - A ruling is one new file, `rulings/NNN.md`, and one line in the index, harvest map §6, whose head gives the form: his exact words, what he was asked, readings marked as such, the main tradeoff, about 1,200 characters. This session gives out the numbers.
+- A hold, a yes or a no is ascribed to Bob only with his own words, quoted, and with where and when he typed them. A prompt that a session drafts says whose words are whose, and never speaks of "my word" in his voice (1160): "You're improperly attributing something to me."
 - Two sessions often add items at once: after a merge, check that each number stands once in the index.
 - Fold it in the architecture role with a note on every edit, mark the question applied, and change `SUMMARY.md` where members would see a difference.
 - Say that something is on main only after looking at main; what a porting session says has merged is checked on GitHub before Bob is told.
@@ -70,7 +71,7 @@ What fills a session is command output, notices and documents, not talk with Bob
 - A person is looked into like any other party; the caution is in the reporting. The 24 rules every AI is told are approved (461, 1094, 1126). Not decided: a watch on a person (`008bcy`).
 - A personal key with a passphrase is the ordinary way to sign; a device is advised once, never required (450, 460).
 - A contract is one file with an outline (456); one over 100 KB is split before it is built (528).
-- No AI model is tested until the AI modules, the test infrastructure and the tests themselves are debugged and corrected; a run then begins at his word (1135).
+- No AI model is tested until the AI modules, the test infrastructure and the tests themselves are debugged and corrected; a run then waits for his answer (1135, reading 4).
 - AI programs outside Civicsmith are not its business (330).
 - All ways of connecting an AI, and the browser tool, are in the first build (313, 359). Publishing at a set time is after the beta (82).
 - Sign-ins are passed by reference, and only the keyholder runs providers' programs (361, 365, 370).

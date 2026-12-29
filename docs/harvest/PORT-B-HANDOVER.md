@@ -1,6 +1,6 @@
 # Port B: where it stands (29 December 2026, 07:30 UTC)
 
-For a session that starts with nothing but this repository. Port B #10 (`session_012hdw2V9yPUx14YRWPPheyQ`) did the notices and repairs that Bob named, beside Port #30 ([`HANDOFF.md`](HANDOFF.md)), and stops with this page. **What isn't begun doesn't wait for Bob's word** unless an item of [`rulings/`](rulings/) says so of it. He typed to Port B #10 on 29 December 2026, about `slice/plans`: "You were told to keep working, and of course have my permission to do the work. And yet you stopped. Why?" This page had said otherwise, wrongly; Port B #11 goes on with the work. Read heads, notices and pull requests again: what is said here is of the hour above.
+For a session that starts with nothing but this repository. Port B #10 (`session_012hdw2V9yPUx14YRWPPheyQ`) did the notices and repairs on its list, beside Port #30 ([`HANDOFF.md`](HANDOFF.md)), and stops with this page. **What isn't begun doesn't wait for Bob's word** (item [1160](rulings/1160.md), whose reading (3) goes before reading (4) of item 1137). What stays held is in its reading (4). He typed to Port B #10 on 29 December 2026, about `slice/plans`: "You were told to keep working, and of course have my permission to do the work. And yet you stopped. Why?" This page had said otherwise, wrongly; Port B #11 goes on with the work. Read heads, notices and pull requests again: what is said here is of the hour above.
 
 `<x>` below is the folder `scratch/port-b10/units/<x>/` on branch **claude/port-b10-scratch**; its `left.md`, where there is one, is read first, then `pr.md` and `read.md`.
 
@@ -16,7 +16,7 @@ For a session that starts with nothing but this repository. Port B #10 (`session
 - **1153:** a passage can be taken out of a sent letter (`registerSentLetters` is called), and what an AI had read, asked or suggested of the letter's old file goes with it, in `slice/assistant` and `slice/docket-inbox`.
 - **1172:** the reason of a voter who has stepped down stays too until the vote is over. It takes the place of 1150's decision (5), which read Bob's words too narrowly (item 1084).
 
-**So all that Bob named for #10 is on main.** He is away: questions wait in the viewer (item 1138), and the work goes on.
+**So all that stood on #10's list is on main.** He is away: questions wait in the viewer (item 1138), and the work goes on.
 
 ## What waits, and on whom
 
@@ -39,7 +39,7 @@ For a session that starts with nothing but this repository. Port B #10 (`session
 **Like cases.** Contracts and pages alone, read and folded (items 1057, 1058). Each of the new packages `slice/policy-use`, `slice/use-counts`, `substrate/like-cases`, `substrate/office-acts` needs its CLAUDE.md as its unit begins; until then `package-keys --check` fails there. Unit 2 adds a member's kept match to `EventOutside`, as `NotOwed` has it. Then Arch is told which package implements which of the ten rules (left.md). B9 of b8-like/arch-all.md goes with unit 13.
 
 **The notices.** The plan is `scratch/p30/units/notices/plan.md` on claude/p30-scratch. Units 1 to 4 are done, 7 (1160, 1161) too, and 5 is in Port #30's 6b-2. **Not begun: 10, 11, 12, 13, 14, 8, 9, 6 and 15;** Port #30's notes count them as its own, after 6b-2. Look there and in HANDOFF.md before taking one. Unit 6 (`nw7g5vgd9`) has its design on claude/p29-scratch, `scratch/p29/runs/notes/design-nw7g5vgd9.md`.
-- **Six of `close-now.md` failed the check** (`close-a.md`, `close-b.md` in `units/`): `nsjkknxr0` (unit 7, closed by 1160); `npccwqyzk` slice/docket and `ndpp1n2z6` slice/docket-signing (**unit 10, which names neither package:** a list of private persons by race that the team adds to a docket goes public uncovered); `n817c8gtv` ui/case (unit 11); `nvxf2fsdx` kernel/work (item 1125, Bob's word); `n7bb45kqx` substrate/calendar (item 1128, in no unit: the assistant can't ask for a due date, nor whether one is reached).
+- **Six of `close-now.md` failed the check** (`close-a.md`, `close-b.md` in `units/`): `nsjkknxr0` (unit 7, closed by 1160); `npccwqyzk` slice/docket and `ndpp1n2z6` slice/docket-signing (**unit 10, which names neither package:** a list of private persons by race that the team adds to a docket goes public uncovered); `n817c8gtv` ui/case (unit 11); `nvxf2fsdx` kernel/work (item 1125); `n7bb45kqx` substrate/calendar (item 1128, in no unit: the assistant can't ask for a due date, nor whether one is reached).
 - **Raised by #10:** `nbxh6a7e9` (no act asks for the assistant's work in analysis; its button is `ui/subjects`', Port #30's); `nfzahd6gp` on `Transition` of `substrate/obligations` (a member who sees one of two documents on an end loses a deadline that by their own reading is still pending).
 - **From 1152, for Port #30:** until `slice/case-checks` takes its notice, a case can say "Fell due" of a duty that had ended with its law. `ui/subjects`, `slice/action-dates` and `slice/filings` have one each too.
 - `nebxk0z4n` stays open for unit 14's sentence. Of the 88 notices of Port B's packages (others.md) about 25 ask nothing: nobody has closed them. Of `slice/assistant`'s, eight were read and ask nothing: `nxqayekpp`, `n5qhwjg40`, `nafayvrrp`, `nph9mm9rt`, `nyecdm7sc`, `n55th7vrx`, `n9h90bf2f`, `nj8veatz0` (`b10-letters/read-mend.md`).
@@ -81,7 +81,7 @@ Reasons and tradeoffs stand in each pull request.
 
 ## For Bob
 
-- **Open in the viewer:** `q5h88f6cz`: should somebody who is made an administrator first choose a new password? (`qfavkzxx0`, on plans and plan-replies, is settled by his words at the head of this page. `qy34mxaqn`, once Port #30's, is answered: item [1157](rulings/1157.md).) The six of #9 are all answered: `qg10p41t7` (1106), `qs9wxebng` (1108), `qfahwq7eq` (1086, 1111), `qvd0sm1xw` (1105), `qggegaq87` (1097), `qanphsb1e` (1104).
+- **Open in the viewer:** nothing of Port B's. Answered: `q5h88f6cz`, item [1159](rulings/1159.md); `qfavkzxx0`, on plans and plan-replies, item [1160](rulings/1160.md); `qy34mxaqn`, once Port #30's, item [1157](rulings/1157.md). The six of #9 are all answered: `qg10p41t7` (1106), `qs9wxebng` (1108), `qfahwq7eq` (1086, 1111), `qvd0sm1xw` (1105), `qggegaq87` (1097), `qanphsb1e` (1104).
 - **Decided by the session, which he may want otherwise:** concluding tells that nothing counts and doesn't refuse (1155, 1); a contract's end doesn't end a duty under its clause (1152, 7); two administrators who share their only computer can't use each other's links (1159, 1).
 
 ## How it is run
