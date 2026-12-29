@@ -97,7 +97,9 @@ export function forceReader(
  *  of documents, norms and events, and the events with what gave the day of each. Where the record's answer and the one
  *  that everybody reads part, or had parted, `to` says who alone is told of the change: whoever sees all that it turned on
  *  (`seers`), or everybody else (`others`). Where the two agree again, `parted` holds what had parted them, each apart: who
- *  sees all of one of these was told otherwise by it, and is told of the change though they don't see the rest. */
+ *  sees all of one of these was told otherwise by it, and is told of the change, though they don't see the rest, where
+ *  what they read of the source themselves gives it too. A later change that both give keeps it, with what the record's
+ *  answer turned on then (`whole`), of whom the same is asked. */
 export type ForceRests = {
   readonly source: Extract<ObligationFields["source"], { readonly kind: "norm" | "court" }>;
   readonly days: Days;
@@ -107,6 +109,7 @@ export type ForceRests = {
   readonly events: readonly DatedBy[];
   readonly to?: "seers" | "others";
   readonly parted?: readonly Pick<ForceRests, "by" | "events">[];
+  readonly whole?: Pick<ForceRests, "by" | "events">;
 };
 
 const withSight = (ctx: CallContext, projects: "all" | readonly []): CallContext =>
@@ -239,15 +242,22 @@ export function forceSeen(
   return unseen.length > 0 && isGone ? "saw" : "hidden";
 }
 
-/** Whether a call goes by a recorded change, and not only others do (`ForceRests.to`). */
+/** Whether a call goes by a recorded change, and not only others do (`ForceRests.to`). `leads` is asked of whoever saw a
+ *  part of what had parted the two answers, and is told whether they see the rest: whether the change is one to them, and,
+ *  where they don't see the rest, whether what they read of the source themselves gives that state. One it doesn't give
+ *  would take a deadline from them, or give one, by what they may not see, and hint at that. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function isToldOf(
   state: ObligationsState,
   ctx: CallContext,
   force: ForceRests,
   gone: ReturnType<Gone>,
+  leads: (seesAll: boolean) => boolean,
 ): boolean {
-  if (force.to === undefined) return true;
+  const { to, parted = [], whole = force } = force;
+  if (to === undefined && parted.length === 0) return true;
   const sees = (one: Pick<ForceRests, "by" | "events">) => forceSeen(state, ctx, one, gone) !== "hidden";
-  return force.to === "others" ? !sees(force) : (force.parted ?? [force]).some(sees);
+  if (to === "others") return !sees(force);
+  if (!parted.some(sees)) return to === undefined || sees(force);
+  return leads([whole, ...parted].every(sees));
 }

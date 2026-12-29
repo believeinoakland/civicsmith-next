@@ -728,9 +728,11 @@ export function deriveOccurrence(
   const isOwed = days === null || holds !== "no";
   const stands = state_.state;
   const dueFrom = dueDays(due)?.earliest ?? null;
-  const endBy = (by: SourceForce): SourceEnded | null =>
-    dueFrom === null || stands === "met" || stands === "discharged" ? null : by.ended(dueFrom, today);
-  const sourceEnded = isOwed ? endBy(force) : null;
+  const endedBy = (by: SourceForce): SourceEnded | null =>
+    dueFrom === null || stands === "met" ? null : by.ended(dueFrom, today);
+  // One that an exception excused says that its source ended too, and stands no otherwise for it.
+  const endBy = (by: SourceForce): SourceEnded | null => (stands === "discharged" ? null : endedBy(by));
+  const sourceEnded = isOwed ? endedBy(force) : null;
   if (!isOwed || sourceEnded !== null) state_ = { state: "discharged", reason: null };
   if (state_.state !== "met" && state_.state !== "met_late") met = null;
   const dueAt = dueValue(due);
