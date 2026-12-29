@@ -177,14 +177,17 @@ function bodiesOf(state: State, within: CallContext | null, { project, event, of
   return { bodies, still, shownBy: [...shownBy] };
 }
 
-const lists = new WeakMap<object, WeakMap<object, ReturnType<typeof readList>>>();
-/** A shipped list as it is read by its own place's profile. Both are data of the release that never change, so it is read
- *  once for the two: the whole list is judged at each reading. */
-function listRead(holds: Parameters<typeof readList>[0], place: Jurisdiction): ReturnType<typeof readList> {
-  const by = lists.get(holds as object) ?? new WeakMap<object, ReturnType<typeof readList>>();
-  lists.set(holds as object, by);
-  const known = by.get(place.view) ?? readList(holds, place);
-  by.set(place.view, known);
+const lists = new Map<string, ReturnType<typeof readList>>();
+/** A shipped list as it is read by its own place's profile. Both are data of the release that never change, and the whole
+ *  list is judged at each reading, so it is read once for the two. They are known by their digests: whoever asks for
+ *  either is given a copy of their own, so the objects are others each time. A release ships few, and no more is kept. */
+function listRead(
+  { holds, sha256 }: { readonly holds: Parameters<typeof readList>[0]; readonly sha256: string },
+  given: NonNullable<ReturnType<C.PlaceGiven["shipped"]>>,
+): ReturnType<typeof readList> {
+  const key = `${sha256} ${given.sha256}`;
+  const known = lists.get(key) ?? readList(holds, given.place);
+  lists.set(key, known);
   return known;
 }
 /** The list of a norm, or why it has none that could be read by. */
@@ -202,7 +205,7 @@ export function listOf(
   const { list, version, sha256, holds } = found.held;
   const given = state.given.place.shipped((holds as { readonly place: string }).place);
   if (given === null) return { none: "no_list" };
-  const read = listRead(holds, given.place);
+  const read = listRead(found.held, given);
   const zone = (given.place.view.time_zone as { readonly value?: unknown } | null | undefined)?.value;
   if (!read.ok || typeof zone !== "string") return { none: "no_list" };
   const ref = { list, version, sha256: sha256 as Sha256Hex };
