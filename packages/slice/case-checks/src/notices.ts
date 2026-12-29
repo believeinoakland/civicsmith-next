@@ -316,7 +316,13 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
     (ofRules?.against ?? []).map(({ named, part, ...rule }) => ({ ...ruleOf(rule), named, part })),
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
   rule_reads_otherwise: ({ now: { ofRules } }) =>
-    (ofRules?.otherwise ?? []).map(({ last, part, read, reads, ...rule }) => ({ ...ruleOf(rule), last, part, read, reads })),
+    (ofRules?.otherwise ?? []).map(({ last, part, read, reads, ...rule }) => ({
+      ...ruleOf(rule),
+      last,
+      part,
+      read,
+      reads,
+    })),
   left_out_unmentioned: ({ now: { ofRules } }) => {
     const told = new Map<string, RuleOf & { readonly documents: Unmentioned[] }>();
     for (const { determination, norm, portion, question, document } of ofRules?.unmentioned ?? []) {

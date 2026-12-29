@@ -29,9 +29,8 @@ function shownUnder(
   const isOfPart = (one: NonNullable<typeof now>["norms"][number]) =>
     broken === undefined || coversPart(partOf(one), broken);
   const isShown =
-    now?.norms.some(
-      (one) => one.norm === norm && one.portion === portion && one.reads === says && isOfPart(one),
-    ) === true;
+    now?.norms.some((one) => one.norm === norm && one.portion === portion && one.reads === says && isOfPart(one)) ===
+    true;
   if (now === null || isShown) return [last];
   const line: readonly string[] = determinationLine(determinations, now.determination).map((one) => one.determination);
   const upTo = line.slice(0, line.indexOf(last) + 1);

@@ -141,10 +141,16 @@ export function outcomeShownBy(state: State, { kind, id, statement }: Subject): 
   }
   const cure = cureOf(effects, whole(), id);
   if (!cure.ok) return [];
-  const { by } = cure.value;
+  const { by, norm, portion } = cure.value;
   if ("undone" in by) return stillHeld(state, [{ piece: by.undone }]);
   const later = determinationOf(determinations, whole(), by.followed);
-  return later.ok ? actShownBy(state, later.value).map((piece) => ({ piece })) : [];
+  if (!later.ok) return [];
+  // A case has the cure by the norm that was broken: what was laid before another alone is told of only where nothing
+  // else shows the act.
+  // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+  const norms = later.value.norms.filter((one) => one.norm === norm && one.portion === portion);
+  const own = actShownBy(state, { ...later.value, norms });
+  return (own.length > 0 ? own : actShownBy(state, later.value)).map((piece) => ({ piece }));
 }
 /** Why an outcome is none to publish, by the sight of the whole record, or `null` where it is one: `carryOutcome`
  *  refuses by this alone, and one that waits holds while this is `null`. Where nothing held shows it any more that is

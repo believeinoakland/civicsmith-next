@@ -175,7 +175,7 @@ export async function purge(w: World, document: string): Promise<void> {
   await w.settle();
 }
 
-type More = Pick<Judged, "shownBy" | "did" | "asks" | "cause" | "inPlaceOf">;
+type More = Partial<Pick<Judged, "shownBy" | "did" | "asks" | "cause" | "inPlaceOf" | "rule" | "beside">>;
 /** A breach of a rule that binds an office, found on a published finding, and what a later act of the office's is judged
  *  by. A document of its own says when the rule was in force, where one is named. */
 export async function breach(w: World, datedIn: string | null = null) {

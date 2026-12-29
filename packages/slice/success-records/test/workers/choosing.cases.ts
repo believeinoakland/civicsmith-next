@@ -5,14 +5,16 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { type NormOutcome, statementOf } from "@civicsmith/slice-determinations";
 import { askForDate, attest } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { TIPS, type World } from "@civicsmith/world";
+import { DUES, MINE, TIPS, type World } from "@civicsmith/world";
+import { published } from "@civicsmith/world/editions";
 import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
+import { concluded } from "@civicsmith/world/slice-inquiry";
 import { determinationsOf } from "@civicsmith/world-determinations";
 import { judged, ruleOf } from "@civicsmith/world-determinations/cases";
 import { carryOutcome } from "../../contract.ts";
 import { caseOf, readsOf, rulesOf } from "./given.ts";
-import { breach, carrying, day, event, harm, purge, putRight } from "./support.ts";
+import { breach, carrying, cured, day, event, harm, laidIn, piece, purge, putRight, says } from "./support.ts";
 import { world } from "./world.ts";
 
 type Its = Awaited<ReturnType<typeof breach>>;
@@ -106,6 +108,31 @@ export const Cases = casesObject({
     assert.equal(JSON.stringify(said).includes(anew), false);
   },
 
+  // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+  "a cure is shown by what was laid before the norm that was broken, and says nothing of a paper of a rule left out":
+    async (state, env) => {
+      const w = world(state, env);
+      const its = await breach(w);
+      const given = caseOf(w, its.found);
+      const minutes = await piece(w, "The minutes of the later sitting.");
+      const board = await ruleOf(w, "board", its.office);
+      const by = await its.determined("compliant", await event(w, day("2024-09-10")), its.findings, {
+        ...{ shownBy: [minutes.given.piece], beside: [{ rule: board, outcome: "compliant" }] },
+      });
+      await w.done("ann", carryOutcome, carrying({ cure: await cured(w, its, by) }, its));
+      const chosen = rulesOf(w, by).filter(({ norm }) => norm === its.norm);
+      given.chosen.rules = [...rulesOf(w, its.id), ...chosen];
+      await purge(w, minutes.document);
+      const read = await given.read();
+      assert.deepEqual([readsOf(read), given.faults(read as never)], [[["not_followed"], ["followed"]], []]);
+      const [cure] = read?.outcomes ?? [];
+      assert.ok(cure && cure.shownBy.length > 0);
+      assert.equal(
+        cure.shownBy.some((one) => "notCarried" in one),
+        false,
+      );
+    },
+
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
   // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
@@ -155,6 +182,19 @@ export const Cases = casesObject({
       assert.deepEqual([(await given.read())?.leftOut, (await given.read())?.against], [null, []]);
       given.chosen.rules = [...rulesOf(w, its.id), ...rulesOf(w, board.id)];
       assert.equal((await given.read())?.leftOut, null);
+
+      // canon:yw3b6b — A hidden project answers as an id that names nothing
+      // Named by a determination of which the call may not see a finding, the case waits for an owner who may.
+      const note = await bring(w, "The minutes: the vote was recorded.");
+      const kept = await concluded(w, "Was the vote recorded?", "It was", note.document, { project: MINE });
+      const edition = await published(w, { project: MINE, question: kept.question, papers: [note], claim: kept.claim });
+      const on = [...its.findings, { from: "published", ...edition, finding: String(kept.question) } as const];
+      const partly = await its.determined("compliant", its.act, on, { inPlaceOf: board.id, rule: board.rule });
+      given.chosen.rules = rulesOf(w, its.id);
+      const [ann, bo] = [await given.read(), await given.read("bo")];
+      assert.deepEqual([ann?.unseen, ann?.leftOut], [false, { named: [named], others: false }]);
+      assert.deepEqual([bo?.unseen, bo?.leftOut, bo?.against], [true, null, []]);
+      assert.equal(JSON.stringify(bo).includes(partly), false);
     },
 
   // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
@@ -178,7 +218,8 @@ export const Cases = casesObject({
         const unseen = await given.read("bo");
         given.hidden.clear();
         // What went for good is kept from nobody who could see it.
-        assert.deepEqual(unseen?.unstated, [{ ...rule, none, why: none === "removed" ? why : null }]);
+        const isGone = none === "removed" || none === "words_unread";
+        assert.deepEqual(unseen?.unstated, [{ ...rule, none, why: isGone ? why : null }]);
         assert.deepEqual(unseen?.determinations, read?.determinations);
         return [none, why];
       };
@@ -194,6 +235,8 @@ export const Cases = casesObject({
       const [none, why] = await told();
       const gone = why !== null && typeof why === "object" && "held" in why ? why.held.map((one) => one.gone) : [];
       assert.deepEqual([none, new Set(gone)], ["removed", new Set([true])]);
+      await purge(w, its.shown.documents[0] as string);
+      assert.deepEqual(await told(), ["words_unread", { is: "words_unread" }]);
     },
 
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
@@ -216,7 +259,26 @@ export const Cases = casesObject({
       assert.deepEqual(await before(), [null, []]);
 
       const on = [{ from: "published", ...last, finding: its.found.question }] as const;
-      const anew = await its.determined("compliant", its.act, on, { inPlaceOf: its.id });
+      // canon:yw3b6b — A hidden project answers as an id that names nothing
+      // Who may not see what shows its cause waits, and isn't told that the case states the rule no more.
+      const { given: note } = await piece(w, "The treasurer's own note.", DUES);
+      const cause = { says: says("The clerk was away."), shownBy: [note.piece] };
+      const partly = await its.determined("noncompliant", its.act, on, { inPlaceOf: its.id, cause });
+      const [ann, bo] = [await given.read(), await given.read("bo")];
+      assert.deepEqual([ann?.unseen, readsOf(ann), ann?.otherwise], [false, [["not_followed"]], []]);
+      assert.deepEqual([bo?.unseen, readsOf(bo), bo?.otherwise, bo?.notGiven], [true, [], [], []]);
+      // canon:1ttscf — A case concerning the tied entity discloses the tie at the attribution level the member chooses
+      // Where no outcome is stated no cause is, and both are given the same case, and told of the same office.
+      const [paper] = laidIn(w, partly);
+      given.kept.add(String(paper?.document));
+      const same = await given.read("bo");
+      assert.deepEqual([same?.unseen, readsOf(same)], [false, [["held_back"]]]);
+      assert.deepEqual(same?.determinations, (await given.read())?.determinations);
+      const offices = await given.offices("bo");
+      assert.deepEqual([offices?.length, offices], [1, await given.offices()]);
+      given.kept.clear();
+
+      const anew = await its.determined("compliant", its.act, on, { inPlaceOf: partly });
       const [now] = rulesOf(w, anew);
       const told = { edition: last.edition, at: { determination: 0, norm: 0 }, reads: "not_followed" };
       const otherwise = { ...now, part: null, last, read: "not_followed", reads: "followed" };

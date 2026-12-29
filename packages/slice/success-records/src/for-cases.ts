@@ -272,6 +272,8 @@ class Answering {
   readonly #spoken = new Set<string>();
   /** Those of which something that the case would state is kept from the call. */
   readonly #keptInPart = new Set<string>();
+  /** Each that the case would state, stated now or not for what is kept from the call or waited for. */
+  readonly #toState = new Set<Id<string>>();
   readonly #isStated: IsStated;
   readonly #on: readonly { readonly determination: Id<string>; readonly is: string }[];
   #leftOut: Read["leftOut"] = null;
@@ -310,6 +312,7 @@ class Answering {
     if (made === "unread") this.unread = true;
     if (made === "act_unshown") this.#unshown(id);
     if (!isMade(made)) return null;
+    this.#toState.add(id);
     const { held, rules } = made;
     if (isPartKept(state, ctx, held, rules)) {
       this.unseen = true;
@@ -402,8 +405,9 @@ class Answering {
       return { ...rule, before };
     });
   }
-  /** Each outcome that an earlier edition stated last and of which, on that part of the rule, this case states none, by the determination that the
-   *  edition names; none of a rule that only waits for something wanted. The page says nothing of it. */
+  /** Each outcome that an earlier edition stated last and of which, on that part of the rule, this case states none, by
+   *  the determination that the edition names; none of a rule that only waits for something wanted, or whose determination
+   *  is kept from the call, since the case would state that one. The page says nothing of it. */
   // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
   #statedNoMore(): void {
@@ -416,13 +420,18 @@ class Answering {
     const ruleOf = (act: string, { norm, portion }: Pick<RuleOf, "norm" | "portion">) =>
       JSON.stringify([act, norm, portion]);
     const here = new Set<string>();
-    for (const { held, rules } of this.#stated)
-      for (const { of, rule, waits } of rules) {
-        if (waits) here.add(ruleOf(actKey(held), of));
-        else if (!("none" in rule)) here.add(statedKey(actKey(held), of, rule.part));
+    for (const id of this.#toState) {
+      const made = this.#determining.of(id);
+      if (!isMade(made)) continue;
+      const act = actKey(made.held);
+      for (const { of, rule, waits } of made.rules) {
+        if (waits) here.add(ruleOf(act, of));
+        else if (!("none" in rule)) here.add(statedKey(act, of, rule.part));
       }
+    }
     for (const { of, part, act, last: edition, read } of last) {
-      if (here.has(ruleOf(act, of)) || here.has(statedKey(act, of, part)) || isKeptFrom(state, ctx, project, [of.norm])) continue;
+      if (here.has(ruleOf(act, of)) || here.has(statedKey(act, of, part))) continue;
+      if (isKeptFrom(state, ctx, project, [of.norm])) continue;
       if (!determinationOf(state.given.determinations, ctx, of.determination).ok) continue;
       this.#otherwise.push({ ...of, part, last: edition, read, reads: null });
     }
@@ -597,6 +606,8 @@ class Answering {
         const made = of === null ? null : this.#determining.of(of.determination);
         return made !== null && isMade(made) && of !== null && readsIn(made, of)?.waits === true;
       });
+      if (isStated === true)
+        for (const of of [named.breach, named.curedBy]) if (of !== null) this.#toState.add(of.determination);
       if (isStated === true && isWaiting) this.#speaksOf(one);
       if (isStated !== true || isWaiting) return;
     }

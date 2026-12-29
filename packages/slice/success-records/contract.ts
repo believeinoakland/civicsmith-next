@@ -602,8 +602,7 @@ export const outcomesPublished: (
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
-export const determinationsForCases: (successes: Successes) => DeterminationsForCases =
-  determinationsForCasesImpl;
+export const determinationsForCases: (successes: Successes) => DeterminationsForCases = determinationsForCasesImpl;
 
 // ---- removing what may not be held ----
 
