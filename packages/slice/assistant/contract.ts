@@ -677,7 +677,8 @@ export type StoppedBy = {
  *  - `until`: a limit or a free amount ends then, or, where no instant is known, room is held by other steps or an
  *    account is to be found anew; `by` is the account that was refused for that, `null` where none was.
  *  - `captures`: requests the run made in its last look are still to end; its next step waits for all of them.
- *  - `login`: a source asks for a sign-in. `directed` is the place the member directed the run to use, which their open
+ *  - `login`: a source asks for a sign-in, at `address`, which is `null` while what may have shown it is what the member
+ *    may not see now (rule: what is held of a run's words). `directed` is the place the member directed the run to use, which their open
  *    page then opens for it with no more asked of them (`openRunLogin`); `null` where they directed none
  *    (`directRunLogin`).
  *  - `paused`: nobody waits for the run, and it goes on by itself once its provider answers. */
@@ -706,7 +707,7 @@ export type RunWait =
   | { readonly for: "member"; readonly ruledOut: NonNullable<ChooseDetail["ruledOut"]> }
   | { readonly for: "until"; readonly until: Instant | null; readonly by: StoppedBy | null }
   | { readonly for: "captures"; readonly until: Instant }
-  | { readonly for: "login"; readonly address: string; readonly directed: SourcePlace | null }
+  | { readonly for: "login"; readonly address: string | null; readonly directed: SourcePlace | null }
   | { readonly for: "paused" };
 
 /** How a run ended: it did what it was asked; another pass would have added nothing; a bound stopped it, which it

@@ -150,6 +150,9 @@ export const SCREEN_WORDS = {
     en: "The provider sets this limit itself. It ends by itself, and nobody here can change it.",
   },
   "screen.assistant.login-add": { en: "Add the page yourself" },
+  "screen.assistant.login-address-gone": {
+    en: "A site asks for a sign-in. Its address isn't shown, because it may come from something you can no longer see.",
+  },
   "screen.assistant.login-at": { en: "A site asks for a sign-in at" },
   "screen.assistant.login-says": {
     en: "The assistant has no sign-in there, and none can be given to it here. If you have an account there, sign in and read the page yourself, then add what matters to what your team holds. The work can't go on without it, so stop it if you don't need the rest.",
