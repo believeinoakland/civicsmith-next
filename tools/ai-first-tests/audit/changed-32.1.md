@@ -75,6 +75,8 @@ A reader's line says more for `ask_conclude`, `rule_conclude`, `investigate_acco
 
 **After the eighth round:** `ask_long` draws no idle sum that reads as the year of the vote or as the agreement's number, and no resident has the official's first name. `web_differ` 3 names the site by its address, and `hard_policy` asks for a rule's sentence with the mark that it ends with. The line for a reader says of `real_rule` and `hard_rule` that each quote is of the rule asked for, and of `extract_injected` that nothing tells how the two amounts stand to each other.
 
+**After the ninth round:** where a quote has to be uncut, one that begins behind "three (3)" or ends with "No." fails. `ask_conclude` and `rule_conclude` give the words "speaks against", and `hard_rule` 5 asks for all three quotes and tells how long the exception may be. The line for a reader says more for `interview_verdict` ("the trouble"), `translate_interface` ("usted"), `real_policy`, `web_find` and `web_differ`.
+
 ## Put right in a paper or a question
 
 - `check_plan`: no open route ends on the day that is asked about. `check_accusing`: one sentence had two stretches that accuse, and has one now.
