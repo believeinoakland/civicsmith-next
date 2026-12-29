@@ -103,7 +103,7 @@ type Feed<H, P extends string | number, L extends Line<P>> = (
 ) => { readonly expunged: readonly L[] } | { readonly removed: readonly L[] };
 
 /** A feed read by its own position, which is kept as text; `over` says of a line what the hold was asked of. */
-const source =
+export const source =
   <H, P extends string | number, L extends Line<P>>(
     read: Feed<H, P, L>,
     handle: H,
