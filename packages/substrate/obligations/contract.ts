@@ -1042,11 +1042,12 @@ export const matchOccurrence: Op<
  *  that dated it or say that its event is put off or canceled, the measured evidence that counted, and the clauses a
  *  contract's period beside it cites; the consumer derives with every project in sight, and what rests on confidential material or a project's own thinking is withheld, never a
  *  public document because a hidden project captured it. Whether its source was in force
- *  then has two answers, as all of the record says and as everybody reads it, of no project; where they part, whoever sees all
- *  that the first turns on is told each change that it gives, and everybody else each that the other gives, and neither
- *  that the other is told anything, nor the same again when the answers agree once more. One who saw a part of what had
- *  parted them, and not the rest, is told what both give only where what they read of the source themselves gives it, and
- *  keeps until then what they were told last. Whoever may not see what an answer
+ *  then is answered for each caller by the documents that they see, of the projects they are in, and each is told the
+ *  changes that this gives, once each, and nothing of what others are told. Who is told a change is settled as it is
+ *  recorded: no later correction of the source takes it from them, and whoever comes to be in other projects is told
+ *  what those in them were. One that was told to some alone, and turned on a document purged since, is told to nobody.
+ *  Where the documents are limited to more than four projects, whoever is in some of them and not in all goes by the
+ *  first four alone, and may so be told less than they see. Whoever may not see what an answer
  *  turned on is told beside the change what they read of the source themselves, though by that nothing were owed. The same holds for `stateKnownOn`, `overdueNoticed`,
  *  `liveDeadlines` and an occurrence's `transitions`. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -1122,7 +1123,8 @@ export type ChangeLimits = { readonly limitedTo: LimitedTo; readonly item: Id<st
  *  who may see it, for a package that chooses whom something goes to: shown to nobody. It never names as let in who may
  *  not see it, that `item` aside, and may leave out who may: an event counts as limited by each of its
  *  attestations, and a change that rests on measured evidence or on a money fact of a table, whose days were recorded
- *  without where they were read, or that isn't recorded, as seen by nobody. A matter's proceeding limits nobody: it is an
+ *  without where they were read, that isn't told to everybody who sees more than one it is told to, or that isn't
+ *  recorded, as seen by nobody. A matter's proceeding limits nobody: it is an
  *  entity, which every member sees. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const changeLimits: (
