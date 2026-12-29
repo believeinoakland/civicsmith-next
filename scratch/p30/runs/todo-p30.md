@@ -51,3 +51,4 @@
 - 10:34 ARCH #27 closed; ARCH #28 takes over (id in ARCH-HANDOFF.md or its message). 1162 = item 1154, 1169 = 1153, 1176 = 1155 (comes from Arch #28). Prompt and handoff for Port #31 must name Arch #28.
 - 10:35 ARCH #28 = session_012hdw2VEsojacmTEZnN62Ti leads; records 1176 as 1155.
 - 10:45 READER A done, both joined (504411bcc). STARTED: last reader and lander of 6b-2 (reads five commits, the day's sentence, joins claude/br-6b2-fast when done, opens the PR). Then merge26 with units/br-6b2/close.txt.
+- 11:11 LAST READER done: claude/br-6b2 a108e8f53 (c24749a56, c77a2cdb9 read by me). Waits for claude/br-6b2-fast (082683d71 read, no fault; units/br-6b2/land/left.md says how it joins). Then the same agent joins, tests, opens the PR.
