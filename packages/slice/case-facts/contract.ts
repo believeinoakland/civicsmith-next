@@ -30,6 +30,7 @@ import type { ContentAddress, Extent, Passage } from "@civicsmith/found-passages
 import type {
   AnswerGiven,
   Asked,
+  ListPart,
   OutcomeKind,
   ReadBy,
   RuleList,
@@ -497,7 +498,7 @@ export type RuleReadBy = Pick<ReadBy, "corrected" | "level" | "act"> & {
 };
 
 /** What Civicsmith states of a rule by its list, with all that a stranger needs to work it out again: the list, which
- *  travels whole under its digest; its questions, each once and in its order; how the rule stood that day, which is the
+ *  travels whole under its digest; the list's own `part`, without which no outcome is shown; its questions, each once and in its order; how the rule stood that day, which is the
  *  team's word, and of what isn't known no more than that (`rule_untold`, and `law_untold` of another law of the list), since the
  *  record's own reason could tell of what is held back; the answers, one entry at most for a question and none for one before which nothing was laid; what was
  *  left out; by what it was read; what was worked out; each record looked through, by what the list calls it, with the
@@ -505,8 +506,10 @@ export type RuleReadBy = Pick<ReadBy, "corrected" | "level" | "act"> & {
  *  whole of what Civicsmith says (`civicsmithSays`). It names no member. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 export type OutcomeTold = {
   readonly list: { readonly list: string; readonly version: number; readonly sha256: Sha256Hex };
+  readonly part: ListPart | null;
   readonly questions: readonly QuestionAsked[];
   readonly stands: RuleStands;
   readonly answers: readonly RuleAnswer[];
@@ -538,7 +541,7 @@ export type ActSaid = {
 /** Takes a list, what was worked out by it, and the act, and returns the whole of what Civicsmith says: the sentences of
  *  the list with their blanks filled; what is missing, the day that a thing is held against included, or was shown two ways; how the act compares with a rule that
  *  doesn't bind the office or isn't known to; the last day of each record; how many documents were left out as being
- *  about another act; and the outcome's own sentence. It begins with the act and the office, in quotation marks and said to
+ *  about another act; and the outcome's own sentence, whichever it is, on the list's part and with what wasn't looked at. It begins with the act and the office, in quotation marks and said to
  *  be the team's words for them, and joins none of them to a sentence of its own: two teams name one act otherwise, and all
  *  that Civicsmith says of it after is the same. Neither those words nor a document's can end their quotation: a quotation
  *  mark in them, or what is drawn as one, is made a single one, and a line break a space. A sentence of the list with a blank that nothing was read

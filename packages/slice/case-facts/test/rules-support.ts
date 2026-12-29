@@ -35,6 +35,7 @@ export const contracts: RuleList = {
     stood: { from: "2020-01-01", to: null },
     basis: "TEST",
   },
+  part: null,
   laws: [],
   questions: [
     {
