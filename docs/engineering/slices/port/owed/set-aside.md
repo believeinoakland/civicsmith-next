@@ -75,15 +75,17 @@ One proposal, one way:
 
 ## Against a claim: before signing, and in the case
 
-One reading in `slice/citing`, in two forms. `slice/assistant` keeps the finds and lies above it, so the composition root gives citing a reader of them (`CitingStart.finds`, made by `findsAgainst`), as `ties` is given its origins. Neither package asks the other, and `ui/case` and `slice/case-checks` ask citing alone.
+Built (2a), in `slice/citing`, whose contract has the rule ("suggested against a claim"). `slice/assistant` keeps the finds and lies above it, so the composition root gives citing a reader of them (`CitingStart.finds`, made by `findsAgainst`). Neither package asks the other, and `ui/case`, `slice/case-checks` and `slice/case-preparation` ask citing alone. Three reads, of one judging:
 
-- **What it is:** a leg `cuts_against` of a suggested version, or a find judged `cuts_against`, whose thing the question doesn't hold, in no version of it nor withdrawn. A find on a document is held where any leg is on that document. Each entry says which of the two it is (`from`), its id, the thing its page opens by and the place in it, the claim it was laid against, the note, whether an AI made it, and when.
-- **`suggestedAgainst`,** a look for `ui/case`, by the owner's sight, of 1 to 20 questions: what an AI suggested and nobody has decided on, 200 a question and whether there is more; and how many stand set aside, an AI's or a member's, by kind (items 1227, 1232, 1234).
-- **`setAsideAgainst`,** within the server for `slice/case-checks`, which gives a context of the project's own sight: each that stands set aside, with its day and reason, everything the suggestion names, and a mark a question that changes with any of it, so that a prepared case lapses. What rests on anything not open to the whole project isn't in it, and the case says nothing of it (Arch #32). It doesn't say who set one aside, which the case doesn't name (1235).
-- **Bounded:** one query a question for each kind, those that cut against alone; sight is asked once for all things of a question. `heldQuestion` is the cost, as on any question's page.
-- **Sight:** a question the call can't see is left out, and so is a suggestion of which it can't see everything, uncounted.
+- **`suggestedAgainst`,** a look for `ui/case`, by the owner's sight, of 1 to 20 questions: what an AI suggested and nobody has decided on, a line for each thing that cuts against (1239), and how many stand set aside, by kind (1234).
+- **`suggestionsAgainst`,** within the server for `slice/case-checks`, by a context of the project's own sight: each AI suggestion still open and each one set aside, told whole, with every leg and its side, all that it rests on as ids, whether something of it went, and a mark a question.
+- **`undecidedAgainst`,** within the server for `slice/case-preparation`, by the context of one owner, away or not: whether one is left undecided that this owner may see. That holds their agreement back and nobody else's. Where no owner may see one, it is `false` for each, so the signing goes on and nothing tells of it (1239, readings 3 and 5).
 
-**Port's:** the list and the number in `ui/case`, the number with a link to each question's page; the case's naming, by the last paragraph of `q0306b` on it: as a suggestion set aside, an AI's or a member's, never as evidence. `names` is there because a reason may quote any leg of the suggestion, not only the one against the claim: where one of them can't be published, the case says only that something was set aside. A reason that says that somebody broke or followed a rule goes the same way (item 990). **Ours:** wherever a member sets aside a suggested version or a find, the form says that the reason may be published.
+What rests on anything the call may not see is in none of the three, uncounted; for a find, that is all that its AI had read (`gkb9v6`). One whose document was expunged is in none either. In a team's copy put back it isn't kept what an AI had read as it judged a find: such a find is told as cut (`cut`), without its words and the reason.
+
+**Port's:** the list, the number and the link to each question's page in `ui/case`; the case's naming, by the last paragraphs of `q0306b` on it: as a suggestion set aside, an AI's or a member's, never as evidence. `names` is there because a note or the reason may quote any of it: where one of them can't be published, or the suggestion is cut, the case says only that something was set aside. A reason that says that somebody broke or followed a rule goes the same way (item 990). No context of a project's own sight is made by `kernel/ops` today: the composition root narrows one (`app/plane`, `assisting.ts` does the like for what is kept from AI).
+
+**Told where the reason is written:** on `ui/question` for a suggested version with a leg against the claim, and in the assistant's panel (`ui/ai`) for a find against it: the case may name what is set aside, with the reason.
 
 ## The screens
 
@@ -141,7 +143,7 @@ What was made in no run over a project and on no question, such as a reading of 
 
 - `kernel/work`: one, of `aside` and `about` left out, stated and malformed, and that the old parser refuses them.
 - Each receiving package: its case that one set aside can't be taken up is turned round. Set aside, it leaves the open ones and stands in the others with who, when and why; not to a member who can't see what it names; taken up, it stands there with both acts, uncounted; and once its document is expunged, in neither, nor can it be taken up. Where a column is added, the same case. No package gets a second one but `slice/understanding`, for a hidden project, and `slice/citing`.
-- `suggestedAgainst` and `setAsideAgainst`: one for both, with a suggestion open, one set aside, a member's set aside, one whose thing is connected, a find, and one out of sight; and that the mark changes.
+- `suggestedAgainst`, `suggestionsAgainst` and `undecidedAgainst`: one for all, with a suggestion open, one set aside, a member's set aside, one whose thing is connected, a find, and one out of sight; and that the mark changes.
 - `substrate/ties`: the case that one set aside isn't proposed again gets a text that differs, and one that doesn't.
 - `intake/review`, `slice/operations`: one each.
 - `ui/shell`: one. Each screen: one, that it stands in its place alone, with the act. The project's list: one, with two kinds.
@@ -149,3 +151,15 @@ What was made in no run over a project and on no question, such as a reading of 
 ## Notices on `kernel/work`
 
 Goes in: `n2qxdsb3z` (this), `n5eqfrx7p` (`y3drm9`, the placement of 1237, which is `substrate/ties`' to build and leaves the contract as it is), `n7jznp05e` (`c3k9hv`: one set aside still counts among what was proposed, as `SettingAside` says already), and `nvxf2fsdx` (`eg4sh8`): a proposed determination is agreed to as it stands, by its own package's refusal of the other two uptakes, which one sentence at `judgeUptake` says. A third kind of uptake isn't added: no package proposes one yet. Asks nothing of the package: `n3qqe4dcd` and `nnyernaw7` (who has the work asked for, which its contract leaves to the route, built by 1239), and `nd8q50g4p` (pages read by two AIs).
+
+## Must act
+
+- `slice/citing` `CitingStart`, `openSuggestedVersions` -> `slice/case-checks`: names in a case the suggestions against its claims that were set aside, holds the edition back while an AI's is open, and lapses a prepared case, by `suggestionsAgainst` and its `mark` (items 1235, 1239).
+- `slice/citing` `CitingStart`, `openSuggestedVersions` -> `slice/case-preparation`: takes no owner's agreement, and lets none stand, while `undecidedAgainst` is true for that owner; tells the others no more than that it is awaited (item 1239).
+- `slice/citing` `CitingStart`, `openSuggestedVersions` -> `ui/case`: shows an owner before signing what `suggestedAgainst` answers, to connect or set aside, and how many were set aside, with the way to them (items 1234, 1239).
+- `slice/citing` `openSuggestedVersions`, `acceptSuggestedVersion`, `setAsideSuggestedVersion` -> `ui/question`: shows those set aside in a place of their own, with the act that takes one up (item 1228, the third pull request of this unit).
+- `slice/citing` * -> none: the other items' comments say that one set aside may be taken up.
+- `slice/assistant` `finds`, `Find` -> `ui/ai`: shows with a find set aside the reason, which is told now (item 1228, the third pull request of this unit).
+- `slice/assistant` * -> none: `ui/ai` asks for those set aside apart already.
+- `slice/question-keeping` * -> none: a comment says that one set aside may be taken up.
+- `slice/question-reading` * -> none: a comment says that one taken up after it was set aside is still answered, for its line in the history.
