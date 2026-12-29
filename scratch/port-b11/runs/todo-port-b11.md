@@ -40,3 +40,7 @@
 - slow-case PR opened (item 1186): fc681bb10 READ by me. Lands behind 1211 (reruns all suites once in ci)
 - 1219 (slow-case) ci cancelled on purpose: after 1211 merges take main in, push, then bg.sh 1219 ''
 - Arch is now #31: session_012hdw2R9UFjcKAaPBFqbVLh. Item 1191 = the rule on tests
+- replies READ (3881586e2, 1e4fe3670 by me), head 1e4fe3670. NO PR yet: open only after 1219 merged, main taken in (ci once). Closes nxccyyr9q,n4y7ew6m4,n81m164bb,nst23x94x (check pr.md)
+- n398sbkkq BUILD started on sm-b11-third (over plans)
+- 1211 ci FAILED on success-records for-cases case 1 again. Asked Arch #31: Port #32 to mend nks0t6wat (test world) now; then main into plans, + merge sm-b11-slow-case into plans (one ci for both). NO rerun meanwhile
+- Arch #31 agreed: Port #32 mends nks0t6wat (item 1193) and tells me; then: main into sm-b11-plans (slow-case already merged locally, NOT pushed), one push, open.sh plans 1211, bg.sh 1211 ids; close 1219 with a line, keep its branch

@@ -1,4 +1,4 @@
-# slice/plans: a plan for a matter, its options, scenarios and replies
+# slice/plans: a plan for a matter, its options, scenarios and replies; and the store judges a statement's text once
 
 **What it does.** `slice/plans` has its code, every item of its contract bound: a plan and its matters, options, scenarios with phases and checkpoints that a member judges, what a reply changes (marks), reviews, days and reminders, the page, the history, and closing a plan with a copy of where it stood. It is joined to `app/plane` (start, readings, rebuild, holds, `src/planning.ts`), `edge/words` and `ui/find`. The page: `docs/engineering/slices/port/owed/six-plans.md`.
 
@@ -29,6 +29,31 @@
 **Notices closed by this:** nemag8xpe, nxm14zc0f, ntyfccyqs, nvj42kkrp, nkg5p4ppm, n2t9pdhcp, n8r7adkta, n4tscx3jk, n4nvaf0kp, n6xnwyvs1, nkfhxjmnn, nh31m80ag. n04cyysz6, nj7xbd4jr, np8r8egk5, n35xa0x9b, nfxc2pq10, n1eb0j4mz, n5kr9f1d5, ncz8w2jsw, nw6e1shts, nz9hb0f69, nyqmhh343 (an outcome stands with its part), n627j6xc5 (one that no case states is not proposed, and `no_case` is handed on as the start is refused).
 **Closed as asking nothing here:** nw6a22vsj (no act here determines), njqw705nb (an account to the public carries no statement: none is proposed), n60yvkmtn (a docket's outcome is no part of a plan), nb1q0hte3 (`1b41t1` as folded by item 1168: `normEnded` of `substrate/obligations` stays as it is), nnw0c5t1z (a plan reads of a text its purpose, its approval and its sending, and tells no outcome of one).
 **Notices it lands past** (item 533), none touched here: of `substrate/obligations` n9s40my49, nh6zfbtq2, nqabaj7kx, n398sbkkq; of `app/plane` n1m0kcvma; of `edge/words` nebxk0z4n; and of `slice/plans` n81m164bb and n4y7ew6m4. The others that `notices --below` names are flaws or changed requirements of packages only used here.
+
+## With it: a statement's text is judged once by the store (item 1186)
+
+Once pull request 1219, taken in here so that the suites run once for both.
+
+Before the store runs a statement it reads its literal text sign by sign, to see that it names no table by text and is one statement of a kind that is allowed. It did so at every run. A call that reads much runs the same few hundred statements thousands of times over (one `begin_determination` some 10,000), and a profile of a slow case gave this judging about 6 of 40 s.
+
+The store now keeps what each text was judged to be, by its use and the text, and judges it once.
+
+**Before and after**, the first case of `slice/success-records` for-cases, which breaks off on busy ci machines, on a machine with other work, two runs each: 43.4 and 35.9 s before, 34.0 and 28.9 s after. Every call of every package that reads the database gains alike.
+
+**What changes otherwise:** nothing. The same texts are refused with the same codes: the verdict turns on the text and the use alone, and the judging itself is as it was. No contract changes, and no text for the canon.
+
+### Decisions
+
+1. **What is kept lives with the store, and not in the module.** `kr2j97` allows no changeable state of a module that outlives a request. It is no answer worked out for a call (`jc5qp7`) either: it holds nothing of the record or of who asks, and no write can make it wrong. A refusal is kept too, since it is as fixed.
+2. **At most 10,000 texts are kept, and then all are let go.** The program's own statements are some thousands. The tradeoff is the memory of their texts, for each team's store.
+3. **The key is the text joined as the judge reads it,** and not the statement's own object, since `kernel/record` puts its statements together anew at each run.
+4. **No new test:** the store's own hold every refusal, and there is no other answer to prove.
+
+### What else was found in that case
+
+It lies in packages of another session, each with its notice: a list of questions is judged whole at each reading (`slice/norm-answers`, on `lay`), and the test asks without the call that the program gives, and so works everything out anew (`slice/success-records`, on `determinationsForCases`).
+
+`pnpm check packages/kernel/store` passed, and the file of that case, run once after the mend.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

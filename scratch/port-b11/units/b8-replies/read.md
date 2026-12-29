@@ -18,3 +18,5 @@ Read: the entries, all six open notices, the items named, the table of slice/ans
 - Of the size of check's looks: main's own. See the report; main has it measured (be79d362f) and a notice on `shapes` of kernel/ops.
 - A run over an open project may read a document limited to that project's members, and what it proposes is read by whoever sees the plan. So it is with every tool that proposes, and with a member's own words; no rule here says otherwise.
 - A plan of no project with one limited matter can't be handed over by hand (`runMayRead`), though a reply may start a run for it, which sees the plan without that matter.
+
+Checked: `pnpm check` of the seven packages this branch changes, once, at 1e4fe3670: passed (19 tasks ran, none failed).
