@@ -162,11 +162,11 @@ async function scored(answer: Answer): Promise<Scored | string> {
 let kept = 0;
 let there = 0;
 const not: string[] = [];
-/** The runs and items that stand under a present version, by the run that asked them. */
+/** What stands under a present version: each item with the run that asked it, and each with the protocol alone. */
 const standsAt = once(async (name): Promise<Set<string>> => {
   const [test, of] = name.split(" ");
   const { answers: own } = (await ask?.<{ answers: readonly Listed[] }>("answers", test ?? "", of ?? "")) ?? { answers: [] };
-  return new Set(own.map(({ run, item }) => `${run.replace(/-again-\d+$/, "")} ${item}`));
+  return new Set(own.flatMap(({ run, item, protocol }) => [`${run.replace(/-again-\d+$/, "")} ${item}`, `${protocol} ${item}`]));
 });
 async function keep({ file, whole, about, keyed, failed }: Scored): Promise<void> {
   const test = present(whole.form);
@@ -175,8 +175,10 @@ async function keep({ file, whole, about, keyed, failed }: Scored): Promise<void
   if (typeof found === "string" || test === undefined) return void not.push(`${file}: ${typeof found === "string" ? found : "the store has no such test"}`);
   if (about === null || whole.run === undefined) return void not.push(`${file}: the file lacks what the store says of it; fetch it by --test and --to`);
   const at = `${test.name}@${test.version}`;
-  const [stands, name] = [await standsAt(`${at} ${about.model}`), `${whole.run} ${whole.id}`];
-  if (about.version === test.version || stands.has(name)) return void (there += 1);
+  const stands = await standsAt(`${at} ${about.model}`);
+  // An item on papers is the same one each time, and asked in two runs it would count twice. An invented one is drawn anew.
+  const names = [`${whole.run} ${whole.id}`, ...(whole.drawn === null ? [`${about.protocol} ${whole.id}`] : [])];
+  if (about.version === test.version || names.some((name) => stands.has(name))) return void (there += 1);
   const { cost, ms, model: of, protocol } = about;
   const again: Whole & { readonly gate: string } = { ...whole, asked_as: whole.asked_as ?? `${about.test}@${about.version}`, gate: GATE_VERSION, failed, expects: keyed.expects };
   const path = join(scratch, `answer-${file}`);
@@ -185,7 +187,7 @@ async function keep({ file, whole, about, keyed, failed }: Scored): Promise<void
   writeFileSync(path, JSON.stringify({ test: at, model: of, protocol, item: whole.id, run: `${whole.run}-again-${test.version}`, failed: failed.map((one) => inWords([one])), cost: cost === null ? null : cost / 1e9, ms }), { mode: 0o600 });
   try {
     await ask("answer", path, `${path}.whole`);
-    stands.add(name);
+    for (const name of names) stands.add(name);
     kept += 1;
   } catch (failure) {
     if (!(failure instanceof Refused)) throw failure;

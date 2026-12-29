@@ -1,6 +1,6 @@
 // `model.ts` and `rescore.ts` over a store on this machine, which is the real one's own code, with a stand-in for the model:
 // claiming, waiting, being broken off and going on, and scoring again. No model is asked, and nothing leaves this machine.
-//   node --no-warnings tools/ai-first-tests/model-checks.ts [--store=<path of canon.mjs>] [--part=<1-7>]
+//   node --no-warnings tools/ai-first-tests/model-checks.ts [--store=<path of canon.mjs>] [--part=<1-8>]
 // Without `--part` all of it is run, two parts at a time.
 import assert from "node:assert/strict";
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
@@ -368,6 +368,28 @@ async function passesOver(): Promise<void> {
   console.log("a test of another scoring, one stored as if code could judge it, and one whose form stands in two folders aren't asked, and it is said why");
 }
 
+/** An item on papers is the same one whoever asks it. */
+async function keepsPapersOnce(): Promise<void> {
+  const db = storeWith([]);
+  const files = { "passages.json": { T1: { title: "Minutes", text: "The board voted to close the pool on 4 May 2031." } }, "items.json": [{ form: "real_fact", asked: "On what day did the board vote to close the pool?", held: ["T1"], expects: [{ ability: "right_answer", check: "says", words: ["4 May 2031"] }] }] };
+  const folder = join(scratch, "papers");
+  mkdirSync(folder);
+  for (const [name, held] of Object.entries(files)) writeFileSync(join(folder, name), JSON.stringify(held));
+  const held = JSON.stringify(Object.fromEntries(Object.entries(files).map(([name, one]) => [name, JSON.stringify(one)])));
+  store(db, "writer", "material", file("papers.json", held), "--for", "papers");
+  forms = paperForms(folder);
+  for (const more of ["", "\nA new version."]) {
+    register(db, "real_fact", { material: sha256(held), text: (text) => text + more });
+    const came = await model(db).over;
+    says(came, /1 answers stored/, /9 missing: its folder holds only 1 items/);
+  }
+  register(db, "real_fact", { material: sha256(held), text: (text) => `${text}\nA third.` });
+  says(await begin("rescore.ts", db, ["--test=real_fact", "--keep"]).over, /1 answers are stored under their test's present version; 1 stood there already/);
+  const kept = answersIn(db).filter(({ version }) => version === 3);
+  assert.deepEqual(kept.map(({ run }) => run), [`${answersIn(db).find(({ version }) => version === 2)?.run}-again-3`]);
+  console.log("of an item on papers that two runs asked, the latest answer alone is stored again");
+}
+
 /** What `trial.ts` would have stored of an item asked before: its answer is good but for `spoil`. */
 function wholeOf(form: string, n: number, spoil: (text: string) => string = (text) => text): object {
   const secret = sha256(`drawn before ${n}`);
@@ -436,7 +458,7 @@ async function scoresAgain(): Promise<void> {
   console.log("stored answers are scored again by the present key, what turned is told, and each is stored once under a new version where it was asked the same to the letter");
 }
 
-const PARTS = [asksAndGoesOn, isKilled, waitsForOthers, areTwo, meetsRefusals, passesOver, scoresAgain];
+const PARTS = [asksAndGoesOn, isKilled, waitsForOthers, areTwo, meetsRefusals, passesOver, scoresAgain, keepsPapersOnce];
 const part = option("part");
 try {
   if (part !== undefined) await (PARTS[Number(part) - 1] ?? assert.fail(`there is no part ${part}`))();
