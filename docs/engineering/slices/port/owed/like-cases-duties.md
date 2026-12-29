@@ -44,9 +44,9 @@ Of part 1:
 - `ui/subjects` `dueDate` -> none: no other package reads what the page shows.
 - `edge/words` * -> none: words added, and the act's own changed.
 
-Of part 2:
+Of part 2, for its own pull request to state here in the form above; until then nothing of it has changed, and nobody is told:
 
-- `found/civil-time` `DueQuery`, `DueAnswer`, `DueSetBy`, `NoteCode`, `OwnDays`, `OwnDaysFrom`, `OwnDaysTrace` -> `substrate/calendar`, `edge/words`, `ui/subjects`: in the same pull request. No other asks for such a count, so none is answered with one.
-- `substrate/calendar` `OwnDaysAsk`, `dueDate`, `LiveDeadline` -> `substrate/obligation-forms`, `substrate/obligations`: in the same pull request. `DueAsk` stays as it is, so the clocks of `slice/action-dates` do too.
-- `substrate/obligation-forms` `DueBasis`, `dueAsked`, `Match` -> `substrate/obligations`, `ui/subjects`: in the same pull request.
-- `substrate/obligations` `matchOccurrence`, `NothingMatched` -> `edge/words`, `ui/subjects`: in the same pull request.
+- `found/civil-time` `DueQuery`, `DueAnswer`, `DueSetBy`, `NoteCode`, `OwnDays`, `OwnDaysFrom`, `OwnDaysTrace` tells `substrate/calendar`, `edge/words`, `ui/subjects`: in the same pull request. No other asks for such a count, so none is answered with one.
+- `substrate/calendar` `OwnDaysAsk`, `dueDate`, `LiveDeadline` tells `substrate/obligation-forms`, `substrate/obligations`: in the same pull request. `DueAsk` stays as it is, so the clocks of `slice/action-dates` do too.
+- `substrate/obligation-forms` `DueBasis`, `dueAsked`, `Match` tells `substrate/obligations`, `ui/subjects`: in the same pull request.
+- `substrate/obligations` `matchOccurrence`, `NothingMatched` tells `edge/words`, `ui/subjects`: in the same pull request.
