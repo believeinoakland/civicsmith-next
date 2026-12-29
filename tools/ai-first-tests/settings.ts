@@ -100,6 +100,9 @@ export const PICTURE = 30_000;
 /** The longest a real call may take. */
 export const CALL_MS = 2 * 60_000;
 
+/** The code with which a program ends that did its work, and something asked for is missing all the same. */
+export const INCOMPLETE = 4;
+
 /** A run's own ceiling, as `--most=<dollars>` gives it. It can lower the one that holds, and never raise it. */
 export function lowered(ceiling: number, dollars: string | undefined): number {
   if (dollars === undefined) return ceiling;

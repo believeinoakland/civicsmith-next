@@ -67,3 +67,10 @@ export const PROTOCOLS: { readonly [name: string]: Protocol } = {
 - Read every number and every name character by character. Don't take a likely word or number for the one that is printed.
 - Where a character could be more than one letter or digit, it isn't read: write [illegible] for the word or number that holds it.` },
 };
+/** A protocol's words and settings as the store keeps them, or nothing where this program has none of the name. */
+export function saidOf(name: string): string | undefined {
+  const protocol = Object.hasOwn(PROTOCOLS, name) ? PROTOCOLS[name] : undefined;
+  if (protocol === undefined) return undefined;
+  const { words = "", ...settings } = protocol;
+  return [words, ...(Object.keys(settings).length > 0 ? [`Settings: ${JSON.stringify(settings)}`] : [])].join("\n\n").trim();
+}

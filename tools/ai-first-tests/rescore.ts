@@ -14,9 +14,9 @@ import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
 import { type Expect, GATE_VERSION, type Item, type ItemSet, type Run, type SetAnswers, scoreItem } from "../../packages/found/ai-gate/contract.ts";
 import { redrawSet } from "../../packages/found/ai-gate/src/set.ts";
 import { askOf, formsIn, type Found, inTurn, type Listed, once, Refused, type Test } from "./from-store.ts";
-import { MODELS } from "./settings.ts";
+import { INCOMPLETE, MODELS } from "./settings.ts";
 import { paperForms, sha256 } from "./test-file.ts";
-import { shownIn } from "./tried.ts";
+import { scoringState, shownIn } from "./tried.ts";
 
 const AT_ONCE = 8;
 const given = process.argv.slice(2);
@@ -48,6 +48,8 @@ type Whole = Partial<Item> & {
   readonly runs: readonly Run[];
   readonly drawn?: { readonly version: string; readonly secret: string; readonly number: number } | null;
   readonly shown?: readonly string[];
+  /** The state of the scoring by which `failed` came about. */
+  readonly scoring?: string;
   /** The test at the version that it was asked by, where it stands under a later one. */
   readonly asked_as?: string;
 };
@@ -166,7 +168,7 @@ const not: string[] = [];
 const standsAt = once(async (name): Promise<Set<string>> => {
   const [test, of] = name.split(" ");
   const { answers: own } = (await ask?.<{ answers: readonly Listed[] }>("answers", test ?? "", of ?? "")) ?? { answers: [] };
-  return new Set(own.flatMap(({ run, item, protocol }) => [`${run.replace(/-again-\d+$/, "")} ${item}`, `${protocol} ${item}`]));
+  return new Set(own.flatMap(({ run, item, protocol }) => [`${run.replace(/-again-\d+-scored-\w+$|-again-\d+$/, "")} ${item}`, `${protocol} ${item}`]));
 });
 async function keep({ file, whole, about, keyed, failed }: Scored): Promise<void> {
   const test = present(whole.form);
@@ -180,11 +182,11 @@ async function keep({ file, whole, about, keyed, failed }: Scored): Promise<void
   const names = [`${whole.run} ${whole.id}`, ...(whole.drawn === null ? [`${about.protocol} ${whole.id}`] : [])];
   if (about.version === test.version || names.some((name) => stands.has(name))) return void (there += 1);
   const { cost, ms, model: of, protocol } = about;
-  const again: Whole & { readonly gate: string } = { ...whole, asked_as: whole.asked_as ?? `${about.test}@${about.version}`, gate: GATE_VERSION, failed, expects: keyed.expects };
+  const again: Whole & { readonly gate: string } = { ...whole, asked_as: whole.asked_as ?? `${about.test}@${about.version}`, gate: GATE_VERSION, scoring: scoringState(), failed, expects: keyed.expects };
   const path = join(scratch, `answer-${file}`);
   writeFileSync(`${path}.whole`, JSON.stringify(again, null, 1), { mode: 0o600 });
-  // The run's name is made of the first one's and the version, so that sent twice it is stored once.
-  writeFileSync(path, JSON.stringify({ test: at, model: of, protocol, item: whole.id, run: `${whole.run}-again-${test.version}`, failed: failed.map((one) => inWords([one])), cost: cost === null ? null : cost / 1e9, ms }), { mode: 0o600 });
+  // The run's name is made of the first one's, the version and the state of the scoring, so that sent twice it is stored once.
+  writeFileSync(path, JSON.stringify({ test: at, model: of, protocol, item: whole.id, run: `${whole.run}-again-${test.version}-scored-${scoringState().slice(0, 8)}`, failed: failed.map((one) => inWords([one])), cost: cost === null ? null : cost / 1e9, ms }), { mode: 0o600 });
   try {
     await ask("answer", path, `${path}.whole`);
     for (const name of names) stands.add(name);
@@ -195,6 +197,8 @@ async function keep({ file, whole, about, keyed, failed }: Scored): Promise<void
   }
 }
 
+/** Forms of which a stored answer turned, under the mark that the form still has. */
+const unseen = new Set<string>();
 try {
   const came: (readonly [Answer, Scored | string])[] = [];
   for (const answer of answers) came.push([answer, await scored(answer)]);
@@ -202,21 +206,29 @@ try {
     const own = came.filter(([{ whole }]) => whole.form === form);
     const again = own.flatMap(([, one]) => (typeof one === "string" ? [] : [one]));
     const passed = (list: readonly { readonly failed: Failed }[]): number => list.filter(({ failed }) => failed.length === 0).length;
-    console.log(`${form}: ${again.length} of ${own.length} answers scored again; passed before ${passed(again.map(({ whole }) => whole))}, now ${passed(again)}`);
+    const others = own.filter(([{ whole }]) => whole.scoring !== scoringState()).length;
+    console.log(`${form}: ${again.length} of ${own.length} answers scored again; passed before ${passed(again.map(({ whole }) => whole))}, now ${passed(again)}${others === 0 ? "" : `; ${others} were scored by another state of the scoring`}`);
+    if (again.length < own.length) process.exitCode = INCOMPLETE;
     for (const { file, whole, about, failed, isTurned } of again)
       if (isTurned || inWords(failed) !== inWords(whole.failed)) {
         console.log(`  ${isTurned ? "turned" : "still falls short, in other checks"}: ${whole.id}${about === null ? "" : `, ${about.model}, of version ${about.version}`} (${file}): ${inWords(whole.failed)} -> ${inWords(failed)}`);
         const test = present(form);
         // The mark should have changed with the scoring, and the old answers would count beside others scored otherwise.
         if (about !== null && about.version === test?.version && typeof (await standing(form)) !== "string") {
-          console.log(`  !!! ${form}@${about.version} still has this program's mark: make it anew (register.ts --anew=${form} --why=...)`);
-          process.exitCode = 1;
+          unseen.add(form);
         }
       }
     const why = Map.groupBy(own.filter(([, one]) => typeof one === "string"), ([, one]) => one as string);
     for (const [said, list] of why) console.log(`  can't be scored again, ${list.length} of them: ${said}: ${list.map(([{ file }]) => file).join(", ")}`);
   }
-  if (answers.length === 0) console.log("there are no answers");
+  if (unseen.size > 0) {
+    process.exitCode = 1;
+    console.log(`!!! under the mark that they still have, answers turned of: ${[...unseen].join(", ")}. Make these anew: register.ts --anew=${[...unseen].join(",")} --why=<what changed>`);
+  }
+  if (answers.length === 0) {
+    process.exitCode = INCOMPLETE;
+    console.log("there are no answers");
+  }
   if (isKept) {
     const again = came.flatMap(([, one]) => (typeof one === "string" ? [] : [one]));
     // The later version of an answer first: one that was stored again before isn't stored a third time from its first.

@@ -1,4 +1,6 @@
 // Providers that behave badly, each by its name. None is an AI: each answers as OpenAI's Responses form has it.
+import type { Call } from "./send.ts";
+
 type Asked = { readonly input: unknown; readonly text?: unknown; readonly max_output_tokens: number };
 
 /** Each answer has the number of its log at the gateway, as a real one does. */
@@ -31,6 +33,22 @@ function leastOf(form: Form | undefined): unknown {
   if (type === "array") return [];
   if (type === "boolean") return false;
   return type === "integer" || type === "number" ? 0 : type === "null" ? null : "Nothing was found.";
+}
+
+/** The same providers of a trial, once they answer otherwise than well: `slow:<ms>`, `silent:<n>` from the nth call on until it
+ *  runs out of time, `silent_once:<n>`, `uncounted` with no use stated, and `other:<name>` as another model. */
+export function misbehaving(how: string | undefined, out: (call: Call, body: string) => Promise<Response>): (call: Call, body: string) => Promise<Response> {
+  const [kind, given = ""] = how?.split(":") ?? [];
+  let nth = 0;
+  return async (call, body) => {
+    nth += 1;
+    if (kind === "slow") await new Promise((resolve) => setTimeout(resolve, Number(given)));
+    if ((kind === "silent" && nth >= Number(given)) || (kind === "silent_once" && nth === Number(given))) throw new DOMException("it took too long", "TimeoutError");
+    const answer = await out(call, body);
+    if (kind !== "uncounted" && kind !== "other") return answer;
+    const { usage, ...said } = (await answer.json()) as { readonly usage: unknown };
+    return Response.json(kind === "other" ? { ...said, usage, model: given } : said);
+  };
 }
 
 export type StandIn =(asked: Asked, press: () => void) => Response | Promise<Response>;

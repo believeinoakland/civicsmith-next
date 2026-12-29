@@ -15,19 +15,24 @@ import { guard, newLedger, statedCost } from "./guard.ts";
 import { papersIn, pictureOf } from "./papers.ts";
 import { type Print, printed } from "./print.ts";
 import { PROTOCOLS } from "./protocols.ts";
-import { type Call, DOORS, overHttps, sent } from "./send.ts";
-import { FULL_TRIAL, inDollars, lowered, MODEL, modelOf, type Provider, TRIAL, TRIAL_BYTES, TRIAL_WRITES } from "./settings.ts";
-import { storeAt } from "./store.ts";
+import { type Call, DOORS, overHttps, type Send, sent } from "./send.ts";
+import { FULL_TRIAL, INCOMPLETE, inDollars, lowered, MODEL, modelOf, type Provider, TRIAL, TRIAL_BYTES, TRIAL_WRITES } from "./settings.ts";
+import { misbehaving } from "./stand-ins.ts";
+import { keptAt, storeAt } from "./store.ts";
 import { inventedForms, paperForms, paperNote } from "./test-file.ts";
-import { askedWell, shownIn } from "./tried.ts";
+import { askedWell, scoringState, shownIn } from "./tried.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 // Begun by `model.ts`, it goes on no longer than that does.
-process.on("disconnect", () => process.kill(process.pid, "SIGTERM"));
+process.on("disconnect", () => {
+  if (!isLeaving()) process.kill(process.pid, "SIGTERM");
+});
+/** Whether it was told to stop already: that the other program is gone too is then no second word. */
+let isLeaving = (): boolean => false;
 process.channel?.unref();
 const given = process.argv.slice(2);
 // One misspelt would be passed over, and more asked than was meant.
-const unknown = given.find((one) => !/^--(real-ai|poor|practice|(each|pace|most|model|part|forms|protocol|draw|print|papers|store|items)=.+)$/.test(one));
+const unknown = given.find((one) => !/^--(real-ai|poor|practice|(each|pace|most|model|part|forms|protocol|draw|print|papers|store|items|task)=.+)$/.test(one));
 if (unknown !== undefined) throw new Error(`there is no option ${unknown}`);
 const names = given.map((one) => one.split("=")[0]);
 const twice = names.find((name, at) => names.indexOf(name) !== at);
@@ -39,8 +44,9 @@ const isPoor = given.includes("--poor");
 /** `--model=<id>`: one of those in `settings.ts`. */
 const model = option("model") ?? MODEL;
 const { provider, prices, long } = modelOf(model);
-/** `--protocol=<name>`: one of `protocols.ts`, by which this run asks. */
-const protocol = option("protocol");
+/** `--protocol=<name>`: one of `protocols.ts`, by which this run asks. With `--store` also as `<name>@<version>`. */
+const protocolAsked = option("protocol");
+const protocol = protocolAsked?.split("@")[0];
 if (protocol !== undefined && !Object.hasOwn(PROTOCOLS, protocol)) throw new Error(`there is no protocol ${protocol}`);
 const { words, enlarged = 1, effort, detail } = PROTOCOLS[protocol ?? ""] ?? {};
 if ((effort ?? detail) !== undefined && provider !== "openai") throw new Error(`${protocol} is of OpenAI's settings alone`);
@@ -69,8 +75,11 @@ if (!drawn.ok) throw new Error(`no set was drawn: ${drawn.code}`);
 const { set, answers } = drawn;
 const expects = (item: Item) => answers.expects[item.id] ?? [];
 
-/** `--forms=<name,name>` and `--part=<name>`: the set is drawn as ever, and only the items of these are asked. */
-const [forms, part] = [option("forms")?.split(","), option("part")];
+/** `--forms=<name,name>` and `--part=<name>`: the set is drawn as ever, and only the items of these are asked. With
+ *  `--store` a form may be `<name>@<version>`, and is refused where the store's test is of another version. */
+const [formsAsked, part] = [option("forms")?.split(",").map((one) => one.split("@")), option("part")];
+const forms = formsAsked?.map(([form = ""]) => form);
+const versions = new Map(formsAsked?.flatMap(([form = "", version]) => (version === undefined ? [] : [[form, Number(version)] as const])));
 for (const form of forms ?? []) if (!set.items.some((item) => item.form === form)) throw new Error(`there is no form ${form}`);
 if (part !== undefined && !(AI_PARTS as readonly string[]).includes(part)) throw new Error(`there is no part ${part}`);
 /** `--items=<0,4>`: of every form only the items with these numbers, counted from 0. What a model still lacks is asked by it. */
@@ -89,14 +98,19 @@ const canon = option("store");
 if (canon !== undefined && !isReal && !process.env.CANON_DB) throw new Error("a stand-in's answers go to no store but one on this machine: set CANON_DB");
 if (canon !== undefined && isReal && process.env.CANON_DB) throw new Error("money that is really spent is held in the store that all sessions share: unset CANON_DB");
 const isPractice = given.includes("--practice") || draw !== undefined || option("print") !== undefined;
-const run = `${isPractice ? "practice" : "trial"}-${new Date().toISOString()}-${randomBytes(3).toString("hex")}`.replaceAll(":", "-");
+/** The run's name ends with the state of the scoring (`tried.ts`), so that a list of answers tells by which each was scored. */
+const run = `${isPractice ? "practice" : "trial"}-${new Date().toISOString()}-${randomBytes(3).toString("hex")}-scored-${scoringState().slice(0, 8)}`.replaceAll(":", "-");
+const step = `trial-${Date.now()}`;
+const scratch = mkdtempSync(join(tmpdir(), "ai-trial-"));
+const ledger = isReal ? join(here, "ledger", "real.jsonl") : join(scratch, "ledger");
 const store =
   canon === undefined
     ? null
-    : storeAt({ ...{ canon, provider, model, protocol: protocol ?? "plain", run, isPractice }, folder: isReal ? join(here, "ledger", "to-store") : join(tmpdir(), "ai-trial-to-store") });
+    : storeAt({ ...{ canon, provider, model, protocol: protocolAsked ?? "plain", run, isPractice, step, ledger, task: option("task") }, ...keptAt(isReal) });
 if (store !== null) {
   const known = papers === undefined ? inventedForms() : paperForms(papers);
-  await store.find([...new Set(chosen.map(({ form }) => form))].flatMap((form) => known.get(form) ?? []));
+  await store.find([...new Set(chosen.map(({ form }) => form))].flatMap((form) => known.get(form) ?? []), versions);
+  isLeaving = store.isStopping;
 }
 
 /** What each item opens with, as it stands in a request, its page's picture among it. */
@@ -257,12 +271,9 @@ function standIn(body: string): Response {
 const PICTURE_SENT = /"(data:image\/png;base64,)?iVBORw0KGgo[^"]*"/g;
 const withoutPictures = (body: string): string => body.replace(PICTURE_SENT, '""');
 
-const scratch = mkdtempSync(join(tmpdir(), "ai-trial-"));
-const ledger = isReal ? join(here, "ledger", "real.jsonl") : join(scratch, "ledger");
 if (!isReal) newLedger(ledger);
 const { FIRST_TESTS_ACCOUNT: account, FIRST_TESTS_GATEWAY: gateway, FIRST_TESTS_KEY_ALIAS: key } = process.env;
 if (isReal && !(account && gateway && key)) throw new Error("FIRST_TESTS_ACCOUNT, FIRST_TESTS_GATEWAY and FIRST_TESTS_KEY_ALIAS are to be set");
-const step = `trial-${Date.now()}`;
 const already = guard({ ledger, stop: join(here, "ledger", "STOP") }).spent();
 const held = guard({
   ...{ ledger, stop: join(here, "ledger", "STOP"), model, mostWritten: TRIAL_WRITES, mostBytes: TRIAL_BYTES, pictures: true },
@@ -270,10 +281,41 @@ const held = guard({
   ceilings: { step: CEILING, all: already + CEILING },
 });
 const before = held.spent();
-/** Ends the trial at once: the guard lets nothing more out, or costs can't be read, and trying again would change nothing. */
+/** Ends the trial at once, where it is told to stop. */
 const ending = new AbortController();
+/** Why no other call goes out, as where the guard lets none out or costs can't be read, and trying again would change
+ *  nothing. What is under way is paid for, and comes to its end. */
+let ended: string | null = null;
+function endFor(why: string): void {
+  if (ended !== null) return;
+  ended = why;
+  console.log(`stopped: ${why}`);
+}
+const isOver = (): boolean => ended !== null || ending.signal.aborted || store?.isStopping() === true;
 let unread = 0;
 let turnedAway = 0;
+/** Calls that may have been charged and brought no answer, as those that ran out of time: so many of one item, or of all in
+ *  a row, are enough. */
+const [VAIN_OF_ITEM, VAIN_IN_A_ROW] = [3, 6];
+const vain = new Map<string, number>();
+let vainInARow = 0;
+/** Where a program was asleep, its claim may have run out and another session may have asked the same: it is looked at
+ *  before anything more goes out. */
+const ASLEEP = isReal ? 60_000 : 1_500;
+let awake = Date.now();
+setInterval(() => (awake = checking === null ? Date.now() : awake), ASLEEP / 6).unref();
+let checking: Promise<void> | null = null;
+async function sleptOver(): Promise<void> {
+  if (store === null || (checking === null && Date.now() - awake < ASLEEP)) return;
+  checking ??= store.isClaimed().then((is) => {
+    if (!is) endFor("the claim on the test is lost");
+    awake = Date.now();
+    checking = null;
+  });
+  await checking;
+}
+/** Whether an answer names the model that was asked: by its id, or by that and a day or number of its own. */
+const isAsked = (name: string): boolean => name.replace(/^models\//, "").startsWith(model) && /^(-\d[\d-]*)?$/.test(name.replace(/^models\//, "").slice(model.length));
 /** `--pace=<tokens>`: no more than so many go out in a minute, for an account that lets in few. What is larger by itself is
  *  not sent, and its item isn't reached. */
 const pace = Number(option("pace") ?? 0);
@@ -288,7 +330,7 @@ function paced(tokens: number): Promise<unknown> {
     for (;;) {
       const now = Date.now();
       while (gone[0] !== undefined && now - gone[0].at > MINUTE) gone.shift();
-      if (gone.reduce((sum, one) => sum + one.tokens, 0) + tokens <= pace || ending.signal.aborted) break;
+      if (gone.reduce((sum, one) => sum + one.tokens, 0) + tokens <= pace || isOver()) break;
       await new Promise((resolve) => setTimeout(resolve, isReal ? 500 : 1));
     }
     gone.push({ at: Date.now(), tokens });
@@ -299,6 +341,8 @@ function paced(tokens: number): Promise<unknown> {
 const out = isReal
   ? overHttps({ account: account ?? "", gateway: gateway ?? "", key: key ?? "" })
   : async (_: Call, body: string) => standIn([...grown].reduce((all, [sent, from]) => all.replace(sent, from), body));
+/** `STAND_IN=<how>`: the stand-in does otherwise than well (`stand-ins.ts`). */
+const asks: Send = isReal ? out : misbehaving(process.env.STAND_IN, out);
 const told = new Map<string, number>();
 /** What each item cost by the use its answers stated, or `null` once one of them stated none. */
 const costs = new Map<string, number | null>();
@@ -307,7 +351,7 @@ const costs = new Map<string, number | null>();
 function wholeOf(item: Item, runs: readonly Run[]) {
   const cuts = runs.map(({ cut }) => cut);
   const ms = runs.flatMap(({ replies }) => replies).reduce((sum, reply) => sum + (reply.ms ?? 0), 0);
-  const whole = { ms, cost: costs.get(item.id) ?? null, ...item, cuts, drawn: papers === undefined ? { version: GATE_VERSION, secret, number: Number(item.id.split("-").at(-1)) } : null, shown: runs.map(({ replies }) => shownIn(item, replies)), expects: expects(item), runs };
+  const whole = { ms, cost: costs.get(item.id) ?? null, ...item, cuts, scoring: scoringState(), drawn: papers === undefined ? { version: GATE_VERSION, secret, number: Number(item.id.split("-").at(-1)) } : null, shown: runs.map(({ replies }) => shownIn(item, replies)), expects: expects(item), runs };
   // One asked twice of which one asking came through is not whole, and nobody can say that it fell short in nothing.
   if (runs.length < item.times || cuts.includes("unreached")) return { ...whole, asking: false, failed: [] };
   const failed = scoreItem(item, expects(item), runs).checks.filter(({ met, of }) => met < of);
@@ -317,6 +361,8 @@ function wholeOf(item: Item, runs: readonly Run[]) {
 const coming = join(isReal ? join(here, "ledger") : scratch, `${run}.jsonl`);
 /** Keeps an item once each of its askings is through, and sends it to the store. One that isn't whole when the run ends is not sent. */
 const through = new Map<string, Run[]>();
+/** Items that another model answered than the one asked. They are in no store. */
+const foreign: string[] = [];
 function keep(ran: Run): void {
   const item = chosen.find(({ id }) => id === ran.item);
   if (item === undefined || ran.cut === "unreached") return;
@@ -324,7 +370,12 @@ function keep(ran: Run): void {
   through.set(item.id, runs);
   if (runs.length < item.times) return;
   const { failed, ms, cost, ...whole } = wholeOf(item, runs);
-  appendFileSync(coming, `${JSON.stringify({ run, model, protocol, gate: GATE_VERSION, ms, cost, failed, ...whole })}\n`, { mode: 0o600 });
+  try {
+    appendFileSync(coming, `${JSON.stringify({ run, model, protocol, gate: GATE_VERSION, ms, cost, failed, ...whole })}\n`, { mode: 0o600 });
+  } catch (failure) {
+    endFor(`an answer can't be written down: ${failure instanceof Error ? failure.message : "unknown"}`);
+  }
+  if (runs.some(({ replies }) => replies.some((reply) => reply.model !== null && !isAsked(reply.model)))) return void foreign.push(item.id);
   if (store === null) return;
   const said = failed.map(({ ability, check, met, of }) => `${ability} (${check}) ${met}/${of}`);
   store.answer({ form: item.form, item: item.id, failed: said, cost, ms, whole: JSON.stringify({ run, model, protocol, gate: GATE_VERSION, ms, cost, failed, ...whole }, null, 1) });
@@ -360,24 +411,40 @@ const test = runTest(
         }
         await paced(tokens);
       }
+      const { id } = itemIn(body);
+      if ((vain.get(id) ?? 0) >= VAIN_OF_ITEM) return Response.json({ error: { type: "invalid_request_error", code: null, message: "asked in vain" } }, { status: 400 });
+      await sleptOver();
       const call = { step, provider, endpoint: DOORS[provider], headers: { ...headers, ...GATEWAY }, query: withProtocol(body) };
-      if (store?.isStopping()) return Response.json({ error: { code: "api_key_spend_limit_exceeded" } }, { status: 429 });
-      const asking = sent(held, out, call, (line) => {
+      if (isOver()) return Response.json({ error: { code: "api_key_spend_limit_exceeded" } }, { status: 429 });
+      /** Whether nothing was charged: it never went out, or was turned away for coming too fast. */
+      let isFree = false;
+      const asking = sent(held, asks, call, (line) => {
         const kind = line.replace(/, \$.*|; .*/, "");
         told.set(kind, (told.get(kind) ?? 0) + 1);
+        isFree ||= line.startsWith("not sent") || line === `sent: status 429, ${inDollars(0)}`;
         if (line.startsWith("sent: status 200, cost not stated")) unread += 1;
         if (line.startsWith("refused:")) turnedAway += 1;
         if (line.startsWith("sent: status 200")) turnedAway = 0;
-        if ((line.startsWith("not sent") || unread > 2 || turnedAway > 11) && !ending.signal.aborted) {
-          console.log(`stopped: ${line}`);
-          ending.abort();
-        }
+        if (line.startsWith("not sent") || unread > 2 || turnedAway > 11) endFor(line);
+      }, papers !== undefined);
+      const answer = await (store?.under(asking) ?? asking).catch((failure: unknown) => {
+        const why = `failed: ${failure instanceof Error ? failure.name : "unknown"}`;
+        told.set(why, (told.get(why) ?? 0) + 1);
+        return failure;
       });
-      const answer = await (store?.under(asking) ?? asking);
-      const cost = answer.ok ? statedCost(model, await answer.clone().json().catch(() => null)) : null;
-      const { id } = itemIn(body);
-      const before = costs.get(id);
-      if (answer.ok) costs.set(id, cost === null || before === null ? null : (before ?? 0) + cost);
+      const isAnswer = answer instanceof Response && answer.ok;
+      const read = isAnswer ? await answer.clone().json().catch(() => null) : null;
+      const [cost, before] = [isAnswer ? statedCost(model, read) : null, costs.get(id)];
+      if (!isFree) costs.set(id, cost === null || before === null ? null : (before ?? 0) + cost);
+      if (isAnswer) vainInARow = 0;
+      else if (!isFree) {
+        vain.set(id, (vain.get(id) ?? 0) + 1);
+        if (vain.get(id) === VAIN_OF_ITEM) console.log(`given up: ${id}: ${VAIN_OF_ITEM} calls brought no answer, and each may have been charged`);
+        vainInARow += 1;
+        if (vainInARow === VAIN_IN_A_ROW) endFor(`${VAIN_IN_A_ROW} calls in a row brought no answer, and each may have been charged`);
+      }
+      if (typeof read?.model === "string" && !isAsked(read.model)) endFor(`another model answered than the one asked: ${read.model.slice(0, 80)}`);
+      if (!(answer instanceof Response)) throw answer;
       return answer;
     },
     now: Date.now,
@@ -401,7 +468,8 @@ const over = await test.over;
 clearInterval(ticking);
 await store?.close();
 const counted = held.spent() - before;
-rmSync(scratch, { recursive: true, force: true });
+// The ledger of a hold that is still open is needed by the run that settles it.
+if (store?.isOpen() !== true) rmSync(scratch, { recursive: true, force: true });
 
 console.log(`${model}, ${isReal ? "asked" : "a stand-in"}; the most it may cost: ${inDollars(CEILING)}`);
 console.log(`calls: ${[...told].map(([kind, count]) => `${count} ${kind}`).join("; ")}`);
@@ -448,21 +516,25 @@ const pages = ran.flatMap(({ id, form, expects: all, runs }) => {
   if (item === undefined || wanted === undefined) return [];
   const came = (one: Expect) => scoreItem(item, [one], runs).checks.find(({ check }) => check === one.check) ?? { met: 0, of: 0 };
   const lines = wanted.check === "lines" ? wanted.lines : wanted.check === "copied" ? wanted.texts : [];
-  const missing = lines.filter((line) => came(wanted.check === "lines" ? { ...wanted, lines: [line] } : { ability: wanted.ability, check: "copied", texts: [line] }).met === 0);
+  const missing = lines.map((line, at) => ({ line, at })).filter(({ line }) => came(wanted.check === "lines" ? { ...wanted, lines: [line] } : { ability: wanted.ability, check: "copied", texts: [line] }).met === 0);
   const { met, of } = came(wanted);
-  return [{ form, of, wrong: of - met, missing }];
+  return [{ id, form, of, wrong: of - met, missing }];
 });
 for (const form of new Set(pages.map((page) => page.form))) {
   const own = pages.filter((page) => page.form === form);
   const sum = (count: "wrong" | "of"): number => own.reduce((all, page) => all + page[count], 0);
   // One that was made up, or stands out of its place, is wrong and not missing.
-  console.log(`  ${form}: ${sum("wrong")} of ${sum("of")} lines wrong${EACH > 3 ? "" : own.flatMap(({ missing }) => missing).map((line) => `\n    not in the copy: ${line}`).join("")}`);
+  console.log(`  ${form}: ${sum("wrong")} of ${sum("of")} lines wrong${EACH > 3 ? "" : own.flatMap(({ id, missing }) => missing.map(({ line, at }) => `\n    not in the copy: ${papers === undefined ? line : `line ${at + 1} of the key of ${id}`}`)).join("")}`);
 }
 if (EACH <= 3 || papers !== undefined) for (const { form, part, failed } of short) console.log(`  ${part}/${form}: ${failed.map(({ ability, check, met, of }) => `${ability} (${check}) ${met}/${of}`).join(", ")}`);
 if (isReal) {
-  mkdirSync(join(here, "ledger"), { recursive: true });
+  mkdirSync(join(here, "ledger"), { recursive: true, mode: 0o700 });
   const file = join(here, "ledger", `trial-${new Date().toISOString().replaceAll(":", "-")}.json`);
-  writeFileSync(file, JSON.stringify({ ...(store === null ? {} : { run }), model, protocol, draw, print, measure, spent, endedEarly, items: each }, null, 1));
+  writeFileSync(file, JSON.stringify({ ...(store === null ? {} : { run }), model, protocol, draw, print, measure, spent, endedEarly, items: each }, null, 1), { mode: 0o600 });
   rmSync(coming, { force: true });
   console.log(`every item, whole: ${file}`);
 }
+const lacking = chosen.length - ran.length;
+if (foreign.length > 0) console.error(`!!! ${foreign.length} items were answered by another model than the one asked, and are not stored: ${foreign.join(", ")}`);
+// Something that was asked for isn't there.
+if (lacking + foreign.length > 0 || ended !== null) process.exitCode ||= INCOMPLETE;

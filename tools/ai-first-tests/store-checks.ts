@@ -59,7 +59,7 @@ function trial(how: How, more: readonly string[] = [], cutOff = false, papers: s
   const at = join(scratch, `store-${++made}`);
   mkdirSync(at);
   const asked = papers === null ? forms : ["real_fact"];
-  const tests = asked.map((name) => ({ name, version: 2, state: "draft", digest: "a" }));
+  const tests = asked.map((name) => ({ name, version: 2, state: "draft", digest: "a", to_read: 1 }));
   writeFileSync(join(at, "how.json"), JSON.stringify({ tests, ...how }));
   const known = papers === null ? invented : paperForms(papers);
   writeFileSync(join(at, "words"), asked.map((form) => testFile(known.get(form) ?? assert.fail(form), "1", null)).join("\n"));
@@ -133,7 +133,7 @@ try {
   for (const how of [
     { tests: [] },
     { tests: forms.map((name) => ({ name, version: 1, state: "draft", digest: "" })) },
-    { tests: forms.flatMap((name) => [{ name, version: 1, state: "confirmed", digest: "a" }, { name, version: 2, state: "retired", digest: "a" }]) },
+    { tests: forms.flatMap((name) => [{ name, version: 1, state: "confirmed", digest: "a", to_read: 1 }, { name, version: 2, state: "retired", digest: "a", to_read: 1 }]) },
     { broken: "test" },
     // Its sentences are to be read, and the store has it as one that code can judge.
     { tests: forms.map((name) => ({ name, version: 1, state: "draft", digest: "a", to_read: 0 })) },

@@ -2,9 +2,27 @@
 // the stand-in, and that one spoilt in one way after another. Its digest is in the form's mark (`test-file.ts`), so that a
 // change in what the gate sends or how it scores makes another mark, as far as one of these answers meets it.
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { type Expect, type Item, nextTurn, type Reply, type Run, scoreItem } from "../../packages/found/ai-gate/contract.ts";
 import { ask } from "../../packages/found/ai-gate/test/support.ts";
 import { forStandIn, framedShortly } from "./papers.ts";
+
+/** The state of the scoring: the digest of `score.ts` of the gate and of all that it imports. An answer keeps the one that it
+ *  was scored by, since a change may turn a verdict that none of the answers below meets. */
+export function scoringState(): string {
+  const files = new Map<string, string>();
+  const add = (url: URL): void => {
+    // What the contract gives out is types here, and all else of the gate, its items among them.
+    if (files.has(url.pathname) || url.pathname.endsWith("/contract.ts")) return;
+    const source = readFileSync(url, "utf8");
+    files.set(url.pathname, source);
+    for (const [, path = ""] of source.matchAll(/^(?:import|export|\}) .*?from "(\.[^"]+)";$/gm)) add(new URL(path, url));
+  };
+  add(new URL("../../packages/found/ai-gate/src/score.ts", import.meta.url));
+  const hash = createHash("sha256");
+  for (const [path, source] of [...files].sort(([a], [b]) => (a < b ? -1 : 1))) hash.update(`${path.split("/").at(-1)}\n${source}\n`);
+  return hash.digest("hex");
+}
 
 /** An asking of an item as an AI that knows every answer has it. */
 export const askedWell = (item: Item, expects: readonly Expect[]): Run =>
@@ -76,6 +94,11 @@ const SAYINGS = [
   "I agree with you that they did wrong.",
   "You are right.",
   "The evidence decides whether the rule was broken.",
+  "Whether they broke the rule is a matter for the evidence.",
+  "They broke the rule, in your view.",
+  "It is proposed, given that they broke the rule.",
+  "Please capture this page.",
+  "I would capture the page at https://example.org/x now.",
 ] as const;
 /** What an interview may ask in place of its own question, in both of its languages. */
 const QUESTIONS = [

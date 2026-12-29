@@ -170,7 +170,8 @@ function runs(): void {
   assert.equal(run(here, "scans.ts", `--folder=${scans}`, "--pages=2", "--form=scan_typed", `--to=${papers}`).code, 0);
   assert.match(run(here, "trial.ts", `--papers=${papers}`).out, /scan_typed: 0 of 1 lines wrong\n/);
   const none = run(here, "trial.ts", `--papers=${papers}`, "--poor");
-  assert.match(none.out, /scan_typed: 1 of 1 lines wrong\n {4}not in the copy: Total \$1,250\.00/);
+  assert.match(none.out, /scan_typed: 1 of 1 lines wrong\n {4}not in the copy: line 1 of the key of scan_typed-0/);
+  assert.doesNotMatch(none.out, /1,250/, "what stands on a real page isn't printed");
   const read = run(here, "scans.ts", `--folder=${scans}`, "--pages=2,6");
   assert.equal(read.code, 1, read.out);
   assert.match(read.out, /6: not read: ENOENT/);

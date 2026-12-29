@@ -42,8 +42,9 @@ export function overHttps({ account, gateway, key }: { account: string; gateway:
 }
 
 /** Sends a call by way of the guard. What the guard refuses is answered as a limit that was reached, by which the agent
- *  gives its step up and asks no more. `tell` is given one line for each, with no header and none of the words. */
-export async function sent(guard: Guard, send: Send, call: Call, tell: (line: string) => void): Promise<Response> {
+ *  gives its step up and asks no more. `tell` is given one line for each, with no header and none of the words; where what
+ *  is asked is private, the provider's message isn't in it either, since it may quote what was sent. */
+export async function sent(guard: Guard, send: Send, call: Call, tell: (line: string) => void, isPrivate = false): Promise<Response> {
   const body = JSON.stringify(call.query);
   const held = guard.hold(call.step, body);
   if (!held.ok) {
@@ -64,7 +65,7 @@ export async function sent(guard: Guard, send: Send, call: Call, tell: (line: st
     const [first] = [answer].flat() as ({ readonly error?: unknown } | null | undefined)[];
     const [error] = [first?.error].flat() as { readonly [field: string]: unknown }[];
     const limits = [...response.headers].filter(([name]) => /^(x-ratelimit-|anthropic-ratelimit-|retry-after)/.test(name));
-    tell(`refused: ${String(error?.type ?? error?.status)}, ${String(error?.code)}, ${String(error?.message).slice(0, 200)}; ${limits.map((one) => one.join(" ")).join(", ") || "no limits told"}`);
+    tell(`refused: ${String(error?.type ?? error?.status)}, ${String(error?.code)}${isPrivate ? "" : `, ${String(error?.message).slice(0, 200)}`}; ${limits.map((one) => one.join(" ")).join(", ") || "no limits told"}`);
   }
   tell(`sent: status ${response.status}, ${took === null ? "cost not stated, all it could counts" : inDollars(took)}`);
   const kept = ["content-type", "retry-after", "cf-aig-log-id"].flatMap((name) => {

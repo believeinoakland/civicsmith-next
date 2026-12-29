@@ -8,10 +8,10 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSy
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { askOf, formsIn, inTurn, type Listed, once, Refused, Stop, type Test } from "./from-store.ts";
-import { PROTOCOLS } from "./protocols.ts";
-import { FULL_TRIAL, inDollars, lowered, modelOf, PICTURE, type Provider, TRIAL_WRITES } from "./settings.ts";
-import { commandOf, NAMED, UNREACHED } from "./store.ts";
+import { askOf, formsIn, inTurn, type Listed, once, presentOf, Refused, sayOtherwise, scoredOtherwise, Stop, type Test } from "./from-store.ts";
+import { PROTOCOLS, saidOf } from "./protocols.ts";
+import { FULL_TRIAL, INCOMPLETE, inDollars, lowered, modelOf, PICTURE, type Provider, TRIAL_WRITES } from "./settings.ts";
+import { commandOf, keptAt, NAMED, settleLeft, UNREACHED } from "./store.ts";
 import type { FormAsked } from "./test-file.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -39,9 +39,9 @@ const [PAUSE, WAITS] = isReal ? [30_000, 30 * 60_000] : [200, 5_000];
 /** After so long an answer that is still kept here is on its way from no other run. */
 const OLD = isReal ? 2 * 60_000 : 2_000;
 /** A claim holds for twenty minutes. */
-const [RENEWS, LAPSES] = [5 * 60_000, 15 * 60_000];
-/** Where `trial.ts` keeps an answer until the store has it. */
-const KEPT = isReal ? join(here, "ledger/to-store") : join(tmpdir(), "ai-trial-to-store");
+const [RENEWS, LAPSES] = [isReal ? 5 * 60_000 : 2_000, 15 * 60_000];
+/** Where `trial.ts` keeps an answer until the store has it, and what holds it left open. */
+const { folder: KEPT, holds: HOLDS } = keptAt(isReal);
 process.env.NODE_USE_ENV_PROXY ??= "1";
 if (isReal && process.env.CLOUDFLARE_ACCOUNT_ID) process.env.FIRST_TESTS_ACCOUNT ??= process.env.CLOUDFLARE_ACCOUNT_ID;
 
@@ -110,10 +110,8 @@ function protocolOf(form: string): string {
 /** The protocol's name and version in the store, where it is put first if it isn't there with these words. */
 const wayOf = once(async (name): Promise<string> => {
   if (name === "plain") return name;
-  const protocol = PROTOCOLS[name];
-  if (protocol === undefined) throw new Error(`map/protocols.csv names ${name}, which protocols.ts doesn't have`);
-  const { words = "", ...settings } = protocol;
-  const said = [words, ...(Object.keys(settings).length > 0 ? [`Settings: ${JSON.stringify(settings)}`] : [])].join("\n\n").trim();
+  const said = saidOf(name);
+  if (said === undefined) throw new Error(`map/protocols.csv names ${name}, which protocols.ts doesn't have`);
   const present = async () => (await ask<readonly { name: string; version: number; words: string }[]>("protocol")).filter((one) => one.name === name).sort((a, b) => b.version - a.version)[0];
   let known = await present();
   if (known?.words !== said) {
@@ -136,8 +134,9 @@ type Wanted = {
   readonly folder: string | null;
   readonly protocol: string;
   readonly way: string;
-  /** Its answers when it was claimed, and how many of them the program passed. */
-  before: number;
+  /** Its answers when this run began; and those that this run had stored, and how many of them the program passed. */
+  readonly before: number;
+  asked: number;
   passed: number;
   /** Its asking in the store's queue: `null` until it is queued, and "" where another session did that, whose id isn't told. */
   task: string | null;
@@ -152,15 +151,16 @@ function countOf({ answers }: Status, { test, version, way }: { test: string; ve
 }
 /** How many of a test's items are asked: ten, or all that its folder holds. */
 const allOf = ({ folder, form }: { folder: string | null; form: FormAsked }): number => (folder === null ? ENOUGH : Math.min(ENOUGH, form.items.length));
-async function prepared({ set_aside }: Missing, present: Test, began: Status): Promise<Wanted> {
-  if (set_aside !== null) throw new Error(`set aside: ${set_aside}`);
+/** What a test needs to be asked, or nothing where it has all its answers by its own protocol. */
+async function prepared(present: Test, began: Status): Promise<Wanted | null> {
   const { name: test, version } = present;
-  const { form, folder } = await formOf(present);
   const protocol = protocolOf(test);
   const way = await wayOf(protocol);
-  const { all: before, passed } = countOf(began, { test, version, way });
-  if (before >= allOf({ folder, form })) throw new Error(`its folder holds only ${form.items.length} items, and all are asked`);
-  return { ...{ test, version, form, folder, protocol, way, before, passed }, ...{ task: null, cost: 0, isOver: false, why: "" } };
+  const { all: before } = countOf(began, { test, version, way });
+  if (before >= ENOUGH) return null;
+  const { form, folder } = await formOf(present);
+  if (before >= allOf({ folder, form })) return null;
+  return { ...{ test, version, form, folder, protocol, way, before, asked: 0, passed: 0 }, ...{ task: null, cost: 0, isOver: false, why: "" } };
 }
 
 /** What so many items of a form need held, by how the guard reckons: `least` is all that the calls under way at one time
@@ -228,6 +228,8 @@ async function look(wanted: readonly Wanted[]): Promise<Wanted | null | string> 
       return one;
     } catch (failure) {
       const code = codeOf(failure);
+      // The store may have given it to this very session, whose claim then can be renewed.
+      if (code === "claimed" && (failure as Refused).isRepeated && (await isRenewed(one))) return one;
       if (code === "already_queued") one.task = "";
       else if (code === "full") return FULL;
       else if (code === "not_open") [one.isOver, one.why] = [true, "another session finished it, or its test was changed"];
@@ -262,14 +264,20 @@ async function claimed(wanted: readonly Wanted[]): Promise<Wanted | null> {
     if (!(await waits(found))) throw new Stop(found);
   }
 }
-/** Keeps a claim for as long as the work on it takes. */
+/** Renews a claim, and answers whether this session still had it. */
+const isRenewed = ({ task }: Wanted): Promise<boolean> => ask("renew", task ?? "").then(() => true, (failure) => (codeOf(failure), false));
+/** Whether a test is this session's to ask: its claim is renewed, or taken anew where it ran out and nobody else has it. */
+const isOurs = async (one: Wanted): Promise<boolean> => (await isRenewed(one)) || (await ask("claim", one.task ?? "").then(() => true, (failure) => (codeOf(failure), false)));
+/** Keeps a claim for as long as the work on it takes. Where it is lost, what is under way is ended, and nothing more is asked. */
 async function whileClaimed<Of>({ test, task }: Wanted, work: () => Promise<Of>): Promise<Of> {
   let renewed = Date.now();
   const renewing = setInterval(async () => {
     const { code, why } = await command("renew", task ?? "");
-    // It is done, or what is asked has a new version: what is under way is ended as ever.
-    if (code === 0 || /\(not_open\)$/.test(why)) renewed = Date.now();
-    else if (code !== 3 || Date.now() - renewed > LAPSES) stop(`the claim on ${test} is lost: ${why}`);
+    if (code === 0) renewed = Date.now();
+    else if ((code !== UNREACHED || Date.now() - renewed > LAPSES) && child !== null) {
+      console.log(`  the claim on ${test} is lost: ${why}`);
+      child.kill("SIGTERM");
+    }
   }, RENEWS);
   try {
     return await work();
@@ -281,7 +289,7 @@ async function whileClaimed<Of>({ test, task }: Wanted, work: () => Promise<Of>)
 // ---------- asking ----------
 
 /** Runs `trial.ts` for these items under one ceiling, and answers why it stopped, or nothing. */
-async function trial({ test, form, folder, protocol }: Wanted, items: readonly number[], under: number): Promise<{ readonly cost: number; readonly why: string }> {
+async function trial({ test, version, form, folder, way, task }: Wanted, items: readonly number[], under: number): Promise<{ readonly cost: number; readonly why: string }> {
   // A page's picture is a material by itself, since many are too large for one.
   for (const { item } of folder === null ? [] : form.items) {
     const digest = item.page?.lines[0];
@@ -290,8 +298,8 @@ async function trial({ test, form, folder, protocol }: Wanted, items: readonly n
     mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
     await ask("material", digest, "--out", file);
   }
-  const args = [`--model=${model}`, `--store=${resolve(canon ?? "")}`, `--forms=${test}`, "--each=10", `--items=${items}`, `--most=${(under / 1e9).toFixed(9)}`];
-  if (protocol !== "plain") args.push(`--protocol=${protocol}`);
+  const args = [`--model=${model}`, `--store=${resolve(canon ?? "")}`, `--forms=${test}@${version}`, `--task=${task}`, "--each=10", `--items=${items}`, `--most=${(under / 1e9).toFixed(9)}`];
+  if (way !== "plain") args.push(`--protocol=${way}`);
   if (folder !== null) args.push(`--papers=${folder}`);
   if (isReal) args.push("--real-ai");
   let said = "";
@@ -311,12 +319,12 @@ async function trial({ test, form, folder, protocol }: Wanted, items: readonly n
   const loud = said.split("\n").filter((line) => line.startsWith("!!!"));
   if (loud.length > 0) {
     console.error(loud.join("\n"));
-    stop("the store lacks what stands above, which is to be put right first");
+    stop("what stands above is to be put right first");
   }
-  const settled = /is settled with \$([\d.]+)/.exec(said)?.[1];
+  const settled = /^the hold h\w+ is settled with \$([\d.]+)/m.exec(said)?.[1];
   // A hold that isn't settled counts whole.
   const cost = settled !== undefined ? Math.round(Number(settled) * 1e9) : / is held as h/.test(said) ? under : 0;
-  const why = /^stopped: .*/m.exec(said)?.[0] ?? /Error: (.*)/.exec(said)?.[1] ?? /not whole: .*/.exec(said)?.[0] ?? (code === 0 ? "" : `the program that asks ended with ${code}`);
+  const why = /^(?:stopped(?::| by)|given up:) .*/m.exec(said)?.[0] ?? /Error: (.*)/.exec(said)?.[1] ?? /not whole: .*/.exec(said)?.[0] ?? (code === 0 ? "" : `the program that asks ended with ${code}`);
   return { cost, why };
 }
 /** Which items of a test have an answer, whoever asked them. */
@@ -324,33 +332,55 @@ async function answered({ test, version, way }: Wanted): Promise<ReadonlySet<str
   const { answers } = await ask<{ answers: readonly Listed[] }>("answers", `${test}@${version}`, model ?? "", "--protocol", way);
   return new Set(answers.map(({ item }) => item));
 }
-/** Asks a claimed test what it lacks: one item, and the rest once that came through. Answers whether the first did. */
-async function work(one: Wanted): Promise<boolean> {
-  const now = countOf(await status(), one);
-  [one.before, one.passed] = [now.all, now.passed];
-  let count = now.all;
+/** The items that a test still lacks, by what the store and this machine have now, or `null` where it is another session's. */
+async function lackingOf(one: Wanted): Promise<{ readonly numbers: readonly number[]; readonly count: number; readonly waiting: number } | null> {
+  if (!(await isOurs(one))) return null;
+  const { all: count } = countOf(await status(), one);
   // What is kept here is paid for, and will be sent.
   const waiting = waitingFor(one);
   const known = new Set([...(count === 0 ? [] : await answered(one)), ...waiting]);
   // An invented item is drawn anew each time, and its number says of what kind it is.
   const numbers = Array.from({ length: allOf(one) }, (_, n) => n).filter((n) => !known.has(`${one.test}-${n}`)).slice(0, Math.max(0, ENOUGH - count - waiting.size));
-  for (const [round, items] of [numbers.slice(0, 1), numbers.slice(1)].entries()) {
-    if (items.length === 0 || stopped !== null) continue;
-    const asked = async () => trial(one, items, await ceiling(needOf(one, items.length)));
-    let { cost, why } = await asked();
-    // Another session was quicker to hold what was left.
-    for (let tries = 0; tries < 3 && stopped === null && /\(over_limit\)/.test(why); tries++) ({ cost, why } = await asked());
+  return { numbers, count, waiting: waiting.size };
+}
+/** Asks a claimed test what it lacks: one item, and the rest once that came through. Answers whether the first did. */
+async function work(one: Wanted): Promise<boolean> {
+  let isFirst = true;
+  let tries = 0;
+  for (;;) {
+    const lacks = await lackingOf(one);
+    if (lacks === null) {
+      one.why ||= "another session has it by now, or its test was changed";
+      return true;
+    }
+    const items = isFirst ? lacks.numbers.slice(0, 1) : lacks.numbers;
+    if (items.length === 0 || stopped !== null) {
+      if (lacks.count >= ENOUGH) await ask("done", one.task ?? "").catch(codeOf);
+      else if (lacks.waiting > 0 && one.why === "") one.why = `${lacks.waiting} answers of an earlier run are still to be sent`;
+      else if (one.why === "" && stopped === null) one.why = `its folder holds only ${one.form.items.length} items`;
+      return true;
+    }
+    const under = await ceiling(needOf(one, items.length));
+    // It may have waited, or this machine slept, for longer than a claim holds: then what is lacking is looked at anew.
+    if (!(await isRenewed(one))) continue;
+    const before = countOf(await status(), one);
+    const { cost, why } = await trial(one, items, under);
     one.cost += cost;
     spent += cost;
-    const came = countOf(await status(), one).all;
-    one.why = came - count < items.length ? why || "an item didn't come through" : "";
-    if (came === count) return round > 0 || stopped !== null;
-    count = came;
+    // Another session was quicker to hold what was left.
+    if (/\(over_limit\)/.test(why) && ++tries < 4 && stopped === null) continue;
+    const now = countOf(await status(), one);
+    const came = now.all - before.all;
+    // Ended for its claim alone: whether that is lost is seen above.
+    if (came === 0 && /^stopped by |claim on the test is lost/.test(why) && ++tries < 4 && stopped === null) continue;
+    one.asked += came;
+    one.passed += now.passed - before.passed;
+    one.why = came < items.length ? why || "an item didn't come through" : "";
+    if (came === 0) return !isFirst || stopped !== null;
+    // The rest is asked once. What it still lacks then waits for another run.
+    if (!isFirst && one.why !== "") return true;
+    isFirst = false;
   }
-  if (count >= ENOUGH) await ask("done", one.task ?? "");
-  else if (waiting.size > 0 && one.why === "") one.why = `${waiting.size} answers of an earlier run are still to be sent`;
-  else if (one.why === "" && stopped === null) one.why = `its folder holds only ${one.form.items.length} items`;
-  return true;
 }
 /** Puts an answer that the store refuses out of the way, with the reason beside it. */
 function setAside(file: string, why: string): void {
@@ -380,18 +410,37 @@ function waitingFor({ test, version, way }: Wanted): ReadonlySet<string> {
     }),
   );
 }
+/** What the store says of an answer that it will never take. */
+const OF_THE_ANSWER = /\((?:no_such_test|no_words|no_such_protocol|answer_exists|holds_a_key|bad_input|too_large)\)$/;
+/** Why a kept answer can't be sent, where its own files are broken. */
+function brokenOf(file: string): string | null {
+  try {
+    JSON.parse(readFileSync(`${file}.json`, "utf8"));
+    readFileSync(`${file}.whole.json`);
+    return null;
+  } catch (failure) {
+    // Another program sent it a moment ago.
+    if (!existsSync(`${file}.json`)) return null;
+    return `its own files are broken: ${failure instanceof Error ? failure.message : "unknown"}`;
+  }
+}
 /** Sends what an earlier run was cut off from sending. Asked again, those items would be paid for and stored twice. */
 async function sendKept(): Promise<void> {
   if (!existsSync(KEPT)) return;
   const isOld = (file: string) => Date.now() - (statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? Date.now()) > OLD;
   for (const file of keptFiles().filter((one) => isOld(`${one}.json`))) {
+    const broken = brokenOf(file);
+    if (broken !== null) {
+      setAside(file, broken);
+      continue;
+    }
     const { code, why } = await command("answer", `${file}.json`, `${file}.whole.json`);
     if (code === 0) {
       for (const end of [".json", ".whole.json"]) rmSync(file + end, { force: true });
       console.log(`  an answer of an earlier run is now in the store: ${file}`);
-    } else if (code === UNREACHED) throw new Stop(`the store can't be reached, and ${file}.json waits to be sent: ${why}`);
-    // It will be refused each time, as one to a version that the store doesn't have. The run goes on without it.
-    else setAside(file, why);
+    } else if (OF_THE_ANSWER.test(why)) setAside(file, why);
+    // Any other reason is of the store or of this session, as where it isn't signed in, and passes.
+    else throw new Stop(`${file}.json, an answer of an earlier run, waits to be sent: ${why}`);
   }
   // One that was cut off while it was written down has no word of its test.
   for (const name of readdirSync(KEPT)) if (name.endsWith(".whole.json") && !existsSync(join(KEPT, name.replace(".whole", ""))) && isOld(join(KEPT, name))) setAside(join(KEPT, name.slice(0, -11)), "nothing beside it says what test it is of");
@@ -414,6 +463,9 @@ async function lacking(): Promise<readonly string[]> {
 const wanted: Wanted[] = [];
 /** Tests that aren't asked at all, and why. */
 const not: (readonly [string, string])[] = [];
+/** Those that were set aside in the store, with what its note says. */
+const aside: (readonly [string, string])[] = [];
+let complete = 0;
 try {
   const lacks = isReal && !isDry ? await lacking() : [];
   if (lacks.length > 0) throw new Stop(`this account isn't ready:\n  ${lacks.join("\n  ")}`);
@@ -421,22 +473,29 @@ try {
 
   const tests = await ask<readonly Test[]>("test");
   for (const name of only ?? []) if (!tests.some((test) => test.name === name)) throw new Stop(`the store has no test ${name}`);
-  const { missing } = await ask<{ missing: readonly Missing[] }>("missing", model, "--all");
-  const lacked = missing.filter(({ test }) => only?.includes(test) ?? true);
-  const drafts = given.includes("--drafts") ? [] : lacked.filter(({ state }) => state === "draft");
+  const present = presentOf(tests).filter(({ name }) => only?.includes(name) ?? true);
+  const setAsides = new Map((await ask<{ missing: readonly Missing[] }>("missing", model, "--all")).missing.flatMap(({ test, set_aside: why }) => (why === null ? [] : [[test, why] as const])));
+  for (const name of only ?? []) if (!present.some((test) => test.name === name)) not.push([name, "it is retired"]);
+  const drafts = given.includes("--drafts") ? [] : present.filter(({ state }) => state === "draft");
+  if (!isDry) await settleLeft(command, HOLDS);
   const began = await status();
-  await inTurn(lacked.filter((one) => !drafts.includes(one)), AT_ONCE, async (one) => {
+  await inTurn(present.filter((one) => !drafts.includes(one)), AT_ONCE, async (one) => {
+    const why = setAsides.get(one.name);
+    if (why !== undefined) return void aside.push([one.name, why.split("\n")[0] ?? ""]);
     try {
-      const present = tests.find((test) => test.name === one.test && test.version === one.version);
-      if (present === undefined) throw new Error("the store has a new version of it since a moment ago: run this again");
-      wanted.push(await prepared(one, present, began));
+      // The store's own list of what is missing counts the answers by whatever protocol has most of them.
+      const found = await prepared(one, began);
+      if (found === null) complete += 1;
+      else wanted.push(found);
     } catch (failure) {
       if (failure instanceof Stop) throw failure;
-      not.push([one.test, failure instanceof Error ? (failure.message.split("\n")[0] ?? "") : "unknown"]);
+      not.push([one.name, failure instanceof Error ? (failure.message.split("\n")[0] ?? "") : "unknown"]);
     }
   }, () => stopped !== null);
   wanted.sort((a, b) => (a.test < b.test ? -1 : 1));
-  console.log(`${model}, ${isReal ? "asked for money" : "a stand-in"}: ${wanted.length} tests to ask, ${not.length} that can't be${drafts.length > 0 ? `, and ${drafts.length} drafts that wait for their confirming` : ""}`);
+  console.log(`${model}, ${isReal ? "asked for money" : "a stand-in"}: ${wanted.length} tests to ask, ${not.length} that can't be, ${complete} that have all their answers${drafts.length > 0 ? `, and ${drafts.length} drafts that wait for their confirming` : ""}`);
+
+  sayOtherwise(await scoredOtherwise(ask, present.filter(({ name, version }) => began.answers.some((one) => one.test === name && one.version === version)), [model]));
 
   if (isDry) {
     const rows = wanted.map((one) => {
@@ -488,18 +547,19 @@ try {
   if (!isDry && wanted.length > 0) {
     const now = await status();
     const rows = wanted.map((one) => {
-      const { all, passed } = countOf(now, one);
-      const isMine = one.cost > 0 || one.why !== "";
-      const why = all >= ENOUGH ? "" : `${ENOUGH - all} missing: ${one.why || (one.isOver ? "stopped" : stopped === null ? "another session has it, or queued it" : "not reached")}`;
-      return { asked: isMine ? all - one.before : 0, passed: isMine ? passed - one.passed : 0, one, why: all >= ENOUGH && !isMine ? "another session asked it" : why };
+      const { all } = countOf(now, one);
+      const why = all >= ENOUGH ? (one.asked === 0 ? "they were asked before, or by another session" : "") : `${ENOUGH - all} missing: ${one.why || (one.isOver ? "stopped" : stopped === null ? "another session has it, or queued it" : "not reached")}`;
+      return { asked: one.asked, passed: one.passed, one, why, isLacking: all < allOf(one) };
     });
+    if (rows.some(({ isLacking }) => isLacking)) process.exitCode ||= INCOMPLETE;
     print([["test", "asked", "passed", "failed", "to read", "spent", "still waits"], ...rows.map(({ asked, passed, one, why }) => [`${one.test}@${one.version}`, `${asked}`, `${passed}`, `${asked - passed}`, `${countOf(now, one).unread}`, inDollars(one.cost), why])]);
     const [asked, passed] = [rows.reduce((sum, one) => sum + one.asked, 0), rows.reduce((sum, one) => sum + one.passed, 0)];
-    console.log(`${asked} answers stored, ${passed} passed by the program, ${asked - passed} failed, ${inDollars(spent)} spent; ${rows.filter(({ why }) => / missing: /.test(why)).length} tests still wait`);
+    console.log(`${asked} answers stored, ${passed} passed by the program, ${asked - passed} failed, ${inDollars(spent)} spent; ${rows.filter(({ isLacking }) => isLacking).length} tests still wait`);
     const unread = wanted.map((one) => countOf(now, one).unread).filter((answers) => answers > 0);
     console.log(`To be read: ${unread.reduce((sum, one) => sum + one, 0)} answers of ${unread.length} tests, those that fell short and those with sentences that code can't judge. Until then the latter are passed by the program alone, and not flawless.`);
   }
   if (!isDry) {
+    if ((await settleLeft(command, HOLDS)) > 0) process.exitCode ||= INCOMPLETE;
     for (const { id, provider: of, amount, by, at } of (await status()).money.open_holds)
       if (of === NAMED[provider]) console.log(`still held: ${id}, ${inDollars(amount)} by ${by} since ${at}. Where that run is gone: canon ai-tests settle ${id} <what it cost>, by that same session (README.md)`);
   }
@@ -508,6 +568,8 @@ try {
   process.exitCode ||= 1;
   console.error(`the end can't be told from the store (${failure instanceof Error ? failure.message : "unknown"}); by this program's own count ${inDollars(spent)} was spent: ${wanted.filter(({ cost }) => cost > 0).map(({ test, cost }) => `${test} ${inDollars(cost)}`).join(", ") || "nothing"}`);
 }
+if (not.length + refused.length > 0) process.exitCode ||= INCOMPLETE;
+for (const [test, why] of aside.sort(([a], [b]) => (a < b ? -1 : 1))) console.log(`set aside: ${test}: ${why}`);
 for (const [test, why] of not.sort(([a], [b]) => (a < b ? -1 : 1))) console.log(`not asked: ${test}: ${why}`);
 if (refused.length > 0) console.log(`${refused.length} answers of earlier runs were refused by the store and stand in ${join(KEPT, "refused")}, each with the reason. Their money was settled when they were asked.`);
 if (stopped !== null) console.log(`stopped: ${stopped}`);

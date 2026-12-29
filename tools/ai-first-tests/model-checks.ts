@@ -1,6 +1,6 @@
 // `model.ts` and `rescore.ts` over a store on this machine, which is the real one's own code, with a stand-in for the model:
 // claiming, waiting, being broken off and going on, and scoring again. No model is asked, and nothing leaves this machine.
-//   node --no-warnings tools/ai-first-tests/model-checks.ts [--store=<path of canon.mjs>] [--part=<1-8>]
+//   node --no-warnings tools/ai-first-tests/model-checks.ts [--store=<path of canon.mjs>] [--part=<1-12>]
 // Without `--part` all of it is run, two parts at a time.
 import assert from "node:assert/strict";
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
@@ -37,7 +37,8 @@ appendFileSync(db + ".calls", JSON.stringify([process.env.CANON_BY, ...args]) + 
 const nth = readFileSync(db + ".calls", "utf8").split("\\n").filter((line) => line && JSON.parse(line)[1] === cmd).length;
 const own = how[cmd];
 if (own?.waits && nth === own.nth) { writeFileSync(db + ".at-" + cmd, ""); await new Promise((done) => setTimeout(done, own.waits)); }
-if (own?.fails && nth >= own.nth && nth < own.nth + own.fails) { console.error("canon: the store can't be reached: not now"); process.exit(3); }
+if (own?.fails && nth >= own.nth && nth < own.nth + own.fails) { console.error(own.says ?? "canon: the store can't be reached: not now"); process.exit(own.says ? 1 : 3); }
+if (own?.loses && nth >= own.nth && nth < own.nth + own.loses) process.on("exit", () => { console.error("canon: the store can't be reached: cut off"); process.exitCode = 3; });
 if (own?.refuses && nth >= own.nth) { console.error("canon: no such thing (no_such_test)"); process.exit(1); }
 }
 const isAlive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
@@ -51,8 +52,8 @@ process.argv[1] = ${JSON.stringify(real)};
 await import(${JSON.stringify(real)});
 `,
 );
-/** What a command does otherwise than well, from its nth call on. */
-type How = { readonly [cmd: string]: { readonly nth: number; readonly waits?: number; readonly fails?: number; readonly refuses?: true } };
+/** What a command does otherwise than well, from its nth call on. `loses`: it does its work, and its answer is lost. */
+type How = { readonly [cmd: string]: { readonly nth: number; readonly waits?: number; readonly fails?: number; readonly says?: string; readonly loses?: number; readonly refuses?: true } };
 const envOf = (db: string, by: string) => ({ ...process.env, CANON_DB: db, CANON_BY: by, TMPDIR: `${db}.tmp-${by}`, CANON_TOKEN: "local" });
 const store = (db: string, by: string, ...args: string[]) => {
   const said = execFileSync(process.execPath, ["--no-warnings", canon, "ai-tests", ...args, "--json"], { env: { ...envOf(db, by), IS_PLAIN: "1", ...(args[0] === "limit" ? { CANON_TOKEN: "local-bob" } : {}) }, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
@@ -78,7 +79,7 @@ let made = 0;
 function storeWith(names: readonly string[], limit = 20, atOnce = 2): string {
   const db = join(scratch, `store-${++made}`);
   store(db, "writer", "import", maps);
-  store(db, "bob", "limit", "openai", `${limit}`, "--at-once", `${atOnce}`);
+  for (const provider of ["openai", "anthropic"]) store(db, "bob", "limit", provider, `${limit}`, "--at-once", `${atOnce}`);
   for (const name of names) register(db, name);
   return db;
 }
@@ -113,9 +114,9 @@ const running = new Set<ChildProcess>();
 /** What the last programs said, told where a check fails. */
 const lately: string[] = [];
 /** Begins a program over a store. `over` is what it came to. */
-function begin(program: string, db: string, args: readonly string[], by = "one"): { readonly child: ChildProcess; readonly over: Promise<Came> } {
+function begin(program: string, db: string, args: readonly string[], by = "one", standIn = ""): { readonly child: ChildProcess; readonly over: Promise<Came> } {
   mkdirSync(`${db}.tmp-${by}`, { recursive: true });
-  const child = spawn(process.execPath, ["--no-warnings", join(here, program), `--store=${canon}`, ...args], { env: envOf(db, by), stdio: ["ignore", "pipe", "pipe"] });
+  const child = spawn(process.execPath, ["--no-warnings", join(here, program), `--store=${canon}`, ...args], { env: { ...envOf(db, by), STAND_IN: standIn }, stdio: ["ignore", "pipe", "pipe"] });
   running.add(child);
   let out = "";
   for (const from of [child.stdout, child.stderr]) from?.on("data", (some) => (out += some));
@@ -131,7 +132,8 @@ function begin(program: string, db: string, args: readonly string[], by = "one")
     ),
   };
 }
-const model = (db: string, args: readonly string[] = [], by = "one") => begin("model.ts", db, [`--model=${MODEL}`, "--drafts", ...args], by);
+const model = (db: string, args: readonly string[] = [], by = "one", standIn = "") => begin("model.ts", db, [`--model=${MODEL}`, "--drafts", ...args], by, standIn);
+const trial = (db: string, args: readonly string[], standIn = "") => begin("trial.ts", db, args, "one", standIn);
 const howIs = (db: string, how: How): void => {
   rmSync(`${db}.calls`, { force: true });
   for (const cmd of Object.keys(how)) rmSync(`${db}.at-${cmd}`, { force: true });
@@ -150,6 +152,13 @@ const says = (came: Came, ...patterns: readonly RegExp[]): void => {
 };
 
 // ---------- the checks ----------
+
+/** What a program began, and what that did. */
+const own = (pid: number | undefined): readonly number[] => {
+  const all = execFileSync("ps", ["-eo", "pid=,ppid="], { encoding: "utf8" }).trim().split("\n").map((line) => line.trim().split(/\s+/).map(Number));
+  const under = all.flatMap(([one, of]) => (of === pid && one !== undefined ? [one] : []));
+  return [...under, ...under.flatMap(own)];
+};
 
 async function asksAndGoesOn(): Promise<void> {
   const db = storeWith(["page_clear", "draft_note", "ask_absent"]);
@@ -172,6 +181,17 @@ async function asksAndGoesOn(): Promise<void> {
   assert.equal(answersIn(db).length, 20);
   console.log("each test that is missing is asked ten items once each, and what a reader has to see is told; a retired one isn't asked");
 
+  // Four calls are under way as it is stopped: their answers are paid for, and kept.
+  const slow = storeWith(["page_clear"]);
+  const asks = trial(slow, ["--forms=page_clear", "--each=10"], "slow:800");
+  await until(() => openHolds(slow).length === 1, "it asks");
+  await new Promise((done) => setTimeout(done, 700));
+  asks.child.kill("SIGTERM");
+  const stoppedAt = await asks.over;
+  assert.equal(stoppedAt.code, 143, stoppedAt.out);
+  assert.equal(answersIn(slow).length, 4, stoppedAt.out);
+  areSettled(slow);
+
   // A fault that nobody read yet doesn't stand in the way of going on.
   const half = storeWith(["page_clear"]);
   howIs(half, { answer: { nth: 1, waits: 1_500 } });
@@ -188,7 +208,7 @@ async function asksAndGoesOn(): Promise<void> {
   assert.equal(on.code, 0, on.out);
   areWhole(half, ["page_clear"]);
   assert.equal(inside(half, "SELECT * FROM ai_task WHERE kind = 'read'").length, 0, "it makes no task for a reader to list what there is");
-  console.log("after a signal the hold is settled, the claim released, and the next run asks only what is missing");
+  console.log("after a signal what was under way is kept, the hold settled, the claim released, and the next run asks only what is missing");
 }
 
 async function isKilled(): Promise<void> {
@@ -203,6 +223,7 @@ async function isKilled(): Promise<void> {
   howIs(db, {});
   const early = await model(db).over;
   says(early, /9 missing: another session has it, or queued it/);
+  assert.equal(early.code, 4, early.out);
   assert.equal(answersIn(db).length, 1);
   lapse(db);
   const on = await model(db).over;
@@ -216,11 +237,6 @@ async function isKilled(): Promise<void> {
   const whole = model(all);
   await comesTo(all);
   await comesTo(all, "settle");
-  const own = (pid: number | undefined): readonly number[] => {
-    const all = execFileSync("ps", ["-eo", "pid=,ppid="], { encoding: "utf8" }).trim().split("\n").map((line) => line.trim().split(/\s+/).map(Number));
-    const under = all.flatMap(([one, of]) => (of === pid && one !== undefined ? [one] : []));
-    return [...under, ...under.flatMap(own)];
-  };
   const pids = [whole.child.pid ?? 0, ...own(whole.child.pid)];
   assert.ok(pids.length >= 3, "the program, what it began, and a command");
   for (const pid of pids) process.kill(pid, "SIGKILL");
@@ -235,10 +251,12 @@ async function isKilled(): Promise<void> {
   const next = await model(all).over;
   areWhole(all, ["page_worn"]);
   assert.deepEqual(keptIn(all), []);
-  says(next, new RegExp(`still held: ${openHolds(all)[0]?.id}`), /an answer of an earlier run is now in the store/);
+  areSettled(all);
+  says(next, /the hold h\w+ that trial-\S+ left open is settled with \$0\.0\d+, by the ledger/, /an answer of an earlier run is now in the store/);
   const last = await model(all).over;
-  says(last, /0 tests to ask/, /still held: h/);
-  console.log("where all of it is killed, its hold is named until it is settled, and its answers are sent and not asked again");
+  assert.equal(last.code, 0, last.out);
+  says(last, /0 tests to ask/);
+  console.log("where all of it is killed, the next run settles its hold by the ledger, and its answers are sent and not asked again");
 }
 
 async function waitsForOthers(): Promise<void> {
@@ -275,6 +293,7 @@ async function waitsForOthers(): Promise<void> {
   areSettled(poor);
   const none = storeWith(["check_tier"], 0.001);
   const refused = await model(none).over;
+  assert.equal(refused.code, 4, refused.out);
   says(refused, /10 missing: the money doesn't fit: \$0\.001000 is left/);
   areSettled(none);
   const low = storeWith(["check_tier"]);
@@ -287,7 +306,8 @@ async function areTwo(): Promise<void> {
   const names = ["page_clear", "check_tier", "check_pairs", "check_sides"];
   const both = storeWith(names);
   const [one, two] = await Promise.all([model(both, [], "one").over, model(both, [], "two").over]);
-  assert.deepEqual([one.code, two.code], [0, 0], one.out + two.out);
+  // Whichever ends first tells that the other's test isn't whole yet.
+  for (const { code, out } of [one, two]) assert.equal(code, / missing: /.test(out) ? 4 : 0, one.out + two.out);
   areWhole(both, names);
   areSettled(both);
   const by = new Map(names.map((name) => [name, new Set(answersIn(both).filter(({ test }) => test === name).map((answer) => answer.by))]));
@@ -313,7 +333,8 @@ async function meetsRefusals(): Promise<void> {
   await new Promise((done) => setTimeout(done, 2_100));
   howIs(db, { status: { nth: 2, fails: 2 } });
   const came = await model(db).over;
-  assert.equal(came.code, 0, came.out);
+  // All ten are there, and two that were paid for are not in the store.
+  assert.equal(came.code, 4, came.out);
   areWhole(db, ["page_clear"]);
   assert.equal(answersIn(db).find(({ item }) => item === "page_clear-3")?.run, "trial-before");
   assert.deepEqual(keptIn(db), []);
@@ -321,24 +342,35 @@ async function meetsRefusals(): Promise<void> {
   says(came, /the store refuses an answer of an earlier run, which is set aside as .*page_clear-4: .*no_such_test/, /2 answers of earlier runs were refused/, /page_clear@1 +9 +9 /);
   console.log("a kept answer is sent later and not asked again; one that the store refuses is set aside, and the run goes on; a store that is gone for a moment is asked again");
 
+  // A refusal that isn't about the answer leaves it where it is.
+  put("page_clear-3", "page_clear@1");
+  await new Promise((done) => setTimeout(done, 2_100));
+  register(db, "page_clear", { text: (text) => `${text}\nmore` });
+  howIs(db, { answer: { nth: 1, fails: 1, says: "canon: not signed in" } });
+  const out = await model(db).over;
+  assert.equal(out.code, 1, out.out);
+  says(out, /stopped: .*page_clear-3\.json, an answer of an earlier run, waits to be sent: canon: not signed in/);
+  assert.deepEqual(keptIn(db).length, 2);
+
   const gone = storeWith(["page_clear", "check_tier"]);
   howIs(gone, { answer: { nth: 1, fails: 99 } });
   const lost = await model(gone).over;
   assert.equal(lost.code, 1, lost.out);
-  says(lost, /1 ANSWERS ARE NOT IN THE STORE/, /stopped: the store lacks what stands above/, /1 answers? are not|not reached/);
+  says(lost, /1 ANSWERS ARE NOT IN THE STORE/, /stopped: what stands above is to be put right first/, /1 answers? are not|not reached/);
   assert.deepEqual([answersIn(gone).length, keptIn(gone).length], [0, 2]);
   areSettled(gone);
   howIs(gone, { settle: { nth: 1, fails: 99 } });
   const open = await model(gone).over;
   assert.equal(open.code, 1, open.out);
-  says(open, /THE HOLD h\w+ IS NOT SETTLED/, /still held: h/);
+  says(open, /THE HOLD h\w+ IS NOT SETTLED/, /isn't settled yet/, /still held: h/);
   assert.equal(openHolds(gone).length, 1);
   howIs(gone, { status: { nth: 1, fails: 99 } });
   says(await model(gone).over, /stopped: canon: the store can't be reached/);
   howIs(gone, { hold: { nth: 1, refuses: true } });
   const shut = await model(gone).over;
   assert.equal(shut.code, 1, shut.out);
-  says(shut, /the first call of two tests in a row failed|the first call of|missing: nothing is asked, since the store didn't hold/);
+  says(shut, /the first call of two tests in a row failed/, /missing: nothing is asked, since the store didn't hold/);
+  assert.deepEqual(openHolds(gone), [], "what the run before left open");
   console.log("where the store takes no answer, settles nothing or holds nothing, the run ends and says so, and nothing is lost");
 }
 
@@ -360,7 +392,7 @@ async function passesOver(): Promise<void> {
   register(not, "real_fact", { material: sha256(readFileSync(material, "utf8")) });
   forms = invented;
   const some = await model(not).over;
-  assert.equal(some.code, 0, some.out);
+  assert.equal(some.code, 4, some.out);
   areWhole(not, ["page_clear"]);
   assert.equal(answersIn(not).length, 10);
   says(some, /not asked: check_tier: its words are of another question or scoring/, /not asked: draft_note: its sentences are to be read/, /not asked: real_fact: its papers have the form in 2 folders, (old, new|new, old)/);
@@ -381,12 +413,13 @@ async function keepsPapersOnce(): Promise<void> {
   for (const more of ["", "\nA new version."]) {
     register(db, "real_fact", { material: sha256(held), text: (text) => text + more });
     const came = await model(db).over;
+    assert.equal(came.code, 0, came.out);
     says(came, /1 answers stored/, /9 missing: its folder holds only 1 items/);
   }
   register(db, "real_fact", { material: sha256(held), text: (text) => `${text}\nA third.` });
   says(await begin("rescore.ts", db, ["--test=real_fact", "--keep"]).over, /1 answers are stored under their test's present version; 1 stood there already/);
   const kept = answersIn(db).filter(({ version }) => version === 3);
-  assert.deepEqual(kept.map(({ run }) => run), [`${answersIn(db).find(({ version }) => version === 2)?.run}-again-3`]);
+  assert.ok(kept.length === 1 && kept[0]?.run.startsWith(`${answersIn(db).find(({ version }) => version === 2)?.run}-again-3`));
   console.log("of an item on papers that two runs asked, the latest answer alone is stored again");
 }
 
@@ -429,17 +462,17 @@ async function scoresAgain(): Promise<void> {
   const turned = await begin("rescore.ts", db, ["--test=check_tier@1"]).over;
   // The version is the present one still, so the mark ought to have changed.
   assert.equal(turned.code, 1, turned.out);
-  says(turned, /12 of 15 answers scored again; passed before 11, now 11/, /turned: check_tier-0, .*: right_answer \(labels\) 0\/1 -> passes/, new RegExp(`turned: check_tier-1, .*${flawed}.*: passes -> .*labels`), /!!! check_tier@1 still has this program's mark/);
+  says(turned, /12 of 15 answers scored again; passed before 11, now 11/, /turned: check_tier-0, .*: right_answer \(labels\) 0\/1 -> passes/, new RegExp(`turned: check_tier-1, .*${flawed}.*: passes -> .*labels`), /!!! under the mark that they still have, answers turned of: check_tier\. Make these anew/, /5 were scored by another state of the scoring/);
   says(turned, /1 of them: it was asked otherwise than now, in asked/, /1 of them: its page would be drawn otherwise now, or its tools answer otherwise/, /1 of them: it was stored without told, tools, shown/);
 
   register(db, "check_tier", { text: (text) => `${text}\nA new version.` });
   const keeps = () => begin("rescore.ts", db, ["--test=check_tier", "--keep"]).over;
   const kept = await keeps();
-  assert.equal(kept.code, 0, kept.out);
+  assert.equal(kept.code, 4, "three can't be stored");
   says(kept, /12 answers are stored under their test's present version; 0 stood there already; 3 are not stored/);
   const now = answersIn(db).filter(({ version }) => version === 2);
   assert.deepEqual([now.length, now.filter(({ failed }) => failed !== "[]").length], [12, 1]);
-  assert.ok(now.every(({ run }) => run.endsWith("-again-2")));
+  assert.ok(now.every(({ run }) => /-again-2-scored-\w{8}$/.test(run)));
   assert.equal(inside(db, "SELECT * FROM ai_money WHERE kind = 'hold'").length, 2, "no money is held or spent for it");
   says(await keeps(), /0 answers are stored under their test's present version; 24 stood there already/);
   assert.equal(answersIn(db).filter(({ version }) => version === 2).length, 12);
@@ -458,7 +491,135 @@ async function scoresAgain(): Promise<void> {
   console.log("stored answers are scored again by the present key, what turned is told, and each is stored once under a new version where it was asked the same to the letter");
 }
 
-const PARTS = [asksAndGoesOn, isKilled, waitsForOthers, areTwo, meetsRefusals, passesOver, scoresAgain, keepsPapersOnce];
+/** What is stored stands under the protocol that it was asked by, in the words that were sent. */
+async function keepsToProtocol(): Promise<void> {
+  const db = storeWith(["page_clear"]);
+  store(db, "other", "protocol", "brief2", file("protocol", "Quite other words."));
+  const other = await trial(db, ["--forms=page_clear", "--protocol=brief2"]).over;
+  assert.equal(other.code, 1, other.out);
+  says(other, /the store's brief2@1 has other words than protocols\.ts/);
+  assert.deepEqual([answersIn(db).length, inside(db, "SELECT * FROM ai_money WHERE kind = 'hold'").length], [0, 0]);
+  says(await trial(db, ["--forms=page_clear@3"]).over, /page_clear@3: the store has version 1 by now/);
+
+  // Another session stores new words while the test is being claimed.
+  const haiku = storeWith(["draft_note"]);
+  const asked = begin("trial.ts", haiku, ["--model=claude-haiku-5-5", "--forms=draft_note", "--each=10"]);
+  assert.equal((await asked.over).code, 0);
+  howIs(haiku, { claim: { nth: 1, waits: 1_500 } });
+  const claude = begin("model.ts", haiku, ["--model=claude-haiku-5-5", "--drafts"]);
+  await comesTo(haiku, "claim");
+  store(haiku, "other", "protocol", "stands", file("protocol", "New words of another checkout."));
+  const came = await claude.over;
+  assert.equal(came.code, 0, came.out);
+  // Ten by `plain` were there, which `map/protocols.csv` doesn't have for this model.
+  assert.deepEqual([...new Set(answersIn(haiku).map(({ protocol }) => protocol))].sort(), ["plain", "stands@1"]);
+  assert.equal(answersIn(haiku).length, 20);
+  console.log("an answer stands under the protocol it was asked by, at that version, and one by another protocol fills no place");
+}
+
+/** A claim that ran out, went to another, or was given by an answer that was lost. */
+async function losesItsClaim(): Promise<void> {
+  const db = storeWith(["page_clear"]);
+  // Asleep after it looked at the money, for longer than a claim holds.
+  howIs(db, { status: { nth: 3, waits: 1_500 } });
+  const sleeps = model(db);
+  await comesTo(db, "status");
+  sleeps.child.kill("SIGSTOP");
+  lapse(db);
+  const other = await model(db, [], "two").over;
+  assert.equal(other.code, 0, other.out);
+  sleeps.child.kill("SIGCONT");
+  const awake = await sleeps.over;
+  assert.equal(awake.code, 0, awake.out);
+  areWhole(db, ["page_clear"]);
+
+  // The program that asks is asleep itself, and the test goes to another between its calls.
+  const taken = storeWith(["page_clear"]);
+  const slow = model(taken, [], "one", "slow:700");
+  await until(() => answersIn(taken).length === 1, "the first item is through");
+  await until(() => openHolds(taken).length === 1, "the rest is being asked");
+  const asking = own(slow.child.pid)[0] ?? assert.fail("it asks nothing");
+  process.kill(asking, "SIGSTOP");
+  inside(taken, "UPDATE ai_task SET claimed_by = 'two', claimed_until = '2100-01-01T00:00:00.000Z' WHERE kind = 'ask'");
+  await new Promise((done) => setTimeout(done, 1_700));
+  process.kill(asking, "SIGCONT");
+  const ended = await slow.over;
+  assert.equal(ended.code, 4, ended.out);
+  says(ended, /missing: .*(claim on the test is lost|another session has it by now|stopped by SIGTERM)/);
+  assert.ok(answersIn(taken).length <= 5, "no more than was under way");
+  assert.deepEqual(openHolds(taken), []);
+
+  const lost = storeWith(["page_clear"]);
+  howIs(lost, { claim: { nth: 1, loses: 1 } });
+  const came = await model(lost).over;
+  assert.equal(came.code, 0, came.out);
+  areWhole(lost, ["page_clear"]);
+  console.log("where its claim is another's, nothing more is asked, also after a sleep; one that it was given without hearing of it is its own");
+}
+
+/** Holds of runs that were stopped in more than one way at once. */
+async function settlesWhatIsLeft(): Promise<void> {
+  for (const isToAll of [true, false]) {
+    const db = storeWith(["page_clear"]);
+    const both = model(db, [], "one", "slow:3000");
+    await until(() => openHolds(db).length === 1, "it asks");
+    await new Promise((done) => setTimeout(done, 700));
+    const [asking] = own(both.child.pid);
+    both.child.kill("SIGTERM");
+    if (isToAll) process.kill(asking ?? 0, "SIGTERM");
+    else {
+      await new Promise((done) => setTimeout(done, 1_500));
+      both.child.kill("SIGKILL");
+    }
+    await both.over;
+    await until(() => openHolds(db).length === 0, "its hold is settled");
+  }
+  const db = storeWith(["page_clear"]);
+  howIs(db, { hold: { nth: 1, loses: 99 } });
+  const lost = await model(db).over;
+  assert.equal(lost.code, 4, lost.out);
+  assert.deepEqual([openHolds(db).length, answersIn(db).length], [0, 0]);
+  assert.deepEqual(inside<{ amount: number }>(db, "SELECT amount FROM ai_money WHERE kind = 'spend'").map(({ amount }) => amount), [0]);
+  console.log("a stop that comes by two ways settles the hold all the same, and one that was held without its run hearing of it is settled with nothing");
+}
+
+/** Providers that answer otherwise than well, and a disk that takes nothing. */
+async function meetsProviders(): Promise<void> {
+  const db = storeWith(["page_clear", "ask_fact"]);
+  const silent = await trial(db, ["--forms=page_clear", "--each=10", "--items=0"], "silent:1").over;
+  assert.equal(silent.code, 1, silent.out);
+  says(silent, /calls: 3 failed: TimeoutError/, /given up: page_clear-0/);
+  const all = await trial(db, ["--forms=page_clear", "--each=10"], "silent:1").over;
+  says(all, /stopped: 6 calls in a row brought no answer/);
+  assert.ok(Number(/(\d+) failed: TimeoutError/.exec(all.out)?.[1]) <= 9, all.out);
+  const other = await trial(db, ["--forms=page_clear", "--each=10", "--items=0,1"], "other:gpt-4o-mini").over;
+  assert.equal(other.code, 4, other.out);
+  says(other, /stopped: another model answered than the one asked: gpt-4o-mini/, /!!! \d items were answered by another model/);
+  assert.equal(answersIn(db).length, 0);
+  assert.equal((await trial(db, ["--forms=page_clear"], `other:${MODEL}-2026-11-02`).over).code, 0);
+  const once = await trial(db, ["--forms=ask_fact"], "silent_once:2").over;
+  assert.equal(once.code, 0, once.out);
+  assert.equal((answersIn(db).find(({ test }) => test === "ask_fact") as unknown as { cost: number | null }).cost, null, "one of its calls may have been charged, and nobody knows how much");
+  const uncounted = await trial(db, ["--forms=page_clear", "--each=10", "--pace=3500"], "uncounted").over;
+  assert.equal(uncounted.code, 4, uncounted.out);
+  assert.ok(Number(/(\d+) sent: status 200/.exec(uncounted.out)?.[1]) <= 6, uncounted.out);
+
+  const full = storeWith(["page_clear"]);
+  howIs(full, { hold: { nth: 1, waits: 1_000 } });
+  const asks = trial(full, ["--forms=page_clear", "--each=10"]);
+  await comesTo(full, "hold");
+  const folder = join(`${full}.tmp-one`, "ai-trial-to-store");
+  rmSync(folder, { recursive: true });
+  writeFileSync(folder, "no folder any more");
+  const came = await asks.over;
+  assert.equal(came.code, 4, came.out);
+  says(came, /an answer can't be written down, so nothing more is asked/);
+  const calls = Number(/(\d+) sent: status 200/.exec(came.out)?.[1]);
+  assert.ok(calls < 10 && answersIn(full).length === calls, `${calls} were paid for\n${came.out}`);
+  console.log("calls that bring nothing are bounded, another model's answers aren't stored, a cost that isn't known isn't told, and a full disk loses no answer");
+}
+
+const PARTS = [asksAndGoesOn, isKilled, waitsForOthers, areTwo, meetsRefusals, passesOver, scoresAgain, keepsPapersOnce, keepsToProtocol, losesItsClaim, settlesWhatIsLeft, meetsProviders];
 const part = option("part");
 try {
   if (part !== undefined) await (PARTS[Number(part) - 1] ?? assert.fail(`there is no part ${part}`))();

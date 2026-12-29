@@ -1,15 +1,18 @@
 // Writes for each form the file by which the tests' store takes it as a test, and prints the commands that would store them.
 // A form whose answers hold sentences that code can't judge is stored as one to be read (`--to-read`). It stores nothing itself:
 //   node --no-warnings tools/ai-first-tests/register.ts --to=<folder outside the repository> [--forms=<name,name>]
-//     [--papers=<folder> --material=<digest of that folder in the store>] [--anew=<name,name> --why=<reason>]
+//     [--papers=<folder> --material=<digest of that folder in the store>] [--anew=<name,name> --why=<reason>] [--store=<path of canon.mjs>]
 // `--anew` gives these forms a new mark by hand, by a line for each in `anew.csv`, which is to be committed; without
-// `--forms` it writes the files of these alone. All is checked before anything is written.
+// `--forms` it writes the files of these alone. All is checked before anything is written. With `--store` it says which of
+// these forms have stored answers that were scored by another state of the scoring than the present; it only reads there.
 import { appendFileSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { askOf, presentOf, sayOtherwise, scoredOtherwise, type Test } from "./from-store.ts";
+import { MODELS } from "./settings.ts";
 import { ANEW, inventedForms, paperForms, testFile } from "./test-file.ts";
 
 const given = process.argv.slice(2);
-const unknown = given.find((one) => !/^--(to|forms|papers|material|anew|why)=.+$/.test(one));
+const unknown = given.find((one) => !/^--(to|forms|papers|material|anew|why|store)=.+$/.test(one));
 if (unknown !== undefined) throw new Error(`there is no option ${unknown}`);
 const option = (name: string): string | undefined => given.find((one) => one.startsWith(`--${name}=`))?.slice(name.length + 3);
 const [to, papers, material, anew, why] = [option("to"), option("papers"), option("material"), option("anew")?.split(","), option("why")];
@@ -91,3 +94,11 @@ for (const { form, job, read, file, text } of written) {
   console.log(`node tools/canon/cli/canon.mjs ai-tests test ${form} '${file}' --job ${job}${read === undefined ? "" : " --to-read"}`);
 }
 if (lines.length > 0) appendFileSync(ANEW, lines.join(""));
+
+const canon = option("store");
+if (canon === undefined) console.error("whether stored answers were scored by another state of the scoring isn't looked at: --store=<path of canon.mjs>");
+else {
+  const ask = askOf(canon, () => new Promise((done) => setTimeout(done, 1_000)));
+  const names = new Set(written.map(({ form }) => form));
+  sayOtherwise(await scoredOtherwise(ask, presentOf(await ask<readonly Test[]>("test")).filter(({ name }) => names.has(name)), Object.keys(MODELS)));
+}

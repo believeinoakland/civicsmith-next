@@ -5,6 +5,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { commandOf, isOf } from "./store.ts";
 import { type FormAsked, inventedForms, paperForms } from "./test-file.ts";
+import { scoringState } from "./tried.ts";
 
 export type Test = { readonly name: string; readonly version: number; readonly state: string; readonly digest: string; readonly to_read?: number };
 /** An answer as the store lists it. `failed` is a list of the checks, as JSON. */
@@ -21,8 +22,11 @@ export type Listed = {
 /** What the store refused, by its own word for it. */
 export class Refused extends Error {
   readonly code: string;
-  constructor(why: string) {
+  /** Whether it was asked before, and the answer to that was lost: the store may have done it then. */
+  readonly isRepeated: boolean;
+  constructor(why: string, isRepeated = false) {
     super(why);
+    this.isRepeated = isRepeated;
     this.code = /\((\w+)\)$/.exec(why)?.[1] ?? "";
   }
 }
@@ -35,7 +39,7 @@ export const askOf = (canon: string, pause: () => Promise<unknown>) => {
     for (let tries = 1; ; tries++) {
       const { code, out, why } = await command(...args, "--json");
       if (code === 0) return JSON.parse(out || "null");
-      if (code !== 3) throw new Refused(why);
+      if (code !== 3) throw new Refused(why, tries > 1);
       if (tries === 3) throw new Stop(why);
       await pause();
     }
@@ -79,6 +83,34 @@ function unpack(held: string, into: string): void {
   }
   const texts = join(into, "text");
   for (const folder of itemsIn(into)) if (existsSync(texts) && !existsSync(join(folder, "text"))) symlinkSync(relative(folder, texts), join(folder, "text"));
+}
+
+/** The present version of each test, but for those that are retired. */
+export const presentOf = (tests: readonly Test[]): readonly Test[] =>
+  tests.filter((test) => test.state !== "retired" && !tests.some((other) => other.name === test.name && other.version > test.version));
+
+/** Which of these tests have answers of a model that were scored by another state of the scoring than this program's, as a
+ *  run's name tells it (`trial.ts`), and how many. One without it is of before the state was kept. */
+export async function scoredOtherwise(ask: Ask, tests: readonly Test[], models: readonly string[]): Promise<readonly { readonly test: string; readonly model: string; readonly many: number; readonly of: number }[]> {
+  const now = `-scored-${scoringState().slice(0, 8)}`;
+  const found: { test: string; model: string; many: number; of: number }[] = [];
+  await inTurn(tests.flatMap(({ name, version }) => models.map((model) => [`${name}@${version}`, model] as const)), 8, async ([test, model]) => {
+    const { answers } = await ask<{ answers: readonly Listed[] }>("answers", test, model).catch((failure) => {
+      // A model that the store doesn't know was never asked.
+      if (failure instanceof Refused && failure.code === "no_such_model") return { answers: [] };
+      throw failure;
+    });
+    const many = answers.filter(({ run }) => !run.endsWith(now)).length;
+    if (many > 0) found.push({ test, model, many, of: answers.length });
+  });
+  return found.sort((a, b) => (a.test < b.test ? -1 : 1));
+}
+/** The same in words, or nothing. */
+export function sayOtherwise(found: Awaited<ReturnType<typeof scoredOtherwise>>): void {
+  if (found.length === 0) return;
+  const tests = [...new Set(found.map(({ test }) => test))];
+  console.log(`${found.reduce((sum, { many }) => sum + many, 0)} stored answers of ${tests.length} tests were scored by another state of the scoring than this program's: ${tests.join(", ")}`);
+  console.log(`  whether a verdict turns: rescore.ts --store=<path of canon.mjs> --test=${tests.map((test) => test.split("@")[0]).join(",")}`);
 }
 
 export type Found = { readonly form: FormAsked; readonly folder: string | null };

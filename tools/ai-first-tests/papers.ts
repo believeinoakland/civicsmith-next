@@ -487,8 +487,8 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
           ...(expect.isWhole === undefined ? [] : room(passage, [holding], { isWhole: expect.isWhole }, (quote) => contains(quote, holding))),
         ]);
       case "ties":
-        return expect.ties.flatMap(({ passage, who, what, of, since, holding = [] }) =>
-          [...holding, who, what, of, since].flat().flatMap((one) => (one == null ? [] : no(one === since ? holds(textOf(passage), one) : contains(textOf(passage), one), `${passage} says ${one}`))),
+        return expect.ties.flatMap(({ passage, who, what, of, since }) =>
+          [who, what, of, since].flat().flatMap((one) => (one == null ? [] : no(one === since ? holds(textOf(passage), one) : contains(textOf(passage), one), `${passage} says ${one}`))),
         );
       case "acts":
         return expect.acts.flatMap(({ act, on, values, toAsk, memberAlone }) => [
