@@ -1,0 +1,32 @@
+packages/substrate/money/contract.ts:1189 ((file))  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/money/contract.ts:1205 ((file))  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/money/contract.ts:1317 ((file))  canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+      now: The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+packages/substrate/money/contract.ts:1730 ((file))  canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+      now: The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+packages/substrate/money/src/figures.ts:710 (sayWhetherSameRun)  canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+      now: The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+packages/substrate/money/src/proposals.ts:252 (acceptMoneyProposalRun)  canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+      now: The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+packages/substrate/money/src/resting.ts:107 (factsOutside)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/money/src/resting.ts:134 (factsResting)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/money/test/workers/resting.cases.ts:510 (Cases.a fact goes with the document of its passage or its table, and rests on it only by what cites the fact outside the projects)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/money/test/workers/resting.cases.ts:523 (Cases.a set that takes a fact in or leaves it out, and a fact from elsewhere naming it or its event, said with it to be one figure or two, or read there as settled, are left behind)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/money/test/workers/resting.cases.ts:560 (Cases.where something rests on a fact whose table names no document, whether it rests on the document can't be told)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/money/test/workers/resting.cases.ts:584 (Cases.a trail that acts on a fact whose table names no document leaves it untold)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/money/test/workers/resting.cases.ts:591 (Cases.what rests on a document is told however many facts a team's tables hold)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/money/test/workers/resting.cases.ts:602 (Cases.a fund's type that governs by a passage of the document rests on it, until another act replaces it)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/money/test/workers/resting.cases.ts:613 (Cases.how a fact stands is told by its source and by what it names)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/money/test/workers/sets.cases.ts:320 (Cases.the assistant's proposals are held apart, labeled, and a member's acceptance makes the fact or the inclusion)  canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+      now: The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends

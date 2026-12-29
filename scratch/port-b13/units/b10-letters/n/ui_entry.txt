@@ -1,0 +1,35 @@
+nqs510d77  requirement  91cyry  Choose a new password  (open)
+  change cja4s3kkv: Harvest map §6 item 1110 (Bob, 28 December 2026, "Only a known browser" on q7m9sr8fg, typed in chat to Arch Q): a reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before.
+    body before:
+      The administrator's one-time reset link opens here: the member chooses a new password, keeping their handle and work; a used, expired or withdrawn link says so.
+      
+      **Acts:** Set my new password.
+      
+      **It must show:**
+      - Before a new password is set, that replacing a forgotten password loses every source the member's browser was remembered at and every password saved for one, so that they sign in to each again.
+    body now:
+      The administrator's one-time reset link opens here: the member chooses a new password, keeping their handle and work; a used, expired or withdrawn link says so. An administrator's link opens only in a browser where they have signed in before; in another the page says so, and what else they can do.
+      
+      **Acts:** Set my new password.
+      
+      **It must show:**
+      - Before a new password is set, that replacing a forgotten password loses every source the member's browser was remembered at and every password saved for one, so that they sign in to each again.
+  cited at: packages/ui/entry/CLAUDE.md (package), packages/ui/entry/contract.ts ((file)), packages/ui/entry/src/parts.ts ((file)), packages/ui/entry/src/passwords.ts ((file)), packages/ui/entry/test/entry.test.ts (before a forgotten password is replaced, what that loses is said)
+
+nyxsa1dqs  requirement  4bdaaa  Forgot your password  (open)
+  change cja4s3kkv: Harvest map §6 item 1110 (Bob, 28 December 2026, "Only a known browser" on q7m9sr8fg, typed in chat to Arch Q): a reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before.
+    body before:
+      Getting back in without email: any member with one of their recovery codes, or through an administrator's one-time reset link.
+      
+      **Acts:** Set a new password with a recovery code.
+      
+      **It must show:**
+      - Before a new password is set, that replacing a forgotten password loses every source the member's browser was remembered at and every password saved for one, so that they sign in to each again.
+    body now:
+      Getting back in without email: any member with one of their recovery codes, or through an administrator's one-time reset link. For a member who is an administrator, that link opens only in a browser where they have signed in before; without one, and without a code, they ask whoever holds the team's hosting account.
+      
+      **Acts:** Set a new password with a recovery code.
+      
+      **It must show:**
+      - Before a new password is set, that replacing a forgotten password loses every source the member's browser was remembered at and every password saved for one, so that they sign in to each again.
+  cited at: packages/ui/entry/CLAUDE.md (package), packages/ui/entry/contract.ts ((file)), packages/ui/entry/src/parts.ts ((file)), packages/ui/entry/src/passwords.ts ((file)), packages/ui/entry/test/entry.test.ts (before a forgotten password is replaced, what that loses is said)

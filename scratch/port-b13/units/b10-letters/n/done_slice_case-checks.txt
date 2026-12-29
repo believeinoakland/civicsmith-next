@@ -1,0 +1,349 @@
+ndjgz8agv  requirement  4v8k5m  A held check is void as soon as anything it covered changes  (done)
+  change cy6wyrq05: Harvest map §6 items 727, 731 and 734 (Bob, 25 December 2026, "There's no need for Civicsmith to support this situation."): the rules on carrying out a court order about something published go, with the code on main that carried them out (docs/engineering/slices/port/owed/court-orders.md). Material that is unlawful to possess keeps its rules, by Bob's answer to qr37stc50 (item 772). The words of slice/docket on orders go with fold-529-w10-docket-2-pieces, which is applied before this one.
+    body before:
+      A held check is void as soon as anything it covered changes: the prepared document is replaced, a finding it names moves to another version, what may be published of a source it states lapses, another team's work it accepted lapses, or the marks on a photo it carries lapse. So does anything else by which signing would now refuse it: a change to the project's bar, the declared bias in force, what the team has at stake, how a member is credited, a calculation, a standard, a register's row, the recorded basis of someone it names, a tie, or the standing of the owner who prepared it; a new conflict in the record; an outward act of the team's; a court order; or an edition published since. A change to the draft's words alone does not void it, and is shown. A void check stays void even when the change is undone; running the checks again makes a new check. Where the state cannot be read, it is undetermined, never held.
+    body now:
+      A held check is void as soon as anything it covered changes: the prepared document is replaced, a finding it names moves to another version, what may be published of a source it states lapses, another team's work it accepted lapses, or the marks on a photo it carries lapse. So it is by a change to anything that an outcome it states was worked out from, a release's correction of its list of questions or of its place's profile among them. So does anything else by which signing would now refuse it: a change to the project's bar, the declared bias in force, what the team has at stake, how a member is credited, a calculation, a standard, a register's row, the recorded basis of someone it names, a tie, or the standing of the owner who prepared it; a new conflict in the record; an outward act of the team's; or an edition published since. A change to the draft's words alone does not void it, and is shown. A void check stays void even when the change is undone; running the checks again makes a new check. Where the state cannot be read, it is undetermined, never held.
+  cited at: packages/slice/case-checks/contract.ts (CasePins), packages/slice/case-checks/contract.ts ((file)), packages/slice/case-checks/contract.ts ((file)), packages/slice/case-checks/contract.ts (SlotMoved), packages/slice/case-checks/contract.ts (OutwardActsForCases), packages/slice/case-checks/contract.ts (DeterminationsForCases), packages/slice/case-checks/src/checks.ts (derivedMoved), packages/slice/case-checks/src/cited.ts (derivedMark), packages/slice/case-checks/src/feeds.ts ((file)), packages/slice/case-checks/src/grounds.ts (groundsMark), packages/slice/case-checks/src/moved.ts ((file)), packages/slice/case-checks/src/moved.ts (lookAt), packages/slice/case-checks/src/now.ts ((file)), packages/slice/case-checks/src/unfree.ts (markOf), packages/slice/case-checks/src/unfree.ts (bearsOnText), packages/slice/case-checks/test/workers/against.cases.ts (Cases.a leg on a standard is measured against the office whose act the case judges on its finding, and without one against the body asked about), packages/slice/case-checks/test/workers/against.cases.ts (Cases.a case concerns each office whose act it judges, though no question is about it: a tie to it is disclosed, and a correction of it voids the case), packages/slice/case-checks/test/workers/against.cases.ts (Cases.a determination made after it was asked whose acts are judged, and before the case was given what was determined, is told as moved), packages/slice/case-checks/test/workers/documents.cases.ts (Cases.a file with others in it, or whose words nobody read, waits for the word of a member who opened it, only where the team holds a standard that is sold, and again once another is declared), packages/slice/case-checks/test/workers/judging.cases.ts (Cases.a case is ready once an owner says why it relies on what nothing confirms, and judged again tells only what moved), packages/slice/case-checks/test/workers/judging.cases.ts (Cases.that what resolved a conflict went with a letter's old file is told beside the finding, and is no part of what is acknowledged), packages/slice/case-checks/test/workers/judging.cases.ts (Cases.a prepared case whose words the published record refuses since is void, and not told as held), packages/slice/case-checks/test/workers/legs.cases.ts (Cases.a case is void once an office that its rule names is found to be the one measured, for which the rule then counts), packages/slice/case-checks/test/workers/legs.cases.ts (Cases.that an event met a duty is said by who matched them, over the documents of both, and is to be cited again once it is matched otherwise), packages/slice/case-checks/test/workers/legs.cases.ts (Cases.a use of a power that its member took back on a later day stands no more, and the case is told so), packages/slice/case-checks/test/workers/legs.cases.ts (Cases.a duty since withdrawn and an event since canceled are said to be so, and judging finds what the look finds), packages/slice/case-checks/test/workers/legs.cases.ts (Cases.what a case rests on is told its owner where something of it went with a letter's old file, and is in no text and no mark), packages/slice/case-checks/test/workers/moved.cases.ts (Cases.each thing done to what a case states is told as its cause, and nothing is where nothing was done), packages/slice/case-checks/test/workers/moved.cases.ts (Cases.a prepared case that carries a document whole is void once a standard that is sold is declared from it, and not by one declared elsewhere), packages/slice/case-checks/test/workers/moved.cases.ts (Cases.a conflict on what stood in a letter's old file is told of the finding whose leg cites it there), packages/slice/case-checks/test/workers/moved.cases.ts (Cases.what was served at the address of a standard that is sold is held to its passages and called no standard, once what held that is expunged too), packages/slice/case-checks/test/workers/moved.cases.ts (Cases.a prepared case is void once a standard that is sold comes in again from the address of a document it carries whole), packages/slice/case-checks/test/workers/moved.cases.ts (Cases.another case with its finding, a deletion, a removal and a change of who may prepare it are told as their causes), packages/slice/case-checks/test/workers/moved.cases.ts (Cases.a case is void once a person it names is known, or it is a member's own matter, and not by what was so before it), packages/slice/case-checks/test/workers/moved.cases.ts (Cases.a document deleted from the edition before voids no next edition that does without it), packages/slice/case-checks/test/workers/moved.cases.ts (Cases.a reader's comment and a register's row removed for good are told as gone, and end a case made from its draft's words)
+
+nqhqpsyvt  requirement  0ww3af  Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again  (done)
+  change cy6wyrq05: Harvest map §6 items 727, 731 and 734 (Bob, 25 December 2026, "There's no need for Civicsmith to support this situation."): the rules on carrying out a court order about something published go, with the code on main that carried them out (docs/engineering/slices/port/owed/court-orders.md). Material that is unlawful to possess keeps its rules, by Bob's answer to qr37stc50 (item 772). The words of slice/docket on orders go with fold-529-w10-docket-2-pieces, which is applied before this one.
+    body before:
+      These acts always ask for the member's password again:
+      
+      - changing the team's administrators;
+      - giving someone access: approving a signing key, one's own included, inviting a member, bringing back a removed member, setting what a member may do, and opening the join link or creating a website key;
+      - removing something for ever, as every expunging does;
+      - releasing a litigation hold, since what it alone kept may go at once;
+      - releasing a policy;
+      - publishing, and each act that changes a published case's public docket: placing an entry, withdrawing an edition, entering a court order, and deleting for cause.
+      
+      Any other act that can never be undone, such as opening a document to the whole team, shows that it can't be, and asks for no password.
+      
+      An act that gives someone access also tells all the team's administrators, by a Noticed item.
+    body now:
+      These acts always ask for the member's password again:
+      
+      - changing the team's administrators;
+      - giving someone access: approving a signing key, one's own included, inviting a member, bringing back a removed member, setting what a member may do, and opening the join link or creating a website key;
+      - removing something for ever, as every expunging does;
+      - releasing a litigation hold, since what it alone kept may go at once;
+      - releasing a policy;
+      - publishing, and each act that changes a published case's public docket: placing an entry, withdrawing an edition, and deleting for cause.
+      
+      Any other act that can never be undone, such as opening a document to the whole team, shows that it can't be, and asks for no password.
+      
+      An act that gives someone access also tells all the team's administrators, by a Noticed item.
+  cited at: packages/slice/case-checks/contract.ts ((file))
+
+nrkt5v4n7  requirement  7jqj2r  An expunging reaches live state and what comes after, not past editions  (done)
+  change cy6wyrq05: Harvest map §6 items 727, 731 and 734 (Bob, 25 December 2026, "There's no need for Civicsmith to support this situation."): the rules on carrying out a court order about something published go, with the code on main that carried them out (docs/engineering/slices/port/owed/court-orders.md). Material that is unlawful to possess keeps its rules, by Bob's answer to qr37stc50 (item 772). The words of slice/docket on orders go with fold-529-w10-docket-2-pieces, which is applied before this one.
+    body before:
+      An expunging reaches live state, future exports and future editions. "Past published editions stand and a later edition states the correction." There are two exceptions, each for cause. A document that a court orders destroyed, or that is unlawful to possess, is destroyed in the published edition, and the edition stays. An edition is deleted where a court order names the whole edition and requires that it be deleted.
+      
+      Once something that came from an entry of a public source was expunged, nothing more is written by itself from that entry, even when the source changes it. Other entries are read as before, what else came from that entry stays, and a member may still record it by hand.
+    body now:
+      An expunging reaches live state, future exports and future editions. "Past published editions stand and a later edition states the correction." There is one exception, for cause. A document that is unlawful to possess is destroyed in the published edition, and the edition stays.
+      
+      A later edition states an act, a cause, an outcome, a cure or a harm addressed only while something the record still holds, and that counts in the project, shows it. Where another held document still shows it, it is stated from that one. Else it is left out, and whoever prepares the case is told that what showed it was removed for good, and to bring in another that shows it. They are never told that another member might see more.
+      
+      Once something that came from an entry of a public source was expunged, nothing more is written by itself from that entry, even when the source changes it. Other entries are read as before, what else came from that entry stays, and a member may still record it by hand.
+  cited at: packages/slice/case-checks/contract.ts ((file)), packages/slice/case-checks/src/notices.ts (NOTICES.taken_from_the_last), packages/slice/case-checks/src/removing.ts (expungeRun), packages/slice/case-checks/test/workers/after.cases.ts (Cases.a reason removed for good counts as none, voids the case that quoted it, and is told by its ground under a hold)
+
+n0txc87x1  flaw  composeCase  (done)
+  from: report by vm:11576 2026-12-26T07:02:05.885Z
+      Found by the writer of slice/case-preparation on claude/w13-case-checks at 746e7b9d4; not on main.
+      
+      What goes wrong: every cite of a draft's sentence to a finding, a leg, an occurrence, an act, a determination, an outcome, a look, an exclusion, a calculation or a contradiction is dropped as a real draft is composed. `citeKey` (src/making.ts) joins the values of a cite in the order its fields stand, while `draftFor` gives a cite read back with its fields in the order of their names (`{ question, to }`), so the key it is looked up by is another than the one its place was set under.
+      
+      What it breaks: `composeCase`, "the draft's cites resolved". Each sentence of a draft written by `writeDraft` reads `sentence_unsupported`, so no draft can be prepared. The package's own tests give `composeCase` the words by hand, in the other order, and pass.
+      
+      How sure: seen in a run. With the key made from `to` and then the other fields, `leg` by question and leg, a draft written through its ops is ready, prepared, held and published.
+      
+      Recommended: in `citeKey`, `lens` as now, `leg` as [to, question, leg], every other as [to, its one other field].
+
+n2w78vzyw  flaw  CaseFault  (done)
+  from: report by vm:11929 2026-12-26T07:02:09.319Z
+      Found by the writer of slice/case-preparation, on the contract.
+      
+      What goes wrong: a check that could not be made (one that throws) is given as that check's fault with every place `null`, and so is a check that was made and found something with no place of its own. Nobody can tell the two apart.
+      
+      What it breaks: `settlePrepared` and `RecheckDetail` of slice/case-preparation promise that a case is `undetermined`, and never void, where all that stands against it is something that could not be read, "a check that could not be made" among it (canon 8ghvb1). A check is void for good, so a read that fails for a moment would cost the project its prepared case or stop a signing.
+      
+      Meanwhile slice/case-preparation takes a fault with no place at all, of a check for which `whatMoved` tells no cause, as one that could not be made: the case then stays undetermined where it may be void.
+      
+      Recommended: a field on `CaseFault`, such as `unmade: boolean`, `true` only for a check that threw.
+
+n9fr7r48z  flaw  CaseMoved  (done)
+  from: report by vm:12329 2026-12-26T07:02:12.728Z
+      Found by the writer of slice/case-preparation, on the contract.
+      
+      What goes wrong: `CaseMoved` doesn't tell that something the case quotes was expunged. A document, a question or a reason that was expunged is told by the cause that a document out of use, a finding at another version or an acknowledgment given anew has. A comment the case carries, whose words or whose reader's name were expunged (`expungeFromDraft` of slice/review-copies), is told by no cause at all, so the case stays held with those words in its text.
+      
+      What it breaks: the rule "the text" of slice/case-preparation: from the instant something it quotes was expunged no read gives the text, and what an expunging removes that goes on under a litigation hold goes from it too (canon 2tmbhk, 7jqj2r), while under a hold every other void text is kept (6v3f9w).
+      
+      Meanwhile slice/case-preparation goes by `evidenceMovedAfter` of slice/case-evidence (`expunged`, for the draft), which tells of documents, observations and the words kept there, and not of a question's words, an acknowledgment's reason or a comment's.
+      
+      Recommended: `expunged: boolean` on `CaseMoved`, `true` where a feed or a pin tells that something the case states or quotes was expunged; and a cause for a comment it carries whose words went (`material_removed`).
+
+n7n0bjs54  contract  slice/registers.RowExtract, extractOf, RowMoved, rowsMovedAfter  (done)
+  from: report by ci 2026-12-26T07:28:50.051Z
+      In the contract of 12yhgm:
+      Its author says who must act, and how (merge f8ac2332531b): `slice/registers` `RowExtract`, `extractOf`, `RowMoved`, `rowsMovedAfter` -> `slice/case-checks`: in three places of its own. - `extractsStated` (`src/materials.ts`) keeps of each extract `{ material, address, row, register }` in `pins.rows`, where it keeps the address alone: `row` is the extract's `row`, `register` its `registerId`. `Pins.rows` (`src/pins.ts`) and what the case rests on have that form. - Neither id goes into the case's document, a notice, a fault or anything a reader outside is told: `RegisterExtract` is filled field by field, as now, and its `register` stays the name, the source and the address. - The line `rows` of `TOLD` (`src/moved.ts`) compares, and leaves nothing `untold`. An entry with a `row` is a cause where some pin has that `row`, whatever it `did`, `period_corrected` too. One whose `row` is `null` is told once for the register, and is a cause where some pin has its `register`. Each is `extract_misstated` with the cause `register_changed`, at the pin's `material`, without asking whether the row reads the same again: so a row changed and changed back voids the check (`4v8k5m`). A new check asks `extractOf` anew, and so has the id that the place gives now.
+      
+      RowExtract, changed.
+      Before:
+      /** A cited row as it travels in a case: that it is an extract; the register as it was described when the row was read; * the headings and cells cited, `written` as `Cell` has it; the file its cells were kept from and the row's line; the * fingerprint of the kept file it is cited in, which does not travel; the headings left out as it arrived; how the row * stands in the register now, and whether it reads otherwise in the last version held than as cited; what every other * file says of the row, as far as it is told to every member: `read_so`, as cited, `otherwise`, `gone` or `not_found`, * and whether that file is the earlier or the later, or can't be ordered, with no cell of it; which other rows of the * same data amend it, by how many, and whether it amends one, held or `not_held`; the names that may be a person's, so * that whoever prepares the case weighs each; and the limit on its use, which is printed with it. A checker holds the * cells to what the case quotes, and a difference to what the extracts of its pieces say of each other's file, and * says that the files themselves must be obtained from their source to go further. */ export type RowExtract = { readonly is: "register_extract"; readonly register: RegisterThen; readonly cells: readonly { readonly heading: string; readonly written: string | null }[]; readonly source: FileTraveling; readonly line: number; readonly kept: Sha256Hex; readonly leftOut: readonly string[]; readonly standing: RowStanding; readonly laterVersion: boolean; readonly says: readonly { readonly file: FileTraveling; readonly says: "read_so" | "otherwise" | "gone" | "not_found"; readonly stands: "earlier" | "later" | "undetermined"; }[]; readonly amendment: { readonly of: "held" | "not_held" | null; readonly by: number }; readonly names: readonly string[]; readonly useLimit: UseLimit | null; };
+      After:
+      /** A cited row as it travels in a case: that it is an extract; the register as it was described when the row was read; * the headings and cells cited, `written` as `Cell` has it; the file its cells were kept from and the row's line; the * fingerprint of the kept file it is cited in, which does not travel; the headings left out as it arrived; how the row * stands in the register now, and whether it reads otherwise in the last version held than as cited; what every other * file says of the row, as far as it is told to every member: `read_so`, as cited, `otherwise`, `gone` or `not_found`, * and whether that file is the earlier or the later, or can't be ordered, with no cell of it; which other rows of the * same data amend it, by how many, and whether it amends one, held or `not_held`; the names that may be a person's, so * that whoever prepares the case weighs each; and the limit on its use, which is printed with it. A checker holds the * cells to what the case quotes, and a difference to what the extracts of its pieces say of each other's file, and * says that the files themselves must be obtained from their source to go further. * * `row` and `registerId` are for the package that keeps them, to know in `rowsMovedAfter` what moved of this row and of * its register: neither is ever stated in a case or told outside the team. The row is the one that the place shows now; * once `period_corrected` is told of it the place may show another, so whoever keeps its id asks for the extract * again, and goes by the id that this one gives. */ export type RowExtract = { readonly is: "register_extract"; readonly row: RowId; readonly registerId: RegisterId; readonly register: RegisterThen; readonly cells: readonly { readonly heading: string; readonly written: string | null }[]; readonly source: FileTraveling; readonly line: number; readonly kept: Sha256Hex; readonly leftOut: readonly string[]; readonly standing: RowStanding; readonly laterVersion: boolean; readonly says: readonly { readonly file: FileTraveling; readonly says: "read_so" | "otherwise" | "gone" | "not_found"; readonly stands: "earlier" | "later" | "undetermined"; }[]; readonly amendment: { readonly of: "held" | "not_held" | null; readonly by: number }; readonly names: readonly string[]; readonly useLimit: UseLimit | null; };
+      
+      RowMoved, changed.
+      Before:
+      /** Something that changed what is held of a row or of its register: the row reads otherwise in the last version of it, * went from the register, came back, was looked for and not found, or is looked for no longer; it is held under * another period since that of a file was corrected, where its id answers for it as before (`RowId`); it was removed * here (`removeRow`, or with the last document that kept it); or the limit on its use changed, or what is said of the * register itself, its name, who publishes it or its address; or the record came to tell otherwise from where a file * of it came (`FileOrigin`), the document it was read from having been expunged or its address cut back, which any row * read from that file states (`origin_changed`). Each of these is told once for the register, `row` being `null`. */ export type RowMoved = { readonly position: RowMovePosition; readonly register: RegisterId; readonly at: Instant; } & ( | { readonly row: RowId; readonly did: "changed" | "gone" | "came_back" | "not_found" | "not_read" | "period_corrected" | "removed"; } | { readonly row: null; readonly did: "use_limit_changed" | "register_changed" | "origin_changed" } );
+      After:
+      /** Something that changed what is held of a row or of its register: the row reads otherwise in the last version of it, * went from the register, came back, was looked for and not found, or is looked for no longer; it is held under * another period since that of a file was corrected, where its id answers for it as before (`RowId`), or a version of * it is, as another row's; it was removed here (`removeRow`, or with the last document that kept it); or the limit on * its use changed, or what is said of the register itself, its name, who publishes it or its address; or the record * came to tell otherwise from where a file of it came (`FileOrigin`), the document it was read from having been * expunged or its address cut back, which any row read from that file states (`origin_changed`). Each of these is told * once for the register, `row` being `null`. */ export type RowMoved = { readonly position: RowMovePosition; readonly register: RegisterId; readonly at: Instant; } & ( | { readonly row: RowId; readonly did: "changed" | "gone" | "came_back" | "not_found" | "not_read" | "period_corrected" | "removed"; } | { readonly row: null; readonly did: "use_limit_changed" | "register_changed" | "origin_changed" } );
+
+ng67xycf6  contract  slice/case-document.CarriedSide  (done)
+  from: report by ci 2026-12-26T07:55:16.546Z
+      In the contract of f2amss:
+      Its author says who must act, and how (merge b6ef72d2f1df): `slice/case-document` `CarriedSide` -> `slice/case-checks`: whatever composes a case cites each side of a conflict where it is: a claim at the finding or the leg whose claim it is, anything else at the leg that names it or the document it is in. By that and the words it is known afterwards which conflict the case disclosed.
+      
+      CarriedSide, changed.
+      Before:
+      /** One side of a contradiction that the case carries: where it is, and what it says. */ export type CarriedSide = { readonly at: Cite; readonly says: string };
+      After:
+      /** One side of a contradiction that the case carries: where it is, for a claim the finding, or the leg, whose claim it * is, and for anything else the leg that names it or the document it is in; and what it says: `says` is the side's words exactly as the record gives them (`SideShown.words` of * `slice/contradiction`), neither cut nor worded anew, since by both it is known afterwards which conflict the case * disclosed. What the publisher says of it stands in `publisherSays`. */ export type CarriedSide = { readonly at: Cite; readonly says: string };
+
+nkt1v63kk  contract  slice/case-checks: who must act is not stated  (done)
+  from: report by ci 2026-12-26T17:15:43.263Z
+      In the contract of 1jgapv:
+      The change of this contract (merge 831600590375) doesn't say which packages must act on it.
+      
+      Not stated:
+      - caseStates (changed), used by edge/words
+      
+      Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.
+
+nnp66pceb  flaw  composeCase  (done)
+  from: report by vm:12691 2026-12-26T17:41:32.647Z; report by vm:24173 2026-12-26T18:19:27.022Z; report by vm:13120 2026-12-26T21:21:42.305Z; report by vm:27293 2026-12-26T21:23:45.307Z
+      What goes wrong: every finding is stated with `againstOffice: null` (`src/chain.ts`, `findingStated`), which by `ChainFinding` of `slice/case-facts` says that it is against no office. A finding that an office didn't do what it had to is thus published as one against nobody: without its criteria, condition, cause (or "cause not established"), effect and recommendation. The owner who prepares the case isn't told. The office also has no standing as the case's subject on the docket, since `subjectsOf` of `slice/docket` takes it from this field (`ta9082`), unless it is among the persons named.
+      
+      What it breaks: `nh6ewp`; `bas156`, which has the published case show the five for a finding against an office.
+      
+      Why: no record holds them of a finding. A determination holds the like of an act, and can't stand in: it rests on findings already published, checked and held, or accepted (`zx7qjw`), so one on this case's finding waits for the next edition, while this form is part of the finding's own signed text from the first.
+      
+      How sure: read in the code and the contracts on `main`; no run was made.
+      
+      Mend: a member says it as the project concludes: that the finding is against an office, which of its legs state what the office had to do and which what it did, and in their own words the cause, the effect and the action recommended, each of the first two with the legs that show it. `slice/project-stances` keeps it with the conclusion, as it keeps the falsifier; `slice/basis` has its form; this package states it, the criteria and the condition filled from what those legs say.
+      
+      A case publishes the whole text of a standard that is sold where a leg cites a passage of the document that holds it, and no leg names the standard.
+      
+      `composeCase` lets a document travel as the passages relied on only where a leg names the standard (`standardStated`), or a duty or a power it names rests on it (`dutyBehind`, both in `src/cited.ts`). A leg on content of the same document marks nothing: composed over a standard of kind `standard` with access `paywalled`, whose text is a captured document, with one leg on a paragraph of that document, the case wants nothing and the material travels `whole`, with its text. It breaks z2ae71 and rjqgja, and a publication can't be taken back. Like it: a side, a calculation or a money fact read from such a document.
+      
+      What to do: ask of every document a case reaches which norms' text is held in it, and hold each to its access as `normBehind` does. Nothing answers that today: `normDocuments` of `substrate/norms` goes from a norm to its documents, and no item goes the other way, so `substrate/norms` first needs a read of the norms whose text a document holds.
+      
+      A case, and a draft's review copy, give out words of a text kept inside the team (a reading-room or paywalled standard), by a search that a sentence of the draft cites.
+      
+      What goes wrong: `looksNamed` (`src/searched.ts`) states each cited look by `askedFor`, and of a look at a reference that is `subject.reference`: the words of the document that mentions it. Where these lie in a text kept inside the team, they stand in the case's statement of what was searched, which is published, and in the draft's review copy, whose reader may be outside the team. `composeCase` runs in a member's session, so `readLook` of `slice/looks` rightly gives the words, and says nothing of their being kept. `mayShowCited` (`src/copied.ts`, case `look`) asks of such a document only whether it is open to the project.
+      
+      What it breaks: `5cajqx`, "It is answered to no caller that is not a member."; `z2ae71`, "A publication quotes no more of a copyrighted standard than the passages a finding relies on." A look is no evidence and no leg can rest on one, so its words are no passage that a finding relies on. A publication can't be taken back.
+      
+      What to do: before the words of a reference are stated, ask `keptFrom` of `intake/text` with `anyone`, as its contract has it for whoever writes in a call what others read later: `state.given.text` is at hand. A look holds no place, so the reference isn't stated where `keptFrom` answers anything but `null` for its document, unless the same words lie in a passage that a finding of the case relies on. Judge what the case then says of that search, and don't leave the owner without being told; and have `mayShowCited` answer by the same rule for a copy already taken. `slice/looks` needs no change for it. An address isn't the text (harvest map item 906, (8)). Judge too a look under an extraction or a derivation from such a document that names an entity, whose label `askedFor` gives: `slice/looks` withholds it from everybody but members.
+      
+      How sure: read in the code on claude/sm-b3-kept2, 26 December 2026, where it is as on `main`; no run was made. The fault is older than that branch.
+      
+      What goes wrong: a document that holds other files in it, an e-mail with attachments or a PDF with embedded files, is judged by its own text as read alone, when a case (`src/unfree.ts` of `slice/case-checks`) or `heldToPassages` asks whether it may be published whole. Intake opens neither, so nobody knows what is attached. One that was fetched and that holds a sold standard as an attachment goes out whole with it.
+      
+      What it breaks: `z2ae71`, `rjqgja`; and a publication can't be taken back. An archive (a zip and the like) is asked of file by file, and one that can't be told is held back; these are not.
+      
+      What to do: have it known that a file carries others within it (the parts of an e-mail that are attachments, the embedded files of a PDF), if not what they are, and hold such a document to its passages unless each attachment is known and free; or publish a copy without them, saying so. Which of the two is a session's to decide, by what intake can tell surely.
+      
+      How sure: read in the code of claude/sm-23-e, 26 December 2026; no run was made.
+
+njtd3tgv7  requirement  nh6ewp  The published form of an obligation-against-act finding  (done)
+  change cfhh4ye3z: Harvest map §6 item 904 (Bob, 26 December 2026, "As recommended." on qwwyn573a): Civicsmith asks whether a conclusion is a finding against an office when the conclusion is written, wherever it rests on a rule, a duty or something an office did.
+    body before:
+      In the published form of an obligation-against-act finding, criteria and condition are filled as facts from the two sides. Cause is written by a member and published only when evidenced; otherwise the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position.
+    body now:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Civicsmith's statement of what the evidence shows stands with them whole, marked as Civicsmith's. Where the finding rests on the uneven use of a policy, the condition is how often it was followed and how often it wasn't, out of how many, and what the ones left out have in common. Where the finding is about a difference from a standard or policy that the office hasn't taken on, the criteria name it as what the office is compared with, never as what it had to do. Cause and effect are claims of their own, each published only with its evidence. Without evidence for the cause, the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position, and is marked as a suggestion, apart from what the evidence shows.
+  cited at: packages/slice/case-checks/contract.ts (DeterminationsForCases)
+
+n9v8469zv  flaw  startCaseChecks  (done)
+  from: report by fl23-e3 2026-12-26T21:09:03.522Z; report by flb2-heads 2026-12-26T21:19:50.908Z
+      What a review copy rests on keeps a plain digest of each passage that the copy quotes: `quoted[].stood` of `restsMade` in `packages/slice/case-checks/src/copied.ts`, made by `readsAs` as the sha256 of the words read, beside the document's id and the place. `slice/review-copies` keeps it with the copy.
+      
+      What goes wrong: once the document is expunged, a plain fingerprint of a passage of it stays, which whoever has that row and a guess of the words can test.
+      
+      What it breaks: `qx9bnd`, as harvest map item 925 reads it.
+      
+      What to do: make it with the project's secret (`State.under` in `src/state.ts`, new on claude/sm-23-e). The secret never leaves, so a copy put back would show none of its review copies until they are taken anew: that has to be settled first, or the digest has to go once the document is expunged. Whether `slice/review-copies` already removes the row then is to be read there.
+      
+      How sure: read in the code of `slice/case-checks`, 26 December 2026; what `slice/review-copies` does with the row was not read, and no run was made.
+      
+      What goes wrong: `coveredByForm` (`src/copied.ts`) leaves the telephone numbers out of what a review copy quotes from a document that no member looked through yet, and searches each quotation by itself. Where a passage quoted is a table's cell or a row of one, "612 345 678" or "5550142" is told only by the heading over its column, which the quotation doesn't hold; so it is shown to the reader outside the team. Once a member has looked, the copy goes by what `printedDetails` found, and that is told the headings.
+      
+      What to do: leave out of such a quotation what `printedDetails` of `slice/renditions` finds at its place, as it does for a document's covered copy, in place of searching the words alone; or, where a file isn't to be read for a copy, leave out every figure of seven digits or more that is parted by blanks alone or run together, until a member has looked.
+      
+      How sure: read in the code, 26 December 2026.
+
+ng8hb8z2k  contract  slice/case-facts.AgainstOffice  (done)
+  from: report by ci 2026-12-26T21:31:03.541Z
+      In the contract of ds2vj8:
+      Its author says who must act, and how (merge 7bc09bf2051f): `slice/case-facts` `AgainstOffice` -> `slice/case-checks`: state `criteria` as `none_cited` where the member's answer names no leg for what the office had to do (with `nnp66pceb`; it states no finding against an office until then).
+      
+      AgainstOffice, changed.
+      Before:
+      /** The published form of a finding against an office: the office; what it was to do and what it did, each as its side * states it; why, or that the cause is not established; what came of it, or `null` where that is not stated; and what * the team recommends, which is an action and never a policy, or `null` for nothing. */ export type AgainstOffice = { readonly office: string; readonly criteria: OfficePart; readonly condition: OfficePart; readonly cause: OfficePart | "not_established"; readonly effect: OfficePart | null; readonly recommendation: string | null; };
+      After:
+      /** The published form of a finding against an office: the office; what it was to do and what it did, each as its side * states it, or for the first that the finding cites no rule or duty the office had to meet; why, or that the cause is * not established; what came of it, or `null` where that is not stated; and what the team recommends, which is an action * and never a policy, or `null` for nothing. */ export type AgainstOffice = { readonly office: string; readonly criteria: OfficePart | "none_cited"; readonly condition: OfficePart; readonly cause: OfficePart | "not_established"; readonly effect: OfficePart | null; readonly recommendation: string | null; };
+
+n320bd9m7  contract  slice/project-stances.conclude, ConclusionEntry  (done)
+  from: report by ci 2026-12-26T22:49:47.888Z
+      In the contract of 9hk1d7:
+      Its author says who must act, and how (merge 359c7cd3e706): `slice/project-stances` `conclude`, `ConclusionEntry` -> `slice/case-checks`: state the answer in `findingStated`, as said above.
+      
+      conclude, changed.
+      Before:
+      /** Takes a project, a question it draws on, the version concluded on, what would overturn it, stated or said to be * absent, with the mark of a machine's draft of that, a comment or `null`, whether something limited that the version * cites is cited knowingly, the stamp of what they were shown to look at again (`LookAgain`), or `null` where they * were shown nothing, and the last act on the stance they saw; and concludes for the project, which adopts that * version's claim word for word and stands on it from then on. A version the member wrote themselves is accepted by * the same act (`acceptOwnVersion` of `slice/citing`, whose refusals are passed on as they are). Concluding again, on * the same version or another, adds an entry, and is how a project judges anew under another lens. On another version * it ends the statements applied to the claim of before (`applyInProject`), which may be applied again to this one. It * settles the causes they were shown, and any other stays to be looked at. * * Nothing is weighed against it: no strength, bar, hunch, gap or other project's conclusion. A version that has as * evidence what is now held as a hunch is refused. The question is not moved, nor its own conclusion. The version is * read, and its digest kept, before the entry is written: accepted by this act and then cut short, it stays accepted, * and the act is made again. Rung: reasoned; no machine concludes. */ export const conclude: Op< { readonly project: string; readonly question: string; readonly version: string; readonly falsifier: { readonly stated: string } | { readonly none: true }; readonly falsifierDrafted: DraftMark | null; readonly comment: Wording | null; readonly limited: boolean; readonly seen: string | null; readonly was: string; }, { readonly stance: StanceListed }, | ActRefused | QuestionUnknown | QuestionDivided | QuestionEarlier | NotDrawnOn | Moved | StanceAside | ConcludedElsewhere | VersionUnknown | VersionNotAccepted | ClaimMissing | VersionLegless | LegUncitable | HunchUncleared | QuestionOver | FalsifierUnaccounted | FalsifierMalformed | TextMalformed, "authored" >;
+      After:
+      /** Takes a project, a question it draws on, the version concluded on, what would overturn it, stated or said to be * absent, with the mark of a machine's draft of that, whether it is a finding against an office, or `null` where that * isn't asked (`againstOffice` of `slice/citing`, which shows what it is asked over), a comment or `null`, whether * something limited that the version cites is cited knowingly, the stamp of what they were shown to look at again (`LookAgain`), or `null` where they * were shown nothing, and the last act on the stance they saw; and concludes for the project, which adopts that * version's claim word for word and stands on it from then on. A version the member wrote themselves is accepted by * the same act (`acceptOwnVersion` of `slice/citing`, whose refusals are passed on as they are). Concluding again, on * the same version or another, adds an entry, and is how a project judges anew under another lens. On another version * it ends the statements applied to the claim of before (`applyInProject`), which may be applied again to this one. It * settles the causes they were shown, and any other stays to be looked at. * * Nothing is weighed against it: no strength, bar, hunch, gap or other project's conclusion. A version that has as * evidence what is now held as a hunch is refused. The question is not moved, nor its own conclusion. The version is * read, and its digest kept, before the entry is written: accepted by this act and then cut short, it stays accepted, * and the act is made again. Rung: reasoned; no machine concludes. */ export const conclude: Op< { readonly project: string; readonly question: string; readonly version: string; readonly falsifier: { readonly stated: string } | { readonly none: true }; readonly falsifierDrafted: DraftMark | null; readonly againstOffice: OfficeAnswer | null; readonly comment: Wording | null; readonly limited: boolean; readonly seen: string | null; readonly was: string; }, { readonly stance: StanceListed }, | ActRefused | QuestionUnknown | QuestionDivided | QuestionEarlier | NotDrawnOn | Moved | StanceAside | ConcludedElsewhere | VersionUnknown | VersionNotAccepted | ClaimMissing | VersionLegless | LegUncitable | HunchUncleared | QuestionOver | FalsifierUnaccounted | FalsifierMalformed | OfficeAnswerRefused | TextMalformed, "authored" >;
+      
+      ConclusionEntry, changed.
+      Before:
+      /** One entry of a project's record of conclusions on a question. It is only ever added to, and the latest is the * project's stance. * - `concluded`: the version adopted; its claim, word for word, read at each reading from `slice/citing`, which holds * it (`versionStanding`), and `null` once it was expunged there; what would overturn it, or that none was stated, * with who accepted that and when; and a comment, which is no evidence. * - `looked_again`: that a member looked at what had moved and the conclusion stands, with their note. * - `withdrawn`: that it was taken back, and why. The first two carry the lens they were made under. */ export type ConclusionEntry = { readonly act: ActId; readonly by: Actor; readonly at: Instant } & ( | { readonly did: "concluded"; readonly version: string; readonly digest: Sha256Hex; readonly claim: string | null; readonly falsifier: FalsifierKept; readonly falsifierDrafted: DraftMark | null; readonly comment: Written | null; readonly lens: LensStamp; } | { readonly did: "looked_again"; readonly note: Written; readonly lens: LensStamp } | { readonly did: "withdrawn"; readonly why: Written } );
+      After:
+      /** One entry of a project's record of conclusions on a question. It is only ever added to, and the latest is the * project's stance. * - `concluded`: the version adopted; its claim, word for word, read at each reading from `slice/citing`, which holds * it (`versionStanding`), and `null` once it was expunged there; what would overturn it, or that none was stated, * with who accepted that and when; what its author answered when asked whether it is a finding against an office, * words that are gone being said so and never read as a no, and all of it `withheld` where a leg it names is kept * from the caller; and a comment, which is no evidence. * - `looked_again`: that a member looked at what had moved and the conclusion stands, with their note. * - `withdrawn`: that it was taken back, and why. The first two carry the lens they were made under. */ export type ConclusionEntry = { readonly act: ActId; readonly by: Actor; readonly at: Instant } & ( | { readonly did: "concluded"; readonly version: string; readonly digest: Sha256Hex; readonly claim: string | null; readonly falsifier: FalsifierKept; readonly falsifierDrafted: DraftMark | null; readonly againstOffice: OfficeKept<Written> | "withheld"; readonly comment: Written | null; readonly lens: LensStamp; } | { readonly did: "looked_again"; readonly note: Written; readonly lens: LensStamp } | { readonly did: "withdrawn"; readonly why: Written } );
+
+ntk3p16wc  contract  found/formats-pdf.ActiveItem  (done)
+  from: report by ci 2026-12-27T01:36:12.630Z
+      In the contract of mhmxys:
+      Its author says who must act, and how (merge 9eeec2b326f8): `found/formats-pdf` `ActiveItem` -> `slice/case-checks`: count the active parts `joined-bytes` and `xfa` as a file within, in `FILES_WITHIN` of `src/unfree.ts`, once `holdsFiles` is on `main`.
+      
+      ActiveItem, changed.
+      Before:
+      /** A place the file can act when opened, found by its keys and never run; or a part that could not be examined. */ export type ActiveItem = /** The catalog's `/OpenAction`: its action's `/S`, `destination` for a bare destination, or null. */ | { readonly kind: "open-action"; readonly where: ActiveWhere; readonly detail: string | null } /** An `/AA` dictionary: its trigger keys as written. */ | { readonly kind: "additional-actions"; readonly where: ActiveWhere; readonly detail: readonly string[] } /** A `/JS` key, a JavaScript action, or the `/Names /JavaScript` tree. */ | { readonly kind: "javascript"; readonly where: ActiveWhere; readonly detail: null } /** An XFA form. */ | { readonly kind: "xfa"; readonly where: ActiveWhere; readonly detail: null } /** A RichMedia annotation or content. */ | { readonly kind: "rich-media"; readonly where: ActiveWhere; readonly detail: null } /** A Launch action: its target as the file states it. */ | { readonly kind: "launch"; readonly where: ActiveWhere; readonly detail: string | null } /** An embedded file: its label. */ | { readonly kind: "embedded-file"; readonly where: ActiveWhere; readonly detail: string | null } /** The standard security handler: its revision. */ | { readonly kind: "encryption"; readonly where: ActiveWhere; readonly detail: number } /** A part not examined, so the list may lack items: its detail names which. */ | { readonly kind: "unread"; readonly where: null; readonly detail: UnreadPart };
+      After:
+      /** A place the file can act when opened, found by its keys and never run; a file, or bytes, that it holds in it; or a * part that could not be examined. * * A file within is told by the dictionary that names it, and nothing is opened to find one. That a document holds none * is said only where it was looked through: every name by which one is told (`/EF`, `/EmbeddedFile`, `/Filespec`, * however spelled) that stands in the file's bytes, or in those of an object stream, stands in an object that was read * whole. Where one stands anywhere else, an item `unread` says that the document could not be looked through, and the * note `links-unread` with it: in a comment, between objects, in a value that breaks off or is stated again, or in a * string or a stream's data after an object that seems to begin there. So it does where the file's index names an object, or an object * stream, that wasn't found; where other bytes stand after the last object with no end of the file before them; and * where looking would cost more than a few times what the document holds. Whoever must know that a PDF holds no file * takes any item `unread` for "it can't be told". * * Not looked for, and no item says so, is a file that no such name tells: in a program's private data (`/PieceInfo`), * metadata, a signature's bytes, a script's own text, a comment, bytes between two objects of one saving or after a * stream's own data, and a stream that neither calls itself an embedded file nor is named as one. An XFA form may hold * files as text, and is told as `xfa` alone. Pictures, fonts, colour profiles, sounds and 3D models are parts of a * page, and no files. */ export type ActiveItem = /** The catalog's `/OpenAction`: its action's `/S`, `destination` for a bare destination, or null. */ | { readonly kind: "open-action"; readonly where: ActiveWhere; readonly detail: string | null } /** An `/AA` dictionary: its trigger keys as written. */ | { readonly kind: "additional-actions"; readonly where: ActiveWhere; readonly detail: readonly string[] } /** A `/JS` key, a JavaScript action, the `/Names /JavaScript` tree, or a 3D model's script. */ | { readonly kind: "javascript"; readonly where: ActiveWhere; readonly detail: null } /** An XFA form. */ | { readonly kind: "xfa"; readonly where: ActiveWhere; readonly detail: null } /** A RichMedia annotation or content. */ | { readonly kind: "rich-media"; readonly where: ActiveWhere; readonly detail: null } /** A Launch action: its target as the file states it. */ | { readonly kind: "launch"; readonly where: ActiveWhere; readonly detail: string | null } /** An embedded file, as `IntraLink` says which are: its label. */ | { readonly kind: "embedded-file"; readonly where: ActiveWhere; readonly detail: string | null } /** Bytes that are no part of the PDF, white space apart, as of another file joined to it: before its signature * (`where.key` `%PDF-`), or after an end of it, the last or one before a later saving (`%%EOF`). What they are is not * looked at. */ | { readonly kind: "joined-bytes"; readonly where: ActiveWhere; readonly detail: null } /** The standard security handler: its revision. */ | { readonly kind: "encryption"; readonly where: ActiveWhere; readonly detail: number } /** A part not examined, so the list may lack items: its detail names which. */ | { readonly kind: "unread"; readonly where: null; readonly detail: UnreadPart };
+
+ndgxpr5m5  flaw  startCaseChecks  (done)
+  from: report by vm:9266 2026-12-27T01:37:58.837Z
+      What goes wrong: once a passage was removed from a letter that the team sent, an older statement may count again, and pull request 935 has the answer say so in a note, "something read from this letter was removed". slice/case-checks takes `binds`, the duty behind a leg, and events. It doesn't hand that note on.
+      
+      What a member would wrongly read: Whoever prepares a case isn't told that "binds" is what is left.
+      
+      What it breaks: `tnxf4b`, that what rested on something that went is told, and Arch's condition on items 930 and 931 that nobody builds on such an answer without having been told.
+      
+      What to do: a want or a notice for the preparer, never in the case's text nor in what it seals. A note is one call's: nothing kept, sealed, digested or compared may hold it.
+      
+      When it shows: not yet. It takes a passage removed from a letter that the team sent, and `removePassage` of intake/withholding refuses every document until app/plane calls `registerSentLetters`, which waits for this. To whom the note goes, and the limit for persons and organisations: items 930 and 931, and the answers of Arch in pull request 935's description.
+      
+      How sure: read in the code on claude/sm-23-g at cbaf43f00, 27 December 2026; nothing was run. Port B #4 mends it after pull request 935, on whose branch the note stands.
+
+n58n2vqn6  flaw  heldToPassages  (done)
+  from: report by vm:9708 2026-12-27T02:54:22.233Z
+      What goes wrong: a member's word on what a file holds of a sold standard (`saySoldText`), given with other files, may still answer for the sum after one of those files went. slice/case-checks takes no word from before a file was expunged or went out of use (`closedAt`, src/unfree.ts), but three cases are left. (1) A file that was purged gives no time to compare with. (2) A page or an archive that is held for one of its parts alone gives none either. (3) A word given later, on another docket and with other files, answers here too, though it was not given on the files that are together here.
+      
+      What it breaks: item 937: a word given for a set of files speaks for that set alone. A sender's last part of a standard could go out on an old word with nobody asked.
+      
+      What to do: for (1) and (2) take the time from what intake/withholding and intake/file-safety keep of the purge and of the part; for (3) let a word on one file answer for a sum only where it says `none`, or was given with what is public on this docket.
+      
+      How likely: rare, it takes a standard sent in parts and a file that went between. How sure: read in the code by the last reader of pull request 965, 27 December 2026; not run.
+
+nqq5m0skj  requirement  ghfdbc  A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked  (done)
+  change c7yg09qza: Harvest map §6 item 976 (Bob, 27 December 2026, "As recommended.", to qyfhfkyty): a finding against an office names what the office is measured against; without that, only the facts are published, against nobody.
+    title before:
+      Whether a conclusion is a finding against an office is asked as it is written
+    title now:
+      A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
+    body before:
+      When a member writes a conclusion that rests on a rule, a duty or something an office did, Civicsmith asks whether it is a finding against that office. It names the offices it found, and puts the rule and the act side by side, with what bears on whether the rule applied, such as an amount and its limit. Nothing is chosen beforehand. A member who says yes names the office, and writes the cause, the effect and the action recommended.
+    body now:
+      A finding is against an office where it carries one of these, stated by Civicsmith from the evidence:
+      
+      - that a norm was not followed;
+      - how often the office followed a policy and how often it didn't, where its use was uneven;
+      - how what the office does differs from a widely accepted standard or policy that it hasn't taken on, as a comparison.
+      
+      No member is asked for a yes or a no on what the evidence shows. Whether a case says it is its owners' choice, and a case may claim no broken rule. What a member concludes says what happened and what shows it. A cause and an effect are claims of their own, each with its evidence, and what should be done is an action.
+  cited at: packages/slice/case-checks/src/chain.ts (findingStated)
+
+n0ry0rthh  contract  substrate/obligations.OccurrenceRead, occurrenceAt  (done)
+  from: report by ci 2026-12-27T04:02:40.814Z; report by ci 2026-12-27T05:07:04.786Z
+      In the contract of k7jj2s:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `substrate/obligations` `OccurrenceRead`, `occurrenceAt` -> `slice/case-checks`, `slice/question-reading`: who prepares a case or reads a leg that rests on an occurrence is told by `occurrence.triggerRemoved` that its day may be an older one; ask in that reader's own sight, and publish and seal none of it.
+      
+      In the contract of k7jj2s:
+      Its author says who must act, and how (merge 5c7bfd67a942): `substrate/obligations` `OccurrenceRead`, `occurrenceAt` -> `slice/case-checks`, `slice/question-reading`: hand `occurrence.matchRemoved` on wherever `occurrence.triggerRemoved` is (`src/cited.ts`; `src/gone.ts`): the leg's occurrence may be met no more, or on another day. In the reader's own sight, and publish and seal none of it.
+
+na7a9yz9g  contract  substrate/norm-binding.binds, bindsAt, bindsWithout, BindingRead  (done)
+  from: report by ci 2026-12-27T04:02:54.830Z
+      In the contract of vq90gy:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `substrate/norm-binding` `binds`, `bindsAt`, `bindsWithout`, `BindingRead` -> `slice/case-checks`: whoever prepares a case is told what went of the answer; hand `removed` on beside it, and put none of it in what is published.
+      
+      binds, changed.
+      Before:
+      /** Takes the handle, the call's context, a norm, a body and a calendar date, and answers whether the norm binds the * body on that date; writes nothing. From the day an adoption is stated to start, it is undetermined while the event * that adopts has no date the call may read, or is put off and its new day not known, or canceled. Where the norm * itself was not in force on the date, nothing puts it in force for the body, and nothing left undetermined beside * that is needed to decide. Each norm that leads to this one by incorporations is worked out once in an answer, * however many ways lead from it, and counts on each of them; and a circle of norms that incorporate one another puts * none of them in force, and leaves none undetermined, by itself. What the call may not see is neither read nor named * (the head's rule). Read by obligations, the slices and the layers. */ export const binds: ( bindings: NormBindings, ctx: CallContext, ask: { readonly norm: NormId; readonly body: EntityId; readonly date: string }, ) => Outcome<Binding, NormUnknown | EntityUnknown | DateMalformed>;
+      After:
+      /** Takes the handle, the call's context, a norm, a body and a calendar date, and answers whether the norm binds the * body on that date; writes nothing. From the day an adoption is stated to start, it is undetermined while the event * that adopts has no date the call may read, or is put off and its new day not known, or canceled. Where the norm * itself was not in force on the date, nothing puts it in force for the body, and nothing left undetermined beside * that is needed to decide. Each norm that leads to this one by incorporations is worked out once in an answer, * however many ways lead from it, and counts on each of them; and a circle of norms that incorporate one another puts * none of them in force, and leaves none undetermined, by itself. What the call may not see is neither read nor named * (the head's rule). Read by obligations, the slices and the layers. */ export const binds: ( bindings: NormBindings, ctx: CallContext, ask: { readonly norm: NormId; readonly body: EntityId; readonly date: string }, ) => Outcome<BindingRead, NormUnknown | EntityUnknown | DateMalformed>;
+      
+      bindsAt, changed.
+      Before:
+      /** Takes a norm, a body and a date, and answers whether the norm binds the body then, as `binds` does. */ export const bindsAt: Op< { readonly norm: string; readonly body: string; readonly date: string }, Binding, ArgumentsMalformed | NormUnknown | EntityUnknown | DateMalformed, "look" >;
+      After:
+      /** Takes a norm, a body and a date, and answers whether the norm binds the body then, as `binds` does. */ export const bindsAt: Op< { readonly norm: string; readonly body: string; readonly date: string }, BindingRead, ArgumentsMalformed | NormUnknown | EntityUnknown | DateMalformed, "look" >;
+      
+      bindsWithout, changed.
+      Before:
+      /** Answers as `binds` does, but as though each thing named in `without` put nothing in force for the body: an adoption * or an imposition; an event, with each adoption that starts at it or was made by it; or a law or a norm that leads to * the one asked about. What it finds to bind is bound by the rest alone, so whoever names all that moved since a day * learns whether something that stood unmoved bound the body all the while. */ export const bindsWithout: ( bindings: NormBindings, ctx: CallContext, ask: { readonly norm: NormId; readonly body: EntityId; readonly date: string }, without: ReadonlySet<string>, ) => Outcome<Binding, NormUnknown | EntityUnknown | DateMalformed>;
+      After:
+      /** Answers as `binds` does, but as though each thing named in `without` put nothing in force for the body: an adoption * or an imposition; an event, with each adoption that starts at it or was made by it; or a law or a norm that leads to * the one asked about. What it finds to bind is bound by the rest alone, so whoever names all that moved since a day * learns whether something that stood unmoved bound the body all the while. */ export const bindsWithout: ( bindings: NormBindings, ctx: CallContext, ask: { readonly norm: NormId; readonly body: EntityId; readonly date: string }, without: ReadonlySet<string>, ) => Outcome<BindingRead, NormUnknown | EntityUnknown | DateMalformed>;
+
+n38v5nvnb  requirement  ghfdbc  A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked  (done)
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+    title before:
+      Whether a conclusion is a finding against an office is asked as it is written
+    title now:
+      A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
+    body before:
+      When a member writes a conclusion that rests on a rule, a duty or something an office did, Civicsmith asks whether it is a finding against that office. It names the offices it found, and puts the rule and the act side by side, with what bears on whether the rule applied, such as an amount and its limit. Nothing is chosen beforehand. A member who says yes names the office and what it is measured against, and writes the cause, the effect and the action recommended. One who can name nothing to measure it by concludes what happened, as a fact against nobody.
+    body now:
+      A finding is against an office where it carries one of these, stated by Civicsmith from the evidence:
+      
+      - that a norm was not followed;
+      - how often the office followed a policy and how often it didn't, where its use was uneven;
+      - how what the office does differs from a widely accepted standard or policy that it hasn't taken on, as a comparison.
+      
+      No member is asked for a yes or a no on what the evidence shows. Whether a case says it is its owners' choice, and a case may claim no broken rule. What a member concludes says what happened and what shows it. A cause and an effect are claims of their own, each with its evidence, and what should be done is an action.
+  cited at: packages/slice/case-checks/src/chain.ts (findingStated)
+
+na4sck5pp  requirement  razm7v  A cited register row travels as a labeled extract, with the register file's fingerprint and date  (done)
+  change cwgfaq43q: Harvest map §6 item 997 (a session, 27 December 2026, under Bob's delegation; pull request 1001): once a register's file is expunged as a document, a case that cites its rows states neither its fingerprint nor its size.
+    body before:
+      A register row cited as evidence travels as a labeled extract of the register's file, with that file's fingerprint and date, and the case checker checks it. Where cells were left out of a register's answer as it came, the case states neither that answer's fingerprint nor its size, since what was left out could be found from them by trying.
+    body now:
+      A register row cited as evidence travels as a labeled extract of the register's file, with that file's fingerprint and date, and the case checker checks it. Once the document that the file was held as has been expunged, neither its fingerprint nor its size is stated, and the case says so. Where cells were left out of a register's answer as it came, the case states neither that answer's fingerprint nor its size, since what was left out could be found from them by trying.
+  cited at: packages/slice/case-checks/contract.ts ((file)), packages/slice/case-checks/src/materials.ts (extractsStated), packages/slice/case-checks/test/workers/documents.cases.ts (Cases.a register's row goes along as an extract, with the file it was read from and the limit on its use), packages/slice/case-checks/test/workers/moved.cases.ts (Cases.a reader's comment and a register's row removed for good are told as gone, and end a case made from its draft's words)
+
+nf1nezz68  flaw  RestsOnLeft  (done)
+  from: report by vm:14587 2026-12-27T06:01:29.798Z
+      The timeline of a case that is being prepared (`timelineStated`, `src/timeline.ts`) tells whoever prepares what went of an event that stays, and nothing of an event that a letter alone attested, which went with a passage removed from the letter: it is gone from the timeline in silence (tnxf4b).
+      What mends it: ask `eventsRemoved` of `substrate/time` of each one the case is about, `{ concerning, kind: null }` (any kind, with the pull request of `claude/sm-b5-two`), and hand it to whoever prepares as the rest of what went is; none of it goes into the case.
+
+negv8yfwd  requirement  1jgapv  `slice/case-checks`: composing a case and judging it before anyone signs  (done)
+  change c22md84g2: Harvest map §6 items 528 (Bob: the packages over 100 KB are split) and 995: slice/case-checks is cut in two before what a case is held to changes there (docs/engineering/slices/port/owed/civicsmith-states-breach.md, job 5; pull request 1030). Technical, decided by the session under Bob's delegation (items 208 and 243): nothing a member meets changes.
+    body before:
+      The case composed from a draft and the record; every check that must hold before a signature, in one table, with what makes each void and what tells of it; what an owner acknowledged; and the slots by which outward acts and determinations enter a case. It keeps no case.
+    body now:
+      The case composed from a draft and the record; the judging of every check that must hold before a signature, and of what has moved since; what an owner acknowledged; and the slots by which outward acts and determinations enter a case. The table of the checks, with what makes each void, and the words of what they find are `slice/case-check-forms`', beneath it. It keeps no case.
+  cited at: packages/slice/case-checks/CLAUDE.md (package)
+
+n3bgzmqxz  contract  substrate/time.eventsRemoved, EventsAsked  (done)
+  from: report by ci 2026-12-27T07:58:22.351Z
+      In the contract of y74wrq:
+      Its author says who must act, and how (merge b7010f2e7d56): `substrate/time` `eventsRemoved`, `EventsAsked` -> `slice/case-checks`: ask it, with `kind: null`, of whom the timeline of a case is about, and tell whoever prepares, as "Owed by others" says; none of it goes into the case.
+      
+      EventsAsked, changed.
+      Before:
+      /** An event by its id; the events of a kind that concern an entity or that it takes part in; or those that stand in a * relation to an event. */ export type EventsAsked = | { readonly event: Id<string> } | { readonly concerning: Id<string>; readonly kind: EventKind } | { readonly to: Id<string>; readonly relation: EventRelationKind };
+      After:
+      /** An event by its id; the events of a kind (`null` for any) that concern an entity or that it takes part in; or those that stand in a * relation to an event. */ export type EventsAsked = | { readonly event: Id<string> } | { readonly concerning: Id<string>; readonly kind: EventKind | null } | { readonly to: Id<string>; readonly relation: EventRelationKind };

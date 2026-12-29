@@ -1,0 +1,9 @@
+n06cj73cr  contract  kernel/members: who must act is not stated  (open)
+  from: report by ci 2026-12-27T04:11:15.315Z
+      In the contract of za5the:
+      The change of this contract (merge 81da78b44c04) doesn't say which packages must act on it.
+      
+      Not stated:
+      - TargetCannotVote (changed), used by edge/words, ui/home, ui/projects, ui/settings, kernel/authority
+      
+      Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.

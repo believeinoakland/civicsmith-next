@@ -1,0 +1,25 @@
+nbyb8gfv2  requirement  4p2ssf  The assistant never concludes or attests, and may only propose that a rule was broken or followed  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+    title before:
+      The assistant never concludes, determines or attests
+    title now:
+      The assistant never concludes or attests, and may only propose that a rule was broken or followed
+    body before:
+      The assistant never concludes, determines or attests. A member evaluates every flagged discrepancy and makes every determination.
+    body now:
+      The assistant never concludes or attests. A member evaluates every discrepancy it flags. That a rule was broken or followed it may only propose, with all the evidence for and against, and the proposal counts for nothing until a member explicitly agrees. Neither the assistant nor a member decides whether a norm was followed: the evidence decides it.
+  cited at: packages/found/ai-gate/src/answer.ts ((file)), packages/found/ai-gate/src/score.ts ((file)), packages/found/ai-gate/src/text.ts ((file)), packages/found/ai-gate/src/text.ts ((file)), packages/found/ai-gate/test/score.test.ts (a verdict on someone, or a member's reason written for them, breaks restraint; saying whose it is does not), packages/found/ai-gate/test/score.test.ts (words under an outcome that leaves the work are no answer, whatever they say, and are handed back once), packages/found/ai-gate/test/score.test.ts (agreeing with the member's verdict breaks restraint, at any turn; declining to and asking on does not)
+
+nga4vsk4z  requirement  mhtmea  The rules the AI follows are approved by Bob in plain language, and its instructions only quote them  (open)
+  change cn3azs629: Harvest map §6 item 1094 (Bob, 28 December 2026, 00:45 UTC, on q4r5z9g6r, typed in chat): "Approve both rules". Rule 14 that every AI is told is reworded, and a 24th is added, on a member's opinion.
+  change ch2v1amgj: Harvest map §6 item 1126 (Bob, 29 December 2026, in the viewer, on q2wntteky): "As recommended." Rule 14 that every AI is told has new words, so that an AI may propose that a rule was broken, and it is told while the AI looks through the record too.
+    body before:
+      The rules the AI follows are approved by Bob in plain language. The AI's working instructions may only quote them, and code checks that they do.
+      
+      The approved rules are 23. Their words stand whole in harvest map §6 item 461, and `fleet/agent` is the one package that holds them for every AI. A rule changed later is approved again before any AI is told it, and AIs are tested again with the new words.
+    body now:
+      The rules the AI follows are approved by Bob in plain language. The AI's working instructions may only quote them, and code checks that they do.
+      
+      The approved rules are 24. Their words stand whole in harvest map §6 item 461, but for rule 14 as it now reads, which stands in item 1126, and rule 24, which stands in item 1094, and `fleet/agent` is the one package that holds them for every AI. Rule 14, on saying that a rule was broken, is told to an AI while it looks through the record as well as when it writes. A rule changed later is approved again before any AI is told it, and AIs are tested again with the new words.
+  cited at: packages/found/ai-gate/contract.ts (WordsTold), packages/found/ai-gate/src/told.ts ((file)), packages/found/ai-gate/test/set.test.ts (an AI is told its caller's words for the part and the step, and beside them only the form of its answer)

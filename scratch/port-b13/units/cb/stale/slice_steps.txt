@@ -1,0 +1,9 @@
+packages/slice/steps/contract.ts:1491 ((file))  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/slice/steps/src/handle.ts:105 ((file))  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/slice/steps/test/workers/finds.cases.ts:558 (Cases.two members and an act tie one product, each tie goes by itself, and it rests on a member's while one stands)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/slice/steps/test/workers/finds.cases.ts:743 (Cases.a document a member tied to a step others see is not limited afterward; one that an act brought is)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+exit 0

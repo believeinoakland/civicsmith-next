@@ -1,0 +1,5 @@
+In the contract of `slice/project-stances`: `ProjectReading`, as `whereEvidenceStands`, `readStance` and `readingOf` answer it, has a question's letters and how they stand to the project's bar, and nothing of what the caller is told went (`removedNotes` of `kernel/passages`). Where a passage of a sent letter was removed, or a document expunged, a leg read through it counts for less or no more, and the letters are then of what is left: `StrengthShown.removed` of `slice/question-reading` says so for the team's reading, and `NeedProgress.removed` of `slice/projects` for a need, but the project's own reading is made by `chainOf` and `axesRead`, which have none.
+
+What a member sees: on Project, "Questions" lists each question with its strength and how it stands to the bar, and says nothing where that rests on what went; the page of the question itself does. It is wanted by `tnxf4b` (the removal of cited material is never silent).
+
+Found with `ui/projects`, which shows it by `removedSaid` as soon as the answer has it, in the call's own sight, in nothing kept.

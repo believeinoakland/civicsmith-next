@@ -1,0 +1,435 @@
+diff --git a/docs/engineering/slices/port/owed/flb2-arch.md b/docs/engineering/slices/port/owed/flb2-arch.md
+new file mode 100644
+index 000000000..384ecf99c
+--- /dev/null
++++ b/docs/engineering/slices/port/owed/flb2-arch.md
+@@ -0,0 +1,13 @@
++# flb2-arch: an archive that travels names the documents it holds
++
++Mends the flaw notice `n45k6r0ge` (`ContainerCarried` of `slice/renditions`), for `z2ae71`, and takes `nwa6p886w` (`vkn739`, harvest map §6 item 881).
++
++## Met
++
++- `slice/renditions`, "The comment of `PrintedDetail` says that a number whose digits run together isn't taken for one": the code did as the comment said, and dropped what `contactFinder` had found. "Phone: 5105550139", "tel. 612 345 678" and "06 12 34 56 78" stayed readable, against `vkn739` as item 881 has it. Now only a number written just as a figure is, with no word or sign beside it that says what it is, stays readable, and the comment says so.
++
++## Must act
++
++- `slice/renditions` `ContainerCarried` -> `slice/case-checks`: where `travels` is `true`, ask of each document in `files`, and of the digest of its file, as of the archive itself, whether it holds the text of a standard that isn't free; and hold the archive back where one does, or where `allNamed` is `false`. The place is `archiveWith` of `src/unfree.ts`, with what the constructor of `UnfreeTexts` asks of, and `bearsOnText`, for a standard declared since.
++- `slice/renditions` `Carried` -> `slice/case-checks`: a document that is itself an archive goes out whole too. Where `holds` is there, ask the same of what it names; where one holds such a text, or `allNamed` is `false`, the archive isn't carried whole. The place is `heldTo` of `src/unfree.ts`.
++- `slice/renditions` `ArchiveFiles`, `PrintedDetail`, * -> none: the first is new, and of the numbers more are found, by the items their users ask already.
+diff --git a/packages/slice/renditions/CLAUDE.md b/packages/slice/renditions/CLAUDE.md
+index c15602c3d..fdf4dc831 100644
+--- a/packages/slice/renditions/CLAUDE.md
++++ b/packages/slice/renditions/CLAUDE.md
+@@ -33,7 +33,7 @@ Export classes (`RENDITIONS_READINGS`): marks and the secrets of seals are expor
+ - `kinds.ts` says what a file is, by its bytes, and whether a member supplied it, by its arrivals; `bytes.ts` reads a file, by file safety alone.
+ - `marks.ts` keeps marks and tells a photo; `sealing.ts` the seals.
+ - `covering.ts` looks through a document and makes a covered copy, which it makes anew in the same call where the document came to count as a member's, or as fetched, meanwhile. `letters.ts` finds what is covered by its letters; `covered-text.ts` gives the text of a covered copy, leaving out every part that may hold something covered which is not found there as often as it was.
+-- `carrying.ts` answers how documents travel in two steps: first all that takes a wait, for every document of the call, then all the answers in one turn.
++- `carrying.ts` answers how documents travel in two steps: first all that takes a wait, for every document of the call, then all the answers in one turn. What an archive holds is kept as one call was told it, and is named to each call only as far as that one may see it (`filesNamed`).
+ - `pictures.ts` and `png.ts` make a picture; `translating.ts` asks the translator.
+ - `start.ts` registers, and provides every op; `declare.ts` declares them with their parsers and rungs; `values.ts` holds every bound.
+ - The tests are `test/workers/`, over the real content, intake and kernel (`support.ts`), with a bucket that can fail, stand still, or let something happen while a file is on its way; `states.cases.ts` walks a copy by the table of the contract, `waiting.cases.ts` what is lost to a call while it waits.
+diff --git a/packages/slice/renditions/contract.ts b/packages/slice/renditions/contract.ts
+index 5de54eb84..00bb7f579 100644
+--- a/packages/slice/renditions/contract.ts
++++ b/packages/slice/renditions/contract.ts
+@@ -527,8 +527,19 @@ export const withdrawMark: Op<
+ //   any               its document goes out of use, or is expunged,   as any other copy, above
+ //                       or a team's copy is put back
+ 
+-/** Whether the archive a document was cut from travels with it: it does, by its digest; or the document travels without
+- *  it, and why: this copy did not fetch the archive; a file in it is a picture, whose original never leaves the team; a
++/** The documents that the files of an archive are held as, for whoever judges whether what they say may go out with it:
++ *  each once, in the archive's order, an archive in it before its own files, however deep. One that the call may not see
++ *  is not named; `allNamed` is then `false`, and that is all that is told of it. It is `false` as well where there are
++ *  more than 10,000, the first of which are named. So whoever finds it `false` has not looked through all that the
++ *  archive holds. A file whose bytes are held in several documents is named by the one that `archiveEntries` of
++ *  `intake/gathering` gives for it. No file that travels is left out for being no document: an archive with one that was
++ *  not cut out, or whose document is out of use or was expunged, does not travel. */
++// canon:wtjztg — The evidence stays shared, with named exceptions
++export type ArchiveFiles = { readonly files: readonly Id<string>[]; readonly allNamed: boolean };
++
++/** Whether the archive a document was cut from travels with it: it does, by its digest, with the documents its files are
++ *  held as, as far as this call may see them, though whether it travels turns on all of them; or the document travels
++ *  without it, and why: this copy did not fetch the archive; a file in it is a picture, whose original never leaves the team; a
+  *  file in it was not cut out, or an archive in it not opened, so that what it holds is not known; it, or a file in it,
+  *  is out of use or was expunged; a file in it was not looked through for this case for a person's home address or
+  *  telephone number; or something is covered in one, whose original the archive holds. The last two are told where a
+@@ -537,7 +548,7 @@ export const withdrawMark: Op<
+ // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+ // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
+ export type ContainerCarried =
+-  | { readonly travels: true; readonly capture: Sha256Hex }
++  | ({ readonly travels: true; readonly capture: Sha256Hex } & ArchiveFiles)
+   | {
+       readonly travels: false;
+       readonly why:
+@@ -550,7 +561,9 @@ export type ContainerCarried =
+     };
+ 
+ /** How a document would travel in a case now. `whole`: as it was captured, since this copy of Civicsmith fetched it, or
+- *  it is an observation; `container` is `null` where it was cut from no archive. `photo_copy`: as its covered copy.
++ *  it is an observation; `container` is `null` where it was cut from no archive; `holds` is there where the document is
++ *  itself an archive, and names what goes out in it, but only from `carry`, since `howItTravels` doesn't look into it.
++ *  `photo_copy`: as its covered copy.
+  *  `cleaned_copy`: as a copy of what a member supplied, without its hidden details; `same` says that it held none, so
+  *  that the copy is the file itself. `covered_copy`: as a copy, of either, in which what a case's members decided to
+  *  cover is gone. `waiting`: that copy is still being made. `unchecked`: a photo nobody has checked, or a document that
+@@ -569,7 +582,12 @@ export type ContainerCarried =
+ // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+ // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
+ export type Carried =
+-  | { readonly as: "whole"; readonly is: "document"; readonly container: ContainerCarried | null }
++  | {
++      readonly as: "whole";
++      readonly is: "document";
++      readonly container: ContainerCarried | null;
++      readonly holds?: ArchiveFiles;
++    }
+   | { readonly as: "whole"; readonly is: "observation" }
+   | { readonly as: "photo_copy"; readonly copy: PhotoCopy }
+   | {
+@@ -676,8 +694,9 @@ export const readCopy: (
+  *  It goes by shape (`found/jurisdictions`' `contactFinder`) and says nothing of whose it is: an office's is found as a
+  *  person's is, and so is the street of a matter that an agenda or a staff report prints; only a member can tell. This
+  *  is of what a published case covers, and takes no street out of the lists of what a document names, which keep them
+- *  (`intake/interpretation`). A number written with neither a mark nor an area code, or its digits run together, is not
+- *  taken for one, since a table is full of such figures. So some are missed, and a member looks. */
++ *  (`intake/interpretation`). A number written just as a figure is, its seven digits or ten run together or parted by
++ *  blanks other than as "510 555 0100", is taken for one only where a word or a sign beside it says so, as in "Phone:
++ *  5105550100", since a table is full of such figures. So some are missed, and a member looks. */
+ // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+ // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+ export type PrintedDetail = {
+diff --git a/packages/slice/renditions/src/carrying.ts b/packages/slice/renditions/src/carrying.ts
+index 1beb52590..f092cf1d3 100644
+--- a/packages/slice/renditions/src/carrying.ts
++++ b/packages/slice/renditions/src/carrying.ts
+@@ -7,7 +7,15 @@ import type { Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar
+ import { type CallContext, call } from "@civicsmith/kernel-ops";
+ import { sql } from "@civicsmith/kernel-store";
+ import { CONTENT_PAGE_MAX, materialHeld } from "@civicsmith/slice-content";
+-import type { CarriageStated, Carried, ContainerCarried, CoverUnmade, Renditions, ToCover } from "../contract.ts";
++import type {
++  ArchiveFiles,
++  CarriageStated,
++  Carried,
++  ContainerCarried,
++  CoverUnmade,
++  Renditions,
++  ToCover,
++} from "../contract.ts";
+ import { copyOf } from "./copies.ts";
+ import { coverUnlessRegister, placesKey } from "./covering.ts";
+ import { archivesOf, captureOf, type FileIs, fileIs, isSupplied, isUsed, lookAt } from "./kinds.ts";
+@@ -15,8 +23,8 @@ import { isMarkedSince, standsAt } from "./marks.ts";
+ import { accept, refuse } from "./outcome.ts";
+ import { RenditionsState, runIn } from "./state.ts";
+ import { ARCHIVE } from "./tables.ts";
+-import { json, written } from "./values.ts";
+-import { inUse, isObservationId, isObservationSeen, isRegisterFile, type Seen, seenNow } from "./viewer.ts";
++import { ARCHIVE_FILES_MAX, json, written } from "./values.ts";
++import { inUse, isObservationId, isObservationSeen, isRegisterFile, type Seen, seenAmong, seenNow } from "./viewer.ts";
+ 
+ // Whatever is asked for has two steps. What takes a wait is done first, for every document of the call: each file is
+ // looked at, each archive's files are read, and each covered copy is made (`prepare`). While one document is waited for
+@@ -43,6 +51,9 @@ class Asked {
+   readonly kinds = new Map<string, FileIs | null>();
+   /** What each archive holds, of those not all of whose files are known. */
+   readonly insides = new Map<string, Inside>();
++  /** The documents each archive's files are named as to this call. It is asked for only as all is answered, which waits
++   *  for nothing. */
++  readonly named = new Map<string, ArchiveFiles>();
+   /** Why a document has no covered copy, `null` where one is waited for. */
+   readonly uncovered = new Map<string, CoverUnmade | null>();
+ 
+@@ -129,20 +140,40 @@ function containerOf(asked: Asked, document: Id<string>): ContainerCarried | nul
+   for (const archive of archivesOf(state, document)) {
+     const why = archiveRefused(asked, archive);
+     const capture = why === null ? (seenNow(state, ctx, archive)?.capture ?? null) : null;
+-    if (capture !== null) return { travels: true, capture };
++    if (capture !== null) return { travels: true, capture, ...filesNamed(asked, archive) };
+     refused ??= why ?? "contents_unknown";
+   }
+   return refused === null ? null : { travels: false, why: refused };
+ }
+ 
+-function archiveRefused({ state, ctx, covers, insides }: Asked, archive: Id<string>): WhyNot | null {
++/** What is known of what an archive holds: as it is kept, or as this call read it. */
++function insideKnown({ state, insides }: Asked, archive: Id<string>): Pick<Inside, "files" | "isAll"> {
++  const files = heldInside(state, archive);
++  return files === null ? (insides.get(archive) ?? { files: [], isAll: false }) : { files, isAll: true };
++}
++
++/** The documents an archive's files are held as, those the call may see now: what is kept of them was told to another
++ *  call, which may have seen more. */
++// canon:wtjztg — The evidence stays shared, with named exceptions
++function filesNamed(asked: Asked, archive: Id<string>): ArchiveFiles {
++  const known = asked.named.get(archive);
++  if (known !== undefined) return known;
++  const { files, isAll } = insideKnown(asked, archive);
++  const each = [...new Set(files)];
++  const some = each.slice(0, ARCHIVE_FILES_MAX);
++  const seen = seenAmong(asked.state, asked.ctx, some);
++  const named = { files: seen, allNamed: isAll && seen.length === each.length };
++  asked.named.set(archive, named);
++  return named;
++}
++
++function archiveRefused(asked: Asked, archive: Id<string>): WhyNot | null {
++  const { state, ctx, covers } = asked;
+   if (isSupplied(state, archive)) return "not_fetched";
+   const seen = seenNow(state, ctx, archive);
+   if (seen === null) return "contents_unknown";
+   if (seen.heldFrom !== null) return "held";
+-  const known = heldInside(state, archive);
+-  const { files, isAll } =
+-    known === null ? (insides.get(archive) ?? { files: [], isAll: false }) : { files: known, isAll: true };
++  const { files, isAll } = insideKnown(asked, archive);
+   const why = filesRefused(state, archive, files);
+   if (why !== null || !isAll) return why ?? "contents_unknown";
+   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+@@ -246,8 +277,10 @@ function carriedNow(asked: Asked, seen: Seen): Carried | null {
+       if (why !== null) return { as: "cannot", is: "archive", why };
+     }
+   }
+-  if (is !== null && !isSupplied(state, document))
+-    return { as: "whole", is: "document", container: containerOf(asked, document) };
++  if (is !== null && !isSupplied(state, document)) {
++    const whole = { as: "whole", is: "document", container: containerOf(asked, document) } as const;
++    return is === "archive" && covers !== null ? { ...whole, holds: filesNamed(asked, document) } : whole;
++  }
+   const copy = copyOf(state, document, "own");
+   if (copy?.is === "clean") return { as: "cleaned_copy", ...copy.copy };
+   if (copy?.is === "cannot") return { as: "cannot", is: "member_document", why: copy.why };
+diff --git a/packages/slice/renditions/src/covering.ts b/packages/slice/renditions/src/covering.ts
+index 5754fae40..4360e6027 100644
+--- a/packages/slice/renditions/src/covering.ts
++++ b/packages/slice/renditions/src/covering.ts
+@@ -67,6 +67,31 @@ const isWrittenAsNumber = (text: string, from: number, to: number): boolean => {
+   return SHORT.test(plain) && !isFigure(text.slice(Math.max(0, from - 2), from), text.slice(to, to + 9));
+ };
+ 
++/** A North American number of digits alone, run together or parted by white space, a point or a stroke, with what a point
++ *  or a stroke joins to it: sums, accounts and the figures of a table are written so too. Every other shape that is
++ *  found is a telephone's own, or was told by its country's code or by a word. */
++const JUST_FIGURES =
++  /^(?!0)(?:\d+\s?[./]\s?)*(?:1?\s?\d{3}(?:\s?[./]\s?|\s)?)?\d{3}(?:\s?[./]\s?|\s)?\d{4}(?:\s?[./]\s?\d+)*$/u;
++
++/** Of the numbers found in a text, those that are written as a figure is and have no word beside them that says they are
++ *  a telephone's. The finder doesn't say what it told a number by. So it is asked again with ones in the place of those
++ *  figures: they are no number by their shape, and are found again only where a word tells them. */
++// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
++function untoldIn(finder: ContactFinder, text: string, phones: readonly Stretch[]): ReadonlySet<Stretch> {
++  const doubtful = phones.filter(
++    ({ from, to }) => JUST_FIGURES.test(text.slice(from, to)) && !isWrittenAsNumber(text, from, to),
++  );
++  if (doubtful.length === 0) return new Set();
++  let [asked, reached] = ["", 0];
++  for (const { from, to } of doubtful) {
++    const digits = text.slice(from, to).replace(/\D/gu, "").length;
++    asked += text.slice(reached, from) + "1".repeat(digits).padEnd(to - from);
++    reached = to;
++  }
++  const told = finder.in(asked + text.slice(reached)).filter(({ is }) => is === "phone");
++  return new Set(doubtful.filter(({ from, to }) => !told.some((one) => one.from < to && one.to > from)));
++}
++
+ /** The letters of each telephone number that stands in a run of figures, without what is joined to it, such as a
+  *  country's code, a footnote's figure or the end of a range. */
+ const numbersWithin = (words: string): readonly string[] =>
+@@ -79,14 +104,19 @@ const numbersWithin = (words: string): readonly string[] =>
+ // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+ const lookingBy =
+   (finder: ContactFinder) =>
+-  (text: string, of: LookedAt = "passage"): readonly Found[] =>
+-    finder.in(text).flatMap(({ is, from, to }): Found[] => {
++  (text: string, of: LookedAt = "passage"): readonly Found[] => {
++    const places = finder.in(text);
++    const phones = of === "row" ? [] : places.filter(({ is }) => is === "phone");
++    const untold = untoldIn(finder, text, phones);
++    return places.flatMap((place): Found[] => {
++      const { is, from, to } = place;
+       const words = text.slice(from, to);
+       if (of === "row" && (is === "phone" || !words.includes("\t"))) return [];
+-      if (is === "phone" && !isWrittenAsNumber(text, from, to)) return [];
++      if (untold.has(place)) return [];
+       // The point after a whole word ends the sentence, and is no abbreviation's.
+       return [{ from, to: /\p{L}{5}\.$/u.test(words) ? to - 1 : to, what: AS[is] }];
+     });
++  };
+ 
+ const finderOf = (state: RenditionsState): ContactFinder => contactFinder(state.given.jurisdiction().view);
+ 
+diff --git a/packages/slice/renditions/src/values.ts b/packages/slice/renditions/src/values.ts
+index cfd51af19..a898c9c6d 100644
+--- a/packages/slice/renditions/src/values.ts
++++ b/packages/slice/renditions/src/values.ts
+@@ -7,6 +7,9 @@ export const DAY = 24 * 60 * MINUTE;
+ 
+ export const TRANSLATED_MAX = 20_000;
+ export const MARK_AREAS_MAX = 100;
++/** The most documents an archive's files are named as: as many files as one archive is opened with, so that only what
++ *  archives within it hold can go past it. */
++export const ARCHIVE_FILES_MAX = 10_000;
+ /** The longest reason a member writes here, in characters. */
+ const WORDS_MAX = 2_000;
+ 
+diff --git a/packages/slice/renditions/src/viewer.ts b/packages/slice/renditions/src/viewer.ts
+index f88e61563..df923bc86 100644
+--- a/packages/slice/renditions/src/viewer.ts
++++ b/packages/slice/renditions/src/viewer.ts
+@@ -37,6 +37,25 @@ export function seenNow(state: RenditionsState, ctx: CallContext, id: string): S
+   return { document, capture: held.capture, held, heldFrom: held.capture === null ? null : held.heldFrom };
+ }
+ 
++/** The most documents `intake/review` is asked of at once. */
++const HELD_AT_ONCE = 200;
++
++/** Those of some documents that are held and that the call may see now, in their order. */
++// canon:wtjztg — The evidence stays shared, with named exceptions
++export function seenAmong(
++  state: RenditionsState,
++  ctx: CallContext,
++  documents: readonly Id<string>[],
++): readonly Id<string>[] {
++  const seen: Id<string>[] = [];
++  for (let from = 0; from < documents.length; from += HELD_AT_ONCE) {
++    const some = documents.slice(from, from + HELD_AT_ONCE);
++    const held = heldDocuments(state.given.reviewing, ctx, some);
++    seen.push(...some.filter((_, at) => (held[at] ?? null) !== null));
++  }
++  return seen;
++}
++
+ /** A document whose file may be used. */
+ export type Usable = Seen & { readonly capture: Sha256Hex; readonly heldFrom: null };
+ export type NotUsable = DocumentUnknown | NothingCaptured | DocumentNotInUse;
+diff --git a/packages/slice/renditions/test/workers/covering.cases.ts b/packages/slice/renditions/test/workers/covering.cases.ts
+index 33ba00ba4..2ac473560 100644
+--- a/packages/slice/renditions/test/workers/covering.cases.ts
++++ b/packages/slice/renditions/test/workers/covering.cases.ts
+@@ -293,7 +293,12 @@ export const Cases = casesObject({
+       };
+       assert.deepEqual(await container_({ [first]: [] }), { travels: false, why: "holds_unlooked_through" });
+       assert.deepEqual(await container_({ [first]: [], [second]: places }), { travels: false, why: "holds_covered" });
+-      assert.deepEqual(await container_({ [first]: [], [second]: [] }), { travels: true, capture: sha256(outer) });
++      assert.deepEqual(await container_({ [first]: [], [second]: [] }), {
++        travels: true,
++        capture: sha256(outer),
++        files: [first, second],
++        allNamed: true,
++      });
+       assert.deepEqual(await travels(archive, { [archive]: [], [first]: [], [second]: places }), {
+         as: "cannot",
+         is: "archive",
+diff --git a/packages/slice/renditions/test/workers/travelling.cases.ts b/packages/slice/renditions/test/workers/travelling.cases.ts
+index c323662ce..fe4cbfb66 100644
+--- a/packages/slice/renditions/test/workers/travelling.cases.ts
++++ b/packages/slice/renditions/test/workers/travelling.cases.ts
+@@ -22,7 +22,7 @@ import {
+ } from "../../contract.ts";
+ import { authored, gif, latin, photo, turnedPhoto } from "./images.ts";
+ import { container } from "./made.ts";
+-import { at, DAY, FACT, HOUR, id, MINUTE, NOTHING, sha256Of, value, type World, world } from "./support.ts";
++import { at, DAY, FACT, HOUR, id, MINUTE, NOTHING, sha256Of, TIPS, value, type World, world } from "./support.ts";
+ 
+ const face = (box: MarkedArea["box"], more: Partial<MarkedArea> = {}): MarkedArea => ({
+   box,
+@@ -338,7 +338,7 @@ export const Cases = casesObject({
+       assert.deepEqual(await travels(w, first), {
+         as: "whole",
+         is: "document",
+-        container: { travels: true, capture: sha256(clean) },
++        container: { travels: true, capture: sha256(clean), files: await inside(fetched), allNamed: true },
+       });
+       assert.deepEqual(carriageLapsed(w.renditions, [held], since), []);
+       const mixed = container({ "c.txt": "The third file.", "d.png": await photo(6, 6) });
+@@ -383,13 +383,58 @@ export const Cases = casesObject({
+       assert.deepEqual(await containerNow(), { travels: false, why: "holds_a_picture" });
+       assert.deepEqual(carriageLapsed(w.renditions, [stated(first, null, sha256(outer))], since), [first]);
+       const clean = container({ "b.txt": "The second file.", "more.zip": container({ "c.txt": "The third." }) });
+-      const [second = ""] = await w.entries(await w.fetched("ann", "clean.zip", clean, "application/zip"));
++      const [second = "", more = ""] = await w.entries(await w.fetched("ann", "clean.zip", clean, "application/zip"));
+       assert.deepEqual(await travels(w, second), {
+         as: "whole",
+         is: "document",
+-        container: { travels: true, capture: sha256(clean) },
++        container: {
++          travels: true,
++          capture: sha256(clean),
++          files: [second, more, ...(await w.entries(more))],
++          allNamed: true,
++        },
+       });
+     },
++  // canon:wtjztg — The evidence stays shared, with named exceptions
++  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
++  "an archive that travels, with a file of it or as itself, names each document in it that the call may see, and says when one isn't named":
++    async (state, env) => {
++      const w = await world(state, env);
++      const nested = container({ "b.txt": "The second file.", "again.txt": "The first file." });
++      const outer = container({ "a.txt": "The first file.", "in.zip": nested });
++      const archive = await w.fetched("ann", "outer.zip", outer, "application/zip");
++      const [first = "", inner = ""] = await w.entries(archive);
++      const [second = ""] = await w.entries(inner);
++      const goes = async (who: "ann" | "cy") => {
++        const asked = [id(first), id(archive)];
++        const [one, itself] = await carry(w.renditions, await w.as(who), asked, () => []);
++        return [one, itself].map((carried) =>
++          carried?.as === "whole" && carried.is === "document" ? [carried.container, carried.holds] : carried,
++        );
++      };
++      const all = { files: [first, inner, second], allNamed: true };
++      const whole = { travels: true, capture: sha256(outer) };
++      assert.deepEqual(await goes("ann"), [
++        [{ ...whole, ...all }, undefined],
++        [null, all],
++      ]);
++      await w.limit("ann", second, [TIPS]);
++      const seen = { files: [first, inner], allNamed: false };
++      assert.deepEqual(await goes("cy"), [
++        [{ ...whole, ...seen }, undefined],
++        [null, seen],
++      ]);
++      assert.deepEqual(await travels(w, first, "cy"), {
++        as: "whole",
++        is: "document",
++        container: { ...whole, ...seen },
++      });
++      await w.expunge(second);
++      assert.deepEqual(await goes("ann"), [
++        [{ travels: false, why: "held" }, undefined],
++        { as: "cannot", is: "archive", why: "held" },
++      ]);
++    },
+   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+   "a file cut from a fetched archive is cleaned once the archive, by which alone it was fetched, is expunged": async (
+diff --git a/packages/slice/renditions/test/workers/waiting.cases.ts b/packages/slice/renditions/test/workers/waiting.cases.ts
+index 4a555c3dc..68fc80538 100644
+--- a/packages/slice/renditions/test/workers/waiting.cases.ts
++++ b/packages/slice/renditions/test/workers/waiting.cases.ts
+@@ -99,7 +99,7 @@ export const Cases = casesObject({
+       const mine = await w.read(given);
+       const files = container({ "a.txt": "The first file.\n", "b.txt": "The second file.\n" });
+       const archive = await w.fetched("ann", "two.zip", files, "application/zip");
+-      const [cut = ""] = await w.entries(archive);
++      const [cut = "", beside = ""] = await w.entries(archive);
+       const other = id(await w.fetched("ann", "a.txt", "She lives at 12 Quay Street.\n"));
+       const toCover = await found(w, other);
+       const covers = (document: Id<string>) => (document === other ? toCover : document === mine ? null : []);
+@@ -107,7 +107,11 @@ export const Cases = casesObject({
+       w.files.meanwhile = () => release(w);
+       const [first, second, third] = await carry(w.renditions, ctx, [id(mine), id(cut), other], covers);
+       assert.deepEqual(first, { as: "unchecked", is: "document" });
+-      assert.deepEqual(second, { as: "whole", is: "document", container: { travels: true, capture: sha256(files) } });
++      assert.deepEqual(second, {
++        as: "whole",
++        is: "document",
++        container: { travels: true, capture: sha256(files), files: [cut, beside], allNamed: true },
++      });
+       assert.equal(third?.as, "covered_copy");
+     },
+   // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date

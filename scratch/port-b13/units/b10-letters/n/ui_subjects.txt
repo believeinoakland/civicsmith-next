@@ -1,0 +1,64 @@
+n9f3syks1  requirement  m2h4y2  A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change cwj6cnsjf: Harvest map §6 item 961 (a session, 27 December 2026, under Bob's delegation, from his words in items 957 and 958): a standard that a body adopted and a law that it passed hold for its departments too, on the same terms as its policies.
+    title before:
+      A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+    title now:
+      A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+    body before:
+      A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+      
+      - the body issued it;
+      - the body adopted it;
+      - a norm that binds the body incorporates it;
+      - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+    body now:
+      A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+      
+      - the body issued it;
+      - the body adopted it;
+      - the body is part of a body that issued it, where it is a policy or a law, or that adopted it, and isn't outside it;
+      - it is a policy, and a member has recorded that the body relied on it to justify one of its decisions, citing that decision;
+      - a norm that binds the body incorporates it;
+      - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+  cited at: packages/ui/subjects/src/standard-forms.ts (adopted), packages/ui/subjects/src/standard.ts (whomItBinds), packages/ui/subjects/test/subjects.test.ts (nothing is said to bind nobody that a body made, that a law takes in, or whose links could not be read)
+
+nd2a8kndz  requirement  pex8b5  Standard  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+    body before:
+      A requirement the city set itself, held and searchable.
+      
+      **Acts:** Check a date; Hold this as a standard; Adopt a proposed standard; Relate to a law; Record a day it was still in force; Withdraw this, with a reason; Record that a body adopted it; Record a law that makes it binding; Hold it only as a benchmark for a body.
+    body now:
+      A requirement the city set itself, held and searchable.
+      
+      **Acts:** Check a date; Hold this as a standard; Adopt a proposed standard; Relate to a law; Record a day it was still in force; Withdraw this, with a reason; Record that a body adopted it; Record a law that makes it binding; Record that an office is outside it; Record a decision in which an office relied on it; Hold it only as a benchmark for a body.
+  cited at: packages/ui/subjects/CLAUDE.md (package), packages/ui/subjects/contract.ts ((file)), packages/ui/subjects/src/standard.ts ((file))
+
+nsd1gjnzk  requirement  t780te  Every norm's read lists whom it binds: each adoption, imposition, reliance and benchmark declaration, and each office outside it  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+    title before:
+      Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
+    title now:
+      Every norm's read lists whom it binds: each adoption, imposition, reliance and benchmark declaration, and each office outside it
+    body before:
+      Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration.
+    body now:
+      Every norm's read lists whom it binds: each adoption, each imposition, each reliance and each benchmark declaration, and each office recorded as outside it.
+  cited at: packages/ui/subjects/src/standard.ts (whomItBinds), packages/ui/subjects/test/subjects.test.ts (each adoption, imposition and benchmark is listed and can be withdrawn, and one withdrawn is not listed as binding)
+
+nspyder7h  requirement  9vk4q9  Expunging is a named member's act on one of four grounds  (open)
+  change czbhz82j6: Harvest map §6 item 1084 (Bob, 27 December 2026, 15:11:03 UTC, "option 3" on q3gmgt43r): nobody may remove, for good, the reasons given in a vote on a removal while that vote is open, for the owners of a project and the administrators of a team alike.
+    body before:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release.
+    body now:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release. On all four grounds, the reasons given in a vote to remove an owner or an administrator wait until that vote is over.
+  cited at: packages/ui/subjects/src/person-facts.ts ((file)), packages/ui/subjects/src/person-facts.ts (removing), packages/ui/subjects/test/subjects.test.ts (two terms in one post are told apart where one is chosen to be removed for good)
+
+ncpw06qjn  requirement  7kx8wp  A compliant determination is recorded with the same care as a noncompliant one, and may start a plan  (open)
+  change cx140x919: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): an outcome names the part of the rule it speaks of, whichever way it comes out, and the part not looked at always stands beside it. What a list and an outcome are.
+    body before:
+      That a norm was followed is stated and kept with the same care as that it wasn't, and may start a plan.
+    body now:
+      That a norm was followed is stated and kept with the same care as that it wasn't, and may start a plan. So a list that can show that its part of a norm wasn't followed can also show that it was.
+  cited at: packages/ui/subjects/src/standard-acts.ts (outcomeOf), packages/ui/subjects/test/subjects.test.ts (an act set beside a rule says the same where its outcome is withheld as where none is stated, and is never counted)

@@ -1,0 +1,33 @@
+n33c4cax9  flaw  freezeUses  (open)
+  from: report by Arch #17 2026-12-27T01:00:59.089Z
+      What goes wrong: in the table that `freezeUses` makes of the held uses of powers, four of the columns are never filled. The subject's class, the stated reason and the outcome are empty and marked as not looked for in every row, and the relationship reads "none held" in every row (`NOT_LOOKED_FOR`, `src/uses.ts`). Nothing beneath holds them for an act: the event kinds discretion, waiver and assessment of `substrate/time` have no provision, stated reason or outcome.
+      
+      What it breaks: `ka8qc0` (each use of a power is an event with decider, subject, date, provision, stated reason and outcome; for a waiver its scope, conditions and expiry) and `9pqt3j` (the share of each outcome by decider, subject, the subject's class, period, stated reason or relationship; consistency among like cases; reasons missing or repeated word for word). So a member can't measure from the record whether like cases were treated alike, nor what those treated otherwise have in common. By hand they can: a table of their own, declared as a dataset. `consistency` of `substrate/analysis` is a name for a calculation without a recipe of its own, and no screen freezes the uses, links an act to a power, or compares by a column.
+      
+      What to do: hold provision, reason and outcome with the act, each cited; answer the four columns from what is held, and "not looked for" only where nobody has; then a recipe for consistency, and the screens (`ui/subjects`). It is a unit of its own over several packages, not a small mend.
+      
+      How sure: read in the code on main (17739a78c) on 27 December 2026, no test run. Bob wrote the same day that the pattern of inconsistency is often a central element of a case; the question of what a policy holds an office to is `q5xdnrxsn` on `nyrt0k`, and doesn't hold this up.
+
+nr12shgm7  requirement  2pb6vf  A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does  (open)
+  change c9zxcb76y: Harvest map §6 item 1057 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): what is recorded of what an office said and decided, which acts a duty takes in, and the tables they are frozen into, for what Bob ruled in items 954, 960, 990 and 995. By Port B's contracts on paper, units 1 to 3.
+    title before:
+      A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+    title now:
+      A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
+    body before:
+      The held uses of powers the asking member may see (acts of discretion, waivers, assessments) can be frozen by that member into a table, one row per act. A machine never freezes one.
+    body now:
+      The held uses of powers the asking member may see (acts of discretion, waivers, assessments) can be frozen by that member into a table, one row per act. So can the acts that set one duty or prohibition running, every one in the days asked, with how each stands. The two are never one table. An act with no known day and one that was canceled are no row; how many there are is told beside, with those outside the duty's limits, and with the acts of such a kind that nobody linked to a power. A machine never freezes one.
+  cited at: packages/substrate/datasets/CLAUDE.md (package), packages/substrate/datasets/contract.ts ((file)), packages/substrate/datasets/src/uses.ts (freezeUsesRun), packages/substrate/datasets/test/workers/sets.cases.ts (Cases.a member freezes the held uses of powers into a table, one row per act, each graded by its governing attestation), packages/substrate/datasets/test/workers/sets.cases.ts (Cases.an act that is a use of two powers is one row, drawn from as any other, and frozen again as it is graded now)
+
+nwz9d3t5s  requirement  4x1he7  Each row of a frozen table of acts takes its act's governing attestation's grade, and the table its weakest row's  (open)
+  change c9zxcb76y: Harvest map §6 item 1057 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): what is recorded of what an office said and decided, which acts a duty takes in, and the tables they are frozen into, for what Bob ruled in items 954, 960, 990 and 995. By Port B's contracts on paper, units 1 to 3.
+    title before:
+      Each row of a frozen table of uses takes its act's governing attestation's grade, and the table its weakest row's
+    title now:
+      Each row of a frozen table of acts takes its act's governing attestation's grade, and the table its weakest row's
+    body before:
+      Each row of a frozen table of uses takes the grade of its act's governing attestation. The table's grade is its weakest row's.
+    body now:
+      Each row of a frozen table of acts takes the grade of its act's governing attestation. The table's grade is its weakest row's. A reason, a class or a relationship in a row doesn't move it: each stands with its own source.
+  cited at: packages/substrate/datasets/CLAUDE.md (package), packages/substrate/datasets/contract.ts (FrozenUses), packages/substrate/datasets/src/uses.ts (freezeUsesRun), packages/substrate/datasets/test/workers/sets.cases.ts (Cases.a member freezes the held uses of powers into a table, one row per act, each graded by its governing attestation), packages/substrate/datasets/test/workers/sets.cases.ts (Cases.an act that is a use of two powers is one row, drawn from as any other, and frozen again as it is graded now)

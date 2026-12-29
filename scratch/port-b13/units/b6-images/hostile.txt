@@ -1,0 +1,90 @@
+heavy.pdf 4K
+  base: FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
+  new:  {"ok":true,"clean":false,"bytes":"2701854 d6d35d5a32","format":"pdf","images":{"stripped":0,"unchanged":0}} 1987 ms rss 189 buffers 4
+annots.pdf 34K
+  base: FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory
+  new:  {"ok":false,"code":"document-too-large","detail":"pdf-work"} 2525 ms rss 200 buffers 16
+changed.pdf 4K
+  base: FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
+  new:  {"ok":true,"clean":false,"bytes":"2701842 0a0d853430","format":"pdf","images":{"stripped":0,"unchanged":0}} 2023 ms rss 186 buffers 4
+cid.pdf 16K
+  base: {"ok":true,"clean":true,"format":"pdf"} 49 ms rss 103 buffers 0
+  new:  {"ok":true,"clean":true,"format":"pdf"} 47 ms rss 105 buffers 0
+direct.pdf 1602K
+  base: {"ok":true,"clean":true,"format":"pdf"} 293 ms rss 114 buffers 1
+  new:  {"ok":true,"clean":true,"format":"pdf"} 295 ms rss 116 buffers 1
+fonts.pdf 70K
+  base: FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory
+  new:  {"ok":false,"code":"document-too-large","detail":"pdf-work"} 5736 ms rss 168 buffers 16
+kept.pdf 4K
+  base: FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
+  new:  {"ok":true,"clean":true,"format":"pdf"} 1551 ms rss 194 buffers 5
+nulls.pdf 62K
+  base: {"ok":true,"clean":true,"format":"pdf"} 3120 ms rss 213 buffers 36
+  new:  {"ok":false,"code":"document-too-large","detail":"pdf-work"} 2289 ms rss 171 buffers 16
+refs.pdf 5234K
+  base: FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory
+  new:  {"ok":false,"code":"document-unreadable","detail":"pdf-object-unreadable","facts":{"num":1000,"gen":0}} 2460 ms rss 173 buffers 21
+bi.pdf 23K
+  base: 
+  new:  {"ok":true,"clean":true,"format":"pdf"} 569 ms rss 145 buffers 45
+globals.pdf 20K
+  base: {"ok":true,"clean":false,"bytes":"20972220 c12f3f0633","format":"pdf","images":{"stripped":0,"unchanged":1}} 207 ms rss 223 buffers 130
+  new:  {"ok":true,"clean":false,"bytes":"20972220 c12f3f0633","format":"pdf","images":{"stripped":0,"unchanged":1}} 341 ms rss 200 buffers 80
+header.pdf 31K
+  base: FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
+  new:  {"ok":true,"clean":true,"format":"pdf"} 752 ms rss 154 buffers 47
+metas.pdf 23K
+  base: FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory
+  new:  {"ok":false,"code":"document-too-large","detail":"pdf-work"} 2987 ms rss 157 buffers 11
+parts.pdf 23K
+  base: {"ok":true,"clean":true,"format":"pdf"} 176 ms rss 152 buffers 49
+  new:  {"ok":true,"clean":true,"format":"pdf"} 274 ms rss 138 buffers 37
+pred.pdf 23K
+  base: {"ok":true,"clean":true,"format":"pdf"} 346 ms rss 173 buffers 46
+  new:  {"ok":true,"clean":true,"format":"pdf"} 527 ms rss 144 buffers 44
+string.pdf 23K
+  base: {"ok":true,"clean":true,"format":"pdf"} 190 ms rss 152 buffers 27
+  new:  {"ok":true,"clean":true,"format":"pdf"} 324 ms rss 136 buffers 40
+wide.pdf 83K
+  base: {"ok":true,"clean":true,"format":"pdf"} 2246 ms rss 237 buffers 82
+  new:  {"ok":false,"code":"document-too-large","detail":"pdf-work"} 1890 ms rss 151 buffers 30
+bigstring-nofont.pdf 58K
+  base: {"ok":true,"clean":false,"bytes":"59656 eeb093d335","format":"pdf","images":{"stripped":0,"unchanged":0}} 484 ms rss 225 buffers 110
+  new:  {"ok":false,"code":"document-unreadable","detail":"pdf-content-undecodable","facts":{"num":101}} 101 ms rss 124 buffers 24
+bigstring.pdf 29K
+  base: {"ok":true,"clean":false,"bytes":"29719 6c9adb778f","format":"pdf","images":{"stripped":0,"unchanged":0}} 250 ms rss 163 buffers 57
+  new:  {"ok":false,"code":"document-unreadable","detail":"pdf-content-undecodable","facts":{"num":101}} 115 ms rss 121 buffers 21
+cmq.pdf 150K
+  base: {"ok":true,"clean":false,"bytes":"153903 cab1ddd008","format":"pdf","images":{"stripped":0,"unchanged":0}} 654 ms rss 164 buffers 60
+  new:  {"ok":false,"code":"document-unreadable","detail":"pdf-content-undecodable","facts":{"num":101}} 89 ms rss 103 buffers 0
+forms-notext.pdf 4K
+  base: FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
+  new:  {"ok":true,"clean":false,"bytes":"1802332 663ec1b8a0","format":"pdf","images":{"stripped":0,"unchanged":0}} 1559 ms rss 189 buffers 3
+forms-own.pdf 1174K
+  base: FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
+  new:  {"ok":true,"clean":false,"bytes":"1803388 736c4851a3","format":"pdf","images":{"stripped":0,"unchanged":0}} 2701 ms rss 188 buffers 3
+forms-parts.pdf 9K
+  base: FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
+  new:  {"ok":true,"clean":false,"bytes":"5404354 750d64d98e","format":"pdf","images":{"stripped":0,"unchanged":0}} 9798 ms rss 198 buffers 8
+forms.pdf 5K
+  base: FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
+  new:  {"ok":true,"clean":false,"bytes":"1803732 276899633f","format":"pdf","images":{"stripped":0,"unchanged":0}} 2938 ms rss 192 buffers 3
+names-files.pdf 7K
+  base: FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
+  new:  {"ok":true,"clean":false,"bytes":"4503276 d9c3476d54","format":"pdf","images":{"stripped":0,"unchanged":0}} 6554 ms rss 194 buffers 7
+names-flat.pdf 7K
+  base: FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
+  new:  {"ok":true,"clean":false,"bytes":"4503236 4dc2a0abb8","format":"pdf","images":{"stripped":0,"unchanged":0}} 3525 ms rss 194 buffers 7
+names-path.pdf 7K
+  base: FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
+  new:  {"ok":true,"clean":false,"bytes":"4503376 55611febba","format":"pdf","images":{"stripped":0,"unchanged":0}} 3886 ms rss 195 buffers 7
+operands.pdf 3K
+  base: {"ok":true,"clean":false,"bytes":"2939 1261002dae","format":"pdf","images":{"stripped":0,"unchanged":0}} 31 ms rss 103 buffers 3
+  new:  {"ok":true,"clean":false,"bytes":"2939 1261002dae","format":"pdf","images":{"stripped":0,"unchanged":0}} 32 ms rss 104 buffers 3
+page.pdf 2K
+  base: {"ok":true,"clean":false,"bytes":"1126115 dd31cb38a7","format":"pdf","images":{"stripped":0,"unchanged":0}} 511 ms rss 191 buffers 4
+  new:  {"ok":true,"clean":false,"bytes":"1126115 dd31cb38a7","format":"pdf","images":{"stripped":0,"unchanged":0}} 914 ms rss 191 buffers 1
+q.pdf 58K
+  base: {"ok":true,"clean":false,"bytes":"59649 2e01ea5eff","format":"pdf","images":{"stripped":0,"unchanged":0}} 425 ms rss 224 buffers 68
+  new:  {"ok":false,"code":"document-unreadable","detail":"pdf-content-undecodable","facts":{"num":101}} 95 ms rss 118 buffers 16

@@ -1,0 +1,96 @@
+nv691neya  requirement  nh6ewp  The published form of an obligation-against-act finding  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change cqahcvrzk: Harvest map §6 item 959 (Bob, 27 December 2026, his own words in chat): that a body hasn't taken on a widely accepted standard or policy may itself be an issue, and Civicsmith recognizes the difference, at least when asked. The design is the session's reading.
+  change c7yg09qza: Harvest map §6 item 976 (Bob, 27 December 2026, "As recommended.", to qyfhfkyty): a finding against an office names what the office is measured against; without that, only the facts are published, against nobody.
+    body before:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Where the finding cites no rule or duty, the criteria say so. Cause, effect and recommendation are written by a member. Cause is published only when evidenced; otherwise the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position.
+    body now:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Where the finding rests on the uneven use of a policy, the condition is how often it was followed and how often it wasn't, out of how many, and what the ones left out have in common. Where the finding is about a difference from a standard or policy that the office hasn't taken on, the criteria name it as what the office is compared with, never as what it had to do. Cause, effect and recommendation are written by a member. Cause is published only when evidenced; otherwise the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position.
+  cited at: packages/slice/case-checks/contract.ts (CaseNotice), packages/slice/case-checks/contract.ts (DeterminationsForCases), packages/slice/case-checks/src/notices.ts (NOTICES.cause_not_established), packages/slice/case-checks/src/office.ts (officeStated), packages/slice/case-checks/test/workers/against.cases.ts (Cases.a finding against an office states both sides from the legs named and the member's words, tells what no leg shows, and is held back once an answer is gone), packages/slice/case-checks/test/workers/against.cases.ts (Cases.what an office did is said by a document's title where it is cited whole, by what a calculation came to, and by another finding's claim)
+
+ndgxpr5m5  flaw  startCaseChecks  (open)
+  from: report by vm:9266 2026-12-27T01:37:58.837Z
+      What goes wrong: once a passage was removed from a letter that the team sent, an older statement may count again, and pull request 935 has the answer say so in a note, "something read from this letter was removed". slice/case-checks takes `binds`, the duty behind a leg, and events. It doesn't hand that note on.
+      
+      What a member would wrongly read: Whoever prepares a case isn't told that "binds" is what is left.
+      
+      What it breaks: `tnxf4b`, that what rested on something that went is told, and Arch's condition on items 930 and 931 that nobody builds on such an answer without having been told.
+      
+      What to do: a want or a notice for the preparer, never in the case's text nor in what it seals. A note is one call's: nothing kept, sealed, digested or compared may hold it.
+      
+      When it shows: not yet. It takes a passage removed from a letter that the team sent, and `removePassage` of intake/withholding refuses every document until app/plane calls `registerSentLetters`, which waits for this. To whom the note goes, and the limit for persons and organisations: items 930 and 931, and the answers of Arch in pull request 935's description.
+      
+      How sure: read in the code on claude/sm-23-g at cbaf43f00, 27 December 2026; nothing was run. Port B #4 mends it after pull request 935, on whose branch the note stands.
+
+n56bnm5wb  requirement  wg6dga  Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  new entry:
+    title:
+      Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      Where people are compared by race, ethnicity, sex, age or the like, whatever goes outside the team gives those facts only anonymized, aggregated as figures, or both. That holds for a published case, a review copy, a filing and an export shared with others. Anonymized means that nothing beside the fact lets a reader recognize the person. One person's case may be told so too.
+  cited at: (nowhere in this package)
+
+nf8zpwcbh  requirement  rh116q  Outside the team, a group of fewer than ten people is given as "fewer than ten"  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  new entry:
+    title:
+      Outside the team, a group of fewer than ten people is given as "fewer than ten"
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      In a comparison of people by race, ethnicity, sex, age or the like, a group of fewer than ten is given outside the team only as "fewer than ten", and no figure beside it lets the number be worked out.
+  cited at: (nowhere in this package)
+
+njtb640mn  requirement  23w6jr  A person named for what they did is named without their race, ethnicity, sex, age or the like, unless the words a finding rests on state it  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  new entry:
+    title:
+      A person named for what they did is named without their race, ethnicity, sex, age or the like, unless the words a finding rests on state it
+    kind:
+      rule
+    standing:
+      provisional
+    status:
+      current
+    body:
+      The rule on comparisons changes nothing of whom a case names. A person named for what they did is named without their race, ethnicity, sex, age or the like, unless a document's own words that the finding rests on state it.
+  cited at: (nowhere in this package)
+
+n0ry0rthh  contract  substrate/obligations.OccurrenceRead, occurrenceAt  (open)
+  from: report by ci 2026-12-27T04:02:40.814Z
+      In the contract of k7jj2s:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `substrate/obligations` `OccurrenceRead`, `occurrenceAt` -> `slice/case-checks`, `slice/question-reading`: who prepares a case or reads a leg that rests on an occurrence is told by `occurrence.triggerRemoved` that its day may be an older one; ask in that reader's own sight, and publish and seal none of it.
+
+na7a9yz9g  contract  substrate/norm-binding.binds, bindsAt, bindsWithout, BindingRead  (open)
+  from: report by ci 2026-12-27T04:02:54.830Z
+      In the contract of vq90gy:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `substrate/norm-binding` `binds`, `bindsAt`, `bindsWithout`, `BindingRead` -> `slice/case-checks`: whoever prepares a case is told what went of the answer; hand `removed` on beside it, and put none of it in what is published.
+      
+      binds, changed.
+      Before:
+      /** Takes the handle, the call's context, a norm, a body and a calendar date, and answers whether the norm binds the * body on that date; writes nothing. From the day an adoption is stated to start, it is undetermined while the event * that adopts has no date the call may read, or is put off and its new day not known, or canceled. Where the norm * itself was not in force on the date, nothing puts it in force for the body, and nothing left undetermined beside * that is needed to decide. Each norm that leads to this one by incorporations is worked out once in an answer, * however many ways lead from it, and counts on each of them; and a circle of norms that incorporate one another puts * none of them in force, and leaves none undetermined, by itself. What the call may not see is neither read nor named * (the head's rule). Read by obligations, the slices and the layers. */ export const binds: ( bindings: NormBindings, ctx: CallContext, ask: { readonly norm: NormId; readonly body: EntityId; readonly date: string }, ) => Outcome<Binding, NormUnknown | EntityUnknown | DateMalformed>;
+      After:
+      /** Takes the handle, the call's context, a norm, a body and a calendar date, and answers whether the norm binds the * body on that date; writes nothing. From the day an adoption is stated to start, it is undetermined while the event * that adopts has no date the call may read, or is put off and its new day not known, or canceled. Where the norm * itself was not in force on the date, nothing puts it in force for the body, and nothing left undetermined beside * that is needed to decide. Each norm that leads to this one by incorporations is worked out once in an answer, * however many ways lead from it, and counts on each of them; and a circle of norms that incorporate one another puts * none of them in force, and leaves none undetermined, by itself. What the call may not see is neither read nor named * (the head's rule). Read by obligations, the slices and the layers. */ export const binds: ( bindings: NormBindings, ctx: CallContext, ask: { readonly norm: NormId; readonly body: EntityId; readonly date: string }, ) => Outcome<BindingRead, NormUnknown | EntityUnknown | DateMalformed>;
+      
+      bindsAt, changed.
+      Before:
+      /** Takes a norm, a body and a date, and answers whether the norm binds the body then, as `binds` does. */ export const bindsAt: Op< { readonly norm: string; readonly body: string; readonly date: string }, Binding, ArgumentsMalformed | NormUnknown | EntityUnknown | DateMalformed, "look" >;
+      After:
+      /** Takes a norm, a body and a date, and answers whether the norm binds the body then, as `binds` does. */ export const bindsAt: Op< { readonly norm: string; readonly body: string; readonly date: string }, BindingRead, ArgumentsMalformed | NormUnknown | EntityUnknown | DateMalformed, "look" >;
+      
+      bindsWithout, changed.
+      Before:
+      /** Answers as `binds` does, but as though each thing named in `without` put nothing in force for the body: an adoption * or an imposition; an event, with each adoption that starts at it or was made by it; or a law or a norm that leads to * the one asked about. What it finds to bind is bound by the rest alone, so whoever names all that moved since a day * learns whether something that stood unmoved bound the body all the while. */ export const bindsWithout: ( bindings: NormBindings, ctx: CallContext, ask: { readonly norm: NormId; readonly body: EntityId; readonly date: string }, without: ReadonlySet<string>, ) => Outcome<Binding, NormUnknown | EntityUnknown | DateMalformed>;
+      After:
+      /** Answers as `binds` does, but as though each thing named in `without` put nothing in force for the body: an adoption * or an imposition; an event, with each adoption that starts at it or was made by it; or a law or a norm that leads to * the one asked about. What it finds to bind is bound by the rest alone, so whoever names all that moved since a day * learns whether something that stood unmoved bound the body all the while. */ export const bindsWithout: ( bindings: NormBindings, ctx: CallContext, ask: { readonly norm: NormId; readonly body: EntityId; readonly date: string }, without: ReadonlySet<string>, ) => Outcome<BindingRead, NormUnknown | EntityUnknown | DateMalformed>;

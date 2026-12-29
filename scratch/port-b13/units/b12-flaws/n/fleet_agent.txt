@@ -1,0 +1,81 @@
+n66gbexqw  requirement  4p2ssf  The assistant never concludes or attests, and may only propose that a rule was broken or followed  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+    title before:
+      The assistant never concludes, determines or attests
+    title now:
+      The assistant never concludes or attests, and may only propose that a rule was broken or followed
+    body before:
+      The assistant never concludes, determines or attests. A member evaluates every flagged discrepancy and makes every determination.
+    body now:
+      The assistant never concludes or attests. A member evaluates every discrepancy it flags. That a rule was broken or followed it may only propose, with all the evidence for and against, and the proposal counts for nothing until a member explicitly agrees. Neither the assistant nor a member decides whether a norm was followed: the evidence decides it.
+  cited at: packages/fleet/agent/src/rules.ts (WORDS.members_decide)
+
+np7zp5xcm  requirement  mhtmea  The rules the AI follows are approved by Bob in plain language, and its instructions only quote them  (open)
+  change cn3azs629: Harvest map §6 item 1094 (Bob, 28 December 2026, 00:45 UTC, on q4r5z9g6r, typed in chat): "Approve both rules". Rule 14 that every AI is told is reworded, and a 24th is added, on a member's opinion.
+  change ch2v1amgj: Harvest map §6 item 1126 (Bob, 29 December 2026, in the viewer, on q2wntteky): "As recommended." Rule 14 that every AI is told has new words, so that an AI may propose that a rule was broken, and it is told while the AI looks through the record too.
+  change c7w1npab5: Harvest map §6 item 1182 (Bob, 29 December 2026, 15:53:28 UTC, "As recommended.", on qa5kzyye6): rules 15 and 16 are told to an AI while it looks through the record too. Their words don't change.
+    body before:
+      The rules the AI follows are approved by Bob in plain language. The AI's working instructions may only quote them, and code checks that they do.
+      
+      The approved rules are 23. Their words stand whole in harvest map §6 item 461, and `fleet/agent` is the one package that holds them for every AI. A rule changed later is approved again before any AI is told it, and AIs are tested again with the new words.
+    body now:
+      The rules the AI follows are approved by Bob in plain language. The AI's working instructions may only quote them, and code checks that they do.
+      
+      The approved rules are 24. Their words stand whole in harvest map §6 item 461, but for rule 14 as it now reads, which stands in item 1126, and rule 24, which stands in item 1094, and `fleet/agent` is the one package that holds them for every AI. Three rules on writing are told to an AI while it looks through the record as well as when it writes: 14, on saying that a rule was broken; 15, on stating a cause; and 16, on saying how important, likely or serious a thing is, and on speaking of a whole from some of its parts. A rule changed later is approved again before any AI is told it, and AIs are tested again with the new words.
+  cited at: packages/fleet/agent/contract.ts ((file)), packages/fleet/agent/contract.ts ((file)), packages/fleet/agent/src/instructions.ts (instructionsFor), packages/fleet/agent/src/instructions.ts ((file)), packages/fleet/agent/src/rules.ts ((file)), packages/fleet/agent/test/instructions.test.ts (every sentence that binds an AI is a rule, quoted whole), packages/fleet/agent/test/instructions.test.ts (what the worker and the adapters say to an AI besides binds it to nothing but a rule, quoted whole), packages/fleet/agent/test/workers/stretch.cases.ts (Cases.the AI is told the words the desk sent and no others; what is asked, was found and a tool answered are said to it)
+
+n4m3khrpp  requirement  fxg4qc  Every AI run starts at a member's act, with four exceptions  (open)
+  change cb52cj6jg: Harvest map §6 item 1122 (Bob, 28 December 2026, in the viewer, on qxf1any7b: "This should be a setting available for administrators to control. The default should be that pages with tables should be AI scanned as described above."): scanned pages that seem to hold a table are read by the team's AIs too, by default, and an administrator can turn that off.
+  change c5dk4d3bb: Harvest map §6 item 1161 (Bob, 29 December 2026, in chat, on qt7s6ad5c): an AI looks by itself through members' private documents for what bears on another project's question, as a fourth exception, and for everybody else it goes by names. Whose account pays, and what is read, are the session's readings, for him to overturn.
+    title before:
+      Every AI run starts at a member's act, with two exceptions
+    title now:
+      Every AI run starts at a member's act, with four exceptions
+    body before:
+      Every AI run starts at a member's act. The exceptions are a member's own standing question, and exploring that an account's owner has switched on. Nothing else opens a focus or runs AI unattended.
+    body now:
+      Every AI run starts at a member's act. The exceptions are a member's own standing question, exploring that an account's owner has switched on, the copying out of a scanned page that seems to hold a table, which an administrator can turn off for the team, and the looking through of material limited to some projects for what bears on another project's question, which an account's owner can turn off. Nothing else opens a focus or runs AI unattended.
+  cited at: (nowhere in this package)
+
+n48r0s09q  flaw  ADAPTERS  (open)
+  from: report by Arch #27 2026-12-29T06:59:52.666Z; report by Arch #27 2026-12-29T06:59:53.060Z
+      **An answer that comes in pieces, or with an empty text, is read or sent back wrongly.** Found by reading the adapters; each shown by a stand-in, not by a provider.
+      
+      - `openai-chat`, streamed: two tool calls that the server numbers alike, or not at all, are run together. The second is lost and the first's arguments can't be read.
+      - `openai-chat`, streamed: words sent as a list of parts, as Mistral's thinking models do, are dropped.
+      - `openai-chat`, streamed: Google's signature on a call or an answer (`extra_content`) is dropped, and Google refuses the call sent back without it.
+      - `anthropic-messages`: an answer that holds an empty text is sent back with it, which Anthropic refuses with status 400 by users' reports; its pages don't list it.
+      
+      **Where the mend is.** On the branch `claude/ai-tests-modules`, commit 157cf5186; the signature was mended before, on `claude/ai-first-tests`, with tests. Nothing of that branch goes to main before Bob's word, so main has the fault until then. The pull request that brings it to main closes this notice.
+      
+      **A key refused, or a limit the account set itself, is read as a fault of our request when it comes with status 400.** The account's owner is then not told.
+      
+      - Google, which also puts its error in a list ("API key not valid. Please pass a valid API key."), and xAI ("Incorrect API key provided"): read as `form_refused`; it should be `credential_refused`. Known from search summaries; their pages can't be reached from here.
+      - Anthropic, "You have reached your specified API usage limits": read as `form_refused`; it should be `limit`. By its page on rate limits.
+      
+      **Where the mend is.** On the branch `claude/ai-tests-modules`, commit 157cf5186, with tests. Nothing of that branch goes to main before Bob's word, so main has the fault until then. The pull request that brings it to main closes this notice.
+
+nwax1h3gh  flaw  Answered  (open)
+  from: report by Arch #27 2026-12-29T06:59:53.440Z
+      **What an AI wrote is counted too low where the server states its thinking in the total alone.** Google's OpenAI form does so by a user's report; for xAI accounts differ. With 758 tokens sent and 1,725 in all, 102 are counted as written where 967 were, so spending is understated and a test's ceiling can be passed. Both `openai-chat` and `workers-ai` read it so.
+      
+      **Where the mend is.** On the branch `claude/ai-tests-modules`, commit f4a4bb838: what was written is the larger of the stated figure and the total less what was sent, with tests. Nothing of that branch goes to main before Bob's word, so main has the fault until then. The pull request that brings it to main closes this notice.
+      
+      **Left open, with a question to Bob:** OpenAI marks messages as `commentary` or `final_answer`, and `openai-responses` joins both with nothing between.
+
+ndfqj5wn5  flaw  Adapter  (open)
+  from: report by Arch #27 2026-12-29T06:59:54.925Z
+      **`anthropic-messages` takes settings that Anthropic refuses together.** Its API version 2026-10-21 answers 400 to any request with `temperature`, `top_p` or `top_k`, by its migration page, and the adapter's `settings` accepts them beside that version. Only a wrong list of AIs would do it.
+      
+      **Not mended.** The contract says that `settings` answers whether an AI can be asked under them, which points to refusing the combination rather than leaving the three out unsaid. Whoever takes this notice decides it.
+
+n7hc53vkf  flaw  instructionsFor  (open)
+  from: report by Arch #30 2026-12-29T16:35:40.247Z
+      **A model can't be given the added words by which it answers reliably.** `instructionsFor(part, step)` takes no model, so every AI is told the same, and nothing adds to it.
+      
+      What it falls short of: `7zhxq4`, by which a model's protocol may differ in the layout of what it is told, the examples and the settings, while the approved rules stay the same for all. Such words exist only in the test programs (`tools/ai-first-tests/protocols.ts` on `claude/ai-tests-joined`). A model that passed there with added words would do worse for members than in its tests.
+      
+      What must be added: the words of a protocol, handed in as data, set after what every AI is told, by the one function that the test, the scorer and members' runs all use; and the protocol's version beside `INSTRUCTIONS_VERSION`. The rules' words stay as approved (`mhtmea`).
+      
+      The whole shape, with the other packages: `docs/engineering/slices/port/owed/protocols.md`. Harvest map §6 item 1176.

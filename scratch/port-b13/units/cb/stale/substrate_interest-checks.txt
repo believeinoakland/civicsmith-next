@@ -1,0 +1,3 @@
+packages/substrate/interest-checks/src/acts.ts:10 ((file))  canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+      now: The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+exit 0

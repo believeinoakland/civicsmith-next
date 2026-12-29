@@ -1,0 +1,146 @@
+n3en6n9g3  requirement  nh6ewp  The published form of an obligation-against-act finding  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change cqahcvrzk: Harvest map §6 item 959 (Bob, 27 December 2026, his own words in chat): that a body hasn't taken on a widely accepted standard or policy may itself be an issue, and Civicsmith recognizes the difference, at least when asked. The design is the session's reading.
+  change c7yg09qza: Harvest map §6 item 976 (Bob, 27 December 2026, "As recommended.", to qyfhfkyty): a finding against an office names what the office is measured against; without that, only the facts are published, against nobody.
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+  change c9gqbfer6: Harvest map §6 item 1087 (Bob, 28 December 2026, 00:40 UTC, on q9zqa6fwr, typed in chat): a published case consists of two separate and clearly declared types of content, what is based on facts, and opinion. Opinions make no claims and are never in a conclusion. On this point it takes back his item 990.
+    body before:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Where the finding cites no rule or duty, the criteria say so. Cause, effect and recommendation are written by a member. Cause is published only when evidenced; otherwise the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position.
+    body now:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Civicsmith's statement of what the evidence shows stands with them whole, marked as Civicsmith's. Where the finding rests on the uneven use of a policy, the condition is how often it was followed and how often it wasn't, out of how many, and what the ones left out have in common. Where the finding is about a difference from a standard or policy that the office hasn't taken on, the criteria name it as what the office is compared with, never as what it had to do. Cause and effect are claims of their own, each published only with its evidence. Without evidence for the cause, the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position, and is marked as a suggestion, apart from what the evidence shows.
+  cited at: packages/ui/published/src/findings.ts ((file)), packages/ui/published/src/rules.ts (causeAndEffect), packages/ui/published/src/rules.ts ((file)), packages/ui/published/test/published.test.ts (a finding gives its role, the bar, its own grades, and those another case gives it under that case), packages/ui/published/test/published.test.ts (a determination that an act fell short of nothing says nothing of a cause), packages/ui/published/test/published.test.ts (a rule stands with Civicsmith's statement, what each question rests on and the team's word, and leads there from its finding)
+
+nnp8qg7aa  requirement  nw5e3w  A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically  (open)
+  change c47taarc8: Harvest map §6 item 1086 (Bob, 27 December 2026, 23:58 UTC, on qfahwq7eq, typed in chat): everything in a published case must be supported by the evidence, and the member has the final say on what goes into a case; both bind. Stated here in the entries that aren't guarded; the principle itself waits for his approval in a change of its own.
+  change c58cx8p6f: Harvest map §6 item 1112 (Bob, 28 December 2026, 01:28 UTC, on qkda1htsx, typed in chat): "Bound by its claims". Evidence belongs to a published case by what the case claims, and the case is complete about that and nothing else.
+    title before:
+      The publisher decides which evidence to cite and states what was left out; a reviewer's objection does not travel with the case automatically
+    title now:
+      A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+    body before:
+      The publisher decides which evidence to cite and states what was left out. A reviewer's objection does not travel with the case automatically: the publisher decides whether to include a reviewer's comments. A reviewer whose comments were not included may add them to the published case afterwards, as anyone outside may.
+    body now:
+      Two conditions bind together for every published case. Everything in it is supported by the evidence, and the owners of its project have the final say on what goes into it.
+      
+      The owners choose the findings a case holds and the evidence it cites, and may leave out what is supported; of the evidence that bears on its claims, the case states what was left out. They can't put in what the evidence doesn't support, and they never choose what the evidence shows. No program, no AI and nobody else decides what a case says: what editors, reviewers and other members say of it is advice to the owners. What a case discloses of how it was made, and what the law, a promise to a source or a person's privacy keeps out, hold whatever they choose, and they see each before signing.
+      
+      A reviewer's objection does not travel with the case automatically: the publisher decides whether to include a reviewer's comments. A reviewer whose comments were not included may add them to the published case afterwards, as anyone outside may.
+  cited at: packages/ui/published/src/review.ts (shown)
+
+ntvxh3k4d  requirement  c5ryvs  A published case holds two kinds of content, each marked as what it is: what is based on facts, and opinion  (open)
+  change c9gqbfer6: Harvest map §6 item 1087 (Bob, 28 December 2026, 00:40 UTC, on q9zqa6fwr, typed in chat): a published case consists of two separate and clearly declared types of content, what is based on facts, and opinion. Opinions make no claims and are never in a conclusion. On this point it takes back his item 990.
+  new entry:
+    title:
+      A published case holds two kinds of content, each marked as what it is: what is based on facts, and opinion
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      A published case consists of two separate kinds of content, and each part of it is marked as one or the other.
+      
+      - **Based on facts:** fact, evidence, and the analysis, connections, claims and conclusions based on facts. All of it is supported by the evidence.
+      - **Opinion:** opinions, comments, perspectives and suggestions. Each is marked as its author's.
+      
+      A reader is never left in doubt which of the two they are reading, on the page, in print or in the case file. An opinion makes no claim: what the evidence could show or refute is a claim, however it is marked, and needs its evidence. An opinion supports nothing, and is never part of a conclusion. It may stand beside one, marked as its author's comment on it. A reviewer's comment that the publisher includes is of the second kind, and so is a recommendation of what should be done.
+  cited at: packages/ui/published/CLAUDE.md (package)
+
+n2k2st7w5  requirement  sa8jnn  Every statement in force is printed in the signed case with its reasons  (open)
+  change cq8k7nbrc: Harvest map §6 item 1092 (Bob, 28 December 2026, 00:52 UTC, on qapbgpy66, typed in chat): "Bias is declared and its impact shown in all publications."
+    body before:
+      Every statement in force is printed in the signed case: its kind in plain words, its subject, its text, and its justification and evidence directly beneath.
+    body now:
+      Every statement in force is printed in the signed case: its kind in plain words, its subject, its text, and its justification and evidence directly beneath. With it stands the publisher's account of what the declared bias did to this edition's findings. Both are in every published case, every edition and every form of it, and its owners can't leave either out.
+  cited at: packages/ui/published/src/about.ts ((file))
+
+n97w1295j  requirement  bas156  Published case  (open)
+  change cwsq4nha8: Harvest map §6 items 1087 to 1090 and 1095 (Bob, 27 and 28 December 2026): what the publishing ceremony and the screens of a case show, now that a case marks its opinions, says what evidence against it was left out, gives the reason where it states no outcome of a rule, and is agreed to by every owner.
+  change c22jzr636: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): what a case, a letter, a count, a cure and recognition say of an outcome that speaks of a part of a rule. With it, a sentence of item 1095 that stood against his answer on qk0wcfwf2 goes.
+    body before:
+      The public page: findings, strengths, timeline, people named, evidence; checkable without the team.
+      
+      **Acts:** Check the signature; Read the case; Show only findings this strong; Back to the whole case; Print the case; Details of this work.
+      
+      **It must show:**
+      - Each finding's frozen pair per axis and role (load-bearing or supporting); where cases disagree, each case's own pair.
+      - The exclusion statement, its writer, its acknowledgments (list / nobody but the author / document silent: three states).
+      - The bias manifest and authored acknowledgment.
+      - Signer and deliverer; deliverer undetermined stated for older records.
+      - Edition and supersession, surfaced not followed.
+      - The team's identity: display name with short name; its web domain only while verified, with the date.
+      - Evidence package risk classification.
+      - Visuals that open layer by layer on screen, and a print version that carries the whole case.
+      - Each document's capture grade and whether it is co-attested, or 'self-attested only' with the acknowledgment and the capturing member's signed accounts, verifiable from the document alone.
+      - Each unresolved record contradiction, disclosed and attributed, reaching one level and saying so; one whose other side was not seen, highlighted without naming that record.
+      - For a finding against an office: Criteria, Condition, Cause or 'cause not established', Effect, Recommendation.
+      - The origin mark on work from other teams.
+      - A source only as the source consented or as already public; otherwise 'an unnamed source' with the receipt's fingerprint and the day it came in, never the time. A timestamp on their material is the one asked after that day had ended; the case says that an earlier one is held and left out because it would tell the hour, or that it has no timestamp it can show.
+      
+      **It must never show or do:**
+      - Never show working material or that a fence exists.
+      - Never compose a case score.
+      - Never drop qualifiers when compressing ('records suggest' never becomes 'the city did').
+    body now:
+      The public page: findings, strengths, timeline, people named, evidence; checkable without the team.
+      
+      **Acts:** Check the signature; Read the case; Show only findings this strong; Back to the whole case; Print the case; Details of this work.
+      
+      **It must show:**
+      - Each finding's frozen pair per axis and role (load-bearing or supporting); where cases disagree, each case's own pair.
+      - The exclusion statement, its writer, its acknowledgments (list / nobody but the author / document silent: three states).
+      - The bias manifest and authored acknowledgment.
+      - Each opinion marked as its author's, and never to be taken for what the evidence shows.
+      - The evidence left out that points the other way, named, or only that something was left out.
+      - With each outcome of a rule, the part of the rule it speaks of and what wasn't looked at.
+      - The reason, where no outcome is stated of a rule.
+      - Signer and deliverer; deliverer undetermined stated for older records.
+      - Edition and supersession, surfaced not followed.
+      - The team's identity: display name with short name; its web domain only while verified, with the date.
+      - Evidence package risk classification.
+      - Visuals that open layer by layer on screen, and a print version that carries the whole case.
+      - Each document's capture grade and whether it is co-attested, or 'self-attested only' with the acknowledgment and the capturing member's signed accounts, verifiable from the document alone.
+      - Each unresolved record contradiction, disclosed and attributed, reaching one level and saying so; one whose other side was not seen, highlighted without naming that record.
+      - For a finding against an office: Criteria, Condition, Cause or 'cause not established', Effect, Recommendation.
+      - The origin mark on work from other teams.
+      - A source only as the source consented or as already public; otherwise 'an unnamed source' with the receipt's fingerprint and the day it came in, never the time. A timestamp on their material is the one asked after that day had ended; the case says that an earlier one is held and left out because it would tell the hour, or that it has no timestamp it can show.
+      
+      **It must never show or do:**
+      - Never show working material or that a fence exists.
+      - Never compose a case score.
+      - Never drop qualifiers when compressing ('records suggest' never becomes 'the city did').
+  cited at: packages/ui/published/CLAUDE.md (package), packages/ui/published/contract.ts ((file)), packages/ui/published/contract.ts ((file)), packages/ui/published/src/case.ts ((file)), packages/ui/published/test/published.test.ts (the print of a case draws what it rests on, whom it names, and the findings beneath its own), packages/ui/published/test/published.test.ts (a rule stands with Civicsmith's statement, what each question rests on and the team's word, and leads there from its finding)
+
+nw9404zyw  requirement  wg1gr8  The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did  (open)
+  change czha118xy: Harvest map §6 item 1111, by the session under Bob's delegation (item 243), from his words on qfahwq7eq (item 1086): the members who publish have the final say on what goes into a case. So a dated event may be left out of its timeline, and the case says how many were. Finding 15 of docs/engineering/slices/port/owed/duality-code.md.
+  change c58cx8p6f: Harvest map §6 item 1112 (Bob, 28 December 2026, 01:28 UTC, on qkda1htsx, typed in chat): "Bound by its claims". Evidence belongs to a published case by what the case claims, and the case is complete about that and nothing else.
+    body before:
+      The case document states the timeline of its findings, fixed at signing. Each item shows its source. "What they did" and "what we did" are never mixed.
+    body now:
+      The case document states the timeline of its findings, fixed at signing. Each item shows its source. "What they did" and "what we did" are never mixed.
+      
+      The owners may leave a dated event out of it before signing. One that bears on a claim of the case is evidence that belongs to it, and is named as left out. One that bears on none needs no mention.
+  cited at: packages/ui/published/src/about.ts ((file))
+
+n62hs672p  requirement  7kx8wp  A compliant determination is recorded with the same care as a noncompliant one, and may start a plan  (open)
+  change cq048r35g: Harvest map §6 item 1158 (Bob, 29 December 2026, in chat, on qn1ryajyy): a case may describe a law's ambiguity and suggest that an office isn't following its spirit, which is technically not breaking the rule. The form, the limits and what a list does with such words are the session's readings, for him to overturn.
+    body before:
+      That a norm was followed is stated and kept with the same care as that it wasn't, and may start a plan. So a list that can show that its part of a norm wasn't followed can also show that it was.
+    body now:
+      That a norm was followed is stated and kept with the same care as that it wasn't, and may start a plan. So a list that can show that its part of a norm wasn't followed can also show that it was. Words that the law gives no measure for don't keep it from that: the list names them as not looked at, beside what can be checked.
+  cited at: packages/ui/published/src/rules.ts (ruleShown)
+
+ndt8f3kn0  requirement  0bwqpp  What a norm turns on is asked in one published list of questions, the same for everybody  (open)
+  change cq048r35g: Harvest map §6 item 1158 (Bob, 29 December 2026, in chat, on qn1ryajyy): a case may describe a law's ambiguity and suggest that an office isn't following its spirit, which is technically not breaking the rule. The form, the limits and what a list does with such words are the session's readings, for him to overturn.
+    body before:
+      A determination uses the list of questions that Civicsmith has published for the norm, the same in every copy. It is tied to the norm's exact text. Each question quotes the words it comes from, asks only what a document can settle, such as an amount against a limit, a day against a deadline, or how a vote went, and says which document counts for the answer. Every exception has its question, one that stands in another law too. Where the words need a judgment that no binding text or court has made, the list says so, and nobody answers that question. If the outcome turns on it alone, the outcome is "no measure"; if something else that matters is missing too, it is undetermined.
+      
+      A list may ask about a part of the norm only. It then names that part, and names what it doesn't ask about. Every question that decides whether that part was followed is in it, each exception that bears on the part included, so its outcome can come out either way.
+    body now:
+      A determination uses the list of questions that Civicsmith has published for the norm, the same in every copy. It is tied to the norm's exact text. Each question quotes the words it comes from, asks only what a document can settle, such as an amount against a limit, a day against a deadline, or how a vote went, and says which document counts for the answer. Every exception has its question, one that stands in another law too.
+      
+      Where the words need a judgment that no binding text or court has made, nobody answers that. Where such words ask for one thing beside others that can be checked, as in "within ten days, and promptly", the list names them as not looked at, for which the law gives no measure. Where the whole norm turns on them, or an exception does, the list has a question for them. If the outcome turns on that alone, it is "no measure"; if something else that matters is missing too, it is undetermined.
+      
+      A list may ask about a part of the norm only. It then names that part, and names what it doesn't ask about. Every question that decides whether that part was followed is in it, each exception that bears on the part included, so its outcome can come out either way, unless an exception rests on words without a measure.
+  cited at: packages/ui/published/src/rules.ts (questionShown)

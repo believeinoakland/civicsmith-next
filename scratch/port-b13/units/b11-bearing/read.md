@@ -1,0 +1,15 @@
+# Read of claude/sm-b11-bearing: SOUND, with two small mends pushed
+
+Read by code; run again: ui/ai's check only (passed). slice/watches had a comment changed, so its check was not run again.
+
+1. **Departure on what a court is: right.** Bob was asked for "a company, a nonprofit or a court counts always" and "which of its organizations are governments". The page's "forum of any proceeding" would have made a city or a commission that hears complaints a court. The unit takes court kinds only, and adds the courts that the profile names, so it misses fewer.
+2. **A court can still be missed, though 173kb6 says "always".** Needs all three: no name that the profile gives, sector set to government, no court case registered. "Alameda County Superior Court" registered so alone is one. pr.md told it too mildly. MENDED in pr.md and owed/bearing.md; the code is left: a guess by the word "court" would be another rule. No sector: it counts.
+3. **Which organisations.** Left out where something narrower stands: an institution whose latest sector is government (department, school or housing district included). Counting: sector education or none, a body, an office, a person. A company or nonprofit wrongly given "government" is left out until set right. A question about the city and a department alone tells by both names, the city's too. All follow bearing.md; pr.md now tells them.
+4. **pr.md called the text asked of 173kb6 "only for clearness".** Untrue: the entry says "the government itself", and the new words leave out other governments too. MENDED in pr.md. For Arch to weigh when folding.
+5. **Hidden projects and names: nothing new is hinted at.** Projects and hidden ones are filtered as before; the sector is read by the holder's sight; a proceeding's forum is asked in the holder's own call; nothing is written.
+6. **Cost: none at the daily look,** which never asks the slot. It is asked as notices or a document's page are read, once for each institution in a reading: up to two indexed name reads, the sector, and for a government that is no named court one read of the proceedings per court kind (three in Oakland's profile), which goes through all of them where there is none. Not measured.
+7. **A refused read of proceedings throws,** and so stops that reading. Neither refusal the op declares can come from these arguments. Left.
+8. **ui/ai, a month or year read as a span** ("1 March 2026 – 31 March 2026") over Civicsmith's own sentence, which `actCalled` writes as the event gives it. MENDED, with one assertion in the test there.
+9. **ui/ai, the rest holds:** two rules with different days each show their own and the act none; the same days in two zones show once; no days, or days withheld, leave the event's own `when`, as before.
+10. **bearing.ts** said "the government itself" of a slot that means any government. MENDED (comment).
+11. **Notices:** nxvyq8s4r and nrz7egzvx are met; the three left open are rightly open for part 2. The merge would raise no contract notice; no conflict with origin/main as fetched.

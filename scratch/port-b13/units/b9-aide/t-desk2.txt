@@ -1,0 +1,125 @@
+(node:22287) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:22293) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:22293) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: desk.cases.ts
+    # Subtest: a run is walked step by step, each given in twice and done once, and its answer is what the check let stand
+    ok 1 - a run is walked step by step, each given in twice and done once, and its answer is what the check let stand
+      ---
+      duration_ms: 2619.913791
+      type: 'test'
+      ...
+    # Subtest: the last use a bound allows passes the gate and the next is refused, and a call counts once by what was said of it
+    ok 2 - the last use a bound allows passes the gate and the next is refused, and a call counts once by what was said of it
+      ---
+      duration_ms: 2243.056008
+      type: 'test'
+      ...
+    # Subtest: a call takes no more than its account says its step's room bears, in money too, and where that is nothing none goes out
+    ok 3 - a call takes no more than its account says its step's room bears, in money too, and where that is nothing none goes out
+      ---
+      duration_ms: 2434.148742
+      type: 'test'
+      ...
+    # Subtest: what an account is chosen by passes the run's own gate, at work and waiting, and not once it ended
+    ok 4 - what an account is chosen by passes the run's own gate, at work and waiting, and not once it ended
+      ---
+      duration_ms: 2085.310769
+      type: 'test'
+      ...
+    # Subtest: a call whose telling fails, comes late or never comes still counts to its account, and its room is held till then
+    ok 5 - a call whose telling fails, comes late or never comes still counts to its account, and its room is held till then
+      ---
+      duration_ms: 2082.116753
+      type: 'test'
+      ...
+    # Subtest: what a run may be given is judged anew at each step and call: a document withdrawn, a project kept away, an account that stops serving
+    ok 6 - what a run may be given is judged anew at each step and call: a document withdrawn, a project kept away, an account that stops serving
+      ---
+      duration_ms: 2191.500223
+      type: 'test'
+      ...
+    # Subtest: a proposal is sent once: one that a stop left between is found where it is held, and after an end none goes out
+    ok 7 - a proposal is sent once: one that a stop left between is found where it is held, and after an end none goes out
+      ---
+      duration_ms: 2074.712094
+      type: 'test'
+      ...
+    # Subtest: a capture is asked for at an address the run found, signed in only by what its member opened, and is waited for
+    ok 8 - a capture is asked for at an address the run found, signed in only by what its member opened, and is waited for
+      ---
+      duration_ms: 2192.910895
+      type: 'test'
+      ...
+    # Subtest: a run directs a fetch of what it found, reads what its member gave it, and is told why of the rest
+    ok 9 - a run directs a fetch of what it found, reads what its member gave it, and is told why of the rest
+      ---
+      duration_ms: 2531.892905
+      type: 'test'
+      ...
+    # Subtest: a use, a leave and a step asked twice at once are done and counted once
+    ok 10 - a use, a leave and a step asked twice at once are done and counted once
+      ---
+      duration_ms: 2509.421445
+      type: 'test'
+      ...
+    # Subtest: a proposal is taken for held only where it is this run's, is not sent again where its owner can't be asked, and is counted by itself where it has no id
+    ok 11 - a proposal is taken for held only where it is this run's, is not sent again where its owner can't be asked, and is counted by itself where it has no id
+      ---
+      duration_ms: 2430.012902
+      type: 'test'
+      ...
+    # Subtest: a telephone number or a verdict of one word is sent back, and an id, a date or a name of one is not
+    ok 12 - a telephone number or a verdict of one word is sent back, and an id, a date or a name of one is not
+      ---
+      duration_ms: 2327.290131
+      type: 'test'
+      ...
+    # Subtest: a document's words may say that a rule was followed where their field is for such, and the AI's own may not
+    ok 13 - a document's words may say that a rule was followed where their field is for such, and the AI's own may not
+      ---
+      duration_ms: 2462.00069
+      type: 'test'
+      ...
+    # Subtest: what came with the work handed over may be said again where its receiver takes a text's own sentences, and nowhere else
+    ok 14 - what came with the work handed over may be said again where its receiver takes a text's own sentences, and nowhere else
+      ---
+      duration_ms: 2388.102834
+      type: 'test'
+      ...
+    # Subtest: what is proposed is of the run's own project, or of none, whatever its AI says
+    ok 15 - what is proposed is of the run's own project, or of none, whatever its AI says
+      ---
+      duration_ms: 2419.006297
+      type: 'test'
+      ...
+    # Subtest: a turn said before goes from a step under way once a document its run had read may be read no more
+    ok 16 - a turn said before goes from a step under way once a document its run had read may be read no more
+      ---
+      duration_ms: 2398.405492
+      type: 'test'
+      ...
+    # Subtest: what a run raised in a step is that step's product, though a stop came as it was being told
+    ok 17 - what a run raised in a step is that step's product, though a stop came as it was being told
+      ---
+      duration_ms: 2499.355899
+      type: 'test'
+      ...
+    1..17
+ok 1 - desk.cases.ts
+  ---
+  duration_ms: 42682.338956
+  type: 'test'
+  ...
+1..1
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 43098.063654

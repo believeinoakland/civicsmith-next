@@ -1,0 +1,104 @@
+(node:21961) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:22000) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the form names and requires every field, and an answer in any other isn't read
+ok 1 - the form names and requires every field, and an answer in any other isn't read
+  ---
+  duration_ms: 1.756032
+  type: 'test'
+  ...
+# Subtest: a sentence that fails is left out with why, and the rest stand, each quote as its document has it
+ok 2 - a sentence that fails is left out with why, and the rest stand, each quote as its document has it
+  ---
+  duration_ms: 604.411729
+  type: 'test'
+  ...
+# Subtest: an answer says that a sentence of it speaks of what a rule says
+ok 3 - an answer says that a sentence of it speaks of what a rule says
+  ---
+  duration_ms: 8.385153
+  type: 'test'
+  ...
+# Subtest: a framing of a draft is kept whole or not at all, and may have the member's own words in it
+ok 4 - a framing of a draft is kept whole or not at all, and may have the member's own words in it
+  ---
+  duration_ms: 288.085042
+  type: 'test'
+  ...
+# Subtest: a document's words in a draft with no marks are judged as the draft's own
+ok 5 - a document's words in a draft with no marks are judged as the draft's own
+  ---
+  duration_ms: 12.484363
+  type: 'test'
+  ...
+# Subtest: each sentence of a note is tied to a quote of the document it stands beside
+ok 6 - each sentence of a note is tied to a quote of the document it stands beside
+  ---
+  duration_ms: 9.033436
+  type: 'test'
+  ...
+# Subtest: an interview's next question stands without its words where they fail, and its answers are the member's
+ok 7 - an interview's next question stands without its words where they fail, and its answers are the member's
+  ---
+  duration_ms: 47.525104
+  type: 'test'
+  ...
+# Subtest: words that rest on nothing state nothing, though they may give the member's own back
+ok 8 - words that rest on nothing state nothing, though they may give the member's own back
+  ---
+  duration_ms: 104.084128
+  type: 'test'
+  ...
+# Subtest: what is proposed may suppose a cause, and holds no telephone number or street
+ok 9 - what is proposed may suppose a cause, and holds no telephone number or street
+  ---
+  duration_ms: 26.629842
+  type: 'test'
+  ...
+# Subtest: no words of an AI's say that a rule was broken or followed, whoever they are of and wherever they stand
+ok 10 - no words of an AI's say that a rule was broken or followed, whoever they are of and wherever they stand
+  ---
+  duration_ms: 33.577434
+  type: 'test'
+  ...
+# Subtest: an answer names a determination that was read, once, and no other thing
+ok 11 - an answer names a determination that was read, once, and no other thing
+  ---
+  duration_ms: 0.406629
+  type: 'test'
+  ...
+# Subtest: an instruction passes where all that it takes for so was read, and states nothing by the way
+ok 12 - an instruction passes where all that it takes for so was read, and states nothing by the way
+  ---
+  duration_ms: 150.149015
+  type: 'test'
+  ...
+# Subtest: it may be asked whether a rule is so, and no question takes one for so
+ok 13 - it may be asked whether a rule is so, and no question takes one for so
+  ---
+  duration_ms: 34.91749
+  type: 'test'
+  ...
+# Subtest: a document's own words given as such stand as it has them, whatever they say, and no other text does by them
+ok 14 - a document's own words given as such stand as it has them, whatever they say, and no other text does by them
+  ---
+  duration_ms: 4.357086
+  type: 'test'
+  ...
+# Subtest: a name that was read may be proposed by itself, and so may one thing with what is told of it
+ok 15 - a name that was read may be proposed by itself, and so may one thing with what is told of it
+  ---
+  duration_ms: 38.062461
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2583.173856

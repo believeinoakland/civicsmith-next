@@ -1,0 +1,42 @@
+n81m164bb  flaw  OptionOrigin  (open)
+  from: report by a11-notices 2026-12-24T23:16:20.397Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C13).
+      
+      What goes wrong: How a proposal was taken up, as proposed, edited or in the member's own words, isn't told.
+      
+      What it breaks: b386fv: the record keeps which.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/plans-build.md, section 5, C13.
+
+n4y7ew6m4  contract  kernel/work.newRequestId, askForWork  (open)
+  from: report by ci 2026-12-25T15:03:47.739Z
+      In the contract of y3drm9:
+      Its author says who must act, and how (merge 2f2a19d36622): `kernel/work` `newRequestId`, `askForWork` -> `slice/plans`: the row of a run at a reply is kept by an id drawn first; `cutShort` (slice-plan-replies.ts) has a request that may be `null`, and whoever builds it sees whether that is still needed.
+      
+      askForWork, changed.
+      Before:
+      /** Takes a package's hold, the call's context, one of its kinds, what is asked and the bundle it concerns (or * `null`), and hands the request, with the call's context, to the member's route, whether or not the assistant's is * registered, returning the request's id; or refuses with work's code or the route's own. The asking * package is not told who will do the work, and receives the result only through its receiving op. A context made for a * member who is away only reads, and a request is kept: asking under one is a defect of the asking package, and throws, * reaching no route. */ export const askForWork: <Q extends JsonValue, P extends JsonValue>( hold: WorkHold, ctx: CallContext, kind: WorkKind<Q, P>, ask: Q, subject: Id<string> | null, ) => Promise<Outcome<{ readonly request: WorkRequestId }, KindNotAsked | RouteAbsent | ForeignCode>>;
+      After:
+      /** Takes a package's hold, the call's context, one of its kinds, what is asked, the bundle it concerns (or `null`) * and, where the package drew it first, the request's id (`newRequestId`; left out, work draws one), and hands the * request, with the call's context, to the member's route, whether or not the assistant's is registered, returning the * request's id; or refuses with work's code or the route's own. The asking package is not told who will do the work, * and receives the result only through its receiving op. A context made for a member who is away only reads, and a * request is kept: asking under one is a defect of the asking package, and throws, reaching no route; so is asking * with an id not in the form `newRequestId` makes. */ export const askForWork: <Q extends JsonValue, P extends JsonValue>( hold: WorkHold, ctx: CallContext, kind: WorkKind<Q, P>, ask: Q, subject: Id<string> | null, request?: WorkRequestId, ) => Promise<Outcome<{ readonly request: WorkRequestId }, KindNotAsked | RouteAbsent | ForeignCode>>;
+
+nhqzfz69b  flaw  WhereItStands  (open)
+  from: report by vm:31408 2026-12-29T17:55:39.158Z
+      Found by the reading of pull request 1211 (slice/plans); by reading, no run was made.
+      
+      What goes wrong: a phase waits for an occurrence of a duty to come overdue, and the duty's source ended. Whoever closes the plan sees that end, so the closing copy keeps the phase's checkpoint with no day. A member who may not see the end reads the phase as started, with a day, on the plan's own page, while the copy gives them no day and doesn't say that anything is withheld. The gap hints at an end they can't see (`1b41t1`, and the contract's rule "what is withheld").
+      
+      Where: `checkpointsOf` in `src/stands.ts` gathers what stands without each cure, and not what stands without an end that others can't see. An option's date had the same gap, which is mended.
+      
+      What to do: gather the checkpoint once more at the closing as read without that end, and tell the copy by the reader's sight, as is done for cures. Very rare.
+
+nednqq20h  flaw  ScenarioShown  (open)
+  from: report by vm:31420 2026-12-29T17:55:39.548Z
+      Found by the reading of pull request 1211 (slice/plans); by reading, no run was made.
+      
+      What goes wrong: a phase waits for the first occurrence of a duty that rests on a portion of a law, and that portion alone ended before anything set the duty running. No occurrence says so, and nothing else does: the phase waits for ever without a word, on the page and in the item `plan_source_ended`.
+      
+      Where: `src/phases.ts` asks `normEnded` of `substrate/obligations`, which asks of the whole norm. Where the whole law ended it is told.
+      
+      What to do: ask whether the portion the duty names has ended. That wants an answer by portion from `substrate/obligations`, which is to be looked for there first.

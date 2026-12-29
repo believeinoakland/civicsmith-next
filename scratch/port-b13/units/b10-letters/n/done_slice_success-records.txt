@@ -1,0 +1,83 @@
+n8yskt668  requirement  4v8k5m  A held check is void as soon as anything it covered changes  (done)
+  change cy6wyrq05: Harvest map §6 items 727, 731 and 734 (Bob, 25 December 2026, "There's no need for Civicsmith to support this situation."): the rules on carrying out a court order about something published go, with the code on main that carried them out (docs/engineering/slices/port/owed/court-orders.md). Material that is unlawful to possess keeps its rules, by Bob's answer to qr37stc50 (item 772). The words of slice/docket on orders go with fold-529-w10-docket-2-pieces, which is applied before this one.
+    body before:
+      A held check is void as soon as anything it covered changes: the prepared document is replaced, a finding it names moves to another version, what may be published of a source it states lapses, another team's work it accepted lapses, or the marks on a photo it carries lapse. So does anything else by which signing would now refuse it: a change to the project's bar, the declared bias in force, what the team has at stake, how a member is credited, a calculation, a standard, a register's row, the recorded basis of someone it names, a tie, or the standing of the owner who prepared it; a new conflict in the record; an outward act of the team's; a court order; or an edition published since. A change to the draft's words alone does not void it, and is shown. A void check stays void even when the change is undone; running the checks again makes a new check. Where the state cannot be read, it is undetermined, never held.
+    body now:
+      A held check is void as soon as anything it covered changes: the prepared document is replaced, a finding it names moves to another version, what may be published of a source it states lapses, another team's work it accepted lapses, or the marks on a photo it carries lapse. So it is by a change to anything that an outcome it states was worked out from, a release's correction of its list of questions or of its place's profile among them. So does anything else by which signing would now refuse it: a change to the project's bar, the declared bias in force, what the team has at stake, how a member is credited, a calculation, a standard, a register's row, the recorded basis of someone it names, a tie, or the standing of the owner who prepared it; a new conflict in the record; an outward act of the team's; or an edition published since. A change to the draft's words alone does not void it, and is shown. A void check stays void even when the change is undone; running the checks again makes a new check. Where the state cannot be read, it is undetermined, never held.
+  cited at: packages/slice/success-records/contract.ts ((file)), packages/slice/success-records/src/for-cases.ts (Answering.#state), packages/slice/success-records/src/moved.ts (movedSince), packages/slice/success-records/test/workers/moved.cases.ts ((file)), packages/slice/success-records/test/workers/outcomes.cases.ts (Cases.where something a norm rested on went with a letter's old file, who carries an outcome or prepares the case is told, and the case is given the same)
+
+ngqn847wg  requirement  0ww3af  Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again  (done)
+  change cy6wyrq05: Harvest map §6 items 727, 731 and 734 (Bob, 25 December 2026, "There's no need for Civicsmith to support this situation."): the rules on carrying out a court order about something published go, with the code on main that carried them out (docs/engineering/slices/port/owed/court-orders.md). Material that is unlawful to possess keeps its rules, by Bob's answer to qr37stc50 (item 772). The words of slice/docket on orders go with fold-529-w10-docket-2-pieces, which is applied before this one.
+    body before:
+      These acts always ask for the member's password again:
+      
+      - changing the team's administrators;
+      - giving someone access: approving a signing key, one's own included, inviting a member, bringing back a removed member, setting what a member may do, and opening the join link or creating a website key;
+      - removing something for ever, as every expunging does;
+      - releasing a litigation hold, since what it alone kept may go at once;
+      - releasing a policy;
+      - publishing, and each act that changes a published case's public docket: placing an entry, withdrawing an edition, entering a court order, and deleting for cause.
+      
+      Any other act that can never be undone, such as opening a document to the whole team, shows that it can't be, and asks for no password.
+      
+      An act that gives someone access also tells all the team's administrators, by a Noticed item.
+    body now:
+      These acts always ask for the member's password again:
+      
+      - changing the team's administrators;
+      - giving someone access: approving a signing key, one's own included, inviting a member, bringing back a removed member, setting what a member may do, and opening the join link or creating a website key;
+      - removing something for ever, as every expunging does;
+      - releasing a litigation hold, since what it alone kept may go at once;
+      - releasing a policy;
+      - publishing, and each act that changes a published case's public docket: placing an entry, withdrawing an edition, and deleting for cause.
+      
+      Any other act that can never be undone, such as opening a document to the whole team, shows that it can't be, and asks for no password.
+      
+      An act that gives someone access also tells all the team's administrators, by a Noticed item.
+  cited at: packages/slice/success-records/contract.ts ((file)), packages/slice/success-records/test/workers/removing.cases.ts (Cases.an expunging names its acts, its ground and why, by a member of the project with their password)
+
+nhycx3q0h  flaw  determinationsForCases  (done)
+  from: report by vm:24271 2026-12-26T16:03:12.335Z
+      `sees` of what `determinationsForCases` gives answers no of every determination and every outcome for a reader outside the team (`null`), though `DeterminationsForCases` of `slice/case-checks` promises to say of each whether such a reader may be told of it, with all it rests on. The code is on claude/w14-litigation-holds and claude/w14-action-dates (`packages/slice/success-records/src/for-cases.ts`), written where the two packages first met, and not on main yet.
+      
+      What follows: a review copy for a reader outside covers every sentence that cites a determination or an outcome, though it might be shown. Nothing is shown that may not be. A member is answered rightly.
+      
+      Why it isn't mended there: nothing `startSuccessRecords` is given tells whether a document may be told outside. `slice/case-checks` judges just that of its own cites (`mayShowCited`, `src/copied.ts`): in use, open to the project, of no source who withdrew or may not be named.
+      
+      Recommended, one of the two: (a) `slice/case-checks` judges it: the slot answers, in place of a plain yes or no for `null`, what each rests on (its documents and findings, `null` where that can't be told), and `mayShowCited` asks of those what it asks of any other cite, so that one place answers whether a document may go outside; or (b) `SuccessRecordsStart` takes `intake/file-safety`, `intake/sources` and `intake/withholding`, and judges it anew. (a) keeps one judge, and changes a slot that only `slice/success-records` fills.
+
+n2vvk3m87  flaw  carryOutcome  (done)
+  from: report by vm:9254 2026-12-27T01:37:58.406Z
+      What goes wrong: once a passage was removed from a letter that the team sent, an older statement may count again, and pull request 935 has the answer say so in a note, "something read from this letter was removed". slice/success-records takes determinations' `NormShown`, `versionInForce` and `adoptionsOf` for what an outcome rests on. It doesn't hand that note on.
+      
+      What a member would wrongly read: Whoever prepares a record builds on "in force" or "binds" untold.
+      
+      What it breaks: `tnxf4b`, that what rested on something that went is told, and Arch's condition on items 930 and 931 that nobody builds on such an answer without having been told.
+      
+      What to do: the notes beside `NormJudged`, for the preparer alone and never in what is published. A note is one call's: nothing kept, sealed, digested or compared may hold it.
+      
+      When it shows: not yet. It takes a passage removed from a letter that the team sent, and `removePassage` of intake/withholding refuses every document until app/plane calls `registerSentLetters`, which waits for this. To whom the note goes, and the limit for persons and organisations: items 930 and 931, and the answers of Arch in pull request 935's description.
+      
+      How sure: read in the code on claude/sm-23-g at cbaf43f00, 27 December 2026; nothing was run. Port B #4 mends it after pull request 935, on whose branch the note stands.
+
+nrpymx23m  contract  substrate/norms.InForceAnswer, inForce, versionInForce  (done)
+  from: report by ci 2026-12-27T04:02:48.048Z
+      In the contract of xcrk91:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `substrate/norms` `InForceAnswer`, `inForce`, `versionInForce` -> `slice/determinations`, `slice/following`, `slice/success-records`: an answer may have `removed`: something that bore on whether the norm was in force went with a letter's old file. Never keep it, digest it or compare by it, for it is one call's. Hand it on beside whatever is judged by the answer (a binding answer, a provision read, a figure's threshold; what a determination or a case is prepared from), in the sight of whoever reads it, so that nobody builds on "in force" untold; of two days' answers made one, that of either.
+      
+      InForceAnswer, changed.
+      Before:
+      /** "In force on this date?": in force, not in force, overridden (a portion only) or undetermined, each with its * reason, and the version that was (`null` unless one decides). Never a default. */ export type InForceAnswer = { readonly answer: "in_force" | "not_in_force" | "overridden" | "undetermined"; readonly reason: InForceReason; readonly version: NormId | null; };
+      After:
+      /** "In force on this date?": in force, not in force, overridden (a portion only) or undetermined, each with its * reason, and the version that was (`null` unless one decides). Never a default. `removed` tells that something which * bore on whether it is in force was read in a file that gave way, as `Norm` tells it: nobody who is told may take the * answer for the whole. Absent where there is none. */ export type InForceAnswer = { readonly answer: "in_force" | "not_in_force" | "overridden" | "undetermined"; readonly reason: InForceReason; readonly version: NormId | null; readonly removed?: readonly RemovedNote[]; };
+
+ngx9xv6vw  contract  substrate/norm-binding.adoptionsOf  (done)
+  from: report by ci 2026-12-27T04:02:55.648Z
+      In the contract of vq90gy:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `substrate/norm-binding` `adoptionsOf` -> `slice/determinations`, `slice/success-records`: where an adoption is a premise of what they answer, ask `binds` for the body and hand on its `removed`.
+      
+      adoptionsOf, changed.
+      Before:
+      /** Takes the handle, the call's context and a norm, and answers its standing adoptions as `whomItBinds` lists them (the * head's rule), oldest first, each with its start as `binds` reads it, for the layers' own reads (standards' edition * in force). */ export const adoptionsOf: ( bindings: NormBindings, ctx: CallContext, norm: NormId, ) => Outcome<readonly AdoptionHeld[], NormUnknown>;
+      After:
+      /** Takes the handle, the call's context and a norm, and answers its standing adoptions as `whomItBinds` lists them (the * head's rule), oldest first, each with its start as `binds` reads it, for the layers' own reads (standards' edition * in force). That one went is told by `binds` of that norm for the body (`BindingRead`), which whoever takes its place in * the list as a premise asks and hands on. */ export const adoptionsOf: ( bindings: NormBindings, ctx: CallContext, norm: NormId, ) => Outcome<readonly AdoptionHeld[], NormUnknown>;

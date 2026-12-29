@@ -1,0 +1,81 @@
+nn2nkpx03  requirement  6mjkke  Your queue  (open)
+  change cvvrvcn7c: Harvest map §6 item 1167 (a session, under Bob's delegation, 29 December 2026; built in pull request 1199), on Bob's item 1159: whoever agrees to a new administrator is told first of a link used on that account, so the act stands on one screen alone, Members, and the queue and the home lead there.
+  change c071yps10: Harvest map §6 item 1171 (a session, under Bob's delegation, 29 December 2026; built in pull request 1207): what waits for the owner of an AI account, and an act of theirs can settle, reaches them through the one queue.
+  change cxv0dhpsw: Harvest map §6 item 1190 (Bob, 29 December 2026, 16:56:10 UTC, "As recommended.", in the viewer, on qvs1ad53m): the members of a project see a request for work, and the first who takes it has it.
+  change cth77hyq9: The fold of item 1190 also carried texts that only describe the code of part 1 of asked work (item 1189, not merged) and of its part 2. It is taken back by the session that made it, minutes after, to fold again only what Bob's ruling decides.
+  change ct7jmfs81: Harvest map §6 item 1190 (Bob, 29 December 2026, 16:56:10 UTC, "As recommended.", in the viewer, on qvs1ad53m): the members of a project see a request for work, and the first who takes it has it. Only what his answer decides; the texts that describe the code of part 1 of asked work come with item 1189.
+    body before:
+      To do, Noticed and Status, grouped by case.
+      
+      **Acts:** Mark it done; Forward to a member; Not now; Dismiss with a reason; Snooze to a date; Mute a kind; Adopt the newer version; Keep the version you cited; Answer a reminder; Open a question from a hint; Add an API key for a project; Let the assistant explore today; Drop an unsent request, with a reason; Join; Grant or decline; Say who issued it, or that you could not tell; Endorse an administrator; Add an owner; Confirm expertise; Approve a letter; I know about this key.
+      
+      **It must show:**
+      - Each item's class: To-do (do, forward, resolve), Noticed item (adopt, defer, dismiss), Status item (status or mute).
+      - A Noticed item looks derived: its source and derivation, and that nobody has judged it yet.
+      - A machine-surfaced marker wherever a question appears.
+      - Resolved by X on this date, for items someone else resolved.
+      - What the member's own mutes and snoozes are suppressing, with an undo.
+      - Each option's rung and set weight, pre-flighted for this caller.
+      - A To-do's own resolving act, as the item publishes it.
+      - What the record noticed, labeled "Noticed".
+      - A record contradiction as a duty that cannot be muted or dismissed, leaving only by resolution; a world one as a lead dismissed in one act with a fixed reason.
+      - A newer capture that affects a member's reference, with adopt and keep.
+      - Each To-do's "instead" names its own door: the key's own answer for a signing key a member registered themself, settling for a bias debt, marking it done otherwise.
+      - A conflict with a record the member cannot see, raised only on the member's own side.
+      - Whose it is: the team's own (a checkpoint) or the counterparty's (a deadline).
+      - A checkpoint due: the plan, scenario and phase, and its condition; judged met or not met with a note.
+      - A proposed stage: 'a member advances or declines with a reason; the system never advances'.
+      - A reminder the member asked for, to that member only; its answer offers another reminder on a later day or none.
+      - An overdue deadline as a Status item naming the entry's date, basis and text, raised once.
+      - As a deadline nears, position, color or wording may change: display, not a notification.
+      
+      **It must never show or do:**
+      - Never nag: one standing entry per (member, case); re-notify only on snooze expiry or something new.
+      - Never present a machine finding as a To-do; one check across 58 contracts is one proposal with 58 instances.
+      - Never let a mute look like a record act, or a dismissal look personal.
+      - Never mute a To-do.
+      - Never a severity ladder of warning / error colors in place of the three classes.
+      - Never reveal a task on a subject the viewer may not see: it reads as no task.
+      - A missed or not-met checkpoint as a finding, a condition of the record or a fact about the government.
+      - Repeat anything unless the member asked; 'due within N days' is not new unless requested.
+      - Any outside channel (email, push).
+    body now:
+      To do, Noticed and Status, grouped by case.
+      
+      **Acts:** Mark it done; Forward to a member; Not now; Dismiss with a reason; Snooze to a date; Mute a kind; Adopt the newer version; Keep the version you cited; Answer a reminder; Open a question from a hint; Add an API key for a project; Let the assistant explore today; Connect an AI account again; Accept a provider's warning; Let a stopped AI account go on; Name an AI of the team's own at the hosting provider; Drop an unsent request, with a reason; Join; Grant or decline; Say who issued it, or that you could not tell; Add an owner; Confirm expertise; Approve a letter; I know about this key; Take work asked for in a project.
+      
+      **It must show:**
+      - Each item's class: To-do (do, forward, resolve), Noticed item (adopt, defer, dismiss), Status item (status or mute).
+      - A Noticed item looks derived: its source and derivation, and that nobody has judged it yet.
+      - A machine-surfaced marker wherever a question appears.
+      - Resolved by X on this date, for items someone else resolved.
+      - What the member's own mutes and snoozes are suppressing, with an undo.
+      - Each option's rung and set weight, pre-flighted for this caller.
+      - A To-do's own resolving act, as the item publishes it.
+      - A To-do to agree to a new administrator leads to Members, where the administrator is told what they must know first, and agrees.
+      - A To-do about an AI account, or an AI of the team's own, leads to the page where it is settled.
+      - Work the member asked for, as theirs, until somebody else takes it.
+      - Work that somebody else asked for in a project the member has joined, as a Status item, until somebody takes it. It is then a To-do of whoever took it, and leaves the others' queues. Taking it, and showing it to others than the asker, are not built yet.
+      - What the record noticed, labeled "Noticed".
+      - A record contradiction as a duty that cannot be muted or dismissed, leaving only by resolution; a world one as a lead dismissed in one act with a fixed reason.
+      - A newer capture that affects a member's reference, with adopt and keep.
+      - Each To-do's "instead" names its own door: the key's own answer for a signing key a member registered themself, settling for a bias debt, marking it done otherwise.
+      - A conflict with a record the member cannot see, raised only on the member's own side.
+      - Whose it is: the team's own (a checkpoint) or the counterparty's (a deadline).
+      - A checkpoint due: the plan, scenario and phase, and its condition; judged met or not met with a note.
+      - A proposed stage: 'a member advances or declines with a reason; the system never advances'.
+      - A reminder the member asked for, to that member only; its answer offers another reminder on a later day or none.
+      - An overdue deadline as a Status item naming the entry's date, basis and text, raised once.
+      - As a deadline nears, position, color or wording may change: display, not a notification.
+      
+      **It must never show or do:**
+      - Never nag: one standing entry per (member, case); re-notify only on snooze expiry or something new.
+      - Never present a machine finding as a To-do; one check across 58 contracts is one proposal with 58 instances.
+      - Never let a mute look like a record act, or a dismissal look personal.
+      - Never mute a To-do.
+      - Never a severity ladder of warning / error colors in place of the three classes.
+      - Never reveal a task on a subject the viewer may not see: it reads as no task.
+      - A missed or not-met checkpoint as a finding, a condition of the record or a fact about the government.
+      - Repeat anything unless the member asked; 'due within N days' is not new unless requested.
+      - Any outside channel (email, push).
+  cited at: packages/ui/home/CLAUDE.md (package), packages/ui/home/contract.ts ((file)), packages/ui/home/src/item.ts (found), packages/ui/home/src/queue.ts ((file)), packages/ui/home/test/home.test.ts (a to-do is somebody's and can't be muted; what was noticed says how, and that nobody judged it; a status leads on)
