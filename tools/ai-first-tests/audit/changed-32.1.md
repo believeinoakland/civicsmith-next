@@ -142,6 +142,8 @@ Nine more on papers have a line for a reader, and are stored to be read: `real_f
 
 - Since then an answer cut for the account's sake above the least bound, 2,048 tokens, is asked for once more, and charged both times. `canon ai-tests import` passes a row of the store's own answers over only where this store has answers of that test, model and protocol.
 
+- By Bob's answer to `q0tgn2xzp` (29 December 2026) a failed answer that a reader cleared counts as right, and the number of cleared stands beside the total. The store refuses it to who asked, where a failed check stands or may stand for a rule of his, and in Spanish to a reader who doesn't say that they know it. The lists of words stay as they are.
+
 New in a key, each off unless it is given: `never` of a value and of framings; `isOneEach` and `isApart` of a note; `beside` of names, facts and clocks; `from` of names; `once` of facts, rules and links; `isExact` of a text cleaned; `isWhole` of quotes and changes; `isUncut` and `isSome` of quotes; `only` of counts and calls; `atMost` of theories and framings; `noFigures` of a guide; `isAsQuoted` of steps; `unlessWith` and `isOfText` of what is left unsaid. Taken out, as no key uses them: `blanks` of a request, `holding` of a tie, `anyOf` of a theory.
 
 **No answer passes that failed before**, by the same key and paper. A day read in one of the new ways can only fail an answer. Tried on 300,000 pairs of made texts, and on 15,276 of Luna's answers with something changed in them. What right answers fail by it stands in `for-bob.md`.

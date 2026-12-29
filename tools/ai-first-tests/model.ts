@@ -52,9 +52,9 @@ type Money = {
   readonly open_holds: readonly { readonly id: string; readonly provider: string; readonly amount: number; readonly by: string; readonly at: string }[];
 };
 type Queue = readonly { readonly kind: string; readonly provider: string; readonly claimed: number | null }[];
-/** `by_code`: passed by the program, and its sentences wait for a reader. `cost`: of one item, by the mean of them. `counts`: of
+/** `cleared_counted`: how many of the flawless the program failed and a reader cleared. `by_code`: passed by the program, and its sentences wait for a reader. `cost`: of one item, by the mean of them. `counts`: of
  *  what was brought in, whether it counts for the test's present version (`import --as-counted`). */
-type Group = { readonly test: string; readonly version: number; readonly protocol: string; readonly items: number; readonly flawless: number; readonly unread: number; readonly by_code?: number; readonly cost: number | null; readonly counts?: number };
+type Group = { readonly test: string; readonly version: number; readonly protocol: string; readonly items: number; readonly flawless: number; readonly cleared_counted?: number; readonly unread: number; readonly by_code?: number; readonly cost: number | null; readonly counts?: number };
 type Status = { readonly answers: readonly Group[]; readonly imported: readonly Group[]; readonly queue: Queue; readonly money: Money };
 type Task = { readonly id: string; readonly kind: string; readonly test: string; readonly version: number; readonly model: string; readonly protocol: string };
 type Missing = { readonly test: string; readonly version: number; readonly state: string; readonly set_aside: string | null };
@@ -169,7 +169,7 @@ type Wanted = {
 function countOf({ answers }: Status, { test, version, way }: { test: string; version: number; way: string }) {
   const own = answers.find((one) => one.test === test && one.version === version && one.protocol === way);
   const byCode = own?.by_code ?? 0;
-  return { all: own?.items ?? 0, passed: (own?.flawless ?? 0) + byCode, unread: (own?.unread ?? 0) + byCode };
+  return { all: own?.items ?? 0, passed: (own?.flawless ?? 0) - (own?.cleared_counted ?? 0) + byCode, unread: (own?.unread ?? 0) + byCode };
 }
 /** How many of a test's items are asked: ten, or all that its folder holds. */
 const allOf = ({ folder, form }: { folder: string | null; form: FormAsked }): number => (folder === null ? ENOUGH : Math.min(ENOUGH, form.items.length));

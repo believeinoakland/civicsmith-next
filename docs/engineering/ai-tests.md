@@ -17,7 +17,7 @@ The canon's own: its database for rows, its private file store for papers and wh
 | protocol | the way of asking that a model needs for a test, and its version |
 | claim | which session asks which test of which model, until when |
 | answer | each item: the answer, what the checks say, cost, time |
-| reading | each fault read: misled, missed or of form; whose fault; by whom |
+| reading | each fault read: misled, missed, of form, or none after all, which clears the answer; whose fault; by whom |
 | money | for each provider the limit, what is spent, and what is held for calls under way |
 
 Also a queue of tasks, on which the claims stand, and what the map had before, marked as imported: it has no whole answers, and doesn't count for a test's present version unless it is brought in as such.
@@ -41,7 +41,7 @@ It takes a model's name, and goes on until nothing is missing:
 2. **Claim one.** The store gives a test to one session alone, for twenty minutes at a time, renewed while it works. A session that dies loses its claim, and another goes on from the items already stored.
 3. **Hold the money** for it at the provider's shared limit. Where it doesn't fit, the test waits and says so.
 4. **Ask** one item, then three, then ten. Every answer is stored as it comes.
-5. **Read the faults,** and of a test whose answers hold sentences that code can't judge every answer, passed ones too: until it is read, such an answer only "passed by code". This is a task of its own that any session can claim, best another than the one that asked.
+5. **Read the faults,** and of a test whose answers hold sentences that code can't judge every answer, passed ones too: until it is read, such an answer only "passed by code". This is a task of its own that any session can claim, best another than the one that asked. An answer that the program failed and the reader finds right is cleared, and counts as right: never by the session that asked, never where it may break a rule of Bob's, with the reason written down, and in Spanish by one who says that they know it. How many were cleared stands beside the total (`q0tgn2xzp`, 29 December 2026).
 6. **Find a protocol** where the model fell short in form, on practice items; then ten fresh ones. Three rounds at the most.
 7. **Finish:** every test is counted, or marked as not capable, or waiting for money. The map is made anew.
 

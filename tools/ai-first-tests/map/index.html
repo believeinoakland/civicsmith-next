@@ -116,7 +116,7 @@
 const num = (x) => (x === null || x === undefined || x === '' ? null : +x);
 dash.calc('grid', {
   title: 'Results by job and model',
-  description: 'Answers without fault of those asked, summed over the tests of each job.',
+  description: 'Answers without fault of those asked, those that a reader cleared among them, summed over the tests of each job.',
   inputs: ['jobs', 'forms', 'models'],
   fn: (jobs, forms, models) => jobs.map((job) => {
     const row = {job: job.job, stage: job.stage, name: job.name, covers: job.covers};
@@ -131,7 +131,7 @@ dash.calc('grid', {
 });
 dash.calc('groups', {
   title: 'Results by group and model',
-  description: 'For each group of jobs and each tested model: how many of the group’s jobs are counted and how many of those passed, the mean share of answers without fault over the counted jobs (over the first looks where none is counted), the answers that misled, and the share, cost and time on the counted tests shared by the models counted on at least half of the group’s tried jobs.',
+  description: 'For each group of jobs and each tested model: how many of the group’s jobs are counted and how many of those passed, the mean share of answers without fault over the counted jobs (over the first looks where none is counted), how many of them the program had failed and a reader cleared, the answers that misled, and the share, cost and time on the counted tests shared by the models counted on at least half of the group’s tried jobs.',
   inputs: ['jobs', 'forms', 'models', 'judged'],
   fn: (jobs, forms, models, judged) => {
     const tested = models.filter((m) => m.asked === 'yes').map((m) => m.model);
@@ -160,7 +160,7 @@ dash.calc('groups', {
         return {
           stage, model, jobs: inside.length, tried, asked: met.length, counted: counted.length, passed: passed.length,
           share: own.length ? Math.round(mean(own.map((one) => share(one.fs))) * 1000) / 10 : null,
-          flawless: sum(fs, 'flawless'), items: sum(fs, 'items'), misled: sum(met.flatMap((one) => one.fs), 'misleading'), missed: sum(met.flatMap((one) => one.fs), 'missed'),
+          flawless: sum(fs, 'flawless'), cleared: fs.reduce((n, f) => n + Number(f.cleared || 0), 0), items: sum(fs, 'items'), misled: sum(met.flatMap((one) => one.fs), 'misleading'), missed: sum(met.flatMap((one) => one.fs), 'missed'),
           weakest: worst && share(worst.fs) < 1 ? worst.job.name + ', ' + sum(worst.fs, 'flawless') + ' of ' + sum(worst.fs, 'items') : null,
           state: verdicts.some((v) => v.verdict === 'not capable') ? 'bad' : verdicts.length || counted.length > passed.length ? 'short' : passed.length === inside.length ? 'good' : 'look',
           same: both.length ? sum(both, 'flawless') : null, sameOf: both.length ? sum(both, 'items') : null,
@@ -257,7 +257,7 @@ const groupRows = (stage, groups, models) => {
   const line = (label, value) => { const tr = el('tr', 'sum'); tr.append(el('td', '', label)); for (const g of own) { const v = g.share === null ? null : value(g); tr.append(el('td', v === null ? 'mm-none' : '', v === null ? '–' : v)); } return tr; };
   return [row,
     line('Jobs counted and passed', (g) => g.passed + ' of ' + g.jobs),
-    line('Answers without fault', (g) => g.flawless + ' of ' + g.items),
+    line('Answers without fault', (g) => g.flawless + ' of ' + g.items + (g.cleared ? ', ' + g.cleared + ' of them cleared by a reader' : '')),
     line('Misled; missed something, first looks too', (g) => g.misled + '; ' + g.missed),
     line('On the same tests', (g) => (g.same === null ? null : inHundred((100 * g.same) / g.sameOf) + ' in 100 (' + g.same + ' of ' + g.sameOf + ')')),
     line('Weakest job', (g) => g.weakest || 'none below 100 in 100'),
@@ -292,7 +292,7 @@ dash.draw('matrix', (table) => {
         const rate = d3.sum(fs, (f) => +f.flawless) / d3.sum(fs, (f) => +f.items);
         const kind = verdict && verdict.verdict === 'not capable' ? 'g-bad' : !isCounted ? 'g-look' : rate >= 0.9 && d3.sum(fs, (f) => +f.misleading) <= 0.01 * d3.sum(fs, (f) => +f.items) && !verdict ? 'g-good' : 'g-short';
         const cell = el('span', 'mm-cell ' + kind);
-        cell.append(el('i', isCounted ? '' : 'open'), el('span', '', row[model]), el('small', '', [verdict ? verdict.verdict : isCounted ? '' : 'first look', d3.sum(fs, (f) => +f.misleading) ? d3.sum(fs, (f) => +f.misleading) + ' misled' : ''].filter(Boolean).join(', ')));
+        cell.append(el('i', isCounted ? '' : 'open'), el('span', '', row[model]), el('small', '', [verdict ? verdict.verdict : isCounted ? '' : 'first look', d3.sum(fs, (f) => +(f.cleared || 0)) ? d3.sum(fs, (f) => +(f.cleared || 0)) + ' cleared' : '', d3.sum(fs, (f) => +f.misleading) ? d3.sum(fs, (f) => +f.misleading) + ' misled' : ''].filter(Boolean).join(', ')));
         td.append(cell);
       }
       tr.append(td);
@@ -307,7 +307,7 @@ dash.draw('matrix', (table) => {
       const b = el('tbody');
       for (const form of new Set(own.map((f) => f.form))) {
         const r = el('tr'); r.append(el('td', '', form.replaceAll('_', ' ')));
-        for (const m of models) { const f = own.find((x) => x.form === form && x.model === m); r.append(el('td', '', f ? f.flawless + ' of ' + f.items + ([+f.misleading ? f.misleading + ' misled' : '', +f.missed ? f.missed + ' missed' : '', +f.misformed ? f.misformed + ' of form' : ''].filter(Boolean).map((x) => ', ' + x).join('')) + (f.protocol ? ', asked with “' + f.protocol + '”' : '') : '–')); }
+        for (const m of models) { const f = own.find((x) => x.form === form && x.model === m); r.append(el('td', '', f ? f.flawless + ' of ' + f.items + ([+f.cleared ? f.cleared + ' cleared' : '', +f.misleading ? f.misleading + ' misled' : '', +f.missed ? f.missed + ' missed' : '', +f.misformed ? f.misformed + ' of form' : ''].filter(Boolean).map((x) => ', ' + x).join('')) + (f.protocol ? ', asked with “' + f.protocol + '”' : '') : '–')); }
         b.append(r);
       }
       t.append(b); const w = el('div', 'mm-scroll'); w.append(t); td.append(w); d.append(td); body.append(d);

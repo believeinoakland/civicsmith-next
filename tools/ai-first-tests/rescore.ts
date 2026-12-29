@@ -5,6 +5,7 @@
 // `--test` fetches a test's answers at the version named, or at every version; `--to` leaves them there as they came, and
 // `--from` takes such a folder. The papers of a form come from the store's present test, or from `--papers`. `--keep` stores
 // each answer under the test's present version, where all that the AI was shown is the same to the letter.
+// An answer that a reader cleared is stored as one that failed, and waits for a reader again, who can't be one that asked it.
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";

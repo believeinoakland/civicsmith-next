@@ -5,7 +5,7 @@ A private page, "Civicsmith AI model map" (slug `f4c0fa5b-7363-4d4e-a7f7-437e2b1
 **After each stage,** in this order:
 
 1. `docs/engineering/ai-map.md` on `main`, then `jobs.ts` with its path, which writes `jobs.csv`.
-2. `forms.csv`: one row for each test and model, the newest counted round in place of the older. `basis` is `counted` from ten items a form, else `first look`. `cost` (dollars) and `seconds` (the median) as `trial.ts` prints them, or empty.
+2. `forms.csv`: one row for each test and model, the newest counted round in place of the older. `basis` is `counted` from ten items a form, else `first look`. `cleared` is how many of the `flawless` the program had failed and a reader cleared, as `canon ai-tests export` writes it; a file without that column has none. `cost` (dollars) and `seconds` (the median) as `trial.ts` prints them, or empty.
 3. `judged.csv` for a verdict that figures alone don't give, and why. `steps.csv` for what is done and what is next. `models.csv` where a model or a price is new.
 4. Upload the changed files as new assets, and `update` each one's `source.url` and `updated` in its `datasets/<name>`.
 
