@@ -17,7 +17,7 @@ import type { EffectsOfBreach } from "@civicsmith/slice-determinations";
 import { actOn } from "./acts.ts";
 import { renewBundle } from "./bundles.ts";
 import { curesShown, tellCures } from "./cures.ts";
-import { consequenceSeen, cureSeen, determinationSeen, type Eyes, wholeEyes } from "./eyes.ts";
+import { consequenceSeen, cureSeen, determinationSeen, type Eyes, partsTold, wholeEyes } from "./eyes.ts";
 import { partReadUnder } from "./harm.ts";
 import { consequenceKept, keepStood } from "./kept.ts";
 import { harmReadUnder, type InLine, lineOf } from "./line.ts";
@@ -36,13 +36,15 @@ import {
 import { idOf, type State } from "./state.ts";
 import { CURE, HARMED, WORDS } from "./tables.ts";
 import { must } from "./values.ts";
+import { takeAddresses } from "./went.ts";
 import { type ActKept, actKept } from "./words.ts";
 
-/** A determination that a call sees, since it is on that one's page or acts on it, with the parts of its harm. */
+/** A determination that a call sees, since it is on that one's page or acts on it, with the parts of its harm that it may be told
+ *  of. */
 function harmOf(state: State, ctx: CallContext, determination: string) {
   const seen = determinationSeen(state, ctx, determination);
   if (seen === null) throw new TypeError("breach-effects: asked of a determination that the call doesn't see");
-  return { ...seen, parts: harmReadUnder(state, seen.kept) };
+  return { ...seen, parts: partsTold(seen.eyes, harmReadUnder(state, seen.kept)) };
 }
 const inLine = (state: State, determination: string): InLine | undefined =>
   lineOf(state, determination).find((one) => one.determination === determination);
@@ -189,6 +191,7 @@ export const effectsOf = (state: State): EffectsOfBreach => {
       for (const { consequence } of kept === undefined ? [] : harmReadUnder(state, kept))
         clearSpent(whole, own(tx), consequence);
     },
+    takeAddresses: (tx, determination) => takeAddresses(state, own(tx), determination),
     wrote: (ctx, act) => {
       const one = wrote(state.during(ctx), ctx, act);
       return one === null ? null : { over: one.over, told: one.told, stands: one.rows.length > 0 };

@@ -160,13 +160,12 @@ function roomLeft(state: Running, hold: Row, unit: Unit): Decimal | null {
   return room === null ? null : lessOrZero(room, statedUnder(state, String(hold.hold), unit));
 }
 
-/** How a limit stands for some work now: whether it is reached, and what of it no step holds. */
-export type Against = { readonly isReached: boolean; readonly free: Decimal };
+/** How a limit stands for some work now: what is left of it, and what of that no step holds. */
+export type Against = { readonly left: Decimal; readonly free: Decimal };
 
 const standsAt = (amount: Accounts.Amount, { known, unstatedRoom, heldRoom }: Used): Against => {
-  const top = mostOf(amount);
-  const counted = plus(known, unstatedRoom);
-  return { isReached: atLeast(counted, top), free: lessOrZero(lessOrZero(top, counted), heldRoom) };
+  const left = lessOrZero(mostOf(amount), plus(known, unstatedRoom));
+  return { left, free: lessOrZero(left, heldRoom) };
 };
 
 const shownAs = ({ known, unstated, unstatedRoom }: Used, unit: Unit): Accounts.LimitUsed => ({

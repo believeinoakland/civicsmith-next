@@ -53,6 +53,10 @@ export const FIND = {
   registers: ["app", "registers", ":subject"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 
+/** Where an act of an office is set beside the rules it was under, from what a question found (`ui/matter`). */
+export const matterFrom = (question: string): string =>
+  screenAddress(["app", "matter", ":subject", ":within"], { subject: "new", within: question });
+
 /** The way to another file held with a document, by its digest: a part of a page, or a redacted copy not yet approved.
  *  Its page shows it as far as it may be seen. */
 export const fileWith = (document: string, digest: string, words: Phrase): View =>

@@ -22,7 +22,7 @@ export const Cases = casesObject({
     await rest(w, beneath, onDocument(await w.read(LEASE)), { letter: "D" });
     const above = await asked(w, "Did the Board keep its own rules?");
     await rest(w, above, onQuestion(beneath));
-    await concluded(w, above, "The Board broke its own rules");
+    await concluded(w, above, "The Board let the pier with no vote");
     assert.deepEqual(await told(w, above), { codes: [], causes: [], unread: [], closed: [] });
 
     const reason = "Nobody has the minutes.";

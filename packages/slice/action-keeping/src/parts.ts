@@ -52,7 +52,7 @@ export type EntryParts = {
 /** The parts of an action, each as `said` keeps it. An override stands with the claim it carries, `asks` is `null` where
  *  nothing is asked, and `outcome` is an end's, which counts while the action stands ended by that move. */
 export type ActionParts = {
-  readonly [Part in Exclude<C.ActionField, "to" | "claims_breach" | "reply_owed" | "rests" | "tier">]: Kept<
+  readonly [Part in Exclude<C.ActionField, "to" | "claims_breach" | "reply_owed" | "rests" | "states" | "tier">]: Kept<
     C.ActionHeld[Part]
   >;
 } & {
@@ -60,6 +60,8 @@ export type ActionParts = {
     | Kept<Exclude<C.Addressee, { readonly is: "office" }>>
     | Omit<Extract<C.Addressee, { readonly is: "office" }>, "heldBy" | "holderRemoved">;
   readonly rests: readonly C.BasisKept[];
+  /** No words: those of a statement stand in the text that places it. */
+  readonly states: readonly C.StatementKept[];
   readonly tier: C.ActionSays["tier"];
   readonly claims_breach: {
     readonly claims: boolean;

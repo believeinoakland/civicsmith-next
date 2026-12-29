@@ -47,7 +47,7 @@ Rules a change must keep.
 | what nobody read, or was left out for what isn't so now; what a removal holds, and what ends it | `unread.ts`; `removed.ts`                                               |
 | the outcome, and each part that it turns on                                                     | `workingOf` (`outcome.ts`)                                              |
 | the noting, the history, the feed, the mark                                                     | `note`, `markOf` (`noted.ts`)                                           |
-| what the copy finds itself of a reason to leave out                                             | `leaving.ts`                                                            |
+| what the copy finds itself of a reason to leave out, and what a refusal tells of it             | `leaving.ts`                                                            |
 | the other sums of money in a document, and what they are                                        | `sums.ts`                                                               |
 | what may be stated outside the team                                                             | `statement.ts`: the same working over a `State` narrowed to what may go |
 | which documents went for good                                                                   | `gone.ts`                                                               |

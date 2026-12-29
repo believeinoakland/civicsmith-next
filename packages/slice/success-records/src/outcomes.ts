@@ -12,6 +12,7 @@ import type * as C from "../contract.ts";
 import { actRefused, mayAct, readsProject, Showing } from "./eyes.ts";
 import { type Gathered, ownActsOf } from "./own-acts.ts";
 import { removedBeneath } from "./removed.ts";
+import { showedBy } from "./showed.ts";
 import { idOf, OUTCOME_MOVES, type OutcomeState, runIn, type State, tell } from "./state.ts";
 import { dayOf, ownActRefused, replacedBy, shownFor, successHeld, successSeen } from "./successes.ts";
 import { CARRIED } from "./tables.ts";
@@ -107,11 +108,18 @@ function standsOnHeld(state: State, { kind, id, statement }: Subject): boolean {
     return cure.ok && cure.value.stands && isLive(cure.value.breach);
   }
   const part = consequenceOf(effects, whole(), id);
-  if (!part.ok || part.value.replacedBy !== null) return false;
+  if (!part.ok || part.value.replacedBy !== null || part.value.breachReads !== "not_followed") return false;
   const [latest] = part.value.addressed;
   return latest?.addressed === true && latest.why.act === statement && isLive(part.value.determination);
 }
 
+/** Whether a cure is the act undone. The form of a case has only a later act that followed the rule, and the one is never
+ *  told as the other. */
+// canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+function isUndone({ given: { effects, whole } }: State, id: string): boolean {
+  const cure = cureOf(effects, whole(), id);
+  return cure.ok && "undone" in cure.value.by;
+}
 /** Why an outcome is none to publish, by the sight of the whole record, or `null` where it is one: `carryOutcome`
  *  refuses by this alone, and one that waits holds while this is `null`. */
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
@@ -128,6 +136,7 @@ export function outcomeRefused(
     if (later !== null) return refuse("nothing_to_carry", { items: [later] });
     return ownActRefused(state, ctx, gathered.get(of.id) ?? { project, rests: new Map() }, evidenceOf(state, of.id));
   }
+  if (of.kind === "cure" && isUndone(state, of.id)) return refuse("nothing_to_carry");
   const now = outcomeStands(state.given.effects, of.id as Id<"HARM"> | DeterminationActId);
   const same = now !== null && (of.kind === "cure" || (now.statement !== null && now.statement === of.statement));
   return same && (now.stands ?? standsOnHeld(state, of)) ? null : refuse("nothing_to_carry");
@@ -140,9 +149,10 @@ export function outcomeRefused(
 export function outcomeSeen(
   state: State,
   showing: Showing,
-  { of }: Carried,
+  one: Carried,
 ): { on: string; shownBy: readonly Evidence[] } | null {
   const { ctx } = showing;
+  const { of } = one;
   const { determinations, effects } = state.given;
   if (of.kind === "success") {
     const held = successHeld(state, of.id);
@@ -157,8 +167,15 @@ export function outcomeSeen(
   }
   const cure = cureOf(effects, ctx, of.id);
   if (!cure.ok) return null;
-  // What shows a cure is what shows the later act that is one.
-  const by = determinationOf(determinations, ctx, cure.value.by);
+  const { by: cured } = cure.value;
+  if ("undone" in cured) {
+    showing.withheld ||= cure.value.withheld;
+    return { on: dayOf(state, cure.value.at), shownBy: [{ piece: cured.undone }] };
+  }
+  // What shows a cure is what shows the later act that is one, and of one that the evidence shows no more what showed it
+  // as the outcome was carried: another determination since may say otherwise by other papers.
+  const [shown = cured.followed] = showedBy(state, one).cured;
+  const by = determinationOf(determinations, ctx, shown);
   const shownBy = by.ok ? by.value.act.shownBy.map((piece) => ({ piece })) : [];
   showing.withheld ||= cure.value.withheld || !by.ok || by.value.withheld;
   return { on: dayOf(state, cure.value.at), shownBy };

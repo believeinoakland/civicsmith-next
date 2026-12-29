@@ -89,7 +89,8 @@ export const USUAL_ENGINE: EngineId = USUAL_ENGINEImpl;
 
 /** Takes the words of a search, a member's own sentence among them, and returns the address at which a member's own
  *  browser searches for them. It is opened by the member, in a page of theirs, and is offered beside the words where no
- *  engine could search. No program of ours ever asks for it. */
+ *  engine could search, by whoever tells of the search (`WebSearched` of `slice/run-web`), since a screen can't ask
+ *  this itself. No program of ours ever asks for it. */
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 export const ownBrowserSearch: (words: string) => string = ownBrowserSearchImpl;
 

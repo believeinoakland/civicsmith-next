@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
-import { endCure } from "@civicsmith/slice-breach-effects";
+import { endCure, linkCure } from "@civicsmith/slice-breach-effects";
+import { readDetermination } from "@civicsmith/slice-determinations";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { MINE, type World } from "@civicsmith/world";
+import { DUES, MINE, type World } from "@civicsmith/world";
+import { limit } from "@civicsmith/world/intake-capture";
+import { canceled } from "@civicsmith/world-determinations/cases";
 import {
   beforeEscalating,
   changePursuit,
@@ -104,39 +107,38 @@ export const Cases = casesObject({
       const lines: readonly (readonly [Finds, readonly string[], readonly string[]])[] = [
         [{ publish: "noncompliant", vote: "noncompliant" }, ["publish", "vote"], ["noncompliant", "noncompliant"]],
         [{ publish: "noncompliant", vote: "compliant" }, ["publish"], ["noncompliant", "compliant"]],
-        [{ publish: "compliant" }, ["vote"], ["compliant", "not_judged"]],
+        // One that the last determination leaves out is pursued still, and reads as the evidence has it.
+        [{ vote: "compliant" }, ["publish"], ["compliant", "not_judged"]],
         [{ publish: "unclear", vote: "compliant" }, ["publish"], ["unclear", "compliant"]],
       ];
-      let voteFound = last;
       for (const [finds, open_, reads] of lines) {
         last = await judgedAnew(w, one, finds, "ann", last);
-        if (finds.vote === "noncompliant") voteFound = last;
         const { read, restored, noBreach } = await refusals();
         assert.deepEqual([read.determination, read.state], [last, "open"]);
         assert.deepEqual(restored, ["compliance_not_restored", ...open_]);
         assert.deepEqual(noBreach, ["breach_not_cleared", ...open_]);
         assert.deepEqual(read.exit?.norms.map(({ now }) => now).sort(), [...reads].sort());
       }
-      // Complied with now: what the breach did is asked for still, wherever in the line it was found.
+      // Complied with now: to end as restored, what the breach did is asked for still.
       last = await judgedAnew(w, one, { publish: "compliant", vote: "compliant" }, "ann", last);
       const kept = await now();
       const unsettled = await w.ask("ann", endEscalation, ending(kept, "restored"));
       assert.ok(!unsettled.ok);
       assert.deepEqual([unsettled.code, unsettled.facts?.[0]?.code], ["consequences_not_addressed", "none_recorded"]);
-      await harmless(w, voteFound, one.vote);
-      const over = await ended(w, await now(), "restored");
       const shown = { shownBy: "determination", determination: last };
       assert.deepEqual(
-        over.exit?.norms.map(({ restoredBy }) => restoredBy),
+        kept.exit?.norms.map(({ restoredBy }) => restoredBy),
         [shown, shown],
       );
-      assert.equal(over.exit?.consequences, "addressed");
+      // The evidence shows no breach, so it ends as that, and nothing is asked of what one did.
+      const over = await ended(w, kept, "no_breach");
+      assert.equal(over.judgedAnew?.determination, last);
       // What takes its place then is a new breach, and changes nothing of the one that ended.
       const next = await judgedAnew(w, one, { publish: "noncompliant" }, "ann", last);
       const { items } = await w.done("ann", escalations, { ...all, determination: next });
       assert.deepEqual(
         items.map(({ determination, ended }) => [determination, ended]),
-        [[last, "restored"]],
+        [[last, "no_breach"]],
       );
       assert.equal((await open(w, next)).determination, next);
     },
@@ -151,7 +153,10 @@ export const Cases = casesObject({
     const one = await breach(w);
     const { determination } = one;
     const later = await laterAct(w, one, MINE);
-    const cures = [await cured(w, determination, one.norm, later), await cured(w, determination, one.vote, later)];
+    const { document, piece: undone } = await canceled(w, { on: "2026-08-04", by: one.office });
+    await limit(w, document, [DUES]);
+    const undoing = { breach: determination, norm: one.vote, portion: null, cure: { undone }, why: null };
+    const cures = [await cured(w, determination, one.norm, later), (await w.done("ann", linkCure, undoing)).cure.cure];
     const facts = async (who: "ann" | "bo") => (await w.done(who, beforeEscalating, { determination })).facts;
     assert.deepEqual((await facts("ann"))?.cures.map(({ cure }) => cure).sort(), [...cures].sort());
     const outside = await facts("bo");
@@ -169,8 +174,11 @@ export const Cases = casesObject({
     assert.equal(await w.refused("bo", endEscalation, ending(theirs, "restored")), "compliance_not_restored");
     assert.equal(await w.refused("ann", endEscalation, ending(theirs, "no_breach")), "breach_not_cleared");
     const over = await ended(w, theirs, "restored");
-    assert.deepEqual(new Set(over.exit?.norms.map(({ restoredBy }) => restoredBy?.determination)), new Set([later]));
-    // Whoever may not see the act that cured it is shown nothing as restoring it, and isn't told that anything is withheld.
+    assert.deepEqual(
+      new Set(over.exit?.norms.map(({ restoredBy }) => restoredBy?.determination)),
+      new Set([later, null]),
+    );
+    // Whoever may not see what cured it, the later act or the office's paper, is shown nothing as restoring it, and isn't told that anything is withheld.
     const read = (await w.done("bo", readEscalation, { escalation })).escalation;
     assert.deepEqual(
       [read.exit?.norms.map(({ restoredBy }) => restoredBy), read.withheld, read.ended],
@@ -181,5 +189,25 @@ export const Cases = casesObject({
     assert.equal(await w.refused("ann", openEscalation, { determination, reason: WHY }), "breach_ended");
     assert.equal((await w.done("ann", escalations, all)).items[0]?.ended, "restored");
     assert.equal((await w.done("bo", whetherEscalated, { determination })).stands, "escalated");
+  },
+
+  // canon:kx7enk — An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
+  "a norm that can't be told any more is pursued before that is noted": async (state, env) => {
+    const w = world(state, env);
+    const one = await breach(w);
+    const determination = await judgedAnew(w, one, { publish: "noncompliant", vote: "noncompliant" });
+    const { escalation } = await open(w, determination);
+    const { norms } = (await w.done("ann", readDetermination, { determination })).determination;
+    const over = norms[0]?.answers.find(({ question }) => question === "over_limit");
+    const contract = String(over?.laid[0]?.documents[0]?.document);
+    // The contract counts here no more, and nothing noted it yet.
+    await limit(w, contract, [DUES]);
+    const now = (await w.done("ann", readEscalation, { escalation })).escalation;
+    assert.deepEqual(
+      now.exit?.norms.map((norm) => norm.now),
+      ["unclear", "unclear"],
+    );
+    assert.equal(await w.refused("ann", endEscalation, ending(now, "no_breach")), "breach_not_cleared");
+    assert.equal(await w.refused("ann", endEscalation, ending(now, "restored")), "compliance_not_restored");
   },
 });

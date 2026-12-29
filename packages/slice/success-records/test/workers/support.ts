@@ -207,7 +207,8 @@ export const putRight = (w: World, its: Breach, consequence: string, addressed =
     shownBy: [{ piece: its.minutes }],
   });
 export const cured = async (w: World, its: Breach, by: string, broken = its.id) =>
-  (await w.done("ann", linkCure, { breach: broken, norm: its.norm, portion: null, by, why: null })).cure.cure as string;
+  (await w.done("ann", linkCure, { breach: broken, norm: its.norm, portion: null, cure: { by }, why: null })).cure
+    .cure as string;
 
 export const carrying = (what: OutcomeCarriedAsked, its: { readonly case: string }) => ({
   what,

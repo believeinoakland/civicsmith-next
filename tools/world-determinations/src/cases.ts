@@ -16,6 +16,7 @@ import {
 import { askForMissing, readNormAnswers } from "@civicsmith/slice-norm-answers";
 import { recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
 import { declareNorm } from "@civicsmith/substrate-norms";
+import { addParticipant, holdEventFound } from "@civicsmith/substrate-time";
 import { type DUES, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
@@ -168,3 +169,40 @@ export async function judged(w: World, its: Judged, outcome: NormOutcome, who: W
 /** Why the same is refused, or `accepted`. */
 export const notJudged = async (w: World, its: Judged, outcome: NormOutcome, who: Who = "ann") =>
   w.refused(who, beginDetermination, { project: its.project ?? TIPS, ...(await stated(w, its, outcome, who)) });
+
+// ---- an act undone ----
+
+/** A paper by which a contract was canceled, dated a day; and, by an event that is held of it, who wrote it, where one is
+ *  named, as the paper says of itself or only reports. */
+export async function canceled(
+  w: World,
+  {
+    on,
+    by,
+    role = "author",
+    directness = "direct",
+  }: { on: string; by: string | null; role?: string; directness?: string },
+) {
+  const { document } = await bring(w, `Of ${on}: the contract is canceled, and nothing is paid by it.`);
+  const its = { document, extent: paragraph(0) };
+  const held = await w.done("ann", holdEventFound, {
+    ...{ kind: "termination", status: "scheduled", passage: its, directness },
+    ...{
+      date: {
+        passage: its,
+        kind: "issued",
+        value: { value: on, precision: "day", zone: "America/Halifax" },
+        method: "read",
+      },
+      where: null,
+      concerns: [],
+      within: null,
+    },
+  });
+  const attestation = held.attestations[0]?.id ?? "";
+  const writer =
+    by === null
+      ? null
+      : await w.done("ann", addParticipant, { event: held.id, entity: by, role, attestation, vote: null });
+  return { document, piece: await passage(w, document), writer: writer?.id ?? null };
+}

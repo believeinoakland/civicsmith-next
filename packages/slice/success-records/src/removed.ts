@@ -6,6 +6,7 @@ import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { consequenceOf, cureOf } from "@civicsmith/slice-breach-effects";
 import { type DeterminationHeld, determinationOf } from "@civicsmith/slice-determinations";
 import type { Carried } from "./outcomes.ts";
+import { showedBy } from "./showed.ts";
 import type { State } from "./state.ts";
 
 /** One note for each letter, by its id, with the last day. */
@@ -43,15 +44,12 @@ export function removedUnder(
 /** The same of an outcome: of the breach whose harm was put right, or that was cured, and of what cured it. A success
  *  rests on what shows it, and on no norm. */
 // canon:tnxf4b — The removal of cited material is never silent
-export function removedBeneath(state: State, ctx: CallContext, { of }: Carried): readonly RemovedNote[] {
+export function removedBeneath(state: State, ctx: CallContext, one: Carried): readonly RemovedNote[] {
   const { effects } = state.given;
-  if (of.kind === "success") return [];
-  if (of.kind === "addressed") {
-    const part = consequenceOf(effects, ctx, of.id);
-    return part.ok ? removedUnder(state, ctx, part.value.determination, part.value) : [];
-  }
-  const cure = cureOf(effects, ctx, of.id);
-  if (!cure.ok) return [];
-  const { breach, by } = cure.value;
-  return oneEach([breach, by].flatMap((id) => removedUnder(state, ctx, id, cure.value)));
+  const { kind, id } = one.of;
+  if (kind === "success") return [];
+  const its = kind === "addressed" ? consequenceOf(effects, ctx, id) : cureOf(effects, ctx, id);
+  if (!its.ok) return [];
+  const { breach, cured } = showedBy(state, one);
+  return oneEach([...breach, ...cured].flatMap((by) => removedUnder(state, ctx, by, its.value)));
 }

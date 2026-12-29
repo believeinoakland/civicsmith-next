@@ -146,7 +146,10 @@ export const Cases = casesObject({
       ["consequence_unknown", "consequence_unknown"],
     );
 
-    const anew = await judged(w, { ...of, inPlaceOf: id }, "noncompliant");
+    // No case states harm of a breach that the evidence doesn't show any more.
+    const kept = await judged(w, { ...of, inPlaceOf: id }, "compliant");
+    assert.deepEqual(stands(part.consequence), { of: [kept], statement, stands: false });
+    const anew = await judged(w, { ...of, inPlaceOf: kept }, "noncompliant");
     assert.deepEqual(stands(part.consequence), { of: [anew], statement, stands: true });
     const other = await revised(w, part.consequence, partOf(its));
     assert.deepEqual([stands(part.consequence).stands, stands(other.consequence).stands], [false, false]);
@@ -154,7 +157,7 @@ export const Cases = casesObject({
 
     // A cure shows to who sees both its determinations, one that was ended too.
     const by = await judged(w, { ...of, event: await event(w, day("2026-09-10")) }, "compliant");
-    const linking = { breach: anew, norm: its.norm, portion: null, by, why: null };
+    const linking = { breach: anew, norm: its.norm, portion: null, cure: { by }, why: null };
     const { cure } = await w.done("ann", linkCure, linking);
     const seen = [cureOf(effects, whole, cure.cure), cureOf(effects, await w.as("dee"), cure.cure)];
     assert.deepEqual(

@@ -12,7 +12,7 @@ export const answerCheck = vocabulary<Met>()({
   rule_not_read: "because it states a rule that neither the record nor a profile gave it",
   absence_not_looked: "because it says that something is missing, and no search shows that",
   cause_not_sourced: "because it states a cause that no source or concluded finding states",
-  verdict_given: "because it gives a verdict, a likelihood or a rating",
+  verdict_given: "because it gives a verdict, a likelihood or a rating, or says whether a rule was followed",
   significance_stated:
     "because it calls something significant, or speaks for a whole group of people or things with no recorded random draw",
   act_claimed: "because it says that something was done, which only Civicsmith itself tells you",

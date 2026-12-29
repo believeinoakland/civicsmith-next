@@ -366,6 +366,10 @@ export const Cases = casesObject({
         w.requests.map(({ id, ask, subject }) => [id, ask, subject]),
         [[request, asked, document]],
       );
+      // A run over the record could propose nothing for a project.
+      await w.done("bo", askForReading, { ...asked, seeks: "parts", for: TIP });
+      assert.equal(w.requests.at(-1)?.subject, TIPS);
+      w.requests.splice(1);
       await propose(w, document, names(trust));
       await w.done("assistant", proposeReading, { request, proposal: sent(document, names(contract)) });
       const answering = async (who: Who, of: WorkRequestId | null, after: string | null = null, limit = 9) =>

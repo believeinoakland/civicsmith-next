@@ -97,27 +97,24 @@ export type Judgment = {
   readonly held: { readonly content: SetContent; readonly given: number } | null;
 };
 
+/** Whether two marks name one draft or one proposal, whatever each says of its words since. */
+const isSameDraft = (a: MachineDraft, b: MachineDraft): boolean =>
+  "draft" in a ? "draft" in b && a.draft === b.draft : "proposal" in b && a.proposal === b.proposal;
+
 /** The mark a text carries on: the one given where it names a newer draft; else the one it had, saying whether the
- *  words changed since; none once the text is empty. `undefined` where the mark given names a proposal the text never
- *  came from. */
+ *  words changed since; none once the text is empty. `undefined` where the mark given names what the text never came
+ *  from, and is one that only a text already carrying it may have (`onlyHeld`). */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 function carried(
   before: { readonly text: string | null; readonly mark: MachineDraft | null },
   now: { readonly text: string | null; readonly mark: MarkGiven },
-  ownMarks: boolean,
+  onlyHeld: (mark: MachineDraft) => boolean,
 ): MachineDraft | null | undefined {
   const had = before.text === null ? null : before.mark;
   const { mark } = now;
-  if (mark !== null && "proposal" in mark && !ownMarks) {
-    if (had === null || !("proposal" in had) || had.proposal !== mark.proposal) return undefined;
-  }
+  const same = mark === null || (had !== null && isSameDraft(mark, had));
+  if (!same && onlyHeld(mark)) return undefined;
   if (now.text === null) return null;
-  const same =
-    mark === null ||
-    (had !== null &&
-      ("draft" in mark
-        ? "draft" in had && had.draft === mark.draft
-        : "proposal" in had && had.proposal === mark.proposal));
   if (!same || had === null) return mark;
   return { ...had, edited: had.edited || mark?.edited === true || before.text !== now.text };
 }
@@ -174,11 +171,13 @@ export function judge(state: BiasState, ctx: CallContext, asked: Asked): Judgmen
   const ids = new Set<string>();
   let count = set?.given ?? 0;
 
+  // A proposal's mark is bias' own to write.
+  const ownToWrite = (mark: MachineDraft): boolean => "proposal" in mark && !ownMarks;
   const sectionMark = (name: "title" | "opening" | "doesNotEnforce"): MachineDraft | null => {
     const mark = carried(
       { text: base?.[name] ?? null, mark: base?.drafted[name] ?? null },
       { text: given[name], mark: given.drafted[name] },
-      ownMarks,
+      ownToWrite,
     );
     if (mark === undefined) findings.push({ code: "content_malformed", at: null });
     return mark ?? null;
@@ -217,13 +216,14 @@ export function judge(state: BiasState, ctx: CallContext, asked: Asked): Judgmen
         wrong("measure_refused");
     }
     const before = one.id === null ? undefined : baseById.get(one.id);
-    const mark = (name: "text" | "justification") =>
+    const mark = (name: "text" | "justification", onlyHeld: (mark: MachineDraft) => boolean) =>
       carried(
         { text: before?.[name] ?? null, mark: before?.drafted[name] ?? null },
         { text: one[name], mark: one.drafted[name] },
-        ownMarks,
+        onlyHeld,
       );
-    const marks = { text: mark("text"), justification: mark("justification") };
+    // canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+    const marks = { text: mark("text", ownToWrite), justification: mark("justification", () => true) };
     if (marks.text === undefined || marks.justification === undefined) {
       wrong("content_malformed");
       return null;

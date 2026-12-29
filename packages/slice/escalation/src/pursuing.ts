@@ -81,7 +81,7 @@ function notEnding(
       ? refuse("breach_not_cleared", named(norms.filter(({ now }) => now !== "compliant")))
       : accept(true);
   const open = norms.filter(({ restoredBy }) => restoredBy === null);
-  if (open.length > 0) return refuse("compliance_not_restored", named(open));
+  if (open.length > 0 || norms.length === 0) return refuse("compliance_not_restored", named(open));
   const fact: RefusalFact = { name: "consequences", code: harm, owner: DETERMINATIONS_NAME };
   return harm === "addressed" ? accept(true) : refuse("consequences_not_addressed", naming([], [fact]));
 }

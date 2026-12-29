@@ -67,7 +67,7 @@ export class Tree implements PartReader {
     this.count.set(local, (this.count.get(local) ?? 0) + 1);
     if (this.standing.length > this.deepest) {
       this.deepest = this.standing.length;
-      this.gathered.object();
+      this.gathered.stands(2, 0);
     }
   }
 

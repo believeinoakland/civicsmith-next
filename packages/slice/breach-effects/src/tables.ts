@@ -99,7 +99,10 @@ export const STATEMENT = table(
   "consequence",
   "exported",
 );
-/** A cure is named by the act that linked it. */
+/** A cure is named by the act that linked it. What cured the breach is one of two: `curing`, the determination of the later
+ *  act; or `undone_document` and `undone_address`, the piece of the office's own document, with the dated fact that gave
+ *  that document's day (`dated`) and the event by which the record told that it is the office's (`shown_in`). The address
+ *  is empty once the document is gone. */
 export const CURE = table(
   "cure",
   (t) => [
@@ -109,6 +112,23 @@ export const CURE = table(
   ],
   "breach",
   "exported",
+  [],
+  [
+    {
+      step: 2,
+      statements: (t) => [
+        sql`ALTER TABLE ${t} ADD COLUMN curing TEXT`,
+        sql`UPDATE ${t} SET curing = cured_by`,
+        sql`DROP INDEX ${t}_by`,
+        sql`ALTER TABLE ${t} DROP COLUMN cured_by`,
+        sql`ALTER TABLE ${t} ADD COLUMN undone_document TEXT`,
+        sql`ALTER TABLE ${t} ADD COLUMN undone_address TEXT`,
+        sql`ALTER TABLE ${t} ADD COLUMN dated TEXT`,
+        sql`ALTER TABLE ${t} ADD COLUMN shown_in TEXT`,
+        sql`CREATE INDEX ${t}_by_act ON ${t} (curing)`,
+      ],
+    },
+  ],
 );
 /** Whether a cure stood when that was last told, so that whatever moves it is told once. How it stands is worked out. */
 export const CURE_TOLD = table(

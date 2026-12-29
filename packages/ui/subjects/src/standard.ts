@@ -78,6 +78,7 @@ import {
   wordFor,
   wordsSaid,
 } from "./parts.ts";
+import { actsBeside, askActs } from "./standard-acts.ts";
 import {
   adopted,
   benchmark,
@@ -1199,6 +1200,7 @@ export const standard: Screen<Reads, Memory> = {
             read: askNamed(subject),
             words: askWords(subject),
             cited: askCited(subject),
+            acts: askActs(subject, memory.turnedActs),
             temporal: askRelations(subject, "temporal", memory.turnedTemporal),
             referential: askRelations(subject, "referential", memory.turnedReferential),
             versions: bundled(askNorm(subject), ({ norm: { instrument } }) =>
@@ -1268,6 +1270,7 @@ export const standard: Screen<Reads, Memory> = {
           onADay(view, whole),
           whomItBinds(view, whole),
           relationsOn(view, whole),
+          actsBeside(view, whole.given.norm.id),
           layout("links", link(ELSEWHERE.standards, withIcon("standard", said("screen.standard.all")))),
         ),
       ),

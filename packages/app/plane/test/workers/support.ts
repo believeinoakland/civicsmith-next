@@ -24,7 +24,7 @@ export const RELEASE: Release = {
   feedWords: null,
 };
 
-export const { Store, worker } = mainProgram(RELEASE);
+export const { Store, worker, AssistantDesk } = mainProgram(RELEASE);
 
 /** A namespace of one object, which is the one given. */
 export const holding = (object: Pick<StoreObject, "fetch">): Installed["STORE"] => ({

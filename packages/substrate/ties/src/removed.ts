@@ -18,6 +18,7 @@ import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { mentionGone } from "./connections.ts";
 import { isGivenAll } from "./kept.ts";
+import { seesProject } from "./placed.ts";
 import { placedAt, type TiesState, text } from "./state.ts";
 import { CHOICE, CONNECTION, EXPUNGED, PLACEMENT } from "./tables.ts";
 
@@ -27,12 +28,13 @@ function gaveWayIn({ record }: TiesState, ctx: CallContext): string | null {
   return gaveWay.size === 0 ? null : canonicalJson([...gaveWay]);
 }
 
-/** An end may be anything the record or the registry holds, so ties' own sight judges it. */
+/** An end may be anything the record or the registry holds, so ties' own sight judges it; or it is the project of a hunch
+ *  that was set aside. */
 const keeps = (state: TiesState): KeepsNotes => ({
   store: state.store,
   record: state.record,
   tables: EXPUNGED,
-  sees: (ctx, id) => state.sees(ctx, id),
+  sees: (ctx, id) => seesProject(ctx, id) || state.sees(ctx, id),
 });
 
 const connectionsNoted = (of: unknown): NotePlace => ({ of: text(of) as Id<string>, field: "connections" });
@@ -122,7 +124,8 @@ export function choiceRemoved(
 const membersNoted = (theme: unknown): NotePlace => ({ of: text(theme) as Id<string>, field: "members" });
 const placementRead = (row: Row): ReadThen => ({
   readIn: [text(row.document) as Id<string>],
-  seenBy: [],
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  seenBy: row.standing === "member" || row.project === null ? [] : [text(row.project) as Id<string>],
   at: placedAt(row),
 });
 
@@ -133,7 +136,7 @@ export function membersRemoved(state: TiesState, ctx: CallContext, theme: string
   const letters = gaveWayIn(state, ctx);
   if (letters === null) return [];
   const rows = state.rows(
-    sql`SELECT document, placed_at, proposed_at FROM ${PLACEMENT} WHERE theme = ${theme} AND document IN (SELECT value FROM json_each(${letters})) AND (standing = 'member' OR ended = 'rejected')`,
+    sql`SELECT document, standing, project, placed_at, proposed_at FROM ${PLACEMENT} WHERE theme = ${theme} AND document IN (SELECT value FROM json_each(${letters})) AND (standing = 'member' OR ended = 'rejected')`,
   );
   const rests = rows.map(placementRead);
   return removedNotes(keeps(state), ctx, membersNoted(theme), { holds: "several", rests, about: "other" });
