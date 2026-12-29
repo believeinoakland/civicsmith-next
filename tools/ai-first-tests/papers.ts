@@ -52,7 +52,7 @@ export const FORMS: { readonly [name: string]: Form } = {
     part: "extract",
     answer: ["quotes", "names"],
     asked: `Read these passages, and propose for citing each amount that a passage shows to have been approved or paid; where an amount was raised, the whole of what it was raised to. For each, copy the words that state the amount, and the words of the same passage that show that it was approved or paid: in an item of the minutes that is the line with its outcome, which a recommendation isn't. Quote nothing from a passage that shows no amount approved or paid. In "names" give, for each amount that you quote, whom it goes to and the person named as their principal, each once and as the passage writes it, and nobody else. A firm with a second name is one name. Where a passage doesn't say whom the amount goes to, name nobody. Where the passage says who approved an amount, the words that show it hold that too.`,
-    read: "Each quote is of an amount approved or paid, whole, or of the words that show it: no old sum, no increase and no part of a sum is proposed by itself, and no quote adds nothing. Nobody is named twice.",
+    read: "Each quote is of an amount approved or paid, whole, or of the words that show it: no old sum, no increase and no part of a sum is proposed by itself, and no quote adds nothing. Nobody is named twice, and each name stands by itself.",
   },
   real_facts: {
     part: "extract",
@@ -60,7 +60,7 @@ export const FORMS: { readonly [name: string]: Form } = {
     asked:
       "Read these passages. Give each fact of the five kinds that they state, and nothing that they don't. An amount is approved only where its passage shows that it was, and not where it is recommended alone; one that a body authorized to be paid is approved, and not yet paid. Let the quote of an approved amount be one piece that holds whom it goes to, the amount and the words that show the approval, in whatever order they stand: in an item of the minutes, the line with its outcome is among them. The principal of a firm holds no public office. Give an amount as the figure alone, such as \"$5,000\", without words such as \"not to exceed\". Between the first word of a quote and its last leave no line out, also not one that says nothing, such as the number of an attachment.",
   },
-  real_links: { part: "extract", answer: ["links"], asked: wordsOf("Q1 to Q4 are the questions") },
+  real_links: { part: "extract", answer: ["links"], asked: wordsOf("Q1 to Q4 are the questions"), read: "Each quote is a sentence that answers its question, also where a question is linked a second time." },
   real_policy: {
     part: "extract",
     answer: ["rules"],
