@@ -39,12 +39,21 @@ const table = (name: string, kept: Kept, statements: Migration["statements"]): T
     `the table ${name}`,
   );
 
-/** Each mark on a photo, with its areas. */
+/** Each mark on a photo, with its areas; whether its member said that the photo shows a list of private persons by race
+ *  or the like (`lists`), and where they said that anybody can get it (`public_at`): both `NULL` where neither was asked,
+ *  as of every mark from before. */
 // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
-export const MARK = table("mark", { key: ["mark"] }, (t) => [
-  sql`CREATE TABLE ${t} (mark TEXT NOT NULL, document TEXT NOT NULL, by_member TEXT NOT NULL, at TEXT NOT NULL, ms INTEGER NOT NULL, areas TEXT NOT NULL)`,
-  sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
-]);
+export const MARK = table(
+  "mark",
+  {
+    key: ["mark"],
+    then: [(t) => [sql`ALTER TABLE ${t} ADD COLUMN lists INTEGER`, sql`ALTER TABLE ${t} ADD COLUMN public_at TEXT`]],
+  },
+  (t) => [
+    sql`CREATE TABLE ${t} (mark TEXT NOT NULL, document TEXT NOT NULL, by_member TEXT NOT NULL, at TEXT NOT NULL, ms INTEGER NOT NULL, areas TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+  ],
+);
 /** Each mark that was withdrawn, and by whom. */
 // canon:v61dms — A wrong mark on a photo is withdrawn with a reason by any member who can see the photo, and never erased
 export const MARK_WITHDRAWN = table("mark_withdrawn", { key: ["mark"] }, (t) => [
@@ -66,7 +75,7 @@ const working = { mode: "mutable", exportClass: "never" } as const;
 
 /** Each document that came into use, for the copies: its bytes; what its file is (`photo`, `archive` or `file`, `NULL`
  *  until that was looked at); and the copy last made, or why none could be. `of` says what it was made from: the marks
- *  that stood, or `clean` for a member's document; it is the copy that stands only where that is so still. `due` is when
+ *  that stood, `public` for a photo that was public, or `clean` for a member's document; it is the copy that stands only where that is so still. `due` is when
  *  it is next taken up; `claim` the run that has it, and `claimed_until` when that claim ends by itself; `tries` how
  *  often it was tried. `via` names the documents by which it counts as fetched and has no copy, `NULL` where it is not
  *  so: with one of them expunged it may count so no more. */

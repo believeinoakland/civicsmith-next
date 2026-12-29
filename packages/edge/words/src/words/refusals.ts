@@ -1444,7 +1444,7 @@ export const REFUSALS = {
     "Reload the page, and choose from what it shows.",
   ],
   lists_unsaid: [
-    "It isn't said yet whether this document lists private persons with their race, sex, age or the like.",
+    "It isn't said yet whether this lists private persons with their race, sex, age or the like.",
     "Answer that, or say where anybody can get it, and save again.",
   ],
   detail_unplaced: [
@@ -2016,6 +2016,10 @@ export const REFUSALS = {
     "Read the original, or ask an administrator to connect the assistant.",
   ],
   not_a_photo: ["This document is not a photo.", "Choose a photo."],
+  photo_was_public: [
+    "This photo was public, so a case shows it as it is and nothing in it is covered.",
+    "There is nothing to mark. Reload the page to see how it stands.",
+  ],
   not_the_author: ["Only the member who wrote this can do that.", "Ask that member."],
   nothing_to_attest: [
     "There is no typed or read text here to vouch for.",

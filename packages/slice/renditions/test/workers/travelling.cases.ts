@@ -31,7 +31,7 @@ const face = (box: MarkedArea["box"], more: Partial<MarkedArea> = {}): MarkedAre
   ...more,
 });
 const mark = (w: World, who: "ann" | "bo", document: string, areas: readonly MarkedArea[]): Promise<PhotoShown> =>
-  w.done(who, markPhoto, { document, areas });
+  w.done(who, markPhoto, { document, areas, lists: false, publicAt: null });
 const travels = (w: World, document: string, who: "ann" | "cy" = "ann"): Promise<Carried> =>
   w.done(who, howItTravels, { document });
 const all = { offset: 0, length: 1_000_000 };
@@ -103,7 +103,7 @@ export const Cases = casesObject({
     const w = await world(state, env);
     const document = await w.read(await photo(40, 20));
     const refused = (areas: readonly object[], of: string = document) =>
-      w.refused("ann", markPhoto, { document: of, areas } as never);
+      w.refused("ann", markPhoto, { document: of, areas, lists: false, publicAt: null } as never);
     assert.equal(await refused([face([0, 0, 0, 5])]), "area_malformed");
     assert.equal(await refused([face([0, 0, 1.5, 5])]), "area_malformed");
     assert.equal(await refused([face([40, 0, 50, 5])]), "area_malformed");
@@ -177,7 +177,7 @@ export const Cases = casesObject({
     });
     assert.equal(!range.ok && range.code, "range_malformed");
     const photoed = await w.fetched("ann", "chart.png", await photo(9, 9), "image/png");
-    assert.deepEqual(await travels(w, photoed), { as: "unchecked", is: "photo" });
+    assert.equal((await travels(w, photoed)).as, "photo_copy");
     const waiting = await w.bring("ann", "Not scanned.");
     assert.deepEqual(await travels(w, waiting), { as: "held", heldFrom: "awaiting_scan", passes: true });
     const seen = await w.done("ann", recordObservation, {

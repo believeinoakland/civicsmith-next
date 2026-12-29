@@ -4655,12 +4655,38 @@ const INSIDE_SCREEN_WORDS = {
     en: "Who marked a passage, and for what, is not told. The letter is the most that a citation of it can claim.",
   },
   "screen.document.photo": { en: "What a published photo covers" },
-  "screen.document.photo-nothing": { en: "Nothing to cover" },
+  "screen.document.photo-anybody": { en: "Can anybody get this photo?" },
+  "screen.document.photo-anybody-say": {
+    en: "Then say where, and leave the rest empty. A case shows the photo as it is, with everybody in it, and its owners are told that you said so. Once it is published, that can't be taken back.",
+  },
+  "screen.document.photo-anybody-area": {
+    en: "Nothing is covered in a photo that anybody can get. Leave the area empty, or leave out where anybody can get it.",
+  },
+  "screen.document.photo-before": {
+    en: "What is marked below still counts. Somebody only has to say whether the photo lists private persons.",
+  },
+  "screen.document.photo-lists": {
+    en: "Does this photo show a list of private persons with their race, ethnicity, sex, age or the like?",
+  },
+  "screen.document.photo-lists-yes": { en: "Yes. A case then only names the photo, and shows nothing of it." },
+  "screen.document.photo-more": { en: "Cover something more" },
+  "screen.document.photo-listed": { en: "It shows a list of private persons." },
+  "screen.document.photo-gets": { en: "Anybody can get it here:" },
+  "screen.document.photo-public": {
+    en: "Civicsmith got this photo from a page that anybody can open without signing in. So a case shows it as it is, faces and license plates too, and only the camera's details are taken out. There is nothing you have to do.",
+  },
+  "screen.document.photo-public-said": {
+    en: "A member said that anybody can get this photo, so a case shows it as it is, with everybody in it. If that is wrong, take their mark off.",
+  },
+  "screen.document.photo-nothing": { en: "Looked at, with nothing marked to be covered" },
+  "screen.document.photo-other-file": {
+    en: "Add the same photo as a plain JPEG or PNG file, and rely on that one in place of this. If anybody can get this photo, say there where.",
+  },
   "screen.document.photo-nothing-here": { en: "I looked, and there is nothing to cover." },
   "screen.document.photo-or": { en: "Or" },
   "screen.document.photo-picture": { en: "The photo as it was taken" },
   "screen.document.photo-says": {
-    en: "If a case relies on this photo, a copy travels with it in which these areas are covered. The photo itself stays with your team as it was taken.",
+    en: "If a case relies on this photo, a copy travels with it. In a photo that wasn't public, the areas marked here are covered. The camera's details are left out of every copy. The photo itself stays with your team as it was taken.",
   },
   "screen.document.photo-unmarked": { en: "Nobody has marked this photo yet." },
   "screen.document.photo-withdrawn": { en: "{member} took this mark off:" },
@@ -12578,17 +12604,18 @@ const INSIDE_SCREEN_WORDS = {
   "screen.publish.photo-close": { en: "Close it" },
   "screen.publish.photo-looked-at": { en: "A member has looked at it" },
   "screen.publish.photo-open": { en: "Look at it" },
-  "screen.publish.photo-open-means": { en: "Shows the photo with what is covered in it, and lets you mark more." },
+  "screen.publish.photo-open-means": { en: "Shows the photo, what is said of it, and what you can still say." },
+  "screen.publish.photo-public": { en: "It was public, so it is shown as it is. Nothing is asked of you." },
+  "screen.publish.photo-named": { en: "It lists private persons, so the case only names it." },
   "screen.publish.photos": { en: "Photos" },
-  "screen.publish.photos-means": { en: "What is covered in each photo before anybody outside sees it." },
+  "screen.publish.photos-means": { en: "What anybody outside will see of each photo." },
   "screen.publish.photos-moved": {
     en: "If a mark changes after the case is prepared, prepare it again. If one changes after it is signed, it isn't published.",
   },
   "screen.publish.photos-none": { en: "This case carries no photo." },
   "screen.publish.photos-say": {
-    en: "Mark anyone in a photo who is not part of a finding, and any license plate. City staff at work are covered only with a reason. The public copy shows these places covered and leaves out the camera's details. Your team keeps the photo as it was taken. No AI looks at the photos.",
+    en: "In a photo that wasn't public, such as your team's own, mark anyone who is not part of a finding, any license plate, and where a person lives or their telephone number. City staff at work are covered only with a reason. A photo that was public is shown as it is. The camera's details are taken out of every copy, and your team keeps each photo as it was taken. No AI looks at the photos.",
   },
-  "screen.publish.photos-untold": { en: "Not every document of the case could be read, so there may be more photos." },
   "screen.publish.prepare-again": { en: "Prepare it again" },
   "screen.publish.prepare-holds": {
     en: "Preparing publishes nothing. The case is held, checked and unsigned, until you sign it or end it.",
@@ -13205,6 +13232,9 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.docket.told-persons": { en: "Its words may name a person in no public role:" },
   "screen.docket.told-persons-more": { en: "More persons may be named than could be looked for." },
+  "screen.docket.told-photo-public": {
+    en: "The photo goes with nobody covered, because a member said that anybody can get it:",
+  },
   "screen.docket.told-signed-in": {
     en: "The document was fetched while signed in, or that can't be told. Look for anything that belongs to that account.",
   },

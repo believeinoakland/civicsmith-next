@@ -545,7 +545,7 @@ export const ACTS = {
     "Say what is in this file",
     "Your word stands under your name, that you opened this and everything attached to it, and any files shown beside it. By it a case or a docket may carry the file, or holds it back.",
   ],
-  mark_photo: ["Mark what to cover", "A new copy is made with these areas covered."],
+  mark_photo: ["Save your look at it", "What you marked is covered in the copy for publishing."],
   withdraw_photo_mark: ["Take off this mark", "A new copy is made without it."],
   ask_for_judgments: [
     "Ask to have these compared",

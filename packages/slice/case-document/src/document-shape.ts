@@ -512,7 +512,7 @@ const LEFT_OUT: Readonly<Record<LeftOutOfCopy, true>> = {
 };
 const travels: Shape<Travels> = tagged<Travels, "as">("as", {
   whole: object({ as: word("whole"), container: orNull(digest) }),
-  photo_copy: object({ as: word("photo_copy"), copy: digest, pixels: digest, covered: flag }),
+  photo_copy: object({ as: word("photo_copy"), copy: digest, pixels: orNull(digest), covered: flag }),
   cleaned_copy: object({ as: word("cleaned_copy"), copy: digest, nothingToClean: flag }),
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   covered_copy: object({

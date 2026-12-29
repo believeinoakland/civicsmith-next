@@ -1472,7 +1472,9 @@ function travelLines(say: Say, { travels, text }: Material): readonly string[] {
         how,
         say(travels.covered ? "label.covered" : "label.not_covered"),
         // canon:fdjans — A published rendering that is an image is verified by its pixels
-        say("photo.file_bytes_only", { copy: travels.copy, pixels: travels.pixels }),
+        travels.pixels === null
+          ? say("photo.by_its_file", { copy: travels.copy })
+          : say("photo.file_bytes_only", { copy: travels.copy, pixels: travels.pixels }),
       ];
     case "cleaned_copy":
       return [

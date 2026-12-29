@@ -226,7 +226,7 @@ export const Cases = casesObject({
           archived: null,
           carried: true,
         },
-        file: { sha256: digest, bytes, signedIn: false, supplied: true },
+        file: { sha256: digest, bytes, signedIn: false, supplied: true, publicBy: null },
         senderUntold: true,
         withdrawnOnce: false,
         withdrawn: null,
@@ -239,7 +239,13 @@ export const Cases = casesObject({
       const { filing: statement } = await w.file(w.states("statement"), w.on(page.document));
       const said = goes(await judge(w, { filing: statement, as: "whole" }));
       assert.equal(said.captured?.origin, `https://city.example.org/page-${page.sha256}`);
-      assert.deepEqual(said.file, { sha256: page.sha256, bytes: page.bytes, signedIn: false, supplied: false });
+      assert.deepEqual(said.file, {
+        sha256: page.sha256,
+        bytes: page.bytes,
+        signedIn: false,
+        supplied: false,
+        publicBy: null,
+      });
 
       // Of a photo its copy goes, under a fingerprint by which the photo can't be found.
       const PHOTO = Uint8Array.from(
@@ -249,8 +255,7 @@ export const Cases = casesObject({
       w.pages.set("https://city.example.org/sign.png", { type: "image/png", body: PHOTO });
       const photo = await w.fetchedAt("https://city.example.org/sign.png");
       const owners = { document: photo, case: w.edition.case, origin: null, printed: none };
-      assert.deepEqual(whyNot(await judge(w, owners)), ["photo_unchecked"]);
-      await w.done("ann", markPhoto, { document: photo, areas: [] });
+      // It was public, so nobody has to look at it.
       await w.pass(1000);
       const pictured = goes(await judge(w, owners));
       const shows = await w.done("ann", originalShown, { document: photo });
@@ -454,19 +459,20 @@ export const Cases = casesObject({
     await w.done("ann", restateFiling, { filing, seen, states, why: "It names nobody.", copy: null });
     for (const one of weighed) assert.deepEqual(whyNot(await judging(w, one)), ["weigh_again"]);
     // Another copy of a photo would go once an area is marked.
-    const PHOTO = "https://city.example.org/sign.png";
+    // A link with a key in it, by which nothing is known to have been public.
+    const PHOTO = "https://city.example.org/sign.png?sig=x1";
     const png = atob(
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
     );
     w.pages.set(PHOTO, { type: "image/png", body: Uint8Array.from(png, (one) => one.charCodeAt(0)) });
     const photo = await w.fetchedAt(PHOTO);
-    await w.done("ann", markPhoto, { document: photo, areas: [] });
+    await w.done("ann", markPhoto, { document: photo, areas: [], lists: false, publicAt: null });
     await w.pass(1000);
     const pictured = await weighing(w, { document: photo, case: w.edition.case, origin: null, printed: none });
     assert.deepEqual(whyNot(await judging(w, pictured)), []);
     await w.pass(1000);
     const area = { box: [0, 0, 1, 1], shows: "person", reason: null } as const;
-    await w.done("ann", markPhoto, { document: photo, areas: [area] });
+    await w.done("ann", markPhoto, { document: photo, areas: [area], lists: false, publicAt: null });
     assert.deepEqual(whyNot(await judging(w, pictured)), ["weigh_again"]);
 
     // Published under an entry and deleted there as unlawful to hold, it is refused until an owner lets it in again.

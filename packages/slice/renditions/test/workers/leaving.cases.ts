@@ -26,9 +26,9 @@ export const Cases = casesObject({
     const document = await w.read(authored(`It was ${WORD}`, "Ada"));
     const shot = await w.read(await photo(8, 8));
     const area = { box: [0, 0, 2, 2] as const, shows: "staff" as const, reason: WORD };
-    const marked = await w.done("ann", markPhoto, { document: shot, areas: [area] });
+    const marked = await w.done("ann", markPhoto, { document: shot, areas: [area], lists: false, publicAt: null });
     await w.done("ann", withdrawMark, { mark: marked.marks[0]?.mark ?? "", reason: WORD });
-    await w.done("ann", markPhoto, { document: shot, areas: [] });
+    await w.done("ann", markPhoto, { document: shot, areas: [], lists: false, publicAt: null });
     assert.ok(everyRow(w).includes(WORD));
     const files = w.files.derived().length;
     for (const one of [document, shot]) await w.expunge(one);
@@ -104,7 +104,7 @@ export const Cases = casesObject({
   "in a copy put back the copies are made again": async (state, env) => {
     const w = await world(state, env);
     const shot = await w.read(await photo(8, 8));
-    await w.done("ann", markPhoto, { document: shot, areas: [] });
+    await w.done("ann", markPhoto, { document: shot, areas: [], lists: false, publicAt: null });
     w.forget("copy", "copy_file", "covered", "archive", "reached");
     const ann = await w.as("ann");
     assert.deepEqual(await carry(w.renditions, ann, [id(shot)], () => []), [{ as: "waiting", is: "photo" }]);
