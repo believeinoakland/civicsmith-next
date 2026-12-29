@@ -40,8 +40,6 @@ const history = async (w: World, act: string, after: string | null = null, limit
   await w.done("ann", actHistory, { act, after, limit });
 const did = (items: readonly ActEntry[]) => items.map((one) => one.did);
 
-/** The tables, of any package, that hold a word anywhere in a row. */
-
 const versionsOf = async (w: World, act: string): Promise<number> => {
   const read = bundleHistory(w.aboveRecord, await w.as("ann"), id(act), 0, 50);
   return read.ok ? read.value.revisions.length : assert.fail(read.code);

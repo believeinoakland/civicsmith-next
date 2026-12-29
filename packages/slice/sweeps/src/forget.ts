@@ -1,5 +1,6 @@
 // What sweeps does as a document is expunged, in that very transaction: each run that names it names it no longer nor keeps
-// a word of it, it waits in no backlog, and why a member proposed watching it, or set that aside, goes. Of one that stays and whose file alone goes, the words of the file go. That its address is closed is `slice/operations`' doing.
+// a word of it, it waits in no backlog, and why somebody proposed watching it, or set that aside, goes. Of one that stays
+// and whose file alone goes, the words of the file go. That its address is closed is `slice/operations`' doing.
 import type { DocumentForgetter } from "@civicsmith/intake-withholding";
 import { sql } from "@civicsmith/kernel-store";
 import { runIn, type SweepsState } from "./state.ts";
