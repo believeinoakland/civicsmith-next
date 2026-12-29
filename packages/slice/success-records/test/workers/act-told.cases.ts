@@ -109,7 +109,7 @@ export const Cases = casesObject({
       ...{ detail: null, reason: "It says so." },
     } as never);
     given.kept.add(document);
-    const { answer, asked } = given.settle();
+    const { answer, asked } = await given.settle();
     assert.equal(asked.has(document), true, "it is asked about, so that somebody judges it");
     assert.deepEqual([answer?.brings.some((one) => one.document === document), answer?.holdBack], [false, []]);
     const after = await given.read();
@@ -166,7 +166,7 @@ export const Cases = casesObject({
       given.covers.set(String(amount?.document), "£72,000");
       assert.deepEqual(await unclear(), ["held_back"]);
       assert.deepEqual(
-        given.settle().answer?.holdBack.map(({ document }) => document),
+        (await given.settle()).answer?.holdBack.map(({ document }) => document),
         [amount?.document],
       );
     },
@@ -201,7 +201,7 @@ export const Cases = casesObject({
         true,
       );
       given.kept.add(document);
-      const { answer, asked } = given.settle();
+      const { answer, asked } = await given.settle();
       assert.deepEqual([asked.has(document), answer?.holdBack], [true, []]);
       assert.deepEqual(await given.read(), before, "and nothing is said of it");
     },

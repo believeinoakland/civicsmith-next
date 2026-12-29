@@ -82,7 +82,7 @@ const TAKEN = "taken";
 const NOTHING = "nothing";
 /** Of a calculation of which nothing was chosen yet: its natural resolution stands, and nothing else. */
 // canon:afjdth — Each dataset starts with its natural resolution, that of the data in the captured document
-const UNCHOSEN: FiguresChosen = { resolution: { by: "natural" }, combining: null, states: null, named: [] };
+export const UNCHOSEN: FiguresChosen = { resolution: { by: "natural" }, combining: null, states: null, named: [] };
 const oneOf = <T extends string>(list: readonly T[], value: string): T | undefined => list.find((one) => one === value);
 
 const daysSaid = (first: string, last: string): View =>
@@ -624,7 +624,7 @@ export const chosenInLine = ({ engine, terms: { figures } }: Pick<Calculation, "
 /** What was chosen of a calculation's figures: the three, and any chosen by itself, a money fact by its id and anything
  *  else by its name among what went in. */
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
-const chosenShown = (chosen: FiguresChosen): View =>
+export const chosenShown = (chosen: FiguresChosen): View =>
   facts([
     ...threeOf(chosen),
     ...(chosen.named.length === 0

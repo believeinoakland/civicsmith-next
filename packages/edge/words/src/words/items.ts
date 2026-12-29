@@ -635,6 +635,39 @@ export const ITEMS = {
         "The escalation with {office} may move on to its next stage, by what the record holds now. Move it on, or say why not.",
     },
   },
+  plan_day_due: {
+    name: "A day your team set in a plan",
+    says: {
+      checkpoint_due: "A checkpoint of this plan is to be judged. Its day was {day}. Say whether its condition is met.",
+      review_due: "This plan is due to be looked over. Its day was {day}. Record what you decide.",
+      look_again:
+        "This plan is paused until {day}. Look at it again and let it go on; from there you can pause it until another day.",
+      preparation_due:
+        "Something an option of this plan needs was to be ready by {day}. Say how it stands, or set another day.",
+    },
+  },
+  option_reminder: {
+    name: "A reminder you asked for",
+    says: { reminder: "You asked to be reminded on {day} of a date that an option of this plan hangs on." },
+  },
+  plan_member_left: {
+    name: "What was with somebody who left",
+    says: {
+      plan_days_of_one_who_left:
+        "{member} was to be told of days set in the plans named here, and takes no part here now. Days not dealt with yet: {days}. Take them up, or ask somebody to.",
+      milestones_of_one_who_left:
+        "{member} had asked to be reminded of milestones named here, and takes no part here now. Milestones: {milestones}. Ask to be reminded yourself if somebody should be.",
+    },
+  },
+  plan_source_ended: {
+    name: "A law or an order that a plan waits on has ended",
+    says: {
+      source_ended:
+        "{source} has ended: its last day in force was {day}. Phases of this plan that wait for what is therefore owed no more: {phases}. What was done stays as it was. Go on, change the plan or stop: that is yours to decide.",
+      source_ended_by:
+        "{source} has ended: its last day in force was {day} at the latest. Phases of this plan that wait for what is therefore owed no more: {phases}. What was done stays as it was. Go on, change the plan or stop: that is yours to decide.",
+    },
+  },
   determination_undetermined: {
     name: "A determination to look at again",
     says: {

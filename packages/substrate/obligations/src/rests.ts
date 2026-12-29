@@ -8,13 +8,22 @@
 // project's own thinking is withheld.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { bundleHeld, purgedBundle } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
 import { clauseAt } from "@civicsmith/substrate-contracts";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
 import { type NormId, normOf } from "@civicsmith/substrate-norms";
-import { type AttestationId, type Event, type EventId, eventOf } from "@civicsmith/substrate-time";
+import {
+  type AttestationId,
+  type Event,
+  type EventId,
+  eventOf,
+  type LimitedTo,
+  limitedTo,
+} from "@civicsmith/substrate-time";
 import type {
+  ChangeLimits,
   Derivation,
   EvidenceAsk,
   InForceRead,
@@ -25,8 +34,9 @@ import type {
   OccurrenceTrigger,
   Transition,
 } from "../contract.ts";
+import { factIn } from "./behind.ts";
 import { type Force, type ForceReader, type ForceRests, forceReader, forceSeen, isToldOf } from "./force.ts";
-import { type Gone, goneSeen, seenHeld } from "./held.ts";
+import { type Gone, goneSeen, seenBy, seenHeld } from "./held.ts";
 import { dayOf } from "./occurrences.ts";
 import { canonical, dayBand, isObject, json, placeless, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
@@ -365,4 +375,84 @@ export function transitionSight(
     const source = restsSeen(state, ctx, row, gone, own);
     return source === null ? null : transitionOf(row, gone, source);
   };
+}
+
+/** The limits of what nobody is taken to see. */
+const NOBODY: LimitedTo = [[]];
+/** What a change that nobody is taken to see is limited to. */
+export const SEEN_BY_NOBODY: ChangeLimits = { limitedTo: NOBODY, item: null };
+/** The limits on who may see a recorded change, by all that `transitionSight` judges, read with a sight of the whole
+ *  record: a trigger source's item is named and not judged, and a matter's proceeding, an entity, limits no member. What
+ *  can't be told is seen by nobody: so too, which of an event's attestations a reader has to see is not told apart, and
+ *  each of them counts. The word on its source limits nobody, who reads their own in its place, but of a change told to
+ *  whoever sees all that this turned on, an end of the source with it (`ForceRests.to`), or that both give again since the
+ *  two parted: all that had parted them, and that the record's answer turned on, then counts. One told to the others is told to nobody here, since whom it leaves out no limit says. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function limitsOf(state: ObligationsState, whole: CallContext, row: Record<string, unknown>): ChangeLimits {
+  const held = seenHeld(state, whole, row.obligation);
+  const rests = json<Rests>(row.rests);
+  const read = documentsOf(row);
+  if (held === null || rests.evidence !== null || read === null) return SEEN_BY_NOBODY;
+  // What went with a text is as limited as that text was, or as it is where it is held still.
+  const under = (gone: ReturnType<Gone>) => (id: string) => {
+    const went = gone.get(id);
+    return went?.limitedTo ?? limitedTo(state.time, went?.document ?? (id as Id<string>));
+  };
+  const factUnder = (gone: ReturnType<Gone>) => (id: string) => {
+    const documents = gone.has(id) ? [id] : factIn(state, whole, id);
+    return documents.length === 0 ? NOBODY : documents.flatMap(under(gone));
+  };
+  const then = held.gone(text(row.recorded_at) as Instant);
+  const by = under(then);
+  const byEvent = (id: string): LimitedTo => {
+    const event = eventOf(state.time, whole, id);
+    return event.ok ? event.value.attestations.flatMap((one) => by(one.id)) : NOBODY;
+  };
+  const named = held.versions.flatMap(({ fields, at }): LimitedTo => {
+    const gone = held.gone(at);
+    const { held: documents, facts } = seenBy(state, () => whole, fields, gone);
+    return [...documents.flatMap((id) => (id === null ? NOBODY : under(gone)(id))), ...facts.flatMap(factUnder(gone))];
+  });
+  const trigger = json<OccurrenceTrigger>(row.trigger);
+  const force = rests.force ?? null;
+  if (force?.to === "others") return SEEN_BY_NOBODY;
+  // A document deleted since is seen by whom it was limited to, where that is told still, as `forceSeen` has it.
+  const isTold = (id: string): boolean =>
+    then.has(id) ||
+    (id.startsWith("STD-")
+      ? normOf(state.norms, whole, id as NormId).ok
+      : bundleHeld(state.record, id as Id<string>) ||
+        (!purgedBundle(state.record, id as Id<string>) && limitedTo(state.time, id as Id<string>).length > 0));
+  const { parted = [], whole: turned = force } = force ?? {};
+  const isForAll = force === null || (force.to === undefined && parted.length === 0);
+  // Whoever sees all of that may have been told the same before, by a line that a part of the changes before it was kept
+  // from, and is told nothing new: so what each of those turned on counts too.
+  const before = isForAll
+    ? []
+    : state.rows(
+        sql`SELECT rests FROM ${TRANSITION} WHERE obligation = ${text(row.obligation)} AND occurrence = ${text(row.occurrence)} AND write_order < ${Number(row.write_order)}`,
+      );
+  const parts = isForAll
+    ? []
+    : [force, ...parted, ...(turned === null ? [] : [turned]), ...before.flatMap((one) => forceOf(one) ?? [])];
+  const turnedOn = [...new Set(parts.flatMap((part) => part.by))];
+  // One with a word on its source kept says the same to whoever may not see what that names.
+  const inForce =
+    force === null ? idsIn(json<{ readonly sourceInForce: InForceRead }>(row.derivation).sourceInForce) : turnedOn;
+  if (force !== null && !turnedOn.every((id) => id.startsWith("EVT-") || isTold(id))) return SEEN_BY_NOBODY;
+  const dated = [...(rests.dated ?? []), ...parts.flatMap((part) => part.events)];
+  const events = [
+    ...[rests.match?.event ?? null, trigger.kind === "event" ? trigger.ref : null],
+    ...[...dated.map(({ event }) => event), ...inForce.filter((id) => id.startsWith("EVT-"))],
+  ];
+  const statuses = [rests.status ?? null, ...dated.map(({ putOffBy }) => putOffBy)];
+  const others = [...inForce.filter((id) => !id.startsWith("EVT-")), ...read];
+  const limits = [
+    ...named,
+    ...[...new Set(events)].flatMap((id) => (id === null ? [] : byEvent(id))),
+    ...statuses.flatMap((id) => (id === null ? [] : by(id))),
+    ...others.flatMap(by),
+    ...(rests.match?.payment ?? []).flatMap(factUnder(then)),
+  ];
+  return { limitedTo: limits, item: trigger.kind === "source" ? (trigger.ref as Id<string>) : null };
 }

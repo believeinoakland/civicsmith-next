@@ -7,6 +7,35 @@ import type { ActPair } from "../bind.ts";
 import { OUTSIDE_ACTS } from "./outside/acts.ts";
 
 export const ACTS = {
+  open_plan: [
+    "Open a plan",
+    "A plan opens for what you name. Whoever sees its project may work on it, and nothing in it is published.",
+  ],
+  change_plan: ["Change the plan", "The plan changes as you say. What stood before stays in its history."],
+  write_option: ["Write this option", "It stands in the plan undecided. Earlier wordings stay readable."],
+  decide_options: [
+    "Decide",
+    "The plan says what your team does with these options, who decided and why. It can be decided anew at any time.",
+  ],
+  remind_me_of_option: ["Remind me", "You alone are reminded, on the day you set."],
+  start_option: ["Start this option", "An action begins from it. Nothing is sent, and an option is started only once."],
+  lay_out_scenario: ["Lay out this scenario", "Its phases start as you say. The earlier layout stays readable."],
+  set_scenario_aside: [
+    "Set aside, or take up again",
+    "A scenario set aside is kept whole, and its checkpoints ask for nothing.",
+  ],
+  judge_checkpoint: [
+    "Judge this checkpoint",
+    "What waits on your answer starts by it. You can judge it again, and the earlier answer stays in the history.",
+  ],
+  prepare_option: ["Say what it needs", "Whoever sees the plan sees it among what has to be prepared."],
+  take_up_item: ["Take this up", "What it asks for goes to you from now on. Another member can take it up after you."],
+  record_review: [
+    "Record this review",
+    "What you decided is kept with the plan. The next review opens with what changed since.",
+  ],
+  comment_on_plan: ["Comment", "Whoever sees the plan reads it. It is never published."],
+  save_report: ["Keep this report", "It is kept with the plan, and never published."],
   start_run: [
     "Start",
     "The assistant begins, within the limits you were shown. What it proposes is held apart until a member takes it up. You can stop it at any time.",
@@ -1724,6 +1753,14 @@ export const WARNED_ACTS = {
   end_escalation: [
     "End this escalation",
     "It ends for good, as you say it did: with each rule settled and what came of it put right, or since the evidence shows no breach. It can't be opened again.",
+  ],
+  close_plan: [
+    "Close this plan",
+    "It closes for good, and keeps a copy of where it stood. Its actions, escalations and watches go on.",
+  ],
+  expunge_from_plan: [
+    "Remove these words for good",
+    "The words you chose are destroyed wherever the plan keeps them. Who did what and when stays, and so does your reason, so don't repeat the words in it. This can never be undone.",
   ],
   expunge_from_escalation: [
     "Remove these words for good",
