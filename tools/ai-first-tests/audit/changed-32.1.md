@@ -57,6 +57,7 @@ The faults that 31.1 left open were worked through. Then readers who had made no
 |---|---|---|
 | `investigate_no_account`, `investigate_account` | | Where the record holds nothing, quote nothing, or words of the two passages that the claim rests on |
 | `web_find`, `web_differ` | | Name nobody whose copy a page isn't; in one item, whose page it is |
+| The four that copy out a kept page | | Plain text, with no marks for underlined or raised letters; a label with the value beside it |
 | `web_absent`, `real_absent` | | In three items, the page or the kind of page to be opened |
 | `real_clocks` | | Leave out a list of points that follows after the number of days |
 | `real_rule` | A quote cut within its sentence | |
