@@ -19,6 +19,8 @@ const CODES: { readonly [code: string]: Meaning } = {
   insufficient_quota: "no_credit",
   billing_error: "no_credit",
   billing_hard_limit_reached: "no_credit",
+  billing_not_active: "no_credit",
+  exceeded_current_quota_error: "no_credit",
   organization_spend_limit_exceeded: "limit",
   project_spend_limit_exceeded: "limit",
   api_key_spend_limit_exceeded: "limit",
@@ -33,14 +35,17 @@ const CODES: { readonly [code: string]: Meaning } = {
   server_error: "down",
   timeout_error: "down",
   model_not_found: "model_gone",
+  invalid_model: "model_gone",
   context_length_exceeded: "too_long",
   string_above_max_length: "too_long",
   request_too_large: "too_long",
+  invalid_request_prompt_too_long: "too_long",
   content_policy_violation: "filtered",
   content_filter: "filtered",
   bio_policy: "filtered",
   misalignment_policy_violation: "filtered",
   image_content_policy_violation: "filtered",
+  data_inspection_failed: "filtered",
   invalid_api_key: "credential_refused",
   authentication_error: "credential_refused",
   permission_error: "credential_refused",
@@ -121,13 +126,17 @@ const BUILT_IN: { readonly [code: string]: Meaning } = {
   "5035": "credential_refused",
 };
 
-const CREDIT = /credit balance|insufficient (balance|credit|funds)/i;
+/** The last two are xAI's, of a team that has none. */
+const CREDIT =
+  /credit balance|insufficient (balance|credit|funds)|enable billing|used all available credits|doesn't have any credits/i;
 const TOO_LONG =
-  /context_length|context (length|window|limit)|prompt is too long|(input|request|prompt) (is )?too (long|large)|too many (input )?tokens/i;
+  /context_length|context (length|window|limit|size)|prompt is too long|(input|request|prompt) (is )?too (long|large)|too many (input )?tokens|exceeds the maximum number of tokens|reduce the length of|maximum (input|prompt) length|input length should|`inputs` tokens \+ `max_new_tokens`/i;
+/** The last two are xAI's and DeepSeek's. */
 const FILTERED =
-  /content[_ ](filter|policy|management policy)|safety system|\b(input|prompt|request|content|output)\b.{0,40}\bflagged/i;
-/** That a filter stopped an answer, and no fault of the filter's own, in the words of an error that came within it. */
-const BLOCKED = /\b(blocked|flagged|violat\w*)\b/i;
+  /content[_ ](filter|policy|management policy)|safety system|\b(input|prompt|request|content|output)\b.{0,40}\bflagged|content violates usage guidelines|content exists risk/i;
+/** That a filter stopped an answer, and no fault of the filter's own, in the words of an error that came within it or
+ *  as a server's fault. */
+const BLOCKED = /\b(blocked|filtered|flagged|violat\w*)\b/i;
 const FAULT = /\b(unavailable|overload\w*|timed? ?out|timeout|temporar\w*)\b/i;
 /** What a provider says as its reason beside `invalid_prompt`, which some give to a request of a wrong form too. */
 const SAFETY = /\b(safety|policy|flagged)\b/i;
@@ -136,7 +145,8 @@ const ANY_FAILURE: ReadonlySet<unknown> = new Set(["api_error", "server_error"])
 /** That the model takes no pictures or no tools, which some routers say as they say that there is no such model. */
 const TAKES_NONE =
   /\bsupport(s|ing)?\b.{0,30}\b(image|vision|picture|multimodal|tool|function)|\b(image|vision|tool|function).{0,30}\bnot supported/i;
-const MODEL = /(model|deployment)\b.{0,200}\b(not (exist|found)|does not exist|unknown|deprecated|no longer)/i;
+const MODEL =
+  /(model|deployment)\b.{0,200}\b(not (exist|found)|does not exist|unknown|deprecated|no longer)|\bmodel \S+ is not available$|\bis not a valid model\b/im;
 
 /** A key refused by status 400: Google's words, and xAI's. */
 const KEY = /\bapi key (is )?(not valid|invalid|expired)|\b(incorrect|invalid) api key/i;
@@ -149,8 +159,8 @@ const OWN_LIMIT = /reached your specified (workspace )?api usage limits/i;
 const CUT = /could not finish the message because .*(max_(completion_)?tokens|output limit).*\breached\b/i;
 /** A limit of the account, though a status or the words say too that the request is too large, as Groq does by 413:
  *  https://community.groq.com/t/gpt-oss-20b-free-tier-getting-413-errors/1411. */
-const RATE = /\btokens per min(ute)?\b|\(TPM\)/i;
-const CONTEXT = /context_length|context (length|window|limit)/i;
+const RATE = /\btokens per (min(ute)?|day)\b|\(TP[MD]\)/i;
+const CONTEXT = /context_length|context (length|window|limit|size)/i;
 
 /** The errors in a provider's answer, wherever they stand, and the table their digits are read by. */
 function errorsIn(came: unknown): {
@@ -168,9 +178,19 @@ function errorsIn(came: unknown): {
     return { errors: [{ code: base.status_code, message: base.status_msg }], digits: MINIMAX };
   if (given.internalCode !== undefined)
     return { errors: [{ code: given.internalCode, message: given.description }], digits: BUILT_IN };
-  if (isFields(error)) return { errors: [error], digits: isText(error.code) ? Z_AI : {} };
+  if (isFields(error)) return { errors: [error, ...upstreamOf(error)], digits: isText(error.code) ? Z_AI : {} };
   if (isText(error)) return { errors: [{ message: error }], digits: {} };
   return { errors: [given, ...fieldsIn(errors)], digits: {} };
+}
+
+/** What the provider behind OpenRouter said, which hands it on as a text beside words that say nothing. Its words alone
+ *  are read. */
+function upstreamOf(error: Fields): readonly Fields[] {
+  const { raw } = under(error, "metadata");
+  if (!isText(raw)) return [];
+  const given = parsed(raw);
+  if (!isFields(given)) return [{ message: raw }];
+  return [{ message: isFields(given.error) ? given.error.message : given.message }];
 }
 
 /** Whether an answer says that it is an error, whatever its status. */
@@ -185,7 +205,7 @@ export const isError = (given: unknown): boolean => {
   );
 };
 
-function meaningOf(status: number, given: unknown): Meaning {
+function meaningOf(came: number, given: unknown): Meaning {
   const { errors, digits } = errorsIn(given);
   const codes = errors.flatMap(({ code, type, details }) => [
     code,
@@ -194,7 +214,11 @@ function meaningOf(status: number, given: unknown): Meaning {
   ]);
   const words = errors.flatMap(({ message, error }) => [message, error].filter(isText)).join("\n");
   // An error that comes within an answer has no status to tell a filter's from the server's.
-  const isWithin = status < 300;
+  const isWithin = came < 300;
+  // Some, as OpenRouter, then state the error's own as its code. A limit met so late says nothing of how long it lasts,
+  // and is asked again as a brief failure.
+  const stated = isWithin ? codes.find((code) => /^4(?!29)\d\d$/.test(String(code))) : undefined;
+  const status = stated === undefined ? came : Number(stated);
   if (codes.includes("invalid_prompt") && (isWithin || SAFETY.test(words))) return "filtered";
   const isBlocked = FILTERED.test(words) && BLOCKED.test(words) && !FAULT.test(words);
   if (isWithin && isBlocked && codes.some((code) => ANY_FAILURE.has(code))) return "filtered";
@@ -202,25 +226,28 @@ function meaningOf(status: number, given: unknown): Meaning {
   for (const code of codes) {
     const word = String(code);
     const known = Object.hasOwn(CODES, word) ? CODES[word] : Object.hasOwn(digits, word) ? digits[word] : undefined;
+    // A router that has no way to a model just now says so by the code for one that is not there.
+    if (known === "model_gone" && status >= 500) return "down";
     if (known !== undefined) return known;
   }
   // Some speak of billing in the words of a limit that passes in a minute, so there only a code is believed.
   if (status === 402 || (status !== 429 && CREDIT.test(words))) return "no_credit";
   if (status === 401) return "credential_refused";
-  if (status !== 404 && FILTERED.test(words)) return "filtered";
+  if (status !== 404 && FILTERED.test(words) && (isBlocked || (status >= 400 && status < 500))) return "filtered";
   if (status === 403) return "credential_refused";
   if (status === 404) return TAKES_NONE.test(words) ? "form_refused" : "model_gone";
   if (status === 410) return "model_gone";
   if (RATE.test(words) && !CONTEXT.test(words)) return "limit";
   if (status === 413) return "too_long";
   if (status === 429) return "limit";
-  if ([408, 409, 425, 499].includes(status) || status >= 500) return "down";
+  // 498 is Groq's, whose tier is then out of capacity.
+  if ([408, 409, 424, 425, 498, 499].includes(status) || status >= 500) return "down";
   if (KEY.test(words)) return "credential_refused";
   if (OWN_LIMIT.test(words)) return "limit";
   if (TOO_LONG.test(words)) return "too_long";
   if (TAKES_NONE.test(words)) return "form_refused";
   if (MODEL.test(words)) return "model_gone";
-  // An error that came as an answer has no status of its own to go by.
+  // An error that came as an answer says nothing sure of the request.
   return isWithin ? "down" : "form_refused";
 }
 
