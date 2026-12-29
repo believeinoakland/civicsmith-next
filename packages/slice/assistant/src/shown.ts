@@ -12,8 +12,8 @@ import { spentBy } from "./spent.ts";
 import type { State } from "./state.ts";
 import { MOVED } from "./tables.ts";
 import { accept, asText, must, refuse } from "./values.ts";
-import { askedTold } from "./without.ts";
-import { KEPT_FOR, wordsOf } from "./words.ts";
+import { addressTold, askedTold } from "./without.ts";
+import { KEPT_FOR } from "./words.ts";
 
 /** Whether a litigation hold covers the project a run is over, or can't be asked; a run over none belongs to none. */
 export const isHeld = async (state: State, run: Pick<Run, "project">): Promise<boolean> =>
@@ -32,8 +32,8 @@ const stoppedTold = (state: State, ctx: CallContext, by: C.StoppedBy | null): C.
     ? { ...by, payer: null }
     : by;
 
-function waitTold(state: State, ctx: CallContext, run: Run, answer: number, wait: WaitKept): C.RunWait {
-  if (wait.for === "login") return { ...wait, address: wordsOf(state, run, answer, "address") ?? "" };
+function waitTold(state: State, ctx: CallContext, run: Run, answer: number, wait: WaitKept, seen: Counted): C.RunWait {
+  if (wait.for === "login") return { ...wait, address: addressTold(state, ctx, run, answer, seen) };
   return wait.for === "until" ? { ...wait, by: stoppedTold(state, ctx, wait.by) } : wait;
 }
 
@@ -48,7 +48,7 @@ export function stateOf(state: State, ctx: CallContext, run: Run, seen: Counted)
   const at = must(work === null ? refuse("absent") : accept(work), "a run that has not ended");
   if (at.state === "between") return { state: "between_readings", since: at.since };
   if (at.state === "waiting" && at.wait !== null)
-    return { state: "waiting", wait: waitTold(state, ctx, run, at.answer, at.wait), since: at.since };
+    return { state: "waiting", wait: waitTold(state, ctx, run, at.answer, at.wait, seen), since: at.since };
   const step = must(at.stepName === null ? refuse("absent") : accept(at.stepName), "the step of a run at work");
   return { state: "working", step, pass: at.pass };
 }
