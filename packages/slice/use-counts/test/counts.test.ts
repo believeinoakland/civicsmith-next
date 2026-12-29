@@ -122,6 +122,9 @@ test("outside the team one column of people is told, the first that can be, also
     "beside_public",
     "told",
   ]);
+  // Which of the two it was could tell of a person, so beside what is public only one reason is told.
+  const nine = PEOPLE.slice(0, 9);
+  assert.deepEqual(given(nine, race, sexThere), ["tells_of_one", "beside_public"]);
   // Of one more act it isn't known whose it is: it is told apart, and in no value.
   const [first] = PEOPLE;
   assert.ok(first);
@@ -223,6 +226,6 @@ test("the whole of what is said of a count, of all of a policy and of a part of 
       "The same numbers stand in edition 2 of CASE-2026-0001. " +
       "The numbers of people in edition 2 of CASE-2026-0001 are wrong. " +
       "On that, by “sex” no numbers are given: " +
-      "side by side with those in edition 2 of CASE-2026-0001, they could tell of a person.",
+      "by themselves or side by side with those in edition 2 of CASE-2026-0001, they could tell of a person.",
   );
 });

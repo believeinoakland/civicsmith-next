@@ -77,8 +77,9 @@ export const countUse: typeof C.countUse = (acts, columns, outside) => {
       return { ...is, before: [], groups: tallied(groupsBy(acts, at)), joined: null, personUnknown: null };
     const { told, beside } = toldOutside(acts, at, earlier);
     const { before } = beside;
+    // Beside what is public one reason is told for both: which of the two it was could tell of a person.
+    if (before.length > 0 && !beside.told) return { ...is, before, notGiven: "beside_public" };
     if ("notGiven" in told) return { ...is, before, notGiven: told.notGiven };
-    if (!beside.told) return { ...is, before, notGiven: "beside_public" };
     if (another) return { ...is, before, notGiven: "another_told" };
     another = told.groups.length > 0;
     const joined = told.joined === null ? null : { values: told.joined.values, of: tally(told.joined.of) };

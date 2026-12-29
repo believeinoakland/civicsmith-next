@@ -160,7 +160,7 @@ function whyNot(
 ) {
   if (why === "tells_of_one") return "they could tell of a person";
   if (why === "another_told") return "beside those by another such column they could tell of a person";
-  return `side by side with those in ${before.map(editionWords).join(" and ")}, they could tell of a person`;
+  return `by themselves or side by side with those in ${before.map(editionWords).join(" and ")}, they could tell of a person`;
 }
 // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
 // canon:8g2s0y — Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more

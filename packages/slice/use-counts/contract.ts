@@ -99,6 +99,10 @@
 //
 //    A value that a document states otherwise today is a part of its own.
 //
+// Where they aren't given and there is any such edition, one reason is told, whether they fail by themselves or beside
+// it: which of the two could tell of a person, as a value that fell under ten fails by itself, and one that nobody left
+// only beside the other.
+//
 // Bob's own is the ten, of each value that changed and of each number told of it, and that nobody may be singled out.
 // The other grounds are a session's, for that to hold.
 //
@@ -166,8 +170,9 @@ export type ToldBefore = { readonly in: ToldIn } & ({ readonly same: true } | { 
  *  column of people alone: `joined` has the values told together; `personUnknown`, how many acts count as what of which
  *  the record doesn't tell who the person is, so that they are in none of the values; each `null` for none; and
  *  `before`, what is public already, oldest first. Outside the team a column of people may be `notGiven`: since it would
- *  tell of one person (`tells_of_one`); since another such column is told by this count (`another_told`); or since one
- *  could be told by it and what is public side by side (`beside_public`). */
+ *  tell of one person (`tells_of_one`); since another such column is told by this count (`another_told`); or, where
+ *  anything is public already, since one could be told by it alone or by both side by side (`beside_public`), and which of
+ *  these it is isn't told. */
 // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
 // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
 // canon:8g2s0y — Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more
@@ -263,7 +268,8 @@ export type EarlierNumbers = {
 };
 /** Takes numbers by a column of people as `groupsOutside` tells them, with their acts, and what every published edition
  *  tells that the rule names, none of them left out; and returns whether these may be told beside those (rule: beside
- *  what is public), with what is said of them, in the order given. What isn't told by itself isn't told here either. The
+ *  what is public), with what is said of them, in the order given. What isn't told by itself isn't told here either,
+ *  and whoever says why says it as `beside_public` has it wherever `before` has any. The
  *  one place where this is judged: of a count, by `countUse`, and of a measure of what an office decided. Never
  *  throws. */
 // canon:8g2s0y — Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more
