@@ -56,12 +56,10 @@ type Place = Parameters<typeof accusingUnlessGiven>[1];
 /** Words that may be quoted, and the document they are of, `null` where whoever gives them answers for whose they are. */
 type Given = { readonly document: Id<string> | null; readonly text: string };
 /** Whether a document's words are somebody else's: not a member's own account, nor a letter of the team's, nor a copy of
- *  one of an action. */
-function isOthers(state: State, document: Id<string>, action: ActionId | null): boolean {
-  // An observation has an id of its own kind.
-  if (!parseId(INFORMATION_ID, document).ok || isOwnLetter(state, document)) return false;
-  return action === null || !isCopyOfLetter(state, action, document);
-}
+ *  one. */
+// An observation has an id of its own kind.
+const isOthers = (state: State, document: Id<string>, action: ActionId | null): boolean =>
+  parseId(INFORMATION_ID, document).ok && !isOwnLetter(state, document) && !isCopyOfLetter(state, action, document);
 /** What accuses in words and isn't given: no text has it, or a reply alone, that has it from a letter it answers, which is
  *  then named to `from`. `null` where no list of accusing words is held. `given` is asked once at most. */
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
@@ -77,10 +75,11 @@ function notGiven(
     all.some(({ start, end }) => start === one.start && end === one.end);
   let replies: readonly { readonly text: string; readonly letters: ReturnType<typeof lettersAnswered> }[] = [];
   let left = accusingUnlessGiven(words, place, () => {
-    const all = given().map(({ document, text }) => ({
-      text,
-      letters: document === null ? [] : lettersAnswered(state, document),
-    }));
+    const all = given().map(({ document, text }) => {
+      const letters = document === null ? [] : lettersAnswered(state, document);
+      // The marks that a mail program sets before each line of the letter it gives back are no words of either.
+      return { letters, text: letters.length === 0 ? text : text.replace(/^[^\S\n]*>[>\s]*/gm, "") };
+    });
     replies = all.filter(({ letters }) => letters.length > 0);
     return all.flatMap(({ letters, text }) => (letters.length === 0 ? [text] : []));
   });

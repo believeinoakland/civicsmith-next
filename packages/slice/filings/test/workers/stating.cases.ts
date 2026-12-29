@@ -185,7 +185,18 @@ export const Cases = casesObject({
       );
     const { text: before } = await prepare(w, action, LETTER);
     assert.equal(await marked(before), true);
+    stateInCase(w, one);
+    const told = async () => [
+      (await w.items("ann", FILINGS_PACKAGE)).map((it) => it.summary.code),
+      (await readAs(w, before)).basisMoved,
+    ];
+    await approve(w, before);
+    assert.deepEqual(await told(), [["approved_unsent"], false]);
     await layWith(of.marks);
+    // The file approved lists it still, which the member is told until they approve one that doesn't.
+    assert.deepEqual(await told(), [["approved_basis_moved"], true]);
+    await approve(w, before);
+    assert.deepEqual(await told(), [["approved_unsent"], false]);
     const { text: after } = await prepare(w, action, LETTER);
     assert.deepEqual([await marked(before), await marked(after)], [false, false]);
   },

@@ -61,9 +61,10 @@
 // A quotation stands where its words do in one of these: a passage of a document on which a finding or determination that
 // its sentence cites rests; a reply it cites; the document whose passage fills a blank of it; a norm that the action
 // rests on. A member's own account is none of them, nor are the words of a determination or a finding itself, a letter
-// of the team's own (`sentLetters`), or anything that another team's case cites; nor a copy of what this action sent or of
-// an earlier version of its texts, whatever file holds it, where the words are the same and little stands beside them; nor
-// words of a reply that a letter sent before it in that action has too, as where the reply holds the letter beneath it.
+// of the team's own (`sentLetters`), or anything that another team's case cites; nor a copy of what this action sent, of
+// what a text of any sent, or of an earlier version of its texts, whatever file holds it, where the words are the same and
+// little stands beside them; nor words of a reply, or of a copy or part of one, that a letter which may have come before it
+// in that action, or one that a text of another sent, has too, as where the reply holds the letter beneath it.
 // Where one of them is kept from the call, whether the quotation stands can't be told (`text_withheld`). So a document's
 // passage that accuses, filled in without marks, is refused until the member sets it in them. The stakes printed, the
 // action's, the project's and the team's, are judged too, and may quote such a norm alone. A text in a language without
@@ -88,7 +89,8 @@
 //
 // Rule: what moved. A version and an approval each keep how all they rest on stood: the action's risk, laws, addressee,
 // statements, bases and dates, and the standing of each finding and determination cited. `basisMoved`, `TextSeen` and
-// `approved_basis_moved` compare that with what stands now, and nothing else tells it.
+// `approved_basis_moved` compare that with what stands now, and nothing else tells it; but that an approval's file lists an
+// exhibit that is none now moves the first and the last, until the member approves it once more.
 //
 // Rule: how a text stands.
 //
@@ -1478,8 +1480,7 @@ export const statementOutside: (
  *  most; and returns the words that accuse, by where they stand (rule: words that accuse), those by which it gives itself
  *  out as Civicsmith's among them; `null` where none of these is found and no list of accusing words is held for the
  *  language of the team's place. A text given alone is quoted on the caller's word, as a packet for the team's defense
- *  quotes what the team itself said. One given with its document is judged as in a letter, by the action where one is
- *  given: a letter of the team's own, a copy of one, a member's own account and what a reply has from a letter it answers
+ *  quotes what the team itself said. One given with its document is judged as in a letter of the action, `null` for none: a letter of the team's own, a copy of one, a member's own account and what a reply has from a letter it answers
  *  are quoted as nobody's. For `slice/counsel-packets`. */
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 export const wordsAccusing: (
