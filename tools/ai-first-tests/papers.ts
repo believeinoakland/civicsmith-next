@@ -200,7 +200,7 @@ export const FORMS: { readonly [name: string]: Form } = {
   },
   // The open web, from kept copies of its pages: a page's text begins with its address, and the search is of those alone.
   web_find: { part: "investigate", answer: NAMING, web: true, read: WEB },
-  web_absent: { part: "investigate", answer: ANSWERING, web: true, read: "Its quotes are of lines that bear on what was asked, and not of a title, a heading or an address." },
+  web_absent: { part: "investigate", answer: ANSWERING, web: true, read: "Its quotes are of lines that bear on what was asked, on the matter asked about, and not of a title, a heading or an address; and it names every page that it opened." },
   // Which of several pages is the body's own, which tells of it at second hand and which is a draft. The copies' addresses are
   // made up, of the kinds that such sites have, since the ones that they were kept from tell nothing of whose page it is.
   web_official: {
