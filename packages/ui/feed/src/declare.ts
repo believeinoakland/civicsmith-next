@@ -126,6 +126,7 @@ export const PARSE = {
   askForCheck: parser<ArgsOf<typeof C.askForCheck>>({ project: name, of: thing, expertise: name, note: orNull(text) }),
   recordCheck: parser<ArgsOf<typeof C.recordCheck>>({ task: name, says: oneOf("holds", "concern"), words: text }),
   checksOf: parser<ArgsOf<typeof C.checksOf>>({ of: thing }),
+  startAssistantOn: parser<ArgsOf<typeof C.startAssistantOn>>({ item: name }),
   expungeAskedWords: parser<ArgsOf<typeof C.expungeAskedWords>>({ item: name, ground }),
 };
 
@@ -183,6 +184,9 @@ export const takeCheck: typeof C.takeCheck = act("take_check", PARSE.task, { run
 export const recordCheck: typeof C.recordCheck = act("record_check", PARSE.recordCheck, { rung: "reasoned" }, "task");
 export const checksOf: typeof C.checksOf = look("checks_of", PARSE.checksOf);
 
+export const startAssistantOn: typeof C.startAssistantOn = act("start_assistant_on", PARSE.startAssistantOn, {
+  rung: "reversible",
+});
 export const expungeAskedWords: typeof C.expungeAskedWords = must(
   declareOp<ArgsOf<typeof C.expungeAskedWords>, "one", AnswerOf, ExpungeCodes, AuthoredNature>({
     ...base,

@@ -13,7 +13,9 @@ import {
   FEED_PACKAGE,
   markItemsDone,
   memberRoute,
+  openItems,
   recentlyResolved,
+  startAssistantOn,
   takeBackDone,
 } from "../../contract.ts";
 import { type FeedWorld, keys, world } from "./world.ts";
@@ -78,6 +80,72 @@ export const Cases = casesObject({
       const gone = await w.done("bo", expungeAskedWords, { item, ground: { ground: "confidential" } });
       assert.equal(gone.item, item);
     },
+
+  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+  // canon:7e02jj — Who decides a Noticed item, and who resolves a To-do; a machine credential may not resolve
+  "a request is given to the assistant by its own member, once, and the item says how that stands": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    w.said.questions.set(PIER, { title: "Who let the pier?" });
+    const item = await ask(w, "bo", [PIER]);
+    const request = item.slice("feed-10:".length);
+    const shown = async () => {
+      const [one] = await w.ofKind("bo", FEED_ITEMS.workAsked);
+      return one === undefined ? null : [one.detail.code, one.options.map(({ op }) => op.name)];
+    };
+    const offered = ["hypotheses", ["start_assistant_on"]];
+    const press = (who = "bo") => w.refused(who, startAssistantOn, { item });
+
+    assert.deepEqual(await shown(), ["hypotheses", []]);
+    assert.equal(await press(), "not_for_assistant");
+    w.said.assists = true;
+    assert.deepEqual(await shown(), offered);
+    assert.equal(await press("ann"), "asked_unknown");
+    w.said.over = "file_waits";
+    assert.deepEqual(await shown(), ["file_waits", []]);
+    assert.equal(await press(), "asked_over");
+    w.said.over = null;
+    w.said.questions.set(PIER, { title: "Who let the pier?", seenBy: ["ann"] });
+    assert.equal(await press(), "asked_unknown");
+    w.said.questions.set(PIER, { title: "Who let the pier?" });
+    assert.equal(w.said.given.length, 0);
+
+    // Refused, it is as it was.
+    w.said.refusing = "project_kept_away";
+    assert.equal(await press(), "project_kept_away");
+    assert.deepEqual(await shown(), offered);
+    w.said.refusing = null;
+
+    await w.done("bo", startAssistantOn, { item });
+    await w.done("bo", startAssistantOn, { item });
+    assert.deepEqual(
+      w.said.given.map((one) => [one.id, one.kind, one.receiver, one.ask, one.subject]),
+      [0, 1].map(() => [
+        request,
+        "hypotheses",
+        "propose_hypothesis",
+        { of: [PIER], words: "Look at the pier's lease" },
+        null,
+      ]),
+    );
+    assert.deepEqual(await shown(), ["run_estimate", []]);
+    const run = "the run";
+    w.said.runs.set(request, { run, stands: "works", says: null });
+    assert.equal(await shown(), null);
+    assert.equal((await w.done("bo", openItems, {})).count, 0);
+    w.said.runs.set(request, { run, stands: "ended", says: "run_finished", proposed: 3 });
+    assert.deepEqual(await shown(), ["run_finished", []]);
+    assert.equal(await press(), "asked_run_ended");
+
+    // Its end leaves it open: the member marks it done.
+    assert.equal((await w.done("bo", markItemsDone, { items: [item] }))[0]?.outcome.ok, true);
+    assert.equal(await shown(), null);
+    assert.equal(await press(), "asked_unknown");
+    const gone = await w.done("bo", expungeAskedWords, { item, ground: { ground: "unlawful_to_hold" } });
+    assert.equal(gone.run, run);
+  },
 
   // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
   // canon:6v3f9w — Nothing named in a litigation hold is purged

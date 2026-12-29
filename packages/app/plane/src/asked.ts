@@ -5,11 +5,13 @@ import { type FileSafety, useOf } from "@civicsmith/intake-file-safety";
 import { READING_WORK } from "@civicsmith/intake-interpretation";
 import type { ActiveProjectReader } from "@civicsmith/kernel-authority";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
-import { type CallContext, call, type PackageOps } from "@civicsmith/kernel-ops";
+import { type CallContext, call, describeOp, type PackageOps } from "@civicsmith/kernel-ops";
 import { expungedAt, heldAndVisible, type RecordHold } from "@civicsmith/kernel-record";
 import type { WorkKind } from "@civicsmith/kernel-work";
 import { ACTION_WORK } from "@civicsmith/slice-action-dates";
 import { actionOf, type HeldActions } from "@civicsmith/slice-action-keeping";
+import { myAi } from "@civicsmith/slice-ai-use";
+import { runOfRequest, runProgress } from "@civicsmith/slice-assistant";
 import { POLICY_STATEMENTS_WORK } from "@civicsmith/slice-bias";
 import { type CaseDrafts, DRAFTING_WORK, draftReached } from "@civicsmith/slice-case-drafts";
 import { VERSION_WORK } from "@civicsmith/slice-citing";
@@ -46,6 +48,7 @@ import { ORGANISATIONS_WORK_KINDS } from "@civicsmith/substrate-organisations";
 import { THEME_PLACEMENT_WORK } from "@civicsmith/substrate-ties";
 import { TIME_WORK_KIND } from "@civicsmith/substrate-time";
 import type { AskedOver, AskedReader, AskedSays } from "@civicsmith/ui-feed";
+import { PLANE_PACKAGE } from "./own.ts";
 
 type Reads = {
   readonly record: RecordHold;
@@ -84,6 +87,19 @@ type Row<Q> = {
   readonly over?: (reads: Reads, ctx: CallContext, ask: Q, project: Id<string> | null) => Promise<Over> | Over;
 };
 
+/** Every op that is asked here and in `asked-runs.ts`, for the start to hold against the packages the root names. */
+const LOOKS = [myAi, pairsToJudge, readCandidate, readScript, runOfRequest, runProgress].map((op) =>
+  describeOp(op as Parameters<typeof describeOp>[0]),
+);
+/** What another package's op answers this call. That the root doesn't name the package among those it depends on is a
+ *  defect of its own, and never read as something hidden. */
+export const told: typeof call = async (ops, ctx, op, args) => {
+  const answer = await call(ops, ctx, op, args);
+  if (!answer.ok && answer.code === "not_a_dependency")
+    throw new TypeError(`app/plane: ${describeOp(op).name} is asked of a package that own.ts doesn't name`);
+  return answer;
+};
+
 const seesProject = ({ sight }: CallContext, id: string): boolean =>
   sight.projects === "all" || (sight.projects as readonly string[]).includes(id);
 
@@ -104,7 +120,7 @@ const SEES = {
     determinationSight(determinations, ctx, id) !== null,
   case: ({ publication }: Reads, _: CallContext, id: string) => editionsOf(publication, id as Id<"CASE">).length > 0,
   script: async ({ ops }: Reads, ctx: CallContext, script: string) =>
-    (await call(ops, ctx, readScript, { script, version: null })).ok,
+    (await told(ops, ctx, readScript, { script, version: null })).ok,
   plan: ({ plans }: Reads, ctx: CallContext, id: string) => planAt(plans, ctx, id).ok,
   /** Judged where the row says whether it can still be done, which tells both in one answer. */
   judged: () => true,
@@ -204,7 +220,7 @@ const ASKED: ReadonlyMap<string, Row<JsonValue>> = new Map([
     names: ({ candidate }) => [as("judged")(candidate)],
     about: { kind: "contradiction" },
     over: async ({ ops }, ctx, { candidate }) => {
-      const read = await call(ops, ctx, readCandidate, { candidate });
+      const read = await told(ops, ctx, readCandidate, { candidate });
       if (!read.ok) return "hidden";
       const { state, takenUp, held } = read.value;
       const isOpen = takenUp === null && state !== "dismissed" && state !== "resolved" && held.a && held.b;
@@ -215,7 +231,7 @@ const ASKED: ReadonlyMap<string, Row<JsonValue>> = new Map([
     says: "judgments",
     names: ({ pairs }) => pairs.flatMap(({ a, b }) => [...ofSide(a), ...ofSide(b)]),
     over: async ({ ops }, ctx, { pairs }) => {
-      const read = await call(ops, ctx, pairsToJudge, { pairs });
+      const read = await told(ops, ctx, pairsToJudge, { pairs });
       return read.ok && !read.value.includes(null) ? null : "sides_changed";
     },
   }),
@@ -323,10 +339,14 @@ const UNASKED: ReadonlySet<string> = new Set(
   ].map(({ name }) => name),
 );
 
-/** Throws where a kind of work is bound that nothing is told of here, naming it. */
+/** Throws where a kind of work is bound that nothing is told of here, or where a look that tells of one is another
+ *  package's that the root doesn't name, naming it. */
 export function assertAsked(kinds: readonly string[]): void {
   const untold = kinds.filter((kind) => !ASKED.has(kind) && !UNASKED.has(kind));
   if (untold.length > 0) throw new TypeError(`app/plane: no row in src/asked.ts for the work ${untold.join(", ")}`);
+  const unnamed = LOOKS.filter(({ owner }) => !PLANE_PACKAGE.dependsOn.includes(owner));
+  if (unnamed.length > 0)
+    throw new TypeError(`app/plane: own.ts doesn't name the packages of ${unnamed.map(({ name }) => name).join(", ")}`);
 }
 
 /** The documents that a thing named was read from or rests on: a table's, a payment's, a calculation's. Such a thing goes
