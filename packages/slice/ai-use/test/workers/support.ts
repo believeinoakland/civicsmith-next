@@ -168,6 +168,8 @@ export async function world(
     readonly list?: object | string | null;
     readonly signedBy?: ListKey;
     readonly reach?: Partial<AiAccountsReach & AiCatalogReach>;
+    /** Has every AI count as tested for looking through limited documents, as no real start does. */
+    readonly looksTested?: boolean;
   } = {},
 ) {
   let now = Date.UTC(2026, 11, 22, 18, 0);
@@ -410,6 +412,7 @@ export async function world(
         const found = questions.get(question);
         return found === undefined || found.to?.includes(caller) === false ? null : found.words;
       },
+      ...(options.looksTested === true ? { looksTested: () => true } : {}),
     }),
   );
   const seam = accountsForWork(root);

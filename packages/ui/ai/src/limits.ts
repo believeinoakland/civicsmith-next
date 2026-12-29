@@ -37,8 +37,11 @@ import {
   type Known,
   limitNamed,
   limitUse,
+  listing,
   memberNamed,
+  moneyOf,
   planOf,
+  sentences,
   sizeOf,
   space,
   totalsSaid,
@@ -50,8 +53,13 @@ import {
 export type Looked = { readonly account: string | null; readonly back: number; readonly all: boolean };
 export const LOOKED: Looked = { account: null, back: 0, all: false };
 
+type UsedRead = Answer<"aiUse"> | Answer<"aiLooksCost">;
 /** Whose accounts were asked for, and the use of the one that is looked at, where there is one. */
-export type Used = { readonly given: unknown; readonly each: readonly Reading<Answer<"aiUse">>[] };
+export type Used = {
+  readonly given: unknown;
+  /** Its use in the days looked at, and then what looking through limited documents took of it in a month. */
+  readonly each: readonly Reading<UsedRead>[];
+};
 
 type Listed = Pick<AiAccount, "account" | "name">;
 /** The accounts whose use can be looked at: those whoever asks may set, in their order, and then those removed. */
@@ -87,11 +95,14 @@ export const askUsedOf = <T>(
   looked: Looked,
   now: () => number,
 ): Ask<Used> =>
-  each(first, (answer) => {
+  each(first, (answer): readonly Ask<UsedRead>[] => {
     const one = lookedAt(among(answer), looked);
     return one === null
       ? []
-      : [look(OPS.aiUse, { of: { kind: "account", account: one.account }, ...spanOf(looked, now) })];
+      : [
+          look(OPS.aiUse, { of: { kind: "account", account: one.account }, ...spanOf(looked, now) }),
+          look(OPS.aiLooksCost, { account: one.account, back: looked.back }),
+        ];
   });
 export const askUsed = (of: PageOf, looked: Looked, now: () => number): Ask<Used> =>
   askUsedOf(look(OPS.ownersAi, { of }), lookable, looked, now);
@@ -274,6 +285,7 @@ function limitForm(account: AiAccount, known: Known): View {
     if (counts === null) return missing("screen.ai.limit-counts-needed");
     if (per === null) return missing("screen.ai.limit-per-needed");
     if (does === null) return missing("screen.ai.limit-does-needed");
+    if (on === "limited_look" && counts === "each_member") return missing("screen.ai.limit-looks-everyone");
     const amount = asked.given(given);
     if ("missing" in amount) return amount;
     const limit = { covers: on, counts, per, amount, does };
@@ -396,11 +408,39 @@ type UseShown = {
 };
 const BARS = { money: "screen.ai.use-bars-money", calls: "screen.ai.use-bars-calls" } as const;
 
-/** The use of the account looked at. */
+/** The use of the account looked at, and what looking through limited documents took of it. */
 const useOf = (one: Listed, limits: readonly LimitStanding[], shown: UseShown, known: Known): ViewPart =>
-  state(shown.used, ({ each: [read] }) =>
-    read === undefined ? null : useLooked(read, { key: one.account, limits }, shown, known),
+  state(shown.used, ({ each }) => {
+    const [read, looks] = each as readonly [Reading<Answer<"aiUse">>?, Reading<Answer<"aiLooksCost">>?];
+    return together(
+      read === undefined ? null : useLooked(read, { key: one.account, limits }, shown, known),
+      looks === undefined ? null : state(looks, (cost) => looksCost(cost, known.language)),
+    );
+  });
+/** What an AI's looking by itself through documents limited to some projects took in a month, the one that runs as it
+ *  stands: one sum, with nobody's name. */
+// canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
+function looksCost({ month, money, tokens, whole }: Answer<"aiLooksCost">, language: string): View {
+  const took = [
+    ...money.map((one) => called(moneyOf(one, language))),
+    ...(tokens === null ? [] : [said(amountOf({ in: "tokens", most: tokens }, language))]),
+  ];
+  return subsection(
+    "screen.ai.looks",
+    sentences(
+      together(
+        said("screen.ai.looks-came-to"),
+        space,
+        day(month),
+        called(": "),
+        strong(took.length === 0 ? said("screen.ai.looks-nothing") : listing(...took)),
+        called("."),
+      ),
+      whole ? null : said("screen.ai.looks-part"),
+    ),
+    layout("small", said("screen.ai.looks-one-sum")),
   );
+}
 /** Use in the thirty days looked at: every line of it, beside its days as bars and limits as meters. */
 // canon:rv0aqz — What reads at a glance on a dashboard
 export function useLooked(

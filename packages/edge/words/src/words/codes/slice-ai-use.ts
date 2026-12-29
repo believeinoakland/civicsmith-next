@@ -71,6 +71,7 @@ export const aiUseAiAttentionAbout = vocabulary<Codes<At<AiUse.AiAttention, "abo
   loan_limit: "A limit on a loan was reached.",
   limit_unmeasurable: "A limit can't be measured any more.",
   objection: "An account's AI objected when it was told how the account is used.",
+  looks_on: "It pays for looking through documents kept to certain projects.",
   reconnect: "It has to be connected again.",
   warning_changed: "A warning has changed.",
   ai_ending: "An AI is ending.",
