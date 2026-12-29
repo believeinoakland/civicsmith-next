@@ -30,7 +30,7 @@ import { lastAhead } from "./how-far.ts";
 import { givenNow, recorded } from "./named.ts";
 import { dayOf, deriveOccurrence, type Instance, instancesOf, windowStart } from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { daysStand, forceOf, isTakenBack, isTheirs, type Rests, sameMatch, transitionSight } from "./rests.ts";
+import { daysStand, forceOf, isTheirs, type Rests, sameMatch, takenBack, transitionSight } from "./rests.ts";
 import { canonical, isCalendarDateText, json, pageLimit, placeless, secondOf, text, textOrNull } from "./shapes.ts";
 import { inTransaction, type ObligationsState, runIn } from "./state.ts";
 import { EVENTS_UNREAD, OBLIGATION, RUN, TRANSITION } from "./tables.ts";
@@ -174,7 +174,8 @@ function markAnswered(state: ObligationsState, ctx: CallContext, id: string, hel
  *  occurrence once recorded is derived for as long as the obligation gives it, though its trigger, moved or counted from
  *  otherwise since, lies outside the days looked in: what was recorded last would else stand though it is so no more. What
  *  is no occurrence, its source not having been in force, is recorded only where it once was one, as owed no more, and
- *  whatever it is once it is one again. Whether it was in force is asked twice, as all of the record says and as everybody
+ *  whatever it is once it is one again; what is owed no more for its source having ended before it was due is an
+ *  occurrence, and recorded as any. Whether it was in force is asked twice, as all of the record says and as everybody
  *  reads it, and what is recorded makes two lines, of those who see what the first turns on and of all others: a change is
  *  on both, or, where the two part or had parted, on the one that lacks it (`ForceRests.to`). Each is told their own line
  *  alone, so nothing is told twice, and no deadline or notice is lost by what somebody can't see. A
@@ -224,24 +225,31 @@ async function recordPart(
     if (refused !== undefined) markUnread(tx, id, refused, asOf);
     if (next === null) runIn(tx, sql`DELETE FROM ${EVENTS_UNREAD} WHERE obligation = ${id} AND why = 'truncated'`);
     else markUnread(tx, id, { why: "truncated", code: null }, asOf);
-    for (const { occurrence, isOwed, stands, rests: read } of derived) {
+    for (const { occurrence, isOwed, stands, endBy, rests: read } of derived) {
       const { key, derivation } = occurrence;
       const force = read.force ?? null;
-      const open = force && toAll(force.days);
+      const read_ = force && toAll(force.days);
+      const open = read_ && occurrence.trigger.when === null ? { ...read_, holds: "yes" as const } : read_;
+      const openEnd = open === null || open.holds === "no" ? null : endBy(toAll);
       const lasts = {
         seers: lastRecorded(state, held, key, (one) => forceOf(one)?.to !== "others"),
         others: lastRecorded(state, held, key, (one) => forceOf(one)?.to !== "seers"),
       };
-      const isBack = { seers: !isOwed, others: open?.holds === "no" };
-      const isParted = isBack.seers !== isBack.others;
+      const back = {
+        seers: !isOwed ? "back" : derivation.sourceEnded === undefined ? null : "ended",
+        others: open?.holds === "no" ? "back" : openEnd === null ? null : "ended",
+      } as const;
+      const isParted = back.seers !== back.others;
+      const withEnd = back.seers === "ended" || back.others === "ended";
       const isLacking = (line: "seers" | "others"): boolean => {
         const last = lasts[line];
-        if (isBack[line]) return last !== undefined && text(last.state) !== "discharged";
-        return last === undefined || text(last.state) !== stands || isTakenBack(last);
+        const was = last === undefined ? null : takenBack(last);
+        if (back[line] === "back") return last !== undefined && (text(last.state) !== "discharged" || was === "ended");
+        return last === undefined || was !== back[line] || (was === null && text(last.state) !== stands);
       };
       let isTold = false;
       const record = (line: "seers" | "others", to?: ForceRests["to"]): void => {
-        const isGone = isBack[line];
+        const isGone = back[line] !== null;
         const reached = isGone ? "discharged" : stands;
         // One of this very instant has the key, one that stands no more and that a hold keeps, or the other line's: the
         // next pass records it.
@@ -249,9 +257,11 @@ async function recordPart(
         if (runIn(tx, same).length > 0) return;
         // What everybody may read is recorded as they read it, and so goes with nothing that they don't see.
         const isOpen = open !== null && (to === "others" || (to === undefined && isGone));
-        const told = isOpen ? { ...derivation, sourceInForce: open.read } : derivation;
+        const { sourceEnded: _, ...own } = derivation;
+        const openly = { ...own, sourceInForce: open?.read ?? own.sourceInForce };
+        const told = !isOpen ? derivation : openEnd === null ? openly : { ...openly, sourceEnded: openEnd };
         const behind = (by: CallContext, { sourceInForce }: Occurrence["derivation"]) =>
-          force && forceBehind(state, by, force.source, sourceInForce, force.days);
+          force && forceBehind(state, by, force.source, sourceInForce, force.days, withEnd);
         const bears = behind(isOpen ? everybody : ctx, told);
         // One line's change turns on what parts the two, or did when they parted.
         const parted =
@@ -274,6 +284,7 @@ async function recordPart(
             holds: isOpen ? open.holds : force.holds,
             by: [...new Set(parts.flatMap(({ documents, norms }) => [...documents, ...norms]))].sort(),
             events: parts.flatMap(({ events }) => events),
+            ...(back[line] === "ended" ? { ended: true as const } : {}),
             ...(to === undefined ? {} : { to }),
             ...(parted.length === 0 ? {} : { parted }),
           },
@@ -294,7 +305,7 @@ async function recordPart(
             state: reached,
             as_of: asOf,
             recorded_at: at,
-            cause: isGone ? "source_changed" : causeOf(before, reached, rests),
+            cause: isGone && last !== undefined ? "source_changed" : causeOf(before, reached, rests),
             trigger: JSON.stringify(occurrence.trigger),
             derivation: untold(placeless(told, held.gone(at))),
             rests: JSON.stringify({ ...rests, eventBeside: eventBeside(state, ctx, occurrence, rests) }),
