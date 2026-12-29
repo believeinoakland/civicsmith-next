@@ -380,7 +380,7 @@ export const Cases = casesObject({
       const told = async () => {
         const { result, looks, searches } = await w.done("ann", runProgress, { run: waits });
         const asked = (await w.done("ann", readRun, { run: follows })).own?.asked;
-        const { items } = await w.done("ann", finds, { question, after: null, limit: 9 });
+        const { items } = await w.done("ann", finds, { questions: [question], aside: false, after: null, limit: 9 });
         return [
           ...[result?.withheld, looks, searches.map((one) => one.words)],
           ...[asked, items.map(({ find, signal }) => [find, signal.how])],

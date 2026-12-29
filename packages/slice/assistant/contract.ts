@@ -220,7 +220,7 @@ import type {
   PackageStore,
   Randomness,
 } from "@civicsmith/kernel-store";
-import type { DraftId, Route, WorkRequest, WorkRequestId } from "@civicsmith/kernel-work";
+import type { DraftId, Route, SetAside, WorkRequest, WorkRequestId } from "@civicsmith/kernel-work";
 import type {
   AccountAbsent,
   AccountCode,
@@ -299,7 +299,7 @@ import {
   draftMade as draftMadeImpl,
   expungeFromAssistant as expungeFromAssistantImpl,
 } from "./src/expunging.ts";
-import { finds as findsImpl, setFindAside as setFindAsideImpl } from "./src/finds.ts";
+import { findsAgainst as findsAgainstImpl, finds as findsImpl, setFindAside as setFindAsideImpl } from "./src/finds.ts";
 import { assistantGate as assistantGateImpl } from "./src/gate.ts";
 import {
   assistantRoute as assistantRouteImpl,
@@ -1149,23 +1149,29 @@ export type Find = {
   readonly heldLater: Id<string> | null;
   readonly signal: FindSignal;
   readonly at: Instant;
-  readonly setAside: { readonly by: Actor; readonly at: Instant } | null;
+  readonly setAside: SetAside | null;
 };
-/** Takes a question, a position (or `null`) and a limit, and answers what exploring found for it that the call may see,
- *  newest first, whichever way it bears. There is one for a question and a thing found, so exploring the question again
- *  raises none anew. One whose thing the call may not see is in no list, item or count. */
+/** Takes 1 to 200 questions, whether of those set aside or of the others, a position (or `null`) and a limit, and
+ *  answers what exploring found for them that the call may see, newest first, whichever way it bears. There is one for
+ *  a question and a thing found, so exploring the question again raises none anew. One whose question or thing the call
+ *  may not see is in no list, item or count. */
 // canon:qr7tsf — The system, the AI included, takes steps, explores where switched on, has its own hunches and leads, judges finds and offers them
 export const finds: Op<
-  { readonly question: string; readonly after: string | null; readonly limit: number },
+  {
+    readonly questions: readonly string[];
+    readonly aside: boolean;
+    readonly after: string | null;
+    readonly limit: number;
+  },
   LooksPage<Find>,
-  ArgumentsMalformed | NotASession | SubjectAbsent | PositionMalformed,
+  ArgumentsMalformed | NotASession | PositionMalformed,
   "look"
 > = findsImpl;
 /** No find of that id is held that the call may see. */
 export type FindAbsent = "find_absent";
-/** Takes a find and why, or `null`, and sets it aside: it is kept, and offered to nobody again. A member uses one by
- *  citing what was found, holding a hypothesis or planning a step, each where it is kept. Admitted to a session of a
- *  member who sees the question. Rung: terminal. */
+/** Takes a find and why, or `null`, and sets it aside: it is kept apart, and offered to nobody again. A member uses
+ *  one, set aside or not, by citing what was found, holding a hypothesis or planning a step, each where it is kept.
+ *  Admitted to a session of a member who sees the question. Rung: reversible. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const setFindAside: Op<
   { readonly find: string; readonly why: string | null },
@@ -1173,6 +1179,18 @@ export const setFindAside: Op<
   ArgumentsMalformed | NotASession | FindAbsent | WordsMalformed,
   "authored"
 > = setFindAsideImpl;
+/** Takes the handle, and answers the finds that cut against questions, set aside or not, for `slice/citing`
+ *  (`FindAgainst`): none that rests on what the call may not see. `cut`: some of it went, or is not kept. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const findsAgainst: (assistant: Assistant) => (
+  ctx: CallContext,
+  questions: readonly QuestionId[],
+) => readonly (Pick<Find, "find" | "question" | "found" | "at"> & {
+  readonly how: string | null;
+  readonly read: readonly Id<string>[];
+  readonly cut: boolean;
+  readonly aside: SetAside | null;
+})[] = findsAgainstImpl;
 
 // ---- how much of what it proposed was used ----
 

@@ -275,6 +275,7 @@ import {
   type Assistant,
   type AssistantStart,
   assistantDesk,
+  findsAgainst,
   requestJudge,
   runInstructions,
   startAssistant,
@@ -1853,6 +1854,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     startCiting({
       ...holds(CITING_PACKAGE),
       ...common,
+      finds: later(() => (assistantMade === null ? undefined : findsAgainst(assistantMade))),
       work: workOf(CITING_PACKAGE, [VERSION_WORK]),
       items: itemsOf(CITING_PACKAGE, CITING_ITEMS),
       held,
