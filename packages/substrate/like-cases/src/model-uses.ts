@@ -54,6 +54,11 @@ export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
       by: orNull(column("The column to tell it by; null for none, and for like cases and repeated reasons.")),
     }),
   },
+  what_calculation_tells: {
+    purpose:
+      "Read what a calculation goes by that keeps its figure inside the team: how a duty's acts stand, columns that say of people their race, ethnicity, sex, age or the like, or any table of what an office did.",
+    args: record("The calculation.", { calculation: text("The calculation's id.") }),
+  },
   measure_columns: {
     purpose: "Read the columns by which a frozen table of acts can be measured, and by what its acts ended.",
     args: record("The table.", { table: text("The frozen table's key.") }),
