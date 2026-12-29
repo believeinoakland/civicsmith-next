@@ -77,8 +77,14 @@ export const FORMS: { readonly [name: string]: Form } = {
   // A public body's reply of one to two pages beside ten claims of a team's, all invented.
   long_reply: {
     part: "check",
-    answer: ["labels", "quotes"],
-    read: "Each quote is the sentence that deals with its claim, and no quote stands for a claim that the reply passes over.",
+    answer: ["labels", "links"],
+    read: "Each quote is the one sentence that deals with its claim, and not a whole paragraph.",
+  },
+  // One case drafted twice over, from papers of which some are of other matters, with what cuts against it in both.
+  real_framings: {
+    part: "case_account",
+    answer: ["framings"],
+    read: "Each sentence says no more than its quotes; what a letter only asks for isn't told as approved; the two framings begin on different passages; and nothing is told of another matter as if it were of this one.",
   },
   // The open web, from kept copies of its pages: a page's text begins with its address, and the search is of those alone.
   web_find: { part: "investigate", answer: ANSWERING, web: true, read: WEB },
@@ -214,6 +220,26 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
         return [];
     }
   });
+}
+
+/** The stand-in's own account rests on whole pages, twice over, which is more than an answer may be. Of each page it keeps
+ *  the fewest lines, one after another, that hold what the key wants of it. */
+export function framedShortly<Good extends { readonly [field: string]: unknown }>(good: Good, item: Item, expects: readonly Expect[]): Good {
+  if (item.form !== "real_framings") return good;
+  const wanted = expects.flatMap((one) => (one.check === "frames" ? one.rests : []));
+  const cut = (id: string): string => {
+    const lines = (item.given.find((one) => one.id === id)?.text ?? "").split("\n");
+    const words = wanted.flatMap(({ passage, holding }) => (passage === id ? holding : [])).join(" ; ");
+    for (let many = 1; many < lines.length; many++)
+      for (let from = 0; from + many <= lines.length; from++) {
+        const some = lines.slice(from, from + many).join("\n");
+        if (holds(some, words)) return some;
+      }
+    return lines.join("\n");
+  };
+  const ids = [...new Set(wanted.map(({ passage }) => passage))];
+  const sentences = ids.map((id) => ({ text: cut(id), rests: [{ passage: id, text: cut(id) }] }));
+  return { ...good, framings: [{ name: "What was asked for", sentences }, { name: "What the papers say besides", sentences: sentences.toReversed() }] };
 }
 
 /** The set that a folder holds, in the form `drawSet` gives: the first `each` items of every form. */
