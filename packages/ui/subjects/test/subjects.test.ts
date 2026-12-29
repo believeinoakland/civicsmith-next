@@ -15,6 +15,7 @@ import * as following from "@civicsmith/slice-following";
 import * as registerImports from "@civicsmith/slice-register-imports";
 import * as registerList from "@civicsmith/slice-register-list";
 import * as analysis from "@civicsmith/substrate-analysis";
+import * as analysisProposals from "@civicsmith/substrate-analysis-proposals";
 import * as calendar from "@civicsmith/substrate-calendar";
 import * as datasets from "@civicsmith/substrate-datasets";
 import * as entities from "@civicsmith/substrate-entities";
@@ -248,6 +249,7 @@ test("each op is asked for by its own name", () => {
     ...moneySums,
     ...datasets,
     ...analysis,
+    ...analysisProposals,
     ...norms,
     ...binding,
     // Two owners give one name to different acts, which these screens hold apart.
@@ -2543,6 +2545,65 @@ test("the choices of the form come to a recipe that counts the rows closed withi
     }
   ).trace.at(-1)?.output;
   assert.deepEqual([last?.numerator.value, last?.denominator.value], ["2", "3"]);
+});
+
+// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+test("work in analysis is asked for from what the member chose, and for the project they name", () => {
+  const [key, other] = ["a".repeat(64), "b".repeat(64)];
+  const typing = (question: string, project: string | null) => ({
+    typed: (name: string) => (name === "ask-0" ? question : ""),
+    chosen: (name: string) => (name === "project-0" ? project : null),
+    reason: "",
+  });
+  const extent = { kind: "document", ref: "the whole document" };
+  const chosen = { passage: { document: "INFO-1", extent }, document: { name: "Log", address: null }, excerpt: null };
+  const source = { ...calculation.memory.source, table: { words: "", chosen } };
+  const projects = yes([{ project: "PROJ-1", name: "Reports", position: "joined" }]);
+  const trail = { set: yes({ included: [{ fact: "MNY-1" }], removed: [] }), projects };
+  const ask = (given: Parameters<typeof drawn<never, never>>[1]) =>
+    drawn(calculation, { ...given, memory: { form: "ask", ...given.memory } } as never).act(OPS.askForAnalysis);
+  const recipe = (more: object) => ({
+    recipe: { question: "How many?", tables: [], documents: [], facts: [], calculations: [], ...more },
+  });
+  assert.deepEqual(ask({ subject: "MSR-1", readings: trail } as never)?.args(typing("How many?", "PROJ-1")), {
+    project: "PROJ-1",
+    ask: recipe({ facts: ["MNY-1"] }),
+  });
+  const begun = (memory: object) => ask({ memory, readings: { projects } } as never);
+  assert.deepEqual(
+    begun({
+      source,
+      table: {
+        key: other,
+        capture: null,
+        columns: [],
+        rows: 0,
+        extent: null,
+        vintage: null,
+        supersededBy: null,
+        unordered: null,
+        by: "ana",
+        ...UNSAID,
+      },
+    })?.args(typing("How many?", null)),
+    {
+      project: null,
+      ask: recipe({ tables: [other], documents: ["INFO-1"] }),
+    },
+  );
+  assert.deepEqual(begun({})?.args(typing("How many?", null)), { missing: "screen.calculation.ask-from-needed" });
+  assert.deepEqual(begun({ source })?.args(typing(" ", null)), { missing: "screen.calculation.question-needed" });
+  // In the form that reads a table in, it is asked where the table is once its file is known.
+  const where = (readings: object) =>
+    drawn(calculation, { memory: { form: "table", source }, readings: { projects, ...readings } }).act(
+      OPS.askForAnalysis,
+    );
+  assert.deepEqual(where({ chosen: yes({ document: "INFO-1", capture: key }) })?.args(typing("", null)), {
+    project: null,
+    ask: { structure: { capture: key } },
+  });
+  assert.deepEqual(where({})?.args(typing("", null)), { missing: "screen.calculation.document-waiting" });
 });
 
 // canon:8ghvb1 — Undetermined is a first-class answer
