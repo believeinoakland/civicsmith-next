@@ -604,14 +604,15 @@ export async function redactOffice(
   };
   const hold = async (p: Piece): Promise<void> => {
     copied.push(p.kind);
-    if (passages.inShown(p.text)) {
+    const isTold = passages.inShown(p.text);
+    if (isTold) {
       whole.take(TAKEN_WEIGHT);
       shownAt.push(p.place);
-      if (allow) {
-        const text = fold(p.text);
-        whole.take(3 * text.letters.length);
-        shown.push(text);
-      }
+    }
+    if (isTold ? allow : passages.shownIn(p.text) > 0) {
+      const text = fold(p.text);
+      whole.take(3 * text.letters.length);
+      shown.push(text);
     }
     if (!isKept(p)) return;
     while (said[next] === null || (isGone(next) && !p.text.includes(MARK))) next++;

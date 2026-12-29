@@ -442,9 +442,8 @@ async function redactRows(
   for (const f of fields) {
     const left = now.get(`${f.row}:${f.column}`) ?? "";
     if (left !== (removed.has(f) ? MARK : f.says)) throw unproven("copy_differs");
-    const n = passages.shownIn(left);
-    inCells += n;
-    if (n > 0) {
+    inCells += passages.shownIn(left);
+    if (passages.inShown(left)) {
       const cell = `${letters(f.column)}${f.row}`;
       shownAt.push({ kind: "sheet-cell", ref: `csv!${cell}`, sheet: "csv", cell });
     }

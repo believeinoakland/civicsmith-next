@@ -122,8 +122,8 @@ interface Needle {
   readonly figure: boolean;
 }
 
-/** What each weighs in memory beside its letters, in bytes about. */
-const NEEDLE = 150;
+/** What each weighs in memory beside its letters, in bytes about, with its place among those that begin as it does. */
+const NEEDLE = 250;
 
 const needleOf = (letters: string, words: number): Needle => ({
   letters,
@@ -133,18 +133,86 @@ const needleOf = (letters: string, words: number): Needle => ({
 
 const DIGIT = /\p{N}/u;
 
+/** Whether `needle`, whose letters stand at `from`, stands there by itself: from a word's end to another's or, where it
+ *  is told wherever it stands, anywhere but amid a figure, since figures run on to figures are another number. */
+function isFree({ letters, edges }: Folded, { letters: n, alone }: Needle, from: number): boolean {
+  const free = (at: number): boolean =>
+    edges[at] === 1 || (!alone && !(DIGIT.test(letters[at - 1]!) && DIGIT.test(letters[at]!)));
+  return free(from) && free(from + n.length);
+}
+
 /** How often `needle` stands in `text`, up to `most`. */
-function timesIn(text: Folded, { letters: n, alone }: Needle, most: number): number {
-  const { letters, edges } = text;
+function timesIn(text: Folded, needle: Needle, most: number): number {
+  const { letters } = text;
   let found = 0;
-  for (let i = letters.indexOf(n); i >= 0 && found < most; i = letters.indexOf(n, i + 1)) {
-    const end = i + n.length;
-    // Figures run on to figures are another number.
-    const free = (at: number): boolean =>
-      edges[at] === 1 || (!alone && !(DIGIT.test(letters[at - 1]!) && DIGIT.test(letters[at]!)));
-    if (free(i) && free(end)) found++;
-  }
+  for (let i = letters.indexOf(needle.letters); i >= 0 && found < most; i = letters.indexOf(needle.letters, i + 1))
+    if (isFree(text, needle, i)) found++;
   return found;
+}
+
+/** Past how many needles they are looked for together, by the letters that each begins with: the names of a long list,
+ *  looked for one by one in each of its cells, would cost the square of its length. */
+const MANY = 64;
+
+/** Needles, each once, and how often they stand in a text. */
+class Needles {
+  private readonly all = new Map<string, Needle>();
+  private byStart: Map<string, Needle[]> | null = null;
+
+  get size(): number {
+    return this.all.size;
+  }
+
+  has(letters: string): boolean {
+    return this.all.has(letters);
+  }
+
+  add(needle: Needle): void {
+    this.all.set(needle.letters, needle);
+    this.byStart = null;
+  }
+
+  /** How often those that `counts` stand in a text that `texts` write each in its own way: of each needle as often as
+   *  in the one that has it most. */
+  timesIn(texts: readonly Folded[], counts: (needle: Needle) => boolean): number {
+    let n = 0;
+    if (this.size <= MANY) {
+      for (const w of this.all.values())
+        if (counts(w)) n += Math.max(...texts.map((f) => timesIn(f, w, Number.POSITIVE_INFINITY)));
+      return n;
+    }
+    const most = new Map<Needle, number>();
+    for (const f of texts) {
+      const here = new Map<Needle, number>();
+      this.meet(f, (w) => {
+        if (counts(w)) here.set(w, (here.get(w) ?? 0) + 1);
+        return false;
+      });
+      for (const [w, times] of here) most.set(w, Math.max(times, most.get(w) ?? 0));
+    }
+    for (const times of most.values()) n += times;
+    return n;
+  }
+
+  /** Whether any that `counts` stands in one of `texts`. */
+  isIn(texts: readonly Folded[], counts: (needle: Needle) => boolean): boolean {
+    if (this.size > MANY) return texts.some((f) => this.meet(f, counts));
+    for (const w of this.all.values()) if (texts.some((f) => timesIn(f, w, 1) > 0) && counts(w)) return true;
+    return false;
+  }
+
+  /** Tells `ends` of each needle at every place where it stands in `text`, until it answers that this is enough. */
+  private meet(text: Folded, ends: (needle: Needle) => boolean): boolean {
+    this.byStart ??= Map.groupBy(this.all.values(), ({ letters }) =>
+      letters.slice(0, letters.length < LEAST ? LEAST_UNSPACED : LEAST),
+    );
+    const { letters } = text;
+    for (let i = 0; i < letters.length; i++)
+      for (const size of [LEAST, LEAST_UNSPACED])
+        for (const w of (i + size <= letters.length && this.byStart.get(letters.slice(i, i + size))) || [])
+          if (letters.startsWith(w.letters, i) && isFree(text, w, i) && ends(w)) return true;
+    return false;
+  }
 }
 
 /** An address's `%` codes undone. */
@@ -180,11 +248,18 @@ export const unescaped = (s: string): string =>
 
 /** The passages removed from one file, and what is looked for of them. */
 export class Passages {
-  private readonly whole = new Map<string, Needle>();
-  private readonly runs = new Map<string, Needle>();
-  private readonly ownWords = new Map<string, Needle>();
+  private readonly whole = new Needles();
+  private readonly allowed = new Needles();
+  private readonly runs = new Needles();
+  private readonly ownWords = new Needles();
   private readonly short = new Set<number>();
   private room: Room | null = null;
+  private readonly mayStand: ReadonlySet<number>;
+
+  /** `mayStand` has the places whose words may stand elsewhere where a reader sees them, and nowhere else. */
+  constructor(mayStand: readonly number[] = []) {
+    this.mayStand = new Set(mayStand);
+  }
 
   /** Holds what is to be looked for to `room` from here on, for a file whose few bytes may say much. */
   within(room: Room): void {
@@ -203,13 +278,15 @@ export class Passages {
     const starts: number[] = [];
     for (let i = 0; i < f.letters.length; i++) if (f.edges[i]) starts.push(i);
     this.room?.take(NEEDLE + 2 * f.letters.length);
-    (shown ? this.whole : this.ownWords).set(f.letters, needleOf(f.letters, starts.length));
+    (!shown ? this.ownWords : this.mayStand.has(place) ? this.allowed : this.whole).add(
+      needleOf(f.letters, starts.length),
+    );
     starts.push(f.letters.length);
     for (let i = 0; i + RUN < starts.length; i++) {
       const run = f.letters.slice(starts[i], starts[i + RUN]);
       if (this.runs.has(run)) continue;
       this.room?.take(NEEDLE + 2 * run.length);
-      this.runs.set(run, needleOf(run, RUN));
+      this.runs.add(needleOf(run, RUN));
     }
   }
 
@@ -223,21 +300,26 @@ export class Passages {
     return [...this.short].sort((a, b) => a - b);
   }
 
-  /** How often removed passages stand in a text a reader is shown, as it is or in an address's codes; but for those of
-   *  one word that is among `own`, the format's. */
+  /** How often removed passages stand in a text a reader is shown, as it is or in an address's codes, those that may
+   *  stand there among them; but for those of one word that is among `own`, the format's. */
   shownIn(text: string, own?: ReadonlySet<string>): number {
-    if (this.whole.size === 0) return 0;
-    const folds = [fold(text)];
-    if (/%[0-9a-f]{2}/i.test(text)) folds.push(fold(addressed(text)));
-    let n = 0;
-    for (const w of this.whole.values())
-      if (!own?.has(w.letters)) n += Math.max(...folds.map((f) => timesIn(f, w, Number.POSITIVE_INFINITY)));
-    return n;
+    return this.timesOf([this.whole, this.allowed], text, own);
   }
 
-  /** Whether a removed passage stands in a text a reader is shown. */
+  /** Whether a removed passage that may not stands in a text a reader is shown. */
   inShown(text: string): boolean {
-    return this.shownIn(text) > 0;
+    return this.timesOf([this.whole], text) > 0;
+  }
+
+  private get isEmpty(): boolean {
+    return this.whole.size + this.allowed.size + this.ownWords.size === 0;
+  }
+
+  private timesOf(sets: readonly Needles[], text: string, own?: ReadonlySet<string>): number {
+    if (sets.every((set) => set.size === 0)) return 0;
+    const folds = [fold(text)];
+    if (/%[0-9a-f]{2}/i.test(text)) folds.push(fold(addressed(text)));
+    return sets.reduce((n, set) => n + set.timesIn(folds, (w) => !own?.has(w.letters)), 0);
   }
 
   /** Whether a removed passage stands in what a cell states, as it is or with its codes undone, and is no more than what
@@ -246,7 +328,7 @@ export class Passages {
     if (!Number.isNaN(Number(says))) return false;
     const plain = unescaped(says);
     const both = plain === says ? [says] : [says, plain];
-    if (!both.some((one) => this.inShown(one))) return false;
+    if (!both.some((one) => this.shownIn(one) > 0)) return false;
     const folds = both.map((one) => fold(one).letters);
     return !shown.some(({ letters }) => folds.some((one) => letters.includes(one)));
   }
@@ -255,19 +337,18 @@ export class Passages {
    *  its escapes undone. Without `figures`, one that is digits alone is not looked for; nor is one, by its letters, that
    *  `isOwn` tells for words of the text's format. */
   inHidden(text: string, figures = true, isOwn?: (letters: string) => boolean): boolean {
-    if (this.whole.size === 0 && this.ownWords.size === 0) return false;
+    if (this.isEmpty) return false;
     const folds = [fold(text)];
     if (/[%\\]|_x?[0-9a-f]{2,4}_/i.test(text)) folds.push(fold(unescaped(text)));
-    for (const set of [this.whole, this.ownWords, this.runs])
-      for (const w of set.values())
-        if ((figures || !w.figure) && folds.some((f) => timesIn(f, w, 1) > 0) && !isOwn?.(w.letters)) return true;
-    return false;
+    return [this.whole, this.allowed, this.ownWords, this.runs].some((set) =>
+      set.isIn(folds, (w) => (figures || !w.figure) && !isOwn?.(w.letters)),
+    );
   }
 
   /** Whether a removed passage stands in bytes that are no text as a whole, a picture's or a program's: in a stretch of
    *  them written as text, a byte a letter, two, or in UTF-8. The rest as for `inHidden`. */
   inBytes(bytes: Uint8Array, figures = true, isOwn?: (letters: string) => boolean): boolean {
-    if (this.whole.size === 0 && this.ownWords.size === 0) return false;
+    if (this.isEmpty) return false;
     const s = latin1(bytes);
     for (const m of s.matchAll(NARROW)) if (this.inHidden(utf8Of(m[0]), figures, isOwn)) return true;
     for (const m of s.matchAll(WIDE)) if (this.inHidden(m[0].replaceAll("\0", ""), figures, isOwn)) return true;

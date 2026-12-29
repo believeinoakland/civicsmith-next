@@ -689,7 +689,7 @@ async function provePdf(
   const twice = [...made.cutPictures.keys()].filter((n) => made.painted.has(n));
   if (twice.length) for (const i of await pagesPainting(made, twice)) shownAt.add(i);
 
-  if (walk.inGlyphs.some((said) => passages.inShown(said))) throw unproven("still_hidden");
+  if (walk.inGlyphs.some((said) => passages.shownIn(said) > 0)) throw unproven("still_hidden");
   await rest();
   await proveHidden(g, held, walk, passages, rest);
   await proveReading(g, copy, original, cuts, shownAt, passages);
