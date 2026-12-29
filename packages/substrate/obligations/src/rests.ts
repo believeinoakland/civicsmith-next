@@ -425,7 +425,16 @@ export function limitsOf(state: ObligationsState, whole: CallContext, row: Recor
         (!purgedBundle(state.record, id as Id<string>) && limitedTo(state.time, id as Id<string>).length > 0));
   const { parted = [], whole: turned = force } = force ?? {};
   const isForAll = force === null || (force.to === undefined && parted.length === 0);
-  const parts = isForAll ? [] : [force, ...parted, ...(turned === null ? [] : [turned])];
+  // Whoever sees all of that may have been told the same before, by a line that a part of the changes before it was kept
+  // from, and is told nothing new: so what each of those turned on counts too.
+  const before = isForAll
+    ? []
+    : state.rows(
+        sql`SELECT rests FROM ${TRANSITION} WHERE obligation = ${text(row.obligation)} AND occurrence = ${text(row.occurrence)} AND write_order < ${Number(row.write_order)}`,
+      );
+  const parts = isForAll
+    ? []
+    : [force, ...parted, ...(turned === null ? [] : [turned]), ...before.flatMap((one) => forceOf(one) ?? [])];
   const turnedOn = [...new Set(parts.flatMap((part) => part.by))];
   // One with a word on its source kept says the same to whoever may not see what that names.
   const inForce =

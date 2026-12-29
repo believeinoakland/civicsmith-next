@@ -4,7 +4,7 @@
 import { recordGiver } from "@civicsmith/intake-sources";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type Transaction, transact } from "@civicsmith/kernel-store";
-import { ACTION_PACKAGE, type ActionId, type EntryId } from "@civicsmith/slice-action";
+import { ACTION_PACKAGE, type ActionId, actionOf, type EntryId } from "@civicsmith/slice-action";
 import {
   type ActionOpening,
   type ActionSays,
@@ -25,7 +25,7 @@ import {
 } from "@civicsmith/slice-escalation";
 import { declareNorm } from "@civicsmith/substrate-norms";
 import { declareObligation, matchOccurrence, occurrencesOf } from "@civicsmith/substrate-obligations";
-import { askForDate, holdEvent } from "@civicsmith/substrate-time";
+import { askForDate, attest, chooseGoverning, holdEvent } from "@civicsmith/substrate-time";
 import { id, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { arrivedAt, bring } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
@@ -33,7 +33,7 @@ import { stateInCase } from "@civicsmith/world/stated-cases";
 import { determinationsOf } from "@civicsmith/world-actions";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
 import { canceled, type Judged, judged, type Rule, ruleOf } from "@civicsmith/world-determinations/cases";
-import { keepingOf } from "./family.ts";
+import { actionsOf, keepingOf } from "./family.ts";
 
 export const wrote = (words: string) => ({ words, drafted: null });
 export const WHY = wrote("Leases must be published.");
@@ -212,6 +212,43 @@ export async function ruled(
     ...{ supersedes, reason: "It binds the office.", inquiry: null, restrictedTo: null, detail: null },
   } as never);
   return norm;
+}
+/** A rule of an office that ends with an event, of which everybody is told no more than that it is years ahead. */
+export async function lawUntold(w: World, office: string): Promise<{ readonly event: string; readonly norm: string }> {
+  const { id: event } = await w.done("ann", holdEvent, {
+    ...{ kind: "meeting", status: "scheduled", where: null, concerns: [], within: null },
+    attestation: { testimony: { basis: "The clerk said so.", date: inTown("2030-12-31") } },
+  } as never);
+  const { document } = await bring(w, "Harbour Ordinance 4: every request is answered in time.");
+  const cites = { document, extent: paragraph(0) };
+  const { id: norm } = await w.done("ann", declareNorm, {
+    ...{ citation: "Harbour Ordinance 4", kind: "ordinance", issuer: { entity: office }, basis: { enactment: cites } },
+    held: { state: "text", text: [cites] },
+    copy: { declared: "official", saysOfItself: [], currentThrough: null },
+    period: { start: { stated: true, date: day("2020-01-01"), cites }, end: { stated: true, event } },
+    ...{ supersedes: null, reason: "It binds the office.", inquiry: null, restrictedTo: null, detail: null },
+  } as never);
+  return { event, norm };
+}
+/** Has the event fall on a day, by a letter that only some projects see where they are given. */
+export async function endsBy(w: World, event: string, on: string, limitedTo: readonly Id<string>[] | null) {
+  await breathe();
+  const { document } = await bring(w, `The ordinance ends on ${on}.`, limitedTo === null ? {} : { limitedTo });
+  const passage = { document, extent: paragraph(0) };
+  const read = { passage, kind: "meeting", value: inTown(on), method: "typed" };
+  const fact = await w.done("ann", askForDate, read as never);
+  const attestation = { datedFact: fact.id, passage };
+  const { attestations } = await w.done("ann", attest, { event, attestation } as never);
+  const governs = { event, attestation: String(attestations.at(-1)?.id), reason: "The board wrote it later." };
+  await w.done("ann", chooseGoverning, governs as never);
+}
+/** Puts a rule on an action's list of laws, and answers the key it has there. */
+export async function under(w: World, action: ActionId, norm: string): Promise<string> {
+  const held = value(actionOf(actionsOf(w), await w.as("ann"), action));
+  const laws = [{ law: null, level: "city", citation: wrote("Ordinance 4"), norm }] as never;
+  await written(w, action, { write: "says", set: "laws", says: { laws }, seen: held.seen, why: WHY });
+  const [law] = value(actionOf(actionsOf(w), await w.as("ann"), action)).laws;
+  return String(law?.law);
 }
 /** The first occurrence of a duty under a rule that was in force until a day, set running and due on others. */
 export async function underRule(w: World, office: string, until: Until, set: string, due: string) {

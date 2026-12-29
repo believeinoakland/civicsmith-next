@@ -70,6 +70,7 @@ import {
 } from "@civicsmith/slice-understanding";
 import { calculationsOf, readCalculation, readWorkbook, trialEvaluation } from "@civicsmith/substrate-analysis";
 import { openAnalysisProposals, proposeToAnalysis } from "@civicsmith/substrate-analysis-proposals";
+import { workOutDeadline } from "@civicsmith/substrate-calendar";
 import { readContract } from "@civicsmith/substrate-contracts";
 import { readTable, tablesHeld } from "@civicsmith/substrate-datasets";
 import {
@@ -165,8 +166,11 @@ export const ofJudging = <T>(...given: readonly T[]): readonly T[] => (IS_JUDGIN
  *  every call of a look. They tell how things of the record stand, as members and code wrote them. No count is among
  *  them, since it names nothing by which it could be told who may see it; nor what is answered to a member alone; nor
  *  what works something out by an AI's own recipe. What every one of a part's looks tells, with its web and its captures
- *  where it has them, is under three quarters of what its usual tokens leave each of its usual calls, at three bytes a
- *  token (`PART_BOUNDS` of `fleet/agent`): measure it before one is added. */
+ *  where it has them, is to be under three quarters of what its usual tokens leave each of its usual calls, at three
+ *  bytes a token (`PART_BOUNDS` of `fleet/agent`), so that a quarter is left for the conversation itself: measure it
+ *  before one is added. On 29 December 2026 asking and checking stood at 80 hundredths and 79, and at 76 and 77 without
+ *  `workOutDeadline`, so another there takes the place of one. A tenth of every tool's text is what `orNull` of
+ *  `kernel/ops` tells twice; told once, they would stand at 73 and 72. */
 // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
 const LOOKS_OF: { readonly [P in AiPart]?: readonly unknown[] } = {
   // A plain question, answered from what is held; and, for what a member asks to have made, what there is of it already.
@@ -176,7 +180,7 @@ const LOOKS_OF: { readonly [P in AiPart]?: readonly unknown[] } = {
     ...[search, readText, readContent, heldDocument, subjectsNamed, readEntity, concerns, holderAt],
     ...[questions, readQuestion, strengthOf, readStance, readProject, alikeSteps, readAction, guidesInForce],
     ...[determinations, readDetermination, readNorm, bindsAt],
-    ...[readEvent, readFact, moneyOf, registers],
+    ...[readEvent, workOutDeadline, readFact, moneyOf, registers],
   ],
   // Words for a member's field, from what is held of what they write about.
   draft: [
@@ -200,7 +204,7 @@ const LOOKS_OF: { readonly [P in AiPart]?: readonly unknown[] } = {
       readPolicy,
       readStandard,
     ],
-    ...[readObligation, obligationsOf, readFact, readContract, readDetermination],
+    ...[readObligation, obligationsOf, workOutDeadline, readFact, readContract, readDetermination],
   ],
   // What is held of a question, a project, an act or a text, read for what doesn't fit or is missing.
   check: [
@@ -208,7 +212,8 @@ const LOOKS_OF: { readonly [P in AiPart]?: readonly unknown[] } = {
     ...[questions, readQuestion, restingOn, strengthOf, reevaluationOf, noticedFindings, readCandidate, comparisonFrom],
     ...[readStance, readProject, gapsOf, progressOf, steps, alikeSteps, readCalculation, readFact],
     ...[determinations, readDetermination, readNormAnswers, readNorm, normsIn, bindsAt, readProvision],
-    ...[readObligation, occurrencesOf, readAction, correspondence, clocks, readOutgoing, procedureGuides],
+    ...[readObligation, occurrencesOf, workOutDeadline, readAction, correspondence, clocks, readOutgoing],
+    ...[procedureGuides],
   ],
   // All that a project found and did, and what of it was published before.
   case_account: [

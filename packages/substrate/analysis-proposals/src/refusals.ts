@@ -25,11 +25,16 @@ export function textRefused(part: ProposalPart, given: unknown): Refused<"text_m
   });
 }
 
-/** Refuses a source's words that hold a telephone number or a street address; `null` where they hold none. */
+/** Refuses words, a source's own or those a recipe is asked for in, that hold a telephone number or a street address;
+ *  `null` where they hold none. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
-export function contactRefused(state: ProposalsState, words: string): Refused<ContactInText, OffendingItems> | null {
+export function contactRefused(
+  state: ProposalsState,
+  words: string,
+  part: ProposalPart = "words",
+): Refused<ContactInText, OffendingItems> | null {
   const [contact] = contactFinder(state.jurisdiction().view).in(words);
   return contact === undefined
     ? null
-    : refuse<ContactInText, OffendingItems>(`${contact.is}_in_text`, { facts: [field("words")] });
+    : refuse<ContactInText, OffendingItems>(`${contact.is}_in_text`, { facts: [field(part)] });
 }

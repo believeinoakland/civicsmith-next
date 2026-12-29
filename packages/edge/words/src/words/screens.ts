@@ -8112,6 +8112,38 @@ export const SCREEN_WORDS = {
     en: "Rows that could not be judged: {count}. They are counted apart, never as no and never as zero.",
   },
   "screen.calculation.apart-withdrawn": { en: "Figures that were withdrawn: {count}. They are not counted." },
+  "screen.calculation.ask": { en: "Ask how to work it out" },
+  "screen.calculation.ask-columns": { en: "Or ask what its columns hold" },
+  "screen.calculation.ask-columns-go": { en: "Ask what its columns hold" },
+  "screen.calculation.ask-columns-says": {
+    en: "What comes back says of each column whether it holds words, numbers or days, and in what unit. You check it before it is used.",
+  },
+  "screen.calculation.ask-document": { en: "A document it can be read from" },
+  "screen.calculation.ask-from-needed": { en: "Choose a table or a document it is to be worked out from." },
+  "screen.calculation.ask-from-this": {
+    en: "It is worked out from what this page shows. You can add a table and a document.",
+  },
+  "screen.calculation.ask-how": { en: "Ask how to work it out" },
+  "screen.calculation.ask-no-project": { en: "No project" },
+  "screen.calculation.ask-other-table": { en: "Another table" },
+  "screen.calculation.ask-project": { en: "For which project" },
+  "screen.calculation.ask-project-help": {
+    en: "Choose one if something here is limited to it. Otherwise the assistant can't read it.",
+  },
+  "screen.calculation.ask-remark": { en: "Ask what this means" },
+  "screen.calculation.ask-remarks": { en: "Ask what a remark means" },
+  "screen.calculation.ask-remarks-says": {
+    en: "Each remark below has its own button. The request comes to you: do it yourself, or start the assistant on it. You must have switched on its suggestions in your settings.",
+  },
+  "screen.calculation.ask-says": {
+    en: "The assistant can suggest which rows to count and how, from what you choose here and nothing else. It gives no figure of its own. The request comes to you: do it yourself, or start the assistant on it. You must have switched on its suggestions in your settings.",
+  },
+  "screen.calculation.ask-table": { en: "A table it is worked out from" },
+  "screen.calculation.ask-where": { en: "Not sure where the table is?" },
+  "screen.calculation.ask-where-go": { en: "Ask where the table is" },
+  "screen.calculation.ask-where-says": {
+    en: "The assistant can suggest where the table stands in this file and what its columns are called. The request comes to you: do it yourself, or start the assistant on it. You must have switched on its suggestions in your settings.",
+  },
   "screen.calculation.begin": {
     en: "Read in a table from a document, then say what of it to count. Or hand in a spreadsheet of your own.",
   },
@@ -8392,6 +8424,9 @@ export const SCREEN_WORDS = {
     en: "A photo isn't needed. If you took one, add it to your team's documents first.",
   },
   "screen.calculation.population": { en: "Counted among" },
+  "screen.calculation.projects-unread": {
+    en: "Your projects could not be read just now, so this can only be asked for no project.",
+  },
   "screen.calculation.purpose": { en: "Work something out from the record, so that anybody can see how and check it." },
   "screen.calculation.question": { en: "What is worked out" },
   "screen.calculation.question-help": { en: "Such as: reports closed within seven days, fiscal year 2025." },

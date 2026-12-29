@@ -3136,6 +3136,14 @@ export const REFUSALS = {
     "Look at what changed underneath, then work it out anew.",
   ],
   schema_refused: ["The columns named do not match the cells.", "Check the heading row and the kind of each column."],
+  nothing_chosen: [
+    "Nothing is chosen for this to be worked out from.",
+    "Choose a table, a document, a figure or a calculation. The assistant looks for nothing else.",
+  ],
+  out_of_reach: [
+    "Something you chose is limited to a project, and this isn't asked for in that project.",
+    "Name the project it is limited to, or leave it out.",
+  ],
   suggestions_off: [
     "You have not switched on the assistant's suggestions.",
     "You can switch them on in your settings.",

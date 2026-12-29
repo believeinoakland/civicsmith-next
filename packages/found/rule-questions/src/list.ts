@@ -17,7 +17,7 @@ import type {
 import { accusingWords } from "./accuse.ts";
 import { countsFrom, possible } from "./days.ts";
 import { formFaults } from "./form.ts";
-import { reachable, stated } from "./outcome.ts";
+import { canExcuse, reachable, stated } from "./outcome.ts";
 import { readSample } from "./passages.ts";
 import { folded, termStands } from "./phrases.ts";
 import { figureKey, type Reader, readerOf } from "./reader.ts";
@@ -427,16 +427,19 @@ function checkWorked(l: RuleList, place: Jurisdiction, say: Say): void {
       for (const b of out.states.because) if (typeof b === "object") comes.add(`excepted ${b.excepted}`);
   }
   if (![...reachable(l)].every((o) => comes.has(o))) say("examples", "example_missing");
-  // Taken as if what the rule gives no measure for could be answered, so that only what the list leaves open is told.
   // canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
-  const measured = l.questions.map((q) => ({
-    question: q.question,
-    takes: { kind: q.takes.kind === "judgment" ? ("named" as const) : q.takes.kind },
-  }));
-  const either = reachable({ ...l, questions: measured });
-  if (either.has("followed") !== either.has("not_followed")) say("kept", "one_way");
+  // canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
+  // Taken as if what the rule gives no measure for could be answered, so that only what the list leaves open is told.
+  const either = reachable(l, "all");
+  // And with such words taken so in `covers` and the exceptions alone, where they are let stand, since what a law excuses
+  // isn't left out: so those are told that stand in what is asked beside what can be checked.
+  const asked = reachable(l, "outside_kept");
+  if (either.has("followed") !== either.has("not_followed") || (asked.has("not_followed") && !asked.has("followed")))
+    say("kept", "one_way");
+  // An exception that such words alone, wherever they stand, keep from ever being seen to excuse has no example of it.
   for (const [i, e] of l.excepted.entries())
-    if (!comes.has(`excepted ${e.exception}`)) say(`excepted[${i}]`, "example_missing");
+    if (!comes.has(`excepted ${e.exception}`) && (canExcuse(l, i) || !canExcuse(l, i, "all")))
+      say(`excepted[${i}]`, "example_missing");
 }
 
 function checkReaders(l: RuleList, say: Say): void {

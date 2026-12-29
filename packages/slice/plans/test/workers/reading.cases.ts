@@ -34,6 +34,7 @@ import {
   readActionPlan,
   saveReport,
   setScenarioAside,
+  startOption,
   type WhereItStands,
   whereItStands,
 } from "../../contract.ts";
@@ -51,6 +52,7 @@ import {
   reads,
   reviews,
   started,
+  starting,
   words,
   world,
   writes,
@@ -282,6 +284,34 @@ export const Cases = casesObject({
     ]);
     assert.equal(await w.refused("ann", closePlan, { ...stale, seen: closed.seen }), "plan_closed");
     assert.equal((await opens(w, { project: null, about: [breachOf(one)] })).plan.state, "open");
+  },
+
+  // canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+  "a closed plan keeps a date whose law had ended for who may not see that end, and for nobody else": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const question = await asked(w, "Was the pier leased twice?");
+    const { plan } = await opens(w, { project: null, about: [suspecting(question)] });
+    const office = await entity(w, "office", "Harbour Master", "ann");
+    const { event, norm } = await deeds.lawUntold(w, office);
+    const to = { is: "office", office } as const;
+    const { option: id } = await writes(w, plan.plan, option([firstMatter(plan)], { to }));
+    await decides(w, plan.plan, [id], "chosen");
+    const { action } = await w.done("ann", startOption, await starting(w, plan.plan, id, to));
+    const law = await deeds.under(w, action, norm);
+    const states = { says: words("An answer"), owedBy: "them", law, proposed: null, basis: window_("2027-01-10") };
+    const { clock } = (await w.done("ann", stateClock, { action, entry: null, states } as never)).clock;
+    await deeds.endsBy(w, event, "2026-12-15", [TIPS]);
+    const waits = async (who: Who) => (await stands(w, plan.plan, who)).waits.map((one) => one.clock);
+    assert.deepEqual([await waits("ann"), await waits("cy")], [[], [clock]]);
+    await closes(w, plan.plan);
+    const kept = async (who: Who) => (await copy(w, plan.plan, who)).waits.map((one) => one.clock);
+    assert.deepEqual([await kept("ann"), await kept("cy")], [[], [clock]]);
+    // Its end turning out to be none doesn't put into the copy what wasn't awaited then.
+    await deeds.endsBy(w, event, "2030-12-31", null);
+    assert.deepEqual(await kept("ann"), []);
   },
 
   // canon:m3nb22 — A count is a disclosure

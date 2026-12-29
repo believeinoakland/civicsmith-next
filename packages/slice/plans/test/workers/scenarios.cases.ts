@@ -238,12 +238,16 @@ export const Cases = casesObject({
       const phases = async (until: string) => {
         const waits = await deeds.underRule(w, one.office, until, "2026-05-20", "2026-07-01");
         const starts = { on: "occurrence", ...waits, state: "undetermined" } as const;
-        const { scenario } = await lays(w, plan.plan, [phase("wait", { starts })]);
-        const [read] = (await scenarioRead(w, plan.plan, scenario)).phases;
-        return [read?.started, read?.sourceEnded];
+        // No first one is set running from now on.
+        const first = phase("first", { starts: { ...starts, occurrence: null } });
+        const { scenario } = await lays(w, plan.plan, [phase("wait", { starts }), first]);
+        const read = (await scenarioRead(w, plan.plan, scenario)).phases;
+        return read.flatMap(({ started, sourceEnded }) => [started, sourceEnded]);
       };
-      assert.deepEqual(await phases("2026-06-30"), [false, { lastDay: "2026-06-30", exact: true }]);
-      assert.deepEqual(await phases("2026-07-01"), [false, null]);
+      const ends = (lastDay: string) => ({ lastDay, exact: true });
+      assert.deepEqual(await phases("2026-06-30"), [false, ends("2026-06-30"), false, ends("2026-06-30")]);
+      assert.deepEqual(await phases("2026-07-01"), [false, null, false, ends("2026-07-01")]);
+      assert.deepEqual(await phases("2027-06-30"), [false, null, false, null]);
     },
 
   // canon:8ghvb1 — Undetermined is a first-class answer
@@ -436,5 +440,14 @@ export const Cases = casesObject({
     );
     await decides(w, plan.plan, [outward, lobbying], "declined");
     assert.deepEqual(await checks(), new Set());
+
+    // canon:jfns9s — Something is overdue on the local day, never on the day in universal time
+    // It is 22 December, and that hour was the evening of the 21st here.
+    const cites = { document: one.document, extent: paragraph(0) };
+    const date = { value: "2026-12-22T03:00:00", precision: "second", zone: "UTC" };
+    const promised = { basis: "commitment", date, cites };
+    const dates = [{ date: null, says: words("They answer"), basis: promised }];
+    const { option: late } = await writes(w, plan.plan, option([broken], { dates }));
+    assert.ok((await checks()).has(`date_passed ${late} holds`));
   },
 });

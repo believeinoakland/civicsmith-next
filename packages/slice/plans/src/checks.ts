@@ -27,7 +27,7 @@ const isRegulated = ({ basis: { basis } }: DateHeld): boolean => basis === "rule
 function isBefore(door: Door, option: OptionHeld, date: DateHeld, day: string | null): Stands {
   const { due, over } = dateNow(door, option, date);
   if (over !== null || (due !== null && "nothingOwed" in due)) return null;
-  const days = daysOfDue(due);
+  const days = daysOfDue((at) => door.rows.state.today(at), due);
   if (days === null || day === null) return "undetermined";
   if (days.last !== null && days.last < day) return "holds";
   return days.first !== null && days.first >= day ? null : "undetermined";

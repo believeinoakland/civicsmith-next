@@ -1,15 +1,14 @@
 # Unit `spirit`: words that the law leaves open
 
-Item [1158](../../../../harvest/rulings/1158.md) (Bob's words, and what is only read); canon `0bwqpp`, `7kx8wp`, `1g7jyk`, `xnw2z7`. On paper; no code.
+Item [1158](../../../../harvest/rulings/1158.md) (Bob's words, and what is only read); canon `0bwqpp`, `7kx8wp`, `1g7jyk`, `xnw2z7`. Part 1 is built; the rest is on paper.
 
-## Part 1: the check on lists, small, any time
+## Part 1: the check on lists, built
 
-It needs nothing else, and goes before any list is published.
+`readList` of `found/rule-questions` refuses (`one_way`) a list in which words without a measure stand in what is asked beside what can be checked. They are `not_looked_at` there, and the list's part names them.
 
-- **`found/rule-questions`** `readList`: today a `judgment` question is taken as if it could be answered, so a list may come to "not followed" and never to "followed" because of one. *New:* it says `one_way` too where `reachable` of the list as it stands has `not_followed` and lacks `followed`. The comments on `one_way`, and on what a second reader looks for, say so.
-- **Still taken:** a rule that turns on such words altogether (neither outcome can be reached: "no measure"); and an exception that rests on them, which can keep the list from "not followed". Naming that exception as not looked at would call "not followed" what the law may excuse.
-- **How a list is written:** the words are `not_looked_at`, with why, and `part.notLookedAt` says "whether the person was told promptly, for which the law gives no measure". The form needs no new field. The days between two papers (`span`) are then no longer printed with the outcome; the case states them as facts.
-- **`found/jurisdictions`:** the made-up list `port-ellery-answers-to-complaints` asks about "promptly" and would be refused. It gets a `part`, a new version and digest, with the tests that read it (`tool/case-checker` among them). "No measure" keeps a list of its own in the tests.
+- **Still taken:** a rule that turns on such words altogether ("no measure"), and an exception or `covers` that rests on them. Naming an exception as not looked at would call "not followed" what the law may excuse.
+- **What was found with it, and mended:** `readList` asked for a worked example of every exception, and there can be none of one that such words alone keep from being seen to hold. So those lists were refused all the same.
+- **The days between two papers** (`span`) are no longer printed with the outcome where the words aren't looked at; the case states them as facts.
 
 | Draft | Can it go on? |
 |---|---|

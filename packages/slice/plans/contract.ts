@@ -71,8 +71,8 @@
 // | `matter` | the first day it stood so, or its escalation was at that stage |
 // | `occurrence` | the day the change to that state was recorded; of `null`, for the first occurrence whose trigger is not before the day the phase was laid out |
 //
-// An occurrence that is owed no more, as the source of its duty ended before it was due, comes to none of those states: the
-// phase that waits for it doesn't start by it, and says that the source ended, and on what day.
+// An occurrence owed no more, its duty's source having ended before it was due, comes to none of those states, nor does a
+// first one come after that end: the phase that waits for it says that the source ended, and on what day.
 //
 // Rule: the plan's own days. They are read in the team's zone, and undetermined where none is held. All end as the plan
 // closes, and while it is paused only its day to look again is due.
@@ -535,7 +535,8 @@ export type StandingOffer =
  *  is shown; whether anything of how it reads, or once read, is withheld from the call; how the determination stands;
  *  and the question it was suspected by, or `null`. Then its support; whether it may be an infraction, on which what
  *  is offered turns: of a suspected one, what a member said; of a determined one, that it may, unless the evidence shows
- *  that the norm was followed or asked nothing, on every part that once read as not followed. Then whether it is still one to
+ *  that the norm was followed or asked nothing, on every part that once read as not followed, and nothing of how it reads is
+ *  withheld from the call. Then whether it is still one to
  *  plan for; what the team wants of it, or `null`; where it stands; what is offered; its escalation (rule: what was
  *  done about a matter), `null` for none that the call may see, with which ending it was, `null` for one that hasn't ended
  *  (`state`) and where the call may not be told that; the reply it arose from, likewise; and who added it. */
@@ -1246,7 +1247,8 @@ export const planNotes: Op<
  *
  *  The copy kept at closing holds what whoever closed the plan could see. Each word is kept with what it turned on,
  *  and reads `undetermined` to who may not see that, but for a cure (rule: what is withheld); a date is kept by its
- *  id and its day, its basis being read anew. */
+ *  id and its day, its basis being read anew; and one that whoever closed the plan saw owed no more, its law having ended,
+ *  is told to those alone who may not see that end. */
 // canon:e49y3a — Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"
 // canon:06k47v — A closed plan keeps its reason, a frozen closing summary and an optional note
 // canon:pdvwdd — No ending is rated, and a matter's progress is a plain state
@@ -1598,8 +1600,8 @@ export type OptionReminderCode = "reminder";
 /** What an item about a member who left says: that days of the plan were theirs to be told of, or milestones of the
  *  project. */
 export type PlanMemberLeftCode = "plan_days_of_one_who_left" | "milestones_of_one_who_left";
-/** What an item about a source that ended says: `source`, the citation of the norm or order; `day`, the last day it was in
- *  force, or with `_by` the latest that may be; and `phases`, how many wait for what is owed no more by that. */
+/** What an item about a source that ended says: `source`, the citation of the norm or order; `day`, its last day in
+ *  force, or with `_by` the latest that may be; and `phases`, how many wait for what is owed no more. */
 // canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
 export type PlanSourceEndedCode = "source_ended" | "source_ended_by";
 /** The kinds of item plans puts before members, for the composition root to bind to the catalog. One about a plan is
@@ -1620,7 +1622,7 @@ export type PlanSourceEndedCode = "source_ended" | "source_ended_by";
  *  under actions are `slice/action-dates`' to tell of.
  *
  *  A Status, once for a plan not closed, a source and the day it ended, where a phase waits for what is owed no more by
- *  that (`sourceEnded`), as the reader sees it: to whom the checkpoints of such phases go, else to all who see. */
+ *  that (`sourceEnded`), as the reader sees it: to whom their checkpoints go, if known to see it, else to all who do. */
 // canon:2r91pg — A paused plan carries a reason and an optional date to look again, and what it set running continues
 // canon:xenz0n — One date gives one reminder
 // canon:sfza3r — A wait on a question is seen wherever the question is; a reminder only by the member who asked for it

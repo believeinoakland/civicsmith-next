@@ -1,7 +1,7 @@
 // A date an option hangs on: when it is due now, whether it is one on the clock of the option's action, how it is read,
 // and the reminders members ask for of it. A day is worked out at each reading and kept nowhere.
 import { due, parseEdtf, setBy } from "@civicsmith/found-civil-time";
-import { compareInstants, type Instant, type Outcome } from "@civicsmith/kernel-grammar";
+import { compareInstants, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -73,13 +73,20 @@ export function certainDay(date: AsJson<DueDate> | DueDate | null): string | nul
   return CERTAIN.has(precision) ? value.slice(0, 10) : null;
 }
 
-/** The first and the last day a due date may be, each `null` where it is open; `null` where no day can be told. */
+/** The first and the last day a due date may be, each `null` where it is open; `null` where no day can be told. A time
+ *  held in universal time falls on the team's day, and one held in a place's zone on that place's. */
+// canon:jfns9s — Something is overdue on the local day, never on the day in universal time
 export function daysOfDue(
+  today: (at: Instant) => string | null,
   date: AsJson<DueDate> | DueDate | null,
 ): { readonly first: string | null; readonly last: string | null } | null {
   if (date === null || !("due" in date)) return null;
-  const each = ("candidates" in date.due ? date.due.candidates : [date.due]).map(({ value, precision }) => {
-    if (CERTAIN.has(precision)) return { first: value.slice(0, 10), last: value.slice(0, 10) };
+  const each = ("candidates" in date.due ? date.due.candidates : [date.due]).map(({ value, precision, zone }) => {
+    if (CERTAIN.has(precision)) {
+      const isUniversal = zone === "UTC" && precision !== "day";
+      const day = isUniversal ? today(instantAt(Date.parse(`${value}Z`), "second")) : value.slice(0, 10);
+      return { first: day, last: day };
+    }
     const band = parseEdtf(value);
     return "refused" in band ? { first: null, last: null } : { first: band.earliest, last: band.latest };
   });
@@ -93,6 +100,8 @@ export function daysOfDue(
 
 /** How an entry of a clock stands while it is neither settled nor taken back, and its day can be told. */
 const NOT_SETTLED: ReadonlySet<string> = new Set<ClockHeld["stands"]>(["pending", "possibly_overdue", "overdue"]);
+/** Whether an entry is owed no more since its law ended; one met, waived or taken back is not, though its law ended too. */
+const isEnded = ({ stands }: ClockHeld): boolean => stands === "source_ended";
 /** The entry of the option's action that is the same date: due the same certain day and not settled, the first stated
  *  where several are, else one of that day that is owed no more since its law ended; `null` where there is none that the
  *  call sees. */
@@ -106,7 +115,7 @@ function onClock({ rows, eyes }: Door, option: OptionHeld, date: DueDate | null)
   const same = course.value.dates
     .filter((entry) => certainDay(entry.due) === day)
     .toSorted((one, other) => compareInstants(one.at, other.at));
-  return same.find(({ stands }) => NOT_SETTLED.has(stands)) ?? same.find(({ ended }) => ended !== null) ?? null;
+  return same.find(({ stands }) => NOT_SETTLED.has(stands)) ?? same.find(isEnded) ?? null;
 }
 
 /** A date as it is now for a door: when it is due, `null` where that turns on an event withheld, and the entry of its
@@ -120,7 +129,7 @@ export type DateNow = {
 export function dateNow(door: Door, option: OptionHeld, date: DateHeld): DateNow {
   const now = counted(door.rows, door.eyes, date);
   const entry = onClock(door, option, now);
-  const isOver = entry !== null && entry.ended !== null;
+  const isOver = entry !== null && isEnded(entry);
   return { due: now, clock: isOver ? null : entry, over: isOver ? entry : null };
 }
 

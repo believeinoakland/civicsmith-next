@@ -670,9 +670,9 @@ export const ITEMS = {
     name: "A law or an order that a plan waits on has ended",
     says: {
       source_ended:
-        "{source} has ended: its last day in force was {day}. Phases of this plan that wait for what is owed no more, since it falls due after that: {phases}. What was done stays as it was. Go on, change the plan or stop: that is yours to decide.",
+        "{source} has ended: its last day in force was {day}. Phases of this plan that wait for what is therefore owed no more: {phases}. What was done stays as it was. Go on, change the plan or stop: that is yours to decide.",
       source_ended_by:
-        "{source} has ended: its last day in force was {day} at the latest. Phases of this plan that wait for what is owed no more, since it falls due after that: {phases}. What was done stays as it was. Go on, change the plan or stop: that is yours to decide.",
+        "{source} has ended: its last day in force was {day} at the latest. Phases of this plan that wait for what is therefore owed no more: {phases}. What was done stays as it was. Go on, change the plan or stop: that is yours to decide.",
     },
   },
   determination_undetermined: {

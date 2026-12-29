@@ -76,8 +76,10 @@ export type PhaseStood = {
   readonly opens: string | null;
   readonly unseen: boolean;
   readonly untold: boolean;
-  /** Of one not started, that the source of the duty it waits on ended before the occurrence was due, else `null`. */
+  /** Of one not started, that the source of the duty it waits on ended before the occurrence was due, or before there was any, else
+   *  `null`; and the change of state that was recorded by it, by which it is told who sees that end, `null` for none. */
   readonly ended: SourceEnded | null;
+  readonly endedBy: Named | null;
 };
 /** Every phase of a scenario as it stands, in the order laid out. One call works out all of them, since each may hang on
  *  another. */
