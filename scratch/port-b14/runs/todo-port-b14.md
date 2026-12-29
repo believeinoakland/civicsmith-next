@@ -43,3 +43,7 @@ Tue Dec 29 21:25:01 UTC 2026
 - unit 4 READ sound 632709b25 (read by me), JOINED: joint = 1221+1230+1231+1238. 2a (signing reads + notice at the reason) building on claude/sm-b14-signing (from sm-b14-aside), p19/b14-signing
 - Port #33 stops, Port #34 follows (its id: list_sessions). 1266 merges by itself; then open the joint PR without a further word
 - unit 5 DRAWN 8d2542633 (sm-b14-screens; p19/b14-screens/unit-5.md): 5a beneath, 5b acts, 5c comparison + gate; blind reader going, who also proves and raises the flaws (power falls due; UNASKED kinds; DueBasis; measures not gated in case-checks/determinations/filings)
+- JOINT PR = 1271 (1221,1230,1231,1238), 1266 in; land-1271.log. Unit 5 READ 72c1ddca2: 5a+5b builder on claude/sm-b14-acts; 5c gate needs Port #34; 5d duties, 5e assistant later. Notices raised npdj8k7mc nn913fa1k nzsa10zvv n6fm377m1
+- unit 5 = 1241; next free 1242. Flaws nn913fa1k, nzsa10zvv, n6fm377m1 are OURS after 1229 part 1; n6fm377m1 FIRST. Arch folds screen texts after 1271
+- 2a BUILT untested 064413b29 (sm-b14-signing); blind reader going; runs after part 1's pass. Forms: suggestedAgainst / suggestionsAgainst (was setAsideAgainst) / undecidedAgainst. Tell Port #34 forms + 'kernel/ops makes no context of project sight: case-checks must be handed one'
+- 2a READ, e4f036f75; mender going for findings A, B (and reads that commit); C asked of Arch
