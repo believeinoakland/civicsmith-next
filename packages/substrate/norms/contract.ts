@@ -196,13 +196,7 @@ export const normsExpungedUnderHold: (
 // canon:5g138k — To a member and in a case, laws, standards, policies and judgments are four dimensions over one shared core
 export type NormKind = StandardSourceKind;
 
-/** How a norm of the kind reads for a body when nothing puts it in force for that body: undetermined (a law, a court
- *  decision), or a benchmark, "not binding on" the body (a policy, a commitment, a standard). */
-// canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
-// canon:jkdhqp — Otherwise whether a policy or a standard binds the body is undetermined, and it is a benchmark only where the record shows that or a member declared it one
-export type Unbound = "undetermined" | "benchmark";
-
-/** One kind a layer registers: how it reads unbound, whether a held norm of it may impose a norm on a body (a law's),
+/** One kind a layer registers: whether a held norm of it may impose a norm on a body (a law's),
  *  whether a norm of it may keep the sight of the confidential material its text was captured from (a policy's), and,
  *  for a kind whose text may be kept inside the team, the layer's test of a norm's detail that says so (a standard's
  *  reading-room or paywalled access; `null` for none): such a text is answered to no caller but a member, signed in or
@@ -213,7 +207,6 @@ export type Unbound = "undetermined" | "benchmark";
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type KindRegistration = {
   readonly kind: NormKind;
-  readonly unbound: Unbound;
   readonly imposes: boolean;
   readonly restrictable: boolean;
   readonly textKeptInTeam: ((detail: JsonValue) => boolean | null) | null;
@@ -1752,10 +1745,9 @@ export const actCiting: <T, C extends string>(
   act: CitingAct<T, C>,
 ) => Promise<Outcome<T, C | CitationRefused, OffendingItems>> = beside.actCiting;
 
-/** Takes the handle and a kind's name, and answers how a norm of the kind reads unbound and whether it may impose, or
- *  `null` for a kind no layer registered. */
-export const kindHeld: (norms: Norms, kind: string) => Pick<KindRegistration, "unbound" | "imposes"> | null =
-  beside.kindHeld;
+/** Takes the handle and a kind's name, and answers whether a norm of the kind may impose, or `null` for a kind no layer
+ *  registered. */
+export const kindHeld: (norms: Norms, kind: string) => Pick<KindRegistration, "imposes"> | null = beside.kindHeld;
 
 /** Takes the handle, the context and a relation to be proposed, and answers the parts of its detail that name passages
  *  or events, as the claiming layer's validator answers them; or refuses: a kind no layer registered, an end or a

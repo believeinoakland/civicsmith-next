@@ -10,7 +10,6 @@ import { keptOf, packageName, readAsOf, starter, value, type World } from "./wor
 
 const kind = (k: KindRegistration["kind"], imposes = false): KindRegistration => ({
   kind: k,
-  unbound: "undetermined",
   imposes,
   restrictable: false,
   textKeptInTeam: null,

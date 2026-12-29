@@ -68,9 +68,9 @@ export function actCiting<T, K extends string>(
   return acted<T, K, OffendingItems>(NormsState.of(norms).serve(), ctx, null, act);
 }
 
-export function kindHeld(norms: C.Norms, kind: string): Pick<C.KindRegistration, "unbound" | "imposes"> | null {
+export function kindHeld(norms: C.Norms, kind: string): Pick<C.KindRegistration, "imposes"> | null {
   const held = NormsState.of(norms).kinds.get(kind as C.NormKind);
-  return held === undefined ? null : { unbound: held.registration.unbound, imposes: held.registration.imposes };
+  return held === undefined ? null : { imposes: held.registration.imposes };
 }
 
 // canon:p80hn5 — A fact from a public document follows that document's visibility
