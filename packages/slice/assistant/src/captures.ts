@@ -75,10 +75,12 @@ export function capturesOf(
   const named = rows.flatMap(({ document }) => (document === null ? [] : [asText(document) as Id<string>]));
   const may = aiMayHave(state, run, named);
   return rows.flatMap((row) => {
-    const takes = wordsOf(state, run, answer, "used", asText(row.used))?.takes as { address?: string } | undefined;
-    if (takes?.address === undefined) return [];
+    const used = wordsOf(state, run, answer, "used", asText(row.used));
+    if (used === null) return [];
+    // None where what was asked went, with what it may have quoted.
+    const address = (used.takes as { address?: string } | null)?.address ?? null;
     const document = orNothing(row.document, asText) as Id<string> | null;
     const had = document !== null && may.has(document) ? document : null;
-    return [{ document: had, told: { address: takes.address, state: asText(row.state), document: had } }];
+    return [{ document: had, told: { address, state: asText(row.state), document: had } }];
   });
 }

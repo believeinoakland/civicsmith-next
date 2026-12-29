@@ -47,9 +47,9 @@ const words = (result: { readonly is: string } | null) =>
 function telling(state: DurableObjectState, env: CasesEnv) {
   const d = driver(state, env);
   const { w, desk, held, ordered, did, uses } = d;
-  w.now.door.set(READS, (args) => args as { document: string; words: string });
+  w.now.door.set(READS, (args) => ("asks" in (args as object) ? {} : (args as { document: string; words: string })));
   type Read = { readonly document: string; readonly words: string };
-  const reads = async (run: string, ...read: readonly Read[]) => {
+  const reads = async (run: string, ...read: readonly (Read | { readonly asks: string })[]) => {
     const look = await ordered(run, did(await ordered(run), { ...PLAN, understood: "You ask what the audit cost." }));
     for (const [n, one] of read.entries()) await uses(run, look, `use-${n}`, READS, one as unknown as JsonValue);
     return ordered(run, did(look, NOTES));
@@ -264,7 +264,7 @@ export const Cases = casesObject({
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
   "what was read in a letter before a passage went from it is told to nobody and removed, and what was read since stays":
     async (state, env) => {
-      const { w, own, desk, begin, reads, answers, quotes, held, ordered, kept, uses } = telling(state, env);
+      const { w, own, desk, begin, reads, answers, quotes, held, ordered, kept, uses, did } = telling(state, env);
       await w.ready();
       const open = { document: (await bring(w, PAID)).document, words: PAID };
       const source = (await bring(w, KEPT_IN)).document;
@@ -282,7 +282,8 @@ export const Cases = casesObject({
       const before = [{ by: "assistant", words: KEPT_IN, run: waits }] as const;
       const follows = await begin({ asked: { is: "ask", words: "Who signed it?", before } });
       const works = await begin();
-      const { step } = await reads(works, open, letter);
+      // What its AI asks next quotes the letter, though what that answers is of no document.
+      const { step } = await reads(works, open, letter, { asks: KEPT_IN });
       // An address made from one that the letter showed tells of that one.
       showDocument(w.start.web, works as never, id(letter.document), ["https://harbor.example/2026-01.txt"]);
       const ann = await w.as("ann");
@@ -356,6 +357,12 @@ export const Cases = casesObject({
       assert.deepEqual([still.step, JSON.stringify(still.soFar).includes(since.words)], [anew.step, true]);
       const stands = addressStands(w.start.web, ann, works as never, "https://harbor.example/team.txt" as never);
       assert.deepEqual([stands?.is, await tried()], ["found", 0]);
+      // What it answers now rests on nothing that went, so it is told whole.
+      const says = { ...composed([quotes(open)]), asksBack: "Which part of it matters to you?" };
+      const compose = await ordered(works, did(still, NOTES));
+      assert.deepEqual(await desk.next(held(works), did(compose, says)), { halt: true });
+      const { result: whole } = await w.done("ann", runProgress, { run: works });
+      assert.deepEqual([whole?.withheld, whole?.is === "answer" && whole.asksBack], [[], says.asksBack]);
       const acts = own.rows(sql`SELECT DISTINCT by_actor, ground FROM ${EXPUNGED}`);
       assert.deepEqual(
         acts.map((row) => [row.by_actor, row.ground]),

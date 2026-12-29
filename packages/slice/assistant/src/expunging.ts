@@ -30,7 +30,7 @@ import { inSession, type Run, runAt, runFor } from "./runs.ts";
 import { runIn, State } from "./state.ts";
 import { ANSWER, CAPTURE, DRAFT, EXPUNGED, FIND, FIND_WORDS, UNWATCHED, WORDS } from "./tables.ts";
 import { accept, asText, lineOf, orNothing, refuse } from "./values.ts";
-import { allWordsOf, askedOf, dropWords, putWords, wordsOf } from "./words.ts";
+import { allWordsOf, askedOf, askedSince, dropWords, putWords, wordsOf } from "./words.ts";
 
 /** What keeps an expunging from being made, by the code it is refused by. */
 export type Kept = "ground_incomplete" | "hold_in_place" | "hold_unknown";
@@ -134,8 +134,8 @@ function removesRun(state: State, tx: Transaction, run: Run, expunging: Expungin
   return accept(true);
 }
 
-/** Removes from what a run was asked the turns that `goes` names, with every note its AI made since, which may tell of
- *  them; and has one at work begin its step again without them. It answers whether there were any. */
+/** Removes from what a run was asked the turns that `goes` names, with every note its AI made and all it asked of a tool
+ *  since, which may tell of them; and has one at work begin its step again without them. It answers whether there were any. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export function removesTurns(
   state: State,
@@ -161,6 +161,11 @@ export function removesTurns(
       const went = removes(tx, WORDS, { n: run.n, answer: toward, kind, id }, expunging);
       if (!went.ok) return went;
     }
+  for (const { id, left } of askedSince(state, run, toward, "all")) {
+    const went = removes(tx, WORDS, { n: run.n, answer: toward, kind: "used", id }, expunging);
+    if (!went.ok) return went;
+    putWords(tx, run, toward, "used", left, id);
+  }
   if (work?.state === "working") move(state, tx, run.n, { event: "begun_again" });
   if (work?.state === "waiting" && work.wait?.for === "login") {
     // The address it waits at may be one that a turn told: the step asks for it again where it still may.

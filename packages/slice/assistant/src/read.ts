@@ -135,8 +135,10 @@ export type Counted = {
   readonly hidden: boolean;
   /** The proposals it may see, in turn, as they stand. */
   readonly proposals: readonly Proposal[];
-  /** The uses whose words it may not see, or that nobody may: what is told of how many there were counts the last too. */
+  /** The uses whose words it may not see. */
   readonly unseen: ReadonlySet<string>;
+  /** Those whose words nobody may, read in a file that gave way: what is told of how many there were counts them. */
+  readonly old: ReadonlySet<string>;
 };
 /** A proposal as its row has it. */
 export type Proposal = {
@@ -157,9 +159,9 @@ export function counted(state: State, ctx: CallContext, run: Run, answer: number
   const uses = state
     .rows(sql`SELECT id, use, state, pages FROM ${USED} WHERE n = ${run.n} AND answer = ${answer}`)
     .filter((row) => (COUNTS as readonly string[]).includes(asText(row.state)));
-  const apart = new Set(uses.map(({ id }) => asText(id)).filter((id) => !sees(read.get(id))));
-  const unseen = new Set([...apart, ...[...read].flatMap(([id, { old }]) => (old ? [id] : []))]);
-  const looks = uses.filter((row) => row.use === "read" && !apart.has(asText(row.id)));
+  const unseen = new Set(uses.map(({ id }) => asText(id)).filter((id) => !sees(read.get(id))));
+  const old = new Set([...read].flatMap(([id, one]) => (one.old ? [id] : [])));
+  const looks = uses.filter((row) => row.use === "read" && !unseen.has(asText(row.id)));
   const proposals = state
     .rows(
       sql`SELECT id, op, state, held_as, held_id FROM ${PROPOSAL} WHERE n = ${run.n} AND answer = ${answer} AND state != 'refused' ORDER BY rowid`,
@@ -181,7 +183,7 @@ export function counted(state: State, ctx: CallContext, run: Run, answer: number
     proposals: proposals.filter((one) => one.state !== "was_done").length,
   };
   const spent = spentBy(state, run, answer);
-  return { did, hidden: SEEN_BOUNDS.some((bound) => spent[bound] > did[bound]), proposals, unseen };
+  return { did, hidden: SEEN_BOUNDS.some((bound) => spent[bound] > did[bound]), proposals, unseen, old };
 }
 
 /** The facts of each id in turn, `null` for one that is no document held. */

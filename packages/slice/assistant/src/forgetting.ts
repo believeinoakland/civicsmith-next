@@ -18,7 +18,7 @@ import { leftOver, letGo } from "./answers.ts";
 import { holdOver, type Kept, keepExpunged, removes, removesTurns, removesWeb } from "./expunging.ts";
 import { move } from "./moves.ts";
 import { carryOn } from "./owed.ts";
-import { answersOver, type Rests, readingsOf, restsOf, webGoneOf } from "./read.ts";
+import { aiMayHave, answersOver, type Rests, readingsOf, restsOf, webGoneOf } from "./read.ts";
 import { answersOf, type Run, runAt } from "./runs.ts";
 import { keep, runIn, type State } from "./state.ts";
 import { ANSWER, DRAFT, FIND, FIND_WORDS, KEPT, RESTS, WORDS, WORK } from "./tables.ts";
@@ -27,6 +27,7 @@ import { withoutTurns } from "./without.ts";
 import {
   allWordsOf,
   askedOf,
+  askedSince,
   dropWords,
   KEPT_FOR,
   putWords,
@@ -131,7 +132,9 @@ function holders(state: State, went: Went): readonly Of[] {
   const finds = state.rows(
     sql`SELECT f.find FROM ${FIND} f JOIN ${FIND_WORDS} w ON w.find = f.find WHERE (${until} IS NULL OR w.how IS NOT NULL) AND ((f.found = ${document} AND (${until} IS NULL OR f.at <= ${until})) OR f.find IN (SELECT id FROM ${RESTS} WHERE role = 'found' AND sort = 'document' AND what = ${document} AND (${until} IS NULL OR at <= ${until})))`,
   );
-  const web = until === null || ran.size > 0 ? (["web"] as const) : [];
+  // The feed tells of a file again with each later change of its letter's, and what a run had of the web since stays.
+  const past = until === null ? null : state.kept(webGoneOf(document));
+  const web = until === null || (ran.size > 0 && (past === null || past < until)) ? (["web"] as const) : [];
   return [...holding.map((run) => ({ run })), ...finds.map((row) => ({ find: asText(row.find) })), ...web];
 }
 
@@ -176,12 +179,18 @@ function removesFrom(
     const result = wordsOf(state, run, answer, "result");
     const understood = wordsOf(state, run, answer, "understood");
     const working = run.work?.answer === answer;
+    const since = askedSince(state, run, answer, reads);
     for (const [id] of rests)
       if (reads(id)) {
         const removed = remove(answer, "used", id);
         if (!removed.ok) return removed;
         if (removed.value && working) atWork = true;
       }
+    for (const { id, left } of since) {
+      const removed = remove(answer, "used", id);
+      if (!removed.ok) return removed;
+      putWords(tx, run, answer, "used", left, id);
+    }
     const readable = readingsOf(state, run, answer, (id) => !reads(id));
     const typed = typedIn(askedOf(state, run, answer)?.asked ?? null);
     for (const kind of anew ? [] : EITHER_WAY)
@@ -267,6 +276,7 @@ function showsAgain(state: State, document: string): void {
   for (const { n } of state.rows(sql`SELECT n FROM ${WORK} ORDER BY n`)) {
     const run = runAt(state, Number(n));
     if (run === null || run.run === null || run.work === null) continue;
+    if (!aiMayHave(state, run, [document as Id<string>]).has(document)) continue;
     const { answer } = run.work;
     const rests = restsOf(state, run, answer, "read");
     for (const { id, value } of allWordsOf(state, run, answer, "used"))
