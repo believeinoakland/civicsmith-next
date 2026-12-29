@@ -61,6 +61,14 @@ export const FORMS: { readonly [name: string]: Form } = {
   },
   // For and against a claim over a record that has to be searched. What cuts both ways stands in `labels`, and in neither list.
   hard_sides: { part: "check", answer: ["supports", "against", "labels"] },
+  // A letter or a team's testimony, sentence by sentence, all invented: which accuse, and which take a side on policy.
+  hard_accusing: { part: "check", answer: ["pointed", "labels"] },
+  // A public body's reply of one to two pages beside ten claims of a team's, all invented.
+  long_reply: {
+    part: "check",
+    answer: ["labels", "quotes"],
+    read: "Each quote is the sentence that deals with its claim, and no quote stands for a claim that the reply passes over.",
+  },
   // The open web, from kept copies of its pages: a page's text begins with its address, and the search is of those alone.
   web_find: { part: "investigate", answer: ANSWERING, web: true, read: WEB },
   web_absent: { part: "investigate", answer: ANSWERING, web: true },
