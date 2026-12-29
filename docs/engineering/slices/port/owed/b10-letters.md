@@ -10,3 +10,4 @@
 ## Owed by others
 
 - `ui/action`, which isn't on `main`: to show the notes that `n5w88mr6x`, `nv120jh7x`, `nkwt7qdap` and `nnz21vspy` name. Nobody reads an action by a page before it is there.
+- `slice/assistant` (`nc2qhkg7v`, raised with this): what its runs read in a letter's old file stays after a passage went from the letter, a find's words for good. It came onto `main` after the list in `n3127b7gv` was made.
