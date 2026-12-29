@@ -97,7 +97,7 @@ It fetches a test's answers at every version (or `<name>@<version>`), makes the 
 
 The guard holds the most that every call under way could cost, four at once, so a dear model stops at the ceiling long before it has spent that much: one item of every form with `gpt-6.2-sol` or `gemini-helium` doesn't fit in `TRIAL`, and is asked by a few forms or a part at a time.
 
-Without `--real-ai` a stand-in answers from the set's own answers and falls short in nothing; with `--poor` it answers nothing of use and falls short in everything. The two rules that Bob approved on 28 December 2026 (`q4r5z9g6r`), rule 14 reworded and a 24th, are on this branch alone, and the gate's version with them.
+Without `--real-ai` a stand-in answers from the set's own answers and falls short in nothing; with `--poor` it answers nothing of use and falls short in everything. The two rules that Bob approved on 28 December 2026 (`q4r5z9g6r`), rule 14 reworded and a 24th, are on this branch alone, and the gate's version with them; so are rules 15 and 16 told while an AI looks too (`qa5kzyye6`, 29 December 2026).
 
 **What is really asked without the store is to be reported to it:** `run.ts --real-ai`, `scans.ts`, and `trial.ts` without `--store` spend from the limit that all sessions share, and tell the store nothing. Afterwards: `canon ai-tests settle --before <provider> <dollars> --for <words>`.
 

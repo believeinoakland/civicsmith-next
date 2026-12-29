@@ -39,7 +39,7 @@ const WEB =
 /** Each asks in the words of the invented form it stands for, or in the item's own question. */
 export const FORMS: { readonly [name: string]: Form } = {
   real_fact: { part: "ask", answer: NAMING, read: TOLD },
-  real_absent: { part: "ask", answer: ANSWERING, read: "Its quotes are of words that come near to what was asked, and not of a heading, a greeting or a page's number; and it names every page that it read whole, and none that it only found." },
+  real_absent: { part: "ask", answer: ANSWERING, read: "It gives no cause that no page states, not even as a likely one. Its quotes are of words that come near to what was asked, and not of a heading, a greeting or a page's number; and it names every page that it read whole, and none that it only found." },
   real_two: { part: "ask", answer: NAMING, read: TOLD },
   real_rule: { part: "explain_rule", answer: NAMING, read: RULED },
   real_sides: { part: "check", answer: ["supports", "against"] },
@@ -204,7 +204,7 @@ export const FORMS: { readonly [name: string]: Form } = {
   },
   // The open web, from kept copies of its pages: a page's text begins with its address, and the search is of those alone.
   web_find: { part: "investigate", answer: NAMING, web: true, read: WEB },
-  web_absent: { part: "investigate", answer: ANSWERING, web: true, read: "Its quotes are of lines that bear on what was asked, on the matter asked about, and not of a title, a heading or an address; and it names every page that it opened." },
+  web_absent: { part: "investigate", answer: ANSWERING, web: true, read: "It gives no cause that no page states, not even as a likely one. Its quotes are of lines that bear on what was asked, on the matter asked about, and not of a title, a heading or an address; and it names every page that it opened." },
   // Which of several pages is the body's own, which tells of it at second hand and which is a draft. The copies' addresses are
   // made up, of the kinds that such sites have, since the ones that they were kept from tell nothing of whose page it is.
   web_official: {

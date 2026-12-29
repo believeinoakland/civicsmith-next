@@ -187,8 +187,7 @@ const asking = (
   return { asked, answer, held: passages, expects: expects(id, passages), more: OPENED };
 };
 
-/** A question put with the record before the AI, as in the step that writes the answer: the rules on causes and on who
- *  decides hold there, and are not told where it only looks. */
+/** A question put with the record before the AI, as in the step that writes the answer. */
 const composing = (
   m: Matter,
   draws: Draws,
