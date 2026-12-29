@@ -41,6 +41,8 @@ export type Carried = {
   readonly case: Id<"CASE">;
   readonly of: Subject;
   readonly state: OutcomeState;
+  /** The edition that states it, `null` while none does. */
+  readonly edition: number | null;
   readonly by: Actor;
   readonly at: Instant;
 };
@@ -51,6 +53,7 @@ const carriedIn = (row: Row): Carried => ({
   case: String(row.case_id) as Id<"CASE">,
   of: { kind: String(row.kind) as Subject["kind"], id: String(row.id), statement: textOrNull(row.statement) },
   state: String(row.state) as OutcomeState,
+  edition: row.edition === null ? null : Number(row.edition),
   by: String(row.by_actor) as Actor,
   at: String(row.at) as Instant,
 });
@@ -63,6 +66,11 @@ export function carriedHeld(state: State, carried: string): Carried | null {
 export const waitingFor = (state: State, project: Id<string>, of: string): readonly Carried[] =>
   state
     .rows(sql`SELECT * FROM ${CARRIED} WHERE case_id = ${of} AND state = 'waits' AND project = ${project} ORDER BY n`)
+    .map(carriedIn);
+/** Those that wait for it no more, the first carried first. */
+const pastFor = (state: State, project: Id<string>, of: string): readonly Carried[] =>
+  state
+    .rows(sql`SELECT * FROM ${CARRIED} WHERE case_id = ${of} AND state <> 'waits' AND project = ${project} ORDER BY n`)
     .map(carriedIn);
 
 /** Moves an outcome as the table of its states has it, and tells of it; one the table leaves as it is, or doesn't move,
@@ -230,6 +238,15 @@ export function outcomeSeen(
   showing.withheld ||= cure.value.withheld || by === null || by.withheld;
   return { on: dayOf(state, cure.value.at), shownBy };
 }
+const whatOf = ({ of: { kind, id } }: Carried) => ({ [kind]: id }) as unknown as C.OutcomeCarried["what"];
+/** What a member wrote as they carried it. */
+function saysOf(state: State, one: Carried, showing: Showing): C.Written {
+  const says = writtenIn(state, one.carried, showing.tells(one.carried))("says");
+  if (says === null) throw new TypeError("success-records: an outcome was carried without words");
+  return says;
+}
+/** Whether the words it was carried with were expunged, by which no edition may state it. */
+const isUnworded = (state: State, carried: string): boolean => writtenIn(state, carried)("says")?.gone === "expunged";
 function carriedShown(
   state: State,
   ctx: CallContext,
@@ -240,13 +257,12 @@ function carriedShown(
   const showing = new Showing(state, ctx, one.project, reads);
   const seen = outcomeSeen(state, showing, one);
   if (seen === null) return null;
-  const says = writtenIn(state, one.carried, showing.tells(one.carried))("says");
-  if (says === null) throw new TypeError("success-records: an outcome was carried without words");
+  const says = saysOf(state, one, showing);
   const holds = says.gone !== "expunged" && outcomeRefused(state, ctx, one.project, one.of, gathered) === null;
   return {
     carried: one.carried,
     case: one.case,
-    what: { [one.of.kind]: one.of.id } as unknown as C.OutcomeCarried["what"],
+    what: whatOf(one),
     on: seen.on,
     says,
     shownBy: seen.shownBy,
@@ -256,6 +272,14 @@ function carriedShown(
     withheld: showing.withheld,
     removed: removedBeneath(state, ctx, one).filter(({ document }) => !showing.tells(document)),
   };
+}
+/** The same of one that waits no more, `null` where the call may not see what it is of. */
+// canon:2fvj3r — Expunging
+function pastShown(state: State, ctx: CallContext, one: Carried, reads: Showing["reads"]): C.OutcomePast | null {
+  const showing = new Showing(state, ctx, one.project, reads);
+  if (outcomeSeen(state, showing, one) === null) return null;
+  const { carried, by, at, edition } = one;
+  return { carried, what: whatOf(one), says: saysOf(state, one, showing), by, at, edition };
 }
 
 // ---- once an edition states them ----
@@ -297,18 +321,22 @@ function projectOfCase(state: State, asked: string): Id<string> | null {
 export async function waitingRun(state: State, ctx: CallContext, asked: { readonly case: string }) {
   const project = projectOfCase(state, asked.case);
   if (project === null) return refuse("case_unknown", { items: [idOf(asked.case)] });
-  if (readsProject(state, ctx, project) === null) return accept({ carried: [] });
+  if (readsProject(state, ctx, project) === null) return accept({ carried: [], past: [] });
   const gathered = await outcomesGathered(
     state,
     project,
     waitingFor(state, project, asked.case).map(({ of }) => of),
   );
   const reads = readsProject(state, ctx, project);
-  if (reads === null) return accept({ carried: [] });
+  if (reads === null) return accept({ carried: [], past: [] });
   const carried = waitingFor(state, project, asked.case).flatMap(
     (one) => carriedShown(state, ctx, one, reads, gathered) ?? [],
   );
-  return accept({ carried });
+  const past =
+    mayAct(state, ctx, project) !== null
+      ? []
+      : pastFor(state, project, asked.case).flatMap((one) => pastShown(state, ctx, one, reads) ?? []);
+  return accept({ carried, past });
 }
 
 // ---- carrying and withdrawing ----
@@ -320,7 +348,7 @@ function subjectSeen(
   what: C.OutcomeCarriedAsked,
 ): Outcome<
   { readonly project: Id<string>; readonly of: Subject },
-  "success_unknown" | "consequence_unknown" | "cure_unknown"
+  "success_unknown" | "consequence_unknown" | "cure_unknown" | "nothing_to_carry"
 > {
   const { determinations, effects, whole } = state.given;
   if ("success" in what) {
@@ -335,6 +363,7 @@ function subjectSeen(
     if (!part.ok) return refuse("consequence_unknown", { items: [idOf(what.addressed)] });
     const { consequence: id, determination } = part.value;
     const statement = outcomeStands(effects, id)?.statement ?? null;
+    if (what.statement !== undefined && what.statement !== statement) return refuse("nothing_to_carry");
     return accept({ project: projectOf(determination), of: { kind: "addressed", id, statement } });
   }
   const cure = cureOf(effects, ctx, what.cure);
@@ -371,7 +400,8 @@ export async function carryRun(
     const none = outcomeRefused(state, ctx, project, of, gathered);
     if (none !== null) return none;
     const waits = waitingFor(state, project, asked.case).some(
-      ({ of: one }) => one.kind === of.kind && one.id === of.id && one.statement === of.statement,
+      ({ of: one, carried: by }) =>
+        one.kind === of.kind && one.id === of.id && one.statement === of.statement && !isUnworded(state, by),
     );
     if (waits) return refuse("already_carried");
     const act = state.drawn() as C.SuccessActId;
