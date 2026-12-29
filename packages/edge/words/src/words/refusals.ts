@@ -2398,8 +2398,8 @@ export const REFUSALS = {
     "Read the determination, and choose a rule it judges.",
   ],
   outcome_says: [
-    "This matter was determined, and the determination says whether a rule was broken.",
-    "Judge it anew if you see it otherwise.",
+    "This matter was determined, so the evidence says whether it may be a violation, and no member does.",
+    "If something is missing there, lay it before the rule's questions on the determination.",
   ],
   pause_not_so: [
     "The plan is paused already, or isn't, or no day was set to look at it again.",

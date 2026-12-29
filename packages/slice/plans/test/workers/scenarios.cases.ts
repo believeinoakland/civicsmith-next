@@ -227,6 +227,23 @@ export const Cases = casesObject({
       assert.ok(opened.includes("late"));
     },
 
+  // canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+  "a phase that waits for what its duty owes no more starts by nothing, and says that the source ended, and on what day":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await deeds.breach(w);
+      const { plan } = await opens(w, { about: [breachOf(one)] });
+      const phases = async (until: string) => {
+        const waits = await deeds.underRule(w, one.office, until, "2026-05-20", "2026-07-01");
+        const starts = { on: "occurrence", ...waits, state: "undetermined" } as const;
+        const { scenario } = await lays(w, plan.plan, [phase("wait", { starts })]);
+        const [read] = (await scenarioRead(w, plan.plan, scenario)).phases;
+        return [read?.started, read?.sourceEnded];
+      };
+      assert.deepEqual(await phases("2026-06-30"), [false, { lastDay: "2026-06-30", exact: true }]);
+      assert.deepEqual(await phases("2026-07-01"), [false, null]);
+    },
+
   // canon:8ghvb1 — Undetermined is a first-class answer
   // canon:m3nb22 — A count is a disclosure
   "a member who sees less of what phases wait on is told it is undetermined, and lays them out again without loss":

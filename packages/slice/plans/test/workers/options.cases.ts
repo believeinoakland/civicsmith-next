@@ -347,7 +347,7 @@ export const Cases = casesObject({
     assert.equal(await refusal(inward.option), "option_not_outward");
     const told = await before(made.option);
     assert.deepEqual(told, {
-      states: { to, rests: [{ on: { determination: one.determination }, as: "rests_on" }] },
+      states: { to, rests: [{ on: { determination: one.determination }, as: "rests_on" }], states: [] },
       ...{ withheld: false, refusedFor: ["documenting_not_begun"] },
     });
     assert.equal(await refusal(made.option, { whyFirst: null }), "documenting_not_begun");
@@ -384,6 +384,36 @@ export const Cases = casesObject({
       null,
     );
   },
+
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+  // canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+  "a start proposes to an office what a case states was not followed, to the press nothing, and a reason takes no draft's mark":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await deeds.breach(w);
+      const { plan } = await opens(w, { about: [breachOf(one)] });
+      const [{ matter } = { matter: "" }] = plan.about;
+      const office = { is: "office", office: one.office } as const;
+      const press = { is: "press", role: "The city desk", outlet: one.office, name: null } as const;
+      const proposed = async (to: typeof office | typeof press) => {
+        const { option: its } = await writes(w, plan.plan, option([matter], { to }));
+        const { states } = await w.done("ann", beforeStartingOption, { plan: plan.plan, option: its });
+        return { its, states: states.states };
+      };
+      assert.deepEqual((await proposed(office)).states, [], "no case states it yet");
+      await deeds.statedInCase(w, one, one.determination);
+      const { its, states = [] } = await proposed(office);
+      assert.deepEqual([states, (await proposed(press)).states], [[breachOf(one)], []]);
+      await decides(w, plan.plan, [its], "chosen");
+      const asks = await starting(w, plan.plan, its, office, { states });
+      const drafted = { words: "It comes first.", drafted: { is: "assistant" } } as never;
+      assert.equal(await w.refused("ann", startOption, { ...asks, whyFirst: drafted }), "arguments_malformed");
+      const { action } = await w.done("ann", startOption, asks);
+      const held = actionOf(actionsOf(w), await w.as("ann"), action);
+      assert.deepEqual(held.ok && held.value.states.map(({ norm, gave }) => [norm, gave]), [
+        [one.norm, "not_followed"],
+      ]);
+    },
 
   // canon:peqeqq — A suggestion is kept apart and labeled as the machine's, and becomes an option only when a member adopts it
   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up

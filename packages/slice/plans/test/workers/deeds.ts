@@ -1,5 +1,7 @@
 // What happens beneath a plan in the cases: a breach of two rules that a member determined and what comes after it, its
 // escalations, a duty, and the letters of actions.
+
+import { recordGiver } from "@civicsmith/intake-sources";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type Transaction, transact } from "@civicsmith/kernel-store";
 import { ACTION_PACKAGE, type ActionId, type EntryId } from "@civicsmith/slice-action";
@@ -12,7 +14,7 @@ import {
   writeAction,
 } from "@civicsmith/slice-action-keeping";
 import { linkCure, recordConsequence } from "@civicsmith/slice-breach-effects";
-import type { DeterminationId } from "@civicsmith/slice-determinations";
+import { type DeterminationId, statementOf } from "@civicsmith/slice-determinations";
 import {
   changePursuit,
   type EscalationEnding,
@@ -21,15 +23,16 @@ import {
   openEscalation,
   type PursuitChange,
 } from "@civicsmith/slice-escalation";
-import { recordImposition } from "@civicsmith/substrate-norm-binding";
-import { declareNorm, recordKnownThrough } from "@civicsmith/substrate-norms";
+import { declareNorm } from "@civicsmith/substrate-norms";
 import { declareObligation, matchOccurrence, occurrencesOf } from "@civicsmith/substrate-obligations";
 import { askForDate, holdEvent } from "@civicsmith/substrate-time";
-import { at, id, START, TIPS, value, type Who, type World } from "@civicsmith/world";
-import { bring } from "@civicsmith/world/intake-capture";
+import { id, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { arrivedAt, bring } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
+import { stateInCase } from "@civicsmith/world/stated-cases";
+import { determinationsOf } from "@civicsmith/world-actions";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
-import { type Judged, judged, type Rule } from "@civicsmith/world-determinations/cases";
+import { canceled, type Judged, judged, type Rule, ruleOf } from "@civicsmith/world-determinations/cases";
 import { keepingOf } from "./family.ts";
 
 export const wrote = (words: string) => ({ words, drafted: null });
@@ -54,26 +57,10 @@ async function found(w: World, one: Breach, finds: Finds, more: Partial<Judged>,
   const of = { event, office, shownBy: [did], findings, asks: "When was the lease due?", beside };
   return judged(w, { ...of, rule: first.rule, ...more }, first.outcome, who);
 }
-/** A second rule, which one act can keep or break beside the first: neither of the rules that have a list would do. */
-async function ordinance(w: World, office: string, who: Who): Promise<Rule> {
-  const { document } = await bring(w, "Harbour Ordinance 9: a lease is put to a vote.", {}, who);
-  const cites = { document, extent: paragraph(0) };
-  const { id: norm } = await w.done(who, declareNorm, {
-    ...{ citation: "Harbour Ordinance 9", kind: "ordinance", issuer: { entity: office }, basis: { enactment: cites } },
-    held: { state: "text", text: [cites] },
-    copy: { declared: "official", saysOfItself: [], currentThrough: null },
-    period: { start: { stated: true, date: day("2020-01-01"), cites }, end: { stated: false } },
-    ...{ supersedes: null, reason: "It binds the office too.", inquiry: null, restrictedTo: null, detail: null },
-  } as never);
-  const through = at(START).slice(0, 10);
-  await w.done(who, recordKnownThrough, { norm, through, source: cites, reason: "It was read." } as never);
-  const by = { norm, path: null };
-  await w.done(who, recordImposition, { norm, body: office, by, cites, reason: "It names it." } as never);
-  return { norm, document };
-}
 export async function breach(w: World, project: Id<string> = TIPS, who: Who = "ann"): Promise<Breach> {
   const one = await oneOfEach(w, { project, who });
-  const second = await ordinance(w, one.office, who);
+  // Another board asks the same of the act, so one can be kept and the other broken.
+  const second = await ruleOf(w, "board", one.office);
   const both = { ...one, second, vote: second.norm, did: await passage(w, one.document, 1, who) };
   return { ...both, determination: await judgedAnew(w, both, { publish: "noncompliant", vote: "noncompliant" }, who) };
 }
@@ -96,6 +83,14 @@ export async function laterAct(w: World, one: Breach, project: Id<string>, who: 
 }
 export const cured = async (w: World, breach: string, norm: string, by: string, who: Who = "ann") =>
   (await w.done(who, linkCure, { breach, norm, portion: null, cure: { by }, why: null })).cure.cure;
+/** Has the office cancel the act by a paper of its own, and a member link that as the cure of a breach by it. */
+export async function undone(w: World, one: Breach, norm: string) {
+  await breathe();
+  const { document, piece } = await canceled(w, { on: "2026-08-04", by: one.office });
+  const breach = { breach: one.determination, norm, portion: null };
+  await w.done("ann", linkCure, { ...breach, cure: { undone: piece }, why: null });
+  return document;
+}
 /** The breach of one rule is judged to have done no harm. */
 export const harmless = (w: World, determination: string, norm: string, who: Who = "ann") =>
   w.done(who, recordConsequence, {
@@ -114,6 +109,21 @@ export const harmless = (w: World, determination: string, norm: string, who: Who
       },
     },
   } as never);
+
+/** Says of every paper that a determination's statement rests on that no one gave it, and has a case state the same. */
+export async function statedInCase(w: World, { norm }: Breach, determination: DeterminationId) {
+  const papers = new Set<Id<string>>();
+  const of = { norm: id(norm) as never, portion: null };
+  statementOf(determinationsOf(w), await w.as("ann"), determination, of, (paper) => {
+    papers.add(paper);
+    return true;
+  });
+  for (const document of papers)
+    await w.refused("ann", recordGiver, {
+      ...{ document, arrived: arrivedAt(w, document), giver: "no_one", reason: "It lay there." },
+    });
+  stateInCase(w, { determination, norm });
+}
 
 // ---- escalations ----
 
@@ -148,6 +158,7 @@ export async function duty(
   set: string,
   due: string,
   trigger: unknown = { kind: "date", date: inTown(set) },
+  source: unknown = { kind: "dependency", why: "The council meets after it." },
 ): Promise<string> {
   const none = { obligee: null, actingFor: null, commitsTo: null, enforcer: null, matter: null, delegation: null };
   const { obligation } = await w.done("ann", declareObligation, {
@@ -164,13 +175,31 @@ export async function duty(
         obligor,
       },
       performance: { act: "answer us", moneyFacts: [], reaches: [] },
-      source: { kind: "dependency", why: "The council meets after it." },
-      ...{ trigger, due: { basis: "window", date: inTown(due) } },
+      ...{ source, trigger, due: { basis: "window", date: inTown(due) } },
     },
   } as never);
   return obligation;
 }
 
+/** The first occurrence of a duty under a rule that was in force until a day, set running and due on others. */
+export async function underRule(w: World, office: string, until: string, set: string, due: string) {
+  const { document } = await bring(w, `Harbour Ordinance 9: answers are due. It ends on ${until}.`);
+  const cites = { document, extent: paragraph(0) };
+  const { id: norm } = await w.done("ann", declareNorm, {
+    ...{ citation: "Harbour Ordinance 9", kind: "ordinance", issuer: { entity: office }, basis: { enactment: cites } },
+    held: { state: "text", text: [cites] },
+    copy: { declared: "official", saysOfItself: [], currentThrough: null },
+    period: {
+      start: { stated: true, date: day("2020-01-01"), cites },
+      end: { stated: true, date: day(until), cites },
+    },
+    ...{ supersedes: null, reason: "It binds the office too.", inquiry: null, restrictedTo: null, detail: null },
+  } as never);
+  const obligation = await duty(w, office, set, due, undefined, { kind: "norm", norm, path: null });
+  const window = { obligation, asOf: w.clock.now(), from: null, to: null } as never;
+  const occurrence = (await w.done("ann", occurrencesOf, window)).occurrences[0]?.key;
+  return { obligation, occurrence: String(occurrence) };
+}
 /** A duty of an office due on 10 January is met on the 11th, as a document tells that only one project sees. */
 export async function metLate(w: World, obligation: string, office: string): Promise<void> {
   const window = { obligation, asOf: "2027-01-02T20:00:00Z", from: null, to: null };

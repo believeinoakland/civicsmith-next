@@ -3,7 +3,6 @@
 import { call } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { Actor } from "@civicsmith/kernel-store";
-import type { AddresseeAsked } from "@civicsmith/slice-action";
 import { holderAt } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import { groundOf, liveOf } from "./matters.ts";
