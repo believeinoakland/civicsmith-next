@@ -867,16 +867,18 @@ export type AskedSays =
   | "theories"
   | "script"
   | "registers"
-  | "plan_options";
+  | "plan_options"
+  | "plan_options_reply";
 /** Why what was asked can't be done any more: the question was divided, the project or the action closed, the text sent,
- *  the draft published or set aside, or the two sides compared were decided or aren't held as they were; or, of
- *  `file_waits`, why it can't be done yet, a file it rests on being held out of use. */
+ *  the draft published or set aside, the plan closed, or the two sides compared were decided or aren't held as they
+ *  were; or, of `file_waits`, why it can't be done yet, a file it rests on being held out of use. */
 export type AskedOver =
   | "question_divided"
   | "project_closed"
   | "action_closed"
   | "text_sent"
   | "draft_closed"
+  | "plan_closed"
   | "sides_changed"
   | "file_waits";
 

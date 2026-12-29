@@ -443,6 +443,9 @@
       "path": "../../slice/basis"
     },
     {
+      "path": "../../slice/plan-replies"
+    },
+    {
       "path": "../../slice/plans"
     }
   ]

@@ -4,7 +4,7 @@ The paper is [`asked-work.md`](../../contracts/asked-work.md); this unit built i
 
 ## Owed by others
 
-- `slice/plan-replies` (Port B): once both are on `main`, `PLAN_WORK` has a row in `packages/app/plane/src/asked.ts`, or the program doesn't start. Whoever lands second adds it.
+- `slice/plan-replies` (Port B): once both are on `main`, `PLAN_WORK` has a row in `packages/app/plane/src/asked.ts`: it is there since 1231, with `plan_closed` for a plan closed since.
 - `ui/feed`, `app/plane`, `ui/home`, `edge/words`: part 2 (the assistant is started on a request), part 3 (what was asked stands beside its button) and part 4 (the project's members see it and may take it: Bob's answer to `qvs1ad53m`).
 
 ## For the canon

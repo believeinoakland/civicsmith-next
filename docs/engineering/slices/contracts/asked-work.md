@@ -182,6 +182,7 @@ Outside the ops: `memberRoute(feed)`, the route that the root registers. Its `ta
 | an action | the action (`actionOf`) | its state |
 | a text's sentences | the text's action (`actionOfFiling`, `actionOf`), since the text is seen as its action is | sent (`textsOfAction`), or the action's state |
 | theories | the project, questions, determinations (`determinationSight`) | the project |
+| options for a plan | the plan (`planAt`), under its project where the call sees that, and the action of the reply that asked for them | closed; or the project |
 | a wizard | the script it starts from, by the op `read_script` | always |
 
    So the root can tell of all, and no package's contract changes. In every kind a closed project says so.
@@ -189,7 +190,7 @@ Outside the ops: `memberRoute(feed)`, the route that the root registers. Its `ta
 4. `RunReader`: calls `run_of_request` and `run_progress` in the member's own call, and answers whether the run waits for them, works or has ended, and how many things it proposed. Both ops tell a run to its own member alone, so nobody else is told more than that it was handed over.
 5. `assists(ctx, kind)`: whether the kind is in `WORK_TAKEN` and an account serves this member, by what `ui/ai` goes by to show its panel.
 
-**Port B's packages are not changed.** `slice/assistant` and `slice/run-kinds` stand as they are. `slice/plan-replies` needs a row in the table of point 2, `shared` for `askForOptions` and the asker's alone where a reply is named, since that run begins by itself and a teammate would do the work twice. Whoever lands second adds the row; without it the start fails, and `ci` shows it. The sentence of the item stands already (`plan_options`), so the row is one line in `src/asked.ts`.
+**Port B's packages are not changed.** `slice/assistant` and `slice/run-kinds` stand as they are. The row for `slice/plan-replies` stands since 1231. With part 4 it is `shared` for `askForOptions`, and the asker's alone where a reply is named, since that run begins by itself and a teammate would do the work twice; one that a recorded reply began has a sentence of its own, `plan_options_reply`.
 
 ## 9. What needs an AI
 
