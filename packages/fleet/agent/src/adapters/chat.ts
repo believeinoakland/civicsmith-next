@@ -169,6 +169,13 @@ const STOPPED: { readonly [reason: string]: "finished" | "length" | "refused" | 
   insufficient_system_resource: "broke_off",
 };
 
+/** What was written, the AI's thinking with it: some servers count that in their total alone, so all of the total that was
+ *  not sent counts as written where that is more. */
+function writtenOf({ prompt_tokens, completion_tokens, total_tokens }: Fields): number | null {
+  const [sent, written, all] = [count(prompt_tokens), count(completion_tokens), count(total_tokens)];
+  return sent === null || written === null || all === null ? written : Math.max(written, all - sent);
+}
+
 function readCompletion(given: Fields): Answered | Unread | null {
   const [choice] = list(given.choices);
   if (!isFields(choice) || !isFields(choice.message)) return null;
@@ -194,7 +201,7 @@ function readCompletion(given: Fields): Answered | Unread | null {
     model: modelOf(given),
     metered: metered({
       ...sentOf(usage.prompt_tokens, under(usage, "prompt_tokens_details")),
-      output: count(usage.completion_tokens),
+      output: writtenOf(usage),
       search: searches,
     }),
     cost: costIn(usage),
@@ -324,7 +331,7 @@ function readBuiltIn(given: Fields): Answered | Unread | null {
     model: modelOf(answer),
     metered: metered({
       ...sentOf(usage.prompt_tokens, under(usage, "prompt_tokens_details")),
-      output: count(usage.completion_tokens),
+      output: writtenOf(usage),
     }),
     cost: null,
     kept: words === "" && calls.length === 0 ? [] : [json(message)],

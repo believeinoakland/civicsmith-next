@@ -642,6 +642,21 @@ test("what is not stated is not known, and never nothing", () => {
   }
 });
 
+test("what a server counts in its total alone, as an AI's thinking, counts as written", () => {
+  const written = (prompt_tokens: unknown, completion_tokens: unknown, total_tokens: unknown) =>
+    answered("openai-chat", {
+      choices: [{ message: { content: "Hello." }, finish_reason: "stop" }],
+      usage: { prompt_tokens, completion_tokens, total_tokens },
+    }).metered.output;
+  assert.equal(written(758, 102, 1725), 967);
+  assert.equal(written(758, 102, 860), 102);
+  // A total that does not fit, or is not there, changes nothing.
+  assert.equal(written(758, 102, 800), 102);
+  assert.equal(written(758, 102, undefined), 102);
+  assert.equal(written(undefined, 102, 1725), 102);
+  assert.equal(written(758, undefined, 1725), null);
+});
+
 test("arguments that are none are null, so that the call is refused and not guessed at", () => {
   const { calls } = answered("openai-chat", {
     choices: [

@@ -59,6 +59,19 @@ test("calls whose cost is not stated count against the ceiling at the most they 
   assert.equal(state.found.endedEarly, "ceiling");
 });
 
+test("a use of nothing stated for an answer that says something is not believed, and counts at the most", async () => {
+  const ai = provider("openai-chat", () => ({ text: "{}", input: 0, output: 0 }));
+  const { tester, over } = world(ai);
+  await tester.start({ ...asked(ai.form), withKey: false, ceiling: usd("1") });
+  const state = await over();
+  assert.ok(state?.state === "found");
+  assert.equal(state.found.endedEarly, "ceiling");
+  const { calls, callsWithoutMoney, callsWithoutTokens } = state.found.spent;
+  assert.deepEqual([callsWithoutMoney, callsWithoutTokens], [calls, calls]);
+  const [first] = state.found.holds?.runs[0]?.replies ?? [];
+  assert.deepEqual([first?.input, first?.output], [null, null]);
+});
+
 test("a call is priced by its length, by what was cached, and by the price stated for each", async () => {
   const ai = provider("openai-chat", () => ({ text: "{}", input: 300_000, cached: 100_000, output: 10 }));
   const { tester, found } = world(ai);

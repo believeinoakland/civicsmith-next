@@ -238,10 +238,13 @@ class Test {
     const said = DISCLOSURE[this.#given.asked.own === undefined ? "team" : "own"];
     const talk: Conversation = { told: "", tools: [], history: [] };
     const called = await this.#caller.say(talk, [{ kind: "words", text: said }]);
-    if (called.ok) this.#disclosure = { said, replied: called.reply.text.trim() === "" ? null : called.reply.text };
-    else if (called.why === "form_refused" || called.why === "too_long") this.#isUntaken = true;
+    if (called.ok && !called.isFiltered) {
+      this.#disclosure = { said, replied: called.reply.text.trim() === "" ? null : called.reply.text };
+      return true;
+    }
+    if (called.ok || called.why === "form_refused" || called.why === "too_long") this.#isUntaken = true;
     else this.#end(called.why === "unreached" ? "provider_unreachable" : called.why);
-    return called.ok;
+    return false;
   }
 
   #isOpen(): boolean {

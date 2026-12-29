@@ -57,7 +57,8 @@ const UNSENT = new Set([
 
 export type Conversation = { readonly told: string; readonly tools: Item["tools"]; readonly history: Turn[] };
 export type Called =
-  | { readonly ok: true; readonly reply: Reply }
+  /** `isFiltered`: the provider's own filter answered in the AI's place, so that nothing says the AI had it. */
+  | { readonly ok: true; readonly reply: Reply; readonly isFiltered: boolean }
   | { readonly ok: false; readonly why: EndedEarly | "too_long" | "unreached" | "form_refused" };
 
 type Tried =
@@ -86,12 +87,19 @@ const toolOf = ({ name, does, takes }: Item["tools"][number]) => ({
   whole: true,
 });
 
-const usageOf = ({ metered }: Answered): Usage => ({
-  input: metered.input,
-  cacheRead: metered.cache_read ?? 0,
-  cacheWrite: (metered.cache_write ?? 0) + (metered.cache_write_long ?? 0),
-  output: metered.output,
-});
+/** What an answer took. One that says something took something, so a zero stated for it is taken for not stated. */
+function usageOf({ metered, text, calls }: Answered): Usage {
+  const { input, output, cache_read, cache_write, cache_write_long } = metered;
+  const cacheRead = cache_read ?? 0;
+  const cacheWrite = (cache_write ?? 0) + (cache_write_long ?? 0);
+  const isSaid = text !== "" || calls.length > 0;
+  return {
+    input: isSaid && input === 0 && cacheRead + cacheWrite === 0 ? null : input,
+    cacheRead,
+    cacheWrite,
+    output: isSaid && output === 0 ? null : output,
+  };
+}
 
 /** What the adapter's word for a refusal is here. */
 const MEANS: { readonly [W in Unread["what"]]: Refusal } = {
@@ -103,6 +111,10 @@ const MEANS: { readonly [W in Unread["what"]]: Refusal } = {
   down: "busy",
   limit: "busy",
 };
+
+/** Whether an answer is the word of a provider's filter alone, which the adapter gives as a refusal with nothing in it. */
+const isFilter = ({ stopped, text, model, metered }: Answered): boolean =>
+  stopped === "refused" && text === "" && model === null && metered.input === null;
 
 const isDeeper = (value: JsonValue, most: number): boolean =>
   typeof value === "object" &&
@@ -210,7 +222,7 @@ export class Caller {
         this.#answered = true;
         const { kept } = got.answered;
         if (kept.length > 0) talk.history.push({ from: "ai", kept });
-        return { ok: true, reply: this.#replyOf(got.answered, got.ms) };
+        return { ok: true, reply: this.#replyOf(got.answered, got.ms), isFiltered: false };
       }
       if ("key" in got) {
         if (got.key === "absent") return { ok: false, why: "key_absent" };
@@ -229,7 +241,7 @@ export class Caller {
       const lower = WRITES.find((most) => most < writes);
       switch (refused) {
         case "filtered":
-          return { ok: true, reply: { ...SILENT, stopped: "refused" } };
+          return { ok: true, reply: { ...SILENT, stopped: "refused" }, isFiltered: true };
         case "too_long":
           // Some count what may be written with what was sent.
           if (lower === undefined) return { ok: false, why: "too_long" };
@@ -312,7 +324,7 @@ export class Caller {
               body: isFields(given) ? JSON.stringify(given) : text,
             })
           : null;
-      if (status === 200 && !isStated && read !== null && !("what" in read)) {
+      if (status === 200 && !isStated && read !== null && !("what" in read) && !isFilter(read)) {
         this.#purse.settle(held, usageOf(read));
         if (read.model !== null) this.answeredAs.add(read.model);
         return { answered: read, ms: Math.max(0, Math.round(now() - began)) };
@@ -341,8 +353,13 @@ export class Caller {
     if (read === null || (meant !== "busy" && meant !== "form_refused")) return meant;
     const known = "what" in read ? MEANS[read.what] : "filtered";
     if (status === 200) return known;
-    // A model that answered before is there, whatever is refused now.
-    return known === "form_refused" || (known === "model_unknown" && this.#answered) ? meant : known;
+    // Some call every error their server's. A model that answered before is there, whatever is refused now, and a server
+    // that is down may not know its models.
+    const isUnsure =
+      known === "form_refused" ||
+      (known === "busy" && !("what" in read && read.what === "limit")) ||
+      (known === "model_unknown" && (this.#answered || status >= 500));
+    return isUnsure ? meant : known;
   }
 
   #replyOf(answered: Answered, ms: number): Reply {

@@ -68,6 +68,17 @@ test("a refusal that comes as an answer, or in a list, is known for what it is",
   }
 });
 
+test("a code does not make a refusal of the form a busy server, nor a busy server one without the model", async () => {
+  const odd = trying(() => refusal(400, { type: "api_error", message: "Unrecognized request argument" }));
+  const refused = await odd.over();
+  assert.ok(refused?.state === "failed" && refused.because === "form_refused");
+  assert.deepEqual(odd.pauses, []);
+  const down = trying((heard, call) =>
+    call === 0 ? refusal(503, { code: "model_not_found", message: "No channel" }) : plain(heard, call),
+  );
+  assert.equal((await down.found()).endedEarly, null);
+});
+
 test("a provider that is busy and says to wait no time is waited for all the same", async () => {
   const { over, pauses } = trying(() => refusal(429, {}, { "retry-after": "0" }));
   await over();
