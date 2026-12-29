@@ -650,6 +650,13 @@ export const ITEMS = {
     name: "A reminder you asked for",
     says: { reminder: "You asked to be reminded on {day} of a date that an option of this plan hangs on." },
   },
+  plan_marked: {
+    name: "A plan to look at after a reply",
+    says: {
+      marked_after_reply:
+        "After a reply that was recorded, something in this plan is marked: a date, what an option rests on, a phase that can start, or next steps. Look at it, and decide what to do.",
+    },
+  },
   plan_member_left: {
     name: "What was with somebody who left",
     says: {

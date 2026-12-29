@@ -46,6 +46,8 @@ import { importedFindings } from "@civicsmith/slice-import";
 import { surfaceQuestion } from "@civicsmith/slice-inquiry";
 import { type LookGiven, readFrontier } from "@civicsmith/slice-looks";
 import { readNormAnswers } from "@civicsmith/slice-norm-answers";
+import { legalBeside, optionProposals, planTimeline, proposeOption } from "@civicsmith/slice-plan-replies";
+import { plans, readActionPlan } from "@civicsmith/slice-plans";
 import { accounts, selection } from "@civicsmith/slice-project-journal";
 import { projectBar, readStance, stances } from "@civicsmith/slice-project-stances";
 import { gapsOf, progressOf, readProject } from "@civicsmith/slice-projects";
@@ -269,10 +271,15 @@ const LOOKS_OF: { readonly [P in AiPart]?: readonly unknown[] } = {
   ],
 };
 /** What comes with one kind of work alone: what shows a judge its two sides, who sees nothing else; what tries a recipe,
- *  which tells more at every call than any other look; and what tells lint, which that work alone explains. */
+ *  which tells more at every call than any other look; what tells lint, which that work alone explains; and what reads a
+ *  plan, for which the part that checks has no room. What was proposed for one before is none of them, since an AI's words
+ *  bear out nothing. */
 // canon:qtt0qv — The judgment sees only the two sides and their immediate context
 // canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
-const WITH_ITS_WORK: readonly unknown[] = [...ofJudging<unknown>(pairsToJudge), trialEvaluation, readWorkbook];
+const WITH_ITS_WORK: readonly unknown[] = [
+  ...[...ofJudging<unknown>(pairsToJudge), trialEvaluation, readWorkbook],
+  ...[readActionPlan, plans, planTimeline, legalBeside],
+];
 const partsOf = (op: unknown): readonly AiPart[] =>
   (Object.keys(LOOKS_OF) as AiPart[]).filter((part) => LOOKS_OF[part]?.includes(op));
 
@@ -492,6 +499,7 @@ type Proposal = readonly [
     readonly cells?: readonly string[];
     readonly named?: readonly string[];
     readonly byAi?: NonNullable<ProposesOf["byAi"]>;
+    readonly ofAsk?: NonNullable<ProposesOf["ofAsk"]>;
     readonly worded?: string;
     /** The parts it is offered to, where not to all that have its use: those given what names a thing it takes; or
      *  none, for one that is offered with the work alone that it receives. */
@@ -624,6 +632,32 @@ const PROPOSALS: readonly Proposal[] = [
     [proposeJudgment, "propose_judgment", null],
     [recommendRespects, "propose_judgment", listed(openRecommendations)],
   ),
+  // It comes with its work alone, for the plan that was asked about and no other: one of another project's, or of none,
+  // may be seen by more than may see what this run read. A run's are listed by its plan and the run, and none cut off. An id
+  // names each matter it serves and whatever it is reasoned from.
+  // canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
+  [
+    proposeOption,
+    "propose_option",
+    {
+      op: optionProposals as unknown as Open["op"],
+      args: (sent, run) => ({ plan: at(sent, "proposal", "plan"), run }),
+      same: (answer, sent, run, isOurs) => {
+        const found = listAt(answer, "proposals").find(
+          (one) =>
+            textAt(one, "run") === run &&
+            isAlike(at(one, "states"), at(sent, "proposal")) &&
+            isOurs(textAt(one, "proposal") ?? "", textAt(one, "by")),
+        );
+        return found === undefined ? null : { as: proposalOf(textAt(found, "proposal")) };
+      },
+    },
+    {
+      ...{ parts: [], named: ["to.role", "to.name"] },
+      ofAsk: (sent, ask) => put(sent, ["proposal", "plan"], at(ask, "plan")),
+      worded: `${AS_TASK} Say so too what is due on a date: "Send the letter." ${AS_REASON} ${AS_NAMED}`,
+    },
+  ],
   [proposeComparison, "propose_comparison", listed(openComparisons, undefined, compared), { ofProject: forProject }],
   [
     proposeDrafting,

@@ -521,6 +521,11 @@ const TOOLS: readonly ToolGiven[] = [
       ...{ quotes: ["quote"], repeats: ["sentence"], worded: "Say it as an instruction." },
       ...{ named: ["label"], cells: ["cells.text"] },
       byAi: (sent: Json, by: Json) => ("machine" in (sent as object) ? { ...(sent as object), machine: by } : sent),
+      ofAsk: (sent: Json, ask: Json) => {
+        const { proposal } = sent as { proposal: object };
+        const { about } = ask as { about?: string };
+        return "about" in proposal ? ({ ...(sent as object), proposal: { ...proposal, about } } as Json) : sent;
+      },
       made: (answer: Json) => (answer as { made: never }).made,
       names: () => NOTHING,
       open: {
