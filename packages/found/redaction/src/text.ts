@@ -7,13 +7,13 @@ import { type ByteInput, decodeText } from "@civicsmith/found-formats-container"
 import type { Extent } from "@civicsmith/found-passages";
 import { type CellRange, readRange } from "./cells.ts";
 import { asRead, asShown, REFERENCE } from "./entities.ts";
-import { codeOf, onlyKept, proveKept } from "./page.ts";
+import { codeOf, onlyKept, proveKept, unseenOf } from "./page.ts";
 import type { Asked } from "./places.ts";
 import { concat, utf8 } from "./platform.ts";
 import { isWithout, pause, type Reading, readPieces, readWhole, type Stretch, stretchesIn } from "./reading.ts";
 import { HELD_MOST, noPlace, Room, unlike, unproven, unreadable } from "./refusal.ts";
 import { sayings } from "./said.ts";
-import { type Copy, type LeftOuts, MARK, type Passages, shownOr } from "./words.ts";
+import { addTimes, type Copy, type LeftOuts, MARK, type Passages, shownOr, type Times } from "./words.ts";
 import { Edits, type Markup, scan, type Text, textOf, weightOf } from "./xml.ts";
 
 /** The formats a text is read as. */
@@ -112,10 +112,14 @@ export async function redactText(
   });
   if (next !== again.pieces.length) throw unproven("copy_differs");
   const says = format === "html" ? asShown : (s: string): string => s;
-  const shownAt = again.pieces.filter((p) => passages.inShown(says(p.text))).map((p) => p.place);
   await pause(options.yieldNow);
   // The proof is of the bytes written, and of nothing that was found in making them.
   const written = decode(copy, format, null).text;
+  const unseen =
+    format === "html"
+      ? await room.within((own) => unseenIn(written, passages, again, options, own))
+      : new Set<number>();
+  const shownAt = again.pieces.filter((p, i) => unseen.has(i) || passages.inShown(says(p.text))).map((p) => p.place);
   if (format === "html") proveHtml(written, passages, again);
   else {
     const inPlaces = placed(passages, again, says);
@@ -124,7 +128,7 @@ export async function redactText(
     const m = format === "xml" ? scan(written) : null;
     let all = "";
     if (m) for (const t of m.texts) all += ` ${textOf(m, t)}`;
-    if (passages.shownIn(all) > inPlaces) throw unproven("still_hidden");
+    if (passages.isPast(inPlaces, all)) throw unproven("still_hidden");
   }
   if (again.holdsFiles) throw unproven("part_unread");
   return { bytes: copy, stillShown: shownOr(shownAt, options.allow), unread: [] };
@@ -146,8 +150,8 @@ function byParagraph({ pieces }: Reading): (extent: Extent) => readonly number[]
 
 // All of a plain text is what its paragraphs say: a passage that stands in the whole more often than in them runs over
 // two of them, or is written in another way, or broken by tags.
-function provePlain(text: string, passages: Passages, inPlaces: number): void {
-  for (const one of sayings(text)) if (passages.shownIn(one) > inPlaces) throw unproven("still_hidden");
+function provePlain(text: string, passages: Passages, inPlaces: Times): void {
+  for (const one of sayings(text)) if (passages.isPast(inPlaces, one)) throw unproven("still_hidden");
 }
 
 // The stretches of one text, in order and joined where they touch.
@@ -334,12 +338,43 @@ function proveHtml(text: string, passages: Passages, again: Reading): void {
     all += `${runsOn(text.slice(last, t.from)) ? "" : " "}${asShown(text.slice(t.from, t.to))}`;
     last = t.to;
   }
-  if (passages.shownIn(all) > shown) throw unproven("still_hidden");
+  if (passages.isPast(shown, all)) throw unproven("still_hidden");
+}
+
+// The passages of a page in which what may stand where the page shows it stands where it doesn't, by their number: it
+// is there more often than in what of them is shown.
+async function unseenIn(
+  text: string,
+  passages: Passages,
+  again: Reading,
+  { yieldNow }: TextOptions,
+  room: Room,
+): Promise<ReadonlySet<number>> {
+  const out = new Set<number>();
+  if (!again.pieces.some((p) => passages.inAllowed(asShown(p.text)))) return out;
+  const m = scan(text, "html");
+  if (!m) throw unproven("copy_differs");
+  const hidden = unseenOf(m);
+  if (!hidden.includes(1)) return out;
+  const read = await namedTexts(m, again, yieldNow, room);
+  if (read === null) throw unproven("copy_differs");
+  read.pieces.forEach((p, i) => {
+    const saying = (isAll: boolean): string =>
+      p.text.replace(TOKEN, (_, n: string) => {
+        const one = m.texts.at(Number.parseInt(n, 36))!;
+        return isAll || !isIn(hidden, one) ? asShown(text.slice(one.from, one.to)) : " ";
+      });
+    if (passages.isPast(passages.timesIn(saying(false)), saying(true))) out.add(i);
+  });
+  return out;
 }
 
 // How often the passages of a reading show what was removed.
-const placed = (passages: Passages, again: Reading, says: (s: string) => string): number =>
-  again.pieces.reduce((n, p) => n + passages.shownIn(says(p.text)), 0);
+function placed(passages: Passages, again: Reading, says: (s: string) => string): Times {
+  const times: Times = new Map();
+  for (const p of again.pieces) addTimes(times, passages.timesIn(says(p.text)));
+  return times;
+}
 
 // ---- a delimited file ----
 
@@ -438,13 +473,12 @@ async function redactRows(
   const now = cellsAt(again);
   if (now.size !== at.size) throw unproven("copy_differs");
   const shownAt: Extent[] = [];
-  let inCells = 0;
+  const inCells: Times = new Map();
   for (const f of fields) {
     const left = now.get(`${f.row}:${f.column}`) ?? "";
     if (left !== (removed.has(f) ? MARK : f.says)) throw unproven("copy_differs");
-    const n = passages.shownIn(left);
-    inCells += n;
-    if (n > 0) {
+    addTimes(inCells, passages.timesIn(left));
+    if (passages.inShown(left)) {
       const cell = `${letters(f.column)}${f.row}`;
       shownAt.push({ kind: "sheet-cell", ref: `csv!${cell}`, sheet: "csv", cell });
     }
