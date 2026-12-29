@@ -12,7 +12,7 @@ import { editionsOfFinding } from "@civicsmith/slice-publication";
 import { acceptedStated } from "./accepted.ts";
 import { connectionStated, occurrenceStated, standardStated } from "./cited.ts";
 import type { Making } from "./making.ts";
-import { asCarried } from "./quoted.ts";
+import { asCarried, isTyped } from "./quoted.ts";
 
 type Of<K extends LegTarget["kind"]> = Extract<LegTarget, { readonly kind: K }>;
 /** Where a leg stands: its finding's question, and its place there, from 0. */
@@ -50,10 +50,10 @@ const LEG: { readonly [K in LegTarget["kind"]]: (making: Making, target: Of<K>, 
     if (!isWhole) making.quote({ document: target.document, address: target.address });
     const cited = making.cited.get(target.document) ?? new Map();
     making.cited.set(target.document, cited.set(target.address, { address: target.address, place: piece.place }));
-    // Neither the leg's address nor the passage's is the record's own where the fingerprint is sealed.
-    const address = material.sealed
-      ? contentAddress(material.stated, piece.place, piece.chain, sha256)
-      : target.address;
+    // Neither the leg's address nor the passage's is the record's own where the fingerprint is sealed; and where nothing
+    // is quoted, it is made of no fingerprint of what a member typed.
+    const chain = isWhole && isTyped(piece.chain) ? null : piece.chain;
+    const address = material.sealed ? contentAddress(material.stated, piece.place, chain, sha256) : target.address;
     const asRecorded: CitedPassage = {
       capture: material.stated,
       extent: piece.place,

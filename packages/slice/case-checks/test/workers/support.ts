@@ -30,6 +30,11 @@ export const pause = (): Promise<void> => new Promise((resolve) => setTimeout(re
 /** What a leg rests on, as a citation names it; a document alone is cited whole. */
 export type Rests = string | Parameters<typeof cited>[2];
 
+/** A picture of one point. */
+export const PIXEL = Uint8Array.from(
+  atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="),
+  (letter) => letter.charCodeAt(0),
+);
 /** A question that rests on what is named and answers it with a claim, on which the project draws and concludes. */
 export async function finding(
   w: World,
@@ -77,7 +82,8 @@ export async function drafted(
     await pause();
     const { shown, found } = await w.done(who, homeDetails, { ...on, document });
     const notPersonal = covers ? [] : found.map(({ key }) => key);
-    await w.done(who, checkHomeDetails, { ...on, document, shown, notPersonal, marked, lists: { is: "none" } });
+    const lists = { is: marked.some(({ what }) => what === "listed_person") ? "covered" : "none" } as const;
+    await w.done(who, checkHomeDetails, { ...on, document, shown, notPersonal, marked, lists });
   }
   const credit = { level: "team" } as const;
   await w.done(who, chooseCredit, { on: { ...on, for: "publishing" }, credit, reason: "It is the team's." });

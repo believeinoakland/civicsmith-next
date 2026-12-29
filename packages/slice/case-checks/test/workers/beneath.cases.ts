@@ -155,6 +155,31 @@ export const Cases = casesObject({
       );
     },
 
+  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
+  "a short number that names a listed person is told by no table and no quote, though it stands beside as another's age":
+    async (state, env) => {
+      const w = world(state, env);
+      const columns = [column("number"), column("race"), column("age"), column("ward")];
+      const listed = await sheet(w, "fees.csv", columns, ["7,Black,47,1", "1,white,12,7"]);
+      const cell = (range: string) => ({ kind: "sheet-range", ref: `csv!${range}`, sheet: "csv", range });
+      const marked = [{ what: "listed_person", place: { at: "extent", extent: cell("A2:A3") } }] as never;
+      const steps = [{ as: "count", op: "count", from: "listed" }];
+      const recipe = { method: "bio-calc/2", inputs: [{ name: "listed", kind: "table" }], steps, output: "count" };
+      const calculation = await calculated(w, { inputs: [{ name: "listed", ref: listed.ref }], recipe });
+      const { one } = await statedOf(w, calculation, [listed.document], { marked });
+      assert.notEqual(one.inputs[0]?.carried, true);
+
+      const quoting = async (range: string) => {
+        const rests = [{ document: listed.document, place: cell(range) }] as never;
+        const made = await composed(w, await drafted(w, [await finding(w, rests)], [listed.document], { marked }));
+        const legs = made.evidence.facts.chain?.[0]?.legs ?? [];
+        return [wants(made).includes("cited_again"), legs.flatMap((leg) => ("passages" in leg ? leg.passages : []))];
+      };
+      assert.deepEqual(await quoting("A2:A2"), [true, []]);
+      const [isAgain, told] = await quoting("B2:D2");
+      assert.deepEqual([isAgain, (told as readonly { quoted: string }[]).length], [false, 1]);
+    },
+
   // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
   // canon:9aeeeh — A second member's check is optional and disclosed, and the author cannot check their own workbook
