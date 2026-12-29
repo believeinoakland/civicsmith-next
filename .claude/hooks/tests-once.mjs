@@ -119,7 +119,8 @@ export function refusal(text, cwd = process.cwd(), depth = 0, given = new Set())
     const [first = "", ...rest] = words;
     if (first === "cd") {
       const to = rest.find((each) => !each.startsWith("-"));
-      at = to === undefined || to.includes("$") || (at === null && !to.startsWith("/")) ? null : resolve(at ?? "/", to);
+      // A variable stays in the place by its name: what follows it still tells a folder.
+      at = to === undefined || /\$[^/]*$/.test(to) || (at === null && !to.startsWith("/")) ? null : resolve(at ?? "/", to);
       continue;
     }
     const why = ofCommand(basename(first), first, rest, at, depth, asked);
@@ -160,7 +161,7 @@ function ofCommand(program, first, rest, cwd, depth, asked) {
   if (!isThere) return null;
   if (CHECKS.test(name)) return `${name} run by node goes past the record of passes. ${AGAIN} Use: pnpm once tools/ai-first-tests/${name === "guard-checks.ts" ? "run.ts" : name}`;
   if (args.includes("--real-ai") || args.includes("--new-ledger")) return null;
-  if (name === "run.ts" && place !== file) return `run.ts with stand-ins goes past the record of passes. ${AGAIN} Use: pnpm once tools/ai-first-tests/run.ts`;
+  if (name === "run.ts" && place.includes("/")) return `run.ts with stand-ins goes past the record of passes. ${AGAIN} Use: pnpm once tools/ai-first-tests/run.ts`;
   if (name === "trial.ts") return `trial.ts with a stand-in goes past the record of passes. ${AGAIN} Use: node tools/ai-first-tests/trials.ts --forms=<name> (or pnpm once with these arguments)`;
   return null;
 }

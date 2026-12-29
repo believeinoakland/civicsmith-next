@@ -39,6 +39,9 @@ test("the ways past the record are refused, however they are wrapped", () => {
     "cd $T/tools/ai-first-tests; node --no-warnings trial.ts --poor",
     "node /home/user/ait/tools/ai-first-tests/model-checks.ts --part=3 > /tmp/3.out 2>&1 &",
     "node tools/ai-first-tests/run.ts --only=limit",
+    "node /home/user/ait/tools/ai-first-tests/run.ts",
+    "cd $T/tools/ai-first-tests && node run.ts",
+    "cd $T && node trial.ts --poor",
   ])
     assert.ok(refusal(command, HERE), command);
 });
@@ -72,6 +75,7 @@ test("what goes through the record, and every ordinary command, is let through",
     "sed -n 1,20p tools/ai-first-tests/checks.ts",
     "node -e 'console.log(1)' -- --test x.test.ts",
     "node server.ts --test",
+    "cd $T && node run.ts",
     "cat test/a.test.ts # node --test",
     "find . -name '*.test.ts' | wc -l",
     "find . -name '*.test.ts' -exec grep -l once {} +",
