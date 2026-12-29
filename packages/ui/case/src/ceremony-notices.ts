@@ -35,9 +35,10 @@ import {
   way,
   wentFrom,
 } from "./parts.ts";
+import { isOfRules } from "./rules-seen.ts";
 
 /** Those that would tell something of a source, which stand together; the tensions and what was left out have sections
- *  of their own. */
+ *  of their own, and what is told of rules stands with those (`ceremony-rules.ts`). */
 const OF_SOURCES = [
   "source_shown",
   "shown_genuine_by",
@@ -63,20 +64,6 @@ const editionOf = (at: { readonly case: string; readonly edition: number }): Vie
     values: { edition: at.edition },
   } as Parameters<typeof way>[1]);
 
-/** The part of a rule that an outcome speaks of, and what wasn't looked at. */
-// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
-const partSaid = (part: Extract<CaseNotice, { readonly notice: "left_out_against" }>["part"]): View =>
-  small(
-    said(
-      part === null
-        ? "screen.published.rule-whole"
-        : {
-            key: "screen.published.rule-part",
-            values: { speaks_of: part.speaksOf, not_looked_at: part.notLookedAt.join("; ") },
-          },
-    ),
-  );
-
 /** What it is that rests on what is left. */
 function leftOf(view: CeremonyView, what: Extract<CaseNotice, { readonly notice: "rests_on_what_is_left" }>["what"]) {
   if ("leg" in what)
@@ -90,6 +77,20 @@ function leftOf(view: CeremonyView, what: Extract<CaseNotice, { readonly notice:
   return identifier("event" in what ? what.event : "determination" in what ? what.determination : what.carried);
 }
 
+const broughtBy = (view: CeremonyView) =>
+  (noticesIn(view) ?? []).flatMap((one) => (one.notice === "brought_by_rules" ? one.documents : []));
+/** How many of the documents go in only because what Civicsmith states of a rule rests on them, and which. */
+function broughtIn(view: CeremonyView): View | null {
+  const all = broughtBy(view);
+  return all.length === 0
+    ? null
+    : layout(
+        "stack",
+        small(said({ key: "screen.publish.brought-by-rules", values: { count: all.length } })),
+        list(all.map((document) => documentHere(view, document))),
+      );
+}
+
 /** What a notice says beyond its own sentence. */
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
@@ -97,8 +98,10 @@ function detail(view: CeremonyView, one: CaseNotice): View | null {
   switch (one.notice) {
     // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
     case "brought_by_rules":
-    case "republishes":
       return list(one.documents.map((document) => documentHere(view, document)));
+    // canon:yrg26k — The publishing warning says the case republishes these documents in full, and that judging whether it may is the team's
+    case "republishes":
+      return layout("stack", list(one.documents.map((document) => documentHere(view, document))), broughtIn(view));
     case "covered":
       return layout(
         "stack",
@@ -201,38 +204,11 @@ function detail(view: CeremonyView, one: CaseNotice): View | null {
           one.publisherRemoved ? said("screen.publish.theirs-removed") : null,
         ),
       );
-    // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
-    case "rule_not_stated":
-      return layout(
-        "stack",
-        small(identifier(one.norm)),
-        // One that another rule took the place of points to no source, and is never among these.
-        one.none === "overridden" ? null : small(said(`screen.published.rule-none-${one.none}`)),
-      );
-    // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
-    case "left_out_against":
-      return layout("stack", small(identifier(one.norm)), partSaid(one.part));
-    case "rule_reads_otherwise":
-      return layout(
-        "stack",
-        small(line(identifier(one.norm), editionOf(one.last))),
-        small(
-          sentences(
-            said("screen.publish.read-then"),
-            said(codeWord("rule-questions", one.read)),
-            said("screen.publish.reads-now"),
-            said(one.reads === null ? "screen.publish.reads-nothing" : codeWord("rule-questions", one.reads)),
-          ),
-        ),
-        partSaid(one.part),
-      );
-    case "cause_not_shown":
-    case "determination_left_out":
-      return small(identifier(one.determination));
     case "outcome_left_out":
       return small(line(identifier(one.carried), said(codeWord("case-checks", one.why))));
+    // One of a determination stands with the rules (`isOfRules`), as does what showed one no more.
     case "waits_for_publication":
-      return small(identifier("determination" in one.what ? one.what.determination : one.what.carried));
+      return "carried" in one.what ? small(identifier(one.what.carried)) : null;
     case "rests_on_what_is_left":
       return layout("stack", small(leftOf(view, one.what)), wentFrom(view, one.removed));
     case "method_note":
@@ -289,9 +265,17 @@ export function ofSources(view: CeremonyView): View {
   );
 }
 
-/** Everything else the owner is told and nothing waits for. */
+/** Everything else the owner is told and nothing waits for: neither what stands with the rules, nor what only their
+ *  statements bring where that is counted among what the case republishes. */
 export function otherNotices(view: CeremonyView): View | null {
-  const others = (noticesIn(view) ?? []).filter((one) => !isAmong([...OF_SOURCES, ...ELSEWHERE], one));
+  const all = noticesIn(view) ?? [];
+  const isCounted = all.some(({ notice }) => notice === "republishes");
+  const others = all.filter(
+    (one) =>
+      !isAmong([...OF_SOURCES, ...ELSEWHERE], one) &&
+      !isOfRules(one) &&
+      !(isCounted && one.notice === "brought_by_rules"),
+  );
   return others.length === 0
     ? null
     : section("screen.publish.notices", rows(view, others), { means: "screen.publish.notices-means" });

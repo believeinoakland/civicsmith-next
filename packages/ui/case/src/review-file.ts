@@ -2,7 +2,7 @@
 // every page it prints to, and at its end the very text that the stamp is over, so that anybody can check it.
 
 import { codeWord, say, type WordKey } from "@civicsmith/edge-words";
-import { type StatementKind } from "@civicsmith/slice-case-document";
+import type { CaseRule, StatementKind } from "@civicsmith/slice-case-document";
 import { type Evidence, factsOf } from "./case-seen.ts";
 import type { Answer } from "./ops.ts";
 
@@ -126,6 +126,64 @@ function findingsIn(facts: Evidence | null): string {
   );
 }
 
+/** The acts that the draft sets beside rules, in the sentences of the page; and what was left out of them. */
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+// canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+function actsIn(facts: Evidence | null): string {
+  if (facts === null || facts.determinations == null) return para(word("screen.published.rule-not-drawn"));
+  const { named = [], others = false } = facts.rulesLeftOut ?? {};
+  const portionOf = (portion: string | null): readonly string[] =>
+    portion === null ? [] : [word("screen.published.against-portion", { portion })];
+  const said = (rule: CaseRule): string =>
+    "none" in rule
+      ? rule.none === "overridden"
+        ? word("screen.published.rule-none-overridden", { by: rule.overriddenBy.join("; ") })
+        : word(`screen.published.rule-none-${rule.none}`)
+      : word("screen.published.rule-states", { says: rule.says });
+  const acts = facts.determinations.map(({ act, rules }, at) =>
+    rules === undefined
+      ? ""
+      : `<h3>${[safe(act.what), safe(act.office), act.when === null ? word("screen.published.no-date") : safe(act.when.value)].join(" · ")}</h3>` +
+        listed([
+          ...rules.map((rule) =>
+            [
+              `<strong>${safe(rule.citedAs)}</strong>`,
+              ...portionOf(rule.portion),
+              said(rule),
+              ...(rule.before === undefined
+                ? []
+                : [word(`screen.published.rule-before-${rule.before.reads}`, { edition: rule.before.edition })]),
+              ...(rule.words === null ? [word("screen.published.rule-words_not_given")] : []),
+              ...rule.rows.map(
+                ({ requires, did }) =>
+                  `${word("screen.published.rule-requires", { requires })} ${
+                    did === null
+                      ? word("screen.published.rule-done_not_shown")
+                      : word("screen.published.rule-done", { says: did.says })
+                  }`,
+              ),
+            ].join("<br>"),
+          ),
+          ...named
+            .filter((one) => one.at === at)
+            .map(({ citedAs, portion, part: its }) =>
+              [
+                word("screen.published.rule-left_out_against", { cited_as: citedAs }),
+                ...portionOf(portion),
+                its === null
+                  ? word("screen.published.rule-whole")
+                  : word("screen.published.rule-part", {
+                      speaks_of: its.speaksOf,
+                      not_looked_at: its.notLookedAt.join("; "),
+                    }),
+              ].join(" "),
+            ),
+        ]),
+  );
+  return acts.join("") + (others ? para(word("screen.published.rule-left_out_others")) : "");
+}
+
 const STYLE =
   "body{font:16px/1.5 serif;max-width:46em;margin:0 auto;padding:1em}table{width:100%;border-collapse:collapse}" +
   "td{padding:0}thead td{font:12px/1.4 sans-serif;border-bottom:1px solid;padding:0 0 .5em}" +
@@ -179,6 +237,7 @@ export function fileOf(given: Exported): { readonly name: string; readonly text:
       heading("findings"),
       facts?.findings == null ? para(word("screen.review-outside.evidence-none")) : findingsIn(facts),
     ),
+    part(word("screen.published.acts"), actsIn(facts)),
     part(heading("account"), written("account", words.account)),
     part(heading("acknowledgment"), written("acknowledgment", words.statements.acknowledgment)),
     edition === "first" ? "" : part(heading("what_changed"), written("what_changed", words.statements.what_changed)),

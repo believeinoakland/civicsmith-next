@@ -34,6 +34,8 @@ import {
   targetOf,
 } from "./case-seen.ts";
 import { asked, choicesOf, documentAmong, line, sentences, space, valueIn, worldTime } from "./parts.ts";
+import { chosenRules } from "./rules-seen.ts";
+import { actCited } from "./rules-stated.ts";
 
 export type CiteShown = DraftSentence["cites"][number];
 /** A cite as a draft holds it, without the marks its ids carry. */
@@ -120,7 +122,7 @@ export function citeNamed(view: CaseView, draft: Draft, cite: CiteShown): View {
     case "action":
       return line(said(codeWord("case-drafts", "action")), identifier(plain.action));
     case "determination":
-      return line(said(codeWord("case-drafts", "determination")), identifier(plain.determination));
+      return line(said(codeWord("case-drafts", "determination")), actCited(view, draft, plain.determination));
     case "outcome": {
       const says = outcomesIn(view).find(({ carried }) => carried === plain.carried)?.says;
       return line(
@@ -172,7 +174,7 @@ const keyed = (cite: unknown): string => JSON.stringify(cite);
 
 /** What there is to cite, by its kind. A document is cited in the copy its finding cites. */
 function groupsOf(view: CaseView, draft: Draft): readonly Group[] {
-  const { check, lens, events, actions, determined } = view.readings;
+  const { check, lens, events, actions } = view.readings;
   const named = (cite: Plain): Offered => ({ cite, words: citeNamed(view, draft, cite as unknown as CiteShown) });
   const chosen = chosenOf(draft);
   const all = questionsRead(view).flatMap(({ question, basis }) => basis.legs.map((leg) => ({ question, leg })));
@@ -239,10 +241,10 @@ function groupsOf(view: CaseView, draft: Draft): readonly Group[] {
     {
       of: "determination",
       label: codeWord("case-document", "determinations"),
-      all: (valueIn(determined)?.items ?? []).map(({ determination, at }) => ({
-        cite: { to: "determination", determination },
-        words: line(said(codeWord("case-drafts", "determination")), moment(at), identifier(determination)),
-      })),
+      // Of any other act the case states nothing, and a sentence that cited it would be refused.
+      all: [...new Set(chosenRules(draft).map(({ determination }) => determination))].map((determination) =>
+        named({ to: "determination", determination }),
+      ),
     },
     {
       of: "outcome",
@@ -312,7 +314,6 @@ export function citesField(view: CaseView, draft: Draft, name: string, cites: re
       (valueIn(readings.looks)?.each ?? []).some((one) => one.is !== "read" || one.value.entries.next !== null),
     ],
     [readings.actions, (valueIn(readings.actions)?.next ?? null) !== null],
-    [readings.determined, (valueIn(readings.determined)?.next ?? null) !== null],
     ...(draft.stands.as === "next_edition" ? ([[asked(readings.outcomes), false]] as const) : []),
   );
   return {

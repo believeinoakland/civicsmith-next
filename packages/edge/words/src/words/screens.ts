@@ -11809,6 +11809,40 @@ export const SCREEN_WORDS = {
   "screen.case.removed-show": { en: "See what was removed" },
   "screen.case.rests-on": { en: "Rests on" },
   "screen.case.rests-on-nothing": { en: "It cites nothing yet. A fact has to." },
+  // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+  "screen.case.rules": { en: "Rules it sets beside an act" },
+  "screen.case.rules-means": { en: "What offices did, and what the evidence shows of the rules for it." },
+  "screen.case.rules-say": {
+    en: "A case may speak of no rule at all. The project's owners choose which rules it sets beside an act, anew for each edition. What it says of a rule is what the evidence shows, and it goes in whole, whichever way it comes out.",
+  },
+  "screen.case.rules-owners": {
+    en: "Listed too, for you and the other owners alone, are the rules beside acts that rest on a finding of this case, and those of the last edition.",
+  },
+  "screen.case.rules-none": { en: "You see no rule in this case." },
+  "screen.case.rules-no-others": { en: "No other act that rests on a finding of this case is set beside a rule." },
+  "screen.case.rule-unseen": { en: "A rule that you can't see is in this case too, and stays as it is." },
+  "screen.case.rule-in": { en: "In this case" },
+  "screen.case.rule-in-last": { en: "In the last edition" },
+  "screen.case.rule-put-in": { en: "Put it in" },
+  "screen.case.rule-not-in-drawn": { en: "The draft as it was last drawn states nothing of this rule." },
+  "screen.case.rule-team-says": { en: "What Civicsmith states inside the team" },
+  "screen.case.rule-team-says-help": {
+    en: "The case may have to say less, since it states only what may be published. What it says stands here once the rule is in it.",
+  },
+  "screen.case.rule-to-act": { en: "Open the act, where this can be mended" },
+  "screen.case.rule-act-days": { en: "When the act was, or whether the rule was in force then" },
+  "screen.case.rule-a-question": { en: "A question of this rule" },
+  "screen.case.rule-unread": {
+    en: "The record ties these documents to the act, and nobody has laid them or left them out:",
+  },
+  "screen.case.rule-held": { en: "These can't be answered since something was removed:" },
+  "screen.case.rule-gone": { en: "it was removed for good" },
+  "screen.case.rule-out-now": { en: "it is out of use, or was limited to some projects" },
+  "screen.case.rule-act-not-in": { en: "this case states nothing of this act" },
+  "screen.case.rule-claim-again": { en: "Conclude the question again on another reading." },
+  "screen.case.document-of-rule": { en: "What the case states of a rule rests on it:" },
+  "screen.case.document-of-rules": { en: "What the case states of a rule rests on it." },
+  "screen.case.document-of-rules-alone": { en: "No finding cites it." },
   "screen.case.role": { en: "What it is to the case" },
   "screen.case.role-help": {
     en: "If the case rests on it, it has to meet the project's bar. At least one finding has to. A supporting one is shown beside the others and carries nothing.",
@@ -12332,6 +12366,27 @@ export const SCREEN_WORDS = {
     en: "Where an owner looks a case over, signs it and publishes it. Publishing is for good.",
   },
   "screen.publish.read-then": { en: "It said:" },
+  "screen.publish.rules": { en: "What this case states of rules" },
+  "screen.publish.rules-means": { en: "Each act that the case sets beside a rule, and what the page will say of it." },
+  "screen.publish.rules-drawn": {
+    en: "The case isn't prepared, so this is what the draft states as it was last drawn.",
+  },
+  "screen.publish.rules-prepared": { en: "These are the words of the prepared case, as they would be published." },
+  "screen.publish.rules-none": { en: "This case sets no act beside a rule." },
+  "screen.publish.rule-taken-out": {
+    en: "It is no longer in the draft. It leaves this text once the case is prepared again.",
+  },
+  "screen.publish.rule-named": { en: "The case names this rule among what was left out." },
+  "screen.publish.rule-unnamed": {
+    en: "The case doesn't name this rule. It says only that something that points the other way was left out.",
+  },
+  "screen.publish.rule-before-seen": { en: "The page says so beside the rule." },
+  "screen.publish.rule-before-unseen": {
+    en: "The page doesn't say so. Whoever reads both editions will see it.",
+  },
+  "screen.publish.brought-by-rules": {
+    en: "Of these, some go in only because an outcome is worked out from them, and no finding cites them: {count}",
+  },
   "screen.publish.reads-nothing": { en: "Nothing of that" },
   "screen.publish.reads-now": { en: "This one says:" },
   "screen.publish.reason-removed-says": {

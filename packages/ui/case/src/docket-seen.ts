@@ -27,6 +27,7 @@ import {
   at,
   contributes,
   type Done,
+  factsIn,
   formDone,
   isIn,
   isOwner,
@@ -292,12 +293,8 @@ export const projectName = (view: DocketView): string | null =>
 /** Whether the reader may file on the docket: any member who may write, whether or not they take part. */
 export const mayFile = (view: DocketView): boolean => contributes(view);
 
-/** The facts an edition's signed text states: its last line holds them alone (`writeCaseDocument` of
- *  `slice/case-document`). */
-export function factsOf({ edition }: Answer<"readCase">): CaseDocument {
-  const text = edition.document.text.trimEnd();
-  return JSON.parse(text.slice(text.lastIndexOf("\n") + 1)) as CaseDocument;
-}
+/** The facts an edition's signed text states. */
+export const factsOf = ({ edition }: Answer<"readCase">): CaseDocument => factsIn(edition.document.text);
 /** The editions of the case, the newest first. */
 export const editionsIn = (view: DocketView) =>
   [...(valueIn(caseIn(view))?.given.editions ?? [])].sort((one, other) => other.edition - one.edition);

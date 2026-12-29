@@ -36,6 +36,7 @@ import {
 } from "./case-seen.ts";
 import { OPS } from "./ops.ts";
 import { asked, biasOf, courtOver, documentAmong, line, small, unreadSaid, valueIn, way } from "./parts.ts";
+import { actInCase, ruleCalled } from "./rules-stated.ts";
 
 /** Under which heading of this page each thing is mended that is mended here. */
 const HERE: Readonly<Partial<Record<Fault["check"], Phrase>>> = {
@@ -83,6 +84,36 @@ export function placeSaid(fault: Place, facts: Evidence | null, named: (finding:
   );
 }
 
+/** Of a fault in what the case states of a rule, or of words that accuse: the rule, which leads to its act, and the
+ *  question, the document or the finding whose claim it is, by the evidence of the draft's copy. The fault names each by
+ *  its place alone, so none is told while the copy isn't drawn or a finding of it moved since. */
+function statedPlace(view: CaseView, { of }: Extract<Fault, { readonly of: unknown }>): View | null {
+  const copy = valueIn(view.readings.copy)?.copy;
+  const facts = evidenceOf(view);
+  if (facts === null || copy?.drawn.drawn !== true || copy.drawn.moved.length > 0) return null;
+  const one = of.determination === null ? undefined : facts.determinations?.[of.determination];
+  const rule = of.rule === null ? undefined : one?.rules?.[of.rule];
+  const asks =
+    rule === undefined || "none" in rule
+      ? null
+      : (rule.questions.find((each) => each.question === of.question)?.asks ?? null);
+  const title = facts.materials?.find(({ sha256 }) => sha256 === of.material)?.title ?? null;
+  const claim = claimAt(facts, of.at);
+  return line(
+    claim === null ? null : findingHere(view, claim),
+    rule === undefined ? null : ruleCalled(rule.citedAs, rule.portion),
+    one === undefined ? null : actInCase(one),
+    asks === null ? null : called(asks),
+    of.material === null ? null : title === null ? said("screen.document.a-document") : called(title),
+  );
+}
+/** The question whose claim holds words that accuse, by the path the check gives; `null` for any other place. */
+const claimAt = (facts: Evidence, at: string | null): string | null => {
+  const place = /^chain\[(\d+)\]\.claim$/.exec(at ?? "")?.[1];
+  return place === undefined ? null : (facts.chain?.[Number(place)]?.inquiry ?? null);
+};
+const isClaim = (fault: Fault): boolean => "of" in fault && /^chain\[\d+\]\.claim$/.test(fault.of.at ?? "");
+
 export function faultRow(view: CaseView, fault: Fault, nth: number, says: View | null): View {
   const isUnmade = "unmade" in fault && fault.unmade;
   const words = said(codeWord("review-copies", fault.check));
@@ -92,12 +123,13 @@ export function faultRow(view: CaseView, fault: Fault, nth: number, says: View |
     const question = questionByKey(view, finding);
     return question === null ? said("screen.case.a-finding") : findingHere(view, question);
   });
+  const stated = "of" in fault ? statedPlace(view, fault) : null;
   return row({
     key: `fault-${nth}`,
     mark: withIcon("clock"),
     words: isUnmade ? undetermined(words) : words,
-    beneath: isUnmade ? said("screen.case.check-unmade") : place,
-    says,
+    beneath: isUnmade ? said("screen.case.check-unmade") : line(place, stated),
+    says: isClaim(fault) ? layout("stack", small(said("screen.case.rule-claim-again")), says) : says,
   });
 }
 

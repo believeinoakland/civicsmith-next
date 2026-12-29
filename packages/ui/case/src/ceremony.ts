@@ -31,6 +31,7 @@ import { hasKey, keptHere, signingKey } from "./ceremony-key.ts";
 import { ofSources, otherNotices } from "./ceremony-notices.ts";
 import { photos } from "./ceremony-photos.ts";
 import { held, ties } from "./ceremony-prepare.ts";
+import { rulesStated } from "./ceremony-rules.ts";
 import {
   asks,
   type CeremonyView,
@@ -261,6 +262,7 @@ function oneCase(view: CeremonyView, draft: Draft): View {
           canPrepare && !isUnderWay ? before(view, draft) : null,
           permanent(view, draft),
           canPrepare ? strengths(view) : null,
+          rulesStated(view, draft),
           leaves(view, draft),
           ...computed(view),
           named(view, draft),

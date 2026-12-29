@@ -152,7 +152,8 @@ export const ITEMS = {
       standard_changed: "A rule this case states is held otherwise now, or one was found in a document of it.",
       register_changed: "A row of a public register that this case states has changed.",
       actions_changed: "What your team did toward others has changed since this case was prepared.",
-      determination_changed: "What your team determined, or what came of it, has changed since this case was prepared.",
+      determination_changed:
+        "Something that Civicsmith's statement of a rule was worked out from has changed since this case was prepared, or an outcome carried to it has, or a release corrected its list of questions or its calendar. Prepare the case again.",
       edition_overtaken: "Another edition was published since this case was prepared.",
       material_deleted: "Something this case brings was deleted because it is unlawful to hold.",
       check_fails: "A check that this case passed now fails. Run the checks to see which.",

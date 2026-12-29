@@ -18,6 +18,7 @@ import {
 } from "./case-seen.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { asked, documentAmong, isOwner, joined, line, sentences, small, told, valueIn } from "./parts.ts";
+import { ruleCalled, statedHere } from "./rules-stated.ts";
 
 /** What of a document is left out of the case, or put back. */
 type LeavesOut = Answer<"leaveOutOfCase">["what"];
@@ -88,12 +89,53 @@ function readied(view: CaseView): View | null {
   );
 }
 
+/** Every document by whose fingerprint what is stated of a rule was worked out; none for a rule of which no outcome is
+ *  stated. */
+function documentsOf(rule: ReturnType<typeof statedHere>[number]["rule"]): ReadonlySet<string> {
+  const found = new Set<string>();
+  const gather = (value: unknown): void => {
+    if (typeof value !== "object" || value === null) return;
+    for (const [name, one] of Object.entries(value))
+      if (name === "document" && typeof one === "string") found.add(one);
+      else gather(one);
+  };
+  if (!("none" in rule)) gather([rule.answers, rule.by, rule.heldIn]);
+  return found;
+}
+/** Which of the rules that the case states rest on a document; and, for an owner alone, that nothing else brings it. */
+// canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+function restedOn(stated: ReturnType<typeof statedHere>, sha256: string, isAlone: boolean): View | null {
+  const its = stated.filter(({ rule }) => documentsOf(rule).has(sha256));
+  return its.length === 0 && !isAlone
+    ? null
+    : small(
+        sentences(
+          its.length === 0
+            ? said("screen.case.document-of-rules")
+            : together(
+                said("screen.case.document-of-rule"),
+                called(" "),
+                joined(
+                  its.map(({ rule }) => ruleCalled(rule.citedAs, rule.portion)),
+                  "; ",
+                ),
+                called("."),
+              ),
+          isAlone ? said("screen.case.document-of-rules-alone") : null,
+        ),
+      );
+}
+
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 export function documents(view: CaseView, draft: Draft): View {
   const all = evidenceOf(view)?.materials ?? null;
   const may = mayWrite(view, draft);
   const notices = isOwner(view) ? (valueIn(asked(view.readings.check))?.given.notices ?? []) : [];
   const left = notices.flatMap((one) => (one.notice === "left_out" ? [one] : []));
+  const brought = new Set(
+    notices.flatMap((one) => (one.notice === "brought_by_rules" ? one.documents.map(String) : [])),
+  );
+  const stated = statedHere(view, draft);
   return section(
     "screen.case.documents",
     layout(
@@ -130,6 +172,7 @@ export function documents(view: CaseView, draft: Draft): View {
                   ),
                   says: layout(
                     "stack",
+                    restedOn(stated, one.sha256, brought.has(document)),
                     knowsNow(view, draft, one),
                     isText ? lookingAt(view, document, "documents") : null,
                   ),
