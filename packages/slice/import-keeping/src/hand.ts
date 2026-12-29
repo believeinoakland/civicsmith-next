@@ -187,6 +187,10 @@ export const gapsRead = (state: HeldState, edition: string, finding: string): Re
     )
     .map((row) => ({ ...gapRead(row), since: String(row.since) as Instant }));
 
+/** What the signed text states of each act by each rule, as it was kept beside the edition. */
+export const outcomesRead = (state: HeldState, id: string): readonly C.OutcomeInHand[] =>
+  jsonOrNull<readonly C.OutcomeInHand[]>(piecesOf(state, mustHold(state, id).id, "outcomes")) ?? [];
+
 // ---- files ----
 
 /** The files an edition held lacks or holds altered, in its manifest's order; and the original of each thing it names

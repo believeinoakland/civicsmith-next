@@ -19,6 +19,7 @@
 // or its transaction is refused, nothing it did was done. A refusal that names something with no id tells it as a fact
 // (`RefusalFact`).
 
+import type { ActNamed, OutcomeKind } from "@civicsmith/found-rule-questions";
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { Capturing, InformationId } from "@civicsmith/intake-capture";
 import type { FetchRefusal } from "@civicsmith/intake-fetch";
@@ -57,8 +58,8 @@ import type {
   Transaction,
 } from "@civicsmith/kernel-store";
 import type { FrozenStrength, LegTarget } from "@civicsmith/slice-basis";
-import type { CaseDocument, FindingRole, PreviousEdition } from "@civicsmith/slice-case-document";
-import type { CaseCalculation } from "@civicsmith/slice-case-facts";
+import type { CaseDocument, FindingRole, JudgedRef, PreviousEdition } from "@civicsmith/slice-case-document";
+import type { CaseCalculation, OutcomeTold } from "@civicsmith/slice-case-facts";
 import type { Manifest } from "@civicsmith/slice-case-judging";
 import type { DeletionGround, EntryRef } from "@civicsmith/slice-public-docket";
 import type { LaterMissing, MatterStake, PulledPage, TeamIdentity, TeamKey } from "@civicsmith/slice-public-read";
@@ -105,6 +106,7 @@ import {
   materialsInHand as materialsInHandImpl,
   moveNumbered as moveNumberedImpl,
   movesInHand as movesInHandImpl,
+  outcomesInHand as outcomesInHandImpl,
   placeOfEdition as placeOfEditionImpl,
   putCaseFile as putCaseFileImpl,
   readCaseFile as readCaseFileImpl,
@@ -486,6 +488,27 @@ export const gapsInHand: (
   edition: ImportedEditionId,
   finding: ImportedFindingId,
 ) => readonly (Gap & { readonly since: Instant })[] = gapsInHandImpl;
+/** What the signed text of an edition states of one act by one rule, for those packages: where in the text; the act, as
+ *  `isSameAct` of `found/rule-questions` compares it, which never settles while no case carries an act so; the published
+ *  list by which the outcome was worked out, with its digest, which names the rule for every team; the portion of it; the
+ *  part that the outcome speaks of, `null` for all of it; the outcome; the findings of this edition that it rests on; and
+ *  whether it rests on another edition's too, which no acceptance of this one covers. */
+// canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+export type OutcomeInHand = Pick<OutcomeTold, "list" | "part"> & {
+  readonly at: JudgedRef;
+  readonly act: ActNamed;
+  readonly portion: string | null;
+  readonly reads: OutcomeKind;
+  readonly findings: readonly ImportedFindingId[];
+  readonly restsElsewhere: boolean;
+};
+/** Takes the reading handle and an edition held, and returns each outcome that its signed text states, in the text's
+ *  order; none of a rule of which it states none. It says nothing of whether the outcome was recreated here, nor of
+ *  whether the team accepted what it rests on. It may be asked within an open transaction. */
+// canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
+export const outcomesInHand: (held: ImportsHeld, edition: ImportedEditionId) => readonly OutcomeInHand[] =
+  outcomesInHandImpl;
 /** How the last check of an edition was run: by which checker, when, against keys read when, at what address and
  *  whether a member gave that or the case itself, with those of which it could not be told whether they were revoked,
  *  or why none were; and how long each list of the case as a whole is, which `importedCheck` reads. */

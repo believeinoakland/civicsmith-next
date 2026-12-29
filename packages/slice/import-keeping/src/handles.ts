@@ -13,6 +13,7 @@ import {
   gapsRead,
   inHand,
   mustHold,
+  outcomesRead,
   pageOf,
   wantedBy,
   wantedOf,
@@ -33,6 +34,7 @@ export const casesInHand: typeof C.casesInHand = (held, of) => casesRead(reading
 export const editionInHand: typeof C.editionInHand = (held, of) => editionRead(readingOf(held), of);
 export const findingsInHand: typeof C.findingsInHand = (held, edition) => findingsRead(readingOf(held), edition);
 export const gapsInHand: typeof C.gapsInHand = (held, edition, finding) => gapsRead(readingOf(held), edition, finding);
+export const outcomesInHand: typeof C.outcomesInHand = (held, edition) => outcomesRead(readingOf(held), edition);
 export const editionPage: typeof C.editionPage = (held, edition) => pageOf(readingOf(held), edition);
 
 export const putCaseFile: typeof C.putCaseFile = (writing, act, sha256, bytes, resuming) =>

@@ -1,12 +1,13 @@
 // The findings of an edition as they are held beside its signed text, which stays in the file store: what a leg names,
 // what the edition published of each, and what came of recreating it.
+import type { ActNamed } from "@civicsmith/found-rule-questions";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { FrozenStrength } from "@civicsmith/slice-basis";
 import type { CaseDocument, FindingRole } from "@civicsmith/slice-case-document";
 import type { Material } from "@civicsmith/slice-case-facts";
 import { caseFilePath, type Manifest } from "@civicsmith/slice-case-judging";
 import { isPublished, type Publication } from "@civicsmith/slice-publication";
-import type { FindingMark, ImportedFindingId, MarkCounts } from "../contract.ts";
+import type { FindingMark, ImportedFindingId, MarkCounts, OutcomeInHand } from "../contract.ts";
 import type { Beneath, OursLeg } from "./gaps.ts";
 import { type HeldState, runIn } from "./state.ts";
 import { CALCULATION, CHECKED, FINDING, FINDING_CHECKED, MATERIAL } from "./tables.ts";
@@ -122,6 +123,31 @@ export function keepFacts(
     );
   }
   keepPieces(tx, edition, "lens", written(document.lens));
+  keepPieces(tx, edition, "outcomes", written(outcomesIn(document)));
+}
+/** An act as a case that carries no numbers of it tells it: nothing settles that another is the same. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+const actUnsettled = (office: string): ActNamed => ({
+  ...{ kind: null, days: null, office: { name: office, numbers: [] }, concerned: [], parties: [] },
+  ...{ within: null, rows: [], settles: false },
+});
+/** Each outcome that the text states of an act by a rule. */
+function outcomesIn({ determinations, chain }: CaseDocument): readonly OutcomeInHand[] {
+  const ids = new Map(chain.map(({ key, inquiry }) => [key, inquiry as unknown as ImportedFindingId]));
+  return determinations.flatMap(({ act, rests, rules = [] }, determination) => {
+    const findings = rests.flatMap((on) => (on.from === "this_case" ? (ids.get(on.finding) ?? []) : []));
+    return rules.flatMap((rule, norm): readonly OutcomeInHand[] =>
+      "none" in rule
+        ? []
+        : [
+            {
+              ...{ at: { determination, norm }, act: actUnsettled(act.office), portion: rule.portion },
+              ...{ list: rule.list, part: rule.part, reads: rule.worked.states.is, findings },
+              restsElsewhere: findings.length < rests.length,
+            },
+          ],
+    );
+  });
 }
 /** Which documents and observations a finding rests on, itself or by what is beneath it, each by its place in the case,
  *  from one. Whatever its legs and their calculations name by an id or a fingerprint of the case's own is taken, however

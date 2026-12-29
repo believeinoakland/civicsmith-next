@@ -118,6 +118,46 @@ export const Cases = casesObject({
     assert.equal(await given([its]), null);
   },
 
+  // canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
+  "what an edition states of each act and rule is held with what it rests on, and settles no act yet": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const key = await newKey();
+    const list = { list: "port-ellery-contracts-over-50000", version: 1, sha256: LEASE };
+    const part = { key: "approval", speaksOf: "the vote", notLookedAt: ["the clerk's copy"] };
+    const stated = { portion: null, list, part, worked: { states: { is: "not_followed" } } };
+    const act = { what: "An award", office: "City Council", when: null, actedBy: [] };
+    const [mine] = caseOf().chain;
+    assert.ok(mine !== undefined);
+    const here = { from: "this_case", finding: mine.key };
+    const determinations = [
+      { act, rests: [here], rules: [{ portion: null, none: "no_list" }, stated] },
+      { act, rests: [here, { from: "published" }], rules: [{ ...stated, portion: "s2", part: null }] },
+      { act, rests: [here], norms: [] },
+    ] as never;
+    // Its files are packed of the case without them: what is taken from the text alone is looked at.
+    const coming = await w.coming(ACT, await pack(caseOf(), key), key);
+    const { edition } = value(w.keep({ ...coming, document: { ...coming.document, determinations } }));
+    const told = C.outcomesInHand(w.held, edition.id);
+    const both = { list, reads: "not_followed", findings: [mine.inquiry] };
+    assert.deepEqual(
+      told.map(({ act: _, ...one }) => one),
+      [
+        { ...both, at: { determination: 0, norm: 1 }, portion: null, part, restsElsewhere: false },
+        { ...both, at: { determination: 1, norm: 0 }, portion: "s2", part: null, restsElsewhere: true },
+      ],
+    );
+    assert.deepEqual(
+      told.map(({ act: { office, settles } }) => [office.name, settles]),
+      [
+        ["City Council", false],
+        ["City Council", false],
+      ],
+    );
+  },
+
   // canon:ctgmk2 — A case file is imported into a new, read-only project; a newer edition arrives beside the old
   "an edition that goes nowhere writes nothing, and its files wait for its act to say where": async (
     state,

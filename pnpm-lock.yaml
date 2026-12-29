@@ -9916,6 +9916,9 @@ importers:
 
   packages/slice/import-keeping:
     dependencies:
+      '@civicsmith/found-rule-questions':
+        specifier: workspace:*
+        version: link:../../found/rule-questions
       '@civicsmith/found-signatures':
         specifier: workspace:*
         version: link:../../found/signatures
