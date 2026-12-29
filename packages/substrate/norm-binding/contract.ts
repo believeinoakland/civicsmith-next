@@ -56,6 +56,7 @@ import type {
   OwnWordsRequired,
   ProposalSetAside,
   Proposed,
+  SetAside,
   SettingAside,
   WorkHold,
   WorkKind,
@@ -796,8 +797,8 @@ export type NormsProposal =
 
 /** A proposal as held: its id, the request it answers (`null` where it answers none), what it proposes, who proposed
  *  it, whether it is machine work, when, its passages whose place could not be told, what it was adopted as (`null`
- *  where it was not, or the viewer may not see what it made), and who set it aside, when and why (`null` where none
- *  did). */
+ *  where it was not, or the viewer may not see what it made), and by whom and when, told by the same; and who set it
+ *  aside, when and why (`null` where none did), which stays beside its adoption. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export type HeldProposal = {
   readonly id: ProposalId;
@@ -808,6 +809,7 @@ export type HeldProposal = {
   readonly at: Instant;
   readonly placeUndetermined: PlaceUndetermined;
   readonly adoptedAs: Id<string> | null;
+  readonly taken: Omit<SetAside, "reason"> | null;
   readonly setAside: ProposalSetAside | null;
 };
 
@@ -848,7 +850,7 @@ export const proposeToNorms: Op<
 // canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
 export type ProposalAdopted = "proposal_adopted";
 
-/** A member set the proposal aside, and one set aside is never taken up. */
+/** A member set the proposal aside already. It may still be taken up. */
 // canon:3c03sk — Proposal
 export type ProposalAside = "proposal_set_aside";
 
@@ -856,13 +858,13 @@ export type ProposalAside = "proposal_set_aside";
 // canon:z4fbdh — A proposal with no captured text is adopted as a measure only once a member names its text
 export type TextUnnamed = "text_unnamed";
 
-/** Takes the acceptance of a proposal (as proposed, edited, or in the member's own words; a norm's acceptance carries
+/** Takes the acceptance of a proposal, set aside or not (as proposed, edited, or in the member's own words; a norm's acceptance carries
  *  the declaration's fields that the proposal leaves open, and always the member's own reason) and performs the act it
  *  proposes, never another (an edit of one shape into another is `arguments_malformed`), as the member's own, at most
  *  once, the uptake kept, after `kernel/work`'s `judgeUptake`: `declareNorm`, `recordForce` or `writeRelation` of
  *  `substrate/norms`, the last with the claiming layer's validator, and `recordAdoption` or `recordImposition`, each
- *  refusing as that act does, with all it tells of why. One that another member decided meanwhile is
- *  refused as decided, before anything their act changed. A proposer's stated reason never serves as the member's.
+ *  refusing as that act does, with all it tells of why. One that another member adopted meanwhile is
+ *  refused as adopted, before anything their act changed. A proposer's stated reason never serves as the member's.
  *
  *  * What `declaration` carries, by what is proposed. A norm: the fields of `declareNorm` that the proposal leaves
  *  open, among them `held` where it names no text, and `corrects`, which no proposal says. An adoption: `from`, when it began, always, and refused
@@ -880,7 +882,6 @@ export const acceptNormsProposal: Op<
   | NotAMember
   | ProposalUnknown
   | ProposalAdopted
-  | ProposalAside
   | TextUnnamed
   | OwnWordsRequired
   | KindUnregistered
@@ -913,8 +914,8 @@ export const acceptNormsProposal: Op<
 > = acceptNormsProposalImpl;
 
 /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
- *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept
- *  with who set it aside, when and why, which `readProposal` answers. Refused where the caller could not take the
+ *  nothing the proposal proposes, the proposal is no longer among those open, and it is kept with who set it
+ *  aside, when and why, which `readProposal` answers, until a member takes it up. Refused where the caller could not take the
  *  proposal up, or it is already decided. A reason that begins with a web address is `text_malformed`; any other that
  *  isn't taken is `arguments_malformed`. */
 // canon:3c03sk — Proposal
@@ -941,14 +942,21 @@ export const readProposal: Op<
   "look"
 > = readProposalImpl;
 
-/** Takes a project or `null` (proposals made for none), a state (`open`, `adopted`, `set_aside` or `all`), a position
- *  and a limit (at most 50 by default, 200 at most), and answers a page of proposals the viewer may see as
+/** Takes a project or `null` (proposals made for none), or 1 to 200 ids (`about`) in place of it, for those made for any
+ *  project among them, one the viewer may not see finding nothing and not being told; a state (`open`, `adopted`,
+ *  `set_aside`, one adopted since included, or `all`), a position and a limit (at most 50 by default, 200 at most), and answers a page of proposals the viewer may see as
  *  `readProposal` does; any other is neither listed nor counted. A position is the id of a proposal the viewer may
  *  see; any other is `position_malformed`, a hidden proposal's as one never made. */
 // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const proposals: Op<
-  { readonly project: string | null; readonly state: string; readonly after: string | null; readonly limit: number },
+  {
+    readonly project: string | null;
+    readonly about?: readonly string[] | null;
+    readonly state: string;
+    readonly after: string | null;
+    readonly limit: number;
+  },
   Page<HeldProposal>,
   ArgumentsMalformed | PositionMalformed,
   "look"

@@ -68,7 +68,15 @@ import {
 import { type BindingState, fullySees, isMember, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
 import { holdUndetermined, undeterminedOf } from "./undetermined.ts";
-import { decidedBy, decidedNow, type ProposalClosed, type ProposalDecided, type Taking, takeUp } from "./uptake.ts";
+import {
+  adopted,
+  decidedBy,
+  decidedNow,
+  type ProposalClosed,
+  type ProposalDecided,
+  type Taking,
+  takeUp,
+} from "./uptake.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -247,6 +255,9 @@ function proposalFrom(state: BindingState, ctx: CallContext, row: Row): C.HeldPr
     at: text(row.made_at) as C.HeldProposal["at"],
     placeUndetermined: undeterminedOf(state, ctx, text(row.id)),
     adoptedAs: madeSeen ? (made as Id<string>) : null,
+    taken: madeSeen
+      ? { by: text(row.taken_by) as ProposalSetAside["by"], at: text(row.taken_at) as ProposalSetAside["at"] }
+      : null,
     setAside:
       row.aside_by === null
         ? null
@@ -335,7 +346,7 @@ export async function acceptNormsProposalRun(
   if (memberReason(args.value.reason) === null) return textRefused("reason", args.value.reason, REASON_MAX);
   const row = proposalRow(state, ctx, args.value.proposal);
   if (row === null) return refuse("proposal_unknown");
-  const already = decidedBy(row);
+  const already = adopted(row);
   if (already !== null) return refuse(already);
   const uptake = judgeUptake(NORMS_WORK_KIND, args.value.taken);
   if (!uptake.ok) return refuse(uptake.code);
@@ -417,7 +428,7 @@ export async function acceptNormsProposalRun(
   return recorded.ok ? accept({ made: recorded.value.id }) : recorded;
 }
 
-/** Sets a proposal aside as the member's own act, writing nothing it proposes. */
+/** Sets a proposal aside as the member's own act, writing nothing it proposes. A member may take it up later. */
 // canon:3c03sk — Proposal
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export async function setAsideNormsProposalRun(
@@ -473,7 +484,7 @@ export async function proposalsRun(
 > {
   const args = parseProposals(given);
   if (!args.ok) return args;
-  const { project, after, limit } = args.value;
+  const { project, about, after, limit } = args.value;
   const which = args.value.state;
   if (!["open", "adopted", "set_aside", "all"].includes(which)) return refuse("arguments_malformed");
   if (limit < 1 || limit > PROPOSALS_PAGE_MAX) return refuse("arguments_malformed");
@@ -484,13 +495,20 @@ export async function proposalsRun(
     position = Number(row.seq);
   }
   const rows = (
-    project === null
-      ? state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE project IS NULL AND seq > ${position} ORDER BY seq`)
-      : state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE project = ${project} AND seq > ${position} ORDER BY seq`)
+    about !== null
+      ? state.rows(
+          sql`SELECT * FROM ${PROPOSAL} WHERE project IN (SELECT value FROM json_each(${canonical(about)})) AND seq > ${position} ORDER BY seq`,
+        )
+      : project === null
+        ? state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE project IS NULL AND seq > ${position} ORDER BY seq`)
+        : state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE project = ${project} AND seq > ${position} ORDER BY seq`)
   ).filter((row) => {
     if (!proposalSeen(state, ctx, row)) return false;
     const { adoptedAs, setAside } = proposalFrom(state, ctx, row);
-    return which === "all" || which === (setAside !== null ? "set_aside" : adoptedAs !== null ? "adopted" : "open");
+    // One set aside and adopted since is both, with both acts told.
+    if (which === "set_aside") return setAside !== null;
+    if (which === "adopted") return adoptedAs !== null;
+    return which === "all" || (setAside === null && adoptedAs === null);
   });
   const page = rows.slice(0, limit);
   const items = page.map((row) => proposalFrom(state, ctx, row));
