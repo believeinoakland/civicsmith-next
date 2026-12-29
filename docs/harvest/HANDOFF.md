@@ -23,7 +23,7 @@ The design is [`civicsmith-states-breach.md`](../engineering/slices/port/owed/ci
 
 ## What is left, in order
 
-> **Two holds on publishing.** Until 6b-2 is on `main`, no case may be published from a copy of the program: it could rest on a paper that it can't publish. Once GitHub shows it merged, that hold is over. The second stands either way: until part 3a of notices unit 10 is on `main`, no case that relies on a list of private persons by race or the like is published, nor is a review link to one given to an outsider: it would show who they are.
+> **Three holds on publishing.** Until 6b-2 is on `main`, no case may be published from a copy of the program: it could rest on a paper that it can't publish. Once GitHub shows it merged, that hold is over. The second stands either way: until part 3a of notices unit 10 is on `main`, no case that relies on a list of private persons by race or the like is published, nor is a review link to one given to an outsider: it would show who they are. The third: until unit `act-named` is on `main`, no case is published at all, since it couldn't say which of two like acts it speaks of (item [1157](rulings/1157.md)).
 
 The numbers 6 to 12 name units of the rebuild, and "notices unit" those of the plan for the open notices (`units/notices/plan.md`): two different lists.
 
@@ -43,7 +43,7 @@ For Arch, once it is merged: the five texts under "For the canon" in the descrip
 
 ### 2. Unit 9b-3: the case behind a letter
 
-It can begin the moment 6b-2 is on `main`. `app/plane` gives `cases` (`CasesStating` of `slice/action-keeping`): which published or held case states the same act, rule and part. All else is built: `units/br-9b/left.md`. Until it is in, no letter says "not followed" (item [1107](rulings/1107.md)). Another team's case doesn't serve until Bob answers `qy34mxaqn`.
+It can begin the moment 6b-2 is on `main`. `app/plane` gives `cases` (`CasesStating` of `slice/action-keeping`): which published or held case states the same act, rule and part. All else is built: `units/br-9b/left.md`. Until it is in, no letter says "not followed" (item [1107](rulings/1107.md)). It serves the team's own cases, and doesn't wait for another team's: Bob has answered `qy34mxaqn` (item [1157](rulings/1157.md)), and that comes with unit `act-named` ([`act-named.md`](../engineering/slices/port/owed/act-named.md)), after part 3a of notices unit 10.
 
 ### 3. The open notices
 
@@ -54,6 +54,7 @@ It can begin the moment 6b-2 is on `main`. `app/plane` gives `cases` (`CasesStat
 | Notices unit | Where it stands | Open |
 |---|---|---|
 | **10,** people in a published case | **First after 6b-2,** and part 1 can go beside 9b-3. The paper is `case-people-answers.md` on `claude/br-people`, `1be566449`, read twice; part 1's writer reads its last mends first. Parts 1, 2a, 2b, 3a, 3b, 4, in this order; 2a may go beside 1. Start with `units/br-people/left.md`. Look for Bob's answer to `qy8bfg5vf` before 3a. It closes `npccwqyzk` and `ndpp1n2z6` too, which the unit's page doesn't name | 34 |
+| **`act-named`,** a case says exactly which act it speaks of (not one of the notices plan's units) | On paper: [`act-named.md`](../engineering/slices/port/owed/act-named.md), item [1157](rulings/1157.md). After part 3a of unit 10, and in any case before a first case is published | its flaw notices |
 | **11,** what a case states is held to evidence | Two workers in turn. `n817c8gtv` (`ui/case`) and the second report in `nv0t7k1dz` belong to it or to unit 10's part 4: look at both | 19 |
 | **12,** what is left out, and the choice of what goes in | A page of design first, then two workers in turn. 6b-2 names a *rule* left out; evidence left out is still to do | 63 |
 | **13,** facts and opinion, marked and confirmed | After a page of design | 33 |
@@ -82,7 +83,7 @@ This and the chain after it wait for Bob's word. Ask him for it in the viewer in
 | **10f** what came of it, and the escalation: `ui/matter` | "For 10f" in `units/br-10b/left.md` and `units/br-10a/left.md`, and [`br-8b.md`](../engineering/slices/port/owed/br-8b.md); with it the row `change_pursuit` of `ui/home`. What `claude/ui-matter-begun` holds is read before it is taken | nothing; its links to letters: `ui/action` |
 | **6c** the act undone, in the form of a case | Bob: it counts as putting the breach right (item [1099](rulings/1099.md)). Closes `ntsmyr4nb`, `nf2fqb2tv`, `n0m2dvfqg` | 6b-2 |
 | **12a** the bridge comes out; **12b** the answer's names | `determinations-answers.md` §8, `action-answers.md` §8. 12a also takes out the member's claim and the override of `slice/action` and `slice/action-keeping` (`n8a0z9sch`, `n3a1at4cm`, `nyk1nzg2j`) | 6b-2, 9b-3, 10d, 10f |
-| **11** Oakland's four lists | `units/br-11/left.md`. Drafts 4 and 8 of California's can't come to "followed" yet, and are refused: [`br-6b2-part.md`](../engineering/slices/port/owed/br-6b2-part.md) | the City's published code, which the environment can't reach; `qn1ryajyy` |
+| **11** Oakland's four lists | `units/br-11/left.md`. Drafts 4 and 8 of California's can't come to "followed" yet, and are refused: [`br-6b2-part.md`](../engineering/slices/port/owed/br-6b2-part.md) | the City's published code, which the environment can't reach. Bob has answered `qn1ryajyy` (item [1158](rulings/1158.md)): a small change to the check on lists, any time before a list is published, and what it means for each draft: [`spirit.md`](../engineering/slices/port/owed/spirit.md) |
 
 Still owed by [`br-10e.md`](../engineering/slices/port/owed/br-10e.md): a question asked for what is missing doesn't lead back to its rule, a listing doesn't tell a withheld outcome from none stated, and no project leads to `/app/matter/new/<project>`. Jobs 3 to 6 of [`repeated-reads.md`](../engineering/slices/port/owed/repeated-reads.md) are made in the units that open their packages.
 
@@ -127,7 +128,7 @@ The decisions of Ports #23 to #29 stand in the rulings up to [1082](rulings/1082
 - **The two on publishing,** at the head of "What is left".
 - **No AI is asked,** of any provider, until Bob says so (item [1135](rulings/1135.md)).
 - **Who says that a rule was broken** (items [990](rulings/990.md), [991](rulings/991.md), [995](rulings/995.md)): the evidence decides, and Civicsmith states what it shows; never a member, and it is never written that Civicsmith or a list decides.
-- **A proposed determination** (items [1125](rulings/1125.md), [1127](rulings/1127.md)), **poor pages and tables read by AIs** (items [1120](rulings/1120.md), [1122](rulings/1122.md)) and **the report of a fault** (item [1113](rulings/1113.md)) aren't begun without his word. Nothing is built that rules them out.
+- **A proposed determination** (items [1125](rulings/1125.md), [1127](rulings/1127.md), and [1158](rulings/1158.md) for that of a law's spirit), **poor pages and tables read by AIs** (items [1120](rulings/1120.md), [1122](rulings/1122.md)) and **the report of a fault** (item [1113](rulings/1113.md)) aren't begun without his word. Nothing is built that rules them out.
 - **No list is shipped as it stands:** the twelve are drafts that no person has checked ([1049](rulings/1049.md)).
 - **Court orders** (items [727](rulings/727.md), [731](rulings/731.md)): nothing new is built to remove, withhold or destroy something because a court orders it. One document that is illegal to possess can still be destroyed in a published case (item [772](rulings/772.md)).
 - **Nothing removes a whole follow, watch, request or sweep** (item [716](rulings/716.md)), nor a whole import from a register (item [799](rulings/799.md)).
@@ -140,12 +141,8 @@ Open in the viewer at 11:25 UTC, nine: `NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy n
 
 | Question | On | Whose |
 |---|---|---|
-| `qy34mxaqn` | `jehzrp`: who says that another team's case is about the same act as a letter? | ours |
 | `qy8bfg5vf` | `6mfsp9`: may a case name a private person beside the row in which their name is covered? Before part 3a of notices unit 10 | ours |
-| `qn1ryajyy` | `7kx8wp`: may a list ask about words that the law gives no measure for? | ours |
 | `qfavkzxx0` | `sjx0qb`: may `slice/plans` and `slice/plan-replies` begin? | Port B's |
-| `q5h88f6cz` | `rhk8yx`: should a new administrator first choose a new password? | Port B's |
-| `qt7s6ad5c` | `173kb6`: does the city's name alone make a private document bear on a question? | Arch's |
 | `qn1hy44mq`, `qa5kzyye6`, `q0tgn2xzp` | the assistant's words, and the tests of AI models | Arch's |
 
 - **Only he can do:** allow `www.calhr.ca.gov` and `grandjury.acgov.org` in the environment's network settings (item [1104](rulings/1104.md); then `nnnrew9xp` is a small job); and [`OWED.md`](../engineering/slices/port/OWED.md), "Only Bob can do".

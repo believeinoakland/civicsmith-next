@@ -22,6 +22,8 @@ For a session that starts with nothing but this repository. Port B #10 (`session
 
 | What | Where it stands | Waits for |
 |---|---|---|
+| **`bearing`, part 1,** a small repair in `slice/watches`: which names make a private document bear on a question (item [1161](rulings/1161.md)). Part 2, by an AI, comes later | Not begun: [`bearing.md`](../engineering/slices/port/owed/bearing.md) | nothing |
+| **`link-told`,** a small repair in `kernel/credentials` and `ui/settings`: who agrees to a new administrator is told of an administrator's link used on that account (item [1159](rulings/1159.md)) | Not begun: [`link-told.md`](../engineering/slices/port/owed/link-told.md) | nothing |
 | **`slice/plans`,** claude/sm-b8-plans, `986167730` (`b8-plans`) | See below | Bob's word alone, asked in the viewer by `qfavkzxx0` (on `sjx0qb`; it asks for plan-replies too): 3b-3, 3b-4, 8a, 8b are on main |
 | **`slice/plan-replies`,** claude/sm-b8-replies, `347977f77` (`b8-replies`), with the assistant's plan parts (`nst23x94x`) | See below | plans |
 | **`slice/counsel-packets`, unit C** (`n78cx7s93`, `ns50yvt8f`; `b8-packets`): Civicsmith's own statement in a packet, some 100 lines | Needs two functions of `slice/filings`, named in `n78cx7s93` | 9b (Port #30, claude/br-9b), then Bob |
@@ -81,7 +83,7 @@ Reasons and tradeoffs stand in each pull request.
 
 ## For Bob
 
-- **Open in the viewer:** `q5h88f6cz`: should somebody who is made an administrator first choose a new password? `qfavkzxx0`: may plans and plan-replies begin? (`qy34mxaqn` is Port #30's.) The six of #9 are all answered: `qg10p41t7` (1106), `qs9wxebng` (1108), `qfahwq7eq` (1086, 1111), `qvd0sm1xw` (1105), `qggegaq87` (1097), `qanphsb1e` (1104).
+- **Open in the viewer:** `qfavkzxx0`: may plans and plan-replies begin? (Answered: `q5h88f6cz`, item [1159](rulings/1159.md); `qy34mxaqn`, once Port #30's, item [1157](rulings/1157.md).) The six of #9 are all answered: `qg10p41t7` (1106), `qs9wxebng` (1108), `qfahwq7eq` (1086, 1111), `qvd0sm1xw` (1105), `qggegaq87` (1097), `qanphsb1e` (1104).
 - **Decided by the session, which he may want otherwise:** concluding tells that nothing counts and doesn't refuse (1155, 1); a contract's end doesn't end a duty under its clause (1152, 7); two administrators who share their only computer can't use each other's links (1159, 1).
 
 ## How it is run
