@@ -40,8 +40,26 @@ const NOT_STATED = { ...rule, none: "not_stated" };
 
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
-test("each outcome has its sentences, with what they rest on and what is missing", () => {
-  const says = (one: RuleGiven) => told(state(one)).says;
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+test("each outcome has its sentences, with what they rest on, what is missing, and the part of the rule it speaks of", () => {
+  const WHOLE = " This speaks of all that the rule asks.";
+  const part = { key: "vote", speaksOf: "the vote", notLookedAt: ["who signed the contract", "whether it was filed"] };
+  /** What is said by a list that asks about all of its rule, without the sentence that says so. By one that asks about a
+   *  part, the same is said, on the part, and what wasn't looked at stands beside it. */
+  const says = (one: RuleGiven) => {
+    const { says: whole, part: none } = told(state(one));
+    assert.equal(none, null);
+    assert.ok(whole.endsWith(WHOLE), whole);
+    const ofPart = told(state({ ...one, asked: { ...one.asked, list: { ...one.asked.list, part } } }));
+    assert.deepEqual(ofPart.part, part);
+    const said = whole.slice(0, -WHOLE.length);
+    const outcome = said.lastIndexOf(". ") + 2;
+    assert.equal(
+      ofPart.says,
+      `${said.slice(0, outcome)}On the vote: ${said.charAt(outcome).toLowerCase()}${said.slice(outcome + 1)} Not looked at: who signed the contract; whether it was filed.`,
+    );
+    return said;
+  };
   const act =
     "The act, in the team's words: “the signing of contract 24-118”. The office, in the team's words: “the city manager”.";
   const price72 = "The contract is for $72,000, over $50,000.";
@@ -90,6 +108,10 @@ test("of a rule not known to bind the office a difference is told as a compariso
     /Whether the rule binds the office isn't known\. Compared with .* was not as it asks\. That is a comparison/,
   );
   assert.ok(!says.includes("The rule was not followed"));
+  const part = { key: "vote", speaksOf: "the vote", notLookedAt: ["who signed the contract"] };
+  const list = { ...contracts, part };
+  const ofPart = told(state(given("undetermined", [LARGE, silent], { stands, list })));
+  assert.match(ofPart.says, / On the vote: compared with what the rule asks, the act was not as it asks\./);
 });
 
 // canon:xkhh58 — Neutral on policy: Civicsmith's words take no position and never characterize a person or office

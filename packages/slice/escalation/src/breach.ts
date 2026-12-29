@@ -1,7 +1,8 @@
 // How a breach stands now, by how each norm reads: which norms an escalation pursues, what of them a call is told, and
 // whether there is anything left to press. A call that isn't told how some norm of the line reads is told so of all that
 // turns on any (rule: what is withheld).
-import { type BreachStands, type DeterminationHeld, determinationSight } from "@civicsmith/slice-determinations";
+import { type DeterminationHeld, determinationSight } from "@civicsmith/slice-determinations";
+import type { EscalationListed } from "../contract.ts";
 import type { Held, Seen } from "./eyes.ts";
 import { type Line, lastOf, type Named, type Norm, normsOf, normsPursued, showsOf } from "./line.ts";
 import type { State } from "./state.ts";
@@ -41,9 +42,11 @@ export function isPressed(state: State, one: Held): boolean {
   });
 }
 const findsBreach = (norms: Iterable<Norm>): boolean => [...norms].some((one) => showsOf(one) === "not_followed");
-/** Whether the last determination of a line finds a breach, as it stands. */
-export function breachOf(line: Line | readonly [DeterminationHeld]): BreachStands["is"] {
+/** Whether the last determination of a line finds a breach, as it stands. Where it finds none, that is no word that there
+ *  was none: a norm may read undetermined, or speak of another part than the one that was broken. */
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+export function breachOf(line: Line | readonly [DeterminationHeld]): NonNullable<EscalationListed["breach"]> {
   const { is } = lastOf(line).standing;
   if (is !== "live") return is;
-  return findsBreach(normsOf(line).values()) ? "live" : "no_breach";
+  return findsBreach(normsOf(line).values()) ? "live" : "none_shown";
 }

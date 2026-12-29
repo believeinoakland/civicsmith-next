@@ -14,7 +14,7 @@ import {
   replacedBy,
   statementsOn,
 } from "./kept.ts";
-import { isBreach, isNoBreach, lineOf, normIn, readUnderIn, sameNorm, standingOf } from "./line.ts";
+import { isBreach, isCleared, lineOf, normIn, readUnderIn, sameNorm, standingOf } from "./line.ts";
 import { idOf, State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -31,15 +31,16 @@ export const breachEnded: typeof C.breachEnded = (handle, ctx, determination, no
   if (newest === undefined) return null;
   const isLive = standingOf(state, newest.determination) === "live";
   // A line is of one act, so a norm that the newest leaves out reads for the act as the last that names it has it.
-  const readsNow = (one: Asked) => {
+  const isClearedNow = (one: Asked): boolean => {
     const under = readUnderIn(line, one);
-    return under === null ? null : (normIn(under, one)?.reads ?? null);
+    const now = under === null ? undefined : normIn(under, one);
+    return now !== undefined && isCleared(now);
   };
   const restored = norms.map((one) => ({
     norm: one.norm,
     portion: one.portion,
     by:
-      isLive && isNoBreach(readsNow(one))
+      isLive && isClearedNow(one)
         ? ("determination" as const)
         : cureStandsSeen(state, ctx, line, one)
           ? ("cure" as const)

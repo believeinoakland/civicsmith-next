@@ -150,6 +150,11 @@ const list = (id: string, text: string, stood: rq.LawText["stood"], basis: strin
     stood,
     basis,
   },
+  part: {
+    key: "filing",
+    speaksOf: "whether the statement was filed in time",
+    notLookedAt: ["whether the statement is whole and true"],
+  },
   laws: [
     { law: OFFICES, ...lawText("Cal. Gov. Code § 87200", "The offices", STATEMENT_OFFICES, "2012-09-27") },
     {
@@ -370,19 +375,6 @@ const list = (id: string, text: string, stood: rq.LawText["stood"], basis: strin
       [yes("Annual statement filed 1 December 2026")],
       "last",
     ),
-    // "Asks nothing here": what the statement holds, another duty on the same paper.
-    open(
-      "the_rest",
-      "Does the statement disclose what this text asks for?",
-      [
-        rule(
-          "disclosing the person’s investments and the person’s interests in real property held on the date of assuming office",
-        ),
-      ],
-      "form",
-      ["whether the statement is whole and true"],
-      "Whether the statement is whole and true is not asked here.",
-    ),
     // S1
     s1.question,
   ],
@@ -392,7 +384,7 @@ const list = (id: string, text: string, stood: rq.LawText["stood"], basis: strin
     any(not(is("subject_to_confirmation")), is("ten_days")),
     any(all(not(is("same_office_before")), is("term_begun")), is("whether_assumed_then")),
   ),
-  kept: all(any(is("filed"), all(is("filed_with_the_clerk"), is("paper_counts"))), is("the_rest")),
+  kept: any(is("filed"), all(is("filed_with_the_clerk"), is("paper_counts"))),
   excepted: [
     {
       exception: "yearly_statement",
@@ -406,7 +398,8 @@ const list = (id: string, text: string, stood: rq.LawText["stood"], basis: strin
   ],
   parts: [
     ...parts("rule", text, [
-      ["(a) (1) A person who is elected", { by: ["office", "the_rest"] }],
+      ["(a) (1) A person who is elected", { by: ["office"] }],
+      ["disclosing the person’s investments", { other: "It is what the statement must hold, and not its filing." }],
       [
         "(2) A person who is elected",
         {
@@ -431,9 +424,9 @@ const list = (id: string, text: string, stood: rq.LawText["stood"], basis: strin
   ],
   examples: [
     {
-      says: "A new council member takes the oath on 4 January 2027, and the Commission's record shows the statement filed on 29 January. What it discloses is not asked here.",
+      says: "A new council member takes the oath on 4 January 2027, and the Commission's record shows the statement filed on 29 January.",
       reads: ordinary,
-      comes: "undetermined",
+      comes: "followed",
     },
     {
       says: "The record shows none by 3 February, no earlier term, and no yearly statement since 5 November 2026.",

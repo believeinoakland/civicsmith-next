@@ -222,11 +222,14 @@ export const Cases = casesObject({
     assert.equal(joined.reads, "undetermined");
     assert.equal(questionOf(joined, "over_limit")?.laid.length, 2);
     const [before] = normsHeld(answers, [twin], null);
-    assert.deepEqual(new Set(before?.noted), new Set(["undetermined", "asked_nothing"]));
+    assert.deepEqual(new Set(before?.noted.map((one) => one.reads)), new Set(["undetermined", "asked_nothing"]));
     await w.pass(DAY);
     for (const held of normsHeld(answers, [twin, of], null)) {
       assert.deepEqual([held?.reads, held?.mark], [before?.reads, before?.mark], "noted or not, by either name");
-      assert.deepEqual(held?.noted, ["undetermined"]);
+      assert.deepEqual(
+        held?.noted.map((one) => one.reads),
+        ["undetermined"],
+      );
     }
     assert.deepEqual(
       (await read(w, twin)).had.map(({ outcome }) => outcome),

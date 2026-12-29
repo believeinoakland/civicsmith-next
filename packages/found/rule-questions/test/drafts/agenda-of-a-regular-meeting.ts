@@ -9,7 +9,6 @@ import {
   done,
   hasWebsite,
   is,
-  judgment,
   law,
   lawText,
   legislativeBody,
@@ -113,15 +112,6 @@ const questions: rq.RuleQuestion[] = [
       no("The regular meeting of 20 January 2026 is cancelled."),
     ],
   ),
-  // 1.4
-  open(
-    "time_and_place",
-    "For what day, hour and place was it called?",
-    [rule("shall specify the time and location of the regular meeting")],
-    "form",
-    ["the hour and the place that an agenda names, or that it names none"],
-    "Which hour and place the agenda names is not asked here.",
-  ),
   // 1.5
   posted(
     "posted",
@@ -175,35 +165,6 @@ const questions: rq.RuleQuestion[] = [
       "the agenda was not posted on the website 72 hours before the meeting",
     ],
   ),
-  // 1.9
-  open(
-    "unlisted_item",
-    "Do the minutes show an item that the agenda, as it stood 72 hours before, didn't have?",
-    [rule("each item of business to be transacted or discussed")],
-    "form",
-    ["every item of the minutes held against every item of each version of the agenda"],
-    "Whether the minutes show an item that the agenda didn't have is not asked here.",
-  ),
-  // "Needs a judgment"
-  judgment(
-    "well_described",
-    "Is each item's description a “brief general description”?",
-    [rule("a brief general description of each item of business")],
-    "The law asks for a “brief general description”, and no text says what that takes.",
-  ),
-  // "The rest of the section": another duty on the same agenda, on which the draft says nothing.
-  open(
-    "the_rest",
-    "Does the agenda do what else this text asks of it, for persons with a disability?",
-    [
-      rule(
-        "The agenda shall include information regarding how, to whom, and when a request for disability-related modification or accommodation",
-      ),
-    ],
-    "form",
-    ["whether other formats were asked for and given, and what the agenda says of such requests"],
-    "What the agenda says for persons with a disability is not asked here.",
-  ),
   // S1
   s1.question,
 ];
@@ -217,6 +178,15 @@ const list = (id: string, text: string, stood: rq.LawText["stood"], basis: strin
     stood,
     basis,
   },
+  part: {
+    key: "posting",
+    speaksOf: "when and where the agenda was posted",
+    notLookedAt: [
+      "which hour and place of the meeting the agenda names",
+      "what the agenda says of each item, and whether it names every one",
+      "what the agenda says for persons with a disability",
+    ],
+  },
   laws: [
     ...legislativeBody.laws,
     {
@@ -228,34 +198,25 @@ const list = (id: string, text: string, stood: rq.LawText["stood"], basis: strin
   questions,
   covers: all(is("legislative_body"), is("regular"), is("held")),
   kept: any(
-    all(
-      is("time_and_place"),
-      is("posted"),
-      is("place_open"),
-      any(not(is("website_asked")), not(is("has_website")), is("posted_online")),
-      not(is("unlisted_item")),
-      is("well_described"),
-      is("the_rest"),
-    ),
-    // A committee's late agenda can't be told; one in time can't either, by what else is left open.
+    all(is("posted"), is("place_open"), any(not(is("website_asked")), not(is("has_website")), is("posted_online"))),
+    // A committee's late agenda can't be told.
     all(is("committee"), is("committees_late_agenda")),
   ),
   excepted: [s1.excepted],
   parts: [
     ...parts("rule", text, [
       ["(1) At least 72 hours", { by: ["legislative_body", "regular", "held", "posted", "posted_online"] }],
-      ["(A) The agenda shall contain ", { by: ["unlisted_item", "well_described"] }],
-      ["a brief general description", { judgment: "well_described" }],
-      [" of each item of business", { by: ["unlisted_item"] }],
+      ["(A) The agenda shall contain ", { other: "It is what the agenda says of each item, and not its posting." }],
       [
         "A brief general description of an item generally",
         { nothing: "It says what a description “generally need not” be." },
       ],
       [
         "(B) The agenda shall specify the time",
-        { by: ["time_and_place", "posted", "place_open", "has_website", "posted_online"] },
+        { other: "It is which hour and place of the meeting the agenda names, and not its posting." },
       ],
-      ["(C) (i) If requested", { by: ["the_rest"] }],
+      ["and shall be posted in a location", { by: ["posted", "place_open", "has_website", "posted_online"] }],
+      ["(C) (i) If requested", { other: "It is what is done for persons with a disability, and not the posting." }],
     ]),
     ...legislativeBody.parts,
     ...parts({ law: WEBSITE }, AGENDA_WEBSITE, [["(d) For purposes", { by: ["website_asked"] }]]),
@@ -263,7 +224,7 @@ const list = (id: string, text: string, stood: rq.LawText["stood"], basis: strin
   ],
   examples: [
     {
-      says: "A council's meeting of Tuesday 20 January 2026; posted at the outdoor board, open day and night, and on the website on 9 January. The hour, the place and the items named are not asked here.",
+      says: "A council's meeting of Tuesday 20 January 2026; posted at the outdoor board, open day and night, and on the website on 9 January.",
       reads: {
         legislative_body: "yes",
         regular: "yes",
@@ -276,7 +237,7 @@ const list = (id: string, text: string, stood: rq.LawText["stood"], basis: strin
         posted_online: "yes",
         suspended: "no",
       },
-      comes: "undetermined",
+      comes: "followed",
     },
     {
       says: "The same, but the clerk's file and answer show no posting before 17 January.",

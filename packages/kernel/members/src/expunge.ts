@@ -55,7 +55,7 @@ const removalVoteHeld = (row: Row): Held => ({
 type Found = { readonly held: readonly Held[]; readonly waiting: boolean };
 
 /** The rows that hold the words written about a member, or why the caller may not have them removed. The reasons of a vote
- *  on them that is open are none of these, whoever asks. */
+ *  on them that is open are none of these, whoever asks, that of a voter who administers no more among them. */
 // canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
 function find(
   auth: Members,
@@ -71,7 +71,7 @@ function find(
   );
   const votes = auth.rows(sql`SELECT * FROM ${REMOVAL_VOTES} WHERE target = ${member} AND reason <> ''`);
   const isOpen = openVotes(auth, member).length > 0;
-  const over = votes.filter((row) => !isOpen || Number(row.open) !== 1);
+  const over = votes.filter((row) => !isOpen || Number(row.open) === 0);
   const waiting = over.length < votes.length;
   const held = [
     ...events.map((row) => entry(MEMBER_EVENTS, ["entry"], row, { reason: null })),

@@ -341,7 +341,8 @@ export type DocumentCheck =
    *  shown by the team's own acts alone. A harm addressed or a cure names a breach that no determination of the case
    *  finds; or a cure is no other determination that an act of the same office complied with the same norm and
    *  portion, or its act came before the breach by the dates of both. A breach is a rule that reads `not_followed` too,
-   *  and a cure one that reads `followed`. */
+   *  and a cure one that reads `followed` on the part that was broken or on all of the rule (`coversPart` of
+   *  `found/rule-questions`). */
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
   // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
   // canon:b7ns0f — Consequences belong to breaches only, and a success record is never a consequence
@@ -606,8 +607,8 @@ export type RecordCheck =
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
 export type StatedCheck =
   /** What is stated of a rule isn't what its list gives from its answers (`askedAgain`, `workOut`), or `says` isn't what
-   *  Civicsmith says of it (`civicsmithSays`), or `questions` or `reaches` aren't what the list and the looks give; the
-   *  place's profile isn't of the list's `place`; what was laid doesn't stand by its places or in their order, so that it
+   *  Civicsmith says of it (`civicsmithSays`), or `part`, `questions` or `reaches` aren't what the list and the looks
+   *  give; the place's profile isn't of the list's `place`; what was laid doesn't stand by its places or in their order, so that it
    *  would tell the record's; or a day is stated that the case itself doesn't bear out: of the act, of a document or of a
    *  record, one that `daysIn` of `found/rule-questions` doesn't find in the words shown for it; or, of a copy, one that
    *  isn't a day its material states, or that is given for a kind that shows more than that it was there. Words that a
