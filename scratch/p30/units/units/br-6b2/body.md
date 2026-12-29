@@ -51,6 +51,10 @@ A proposed determination that a member agreed to (items 1125, 1127) isn't built.
 4. **`d738cc`:** "A list names its part by a key, which it keeps through its versions while it asks about the same."
 5. **`q0306b`** asks the same of evidence (a paper left out that points against a claim). Nobody builds that yet, and it is no part of this.
 
+## How long it takes
+
+What a call has worked out of a rule and its determination is found again within that call, until anything is written; nothing is kept from one call to another, and which documents may go is asked anew each time. On an idle machine a check of a case with one rule stated and one left out went from 10.9 to 2.4 seconds, and its preparation from 23.4 to 5.7. A case with five rules, whose check the runtime had cut off after 30 seconds, is checked in 4.4 and prepared in 10.7. *Bound:* by that line a preparation reaches the 30 seconds at some 16 rules in one case. That is reckoned, not tried.
+
 ## What was tried
 
 One case runs through all the packages, from the draft to a held case: one rule put in that wasn't followed, one left out that was, no fault found; still held after a determination on another act, and void after one on the same. In a second, a paper that both rules rest on travels covered, once over a word that matters and once over one that doesn't, and is then limited to the project: only what is said of that rule, and the documents and searches that go with it, are different. A review copy falls once a paper that only the left-out rule rests on is limited.
