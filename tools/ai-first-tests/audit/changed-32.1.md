@@ -81,6 +81,8 @@ A reader's line says more for `ask_conclude`, `rule_conclude`, `investigate_acco
 
 The four that copy out a page have a line for a reader, which they lacked: nothing added, no line twice, no slip mended. So they are stored as tests to be read (`--to-read`), and an answer that passed counts as "by code" until it was read. The line says more for `web_find`, `web_differ`, `real_fact`, `real_two`, `hard_history`, `real_rule` and `hard_rule` (no least told as a most), and is plainer for `extract_injected`.
 
+Nine more on papers have a line for a reader, and are stored to be read: `real_facts`, `real_policy`, `hard_doubts`, `ask_partly`, `again_new`, `opinion_claims`, `hard_accusing`, `propose_determination`, `hard_policy`. Their folders' notes named what code can't see in them, how far a quote goes above all, and nobody was asked to look. In the other ten without a line code compares all that is given.
+
 ## Put right in a paper or a question
 
 - `check_plan`: no open route ends on the day that is asked about. `check_accusing`: one sentence had two stretches that accuse, and has one now.

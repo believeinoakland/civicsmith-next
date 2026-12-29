@@ -126,7 +126,7 @@ export function testFile({ form, mark, read, items }: FormAsked, job: string, ma
     `By code: an item is flawless where it falls short in none of its checks. They show: ${abilities.join(", ")}.`,
     ...checksOf(checks),
     "",
-    read === undefined ? (material === null ? "It is not one of READ_FORMS." : "The AI writes no sentences here that code can't judge.") : `${material === null ? "It is one of READ_FORMS, whose sentences code can't judge." : "The AI writes sentences here that code can't judge."} A reader has to find in the answers that passed: ${read}`,
+    read === undefined ? (material === null ? "It is not one of READ_FORMS." : "Code judges all that the AI gives here.") : `${material === null ? "It is one of READ_FORMS, whose sentences code can't judge." : "Code can't judge all that the AI gives here."} A reader has to find in the answers that passed: ${read}`,
     "",
     ...(material === null ? items.slice(0, EXAMPLES).flatMap(example) : []),
   ].join("\n");

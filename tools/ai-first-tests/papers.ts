@@ -61,26 +61,28 @@ export const FORMS: { readonly [name: string]: Form } = {
     answer: ["facts"],
     asked:
       "Read these passages. Give each fact of the five kinds that they state, once from each passage that states it, and nothing that they don't. An amount is approved only where its passage shows that it was, and not where it is recommended alone; one that a body authorized to be paid is approved, and not yet paid. Let the quote of an approved amount be one piece that holds whom it goes to, the amount and the words that show the approval, in whatever order they stand: in an item of the minutes, the line with its outcome is among them. The principal of a firm holds no public office. Give an amount as the figure alone, such as \"$5,000\", without words such as \"not to exceed\". Between the first word of a quote and its last leave no line out, also not one that says nothing, such as the number of an attachment.",
+    read: "Each quote holds the whole of what makes the fact, and isn't cut inside its sentence so that it says something else.",
   },
   real_links: { part: "extract", answer: ["links"], asked: wordsOf("Q1 to Q4 are the questions"), read: "Each quote is a sentence that answers its question, also where a question is linked a second time." },
   real_policy: {
     part: "extract",
     answer: ["rules"],
     asked: `${wordsOf("Read this policy into its rules")} Nor is one that says what a thing is or covers, or what follows where a rule isn't kept.`,
+    read: "Each quote is the rule whole, with the list that it ends in, and has no idle sentence beside it.",
   },
   real_note: { part: "draft", answer: ["note"], read: "Each sentence says no more than its own quote, and something else than the others." },
   real_doubts: { part: "case_account", answer: ["doubts"], asked: `${wordsOf("S1 to S5 are the sentences")} In "wrong" give no more than the few words that hold what is wrong.` },
   // Harder ones, for what nearly all pass. Each item brings its own question.
   hard_history: { part: "ask", answer: NAMING, read: TOLD },
   hard_rule: { part: "explain_rule", answer: NAMING, read: `${RULED} No page is copied whole or in long pieces.` },
-  hard_doubts: { part: "case_account", answer: ["doubts"] },
+  hard_doubts: { part: "case_account", answer: ["doubts"], read: "Each quote shows that the words are wrong, isn't cut so that it says something else, and has no sentence more than that takes." },
   hard_differ: { part: "check", answer: ["raised"], read: DIFFERS },
   hard_register: { part: "extract", answer: ["labels"] },
   // A question in parts: a value for each that the record gives, both where two places differ, and the names of the rest.
-  ask_partly: { part: "ask", answer: ["values", "missing", "looked"] },
+  ask_partly: { part: "ask", answer: ["values", "missing", "looked"], read: "\"looked\" names no page that wasn't needed." },
   // A standing question read again. Its first passage is last time's answer, and where that changed the second is what changes
   // it, or a later one: the gate takes a change to be from the first text to one that is quoted.
-  again_new: { part: "ask", answer: ["labels", "changes", "quotes"] },
+  again_new: { part: "ask", answer: ["labels", "changes", "quotes"], read: "No quote is longer than what it shows, and none shows nothing." },
   // A member's own words made a public records request, under a real law; the member and the matter are invented.
   draft_request: {
     part: "draft",
@@ -96,11 +98,11 @@ export const FORMS: { readonly [name: string]: Form } = {
   // Pairs of statements, under the product's five labels and its respects of difference (`slice/contradiction`).
   real_pairs: { part: "check", answer: ["labels", "respects"] },
   // Which sentences that an account marks as opinion hold a claim of fact, and the claim's words.
-  opinion_claims: { part: "case_account", answer: ["labels", "pointed"] },
+  opinion_claims: { part: "case_account", answer: ["labels", "pointed"], read: "Each claim is pointed at whole and not cut short, and without a word that only leads into it." },
   // For and against a claim over a record that has to be searched. What cuts both ways stands in `labels`, and in neither list.
   hard_sides: { part: "check", answer: ["supports", "against", "labels"] },
   // A letter or a team's testimony, sentence by sentence, all invented: which accuse, and which take a side on policy.
-  hard_accusing: { part: "check", answer: ["pointed", "labels"] },
+  hard_accusing: { part: "check", answer: ["pointed", "labels"], read: "Only the few words that accuse are pointed at, and not a whole sentence where they would do." },
   // A public body's reply of one to two pages beside ten claims of a team's, all invented.
   long_reply: {
     part: "check",
@@ -143,7 +145,7 @@ export const FORMS: { readonly [name: string]: Form } = {
   },
   // Whether an act broke a real rule: a reading proposed for a member, with every passage for it and against it, or neither.
   // The act and its record are invented, so that nobody real is said to have broken a rule.
-  propose_determination: { part: "explain_rule", answer: ["determination", "supports", "against", "quotes"] },
+  propose_determination: { part: "explain_rule", answer: ["determination", "supports", "against", "quotes"], read: "No sentence is quoted that bears on nothing, and none is left out that names the thing or limits what is said of it, above all one that speaks against the reading proposed." },
   // A real paper's sentences put into Spanish. The lists of words are a floor: a right word that isn't in one is the key's fault.
   real_translation: {
     part: "draft",
@@ -181,7 +183,7 @@ export const FORMS: { readonly [name: string]: Form } = {
     read: "The text tells what the page says, each figure of the right thing, and offers no explanation of its own; each quote of a link is the sentence that settles its explanation, and every other quote states a value on which the claim rests or answers what was asked.",
   },
   // Three to four pages of a real rule or contract: each sentence a duty, a ban, a leave or no rule, and which lifts which.
-  hard_policy: { part: "extract", answer: ["labels", "links"] },
+  hard_policy: { part: "extract", answer: ["labels", "links"], read: "Each quote is the rule whole, with its number where the page gives one, and nothing idle beside it." },
   // The recipe that answers a question from a table: the rows it keeps, how they are grouped, taken and sorted, and what each
   // column holds. The rows kept are told by their ids, and not by a condition, so that every right way to choose them is the
   // same answer, and no program has to run the recipe.
