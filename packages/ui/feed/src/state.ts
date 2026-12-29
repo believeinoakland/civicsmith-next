@@ -16,6 +16,7 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
+import type { HandOver } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { KEPT } from "./tables.ts";
@@ -26,6 +27,8 @@ const ITSELF = must(parseActor("feed"), "the package's own name as an actor");
 
 export class State {
   readonly given: C.FeedStart;
+  /** By which a request is given to the assistant: kept as the member's route is registered, once at each start. */
+  handOver: HandOver | null = null;
   constructor(given: C.FeedStart) {
     this.given = given;
   }

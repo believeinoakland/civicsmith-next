@@ -613,6 +613,7 @@ export const Cases = casesObject({
         readonly subject: { readonly id: string };
         readonly summary: { readonly code: string; readonly values: { readonly words?: string | null } };
         readonly detail: { readonly code: string };
+        readonly options: readonly unknown[];
       };
       const queue = async () => {
         const asked = { order: "usual", class: "to_do", after: null, limit: 100 };
@@ -627,6 +628,12 @@ export const Cases = casesObject({
           waiting.map(({ subject, summary, detail }) => [summary.code, subject.id, summary.values.words, detail.code]),
         ),
         inOrder(presses.map(([, , told]) => [...told, told[0]])),
+      );
+
+      assert.deepEqual(
+        waiting.flatMap(({ options }) => options),
+        [],
+        "nothing offers an assistant that isn't there",
       );
 
       const place = { on: "questions", questions: [question] };

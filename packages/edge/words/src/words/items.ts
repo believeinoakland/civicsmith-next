@@ -1088,6 +1088,21 @@ export const ITEMS = {
       draft_closed: "This can't be done any more: the draft was published or set aside.",
       sides_changed: "This can't be done any more: the two were decided, or aren't held as they were.",
       file_waits: "This waits: something it rests on can't be used now.",
+      run_estimate:
+        "The assistant has it, and begins only once you accept what it would take. Open the assistant to see that.",
+      run_waits: "The assistant has it, and waits for you. Open the assistant to see for what.",
+      run_finished:
+        "The assistant has finished. Proposals of its that you can see: {proposed}. Decide on them, then mark this done.",
+      run_nothing:
+        "The assistant has finished, and there is nothing of its for you to decide. Do it yourself, or mark it done.",
+      run_stopped:
+        "You stopped the assistant. Proposals of its that you can see: {proposed}. To have it try again, mark this done and ask anew.",
+      run_bound:
+        "The assistant came to a limit before it was done. Proposals of its that you can see: {proposed}. To have it try again, mark this done and ask anew.",
+      run_refused:
+        "The assistant couldn't go on: no account served it, or something it rests on was withdrawn. Proposals of its that you can see: {proposed}. To have it try again, mark this done and ask anew.",
+      run_broke_off:
+        "The assistant broke off before it was done. Proposals of its that you can see: {proposed}. To have it try again, mark this done and ask anew.",
     },
   },
   check_untaken: {

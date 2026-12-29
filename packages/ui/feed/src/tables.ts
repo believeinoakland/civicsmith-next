@@ -185,6 +185,15 @@ export const ASKED_WHAT = table(
   (t) => [sql`CREATE TABLE ${t} (request TEXT PRIMARY KEY, ask TEXT NOT NULL, subject TEXT)`],
   { key: ["request"] },
 );
+/** Each request that a member gave to the assistant, by the latest press: `mark` is that press's own, by which one that
+ *  was refused takes back its own note alone. How the run stands is its owner's to say, and never here. */
+export const ASKED_HANDED = table(
+  "asked_handed",
+  (t) => [
+    sql`CREATE TABLE ${t} (request TEXT PRIMARY KEY, by_actor TEXT NOT NULL, at TEXT NOT NULL, mark TEXT NOT NULL)`,
+  ],
+  { key: ["request"] },
+);
 /** By which what is held of a document goes once it is expunged. */
 export const EXPUNGED = declareExpungedTables();
 
@@ -230,6 +239,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ASKED,
   ASKED_OF,
   ASKED_WHAT,
+  ASKED_HANDED,
   EXPUNGED.read,
   EXPUNGED.gone,
   RAISED,
