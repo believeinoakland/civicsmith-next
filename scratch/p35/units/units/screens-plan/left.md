@@ -18,8 +18,11 @@ Worktree /home/user/ui-plans, branch claude/ui-plans, pushed; stands on origin/c
 After Port B's and ui-action's own list. `once` first, then the package's one `pnpm check`:
 | ui/matter | test/plan, test/matter (the ops' names) |
 | ui/projects | test/projects (the ops' names), test/project (a new reading, `plans`) |
-| edge/words, ui/interface, ui/question, app/plane | - |
+| edge/words, ui/interface, app/plane | - |
 ui/shell didn't change.
 
 ## For the canon
 `mfsxfm` is to be said to be implemented by ui/matter (fold), then `canon package-keys packages/ui/matter`. The key list has no `mfsxfm` until then.
+
+## Notices open on the packages changed (item 440), to be read before landing
+In ui-action's ids.txt already: n0b0rxd7m, nrt61pq9r, nmc8rysr5 (ui/matter). Not taken by this unit: ntky5p503 (e7r034, the list of what was set aside: a page of Port B's design), n43c6npn9 (12mkqr) on ui/projects; nebxk0z4n (sentences of case and publish) on edge/words; nn913fa1k (UNASKED) on app/plane. More stand on items used of other packages: `canon notices --below ui/matter,ui/projects,ui/interface,edge/words,app/plane`. No ids.txt: no notice was met by this unit.

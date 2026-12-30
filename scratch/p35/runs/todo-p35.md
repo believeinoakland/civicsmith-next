@@ -10,3 +10,10 @@
 - 12a beneath the pages DONE at 71d9e072a (ui-action d13563eaa and main in; ndc21mhmk built; a conclusion contradicted two levels beneath mended). STARTED: worker reads 8bb4c4d10, 061b58509, bd9f77ae9, then draws B3 and nv8y23w3r. For Bob: body.md 11 to 13.
 - 03:00 next free item 1261 (1260 = Arch).
 - 03:03 br-names READ (3rd) fc3bdf9ce, main in: name matching written anew as ONE RULE (inside.ts). FOURTH READER STARTED (35e405a3a, fc3bdf9ce; the two 'who must act' lines of canon merged --dry-run).
+- PLAN SCREEN part 1 WRITTEN (claude/ui-plans ee173cb32, unread). STARTED: part 2 (reads part 1 first). Owed: ui/question's link (Port B's package; owed/ui-plans.md): tell Port B #16. For Arch: ui/matter implements mfsxfm.
+- 12a PAGES WRITTEN caad8b4ef (nv8y23w3r met). READER STARTED (27f2184af, 125bdb55c, caad8b4ef; and taking back a mistaken No).
+- DECIDED: units 11 + 12a + names land as ONE joint (claude/br-12a with claude/br-names merged in) after ui-action, one run a package; items 1256, 1257, 1258 in one description. Then 12b (split slice/case-document first).
+- 14b (page with agreeToCase / withholdAgreement) is what lets several owners publish: by plan after 12b and 13.
+- 03:13 br-names READ (4th), not clean; mended 474d78e14, c85ba7445, 8b4b7b802. FIFTH READER STARTED: rule by shape; ends with the small once files. Lander told of act-named.md line 72.
+- 12a's pages READ, two serious mended (eb652f75d); SECOND READER STARTED (ffed228c0, 5150661ab, eb652f75d). Owed to Port B: ui/question shows not who else said what.
+- 03:27 PORT B #16 = session_012hdw2UhKGLR6eqitpZgtGS. AGREED BY MESSAGE: its screens (sm-b15-joint-ui) land first; the joint takes them in before edge/words and ui/ run. TELL IT when the joint is on main (1252, 1254).

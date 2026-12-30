@@ -17,3 +17,17 @@
 03:06:45 slice/publication check passed
 03:06:45 slice/case-drafts begins
 03:06:45 slice/import-keeping begins
+03:08:30 slice/case-drafts once passed
+03:08:30 slice/import-keeping once passed
+03:12:45 slice/case-drafts check passed
+03:12:45 slice/docket begins
+03:13:02 slice/import-keeping check passed
+03:13:02 slice/import begins
+03:15:28 slice/docket once passed
+03:17:48 slice/import check passed
+03:17:48 slice/review-copies begins
+03:19:05 slice/review-copies once passed
+03:20:10 slice/docket check passed
+03:20:10 slice/docket-signing begins
+03:20:56 slice/docket-signing once passed
+03:25:02 slice/review-copies check passed

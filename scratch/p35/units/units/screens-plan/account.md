@@ -5,5 +5,5 @@ Built: see docs/engineering/slices/port/owed/ui-plans.md and packages/ui/matter/
 - An office the record lacks isn't entered here: "Not determined yet" with why, or it is entered where an action is started.
 - Checks lead to an option by showing it alone, lit; checks on scenarios have no link until part 2.
 - An empty part says "none" only where nothing of the plan is withheld.
-- ui/question has a link too, beyond the task's list: the journey `dp99nh` opens a plan from any question.
+- ui/question gets no link: five notices stand open on that package, and changing it would bring them into this unit. The address `/app/action-plan/<question>` works and waits for it (owed/ui-plans.md).
 - dueInLine, basisSaid and lastDayOf of clocks.ts are exported now; matter.ts and its files are otherwise untouched.

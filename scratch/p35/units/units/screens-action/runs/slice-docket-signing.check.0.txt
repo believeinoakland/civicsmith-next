@@ -1,0 +1,9 @@
+(node:14628) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/docket-signing
+
+ran and passed: packages/slice/docket-signing/test/deleting.test.ts
+ran and passed: packages/slice/docket-signing/test/citations.test.ts
+ran and passed: packages/slice/docket-signing/test/meant.test.ts

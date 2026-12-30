@@ -16,6 +16,9 @@
 - **The owners are shown evidence for a claim that is left out too** (`support_left_out`). The case says nothing of it, nothing is refused for it, and no prepared case falls by it.
 - **A prepared case is void, and a review copy taken back,** once any of it moves or goes.
 
+- **The pages.** Before a case is prepared, an owner is shown each suggestion against its claims, as far as they may see it, to connect or set aside, and each other answer with "Does this speak against the claim?", No in one press, which any owner can take back there; and how many stand set aside, with the way to them. Nobody else is told of any of it. The published page, a review copy and its file say what Civicsmith states was left out, apart from the author's statement.
+- **A fault names its act and rule** whatever the draft's rules are since. **A covered copy that still shows how wide an address was** says so, and how to hide it.
+
 ## Decisions of the session, none Bob's words
 
 0. **Suggestions against a finding beneath the case's own hold up the signing** (the coordinator's reading). *Tradeoff:* more to decide on where a case rests on many findings.
@@ -35,13 +38,17 @@
 12. **Such support counts as in the case where the case cites a part of the same document as support.** *Tradeoff:* the owners aren't told of the rest of it.
 13. **A passage whose place can't be told any more isn't named, nor told as the whole document.** *Tradeoff:* the reader learns only that something was left out.
 
+14. **What waits for a decision stands on the publication page,** and not on the draft's own page. *Tradeoff:* whoever only writes the draft isn't told until an owner opens that page.
+15. **Another answer that speaks against the claim is connected on the question's page,** where all that it rests on stands. *Tradeoff:* one page more.
+16. **While another owner's agreement is awaited, nothing is offered to sign,** and only whose agreement it is is said. *Tradeoff:* the signer isn't told why.
+
 ## What stays visible
 
 Whoever saw that an owner agreed, and sees now that they are asked again, can work out that something was suggested which that owner may see. `zsh6r9` has the agreement end, so this can't be hidden; nothing says it.
 
 ## For the canon
 
-- `q0306b`, `2jr8tk`, `zsh6r9`, `4v8k5m`, `tngehn`, `t8gkv3`, `bas156`: that a signature waits for a decision, and the naming in the case, are built now; the pages are not. Of `2jr8tk`, that the owners are shown what was connected in support of a claim and is left out too.
+- `q0306b`, `2jr8tk`, `zsh6r9`, `4v8k5m`, `tngehn`, `t8gkv3`, `bas156`: that a signature waits for a decision, and the naming in the case, are built now, the pages too. Of `2jr8tk`, that the owners are shown what was connected in support of a claim and is left out too.
 - `4jh774`: `slice/case-preparation` also asks what an owner has still to decide on.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
