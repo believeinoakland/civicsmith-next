@@ -19,6 +19,7 @@ import {
   type SettingAside,
   type Uptake,
   uptakeKept,
+  withoutFreeWords,
 } from "@civicsmith/kernel-work";
 import {
   ACTION_MAX,
@@ -38,6 +39,7 @@ import type * as C from "../contract.ts";
 import { namedIn } from "./basis.ts";
 import { ACTION_FREE_WORDS, ACTION_WORK, type CodesOf } from "./declare.ts";
 import { Eyes, isToldOf } from "./eyes.ts";
+import { audienceOf, readingAll, wentTo } from "./gone.ts";
 import { actionWhole } from "./page.ts";
 import { actRefused, isSession, runIn, type State } from "./state.ts";
 import { CLOCK, PROPOSAL, PROPOSED, TAKEN } from "./tables.ts";
@@ -190,25 +192,26 @@ function* namedBy(proposal: C.ActionProposal): Generator<Seeing> {
   }
 }
 /** Every proposal for an action whose words are held, open, set aside or taken up since, that names something since gone,
- *  so that not even whoever sees the whole record is told of it, and of which the call may see all the rest: with the
- *  project that alone is told of it. What is hidden from the call alone is no such thing, nor what a machine's words
- *  hide from it. */
+ *  so that not even whoever sees the whole record is told of it, and of which the call may see all the rest and be told
+ *  whatever words it holds. What is hidden from the call alone is no such thing. A machine's that says nothing is judged
+ *  as one that does, or that it went would tell the two apart. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export function proposalsOfGone(eyes: Eyes, action: string) {
   const { state, ctx } = eyes;
   const whole = new Eyes(state, state.given.whole());
-  const told = tellingTo(state, ctx);
+  const readsAll = readingAll(state, ctx);
   return state
     .rows(
       sql`SELECT p.*, d.content, d.why, d.made FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.action = ${action} ORDER BY p.n`,
     )
     .filter((row) => {
-      if (told(row) === null) return false;
+      if (!readsAll(row)) return false;
       const unseen = [...namedBy(jsonOf<C.ActionProposal>(row.content))].filter((isSeenBy) => !isSeenBy(eyes));
       return unseen.length > 0 && unseen.every((isSeenBy) => !isSeenBy(whole));
     })
-    .map((row) => ({ proposal: String(row.proposal), project: textOf(row.project) }));
+    .map((row) => ({ proposal: String(row.proposal), audience: audienceOf(row) }));
 }
 
 // ---- asking for it, and holding what comes ----
@@ -280,6 +283,14 @@ export function tellingTo(state: State, ctx: CallContext): (row: Row) => Held | 
     return one === null ? null : { ...one, proposal: withoutSilent(one.proposal) };
   };
 }
+/** Whether a proposal, as a call is told it, says anything in words: a machine's own, a member's, or why it was set aside.
+ *  Where it says none, the machine gave none or the call isn't told them, and neither is told from the other. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export function saysWords({ proposal, aside }: Held): boolean {
+  const said = asJson(proposal);
+  return withoutFreeWords(ACTION_FREE_WORDS, said) !== said || (aside?.reason ?? "") !== "";
+}
+
 /** One that is to be decided on, open or set aside, whose words are held: as the call is told it, `null` where it may not
  *  be; and what it says as it is held. */
 function heldNow(state: State, ctx: CallContext, proposal: string) {
@@ -308,14 +319,19 @@ export async function openRun(
 ) {
   const eyes = new Eyes(state, ctx);
   const told = tellingTo(state, ctx);
-  // One taken up while it was open has no words left here, which could be kept from the call.
+  // One taken up while it was open has no words left here, which could be kept from the call; any other without words, one
+  // set aside before it was taken up too, had them removed, and is a place only for whoever may know that.
+  const isPlace = (row: Row): boolean => {
+    if (row.content !== null) return told(row) !== null;
+    return row.state === "taken" && row.aside === null ? isToldOf(ctx, row) : wentTo(state, ctx)(row);
+  };
   const [from] = (
     after === null
       ? []
       : state.rows(
           sql`SELECT p.*, d.content, d.why, d.made FROM ${PROPOSAL} p LEFT JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.proposal = ${after}`,
         )
-  ).filter((row) => (row.content === null ? isToldOf(ctx, row) : told(row) !== null));
+  ).filter(isPlace);
   const held = state
     .rows(
       sql`SELECT p.*, d.content, d.why, d.made FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE iif(${aside ? 1 : 0}, p.aside IS NOT NULL, p.state = 'held') AND p.n > ${Number(from?.n ?? 0)} ORDER BY p.n`,

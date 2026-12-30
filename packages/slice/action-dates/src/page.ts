@@ -18,11 +18,12 @@ import { holdsOver } from "@civicsmith/slice-litigation-holds";
 import type * as C from "../contract.ts";
 import { goesOn, inOrder, projectRefused } from "./dates.ts";
 import { PAGE_MAX } from "./declare.ts";
-import { Eyes, isToldOf } from "./eyes.ts";
+import { Eyes } from "./eyes.ts";
+import { removalTo } from "./gone.ts";
 import { clockById } from "./held.ts";
 import { clockHeld, clockShown } from "./shown.ts";
 import { placeAfter, positionAt, type State } from "./state.ts";
-import { DEED } from "./tables.ts";
+import { DEED, PROPOSAL } from "./tables.ts";
 import { accept, limitOf, refuse, textOf } from "./values.ts";
 
 // ---- what a list shows of an action ----
@@ -214,14 +215,17 @@ function datesDone(
   before: { readonly at: string; readonly act: string } | null,
 ): readonly C.ActionAct[] {
   const { state } = eyes;
+  const telling = removalTo(state, eyes.ctx);
   return state
-    .rows(sql`SELECT act, clock, did, by_actor, at, wrote, project FROM ${DEED} WHERE action = ${action}`)
+    .rows(
+      sql`SELECT d.act, d.clock, d.did, d.by_actor, d.at, d.wrote, d.project, d.proposal, d.aside_by, p.by_actor AS made_by, p.at AS made_at, p.machine FROM ${DEED} d LEFT JOIN ${PROPOSAL} p ON p.proposal = d.proposal WHERE d.action = ${action}`,
+    )
     .filter(
-      (row) =>
-        isToldOf(eyes.ctx, row) &&
-        (before === null || (row.at === before.at ? String(row.act) < before.act : String(row.at) < before.at)),
+      (row) => before === null || (row.at === before.at ? String(row.act) < before.act : String(row.at) < before.at),
     )
     .flatMap((row) => {
+      const told = telling(row);
+      if (told === null) return [];
       const on = textOf(row.clock) as C.ClockId | null;
       const at = { action: action as ActionId, project: eyes.action(action)?.project ?? null };
       const [act, slot] = [String(row.act), textOf(row.wrote)];
@@ -232,7 +236,7 @@ function datesDone(
           what: null,
           by: row.by_actor as Actor | null,
           at: row.at as C.ActionAct["at"],
-          wrote: slot === null ? null : eyes.written(at, { act, slot }).written,
+          wrote: slot === null || told === "act" ? null : eyes.written(at, { act, slot }).written,
           on,
         },
       ];
