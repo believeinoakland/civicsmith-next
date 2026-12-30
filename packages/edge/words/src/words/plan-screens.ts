@@ -175,6 +175,7 @@ export const PLAN_SCREEN_WORDS = {
   "screen.plan.lobbies-help": {
     en: "Your team may ask for legislation only where it restores or enforces a requirement that exists already.",
   },
+  "screen.plan.lobbies-needed": { en: "Say whether it asks lawmakers for legislation first." },
   "screen.plan.lobbies-no": { en: "No" },
   "screen.plan.lobbies-yes": { en: "Yes, to restore or enforce an existing requirement" },
   "screen.plan.look-again": { en: "Day to look at it again:" },
@@ -301,6 +302,7 @@ export const PLAN_SCREEN_WORDS = {
   "screen.plan.suspected-alone": {
     en: "Everything this plan rests on is still hypothetical: nothing has been shown yet.",
   },
+  "screen.plan.suspected-whether": { en: "Whether anything this plan rests on has been shown:" },
   "screen.plan.suspected-untold": { en: "because something this plan rests on is withheld from you" },
   "screen.plan.take-up": { en: "Take this up" },
   "screen.plan.taken-by": { en: "Taken up by" },
@@ -343,7 +345,7 @@ export const PLAN_SCREEN_WORDS = {
   "screen.plan.whom-needed": { en: "Say who it would go to first, or that your team does it itself." },
   "screen.plan.whom-which-needed": { en: "Choose who it would go to first." },
   "screen.plan.whom-why-needed": { en: "Say why nobody is named yet." },
-  "screen.plan.write-from-offer": { en: "Write this option" },
+  "screen.plan.write-from-offer": { en: "Write it" },
   "screen.plan.write-from-offer-means": {
     en: "Opens the form for an option that takes this up. You write it, and nothing is filled in for you.",
   },

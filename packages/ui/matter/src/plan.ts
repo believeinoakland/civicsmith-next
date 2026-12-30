@@ -13,10 +13,11 @@ import {
   refusal,
   type Screen,
   said,
+  together,
   undetermined,
   type View,
 } from "@civicsmith/ui-shell";
-import { asked, byWhom, line, projectName, small, valueIn, wentFrom, wordsOf } from "./parts.ts";
+import { asked, byWhom, line, projectName, small, space, valueIn, wentFrom, wordsOf } from "./parts.ts";
 import {
   checksShown,
   historyShown,
@@ -44,7 +45,10 @@ function shown(view: PlanView, known: Known): View {
     heading(
       "screen.plan.purpose",
       { thing: wordsOf(plan.title), card: [said("screen.plan.card")] },
-      line(said(codeWord("plans", plan.state)), said("screen.plan.opened-by"), byWhom(String(plan.by), plan.at)),
+      line(
+        said(codeWord("plans", plan.state)),
+        together(said("screen.plan.opened-by"), space, byWhom(String(plan.by), plan.at)),
+      ),
     ),
     alone === null ? null : layout("note", alone),
     kindsOfWork(known),
@@ -90,7 +94,8 @@ export const plan: Screen<Reads, Memory> = {
   place: "projects",
   opens: ["plan"],
   named: ({ address, readings }) => {
-    const read = isList(address) ? null : valueIn(readings.plan);
+    if (isList(address)) return said("screen.plan.list-title");
+    const read = valueIn(readings.plan);
     return read === null ? null : wordsOf(read.given.plan.title);
   },
   path: ({ address, readings }) => {

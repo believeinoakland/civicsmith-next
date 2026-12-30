@@ -16,6 +16,7 @@ import * as docketSigning from "@civicsmith/slice-docket-signing";
 import * as find from "@civicsmith/slice-find";
 import * as importLens from "@civicsmith/slice-import-lens";
 import * as inquiry from "@civicsmith/slice-inquiry";
+import * as plansOf from "@civicsmith/slice-plans";
 import * as journal from "@civicsmith/slice-project-journal";
 import * as stancesOf from "@civicsmith/slice-project-stances";
 import * as projectsOf from "@civicsmith/slice-projects";
@@ -38,7 +39,17 @@ import { AT, drawn, MEMBER, yes } from "./drawn.ts";
 test("each op is asked for by its own name", () => {
   const ops = {
     ...{ ...review, ...authority, ...instance, ...aspirationsOf, ...bias, ...caseDrafts, ...docketSigning, ...find },
-    ...{ ...inquiry, ...journal, ...stancesOf, ...projectsOf, ...reading, ...stepsOf, ...entities, ...ties },
+    ...{
+      ...inquiry,
+      ...journal,
+      ...plansOf,
+      ...stancesOf,
+      ...projectsOf,
+      ...reading,
+      ...stepsOf,
+      ...entities,
+      ...ties,
+    },
     ...{ readProgression: calendar.readProgression, timeline: time.timeline, readFeed: feed.readFeed },
     ...{ adoptNewerCopy: citing.adoptNewerCopy, keepCited: citing.keepCited },
     ...{ newerCopiesNoticed: citing.newerCopiesNoticed, readContent: content.readContent },

@@ -17,6 +17,7 @@ import {
   strong,
   tag,
   thing,
+  together,
   undetermined,
   type View,
   withIcon,
@@ -32,6 +33,7 @@ import {
   line,
   projectName,
   small,
+  space,
   valueIn,
   wordsOf,
 } from "./parts.ts";
@@ -55,7 +57,7 @@ export const planNamed = ({ plan, title }: Pick<Listed, "plan" | "title">): View
 // canon:ewyefm — The gate is at the outward act, and a plan's premises not yet established are shown as hunch debt
 export const suspectedAlone = ({ suspectedAlone: is }: Pick<Listed, "suspectedAlone">): View | null =>
   is === "undetermined"
-    ? undetermined(said("screen.plan.suspected-untold"))
+    ? together(said("screen.plan.suspected-whether"), space, undetermined(said("screen.plan.suspected-untold")))
     : is
       ? said("screen.plan.suspected-alone")
       : null;

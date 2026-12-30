@@ -45,7 +45,7 @@ const TIERS = [
 
 const BLANK: Omit<Writing, "nth"> = {
   ...{ option: null, category: "", serves: [], takesUp: null, whom: "", to: null, dates: [], dateFrom: "" },
-  ...{ cites: null, lobbies: false, restores: null, sought: null },
+  ...{ cites: null, lobbies: null, restores: null, sought: null },
 };
 /** Opens the form for a new option, from an offer of the plan's where one is given. */
 export const beginOption = (
@@ -114,7 +114,7 @@ function lobbying(view: PlanView, { plan, things }: Known, writing: Writing, rem
         { value: "no", words: said("screen.plan.lobbies-no") },
         { value: "yes", words: said("screen.plan.lobbies-yes") },
       ],
-      stands: lobbies ? "yes" : "no",
+      stands: lobbies === null ? null : lobbies ? "yes" : "no",
       choose: (value) => remake({ lobbies: value === "yes", restores: null, sought: null }),
     }),
     !lobbies
@@ -162,7 +162,8 @@ function statesOf(writing: Writing, was: Option | undefined, given: Given): Stat
   if (serves.length === 0) return missing("screen.plan.serves-needed");
   const to = whomGiven(writing, was, given);
   if (to !== null && "missing" in to) return to;
-  if (lobbies && restores === null && was?.lobbies === null) return missing("screen.plan.restores-needed");
+  if (lobbies === null) return missing("screen.plan.lobbies-needed");
+  if (lobbies && restores === null && (was?.lobbies ?? null) === null) return missing("screen.plan.restores-needed");
   const tier =
     category === "legal" ? (TIERS.find((one) => one === chosen(`tier-${nth}`)) ?? was?.tier ?? "undetermined") : null;
   const detail = worded(typed(`detail-${nth}`), was?.detail ?? null);

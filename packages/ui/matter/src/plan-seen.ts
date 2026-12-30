@@ -87,7 +87,8 @@ export type Writing = {
   readonly dates: readonly DateMade[];
   readonly dateFrom: string;
   readonly cites: Cited | null;
-  readonly lobbies: boolean;
+  /** `null` while the member hasn't said. */
+  readonly lobbies: boolean | null;
   readonly restores: Chosen | null;
   readonly sought: Sought;
 };

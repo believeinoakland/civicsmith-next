@@ -265,7 +265,9 @@ function whole(view: PlanView, known: Known, one: Option, mayAct: boolean): View
       [
         "screen.plan.serves",
         serves.length === 0
-          ? said("screen.plan.serves-none")
+          ? withheld
+            ? gap("withheld")
+            : said("screen.plan.serves-none")
           : layout("stack", ...serves.map((id) => matterById(view, known, String(id)))),
       ],
       [
@@ -331,6 +333,7 @@ function optionRow(view: PlanView, known: Known, one: Option, mayAct: boolean): 
     words: strong(wordsOf(summary)),
     end: together(
       tag(codeWord("plans.disposition", disposition), { as: TAGS[disposition] }),
+      space,
       startsAt(known, one, mayAct),
     ),
     beneath: line(
@@ -341,8 +344,10 @@ function optionRow(view: PlanView, known: Known, one: Option, mayAct: boolean): 
     ),
     says: layout(
       "stack",
-      // What was declined or blocked keeps its reason in sight.
-      decided?.why == null || disposition === "chosen" ? null : small(wordsOf(decided.why)),
+      // Whatever was decided keeps who, when and why in sight, a declined one too.
+      decided === null || disposition === "open"
+        ? null
+        : small(byWhom(String(decided.by), decided.at), decided.why === null ? null : wordsOf(decided.why)),
       ...marks.map(({ marks: is, at }) =>
         small(said(codeWord("plans", is)), byWhom(null, at), said("screen.plan.mark-until")),
       ),

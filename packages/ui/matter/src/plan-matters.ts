@@ -3,6 +3,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import {
+  called,
   facts,
   field,
   fold,
@@ -77,40 +78,47 @@ const OFFERS = {
   recognition: "screen.plan.offer-recognition",
 } as const satisfies Readonly<Record<Offer, Phrase>>;
 /** Each offer with why it stands and, for whoever may act, the way to write an option from it. None is written, chosen or
- *  filled in by itself. */
+ *  filled in by itself. They stand open until an option of the matter takes one up. */
 // canon:ppqfx5 — For a possible infraction, the first option the plan offers is to describe and document it
 // canon:38x8md — The chance to fix is offered before any other step and after each later one, and never withdrawn
 // canon:bgzrrs — When the violating party fixes the act, recognition is offered
-function offersOf(view: PlanView, { offers, matter }: Matter, mayAct: boolean): View | null {
+function offersOf(
+  view: PlanView,
+  { plan: { options } }: Known,
+  { offers, matter }: Matter,
+  mayAct: boolean,
+): View | null {
   if (offers.length === 0) return null;
-  return layout(
-    "stack",
-    small(strong(said("screen.plan.offers"))),
-    layout(
-      "sheet",
-      ...offers.map((one) =>
-        row({
-          key: `offer-${one.offer}`,
-          words: said(codeWord("plans", one.offer)),
-          beneath: small(
-            said(OFFERS[one.offer]),
-            one.offer === "chance_to_fix" && one.after !== null ? said("screen.plan.offer-again") : null,
-            one.offer === "recognition"
-              ? said(one.cured === "undone" ? "screen.plan.cured-undone" : "screen.plan.cured-followed")
-              : null,
-          ),
-          end: !mayAct
-            ? null
-            : press({
-                key: `take-${one.offer}`,
-                label: "screen.plan.write-from-offer",
-                means: "screen.plan.write-from-offer-means",
-                does: () => beginOption(view, { serves: [String(matter)], takesUp: one.offer }),
-              }),
-        }),
-      ),
+  const all = layout(
+    "sheet",
+    ...offers.map((one) =>
+      row({
+        key: `offer-${one.offer}`,
+        words: said(codeWord("plans", one.offer)),
+        beneath: small(
+          said(OFFERS[one.offer]),
+          one.offer === "chance_to_fix" && one.after !== null ? said("screen.plan.offer-again") : null,
+          one.offer === "recognition"
+            ? said(one.cured === "undone" ? "screen.plan.cured-undone" : "screen.plan.cured-followed")
+            : null,
+        ),
+        end: !mayAct
+          ? null
+          : press({
+              key: `take-${one.offer}`,
+              label: "screen.plan.write-from-offer",
+              means: "screen.plan.write-from-offer-means",
+              does: () => beginOption(view, { serves: [String(matter)], takesUp: one.offer }),
+            }),
+      }),
     ),
   );
+  const isTaken = options.some(
+    ({ serves, takesUp }) => takesUp !== null && serves.map(String).includes(String(matter)),
+  );
+  return isTaken
+    ? fold(`offers-${matter}`, "screen.plan.offers", all)
+    : layout("stack", small(strong(said("screen.plan.offers"))), all);
 }
 
 // ---- changing one ----
@@ -275,7 +283,7 @@ export const supportSaid = (support: Matter["support"]): View =>
 export const standsSaid = (stands: Matter["stands"]): View =>
   stands === "undetermined" ? undetermined(said("screen.plan.stands-untold")) : said(codeWord("plans", stands));
 
-function matterRow(view: PlanView, known: Known, one: Matter, mayAct: boolean): View {
+function matterRow(view: PlanView, known: Known, one: Matter, nth: number, mayAct: boolean): View {
   const { about, support, live, wants, stands, escalation, arose, by, at } = one;
   const isSuspected = "question" in about;
   const lines: (readonly [Phrase, View])[] = [
@@ -302,6 +310,7 @@ function matterRow(view: PlanView, known: Known, one: Matter, mayAct: boolean): 
   ];
   return row({
     key: String(one.matter),
+    mark: strong(called(String(nth + 1))),
     words: strong(matterNamed(view, known, one)),
     beneath: line(
       supportSaid(support),
@@ -315,7 +324,7 @@ function matterRow(view: PlanView, known: Known, one: Matter, mayAct: boolean): 
       isSuspected || !about.withheld ? null : someWithheld(true),
       !isSuspected && about.standing.is === "superseded" ? small(said("screen.plan.act-superseded")) : null,
       isSuspected && about.determinedSince.length > 0 ? small(said("screen.plan.determined-since")) : null,
-      offersOf(view, one, mayAct),
+      offersOf(view, known, one, mayAct),
       mayAct ? changes(view, known, one) : null,
     ),
   });
@@ -375,7 +384,7 @@ export const mattersShown = (view: PlanView, known: Known, mayAct: boolean): Vie
         ? known.plan.withheld
           ? someWithheld(true)
           : small(said("screen.plan.matters-none"))
-        : layout("sheet", ...known.plan.about.map((one) => matterRow(view, known, one, mayAct))),
+        : layout("sheet", ...known.plan.about.map((one, nth) => matterRow(view, known, one, nth, mayAct))),
       mayAct ? adding(view, known) : null,
     ),
     { means: "screen.plan.matters-means" },

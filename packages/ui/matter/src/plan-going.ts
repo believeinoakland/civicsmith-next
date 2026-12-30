@@ -10,6 +10,7 @@ import {
   layout,
   link,
   list,
+  moment,
   type Phrase,
   press,
   type Reading,
@@ -28,20 +29,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { basisSaid, dueInLine } from "./clocks.ts";
 import type { Answer } from "./ops.ts";
-import {
-  asked,
-  byWhom,
-  joined,
-  kindSaid,
-  line,
-  matterAt,
-  sentences,
-  small,
-  space,
-  untold,
-  valueIn,
-  wordsOf,
-} from "./parts.ts";
+import { asked, byWhom, joined, kindSaid, line, matterAt, small, space, untold, valueIn, wordsOf } from "./parts.ts";
 import { matterById, matterNamed, pursuitSaid, standsSaid } from "./plan-matters.ts";
 import { oneOf, someWithheld, turning } from "./plan-parts.ts";
 import { actionIn, actionsOn, type Known, type PlanView } from "./plan-seen.ts";
@@ -199,7 +187,9 @@ export function startedShown(view: PlanView, known: Known): View {
     layout(
       "stack",
       started.length + pursued.length === 0
-        ? small(said("screen.plan.started-none"))
+        ? plan.withheld
+          ? someWithheld(true)
+          : small(said("screen.plan.started-none"))
         : layout(
             "sheet",
             ...started.map(({ action, option }) => {
@@ -319,8 +309,11 @@ export function lineOfTime(view: PlanView, known: Known): View {
                   row({
                     key: `line-${nth}`,
                     words: momentSaid(view, known, one),
-                    end: one.when === null ? undetermined(said("screen.plan.day-untold")) : day(one.when),
-                    beneath: one.ahead && !memory.aheadOnly ? said("screen.plan.line-to-come") : null,
+                    end: one.when === null ? null : day(one.when),
+                    beneath: line(
+                      one.when === null ? undetermined(said("screen.plan.day-untold")) : null,
+                      one.ahead && !memory.aheadOnly ? said("screen.plan.line-to-come") : null,
+                    ),
                   }),
                 ),
               ),
@@ -344,7 +337,7 @@ export function standingShown(view: PlanView, known: Known, stands: Stands): Vie
     all.length === 0 ? null : subsection(title, list(all));
   return layout(
     "stack",
-    small(said("screen.plan.as-of"), byDay(asOf)),
+    small(said("screen.plan.as-of"), moment(asOf)),
     part(
       "screen.plan.matters",
       matters.map(({ matter, stands: is }) => line(matterById(view, known, String(matter)), standsSaid(is))),
@@ -386,14 +379,14 @@ export function standingShown(view: PlanView, known: Known, stands: Stands): Vie
       "screen.plan.declined",
       declined.map((id) => {
         const why = known.plan.options.find(({ option }) => String(option) === String(id))?.decided?.why ?? null;
-        return sentences(optionNamed(known, String(id)), why === null ? null : wordsOf(why));
+        return line(optionNamed(known, String(id)), why === null ? null : wordsOf(why));
       }),
     ),
     part(
       "screen.plan.set-aside",
       aside.map((id) => {
         const why = known.plan.scenarios.find(({ scenario }) => String(scenario) === String(id))?.aside?.why ?? null;
-        return sentences(scenarioNamed(known, String(id)), why === null ? null : wordsOf(why));
+        return line(scenarioNamed(known, String(id)), why === null ? null : wordsOf(why));
       }),
     ),
     part(
@@ -411,8 +404,6 @@ export function standingShown(view: PlanView, known: Known, stands: Stands): Vie
     someWithheld(withheld),
   );
 }
-const byDay = (at: string): View => byWhom(null, at);
-
 /** Where it stands now, once a member asks; of a closed plan, as it stood then. */
 export const whereNow = (view: PlanView, known: Known): View =>
   known.plan.closing !== null

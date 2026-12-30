@@ -17,6 +17,8 @@ import * as find from "@civicsmith/slice-find";
 import * as imported from "@civicsmith/slice-import";
 import * as inquiry from "@civicsmith/slice-inquiry";
 import * as answers from "@civicsmith/slice-norm-answers";
+import * as replies from "@civicsmith/slice-plan-replies";
+import * as plansOf from "@civicsmith/slice-plans";
 import * as stances from "@civicsmith/slice-project-stances";
 import * as publicRead from "@civicsmith/slice-public-read";
 import * as reading from "@civicsmith/slice-question-reading";
@@ -189,6 +191,8 @@ test("each op is named as its owner names it", () => {
     ...organisations,
     ...text,
     ...publicRead,
+    ...replies,
+    ...plansOf,
     ...stances,
     ...reading,
     ...analysis,

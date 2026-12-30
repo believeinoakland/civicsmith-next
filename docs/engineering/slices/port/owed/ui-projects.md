@@ -9,6 +9,7 @@
 - The project screens: "Offer `expungeWords` of `kernel/authority` beside each reason or comment that has `words`": beside each on Project, the stake among them, and the reasons of votes that still wait, by the member they are about.
 - The project screens: "A clone says where it came from, by `projectOrigin`": "Begun from", and nothing at all on `null`.
 - "Whichever screen draws a non-public act": the court notice before a member's first act of every kind here in which they write something: a question, a stake, a bar, a milestone, a reason, a comment, an account, an objective, an aspiration and the rest.
+- Project: "Plan what to do", each plan's title, matters and next checkpoint, and the way to the action plan.
 
 ## Owed by others
 
@@ -23,7 +24,7 @@
 ## Owes
 
 - Themes: "Taken out", once `substrate/ties` answers it.
-- Project: "Plan what to do", each plan's title, matters and next checkpoint, and the way to the action plan (`slice/plans`, then `ui/matter`); matters (`ui/matter`).
+- Project: matters (`ui/matter`).
 - Project: "Help me write this" beside its stake (`slice/assistant`, `ui/ai`); "Show me how" (`ui/wizards`).
 - Project: "Preview the notice" and "Sign and publish the notice" (`7wf9m2`): `slice/network` implements it and has no op for it yet.
 - Project: a member's own words with their check (`rdj7v6`, `keepOwnWords`): refused, `own_words_unchecked`, until `slice/filings` fills `registerOwnWordsChecker`.
