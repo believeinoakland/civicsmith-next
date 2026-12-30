@@ -35,7 +35,7 @@ async function answered<T>(
 /** Asks the reader to read for a question until its last day, within the member's own act, and keeps what it answers:
  *  the run, or why not, its breaking off included, since the question is kept whatever it does. It is known before the
  *  reader is asked that there may be a run to close. That there is no reader is never kept: one may come. */
-// canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
+// canon:fxg4qc — Every AI run starts at a member's act, with four exceptions
 // canon:s7qamn — Only when something new turns up does the assistant read it
 export async function allowReading(
   state: StandingState,

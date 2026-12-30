@@ -315,8 +315,8 @@ export type World = {
   /** Whether the hypothesis test calls an id a hypothesis. */
   readonly hypotheses: Set<string>;
   /** The lines a fake owner of `part_of` holds, each from one node to another over inclusive UTC days, when the world
-   *  was asked for them. */
-  readonly lines: { from: string; to: string; fromDay: string; toDay: string }[];
+   *  was asked for them; with `only`, read in a document limited to that project. */
+  readonly lines: { from: string; to: string; fromDay: string; toDay: string; only?: Id<string> }[];
   /** Each office that is read as another, or was made from a profile's entry, as the office reader answers it. */
   readonly offices: Map<string, OfficeRead>;
 };
@@ -474,9 +474,10 @@ export async function world(state: DurableObjectState, options: Options = {}): P
           recordTypes: [],
           relationshipKinds: [{ name: "part_of", graded: true, hubBound: 1000, class: "evidenced" }],
           removed: () => [],
-          neighbours: (_ctx, ask) => {
+          neighbours: ({ sight: { projects } }, ask) => {
             const items: Relationship[] = lines.flatMap((line, i) => {
               if (line.from !== ask.node && line.to !== ask.node) return [];
+              if (line.only !== undefined && projects !== "all" && !projects.includes(line.only)) return [];
               const valid = { valid: { from: line.fromDay, to: line.toDay, precision: "day", zone: "UTC" } } as const;
               const holds = ask.at === null ? "in" : validAt(valid, ask.at);
               if (holds === "out" || partOf === undefined) return [];

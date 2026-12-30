@@ -12,6 +12,7 @@ import {
   called,
   each,
   empty,
+  explained,
   field,
   heading,
   layout,
@@ -333,7 +334,7 @@ function suggested({ readings }: Held): View | null {
           row({
             key: suggestion,
             mark: withIcon("machine"),
-            words: written(reason),
+            words: explained(reason),
             beneath: moment(at),
             says: layout("acts", answers(suggestion, true), answers(suggestion, false)),
             end: documentAt(document),

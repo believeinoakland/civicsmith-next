@@ -91,7 +91,14 @@ import {
   registerHoldCheck,
   transact,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, type WorkRequestId } from "@civicsmith/kernel-work";
+import {
+  bindWorkPackage,
+  createWork,
+  type RunReads,
+  registerRunReads,
+  type WorkKernel,
+  type WorkRequestId,
+} from "@civicsmith/kernel-work";
 import { CONTRACTS_PACKAGE } from "@civicsmith/substrate-contracts";
 import {
   addIdentifier,
@@ -286,6 +293,9 @@ export type World = {
   /** The store of a package in meaning that holds tables. */
   readonly tables: PackageStore;
   readonly scheduler: Scheduler;
+  readonly work: WorkKernel;
+  /** Whether a call may see all that a run had read: any may, until a case says otherwise. */
+  readonly reads: { seen: RunReads["seen"] };
   readonly ctx: Contexts;
   /** Ids the hypothesis test calls a hypothesis. */
   readonly hypotheses: Set<string>;
@@ -435,6 +445,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ),
   );
   const work = createWork(randomness);
+  const reads: World["reads"] = { seen: () => () => true };
+  value(registerRunReads(work, { seen: (of) => reads.seen(of) }));
   const time = value(
     startTime({
       store: value(bindPackage(store, TIME_PACKAGE)),
@@ -541,6 +553,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     inquiries: { store: inquiriesStore, hold: inquiriesHold },
     tables,
     scheduler,
+    work,
+    reads,
     ctx,
     hypotheses,
     keptPlaces,

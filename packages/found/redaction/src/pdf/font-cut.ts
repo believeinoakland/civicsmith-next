@@ -1,449 +1,219 @@
-// What a font carried in the file would still tell of the letters removed: its map to letters, its widths, its named
-// glyphs and its program are cut down to the codes the copy still shows. A program that holds only the letters its file
-// used is often named so, by six letters and a plus, but need not be; so every one is cut.
+// What a font would still tell of the letters removed. A program that holds only the letters its file used is often named
+// so, by six letters and a plus, but need not be; so every font in which a letter was taken out is written anew, by the
+// tables of `font-table.ts`, and with it every other that shares a part of it. Here it is told which fonts those are, by
+// which numbers each calls the letters left, and what is left of it. No part of a font that was written anew stands in
+// the copy, whatever names it.
 
-import type { PdfValue } from "@civicsmith/found-formats-pdf";
-import { bytesOf, decodeAs, latin1 } from "../platform.ts";
-import { Refused, unproven } from "../refusal.ts";
+import { decodeAs } from "../platform.ts";
+import { unproven } from "../refusal.ts";
 import type { LeftOuts } from "../words.ts";
-import { nameOfLetter, oneOf } from "./carried.ts";
 import type { FontUse } from "./content.ts";
 import {
-  emptyGlyphs,
-  type GlyphMap,
-  namesInCompact,
-  packCompactGlyphs,
-  packGlyphs,
-  readTrueType,
-  type TrueType,
-} from "./font-file.ts";
-import type { Code, Font } from "./fonts.ts";
-import { compressed, copyOf, type Dict, dict, type Graph, isStream, list, name, nameOf, ref, text } from "./graph.ts";
-import { areInOrder, byLetters, numbered, type Recoded } from "./recode.ts";
+  describedBy,
+  fontAnew,
+  isCarried,
+  isOfLanguage,
+  type LeftFont,
+  namedIn,
+  PROGRAMS,
+  saysNothing,
+} from "./font-table.ts";
+import type { Font } from "./fonts.ts";
+import { type Dict, dict, type Graph, isStream, nameOf, ref, refOf, text } from "./graph.ts";
+import { byLetters, numbered, type Recoded } from "./recode.ts";
 
-/** A font with the codes shown before, in the order in which each first came, and what it says of each; those shown
- *  after, by their letters; and by which code the copy shows each of these. */
-interface Cut {
-  readonly font: Font;
-  readonly before: ReadonlyMap<number, Pick<Code, "width" | "letters"> & { readonly bytes: number }>;
-  readonly after: ReadonlySet<number>;
-  readonly to: (code: number) => number;
-  readonly isRenumbered: boolean;
-  /** Whether the glyphs of its program stand in the order in which each first came, so that they are put in another. */
-  readonly isPacked: boolean;
+/** What a font that was cut still shows: the letters that a code of it stands for alone, and its codes. */
+export interface Left {
+  readonly letters: ReadonlySet<string>;
+  readonly codes: ReadonlySet<number>;
 }
 
-/** Whether what a font's codes are says nothing of when they came: they are its letters' own, by an encoding everybody
- *  knows. */
-function areLetters(g: Graph, font: Font, codes: Iterable<number>): boolean {
-  const { dict: d, kind } = font;
-  if (kind === "composite") return isOfLanguage(g, font);
-  const encoding = g.dict(d.Encoding);
-  if (nameOf(g.get(d.Encoding)) === null && g.get(encoding?.BaseEncoding) === null) return false;
-  const named = namedIn(g, encoding);
-  return ![...codes].some((code) => named.has(code));
-}
-/** The codes that an encoding names a glyph for by itself, and not by its base. */
-function namedIn(g: Graph, encoding: Readonly<Record<string, PdfValue>> | null): ReadonlySet<number> {
-  const named = new Set<number>();
-  let at = 0;
-  for (const x of g.array(encoding?.Differences) ?? []) {
-    const v = g.get(x);
-    if (typeof v === "number") at = v;
-    else named.add(at++);
-  }
-  return named;
+/** What became of a file's fonts. */
+export interface CutFonts {
+  /** Those that show nothing any longer, to be left out whole. */
+  readonly gone: ReadonlySet<number>;
+  /** Those written anew, each with what is left of it, or null where it hangs on a program's own way whether it finds a
+   *  letter there, since the codes or the glyphs are numbered anew. */
+  readonly cut: ReadonlyMap<number, Left | null>;
+  /** The parts of both, to be left out too: whatever else names one may have it no longer. */
+  readonly spent: ReadonlySet<number>;
+  /** The glyphs drawn by contents of their own that were written anew. */
+  readonly painted: ReadonlySet<number>;
 }
 
-/** Cuts down every font that a letter was taken out in, also where it shows as many as it did: one left whole there would
- *  say that each letter that went stands elsewhere too; `recoded` is told of those whose codes are others now. Answers the fonts that show none, to be
- *  left out whole. */
+/** Writes anew every font that a letter was taken out in, also where it shows as many as it did: one left whole there
+ *  would say that each letter that went stands elsewhere too; `recoded` is told of those whose codes are others now.
+ *  `named` are the fonts of words taken out that nothing in the file draws, so that their codes aren't known. */
 export async function cutFonts(
   g: Graph,
   fonts: ReadonlyMap<number | string, FontUse>,
   leftOut: LeftOuts,
   recoded: Map<number, NonNullable<ReturnType<Recoded["get"]>>>,
-): Promise<Set<number>> {
-  const gone = new Set<number>();
+  named: ReadonlySet<number>,
+): Promise<CutFonts> {
+  const gone = new Set([...named].filter((n) => !fonts.has(n) && !saysNothing(g, g.dict(ref(n)) ?? {})));
+  const cut = new Map<number, Left | null>();
+  const [painted, spent] = [new Set<number>(), new Set<number>()];
+  for (const n of gone) for (const part of partsOf(g, g.dict(ref(n)) ?? {}).own) spent.add(part);
+  const keeping = await alsoCut(g, fonts, named, [...spent]);
   for (const [key, held] of fonts) {
     if (!held.isCut) continue;
     const font = await held.font();
-    const before = new Map([...held.before].map(([code, bytes]) => [code, { ...font.told(code), bytes }]));
     const { dict: d, kind } = font;
-    const descriptor = g.dict(
-      kind === "composite" ? g.dict(g.array(d.DescendantFonts)?.[0])?.FontDescriptor : d.FontDescriptor,
-    );
-    const carried = descriptor !== null && ["FontFile", "FontFile2", "FontFile3"].some((k) => k in descriptor);
     // One that says nothing of its letters is any reader's.
-    if (!carried && kind !== "type3" && !["ToUnicode", "Widths", "DescendantFonts"].some((k) => k in d)) continue;
-    const codes = [...before.keys()];
-    const isByOrder = (carried || kind === "type3") && areInOrder(codes) && !areLetters(g, font, codes);
-    const isPacked = isByOrder || (await areGlyphsInOrder(g, font, before, descriptor));
-    // One that loses no letter and can't be cut stays whole, and refuses no copy.
-    const isWhole = held.after.size === held.before.size && !isPacked;
-    if (isWhole && typeof key !== "number") continue;
-    // A font written where it is used, and not as an object of its own, is in no one place to be cut down.
-    if (typeof key !== "number") throw unproven("font_tells");
+    if (saysNothing(g, d)) continue;
+    const parts = partsOf(g, d);
+    const isKept = keeping.has(held);
+    for (const n of parts.own) if (!isKept || !parts.program.includes(n)) spent.add(n);
     if (held.after.size === 0) {
-      gone.add(key);
+      // One written where it is used is left out there (`Walk.isGone`).
+      if (typeof key === "number") gone.add(key);
       continue;
     }
-    const [size = 1, ...others] = new Set([...before.values()].map(({ bytes }) => bytes));
+    // A font written where it is used, and not as an object of its own, is in no one place to be written anew.
+    if (typeof key !== "number") throw unproven("font_tells");
+    const size = (code: number): number => held.before.get(code) ?? 1;
+    const codes = byLetters(held.after, (code) => font.told(code));
+    const isOwn = areOwn(g, font, codes, isKept);
+    const sizes = new Set(codes.map(size));
     // Where its codes are written in a way of the file's own they can't be given others.
-    if (isByOrder && (others.length > 0 || (kind === "composite" && nameOf(g.get(d.Encoding)) !== "Identity-H")))
-      throw unproven("font_tells");
-    const after = byLetters(held.after, (code) => before.get(code)!);
-    const to = isByOrder ? numbered(after, kind, (code) => before.get(code)!) : null;
-    if (to) recoded.set(key, { to, bytes: size });
-    const use: Cut = {
-      ...{ font, before, after: new Set(after), isPacked, isRenumbered: to !== null },
+    if (!isOwn && (sizes.size > 1 || !isNumberable(g, font))) throw unproven("font_tells");
+    // One of the codes is for none.
+    if (!isOwn && kind === "composite" && codes.length >= 256 ** size(codes[0]!)) throw unproven("font_tells");
+    const to = isOwn ? null : numbered(codes, kind, (code) => font.told(code));
+    if (to) recoded.set(key, { to, bytes: size(codes[0]!) });
+    // The numbers that a map of the file's own leads to may be given as those of codes are.
+    const hasMap = kind === "composite" && isStream(g.get(d.Encoding)) && isCarried(g, d) && !isOfLanguage(g, d);
+    const one: LeftFont = {
+      ...{ g, font, codes, size, isKept, isRenumbered: to !== null, tag: tagOf(cut.size) },
       to: (code) => to?.get(code) ?? code,
+      cid: (code) => to?.get(code) ?? (hasMap ? codes.indexOf(code) + 1 : font.cid(code)),
+      paints: (n) => painted.add(n),
     };
-    const made = copyOf(d);
-    if (d.ToUnicode) made.ToUnicode = ref(await g.addStream(copyOf({}), lettersMap(use)));
-    try {
-      if (kind === "composite") await cutComposite(g, use, made, descriptor, leftOut);
-      else if (kind === "type3") cutProcedures(g, use, made);
-      else await cutSimple(g, use, made, descriptor, leftOut);
-    } catch (e) {
-      if (isWhole && e instanceof Refused && e.refusal.detail === "font_tells") continue;
-      throw e;
-    }
-    g.objects.set(key, dict(made));
+    if (isCarried(g, d) && !isKept) leftOut.add("fonts");
+    g.objects.set(key, dict(await fontAnew(one)));
+    const isAnew = to !== null || (kind === "composite" && isCarried(g, d));
+    cut.set(key, isAnew ? null : leftOf(font, codes));
   }
-  return gone;
+  return { gone, cut, spent, painted };
 }
 
-/** Whether a composite font's codes are those of a language's own collection of letters. */
-function isOfLanguage(g: Graph, { dict: d }: Font): boolean {
-  const ordering = g.get(g.dict(g.dict(g.array(d.DescendantFonts)?.[0])?.CIDSystemInfo)?.Ordering);
-  const said = ordering !== null && typeof ordering === "object" && ordering.t === "str" ? latin1(ordering.raw) : "";
-  return /^(?:Japan|GB|CNS|Korea|KR|Manga)/.test(said);
-}
-
-/** Whether the glyphs of a font's program stand in the order in which its letters first came, whatever their codes. */
-async function areGlyphsInOrder(
-  g: Graph,
-  font: Font,
-  before: Cut["before"],
-  descriptor: Readonly<Record<string, PdfValue>> | null,
-): Promise<boolean> {
-  const compact = g.get(descriptor?.FontFile3);
-  if (font.kind === "simple" && isStream(compact)) {
-    // Its glyphs are numbered by their names: a program that puts them in no order of those took them as they came.
-    const names = namesInCompact((await g.plain(compact)) ?? new Uint8Array(0));
-    return names.length > 0 && !areInOrder(names);
-  }
-  const file = g.get(descriptor?.FontFile2);
-  const program = isStream(file) ? await g.plain(file) : null;
-  const parts = program ? readTrueType(program) : null;
-  if (!parts) return false;
-  if (font.kind === "composite") {
-    const glyph = await glyphBy(g, g.dict(g.array(font.dict.DescendantFonts)?.[0]) ?? {});
-    return areInOrder([...before.keys()].map((code) => glyph(font.cid(code))));
-  }
-  return areInOrder(
-    [...before].flatMap(([code, { letters }]) => {
-      const codes = [code, 0xf000 + code, letters?.codePointAt(0) ?? code];
-      return parts.maps.flatMap((m) => codes.flatMap((c) => m.glyphs.get(c) ?? [])).slice(0, 1);
-    }),
-  );
-}
-/** Which glyph of its program a code of a composite font's collection shows. */
-async function glyphBy(g: Graph, inner: Readonly<Record<string, PdfValue>>): Promise<(cid: number) => number> {
-  const map = g.get(inner.CIDToGIDMap);
-  const mapped = isStream(map) ? await g.plain(map) : null;
-  return (cid) => (mapped ? (mapped[2 * cid] ?? 0) * 256 + (mapped[2 * cid + 1] ?? 0) : cid);
-}
-
-const hex = (n: number, digits: number): string => n.toString(16).padStart(digits, "0");
-
-// A map from the codes still shown to their letters, its codes written as the font's own map wrote them: a reader may
-// tell from that how many bytes a code of the page takes.
-function lettersMap(use: Cut): Uint8Array {
-  const was = use.font.toUnicode;
-  const lines: string[] = [];
-  for (const code of [...use.after].sort((a, b) => use.to(a) - use.to(b))) {
-    const { letters, bytes } = use.before.get(code)!;
-    if (letters === null || (was && was.texts.get(code) === undefined && !was.runs.length)) continue;
-    const to = [...Array(letters.length).keys()].map((i) => hex(letters.charCodeAt(i), 4)).join("");
-    lines.push(`<${hex(use.to(code), 2 * Math.max(bytes, was?.written ?? 1))}> <${to}>`);
-  }
-  const sizes = [...new Set((was?.spaces ?? []).map((r) => r.size))];
-  const spaces = use.isRenumbered
-    ? sizes.map((size) => `<${"00".repeat(size)}> <${"ff".repeat(size)}>`)
-    : (was?.spaces ?? []).map((r) => `<${hex(r.from, 2 * r.size)}> <${hex(r.to, 2 * r.size)}>`);
-  const blocks: string[] = [];
-  for (let i = 0; i < lines.length; i += 100) {
-    const some = lines.slice(i, i + 100);
-    blocks.push(`${some.length} beginbfchar\n${some.join("\n")}\nendbfchar`);
-  }
-  return bytesOf(
-    `/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CMapName /Letters def\n/CMapType 2 def\n${spaces.length} begincodespacerange\n${spaces.join("\n")}\nendcodespacerange\n${blocks.join("\n")}\nendcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n`,
-  );
-}
-
-async function cutComposite(
-  g: Graph,
-  use: Cut,
-  made: Dict,
-  descriptor: Readonly<Record<string, PdfValue>> | null,
-  leftOut: LeftOuts,
-): Promise<void> {
-  const inner = copyOf(g.dict(g.array(made.DescendantFonts)?.[0]) ?? {});
-  // By the codes of its collection as they were, in the order of their letters, the codes they are now.
-  const kept = new Map(
-    [...use.after].map((code) => {
-      const cid = use.font.cid(code);
-      return [cid, { to: use.isRenumbered ? use.to(code) : cid, width: use.before.get(code)!.width }] as const;
-    }),
-  );
-  inner.W = list([...kept.values()].sort((a, b) => a.to - b.to).flatMap((c) => [c.to, list([(c.width ?? 0) * 1000])]));
-  const files = descriptor && (["FontFile2", "FontFile3", "FontFile"] as const).filter((k) => k in descriptor);
-  if (descriptor && files?.length) {
-    const next = copyOf(descriptor);
-    delete next.CIDSet;
-    const file = g.get(descriptor[files[0]!]);
-    const program = isStream(file) ? await g.plain(file) : null;
-    if (!program) throw unproven("font_tells");
-    const glyph = await glyphBy(g, inner);
-    const parts = readTrueType(program);
-    const glyphs = [...kept.keys()].map(glyph);
-    const isPacked = parts !== null && use.isPacked;
-    // In a collection of a language's own a code is a letter, so the program's list of its codes would name them.
-    const cut = parts
-      ? isPacked
-        ? packGlyphs(parts, glyphs, [])
-        : emptyGlyphs(parts, new Set(glyphs))
-      : !isOfLanguage(g, use.font)
-        ? packCompactGlyphs(program, new Map([...kept].map(([cid, { to }]) => [cid, to])))
-        : null;
-    if (!cut || !isStream(file)) throw unproven("font_tells");
-    const { Length1: _1, Length2: _2, Length3: _3, ...rest } = file.dict;
-    next[files[0]!] = ref(g.add(await compressed(parts ? { ...rest, Length1: cut.length } : rest, cut)));
-    leftOut.add("fonts");
-    if (isPacked || isStream(g.get(inner.CIDToGIDMap))) {
-      // As long as its last code asks, or its length would tell of one that went.
-      const left = new Uint8Array(2 * Math.max(0, ...[...kept.values()].map(({ to }) => to)) + 2);
-      const packed = [0, ...new Set(glyphs.filter((one) => one !== 0))];
-      for (const [cid, { to }] of kept) {
-        const one = isPacked ? packed.indexOf(glyph(cid)) : glyph(cid);
-        left.set([one >> 8, one & 255], 2 * to);
-      }
-      inner.CIDToGIDMap = ref(await g.addStream(copyOf({}), left));
-    }
-    inner.FontDescriptor = ref(g.add(dict(next)));
-  }
-  made.DescendantFonts = list([ref(g.add(dict(inner)))]);
-}
-
-// The glyphs of a font drawn by contents of its own, by the names its encoding gives them.
-function cutProcedures(g: Graph, use: Cut, made: Dict): void {
-  const procedures = Object.entries(g.dict(made.CharProcs) ?? {});
-  // A letter whose glyph the encoding's base alone names would lose it.
-  const encoding = g.dict(made.Encoding);
-  const hasBase = nameOf(g.get(made.Encoding)) !== null || g.get(encoding?.BaseEncoding) !== null;
-  const own = namedIn(g, encoding);
-  if (hasBase && [...use.after].some((code) => !own.has(code) && use.before.get(code)!.letters?.trim() !== ""))
-    throw unproven("font_tells");
-  // They may be numbered too as each first came.
-  const names = cutEncoding(g, use, made, use.isRenumbered);
-  made.CharProcs = dict(
-    copyOf(Object.fromEntries(procedures.flatMap(([k, v]) => [...(names.get(k) ?? [])].map((to) => [to, v] as const)))),
-  );
-  cutWidths(g, use, made);
-}
-
-// Takes the names of codes no longer shown out of an encoding; answers the names left, each with those it has now, which
-// are others where `isNamedAnew`.
-function cutEncoding(g: Graph, use: Cut, made: Dict, isNamedAnew = false): ReadonlyMap<string, ReadonlySet<string>> {
-  const encoding = g.dict(made.Encoding);
-  const names = new Map<string, Set<string>>();
-  if (!encoding) return names;
-  const left: [number, string][] = [];
-  let at = 0;
-  for (const x of g.array(encoding.Differences) ?? []) {
-    const v = g.get(x);
-    if (typeof v === "number") at = v;
-    else {
-      const n = g.name(x) ?? "";
-      if (use.after.has(at)) {
-        const to = isNamedAnew ? `g${use.to(at)}` : n;
-        left.push([use.to(at), to]);
-        names.set(n, (names.get(n) ?? new Set()).add(to));
-      }
-      at++;
-    }
-  }
-  // A letter that the encoding's base told by its code alone has another code now, and so is named.
-  const told = new Set(left.map(([code]) => code));
-  if (use.isRenumbered && !isNamedAnew)
-    for (const code of use.after) {
-      const { letters } = use.before.get(code)!;
-      if (told.has(use.to(code)) || letters === null) continue;
-      const n = nameOfLetter(letters);
-      if (n === null) throw unproven("font_tells");
-      left.push([use.to(code), n]);
-    }
-  left.sort(([a], [b]) => a - b);
-  made.Encoding = dict(copyOf({ ...encoding, Differences: list(left.flatMap(([code, n]) => [code, name(n)])) }));
-  return names;
-}
-
-// The widths from the first code still shown to the last: how far they went before would tell of a letter past those.
-function cutWidths(g: Graph, use: Cut, made: Dict): void {
-  const first = g.number(made.FirstChar) ?? 0;
-  const widths = g.array(made.Widths);
-  if (!widths) return;
-  const now = new Map([...use.after].map((code) => [use.to(code), widths[code - first] ?? null] as const));
-  const [from, to] = [Math.min(...now.keys()), Math.max(...now.keys())];
-  made.FirstChar = from;
-  made.LastChar = to;
-  // One that was stated nowhere stays so, as every reader has it by the font's own word.
-  made.Widths = list(
-    Array.from({ length: to - from + 1 }, (_, i) => {
-      const w = now.get(from + i);
-      return w === null ? (g.number(g.dict(made.FontDescriptor)?.MissingWidth) ?? 0) : (w ?? 0);
-    }),
-  );
-}
-
-/** The places of letters in the older of a program's two maps, which is by the Macintosh's own encoding. */
-const macintosh = new Map(
-  Array.from({ length: 224 }, (_, i) => [decodeAs(Uint8Array.of(i + 32), "macintosh"), i + 32] as const),
-);
-
-/** Where a program's map has these letters, as a reader looks one up that the font names; undefined where it is read by
- *  the font's codes alone. */
-function placeIn(m: GlyphMap, letters: string | null): number | undefined {
-  const one = letters === null ? null : oneOf(letters);
-  if (one === null) return undefined;
-  if (m.platform === 1) return macintosh.get(one);
-  return m.platform === 0 || m.encoding !== 0 ? one.codePointAt(0) : undefined;
-}
-
-/** By each code shown before, the place in one of a program's maps where a reader finds its letter: by its name, where the
- *  font names it and the map has it, and else by the code; null for one that another of the maps has by its name. */
-type Homes = ReadonlyMap<number, number | null>;
-function homesIn(use: Cut, maps: readonly GlyphMap[], m: GlyphMap, isNamed: boolean): Homes {
-  const named = (one: GlyphMap, letters: string | null): number | null => {
-    const place = isNamed ? placeIn(one, letters) : undefined;
-    return place !== undefined && one.glyphs.has(place) ? place : null;
-  };
-  return new Map(
-    [...use.before].map(([code, { letters }]) => {
-      const isElsewhere = maps.some((one) => named(one, letters) !== null);
-      return [code, named(m, letters) ?? (isElsewhere ? null : code)];
-    }),
-  );
-}
-/** Whether a map's place is where a reader finds the letters of another code, and not this one's: what stands there may
- *  be a letter that went, and the copy's program would still tell of it. */
-const isAnothers = (use: Cut, homes: Homes, place: number, code: number): boolean =>
-  place !== homes.get(code) &&
-  [...homes].some(
-    ([other, home]) =>
-      home !== null &&
-      (home === place || home + 0xf000 === place) &&
-      use.before.get(other)!.letters !== use.before.get(code)!.letters,
-  );
-
-// The maps of a simple font's program by the codes its letters have now, and the glyphs they lead to, by their letters.
-// A font that names its letters is read by these names, and by its codes where a map has none of them; any other by its
-// codes, as they are or past 0xf000.
-function mapsBy(
-  use: Cut,
-  parts: TrueType,
-  isNamed: boolean,
-): { readonly glyphs: readonly number[]; readonly maps: readonly GlyphMap[] } {
-  const glyphs: number[] = [];
-  const maps = parts.maps.map((m) => {
-    const now = new Map<number, number>();
-    const homes = homesIn(use, parts.maps, m, isNamed);
-    const put = (at: number, glyph: number | undefined): void => {
-      if (glyph !== undefined && !now.has(at)) now.set(at, glyph);
-    };
-    const places = [...use.after].map((code) => {
-      const place = placeIn(m, use.before.get(code)!.letters);
-      const isIts = place !== undefined && !isAnothers(use, homes, place, code);
-      return { code, place, glyph: isIts ? m.glyphs.get(place) : undefined };
-    });
-    const byName = (): void => {
-      for (const { place, glyph } of places) if (place !== undefined) put(place, glyph);
-    };
-    // Where a letter's place is another's code, what is read first is right.
-    if (isNamed) byName();
-    for (const { code, place, glyph } of places) {
-      if (isNamed && glyph !== undefined) continue;
-      for (const past of [0, 0xf000]) {
-        const own = isAnothers(use, homes, past + code, code) ? undefined : m.glyphs.get(past + code);
-        put(past + use.to(code), own);
-        // A letter that only its code told may be named now.
-        if (isNamed && use.isRenumbered && place !== undefined) put(place, own);
-      }
-    }
-    if (!isNamed) byName();
-    glyphs.push(...now.values());
-    return { ...m, glyphs: now };
+function leftOf(font: Font, codes: readonly number[]): Left {
+  const alone = codes.flatMap((code) => {
+    const letters = [...(font.told(code).letters ?? "")];
+    return letters.length === 1 ? letters : [];
   });
-  return { glyphs, maps };
+  return { letters: new Set(alone), codes: new Set(codes) };
 }
 
-async function cutSimple(
+/** The six letters that part a font's name from others of the same, by their number. */
+const tagOf = (n: number): string =>
+  `${[5, 4, 3, 2, 1, 0].map((i) => String.fromCharCode(65 + (Math.floor(n / 26 ** i) % 26))).join("")}+`;
+
+/** Whether a letter's code is its place in an encoding everybody knows. */
+const isPlace = (letters: string | null, code: number): boolean =>
+  letters !== null &&
+  code < 256 &&
+  (["windows-1252", "macintosh"].some((one) => decodeAs(Uint8Array.of(code), one) === letters) ||
+    (code === 0x27 && letters === "\u2019") ||
+    (code === 0x60 && letters === "\u2018"));
+
+/** Whether a font's codes say nothing but which letters they are. Any others may be numbers that a program gave as the
+ *  letters came, or in their order among those used, and so tell how many of the others there were. */
+function areOwn(g: Graph, font: Font, codes: readonly number[], isKept: boolean): boolean {
+  const { dict: d, kind } = font;
+  if (kind === "composite")
+    return (
+      isOfLanguage(g, d) ||
+      !isCarried(g, d) ||
+      codes.every((code) => String.fromCodePoint(Math.min(code, 0x10ffff)) === font.told(code).letters)
+    );
+  const encoding = g.get(d.Encoding);
+  const listed = namedIn(g, d.Encoding);
+  const hasBase = nameOf(encoding) !== null || g.name(g.dict(encoding)?.BaseEncoding) !== null;
+  // A program that stays is asked for a glyph that the font doesn't name by the code as it is.
+  const isAsked = (kind === "simple" && !isCarried(g, d)) || hasBase || isKept;
+  return codes.every((code) => (isAsked && !listed.has(code)) || isPlace(font.told(code).letters, code));
+}
+/** Whether a font's codes can be given other numbers: a map that every reader has can't be changed. */
+const isNumberable = (g: Graph, { dict: d, kind }: Font): boolean =>
+  kind !== "composite" || isStream(g.get(d.Encoding)) || /^Identity-[HV]$/.test(g.name(d.Encoding) ?? "");
+
+/** The objects that a font is of: its program's, with what describes it, and all but those that the design fixes or that
+ *  a page may have too (its resources). */
+function partsOf(
   g: Graph,
-  use: Cut,
-  made: Dict,
-  descriptor: Readonly<Record<string, PdfValue>> | null,
-  leftOut: LeftOuts,
-): Promise<void> {
-  cutEncoding(g, use, made);
-  cutWidths(g, use, made);
-  if (!descriptor) return;
-  const next = copyOf(descriptor);
-  delete next.CharSet;
-  made.FontDescriptor = ref(g.add(dict(next)));
-  if (!["FontFile", "FontFile2", "FontFile3"].some((k) => k in descriptor)) return;
-  leftOut.add("fonts");
-  const file = g.get(descriptor.FontFile2);
-  const program = isStream(file) ? await g.plain(file) : null;
-  const parts = program ? readTrueType(program) : null;
-  if (parts?.maps.length && isStream(file)) {
-    const isNamed = g.get(use.font.dict.Encoding) !== null;
-    if (use.isPacked) {
-      const { glyphs, maps } = mapsBy(use, parts, isNamed);
-      const packed = packGlyphs(parts, glyphs, maps);
-      next.FontFile2 = ref(g.add(await compressed({ ...file.dict, Length1: packed.length }, packed)));
-      return;
-    }
-    const kept = new Set<number>();
-    for (const m of parts.maps) {
-      const homes = homesIn(use, parts.maps, m, isNamed);
-      for (const code of use.after) {
-        const { letters } = use.before.get(code)!;
-        for (const c of [code, 0xf000 + code, oneOf(letters ?? "")?.codePointAt(0), placeIn(m, letters)]) {
-          const glyph = c === undefined || isAnothers(use, homes, c, code) ? undefined : m.glyphs.get(c);
-          if (glyph !== undefined) kept.add(glyph);
-        }
-      }
-    }
-    const cut = emptyGlyphs(parts, kept);
-    next.FontFile2 = ref(g.add(await compressed({ ...file.dict, Length1: cut.length }, cut)));
-    return;
+  d: Readonly<Dict>,
+): { readonly own: readonly number[]; readonly program: readonly number[]; readonly resources: readonly number[] } {
+  const { inner, descriptor } = describedBy(g, d);
+  const numbers = (all: readonly (Dict[string] | undefined)[]): number[] => all.flatMap((v) => refOf(v) ?? []);
+  const files = numbers(PROGRAMS.map((k) => descriptor?.[k]));
+  const program = [...files, ...numbers([d.FontDescriptor])];
+  const lists = [d.Encoding, d.Widths, d.ToUnicode, d.CharProcs, d.DescendantFonts, g.array(d.DescendantFonts)?.[0]];
+  const within = [
+    inner?.FontDescriptor,
+    inner?.W,
+    inner?.W2,
+    inner?.CIDToGIDMap,
+    descriptor?.CharSet,
+    descriptor?.CIDSet,
+  ];
+  return { own: [...program, ...numbers([...lists, ...within])], program, resources: numbers([d.Resources]) };
+}
+
+/** Counts as cut the shown ones of `named`, and every font that shares a part with one that is cut, whole or by others
+ *  between them, or has one of the parts `lost`: by it the letters that went would still be told. Answers those that keep their own program all the same:
+ *  they lost nothing and share only lists, as every font does that some programs write, and what such a program holds of
+ *  letters is all left. Those are of the older kind, whose glyphs are asked for by their names. */
+async function alsoCut(
+  g: Graph,
+  fonts: ReadonlyMap<number | string, FontUse>,
+  named: ReadonlySet<number>,
+  lost: readonly number[],
+): Promise<ReadonlySet<FontUse>> {
+  for (const n of named) {
+    const use = fonts.get(n);
+    if (use) use.isCut = true;
   }
-  // The glyphs of the older programs are named by their letters, all through the program. Without it a reader shows the
-  // letters in a font of its own, by their names.
-  const named = [...use.after]
-    .sort((a, b) => use.to(a) - use.to(b))
-    .map((code) => {
-      const letters = use.before.get(code)!.letters;
-      const n = letters === null ? null : nameOfLetter(letters);
-      if (n === null) throw unproven("font_tells");
-      return [use.to(code), name(n)] as const;
-    });
-  for (const k of ["FontFile", "FontFile2", "FontFile3"]) delete next[k];
-  next.Flags = ((g.number(next.Flags) ?? 0) & ~4) | 32;
-  made.Encoding = dict(copyOf({ Type: name("Encoding"), Differences: list(named.flat()) }));
-  made.Subtype = name("Type1");
+  const losing = new Set([...fonts.values()].filter((use) => use.isCut));
+  const keeping = new Set<FontUse>();
+  if (losing.size === 0 && lost.length === 0) return keeping;
+  const by = new Map<number, FontUse[]>();
+  const programs = new Map<FontUse, readonly number[]>();
+  const parts = new Map<FontUse, readonly number[]>();
+  for (const [key, use] of fonts) {
+    const d = typeof key === "number" ? (g.dict(ref(key)) ?? {}) : (await use.font()).dict;
+    const { own, program, resources } = partsOf(g, d);
+    const all = [...own, ...resources];
+    parts.set(use, all);
+    for (const n of all) {
+      const uses = by.get(n);
+      if (uses) uses.push(use);
+      else by.set(n, [use]);
+    }
+    const descriptor = g.dict(d.FontDescriptor);
+    const isOlder = descriptor !== null && !("FontFile2" in descriptor) && isCarried(g, d) && !("CharProcs" in d);
+    if (isOlder && typeof key === "number" && !losing.has(use)) programs.set(use, program);
+  }
+  const queue = [lost, ...[...losing].map((use) => parts.get(use)!)];
+  for (let shared = queue.pop(); shared !== undefined; shared = queue.pop())
+    for (const n of shared) {
+      for (const use of by.get(n) ?? []) {
+        if (use.isCut) continue;
+        use.isCut = true;
+        queue.push(parts.get(use)!);
+        if (programs.has(use)) keeping.add(use);
+      }
+      by.delete(n);
+    }
+  // One whose program another has that doesn't keep it can't either.
+  for (let before = -1; before !== keeping.size; ) {
+    before = keeping.size;
+    const others = [...fonts.values()].flatMap((use) => (use.isCut && !keeping.has(use) ? parts.get(use)! : []));
+    const cut = new Set([...others, ...lost]);
+    for (const use of [...keeping]) if (programs.get(use)!.some((n) => cut.has(n))) keeping.delete(use);
+  }
+  return keeping;
 }
 
 /** An empty text, for one that repeated a passage removed. */

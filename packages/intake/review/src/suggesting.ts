@@ -1,9 +1,12 @@
 // Suggestions that a held capture bears on a question (`state.ts`, table 2).
 import { documentsBrought, type InformationId, WORDS_MAX } from "@civicsmith/intake-capture";
-import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { despiteHoldWithWords, forgetsWords } from "@civicsmith/kernel-passages";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { proposalsTold, type WordsForgetter } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
+import { PACKAGE_NAME, PRODUCED_BY, SUGGESTION_FREE_WORDS } from "./declare.ts";
 import { addressIn, factsOf, isSeen, isSession, runIn, State } from "./state.ts";
 import { ANSWERED, SUGGESTION, UNWANTED } from "./tables.ts";
 import { accept, isWords, refuse } from "./values.ts";
@@ -17,6 +20,18 @@ const suggestionOf = (row: Row): C.HeldSuggestion => ({
 });
 /** A suggestion as whoever makes it is answered: with whether a member took it up already. */
 const madeOf = (row: Row) => ({ ...suggestionOf(row), takenUp: row.state === "taken" });
+/** What tells each suggestion of one answer to a call: whole, or without its reason where the call may not see all that
+ *  the run which made it had read. One of before its run was kept rests on what isn't known. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+function toldTo(state: State, ctx: CallContext) {
+  const told = proposalsTold(state.given.work, ctx, SUGGESTION_FREE_WORDS);
+  return (row: Row): { readonly row: Row; readonly isWhole: boolean } => {
+    const held = { proposal: { reason: String(row.reason), connects: namedBy(row) } };
+    const made = { by: String(row.run ?? ""), machine: true, at: String(row.at) as Instant };
+    const isWhole = told(made, held) === held;
+    return { row: isWhole ? row : { ...row, reason: "" }, isWhole };
+  };
+}
 const namedBy = (row: Row): readonly string[] => JSON.parse(String(row.connects)) as string[];
 /** Whether what is named is all named by some suggestions of the same pair. */
 const isNamed = (names: readonly string[], by: readonly Row[]): boolean => {
@@ -63,16 +78,17 @@ export async function suggestRun(state: State, ctx: CallContext, args: Asked) {
     if (!isQuestionSeen(state, ctx, question)) return refuse("purpose_unknown");
     const connects = [...new Set(args.connects.map((one) => one.trim()))];
     const isKept = (words: string) => isWords(words, WORDS_MAX) && addressIn(state, ctx, document, words) !== "cut";
-    if (![reason, ...connects].every(isKept)) return refuse("words_malformed");
+    if (![...(reason === "" ? [] : [reason]), ...connects].every(isKept)) return refuse("words_malformed");
     const before = ofPair(tx, ctx, question, document);
+    const told = toldTo(state, ctx);
     const run = ctx.run?.id ?? ctx.caller;
     const project = ctx.run?.context.kind === "project" ? ctx.run.context.item : null;
     const own = before.find((one) => one.state === "standing" && one.run === run);
-    if (own !== undefined) return accept(madeOf(own));
+    if (own !== undefined) return accept(madeOf(told(own).row));
     const ended = before.filter((one) => one.state !== "standing");
     const [latest] = ended;
     if (latest !== undefined && isNamed(connects, ended))
-      return latest.state === "taken" ? accept(madeOf(latest)) : refuse("suggestion_dismissed");
+      return latest.state === "taken" ? accept(madeOf(told(latest).row)) : refuse("suggestion_dismissed");
     const drawn = new Uint8Array(32);
     state.given.randomness.fill(drawn);
     const [made] = runIn(
@@ -92,10 +108,15 @@ export async function suggestionsRun(state: State, ctx: CallContext, args: { rea
   const standing = state
     .rows(sql`SELECT * FROM ${SUGGESTION} WHERE question = ${args.question} AND state = 'standing' ORDER BY n`)
     .filter((row) => isToldOf(ctx, row))
+    .map(toldTo(state, ctx))
+    // One whose words the call isn't told says nothing that another could be left out for.
     .filter(
-      (row, at, all) => !all.slice(0, at).some((one) => one.document === row.document && isNamed(namedBy(row), [one])),
+      ({ row }, at, all) =>
+        !all
+          .slice(0, at)
+          .some((one) => one.isWhole && one.row.document === row.document && isNamed(namedBy(row), [one.row])),
     )
-    .map(suggestionOf);
+    .map(({ row }) => suggestionOf(row));
   // One whose document a member has released since suggests nothing that is still held.
   const facts = factsOf(
     state,
@@ -117,18 +138,21 @@ export async function dismissedRun(state: State, ctx: CallContext, args: { reado
     .rows(
       sql`SELECT * FROM ${SUGGESTION} WHERE question IN (SELECT value FROM json_each(${JSON.stringify(questions)})) AND (state = 'dismissed' OR (state = 'taken' AND taken_at IS NOT NULL)) ORDER BY n`,
     )
-    .filter((row) => isToldOf(ctx, row));
-  const ended = rows.filter(
-    (row, at) =>
-      !rows
-        .slice(0, at)
-        .some(
-          (one) =>
-            one.document === row.document &&
-            one.question === row.question &&
-            one.state === row.state &&
-            isNamed(namedBy(row), [one]),
-        ),
+    .filter((row) => isToldOf(ctx, row))
+    .map(toldTo(state, ctx));
+  const ended = rows.flatMap(({ row }, at) =>
+    rows
+      .slice(0, at)
+      .some(
+        ({ row: one, isWhole }) =>
+          isWhole &&
+          one.document === row.document &&
+          one.question === row.question &&
+          one.state === row.state &&
+          isNamed(namedBy(row), [one]),
+      )
+      ? []
+      : [row],
   );
   const facts = factsOf(
     state,
@@ -211,6 +235,25 @@ export async function answerRun(
     return accept({ ended: true as const });
   });
 }
+
+/** Removes why a run suggested something, and what it named, once something it had read is expunged; the suggestion
+ *  stands, and what members did with it. With nothing named, one that names it anew may be made. */
+// canon:2fvj3r — Expunging
+export const forgetSuggestedWords = (state: State): WordsForgetter =>
+  forgetsWords({
+    store: state.given.store,
+    producedBy: PRODUCED_BY,
+    forget: (tx, { by, from }, rows) => {
+      for (const row of runIn(
+        tx,
+        sql`SELECT * FROM ${SUGGESTION} WHERE run = ${by} AND at >= ${from} AND (reason <> '' OR connects <> '[]')`,
+      ))
+        rows.put(SUGGESTION, { suggestion: String(row.suggestion) }, row, { reason: "", connects: "[]" });
+    },
+  });
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const suggestedWordsExpungedUnderHold: typeof C.suggestedWordsExpungedUnderHold = (handle, after, limit) =>
+  despiteHoldWithWords(State.of(handle).given.store, PACKAGE_NAME, [], [SUGGESTION], after, limit);
 
 export async function wantRun(state: State, ctx: CallContext, args: { readonly wanted: boolean }) {
   return state.transact(ctx, (tx) => {

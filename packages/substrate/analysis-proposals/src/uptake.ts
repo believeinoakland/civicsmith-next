@@ -3,11 +3,13 @@
 // both.
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { ProposalSetAside, Uptake, WorkProposalId } from "@civicsmith/kernel-work";
+import type { AnalysisProposal } from "../contract.ts";
 import { keepNames, notedBy } from "./behind.ts";
-import { heldAs, hold } from "./held.ts";
+import { heldAs, heldOrNone, hold } from "./held.ts";
 import { accept, refuse } from "./outcome.ts";
+import { text } from "./shapes.ts";
 import { type ProposalsState, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
 
@@ -48,3 +50,7 @@ export const setAside = (tx: Transaction, id: WorkProposalId, aside: Omit<Propos
     tx,
     sql`UPDATE ${PROPOSAL} SET set_aside = ${canonicalJson(aside)} WHERE id = ${id} AND taken_at IS NULL AND set_aside IS NULL RETURNING id`,
   ).length === 1;
+
+/** How a proposal was taken up, or `null` while none did; with nothing in its place where that went. */
+export const takenAs = (state: ProposalsState, { id, taken_at: at }: Row): Uptake<AnalysisProposal> | null =>
+  at === null ? null : heldOrNone<Uptake<AnalysisProposal>>(state, heldAs.uptake(text(id)));

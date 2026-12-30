@@ -48,7 +48,9 @@
 // work out anybody's value, nor a number of one to nine people. The steps are public, so that goes too for what can be
 // reasoned back from which values were joined, and from an edition that says it gives no numbers. This is the one place
 // that says how such numbers are told (`groupsOutside`, `besideEarlier`): of a count here, of a measure of what an
-// office decided (`substrate/like-cases`), and of any other of one table's acts.
+// office decided (`substrate/like-cases`), and of any other of one table's acts. Two things it doesn't tell of. How often
+// like cases ended alike isn't given outside by such a column at all. How often reasons are repeated has a rule beside
+// this one. What each measure may give is in the contract of `substrate/like-cases`.
 //
 // The numbers are of acts, and those of a value add up to all its acts; the tens are of different people. Two people are
 // *alike* who have the same number of acts, and as many in each number: beside what is public, as many also in each
@@ -223,7 +225,8 @@ export type GroupsTold =
 /** Takes every act by one column of people, "not stated" and "can't be told" among the values, and how many numbers each
  *  value has; and returns how they are told outside the team, or refuses where an act stands twice or counts in no such
  *  number. The same acts in any order give the same. `countUse` asks it, and so does whoever prints a measure of
- *  `substrate/like-cases` by such a column. A figure `within` one value of such a column is told only where this tells
+ *  `substrate/like-cases` by such a column, where that contract lets it out by one: how often like cases ended alike it
+ *  doesn't. A figure `within` one value of such a column is told only where this tells
  *  that value by itself. Never throws. */
 // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
 // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"

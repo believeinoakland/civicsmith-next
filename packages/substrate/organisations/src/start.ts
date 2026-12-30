@@ -13,10 +13,11 @@ import {
 } from "@civicsmith/kernel-ops";
 import { registerRowKind } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
+import { registerWordsForgetter } from "@civicsmith/kernel-work";
 import type { Capacity, LineKind, Organisations, OrganisationsStart, RegistrationRefused } from "../contract.ts";
 import * as D from "./declare.ts";
 import { expungeRun } from "./expunge.ts";
-import { organisationsExpunged } from "./expunged.ts";
+import { forgetOrganisationsWords, organisationsExpunged } from "./expunged.ts";
 import { organisationsFind } from "./find.ts";
 import { importSourceLinesRun, linesOfRun, readLineRun, recordLineRun, withdrawLineRun } from "./line-acts.ts";
 import { isTie, lineRow, lineView } from "./lines.ts";
@@ -78,6 +79,8 @@ export function startOrganisations(
     return row !== null && !isTie(row) && lineView(state, ctx, row, "no ties") !== null;
   });
   if (!rowKind.ok) return refuse("registration_refused", { kernel: "record", kernelCode: rowKind.code });
+  const forgets = registerWordsForgetter(state.work, forgetOrganisationsWords(state));
+  if (!forgets.ok) return refuse("registration_refused", { kernel: "work", kernelCode: forgets.code });
   const names = kindsToRegister();
   const registered = registerDimension(state.dimension, {
     recordTypes: [D.LINE_TYPE],

@@ -12,6 +12,7 @@ import {
   askedHere,
   type Choice,
   called,
+  explained,
   type FieldOptions,
   field,
   form,
@@ -123,7 +124,9 @@ const askOfLimited =
 type Recommended = Candidate["recommended"][number];
 const respectsNamed = (respects: Recommended["respects"]): View =>
   list(
-    respects.map(({ respect, reason }) => sentences(strong(said(codeWord("contradiction", respect))), written(reason))),
+    respects.map(({ respect, reason }) =>
+      sentences(strong(said(codeWord("contradiction", respect))), explained(reason)),
+    ),
   );
 /** The ticks by which a member takes respects from a recommendation. */
 const acceptField = (proposal: string, respects: Recommended["respects"]): View =>
@@ -525,7 +528,7 @@ function assumptions(view: TensionView, question: string): View {
                     ? layout("small", said("screen.contradiction.nobody-looked"))
                     : null,
                   ...by.map(({ reason }) =>
-                    machineWork(said("screen.contradiction.recommended"), paragraph(written(reason))),
+                    machineWork(said("screen.contradiction.recommended"), paragraph(explained(reason))),
                   ),
                   told === null
                     ? null

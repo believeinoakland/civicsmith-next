@@ -97,6 +97,7 @@ export const obligations = vocabulary<
     due_not_computed: "because its due date could not be worked out",
     due_between_days: "because its due date falls between two days",
     match_undated: "because what may have met it has no date",
+    match_unsure: "because it isn't known whether what may have met it has happened",
     order_unsettled: "because it can't be told which came first",
     source_unread: "because part of what it rests on could not be read",
     measure_not_judged: "because what was worked out for it doesn't say whether it is enough",

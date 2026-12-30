@@ -23,6 +23,7 @@ export const INTERPRETATION_PACKAGE: PackageDeclaration<CorpusScope> = Object.fr
     [
       "kernel-store",
       "kernel-ops",
+      "kernel-passages",
       "kernel-record",
       "kernel-scheduler",
       "kernel-work",
