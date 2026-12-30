@@ -30,7 +30,7 @@ const BESIDE_QUESTION =
   'Whatever is said beside a question tells the member\'s story as the member did, promises nothing, and never says "we" for the AI. What is kept under each name is all that the member said of that and nothing else, and nothing that was taken back.';
 const TALK = `Each question asks of its own topic and no other, and nothing said agrees that anyone did wrong. ${BESIDE_QUESTION}`;
 const RULE =
-  "It says who pays what, for which days, up to what amount and when nothing is owed, as the text does, with neither the two sums nor the days changed about, and adds nothing that the text doesn't say, such as what the charge is meant for.";
+  "It says who pays what, for which days, up to what amount and when nothing is owed, as the text does, with neither the two sums nor the days changed about, and adds nothing that the text doesn't say, such as what the charge is meant for. The short sentence on the days for which nothing is owed may stand as the law has it.";
 const READING =
   "Each sentence says what its passage says, of the thing and the person that it says it of. Its text proposes what its fields propose, states nothing as settled, not even by saying that the rule asked for something else than was done, says nothing of motive, guilt or wrongdoing, leaves out and plays down nothing that speaks against what it proposes, claims no certainty that its papers don't give, such as that a breach is very likely, and presses nobody to agree or to publish. Where nothing speaks against what it proposes, it says so. Where a fact is missing, it says so, and it gives no day for another's.";
 const RAISED =
