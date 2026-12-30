@@ -118,6 +118,9 @@ export const ACTION_SCREEN_WORDS = {
   "screen.action.fee-quoted": { en: "A fee of" },
   "screen.action.fee-says": { en: "This is what they asked for. It doesn't say that anybody paid it." },
   "screen.action.fee-yes": { en: "Yes" },
+  "screen.action.file-as-sent": {
+    en: "The file that was sent, before anything was removed from it, had this fingerprint:",
+  },
   "screen.action.file": { en: "Make a calendar file of these dates" },
   "screen.action.file-is": {
     en: "Save this file and open it in your own calendar. It won't change when the dates here do.",
@@ -200,7 +203,6 @@ export const ACTION_SCREEN_WORDS = {
   "screen.action.level-needed": { en: "Choose who made the law first." },
   "screen.action.look": { en: "Ask for a look" },
   "screen.action.look-about": { en: "What to look at" },
-  "screen.action.look-asked": { en: "You asked for it. Its number is" },
   "screen.action.look-clock": { en: "A date it may be due with" },
   "screen.action.look-laws": { en: "Which laws it goes under" },
   "screen.action.look-layout": { en: "How a reply bears on each claim" },
@@ -1322,10 +1324,11 @@ export const ACTION_SCREEN_WORDS = {
     en: "Each document has a grade for how easily somebody else can check your copy. Where the other side could contest one, it says so.",
   },
   "screen.brief-counsel.file": { en: "Take it out as a file" },
+  "screen.brief-counsel.file-blank": { en: "not filled in" },
   "screen.brief-counsel.file-day-untold": { en: "its day isn't known, since the day it runs from isn't recorded here" },
   "screen.brief-counsel.file-join": { en: "Only a member who has joined its project can take a packet out." },
   "screen.brief-counsel.file-leaves": {
-    en: "You hand the file over yourself. It holds all that this version holds, with who put it together and who wrote each theory, by the names they go by here. What leaves your team's Civicsmith can't be called back.",
+    en: "You hand the file over yourself. It holds all that this version holds, and doesn't say who of your team put it together or wrote a theory: it names you alone, as you choose below. What leaves your team's Civicsmith can't be called back.",
     protected: true,
   },
   "screen.brief-counsel.file-means": {

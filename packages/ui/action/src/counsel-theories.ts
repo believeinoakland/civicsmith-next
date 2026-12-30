@@ -3,10 +3,10 @@
 
 import {
   act,
+  askedHere,
   called,
   field,
   fold,
-  identifier,
   layout,
   machineWork,
   paragraph,
@@ -128,7 +128,7 @@ function writing(view: CounselView, draft: Draft, one: Theory, change: Change): 
   return machine ? machineWork(said("screen.action.proposed-machine"), body) : layout("box", asDrafted(says, body));
 }
 
-/** One proposed theory, shown whole, to be put in the packet or set aside for good. */
+/** One proposed theory, shown whole, to be put in the packet or set aside. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 function proposal(view: CounselView, draft: Draft, change: Change, more: More, one: Proposed): View {
@@ -235,7 +235,6 @@ function asking(view: CounselView, draft: Draft): View | null {
   const project = projectHere(view) ?? null;
   if (!view.offers(OPS.askForTheories) || !mayAct(view.me, view.readings.own, project)) return null;
   const before = courtBefore(view.readings.court, OPS.askForTheories.name);
-  const { request } = view.memory;
   return subsection(
     "screen.brief-counsel.ask",
     before.note,
@@ -251,10 +250,16 @@ function asking(view: CounselView, draft: Draft): View | null {
               ),
             },
       ...before.after,
-      then: ({ written: { request: id } }) => view.remember({ request: String(id) }),
     }),
-    request === null ? null : small(said("screen.action.look-asked"), space, identifier(request)),
   );
+}
+/** The theories asked for and not done, which stand beneath the form of the packet: they have fields and acts of their own,
+ *  in which Enter must not prepare it. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export function theoriesAsked(view: CounselView): View | null {
+  const { askedWork } = valueOf(maybe(view.readings.ground))?.more ?? {};
+  const all = askedHere({ ...view, readings: { askedWork } }, ["theories"]);
+  return askedWork === undefined || all === null ? null : section("screen.shell.asked-besides", all);
 }
 
 /** The theories of the packet, each a candidate, and where more can come from. */

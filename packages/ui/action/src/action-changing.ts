@@ -248,6 +248,7 @@ function partOf(
         fields: restsOn({
           memory,
           remember,
+          liking: view.liking,
           readings: { ...view.readings, evidence: maybe(moreOf(view)?.evidence) as never },
         }),
         change: () =>
@@ -270,7 +271,7 @@ function partOf(
       };
     case "states":
       return {
-        fields: whatItCarries({ memory, remember, readings: view.readings }),
+        fields: whatItCarries({ memory, remember, liking: view.liking, readings: view.readings }),
         change: () => ({ set: "states", states: memory.states }),
       };
   }

@@ -14,6 +14,7 @@ import {
   paragraph,
   press,
   type Reading,
+  type RemovedFrom,
   row,
   said,
   strong,
@@ -82,14 +83,15 @@ const STANDING = { live: null, undetermined: "attention", superseded: "plain" } 
 /** How a determination stands, where that is otherwise than live. */
 export const standingSaid = ({ standing: { is } }: Pick<Judged, "standing">): View | null =>
   STANDING[is] === null ? null : tag(codeWord("determinations", is), { as: STANDING[is] });
-/** What a determination comes to: how it stands, and what Civicsmith states of each of its rules. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
-export function determinationSaid(reading: Reading<Judged> | undefined): View {
-  const judged = valueOf(reading);
-  return judged === null
-    ? notRead(reading)
-    : layout("stack", standingSaid(judged), ...judged.norms.map((rule) => ruleSaid(rule)));
-}
+/** What went of when the act was and who took part, of whether its rules applied, and of what was done. */
+export const goneFrom = ({ act, norms }: Judged): readonly RemovedFrom[] => [
+  ...act.removed,
+  ...norms.flatMap((one) => [
+    ...(one.inForce?.removed ?? []),
+    ...(one.binds?.removed ?? []),
+    ...one.rows.flatMap(({ removed }) => removed),
+  ]),
+];
 
 const STANDS = { stands: "good", moved: "attention", gone: "attention" } as const satisfies Record<
   StatementStands,

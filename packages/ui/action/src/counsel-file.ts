@@ -3,7 +3,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { Phrase } from "@civicsmith/ui-shell";
-import { disclosedLines, documentsOf, findingBits, happenedWord, inFile, whyNone } from "./counsel-named.ts";
+import { disclosedLines, documentsOf, findingBits, happenedWord, inFile } from "./counsel-named.ts";
 import type { Holds, More, Packet } from "./counsel-seen.ts";
 import type { DueTold } from "./due.ts";
 import type { Answer } from "./ops.ts";
@@ -83,7 +83,7 @@ function matter(more: More, one: Holds["matters"][number]): readonly Line[] {
         .filter((told) => String(told.norm) === String(norm))
         .map((told) =>
           told.says === null
-            ? under(word(whyNone(told)))
+            ? under(word(codeWord("action", "not_stated")))
             : under(word("screen.matter.states"), { name: ":" }, { name: told.says }),
         ),
     ]),
@@ -200,16 +200,12 @@ function parts(packet: Packet, holds: Holds, more: More): readonly (readonly [Ph
     [
       "screen.brief-counsel.theories",
       or(
-        holds.theories.flatMap(({ says, remedy, norms, by, machine }) => [
+        holds.theories.flatMap(({ says, remedy, norms, machine }) => [
           item(word("screen.brief-counsel.candidate"), { name: "—" }, theirs(says)),
           ...(machine ? [] : drafted(says)),
           ...(remedy === null ? [] : [under(word("screen.brief-counsel.remedy"), theirs(remedy))]),
           ...norms.map((norm) => under({ name: named.norm(String(norm)) })),
-          under(
-            machine
-              ? word("screen.action.proposed-machine")
-              : word({ key: "screen.project.by", values: { member: String(by) } }),
-          ),
+          ...(machine ? [under(word("screen.action.proposed-machine"))] : []),
         ]),
         "screen.brief-counsel.theories-none",
       ),
@@ -246,7 +242,7 @@ function parts(packet: Packet, holds: Holds, more: More): readonly (readonly [Ph
               ...brief.blanks.flatMap((one) => [
                 item(
                   word(blankSaid(one.name)),
-                  one.value === null ? word(codeWord("filings", one.why)) : { theirs: one.value },
+                  one.value === null ? word("screen.brief-counsel.file-blank") : { theirs: one.value },
                 ),
                 ...(one.value === null ? [] : [under(...filledBy(more, one))]),
               ]),
@@ -270,7 +266,8 @@ function parts(packet: Packet, holds: Holds, more: More): readonly (readonly [Ph
 }
 
 /** Puts it together. The words of a rule stay in the documents that hold them, which are named, since a text may be one
- *  that the team is allowed to keep and not to pass on. */
+ *  that the team is allowed to keep and not to pass on. It names no member but as the stamp does, and tells neither why a
+ *  rule has no statement or a blank no value nor what was removed: as the text that the stamp is of. */
 // canon:n7d7y9 — Brief counsel
 // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team

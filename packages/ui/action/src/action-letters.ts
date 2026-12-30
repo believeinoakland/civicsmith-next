@@ -11,6 +11,7 @@ import {
   fold,
   form,
   gap,
+  identifier,
   layout,
   list,
   type Phrase,
@@ -49,6 +50,7 @@ import {
   turning,
   untold,
   valueOf,
+  wentFrom,
   whenDay,
   worded,
   wordedOrNone,
@@ -164,6 +166,22 @@ function receipt(view: ActionView, entry: Entry): View | null {
   );
 }
 
+/** That a passage of what was sent was removed for good since, and by what the file as it was sent is told again. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+// canon:tnxf4b — The removal of cited material is never silent
+function removedSince(view: ActionView, { held, passageRemoved }: Entry): View | null {
+  if (passageRemoved === null || held === null || !("document" in held) || held.document === null) return null;
+  const { came, removedOn } = passageRemoved;
+  const document = String(held.document);
+  return together(
+    wentFrom(
+      view,
+      removedOn.map((on) => ({ went: "passage" as const, document, on })),
+    ),
+    came === null ? null : small(said("screen.action.file-as-sent"), space, identifier(String(came))),
+  );
+}
+
 /** How a reply bears on each claim the action asked about. */
 // canon:37bgcp — A reply to a request for comment is laid out claim by claim by a member, and nothing rates it
 function layoutSaid(view: ActionView, { claims }: Entry): View | null {
@@ -239,6 +257,7 @@ function facts(view: ActionView, entry: Entry): View {
         ? null
         : gap("withheld")
       : heldSaid(held, documentIn(view)),
+    removedSince(view, entry),
     decided(entry),
     fee(view, entry),
     receipt(view, entry),

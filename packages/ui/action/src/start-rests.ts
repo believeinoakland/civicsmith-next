@@ -21,14 +21,27 @@ import {
 } from "@civicsmith/ui-shell";
 import { choosingHeld } from "./choosing.ts";
 import type { Answer } from "./ops.ts";
-import { asked, choicesOf, isUnread, line, maybe, note, small, subjectNamed, valueOf, wordsOf } from "./parts.ts";
+import {
+  asked,
+  choicesOf,
+  type InLanguage,
+  isUnread,
+  line,
+  maybe,
+  note,
+  small,
+  subjectNamed,
+  valueOf,
+  wentFrom,
+  wordsOf,
+} from "./parts.ts";
 import { determinationsOf, type Memory, type Rest, type StartView } from "./start-seen.ts";
-import { type StatedReads, standingSaid, statedIn, statesToCarry } from "./stating.ts";
+import { goneFrom, type StatedReads, standingSaid, statedIn, statesToCarry } from "./stating.ts";
 import { strengthOf } from "./worth.ts";
 
 type Kept = Pick<Memory, "rests" | "states" | "looking" | "texts">;
 /** What a screen on which it is chosen reads and keeps. */
-export type RestsView = {
+export type RestsView = InLanguage & {
   readonly memory: Kept;
   readonly remember: (some: Partial<Pick<Memory, "rests" | "states" | "looking">>) => void;
   readonly readings: Pick<StartView["readings"], "evidence" | "determined" | "successes" | "held"> & {
@@ -49,9 +62,11 @@ const nameOf = ({ id, kind, name }: Rest): View => {
 };
 
 /** What one is worth as it stands: a question by the project's own reading; a determination by how it stands, since what
- *  Civicsmith states of its rules is chosen by itself. What can't be told is said. */
+ *  Civicsmith states of its rules is chosen by itself, and by what went of what it was worked out from. What can't be told
+ *  is said. */
 // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
-function worthOf({ readings }: RestsView, { kind, id }: Rest): ViewPart {
+function worthOf(view: RestsView, { kind, id }: Rest): ViewPart {
+  const { readings } = view;
   if (kind === "question") {
     const drawn = valueOf(asked(readings.evidence))?.items.find(({ question }) => String(question) === id);
     if (drawn !== undefined) return strengthOf(drawn.reading);
@@ -65,7 +80,7 @@ function worthOf({ readings }: RestsView, { kind, id }: Rest): ViewPart {
   const told = statedIn(readings, id);
   const judged = valueOf(told);
   return judged !== null
-    ? standingSaid(judged)
+    ? together(standingSaid(judged), wentFrom(view, goneFrom(judged)))
     : isUnread(told)
       ? undetermined(said("screen.start-action.worth-unread"))
       : null;

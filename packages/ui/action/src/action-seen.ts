@@ -2,7 +2,17 @@
 // proposed for it; and what is asked only while a form that wants it is open.
 
 import type { LawKept } from "@civicsmith/slice-action";
-import { type Ask, look, type Reading, refreshed, type ScreenView } from "@civicsmith/ui-shell";
+import {
+  type Ask,
+  type AskedMemory,
+  type AskedRead,
+  askAsked,
+  look,
+  NOTHING_ASKED,
+  type Reading,
+  refreshed,
+  type ScreenView,
+} from "@civicsmith/ui-shell";
 import {
   askHeld,
   askHolder,
@@ -57,6 +67,8 @@ export type Reads = {
   readonly proposals: Bundle<Answer<"openActionProposals">, { readonly labels?: Labels }>;
   readonly holds: Answer<"litigationHolds">;
   readonly invited: Invited;
+  /** The work that members asked for about it. */
+  readonly askedWork: AskedRead;
   /** Asked where there is something to ask it of. */
   readonly subjects?: Answer<"subjectsNamed">;
   readonly held?: Answer<"search">;
@@ -142,6 +154,7 @@ export type Memory = {
   readonly cites: Passage | null;
   /** The statements of Civicsmith's that it is to carry, while that is being changed. */
   readonly states: readonly Carried[];
+  readonly askedWork: AskedMemory;
 };
 export const EMPTY: Memory = {
   ...{ lettersOn: [], open: null, recording: "", recorded: null, saidBy: "", other: null, came: "", fee: "" },
@@ -149,7 +162,7 @@ export const EMPTY: Memory = {
   ...{ began: "", forms: 0, settled: "", moving: "" },
   ...{ naming: null, asked: null, eventsOf: null, routes: null, historyOn: null, file: null, ground: null },
   ...{ removing: null, whom: "", to: null, about: null, looking: null, texts: {}, rests: [], basis: "", cites: null },
-  ...{ states: [], restsIn: null },
+  ...{ states: [], restsIn: null, askedWork: NOTHING_ASKED },
 };
 export type ActionView = ScreenView<Reads, Memory>;
 /** A screen that has the action with all it names, and one that has a page of its letters. */
@@ -307,6 +320,7 @@ export function asks(
     ),
     holds: look(OPS.litigationHolds, { on: { action }, released: false, after: null, limit: PAGE }),
     invited: askInvited(),
+    askedWork: askAsked({ kind: "action", id: action }, memory.askedWork),
     ...(subjects != null && { subjects }),
     ...(held != null && { held }),
     ...(about !== null && {

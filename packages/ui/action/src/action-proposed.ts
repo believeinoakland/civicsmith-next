@@ -4,11 +4,11 @@
 import { codeWord } from "@civicsmith/edge-words";
 import {
   act,
+  askedHere,
   called,
   field,
   fold,
   form,
-  identifier,
   layout,
   list,
   machineWork,
@@ -24,7 +24,7 @@ import {
 import { entriesOf, entryInLine, questionNamed } from "./action-letters.ts";
 import { asksForRecords } from "./action-recording.ts";
 import { type Action, type ActionView, mayHere, PROPOSALS_ASKED, type Proposal } from "./action-seen.ts";
-import { takingChanged } from "./action-taking.ts";
+import { soughtSaid, takingChanged } from "./action-taking.ts";
 import { dayTold, startSaid } from "./due.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -33,10 +33,8 @@ import {
   courtBeforeAny,
   isUnread,
   line,
-  maybe,
   small,
   space,
-  subjectNamed,
   valueOf,
   worded,
   wordsOf,
@@ -92,7 +90,6 @@ function basisSaid(basis: Of<"clock">["basis"]): View {
 
 /** All that a proposal would put on the action, so that nobody takes up what they haven't read. */
 function whole(view: ActionView, action: Action, given: Proposal["proposal"]): View {
-  const labels = maybe(valueOf(view.readings.proposals)?.more.labels);
   switch (given.propose) {
     case "laws":
       return together(
@@ -105,17 +102,7 @@ function whole(view: ActionView, action: Action, given: Proposal["proposal"]): V
     case "tier":
       return together(tierSaid(given.tier), written(given.why));
     case "seeks":
-      return together(
-        list(
-          given.seeks.map(({ progression, of, stage }) =>
-            together(
-              called(`${progression.replaceAll("_", " ")}, ${stage.replaceAll("_", " ")}: `),
-              subjectNamed(labels, of),
-            ),
-          ),
-        ),
-        written(given.why),
-      );
+      return together(list(given.seeks.map((one) => soughtSaid(view, one))), written(given.why));
     case "clock": {
       const law = action.laws.find((one) => String(one.law) === given.law);
       return together(
@@ -226,11 +213,14 @@ const ABOUT = {
   seeks: "screen.action.look-seeks",
   layout: "screen.action.look-layout",
 } as const satisfies Readonly<Record<Proposes, Phrase>>;
-/** Asking for a look at the action, which goes to the members' work, where one can hand it to the assistant. */
+const mayAskForALook = (view: ActionView, action: Action): boolean =>
+  mayHere(view, action) && view.offers(OPS.askAboutAction);
+/** Asking for a look at the action, which goes to the members' work, where one can hand it to the assistant; and what was
+ *  asked so and isn't done. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:3f1ekm — Every journey and screen is designed both ways, with and without the assistant
 export function askingForALook(view: ActionView, action: Action): View | null {
-  if (!mayHere(view, action) || !view.offers(OPS.askAboutAction)) return null;
+  if (!mayAskForALook(view, action)) return null;
   const before = courtBefore(view.readings.court, OPS.askAboutAction.name);
   const about = (["laws", "tier", "clock", "seeks", "layout"] as const).filter(
     (one) =>
@@ -239,32 +229,34 @@ export function askingForALook(view: ActionView, action: Action): View | null {
         (String(action.kind) === "request_for_comment" &&
           entriesOf(view).some(({ is, stands }) => stands && is === "received"))),
   );
-  const { memory, remember } = view;
-  const isAsked = memory.open?.startsWith("look-asked:") === true;
   return section(
     "screen.action.look",
-    form(
-      small(said("screen.action.look-says")),
-      field({
-        name: "look-about",
-        label: "screen.action.look-about",
-        takes: { one: about.map((value) => ({ value, words: said(ABOUT[value]) })) },
-        choices: "plain",
-      }),
-      before.note,
-      act(OPS.askAboutAction, {
-        args: ({ chosen }) => {
-          const chose = about.find((one) => one === chosen("look-about"));
-          return chose === undefined
-            ? { missing: "screen.action.look-needed" }
-            : { action: String(action.action), about: chose };
-        },
-        ...before.after,
-        then: ({ written: { request } }) => remember({ open: `look-asked:${request}` }),
-      }),
-      isAsked
-        ? small(said("screen.action.look-asked"), space, identifier(memory.open?.slice("look-asked:".length) ?? ""))
-        : null,
+    together(
+      form(
+        small(said("screen.action.look-says")),
+        field({
+          name: "look-about",
+          label: "screen.action.look-about",
+          takes: { one: about.map((value) => ({ value, words: said(ABOUT[value]) })) },
+          choices: "plain",
+        }),
+        before.note,
+        act(OPS.askAboutAction, {
+          args: ({ chosen }) => {
+            const chose = about.find((one) => one === chosen("look-about"));
+            return chose === undefined
+              ? { missing: "screen.action.look-needed" }
+              : { action: String(action.action), about: chose };
+          },
+          ...before.after,
+        }),
+      ),
+      askedHere(view, ["action"]),
     ),
   );
+}
+/** What else was asked about the action or a letter of it, and, where no look can be asked for here, those asked for. */
+export function askedBesides(view: ActionView, action: Action): View | null {
+  const besides = askedHere(view, { but: mayAskForALook(view, action) ? ["action"] : [] });
+  return besides === null ? null : section("screen.shell.asked-besides", besides);
 }

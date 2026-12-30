@@ -44,7 +44,7 @@ import {
   whichOf,
   wordedOn,
 } from "./counsel-seen.ts";
-import { theoriesIn } from "./counsel-theories.ts";
+import { theoriesAsked, theoriesIn } from "./counsel-theories.ts";
 import { keyOf, originOf } from "./hold-pressure.ts";
 import { cameSaid, placeCalled } from "./hold-shown.ts";
 import { OPS, type Taken } from "./ops.ts";
@@ -576,7 +576,7 @@ export function making(view: CounselView, tier: Tier): View | null {
   const latest = packetOf(view);
   const isStale = draft.of !== null && latest !== null && String(latest.packet.seen) !== draft.of.seen;
   const more = moreOf(maybe(readings.one));
-  return form(
+  const packet = form(
     draft.of === null
       ? null
       : layout("box", strong(said("screen.brief-counsel.next-of")), space, said("screen.brief-counsel.next-says")),
@@ -633,4 +633,5 @@ export function making(view: CounselView, tier: Tier): View | null {
           }),
         ),
   );
+  return together(packet, theoriesAsked(view));
 }

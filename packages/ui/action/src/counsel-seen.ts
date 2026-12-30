@@ -1,7 +1,18 @@
 // What Brief counsel reads and remembers: the packets of what its address names, or one packet with all that it names; what
 // a packet can be made of; and the packet a member is putting together, which is kept nowhere until they prepare it.
 
-import { type Ask, look, type Reading, refreshed, type ScreenView, taken } from "@civicsmith/ui-shell";
+import {
+  type Ask,
+  type AskedMemory,
+  type AskedRead,
+  askAsked,
+  look,
+  NOTHING_ASKED,
+  type Reading,
+  refreshed,
+  type ScreenView,
+  taken,
+} from "@civicsmith/ui-shell";
 import type { Action } from "./action-seen.ts";
 import { askHeld, askLaws, type Looking } from "./choosing.ts";
 import type { creditGiven } from "./credit.ts";
@@ -208,6 +219,8 @@ export type Ground = Bundle<
     readonly pressure?: Pressing;
     readonly templates: Answer<"templates">;
     readonly kinds: Answer<"actionKinds">;
+    /** The work that members asked for in its project, or, of a packet of none, about the first thing it is about. */
+    readonly askedWork?: AskedRead;
   }
 >;
 export type Reads = {
@@ -240,8 +253,7 @@ export type Memory = {
   /** The version a file was asked of, and how it names the member. */
   readonly saving: { readonly version: number; readonly credit: Credit } | null;
   readonly creditLacks: boolean;
-  /** The number of the work asked for, once theories were. */
-  readonly request: string | null;
+  readonly askedWork: AskedMemory;
 };
 export const EMPTY: Memory = {
   ...{
@@ -253,7 +265,7 @@ export const EMPTY: Memory = {
     opened: null,
     saving: null,
     creditLacks: false,
-    request: null,
+    askedWork: NOTHING_ASKED,
   },
 };
 export type CounselView = ScreenView<Reads, Memory>;
@@ -281,7 +293,7 @@ const placeOf = ({ is, id }: Which): Ask<Place> => {
   return taken(look(OPS.ownProjects, {}), () => ({ project: id, action: null }));
 };
 /** The next version of a packet for an action is made of what that action's first is. */
-const groundOf = (which: Which, { of, for: is }: Draft): Ask<Ground> =>
+const groundOf = (which: Which, { of, for: is, about }: Draft, askedWork: AskedMemory): Ask<Ground> =>
   bundled(
     placeOf(of === null || of.action === null ? which : { is: "action", id: of.action }),
     ({ project, action }) => ({
@@ -306,6 +318,9 @@ const groundOf = (which: Which, { of, for: is }: Draft): Ask<Ground> =>
         ...{ kind: action === null ? null : String(action.kind), retired: false, after: null, limit: PAGE },
       }),
       kinds: look(OPS.actionKinds, { office: null }),
+      ...(project !== null
+        ? { askedWork: askAsked({ kind: "project", id: project }, askedWork) }
+        : about[0] !== undefined && { askedWork: askAsked({ kind: about[0].is, id: about[0].id }, askedWork) }),
     }),
   ) as Ask<Ground>;
 
@@ -341,7 +356,7 @@ export function asks(address: CounselView["address"], memory: Memory): { readonl
         }),
     ...(is === "action" && { action: refreshed(look(OPS.readAction, { action: id })) }),
     ...(draft !== null && {
-      ground: groundOf(which, draft),
+      ground: groundOf(which, draft, memory.askedWork),
       about: bundled(look(OPS.ownProjects, {}), () =>
         around({
           determinations: draft.about.flatMap((one) => (one.is === "determination" ? [one.id] : [])),

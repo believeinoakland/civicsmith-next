@@ -69,8 +69,13 @@ export const clock = (more: object) => ({
 export const CARRIED = { determination: "DET-1", norm: "NORM-1", portion: null };
 export const STATED = "The evidence shows that the award wasn't put on the agenda.";
 export const judged = (more: object = {}) => ({
-  ...{ determination: "DET-1", act: { event: null, office: "ENT-1" }, standing: { is: "live" }, rests: [] },
-  norms: [{ norm: "NORM-1", portion: null, says: STATED, withheld: false, reads: "not_followed", ...more }],
+  ...{
+    determination: "DET-1",
+    act: { event: null, office: "ENT-1", removed: [] },
+    standing: { is: "live" },
+    rests: [],
+  },
+  norms: [{ norm: "NORM-1", portion: null, says: STATED, withheld: false, reads: "not_followed", rows: [], ...more }],
 });
 /** That a passage of a letter something was read in went, as an answer tells it. */
 export const WENT = { went: "passage", document: "INFO-9", on: "2026-10-01" };

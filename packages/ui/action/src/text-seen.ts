@@ -3,7 +3,17 @@
 // would keep it from being approved; and the templates.
 
 import type { ResolutionAsked } from "@civicsmith/slice-filings";
-import { type Ask, look, type Reading, refreshed, type ScreenView } from "@civicsmith/ui-shell";
+import {
+  type Ask,
+  type AskedMemory,
+  type AskedRead,
+  askAsked,
+  look,
+  NOTHING_ASKED,
+  type Reading,
+  refreshed,
+  type ScreenView,
+} from "@civicsmith/ui-shell";
 import {
   type Action,
   around,
@@ -64,6 +74,8 @@ export type Shown = Bundle<
     readonly before?: Given;
     readonly judging?: Answer<"beforeApproving">;
     readonly compared?: Answer<"compareCopy">;
+    /** The work that members asked for about it. */
+    readonly askedWork: AskedRead;
   }
 >;
 
@@ -98,18 +110,19 @@ export type TextMemory = {
   readonly basis: string;
   readonly cites: Passage | null;
   readonly lettersOn: readonly string[];
+  readonly askedWork: AskedMemory;
 };
 export type Audience = Extract<Purpose, { readonly for: "account" }>["audience"];
 export const EMPTY_TEXT: TextMemory = {
   ...{ text: null, version: null, anew: false, purpose: "", audience: "", from: "", template: null, changing: false },
   ...{ marks: {}, sentence: null, marksLost: false, comparing: null },
   ...{ library: null, open: null, found: "", use: "", holding: { of: "", by: "", document: null }, looking: null },
-  ...{ basis: "", cites: null, lettersOn: [] },
+  ...{ basis: "", cites: null, lettersOn: [], askedWork: NOTHING_ASKED },
 };
 /** What the member had begun to say of one text goes as another is shown. */
 export const TURNED = {
   ...{ version: null, anew: false, purpose: "", audience: "", from: "", template: null, changing: false, marks: {} },
-  ...{ sentence: null, marksLost: false, comparing: null },
+  ...{ sentence: null, marksLost: false, comparing: null, askedWork: NOTHING_ASKED },
 } as const satisfies Partial<TextMemory>;
 
 export type TextView = Pick<
@@ -169,7 +182,7 @@ const askBefore = (action: string, purpose: Purpose) =>
     ),
   ) as Ask<NonNullable<TextReads["before"]>>;
 
-function askShown(action: string, text: string, { version, comparing }: TextMemory): Ask<Shown> {
+function askShown(action: string, text: string, { version, comparing, askedWork }: TextMemory): Ask<Shown> {
   return bundled(refreshed(look(OPS.readOutgoing, { text, version })), ({ text: one }) => ({
     ...namesIn(
       one.blanks,
@@ -187,6 +200,7 @@ function askShown(action: string, text: string, { version, comparing }: TextMemo
         judging: refreshed(look(OPS.beforeApproving, { text })),
         before: askBefore(action, one.purpose),
       }),
+    askedWork: askAsked({ kind: "text", id: text }, askedWork),
     ...(comparing !== null && { compared: look(OPS.compareCopy, { text, ...comparing }) }),
   })) as Ask<Shown>;
 }

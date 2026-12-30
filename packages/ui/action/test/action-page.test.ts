@@ -9,7 +9,15 @@ const letter = (more: object) => ({
   ...{ entry: "CORR-1", action: "ACTN-1", is: "sent", at: DAY, by: "Email", held: { account: words("I sent it.") } },
   ...{ note: null, stage: null, stageInLaw: null, answers: null, spokenBy: null, receipt: null, saidBy: null },
   ...{ came: null, decided: null, fee: null, pressure: null, claims: null, notQuotable: null, arisen: [] },
-  ...{ stands: true, takenBack: null, expunged: false, withheld: false, recordedBy: "ana", recordedAt: DAY.value },
+  ...{
+    stands: true,
+    takenBack: null,
+    expunged: false,
+    passageRemoved: null,
+    withheld: false,
+    recordedBy: "ana",
+    recordedAt: DAY.value,
+  },
   ...more,
 });
 const REPLY = { entry: "CORR-2", is: "received", by: null, answers: "CORR-1", saidBy: "addressee", came: "to_us" };
@@ -66,6 +74,18 @@ test("what Civicsmith states in it stands whole with how that stands now, and no
   assert.ok(carrying({ stands: "moved" }).says("action.moved"));
   assert.ok(!carrying({ gave: null, stands: null }).says("screen.matter.states"));
   assert.ok(!carrying({ stands: "gone" }, null).says("screen.matter.states"));
+});
+
+// canon:tnxf4b — The removal of cited material is never silent
+test("a letter out of whose file a passage was removed since says so, with the fingerprint of what was sent", () => {
+  const sent = letter({ held: { document: "INFO-1" } });
+  const gone = { ...sent, passageRemoved: { came: "ab", removedOn: ["2026-10-20"] } };
+  const says = (one: object) =>
+    ["screen.subject.removed-from-letter", "screen.action.file-as-sent"].map(
+      shown({ readings: { letters: letters(one) } }).says,
+    );
+  assert.deepEqual(says(sent), [false, false]);
+  assert.deepEqual(says(gone), [true, true]);
 });
 
 // canon:5j4vm2 — An action to a body that owes no reply never records silence as non-response

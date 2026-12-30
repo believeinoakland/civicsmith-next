@@ -18,7 +18,7 @@ import { changingPart, laws, moving, promises, risk, standsFor } from "./action-
 import { letters } from "./action-letters.ts";
 import { past, routes } from "./action-past.ts";
 import { held, pressure } from "./action-pressure.ts";
-import { askingForALook, proposalsUntold, proposed } from "./action-proposed.ts";
+import { askedBesides, askingForALook, proposalsUntold, proposed } from "./action-proposed.ts";
 import { asksForRecords } from "./action-recording.ts";
 import { basisMoved, carries, labelsHere, restsOn, says, stands } from "./action-says.ts";
 import {
@@ -117,6 +117,7 @@ function shown(view: ActionView, action: Action): View {
     moving(view, action),
     may && !isLate ? section("screen.action.ask-open", asking(view, action, null)) : null,
     askingForALook(view, action),
+    askedBesides(view, action),
     past(view, action),
   );
 }

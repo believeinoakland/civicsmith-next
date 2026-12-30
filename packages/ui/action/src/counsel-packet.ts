@@ -69,6 +69,7 @@ import {
   small,
   space,
   valueOf,
+  wentFrom,
   withheldSaid,
   wordsOf,
 } from "./parts.ts";
@@ -382,6 +383,7 @@ function parts(view: CounselView, packet: Packet, holds: Holds, more: More): Vie
   const { document } = inFile(more);
   return together(
     holds.gone ? layout("box", said("screen.brief-counsel.gone")) : null,
+    wentFrom(view, holds.removed),
     holds.withheld ? layout("box", withheldSaid(), space, said("screen.brief-counsel.some-withheld")) : null,
     part(
       "screen.brief-counsel.matters",

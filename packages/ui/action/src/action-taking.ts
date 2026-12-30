@@ -20,7 +20,7 @@ import { levelAndCite, levelOf } from "./action-changing.ts";
 import { BEARINGS, questionNamed } from "./action-letters.ts";
 import type { Action, ActionView, Proposal } from "./action-seen.ts";
 import { OPS, type Taken } from "./ops.ts";
-import { courtBefore, line, small, whenDay, worded, wordsOf } from "./parts.ts";
+import { courtBefore, line, maybe, small, subjectNamed, valueOf, whenDay, worded, wordsOf } from "./parts.ts";
 import { TIERS, tierSaid } from "./shown.ts";
 
 type Proposed = Proposal["proposal"];
@@ -49,6 +49,16 @@ const another = (name: string, label: Phrase, all: readonly { readonly value: st
   });
 const why = (name: string, stands: string): View =>
   field({ name, label: "screen.action.taking-why", takes: "lines", most: 2_000, ownWords: true, starts: stands });
+
+/** What a records request would seek: of what, how far along it is asked for, and whose. */
+export const soughtSaid = (
+  { readings }: Pick<ActionView, "readings">,
+  { progression, of, stage }: Of<"seeks">["seeks"][number],
+): View =>
+  together(
+    called(`${progression.replaceAll("_", " ")}, ${stage.replaceAll("_", " ")}: `),
+    subjectNamed(maybe(valueOf(readings.proposals)?.more.labels), of),
+  );
 
 const OWED = ["them", "us", "undetermined"] as const;
 /** The day that a proposed date states or is counted from, put in place of the one proposed. */
@@ -117,9 +127,7 @@ function changing(view: ActionView, action: Action, given: Proposed, of: (part: 
         fields: together(
           staying(
             of("stay"),
-            given.seeks.map(({ progression, stage }) =>
-              called(`${progression.replaceAll("_", " ")}, ${stage.replaceAll("_", " ")}`),
-            ),
+            given.seeks.map((one) => soughtSaid(view, one)),
           ),
           why(of("why"), given.why),
         ),

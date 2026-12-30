@@ -6,7 +6,7 @@ import { briefCounsel } from "../src/counsel.ts";
 import { packetFile } from "../src/counsel-file.ts";
 import { begun as beginning, nextOf } from "../src/counsel-making.ts";
 import { EMPTY, fieldIn, type Holds, NEW, type Packet } from "../src/counsel-seen.ts";
-import { action, drawn, OWN, page, UNREAD, words, yes } from "./drawn.ts";
+import { action, drawn, OWN, page, UNREAD, WENT, words, yes } from "./drawn.ts";
 
 const AT = "2026-10-09T17:00:00.000Z";
 const HOLDS = {
@@ -37,7 +37,7 @@ const HOLDS = {
     },
   ],
   deadlines: [{ rule: "government_claim", citation: "Gov. Code § 911.2", of: null, due: null }],
-  ...{ organizations: [], gone: false, withheld: false },
+  ...{ organizations: [], removed: [], gone: false, withheld: false },
 };
 const PACKET = {
   ...{ packet: "BRIEF-1", version: 1, action: null, project: OWN.project, for: "claim", tier: "undetermined" },
@@ -97,6 +97,25 @@ test("every part of a packet and of its file carries its marks, and a deadline w
   for (const marks of sections)
     assert.ok(marks.includes(say({ key: codeWord("counsel-packets", "no_legal_advice") } as never)), marks);
   assert.ok(file.includes(say({ key: "screen.brief-counsel.file-day-untold" })));
+});
+
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:7616x2 — A plan is never published, and a counsel packet is never published or fileable as it stands
+test("what went is told to whoever reads the packet and stays out of its file, which names no member and no reason why nothing stands", () => {
+  const holds = {
+    ...HOLDS,
+    removed: [WENT],
+    matters: [{ ...HOLDS.matters[1], states: [{ norm: "NORM-1", portion: null, says: null, why: "not_publishable" }] }],
+    theories: [{ ...HOLDS.theories[0], by: "rosa-the-writer", machine: false }],
+    brief: { template: "TMPL-1", version: 1, words: "To", blanks: [{ name: "venue", value: null, why: "expunged" }] },
+  };
+  assert.ok(onPacket({ holds }).says("screen.subject.removed-from-letter"));
+  const packet = { ...PACKET, holds } as unknown as Packet;
+  const file = packetFile({ text: "{}", stamp } as never, packet, holds as unknown as Holds, {});
+  assert.ok(file.includes(say({ key: codeWord("action", "not_stated") })));
+  assert.ok(file.includes(say({ key: "screen.brief-counsel.file-blank" })));
+  for (const inside of ["INFO-9", "rosa-the-writer", say({ key: codeWord("action", "not_publishable") })])
+    assert.ok(!file.includes(inside), inside);
 });
 
 test("a reader who may not see all of a packet takes no file of it, and writes no next version of one whose parts are kept from them", () => {

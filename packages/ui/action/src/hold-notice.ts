@@ -111,7 +111,7 @@ function isReady({ readings }: NoticeView, { on }: Hold): boolean {
 
 /** The notice: its words, how it names whoever sends it, and the file they take away. Nothing of it is kept here. */
 function preparing(view: NoticeView, hold: Hold): View {
-  const { memory, readings, remember, liking } = view;
+  const { memory, readings, remember } = view;
   const id = String(hold.hold);
   const { is } = placeOf(hold.on);
   const name = `notice-${id}`;
@@ -132,13 +132,14 @@ function preparing(view: NoticeView, hold: Hold): View {
               starts: wordsFrom(view, hold),
               draft: said("screen.hold-notice.draft"),
             }),
+            // The words that stand there to begin with are English, whatever the member reads.
             field({
               name: "language",
               label: "screen.account.language",
               help: "screen.hold-notice.language-help",
               takes: "line",
               most: 35,
-              starts: liking.language,
+              starts: "en",
               suggests: languages(),
             }),
             creditField(

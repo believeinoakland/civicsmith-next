@@ -6,6 +6,7 @@ import { codeWord } from "@civicsmith/edge-words";
 import {
   type Ask,
   act,
+  askedHere,
   called,
   field,
   heading,
@@ -199,6 +200,9 @@ function writtenBy(text: Text): View {
   );
 }
 
+/** What was asked about the text shown and isn't done. */
+const askedOfText = (view: TextView): View | null =>
+  askedHere({ ...view, readings: { askedWork: valueOf(shownText(view))?.more.askedWork } }, { but: [] });
 /** Asking for somebody to look the text through; what comes of it is pointed out at its sentences. */
 function lookingThrough({ readings }: TextView, text: Text): View {
   const before = courtBefore(readings.court, OPS.askForFilings.name);
@@ -257,6 +261,7 @@ export function oneText(view: TextView, action: Action, text: Text, own: OwnLett
         !mayChange || !isLatest ? null : changingText(view, action, text),
         !mayChange || !isLatest ? null : keepingVersion(view, text),
         mayChange && isLatest && view.offers(OPS.askForFilings) ? lookingThrough(view, text) : null,
+        askedOfText(view),
       ),
     ),
     exhibitsShown(view, text),
