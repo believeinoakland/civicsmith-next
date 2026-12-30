@@ -242,6 +242,7 @@ export const matter: Screen<Reads, Memory> = {
     open: null,
     count: 0,
     naming: null,
+    attaching: null,
     whole: [],
     opened: null,
     ground: null,

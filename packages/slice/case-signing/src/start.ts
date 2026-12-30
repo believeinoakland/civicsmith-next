@@ -5,7 +5,7 @@ import { type CallContext, type Nature, type OffendingItems, type Op, provideOp 
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { registerOpened } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
-import { goOnRun, signRun, whatToSignRun } from "./acts.ts";
+import { goOnRun, openRequestsRun, signRun, whatToSignRun } from "./acts.ts";
 import { askedToSignRun, askToSignRun } from "./asking.ts";
 import { publishingConsumer } from "./consumer.ts";
 import * as D from "./declare.ts";
@@ -51,6 +51,7 @@ export const startCaseSigning: typeof C.startCaseSigning = (start) => {
   const { PARSE } = D;
   const provided = [
     provide(D.whatToSign, PARSE.whatToSign, whatToSignRun),
+    provide(D.openRequests, PARSE.openRequests, openRequestsRun),
     provide(D.signCase, PARSE.signCase, signRun),
     provide(D.goOnPublishing, PARSE.goOnPublishing, goOnRun),
     provide(D.signings, PARSE.signings, signingsRun),

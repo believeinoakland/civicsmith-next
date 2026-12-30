@@ -31,8 +31,7 @@ test("each act weighs what the contract says, and the assistant only looks and p
   assert.equal(described.length, 13);
   const acts = described.filter(({ nature }) => nature === "authored");
   const at = (rung: string) => names(acts.filter(({ weight }) => weight?.rung === rung));
-  assert.deepEqual(at("terminal"), ["set_drafting_aside"]);
-  assert.equal(at("reversible").length, acts.length - 1);
+  assert.equal(at("reversible").length, acts.length);
   assert.ok(acts.every(({ weight }) => weight?.effectOutside === false && !weight.neverUndone));
   const admits = (one: string) => names(described.filter(({ classes }) => classes.some((held) => held === one)));
   assert.deepEqual(admits("stranger"), []);

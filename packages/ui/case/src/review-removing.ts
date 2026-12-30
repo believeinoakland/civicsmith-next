@@ -10,6 +10,7 @@ import {
   fold,
   identifier,
   layout,
+  type Phrase,
   row,
   said,
   thing,
@@ -30,11 +31,13 @@ export function expunging(
   which: { readonly project: string; readonly draft: string },
   place: Place,
   then: (still: readonly string[]) => void,
+  given: { readonly label?: Phrase; readonly says?: Phrase } = {},
 ): View | null {
   if (!isIn(view) || !contributes(view)) return null;
   const key = JSON.stringify(place);
   return removing(view, key, {
     says: "screen.review-copy.remove-says",
+    ...given,
     act: act(OPS.expungeFromDraft, {
       key,
       reason: "asked",

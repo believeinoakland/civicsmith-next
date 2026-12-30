@@ -42,7 +42,8 @@ The diffs are against `main`; each builder takes them over onto what `main` is t
 - *A record of an office as outside that doesn't count in a project is there as though not recorded,* and nothing says so. *Cost:* two projects may state two outcomes until the paper is open to both.
 - *A reliance whose decision is put off or canceled since can't be told.*
 - *A document's own day is known only where a member had it drawn out* (`f49wsh`). *Cost:* a list of departments shows nothing until then.
-- *A leg of a case asks whether a standard binds on the days of the acts,* where the finding's determinations are of that office alone, and not on the day the case is prepared, on which hardly any record shows what an office is part of.
+- *A leg of a case asks whether a standard binds on the days of the acts,* where the finding's determinations are of that office alone, and not on the day the case is prepared, on which hardly any record shows what an office is part of. It is told of these days alone: where it isn't the same on each it isn't known, whatever holds on the day the case is prepared, since that would let the case word a breach by a rule which may not have bound the office then. *No day of an act is given there,* since the copy of its paper may cover it: the determination gives it where it may be told. *Cost:* where the act has no day, or a paper that attests it may not go, the leg speaks of the day the case is prepared alone.
+- *A case ends when anything by which a standard binds the body measured moves:* a line of what it is part of, the day of its paper or of an event, a record that one of these is outside, an adoption or a law that leads to it, and a correction of any body above, though put back. *Cost:* a case ends too at a change that leads to the same answer, and is prepared again. An office with lines of its own that was read as one of these for a while between two looks, and is no more, isn't told.
 
 **What the reading of 8a and 8b before any code settled** (29 December 2026, the session's).
 - *A line that ended before a day and one that begins after it don't show that day between them:* the office had left and came back. Only a beginning before and an end after do, or the days of documents.
@@ -51,7 +52,15 @@ The diffs are against `main`; each builder takes them over onto what `main` is t
 - *Of two days that a document gives of itself, neither is taken,* such as adopted in June and published in July. *Cost:* another document is needed.
 - *Lines recorded of an office before it was corrected count for the one read in its place.*
 - *A line that doesn't count in a project is there as though not recorded, one that tells of an end too.* *Cost:* as with a record of an office as outside.
+- *A line that leads to an office recorded as outside is one on which the answer turns,* as one that leads to a body which issued the norm is.
+- *The reason why it can't be told is that of the norm's own first ground, and then of a norm that incorporates it,* since the reason of that one would differ with the way it was reached by.
+- *An adoption by a body above whose letter gave way is told as gone at the office too.*
+- *That a line was recorded and withdrawn again between two looks at a determination is told to nobody,* since nothing says who may hear of it; the mark by which a prepared case ends does go by it. The same goes for such a record that an office is outside all of a body, since nothing says any more which kinds of rule it was of. *Cost:* whoever looks at the determination isn't told of either.
 - *Where it isn't known whether a division is part of an office that is outside, it isn't known whether it is outside.* Never "not binding on".
+- *Of an act known to several days, whether a policy bound the office is asked on each day on which that may turn,* and not at the first and the last alone (`daysToAsk`): an office may have left the city and come back, or been outside for a while.
+- *That an office is outside all of a body doesn't show that another's law or policy, which that body only adopted, doesn't bind it:* the adoption then doesn't carry it, and nothing else is told. Of a standard it does show it, since a standard binds nobody by its issue. *Cost:* of a State's law that the city adopted, whether it binds such an office stays open until somebody records it, though a member declares it a benchmark; and so of a policy that a part of the city issued and the city adopted. A record that names the rule settles it.
+- *What went of a record of an office as outside, or of the adoption by which it bears on a rule, is told to nobody from whom the other is hidden.*
+- *A first or a last day of a record of an office as outside is held as the passage states it,* a day, a month or a year (notice `nz5rje4tv`): "since 2023" leaves it open for all of 2023 whether the rule binds, and holds from its last day. *Why:* the day that a member would have to work out decided the outcome. *Cost:* an act of 2023 isn't judged by that rule until somebody records the day.
 
 **Uneven use (9 and 10).**
 
@@ -89,9 +98,9 @@ For Arch; the other seven of the ten rules are on [the other page](like-cases.md
 
 | Unit | Packages | Waits for |
 |---|---|---|
-| **7. The two records** | `substrate/norm-binding` (`Reliance`, `Outside`, their ops, the lists, the feed), `edge/words` | **Built (1212).** `ui/subjects` shows and takes both; until unit 8 `binds` goes by neither record, and its contract says so |
-| **8a. The bodies above an office** | `substrate/norm-binding` (`partsOf`, `bodiesAbove`), `substrate/time` (`ownDaysOf`), `app/plane`. No answer moves, and nobody else changes | **Built.** Nothing asks `bodiesAbove` until 8b, which goes by the steps of its walk too (`src/bodies-above.ts`), as `BodyAbove.lines` alone doesn't tell every way through an outside office |
-| **8b. What the two records do** | `substrate/norm-binding`, `substrate/standards`, `substrate/analysis`, `slice/norm-answers`, `slice/determinations`, `slice/case-checks`, `slice/success-records`, `ui/matter`, `ui/subjects`, `edge/words`: all at once, since a slice that doesn't know a ground would say that nothing binds the office, or go by a paper that doesn't count. Closes `n72a0thfv`. Before units 9b and 6 | 8a, and the main chain's word for its packages |
+| **7. The two records** | `substrate/norm-binding` (`Reliance`, `Outside`, their ops, the lists, the feed), `edge/words` | **Built (1212).** `ui/subjects` shows and takes both |
+| **8a. The bodies above an office** | `substrate/norm-binding` (`partsOf`, `bodiesAbove`), `substrate/time` (`ownDaysOf`), `app/plane`. No answer moves, and nobody else changes | **Built.** 8b goes by the steps of its walk too (`src/bodies-above.ts`), as `BodyAbove.lines` alone doesn't tell every way through an outside office |
+| **8b. What the two records do** | `substrate/norm-binding`, `substrate/standards`, `substrate/analysis`, `slice/norm-answers`, `slice/determinations`, `slice/case-checks`, `slice/success-records`, `ui/matter`, `ui/subjects`, `edge/words`: all at once, since a slice that doesn't know a ground would say that nothing binds the office, or go by a paper that doesn't count. Closes `n72a0thfv`. Before units 9b and 6 | **Built** |
 | **9a. The counting** | `slice/use-counts` | built (item 1211); what it asks of later units: [b13-use-counts.md](b13-use-counts.md) |
 | **9b. The count** | `slice/policy-use`, `slice/determinations` (one read), `ui/question`, `edge/words`, `app/plane` | 8b, 9a; units 2 and 3 of like cases for the acts' condition and the columns |
 | **10a. The form and its checker** | `slice/case-facts`, `slice/case-document`, `slice/case-judging`, `tool/case-checker`, with a line each in `slice/publication`, `slice/public-read`, `slice/review-copies` | 9a; 12b of the rebuild; before unit 6, which changes the same. `slice/publication` gives `editionsTellingOfPeople` |
@@ -127,5 +136,10 @@ export const editionsTellingOfPeople: (publication: Publication) => readonly Edi
 
 ## Must act
 
-- `substrate/norm-binding` * -> none: `partsOf`, which `app/plane` gives in the same pull request, `PartLine`, `BodyAbove` and `bodiesAbove` are new, and nothing asks for them until unit 8b. What `binds` answers doesn't move.
+- `substrate/norm-binding` * -> none: every package that asks is changed in the same pull request. `substrate/obligations` asks for persons alone.
+- `substrate/analysis` * -> none: `lineSeenBy` is given by `app/plane` and the tests' world in the same pull request.
+- `substrate/standards` * -> none: `through` and `part_undetermined` are worded in `edge/words` here, and no package reads an edition in force.
+- `slice/norm-answers` * -> none: comments alone, which say what the code does in the same pull request.
+- `slice/determinations` * -> none: comments alone, which say what the code does in the same pull request.
+- `slice/case-checks` * -> none: `acted` is new in what `offices` gives, and `slice/success-records` gives it in the same pull request.
 - `substrate/time` * -> none: `ownDaysOf` is new, and the comments of `datedFactOf`, `DocumentDated` and `statedOrder` are shorter and promise the same.

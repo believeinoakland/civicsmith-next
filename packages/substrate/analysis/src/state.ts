@@ -52,6 +52,7 @@ export class AnalysisState {
   readonly obligations: Obligations;
   readonly norms: Norms;
   readonly bindings: NormBindings;
+  readonly lineSeenBy: AnalysisStart["lineSeenBy"];
   readonly policies: Policies;
   readonly #jurisdiction: () => Jurisdiction;
   readonly position: PositionReader;
@@ -78,6 +79,7 @@ export class AnalysisState {
     this.obligations = given.obligations;
     this.norms = given.norms;
     this.bindings = given.bindings;
+    this.lineSeenBy = given.lineSeenBy;
     this.policies = given.policies;
     this.#jurisdiction = given.jurisdiction;
     this.position = given.position;

@@ -1,5 +1,6 @@
-// What a project's members are told: a signing that was stopped, and a draft whose case an owner was asked to sign.
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+// What a project's members are told: a signing that was stopped, a draft whose case an owner was asked to sign, and a case
+// that every other owner agrees to.
+import { compareInstants, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import {
   type AnyOp,
   declareItemKind,
@@ -10,13 +11,13 @@ import {
 } from "@civicsmith/kernel-notice";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type DraftHeld, draftReached } from "@civicsmith/slice-case-drafts";
-import { heldStateOf, prepareCase } from "@civicsmith/slice-case-preparation";
+import { agreedCasesOf, heldStateOf, prepareCase } from "@civicsmith/slice-case-preparation";
 import { editionsOf } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { askingsFor } from "./asking.ts";
 import { PACKAGE_NAME, signCase } from "./declare.ts";
 import { positionIn } from "./door.ts";
-import { reasonTold, type Signing, signingsOf } from "./signings.ts";
+import { isAgreed, ofPreparation, reasonTold, type Signing, signingsOf } from "./signings.ts";
 import type { State } from "./state.ts";
 import { accept, must } from "./values.ts";
 
@@ -32,6 +33,7 @@ const STOPPED_BY: Readonly<Record<C.StoppedBy, true>> = {
   team_differs: true,
   case_checks_failed: true,
   rule_files_outdated: true,
+  owners_not_agreed: true,
   thinking_judged_since: true,
   finding_unsigned: true,
   evidence_unsigned: true,
@@ -70,12 +72,13 @@ const STOPPED = kindOf<C.NotPublishedCode>("case_not_published", "case-signing-1
   ...(Object.keys(STOPPED_BY) as C.StoppedBy[]),
 ]);
 const ASKED = kindOf<C.AskedToSignCode>("asked_to_sign", "case-signing-2", ["asked_to_sign"]);
-export const CASE_SIGNING_ITEMS: typeof C.CASE_SIGNING_ITEMS = Object.freeze([STOPPED, ASKED] as const);
+const AGREED = kindOf<C.AllAgreedCode>("case_agreed", "case-signing-3", ["all_agreed"]);
+export const CASE_SIGNING_ITEMS: typeof C.CASE_SIGNING_ITEMS = Object.freeze([STOPPED, ASKED, AGREED] as const);
 
 const DRAFT = "case_draft";
 const PREPARED = "prepared_case";
 type Told = { readonly at: Instant; readonly item: Item };
-/** What both kinds say alike: they are of a draft, and go to its project's owners. */
+/** What the kinds say alike: they are of a draft, and go to its project's owners. */
 const common = ({ project, draft, parts }: DraftHeld, at: Instant) =>
   ({
     subject: { kind: DRAFT, id: draft, title: parts.title.words },
@@ -110,7 +113,8 @@ function stoppedItem(state: State, ctx: CallContext, signing: Signing): readonly
   if (!draft.ok || stoppedAt === null) return [];
   const values = { edition: as.edition };
   const on = { kind: PREPARED, id: preparation };
-  const isHeld = heldStateOf(state.given.preparing, project, preparation)?.is === "held";
+  const mayBeSigned =
+    heldStateOf(state.given.preparing, project, preparation)?.is === "held" && isAgreed(state, signing, null);
   const item: Item<C.NotPublishedCode> = {
     ...common(draft.value, stoppedAt),
     kind: STOPPED,
@@ -118,7 +122,7 @@ function stoppedItem(state: State, ctx: CallContext, signing: Signing): readonly
     summary: { code: "publishing_stopped", values },
     detail: { code: reasonTold(state, ctx, signing).why, values },
     basis: { rests: [on], derivation: null },
-    options: [toPrepare(signing.draft), ...(isHeld ? [{ op: signCase, on }] : [])],
+    options: [toPrepare(signing.draft), ...(mayBeSigned ? [{ op: signCase, on }] : [])],
   };
   return [{ at: stoppedAt, item }];
 }
@@ -136,6 +140,29 @@ function askedItem({ asking, draft }: ReturnType<typeof askingsFor>[number]): To
   return { at: asking.at, item };
 }
 
+/** The cases that the caller prepared and every other owner asked has agreed to, each until it is signed after that. */
+// canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+const agreedItems = (state: State, ctx: CallContext, project: Id<string>): readonly Told[] =>
+  agreedCasesOf(state.given.preparing, project, ctx.caller).flatMap(({ preparation, draft: of, as, at }) => {
+    const [signed] = ofPreparation(state, { project, preparation });
+    if (signed !== undefined && compareInstants(signed.signedAt, at) >= 0) return [];
+    const draft = draftReached(state.given.caseDrafts, ctx, project, of);
+    if (!draft.ok) return [];
+    const said = { code: "all_agreed", values: { edition: as.edition } } as const;
+    const on = { kind: PREPARED, id: preparation };
+    const item: Item<C.AllAgreedCode> = {
+      ...common(draft.value, at),
+      kind: AGREED,
+      key: `${preparation}:${at}`,
+      summary: said,
+      detail: said,
+      basis: { rests: [on], derivation: null },
+      options: [{ op: signCase, on }],
+      addressed: [{ to: "member", member: ctx.caller }],
+    };
+    return [{ at, item }];
+  });
+
 /** The place of an item among a reader's: when it was raised, its kind and its key, which no other has. */
 const placeOf = ({ at, item }: Told): string => `${at} ${item.kind.description.id} ${item.key}`;
 export const producer = (state: State): ItemProducerSpec => ({
@@ -148,6 +175,7 @@ export const producer = (state: State): ItemProducerSpec => ({
       .flatMap((project: Id<string>) => [
         ...stoppedOf(state, project).flatMap((signing) => stoppedItem(state, ctx, signing)),
         ...askingsFor(state, ctx, project).map(askedItem),
+        ...(positionIn(state, ctx, project) === "owner" ? agreedItems(state, ctx, project) : []),
       ])
       .map((one: Told) => ({ place: placeOf(one), item: one.item }))
       .sort((a, b) => (a.place < b.place ? -1 : 1))

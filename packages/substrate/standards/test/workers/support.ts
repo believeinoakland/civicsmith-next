@@ -271,6 +271,13 @@ export type World = {
   readonly normsOps: PackageOps;
   /** The office read in the place of each that was corrected. */
   readonly corrected: Map<string, EntityId>;
+  /** Lines by which one body is part of another from 2000 to the day given, or with no end recorded. */
+  readonly parts: {
+    readonly line: string;
+    readonly from: string;
+    readonly of: EntityId;
+    readonly to: string | null;
+  }[];
   /** Replaces the jurisdiction the reader gives. */
   setJurisdiction(j: Jurisdiction): void;
 };
@@ -391,6 +398,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   value(registerHypothesisTest(time, () => false));
   const normsOps = value(bindOpsPackage(ops, NORMS_PACKAGE));
   const corrected: World["corrected"] = new Map();
+  const parts: World["parts"] = [];
   const { norms, bindings } = startNormsFamily({
     storeOf: (of) => value(bindPackage(store, of)),
     opsOf: (of) => (of === NORMS_PACKAGE ? normsOps : value(bindOpsPackage(ops, of))),
@@ -402,6 +410,17 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     time,
     jurisdiction: () => current,
     readAs: (body) => corrected.get(body) ?? body,
+    partsOf: (_ctx, body) => ({
+      lines: parts
+        .filter(({ from }) => from === body)
+        .map(({ line, of, to }) => ({
+          line: line as Id<string>,
+          of,
+          valid: { valid: { from: "2000-01-01", to, precision: "day", zone: "UTC" } },
+          shownOn: null,
+        })),
+      removed: [],
+    }),
     clock,
   });
   const standardsOps = value(bindOpsPackage(ops, STANDARDS_PACKAGE));
@@ -444,6 +463,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     passages,
     normsOps,
     corrected,
+    parts,
     setJurisdiction(j) {
       current = j;
     },

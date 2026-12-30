@@ -83,6 +83,15 @@ export function within(one: CitedPassage, text: readonly CitedPassage[]): boolea
 /** Whether a value is a calendar date, `YYYY-MM-DD`, naming a real day. */
 export const calendarDate = (value: unknown): value is string => isCalendarDate(value);
 
+/** The days that a bound may be which is written as a day, a month or a year (`YYYY-MM-DD`, `YYYY-MM`, `YYYY`), its first
+ *  and its last; `null` for anything else. */
+// canon:84kats — An imprecise date is held as a band, graded, and never guessed
+export function boundDays(value: unknown): { readonly first: string; readonly last: string } | null {
+  if (typeof value !== "string" || !/^\d{4}(-(0[1-9]|1[0-2])(-\d{2})?)?$/.test(value)) return null;
+  const { earliest, latest } = dayBand({ value, precision: "edtf", zone: "UTC" });
+  return calendarDate(earliest) && calendarDate(latest) ? { first: earliest, last: latest } : null;
+}
+
 /** The local days a date-time covers, earliest and latest, in its own zone: `null` at an end a band leaves open or
  *  unknown. A day is itself; a minute or a second falls on its own local day; an EDTF value is read as its band. */
 // canon:84kats — An imprecise date is held as a band, graded, and never guessed

@@ -156,6 +156,14 @@ function ruleCut(cutting: Cutting, rule: CaseRule, actCut: string | null): CaseR
   return { ...named, ...beside, ...toldCut(cutting, rule, cutting.names(rule), actCut !== null) };
 }
 
+/** An act of which its office alone is given, and no number of that, which was read somewhere too. */
+const untold = (office: string): Omit<CaseDetermination["act"], "what"> => ({
+  ...{ office, when: null, actedBy: [] },
+  named: {
+    ...{ kind: null, days: null, office: { name: office, numbers: [] }, concerned: [], parties: [] },
+    ...{ within: null, rows: [], settles: false },
+  },
+});
 /** What a case states of an act, cut so. `isActCut`: what tells of the act itself, its day, whom and what it concerned
  *  and who acted, was read in such a document, or it can't be told where; then its office alone is given. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
@@ -164,7 +172,7 @@ export function determinationCut(cutting: Cutting, one: CaseDetermination, isAct
   const { determination, act, rests, norms, rules, cause, effect, by, at } = one;
   return {
     ...{ determination, rests, by, at },
-    act: isActCut ? { what: cutting.none(act.what), office: act.office, when: null, actedBy: [] } : act,
+    act: isActCut ? { ...untold(act.office), what: cutting.none(act.what) } : act,
     norms: norms.map((norm) => ({
       ...norm,
       asked: saidCut(cutting, norm.asked),

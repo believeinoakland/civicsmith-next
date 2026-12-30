@@ -5,6 +5,7 @@ import { crc32, deflateSync } from "node:zlib";
 import { evaluate, type Figure, type Recipe, type TableInput } from "@civicsmith/found-calc";
 import { writeSpreadsheet } from "@civicsmith/found-formats";
 import { contentAddress, type Extent, readExtent } from "@civicsmith/found-passages";
+import type { ActNamed } from "@civicsmith/found-rule-questions";
 import {
   armorDeviceAnswer,
   captureAccountStatement,
@@ -41,6 +42,7 @@ import {
   writeFinding,
 } from "@civicsmith/slice-case-document";
 import {
+  actCalled,
   type CaseDay,
   type CaseLeg,
   type CaseLegFacts,
@@ -647,10 +649,18 @@ export function caseOf(
     ],
   };
 }
+const APPROVAL_NAMED: ActNamed = {
+  ...{ kind: "vote", days: null, office: { name: "The Port Board", numbers: [] }, concerned: [], parties: [] },
+  ...{ within: null, rows: [], settles: false },
+};
+const APPROVAL = {
+  ...{ what: actCalled(APPROVAL_NAMED), named: APPROVAL_NAMED, office: "The Port Board" },
+  ...{ when: null, actedBy: [] },
+};
 /** What the team determined of the lease, by this case's own finding and by others'. */
 export const determined = {
   determination: "DETR-2026-7h3k9m2x5q8d4w6r" as Id<"DETR">,
-  act: { what: "It approved the lease", office: "The Port Board", when: null, actedBy: [] },
+  act: APPROVAL,
   rests: [
     { from: "this_case", finding: "lease" },
     {

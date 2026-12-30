@@ -3,6 +3,7 @@ import type { Accepted, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type { OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { type PackageName, parsePackageName } from "@civicsmith/kernel-store";
+import { isWebAddress } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
 import { DOCKET_PAGE_MAX, DOCKET_TEXT_MAX } from "./bounds.ts";
 
@@ -38,6 +39,7 @@ export type Field =
   | "note"
   | "on"
   | "origin"
+  | "public_at"
   | "reason"
   | "received"
   | "says"
@@ -56,6 +58,7 @@ const TEXTS = {
   why: { most: DOCKET_TEXT_MAX.reason, oneLine: false },
   from: { most: DOCKET_TEXT_MAX.name, oneLine: true },
   origin: { most: DOCKET_TEXT_MAX.origin, oneLine: false },
+  public_at: { most: DOCKET_TEXT_MAX.origin, oneLine: true },
   note: { most: DOCKET_TEXT_MAX.note, oneLine: false },
   summary: { most: DOCKET_TEXT_MAX.summary, oneLine: false },
   says: { most: DOCKET_TEXT_MAX.says, oneLine: false },
@@ -75,6 +78,16 @@ export function textRefused(field: TextField, given: string): Refused<C.TextMalf
   // Half a surrogate pair has no form in UTF-8, and a control character none that a reader sees.
   const kept = !/\p{Cs}/u.test(given) && !/[^\P{Cc}\t\n\r]/u.test(given);
   return shows && kept && !(oneLine && breaks) ? null : refuse("text_malformed", { facts: [fieldFact(field)] });
+}
+
+/** Refuses where a document is said to be had by anybody: an address that is none of the web, or an office that is no text
+ *  that can be kept; `null` for one that can be kept, and for a document of which that isn't said. */
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+export function placeRefused(printed: C.HomeDetailsPrinted | null): ReturnType<typeof textRefused> {
+  if (printed?.is !== "public") return null;
+  const { where } = printed;
+  if ("office" in where) return textRefused("public_at", where.office);
+  return isWebAddress(where.address) ? null : refuse("text_malformed", { facts: [fieldFact("public_at")] });
 }
 
 /** Refuses a reason that nothing could cut later, as `textRefused` does, and where it begins with a web address. */

@@ -1,10 +1,12 @@
 // What a member of the project is shown of a prepared case, in a list and whole.
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { judgeCase, seenOfCase } from "@civicsmith/slice-case-checks";
 import { CASE_PREPARATION_PAGE_MAX } from "@civicsmith/slice-case-evidence";
 import type * as C from "../contract.ts";
+import type { AnswerOf } from "./declare.ts";
 import { draftMoved, type Held, heldBefore, heldBy, isOpen, keptOf } from "./held.ts";
+import { objectionsTo, ownersOf, seesAllOf } from "./owners.ts";
 import { actBefore, isSession, positionAt, positionIn, type State } from "./state.ts";
 import { accept, limitOf, refuse } from "./values.ts";
 import { toldOf } from "./voiding.ts";
@@ -48,6 +50,9 @@ export function shownOf(state: State, ctx: CallContext, held: Held): C.PreparedS
   const seen = seenOfCase(state.given.checking, ctx, held.pins);
   const isSeen = new Set<string>(seen.findings);
   const { stands } = toldOf(state, held);
+  const isStillOpen = isOpen(stands);
+  // Who can't agree yet, for want of sight, is told only to one who can share it with them.
+  const isShared = isStillOpen && !seen.unseen && positionIn(state, ctx, held.draft.project) === "owner";
   return {
     preparation,
     draft: draft.draft,
@@ -62,6 +67,12 @@ export function shownOf(state: State, ctx: CallContext, held: Held): C.PreparedS
     draftMoved: draftMoved(state, held),
     // A finding beneath one of the case's may have moved too: what isn't among those it states is said by `unseen` alone.
     state: stands.is === "void" ? { ...stands, findings: stands.findings.filter((one) => isSeen.has(one)) } : stands,
+    owners: ownersOf(state, held, isStillOpen).map(({ owner, stands: its, at: since }) => ({
+      owner,
+      stands: its,
+      at: since,
+      seesAll: isShared ? seesAllOf(state, held, owner) : null,
+    })),
   };
 }
 
@@ -98,12 +109,16 @@ const textFor = (held: Held, shown: C.PreparedShown): string | null =>
 
 // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
 // canon:cg6zej — Publication ceremony
-export async function readRun(state: State, ctx: CallContext, named: Named) {
+export async function readRun(
+  state: State,
+  ctx: CallContext,
+  named: Named,
+): Promise<Outcome<AnswerOf<typeof C.readPrepared>, "not_a_session" | "preparation_unknown">> {
   const door = reached(state, ctx, named);
   if (!door.ok) return door;
   const first = shownOf(state, ctx, door.value);
   const text = textFor(door.value, first);
-  const untold = { notices: null, documents: null } as const;
+  const untold = { notices: null, documents: null, bar: null, weighed: null, objections: null } as const;
   const kept = keptOf(door.value);
   if (text === null || kept === null || state.given.position(ctx, named.project as Id<string>) !== "owner")
     return accept({ ...first, text, ...untold });
@@ -113,7 +128,10 @@ export async function readRun(state: State, ctx: CallContext, named: Named) {
   if (!again.ok) return again;
   const shown = shownOf(state, ctx, again.value);
   const now = textFor(again.value, shown);
-  const isTold = now !== null && judged.ok && state.given.position(ctx, named.project as Id<string>) === "owner";
-  const { notices, documents } = isTold ? judged.value : untold;
-  return accept({ ...shown, text: now, notices, documents });
+  if (now === null || state.given.position(ctx, named.project as Id<string>) !== "owner")
+    return accept({ ...shown, text: now, ...untold });
+  const objections = objectionsTo(state, again.value);
+  if (!judged.ok) return accept({ ...shown, text: now, ...untold, objections });
+  const { notices, documents, bar, findings: weighed } = judged.value;
+  return accept({ ...shown, text: now, notices, documents, bar, weighed, objections });
 }

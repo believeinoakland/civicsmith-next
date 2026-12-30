@@ -4,7 +4,13 @@ import { compareInstants, type Id, type Instant, parseId, parseInstant } from "@
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type { DraftId, DraftMark } from "@civicsmith/kernel-work";
-import { DOCKET_PAGE_MAX, type DocketPageOf, type FilingId, filingFor } from "@civicsmith/slice-docket";
+import {
+  DOCKET_PAGE_MAX,
+  type DocketPageOf,
+  type FilingId,
+  filingFor,
+  type HomeDetailsPrinted,
+} from "@civicsmith/slice-docket";
 import { CASE_KIND, destroyedAt, editionsOf } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { PLACING_ID } from "./declare.ts";
@@ -72,7 +78,7 @@ function shown(state: State, ctx: CallContext, row: Row): C.PlacingShown | null 
     place: String(row.place) as C.EntryAsked["place"],
     filing: seen,
     drafted,
-    printed: row.printed === null ? null : { is: String(row.printed) as "none" | "covered" },
+    printed: row.printed === null ? null : { is: String(row.printed) as HomeDetailsPrinted["is"] },
     letIn: isDeletion && isPublic ? letInOf(state, of, entry) : null,
     by: String(row.by_actor) as Actor,
     signedAt: String(row.signed_at) as Instant,

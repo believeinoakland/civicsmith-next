@@ -292,7 +292,8 @@ export type DocketPageOf<T> = { readonly items: readonly T[]; readonly next: str
 export type PositionMalformed = "position_malformed";
 
 /** The bounds of what is written here, in characters: a reason; a summary in the team's words, and what a disclosure or
- *  an outcome says; a name; where a document came from; and a note kept on the record. */
+ *  an outcome says; a name; where a document came from, and the office where anybody can get it; and a note kept on the
+ *  record. */
 // canon:41fn5w — A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole
 export const DOCKET_TEXT_MAX: {
   readonly reason: 2000;
@@ -303,9 +304,10 @@ export const DOCKET_TEXT_MAX: {
   readonly note: 2000;
 } = DOCKET_TEXT_MAXImpl;
 
-/** A text is blank, longer than its bound, of several lines where it is a name, or can't be kept as it stands; or it is
- *  a reason that nothing could cut later, as its act says, and begins with a web address (`beginsWithAddress` of
- *  `kernel/provenance`). It is never cut. */
+/** A text is blank, longer than its bound, of several lines where it is a name, or can't be kept as it stands; or is a
+ *  reason that nothing could cut later, as its act says, and begins with a web address (`beginsWithAddress` of
+ *  `kernel/provenance`); or is given as the web address where anybody can get a document, and is none, or tells a name or
+ *  a password. It is never cut. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type TextMalformed = "text_malformed";
 
@@ -352,14 +354,21 @@ export type HomeDetails = "none" | "not_to_show";
  *    unchanged from the original, a member who finds nothing left uncovered in it says `none`;
  *  - `to_cover`: a person's home address or telephone number stands in it. A redacted copy is to stand in its place
  *    (`restateFiling`), or, of a photo, its area is to be marked;
- *  - `private_list`: it lists private persons by race, sex, age or the like. Then no copy of it goes.
+ *  - `private_list`: it lists private persons by race, sex, age or the like. Then no copy of it goes;
+ *  - `public`: in place of these, that anybody can get it, and where. It then counts as public: nothing it prints holds
+ *    it. Nobody checks this, and an owner is told who said it, and where, before they sign (`PublicBySaid`). A photo's
+ *    mark says it for the areas to cover (`markPhoto` of `slice/renditions`): said here alone, those stay covered.
  *
- *  Of a document that was public (`wasPublic`, and of a photo `photoSaid`, of `slice/renditions`) none of this holds it, and nobody need say it.
+ *  Of a document that was public by the record (`wasPublic`), or a photo by its mark (`photoSaid`, both of
+ *  `slice/renditions`), none of this holds it, and nobody need say it.
  *
  *  Said of any other document, or of a photo in whose copy nothing is covered, `covered` is read as `to_cover`. Nothing
  *  here looks for these: a member does. */
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
-export type HomeDetailsPrinted = { readonly is: "none" | "covered" | "to_cover" | "private_list" };
+export type HomeDetailsPrinted =
+  | { readonly is: "none" | "covered" | "to_cover" | "private_list" }
+  | { readonly is: "public"; readonly where: WhereToGet };
 
 /** What a member states of an outside response: who it is from; the day it came to the team, or was made public; where
  *  it came from, as the public docket is to say it, or `null` for the address the document was captured at; whether it
@@ -684,10 +693,10 @@ export const filingOfItem: (
  *    address or a person's telephone number, or in which one is still to be covered (`HomeDetailsPrinted`);
  *  - `private_list`: it is one that wasn't public and lists private persons by race, sex, age or the like (the same);
  *  - `photo_unchecked`, `copy_being_made`, `copy_impossible`: it is a document the team adds, or what a statement rests
- *    on, and the copy that goes in place of a file a member supplied and of every photo can't go: it is a photo that wasn't public and no
- *    member has checked; the copy is still being made, or it is an archive kept back by what passes
- *    by itself (`passes` of `Carried` in `slice/renditions`); or none can be made, so that another file of the same is
- *    the way on, as of a link alone and of a file that no case would carry whole or as a copy, as a register's kept file;
+ *    on, and the copy that goes in place of a file a member supplied and of every photo can't go: it is a photo that
+ *    wasn't public and no member has checked; the copy is still being made, or it is an archive kept back by what passes
+ *    by itself (`passes` of `Carried` in `slice/renditions`); or none can be made, so that another file is the way on, as
+ *    of a link alone and of a file that no case would carry in any form, as a register's kept file;
  *  - `holds_whole_standard`: it is a response or a statement, and a whole standard that is sold bars it (rule: a
  *    standard that is sold), so that a receipt alone may be placed;
  *  - `holds_unfree_text`: it is a document the team adds, and such a standard's text bars it (the same rule): another
@@ -1065,14 +1074,15 @@ export const markPressure: Op<
 
 /** What is to be published: a filing, whole, as a receipt, which shows nothing of its document, or, of a response, that
  *  one came and was withdrawn, which shows nothing of it at all; or a document an owner brings of their own, for a
- *  disclosure on that case's docket, with where it came from, `null` for the address it was captured at, and what it
- *  prints of anyone's home; an origin that is no text that can be kept is none. */
+ *  disclosure on that case's docket, with who that owner is, where it came from, `null` for the address it was captured
+ *  at, and what it prints of anyone's home; an origin, or where anybody can get it, that can't be kept is not said. */
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 export type ToPublish =
   | { readonly filing: string; readonly as: "whole" | "receipt" | "withdrawn" }
   | {
       readonly document: string;
       readonly case: string;
+      readonly by: Actor;
       readonly origin: string | null;
       readonly printed: HomeDetailsPrinted | null;
     };
@@ -1104,7 +1114,9 @@ export const weigh: (
 // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
 export type PublishBar = { readonly bar: PlacingBar } | { readonly unlawful: EntryRef } | { readonly weighAgain: true };
 
-/** Who said that anybody can get a photo that goes uncovered for that, and where. */
+/** Who said that anybody can get what goes, and where, so that nothing it tells of people keeps it back: of a photo by
+ *  its mark; else of a filing's document, the first since whom the filing has said so of it, whoever restated the rest;
+ *  or of an owner's own, that owner. */
 // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 export type PublicBySaid = { readonly member: Actor; readonly where: WhereToGet };
 
@@ -1117,10 +1129,10 @@ export type PublicBySaid = { readonly member: Actor; readonly where: WhereToGet 
  *    is;
  *  - `file`: the file the entry carries, by its digest and size; whether it was fetched signed in, or that can't be
  *    told, so that it may hold a key to that session; and whether someone supplied it, or that can't be told, as where
- *    what it was made from is held no more; and, of a photo that the record doesn't show to have been public, who said
- *    that anybody can get it, and where, so that nothing in it is covered (`PhotoSaid` of `slice/renditions`). `null` where none is carried, as for a reaction. The file is of `brings`
- *    alone. A response goes as it was sent. Of a statement whose file a member supplied, and of a document
- *    the team adds, it is the copy that a case would carry;
+ *    what it was made from is held no more; and, of what the record doesn't show to have been public, who said that
+ *    anybody can get it, `null` where nobody did. `null` where none is carried, as for a reaction. The file is of
+ *    `brings` alone. A response goes as it was sent. Of a statement whose file a member supplied, and of a document the
+ *    team adds, it is the copy that a case would carry;
  *  - `senderUntold`: that it is a response, or its receipt, of which it can't be told whether its sender withdrew it
  *    (rule: a response withdrawn);
  *  - `withdrawnOnce`: that it is a response, or its receipt, and that another filed on the same case rests on the same

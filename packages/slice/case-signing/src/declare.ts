@@ -83,6 +83,7 @@ export const PARSE = {
       evidence: listOf(fields({ material: text, signature: text })),
     }),
   }),
+  openRequests: parser<ArgsOf<typeof C.openRequests>>(NAMED),
   goOnPublishing: parser<ArgsOf<typeof C.goOnPublishing>>({ ...NAMED, stamp: text }),
   signings: parser<ArgsOf<typeof C.signings>>({
     project: text,
@@ -99,6 +100,7 @@ export const PARSE = {
 };
 
 export const whatToSign: typeof C.whatToSign = look("what_to_sign", PARSE.whatToSign);
+export const openRequests: typeof C.openRequests = look("open_requests", PARSE.openRequests);
 export const signCase: typeof C.signCase = publishing("sign_case", PARSE.signCase);
 export const goOnPublishing: typeof C.goOnPublishing = publishing("go_on_publishing", PARSE.goOnPublishing);
 export const signings: typeof C.signings = look("signings", PARSE.signings);

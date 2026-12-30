@@ -122,13 +122,18 @@ export class State {
     this.given.randomness.fill(bytes);
     return sha256(bytes);
   }
-  /** The secret positions are sealed under, drawn where none is held: at the first page, and in a copy put back. */
+  /** The secret of this copy, drawn where none is held: at the start, and in a copy put back. */
   secret(): string {
     const [row] = this.rows(sql`SELECT value FROM ${KEPT} WHERE name = 'secret'`);
     if (row !== undefined) return String(row.value);
     const made = this.drawn();
     this.transact(null, (tx) => accept(runIn(tx, sql`INSERT INTO ${KEPT} (name, value) VALUES ('secret', ${made})`)));
     return made;
+  }
+  /** A digest that nobody without the secret can make again, or learn anything of what is under it by trying. */
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  sealed(...parts: readonly string[]): string {
+    return sha256([this.secret(), ...parts].join("\n"));
   }
 }
 

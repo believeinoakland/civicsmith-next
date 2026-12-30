@@ -12,7 +12,12 @@ import {
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CaseDraftId } from "@civicsmith/slice-case-drafts";
-import { type PreparationId, preparedWithheld, type VoidCause } from "@civicsmith/slice-case-preparation";
+import {
+  ownersAwaited,
+  type PreparationId,
+  preparedWithheld,
+  type VoidCause,
+} from "@civicsmith/slice-case-preparation";
 import type { OpenedTo } from "@civicsmith/slice-project-stances";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import { editionsOf } from "@civicsmith/slice-publication";
@@ -105,7 +110,7 @@ export function standsOf(state: State, signing: Signing): Stands {
   };
 }
 /** Whether its hours are over: from then on nothing of it is carried or published. */
-export const isOver = (state: State, until: Instant): boolean => compareInstants(until, state.instant()) <= 0;
+const isOver = (state: State, until: Instant): boolean => compareInstants(until, state.instant()) <= 0;
 
 // ---- its marks ----
 
@@ -262,10 +267,22 @@ export function stop(
   return true;
 }
 export const GAVE_UP: Reason = { why: "gave_up", changed: [], failed: [] };
-/** A signing as an act comes to it: one whose hours are over is stopped by whoever comes first. */
+export const NOT_AGREED: Reason = { why: "owners_not_agreed", changed: [], failed: [] };
+/** Whether every owner asked agrees to a case now, and none took it back since it was signed, `null` for one not signed.
+ *  It is asked in the very turn that goes by it. */
+// canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+export const isAgreed = (state: State, { project, preparation }: Named, since: Instant | null): boolean =>
+  ownersAwaited(state.given.preparing, project, preparation, since)?.length === 0;
+/** Why nothing more of a signing that reads `publishing` may be done, though the stop isn't written yet, or `null`. */
+export function whyOver(state: State, signing: Signing, until: Instant): Reason | null {
+  if (isOver(state, until)) return GAVE_UP;
+  return isAgreed(state, signing, signing.signedAt) ? null : NOT_AGREED;
+}
+/** A signing as an act comes to it: one that is over is stopped by whoever comes first. */
 export function metBy(state: State, ctx: CallContext, signing: Signing): Signing {
   const stands = standsOf(state, signing);
-  if (stands.is === "publishing" && isOver(state, stands.until)) stop(state, signing, GAVE_UP, ctx);
+  const over = stands.is === "publishing" ? whyOver(state, signing, stands.until) : null;
+  if (over !== null) stop(state, signing, over, ctx);
   return asItIs(state, signing);
 }
 
@@ -278,7 +295,7 @@ function seesAll(state: State, ctx: CallContext, { project, preparation }: Named
 }
 /** What a stop's code is told as to whoever may not be told all of it. */
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
-const TOLD_TO_ALL: ReadonlySet<C.StoppedBy> = new Set<C.StoppedBy>(["not_held", "gave_up"]);
+const TOLD_TO_ALL: ReadonlySet<C.StoppedBy> = new Set<C.StoppedBy>(["not_held", "owners_not_agreed", "gave_up"]);
 /** Why a signing was stopped, as this caller is told it. */
 export function reasonTold(
   state: State,

@@ -500,6 +500,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   ],
   capability_missing: ["kernel/members", "slice/guides"],
   capture_unknown: ["kernel/provenance"],
+  case_unseen: ["slice/case-signing"],
   check_unknown: ["slice/ai-catalog"],
   choice_unknown: ["substrate/analysis", "substrate/money-sums"],
   claim_unknown: ["substrate/people"],

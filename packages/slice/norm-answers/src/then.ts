@@ -3,7 +3,8 @@ import type { PortionPath } from "@civicsmith/found-passages";
 import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
-import { type BindingRead, binds } from "@civicsmith/substrate-norm-binding";
+import type { EntityId } from "@civicsmith/substrate-entities";
+import { type BindingRead, bindingTurnsOn, binds, bodiesAbove, daysToAsk } from "@civicsmith/substrate-norm-binding";
 import {
   type InForceAnswer,
   inForce,
@@ -92,15 +93,20 @@ const undated: BindingRead = Object.freeze({
   restsOn: [],
   removed: [],
 });
-const bindsOver = (first: BindingRead, last: BindingRead): BindingRead => ({
-  ...bindsOnBoth(first, last),
-  removed: notesOf(first.removed, last.removed),
+const bindsOver = (all: readonly [BindingRead, ...BindingRead[]]): BindingRead => ({
+  ...bindsOnAll(all),
+  removed: notesOf(...all.map(({ removed }) => removed)),
 });
-function bindsOnBoth(first: BindingRead, last: BindingRead): BindingRead {
-  // That nothing is recorded for the one day is no reason where something recorded binds on the other.
-  const unsure = [first, last].find((one) => one.answer === "undetermined" && one.why !== "not_recorded");
-  return unsure ?? (first.answer === last.answer ? first : undated);
+function bindsOnAll(all: readonly [BindingRead, ...BindingRead[]]): BindingRead {
+  // That nothing is recorded for one day is no reason where something recorded binds on another.
+  const unsure = all.find((one) => one.answer === "undetermined" && one.why !== "not_recorded");
+  if (unsure !== undefined) return unsure;
+  const [first] = all;
+  return all.every((one) => one.answer === first.answer && isOutside(one) === isOutside(first)) ? first : undated;
 }
+/** Whether the record shows that a norm doesn't reach the body, which is recorded as outside it. */
+export const isOutside = ({ answer, restsOn }: BindingRead): boolean =>
+  answer === "benchmark" && restsOn.some((one) => "outside" in one);
 
 /** What an act with no date comes to: it asks the norm nothing. */
 const askedNothing = (event: EventId): Said => ({
@@ -124,6 +130,23 @@ function untold(state: State, ctx: CallContext, norm: NormId): Said {
     inForce: withNotes(answer, held.ok ? held.value.removed : []) as InForce,
     binds: unanswered as Binds,
   };
+}
+
+/** The days of an act of several on which the call is told whether a norm bound the office: whether it did may turn between
+ *  the first and the last too (`daysToAsk`). */
+function daysBinding(
+  state: State,
+  ctx: CallContext,
+  norm: NormId,
+  body: EntityId,
+  days: Exclude<ActDay, "undated">,
+): readonly string[] {
+  const { bindings } = state.given;
+  const above = bodiesAbove(bindings, ctx, { body, date: null });
+  const turns = above.ok
+    ? bindingTurnsOn(bindings, ctx, norm, (one) => officeNow(state, one) === body, above.value.above)
+    : above;
+  return daysToAsk(days, turns.ok ? turns.value : []);
 }
 
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
@@ -151,10 +174,11 @@ export function normThen(
     return answer.ok ? answer.value : unanswered;
   };
   const isOneDay = day.first === day.last;
-  const [forceFirst, bindsFirst] = [force(day.first), binding(day.first)];
+  const forceFirst = force(day.first);
+  const between = isOneDay ? [] : daysBinding(state, ctx, norm as NormId, body, day).slice(1);
   return accept({
     inForce: (isOneDay ? forceFirst : forceOver(forceFirst, force(day.last), acted)) as InForce,
-    binds: (isOneDay ? bindsFirst : bindsOver(bindsFirst, binding(day.last))) as Binds,
+    binds: bindsOver([binding(day.first), ...between.map(binding)]) as Binds,
   });
 }
 

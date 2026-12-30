@@ -7,6 +7,7 @@
 //   |---|---|
 //   | who calls, and what of the project they are | `doorFor` of `door.ts` |
 //   | where a signing stands, whether its edition is public included | `standsOf` of `signings.ts` |
+//   | whether one that reads `publishing` may go on, by its hours and its owners' agreement | `whyOver` of `signings.ts` |
 //   | what a caller is told of a signing | `shown` of `signings.ts` |
 //   | what the key signs | `statementsOf` of `statements.ts`, from the text alone |
 //   | when a case was signed, as the public is told it | `momentSigned` of `statements.ts` |

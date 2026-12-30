@@ -2,6 +2,7 @@
 // method reads what is admitted here without checking it again.
 
 import { type ContentAddress, type Extent, readExtent } from "@civicsmith/found-passages";
+import type { ActNamed, Numbered, ThingNamed } from "@civicsmith/found-rule-questions";
 import {
   canonicalJson,
   type GradeLetter,
@@ -25,6 +26,7 @@ import {
 } from "@civicsmith/slice-basis";
 import {
   type AcceptedWork,
+  type ActKind,
   type AgainstOffice,
   type Attestation,
   type AttestationByDay,
@@ -82,6 +84,7 @@ import type {
   Acknowledgments,
   BiasManifest,
   CarriedSide,
+  CaseAct,
   CaseDetermination,
   CaseDocument,
   CaseFinding,
@@ -706,9 +709,24 @@ const determinedOn: Shape<DeterminedOn> = tagged<DeterminedOn, "from">("from", {
     publishedOn: orNull(day),
   }),
 });
+const numbers: Shape<readonly Numbered[]> = list(object<Numbered>({ scheme: text, value: text }));
+const thingNamed: Shape<ThingNamed> = object({ name: orNull(text), numbers });
+const actKind = oneOf<ActKind>({
+  ...{ meeting: true, vote: true, adoption: true, enactment: true, signing: true, award: true, payment: true },
+  ...{ transfer: true, filing: true, order: true, hearing: true, issuance: true, publication: true, statement: true },
+  ...{ communication: true, appointment: true, departure: true, inspection: true, discretion: true, waiver: true },
+  ...{ assessment: true, renewal: true, termination: true, expiry: true, other: true },
+});
+const actFields = { kind: orNull(actKind), days: orNull(object({ first: day, last: day })), rows: numbers };
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+const actNamed: Shape<ActNamed> = object<ActNamed>({
+  ...actFields,
+  ...{ office: thingNamed, concerned: list(thingNamed), parties: list(thingNamed) },
+  ...{ within: orNull(object(actFields)), settles: flag },
+});
 const determinationFields = {
   determination: id("DETR"),
-  act: object({ what: text, office: text, when: orNull(dateTime), actedBy: list(text) }),
+  act: object<CaseAct>({ what: text, named: actNamed, office: text, when: orNull(dateTime), actedBy: list(text) }),
   rests: list(determinedOn),
   cause,
   by: credit,

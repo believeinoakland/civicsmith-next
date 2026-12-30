@@ -159,7 +159,14 @@ const determination = (
   at: CaseDetermination["at"],
 ): CaseDetermination => ({
   determination: `DETR-2026-${place + 2}k7m2p9qa3xtn6bw` as Id<"DETR">,
-  act: { what: "It signed the lease", office, when: null, actedBy: [] },
+  act: {
+    what: "It signed the lease",
+    named: {
+      ...{ kind: "signing", days: null, office: { name: office, numbers: [] }, concerned: [], parties: [] },
+      ...{ within: null, rows: [], settles: false },
+    },
+    ...{ office, when: null, actedBy: [] },
+  },
   rests: [{ from: "this_case", finding }],
   norms: [
     {

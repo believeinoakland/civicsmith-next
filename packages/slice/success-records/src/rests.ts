@@ -7,7 +7,8 @@ import type { RuleOf } from "@civicsmith/slice-case-check-forms";
 import type { DeterminationsForCases } from "@civicsmith/slice-case-checks";
 import { type DeterminationHeld, type Evidence, type NormShown } from "@civicsmith/slice-determinations";
 import { daysGiven, type LaidShown } from "@civicsmith/slice-norm-answers";
-import { adoptionsOf, type BindingBasis, bindingTurnsOn } from "@civicsmith/substrate-norm-binding";
+import type { EntityId } from "@civicsmith/substrate-entities";
+import { adoptionsOf, type BindingBasis, bindingTurnsOn, bodiesAbove } from "@civicsmith/substrate-norm-binding";
 import {
   type Norm,
   type NormId,
@@ -160,15 +161,20 @@ function forceRests(
 
 // ---- whom a norm binds ----
 
-/** The adoptions and impositions by which an answer says that a norm binds, at any depth. */
+/** The facts by which an answer says that a norm binds, or doesn't, at any depth. */
 const factsNamed = (restsOn: readonly BindingBasis[]): readonly string[] =>
   restsOn.flatMap((one) => {
     if ("adoption" in one) return [one.adoption];
     if ("imposition" in one) return [one.imposition];
+    if ("reliance" in one) return [one.reliance];
+    if ("partOf" in one) return "adoption" in one.partOf.by ? [one.partOf.by.adoption] : [];
+    if ("outside" in one) return [one.outside.fact];
     return "incorporatedBy" in one ? factsNamed(one.incorporatedBy.restsOn ?? []) : [];
   });
 /** What puts a norm in force for the office: every norm that takes it in and every law that imposes one, each with what
- *  says when it was in force, and what shows each adoption. An answer that names something found for no body of that id
+ *  says when it was in force, and what shows each fact: an adoption, by a body that the office is part of too, an imposition, a reliance, and that one is
+ *  outside. What shows a line by which it is part of another is told with what says how the rule stood (`answersRests`).
+ *  An answer that names something found for no body of that id
  *  was made of an office that was corrected since, and what shows it can't be told here. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 function bindingRests(
@@ -179,9 +185,11 @@ function bindingRests(
 ): readonly RestedOn[] | null {
   const { given } = state;
   const { bindings, norms } = given;
-  const turns = bindingTurnsOn(bindings, given.whole(), norm.norm, (body) => body === office);
+  const above = bodiesAbove(bindings, given.whole(), { body: office as EntityId, date: null });
+  if (!above.ok) return null;
+  const turns = bindingTurnsOn(bindings, given.whole(), norm.norm, (body) => body === office, above.value.above);
   if (!turns.ok || norm.binds === null) return null;
-  const found = new Set<string>(turns.value.flatMap(({ facts }) => facts));
+  const found = new Set<string>(turns.value.flatMap(({ facts }) => facts.map(({ fact }) => fact)));
   if (!factsNamed(norm.binds.restsOn as readonly BindingBasis[]).every((one) => found.has(one))) return null;
   const { incorporates } = roleKinds(norms);
   const leading = new Set<NormId>(turns.value.map(({ norm: one }) => one));
@@ -189,7 +197,9 @@ function bindingRests(
     turns.value.flatMap(({ norm: by, facts, laws, events }) => {
       const adoptions = adoptionsOf(bindings, given.whole(), by);
       if (!adoptions.ok) return [null];
-      const its = adoptions.value.flatMap(({ adoption }) => (facts.includes(adoption.id) ? [adoption] : []));
+      const its = adoptions.value.flatMap(({ adoption }) =>
+        facts.some(({ fact }) => fact === adoption.id) ? [adoption] : [],
+      );
       const taking = relationsAt(norms, given.whole(), by, "referential");
       return [
         ...[by, ...laws].map((one) => versionRests(state, one, null, days)),
@@ -202,7 +212,7 @@ function bindingRests(
             )
           : null,
         its.flatMap(({ act }) => ("norm" in act ? [standard(act.norm)] : [])),
-        papers(...its.map(({ cites }) => cites)),
+        papers(...facts),
         ...events.map((event) => eventRests(state, event)),
       ];
     }),

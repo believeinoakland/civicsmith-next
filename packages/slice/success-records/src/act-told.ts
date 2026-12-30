@@ -5,11 +5,17 @@ import type { WordsRead } from "@civicsmith/found-rule-questions";
 import { passageText } from "@civicsmith/intake-text";
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { CarriedInCase } from "@civicsmith/slice-case-checks";
+import type { CarriedInCase, DeterminationsForCases } from "@civicsmith/slice-case-checks";
 import type { CaseDetermination } from "@civicsmith/slice-case-document";
 import type { PieceNamed } from "@civicsmith/slice-content";
-import { actNamed, type DeterminationHeld, type NormShown, type Statement } from "@civicsmith/slice-determinations";
-import { type ActDated, daysGiven } from "@civicsmith/slice-norm-answers";
+import {
+  actHeld,
+  actNamed,
+  type DeterminationHeld,
+  type NormShown,
+  type Statement,
+} from "@civicsmith/slice-determinations";
+import { type ActDated, actsHere, daysGiven } from "@civicsmith/slice-norm-answers";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { type Attestation, datedFactOf, dateGiven, type Event, eventListed } from "@civicsmith/substrate-time";
 import { countsIn, isHeld } from "./held.ts";
@@ -83,7 +89,12 @@ function daysStated(state: State, all: readonly StatedOf[], can: Pick<CarriedInC
   return each[0] ?? (zone === null ? null : { zone, days: null });
 }
 
-export type ActTold = Pick<CaseDetermination["act"], "what" | "when" | "actedBy">;
+export type ActTold = Pick<CaseDetermination["act"], "what" | "named" | "when" | "actedBy">;
+/** What the team is told of an act beside what a case says of it (`ActTold` of `slice/determinations`), and the zone in
+ *  which its days were told. */
+export type ActApart = Pick<ReturnType<typeof actNamed>, "lacks" | "from" | "alike" | "mayBeMore"> & {
+  readonly zone: string | null;
+};
 /** What a case may say of the act of a determination. `goes` says of a document whether it may go for any rule of it;
  *  `stated` has its norms. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
@@ -96,18 +107,18 @@ export function actTold(
   can: Pick<CarriedInCase, "asCarried">,
   goes: (document: Id<string>) => boolean,
   stated: readonly StatedOf[],
-): ActTold {
+): { readonly told: ActTold; readonly apart: ActApart } {
   const event = act.event === null ? null : eventIn(state, project, act.event);
   const { given } = state;
   if (event === null) {
-    const { what } = actNamed(
+    const { what, named, ...apart } = actNamed(
       given.determinations,
       { project, event: null, office: act.office },
       null,
       UNTOLD,
       () => false,
     );
-    return { what, when: null, actedBy: [] };
+    return { told: { what, named, when: null, actedBy: [] }, apart: { ...apart, zone: null } };
   }
   const papers = byDocuments(state, project, event);
   /** What a passage gives is told only where the words stand in what travels as they were read: of a word that is
@@ -150,17 +161,22 @@ export function actTold(
     const read = entityOf(state.given.entities, state.given.whole(), entity);
     return read.ok ? [read.value.label] : [];
   });
-  const called = actNamed(
+  // Of days that differ none is told; the larger event goes by its day where the team is.
+  const by = dated !== "several" ? dated : zone === undefined ? null : { zone, days: null };
+  const {
+    what,
+    named: details,
+    ...apart
+  } = actNamed(
     given.determinations,
     { project, event: event.id, office: act.office },
-    dated === "several" ? null : dated,
+    by,
     { kind: isKindTold ? event.kind : null, when },
     mayGo,
   );
   return {
-    what: called.what,
-    when,
-    actedBy: [...new Set(labels)],
+    told: { what, named: details, when, actedBy: [...new Set(labels)] },
+    apart: { ...apart, zone: by?.zone ?? null },
   };
 }
 
@@ -191,3 +207,25 @@ export const attestedBy = (state: State, project: Id<string>, event: Id<string> 
     ),
   ),
 ];
+/** An act as its project holds it now (`actHeld` of `slice/determinations`), by the days of where the team is. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export function actNow(
+  state: State,
+  project: Id<string>,
+  { event, office }: { readonly event: string; readonly office: string },
+) {
+  const its = eventIn(state, project, event as Id<string>);
+  const act = { project, event: its?.id ?? null, office: office as Id<string> };
+  return actHeld(state.given.determinations, act, zoneOf(state), state.within ?? undefined);
+}
+/** The first and the last day on which the act of a determination may have been, as its outcomes go by them, by what counts
+ *  in its project, with each document that attests it there; `null` where none is known. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function actedOn(
+  state: State,
+  { project, act: { event } }: Pick<DeterminationHeld, "project" | "act">,
+): NonNullable<ReturnType<DeterminationsForCases["offices"]>>[number]["acted"] {
+  if (event === null) return null;
+  const [read] = actsHere(state.given.answers, [{ project, event }], state.within ?? undefined);
+  return read?.days == null ? null : { ...read.days, shownBy: attestedBy(state, project, event) };
+}

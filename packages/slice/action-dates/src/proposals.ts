@@ -1,39 +1,44 @@
-// What is proposed for an action, held apart until a member decides. How a proposal stands is the table in `state.ts`.
+// What is proposed for an action, held apart until a member decides; one set aside may be taken up later. How a proposal stands is the table in `state.ts`.
 import { lawLevels } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, type ForeignCode, type OffendingItems } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
-import { append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { append, type Row, sql } from "@civicsmith/kernel-store";
 import {
   askForWork,
   type DraftMark,
+  isMadeAbout,
   judgeUptake,
   newProposalId,
   type OpenProposal,
-  type OpenProposalsAsked,
+  type ProposalsAsked,
   type Proposed,
   parseDraftMark,
+  type SetAside,
   type SettingAside,
   type Uptake,
 } from "@civicsmith/kernel-work";
 import {
   ACTION_MAX,
   ACTION_TEXT_MAX,
+  type ActionId,
   type ChangeIn,
   changeIn,
+  deedsOf,
   kindNow,
   type Reason,
   type Wording,
 } from "@civicsmith/slice-action";
-import { progressionOf } from "@civicsmith/substrate-calendar";
+import { dueDate, progressionOf } from "@civicsmith/substrate-calendar";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
+import { namedIn } from "./basis.ts";
 import { ACTION_WORK, type CodesOf } from "./declare.ts";
 import { Eyes, isToldOf } from "./eyes.ts";
 import { actionWhole } from "./page.ts";
 import { actRefused, isSession, runIn, type State } from "./state.ts";
-import { PROPOSAL, PROPOSED, TAKEN } from "./tables.ts";
+import { CLOCK, PROPOSAL, PROPOSED, TAKEN } from "./tables.ts";
 import { accept, asJson, type Field, inField, jsonOf, limitOf, must, refuse, textOf } from "./values.ts";
 import { judgeStating, stateIn, wordsRefused } from "./write.ts";
 
@@ -127,6 +132,79 @@ function judged(eyes: Eyes, proposal: C.ActionProposal): Judged {
   }
 }
 
+type Seeing = (eyes: Eyes) => boolean;
+/** What a proposal names beside its action, each as what tells whether some eyes find it there: by what `judged` refuses
+ *  as unknown, or as on the action no more. */
+function* namedBy(proposal: C.ActionProposal): Generator<Seeing> {
+  const { action } = proposal;
+  const law =
+    (key: string): Seeing =>
+    (eyes) =>
+      eyes.action(action)?.laws.some((one) => one.law === key) === true;
+  const entry =
+    (id: string): Seeing =>
+    (eyes) => {
+      const held = eyes.entry(id);
+      return held !== null && held.action === action && held.stands;
+    };
+  switch (proposal.propose) {
+    case "tier":
+      return;
+    case "laws":
+      for (const one of proposal.laws)
+        if ("law" in one) yield law(one.law);
+        else if (one.norm !== null) {
+          const norm = one.norm as Parameters<typeof normOf>[2];
+          yield ({ state, ctx }) => normOf(state.given.norms, ctx, norm).ok;
+        }
+      return;
+    case "seeks":
+      for (const { progression, of } of proposal.seeks) {
+        yield ({ state }) => progressionOf(state.given.calendar, progression).ok;
+        yield ({ state, ctx }) => entityOf(state.given.entities, ctx, of).ok;
+      }
+      return;
+    case "clock": {
+      const basis = proposal.basis as C.ClockBasis;
+      const { document, said } = namedIn(basis);
+      if (proposal.entry !== null) yield entry(proposal.entry);
+      if (proposal.law !== null) yield law(proposal.law);
+      if (said !== null) yield entry(said);
+      if (document !== null) yield (eyes) => eyes.sees(document);
+      if (basis.basis !== "other_side")
+        yield ({ state, ctx }) => {
+          const counted = dueDate(state.given.calendar, ctx, basis);
+          return counted.ok || counted.code === "when_stale";
+        };
+      return;
+    }
+    case "layout":
+      yield entry(proposal.entry);
+      for (const { claim } of proposal.claims)
+        yield (eyes) =>
+          eyes.action(action)?.rests.some(({ on }) => "question" in on && (on.question as string) === claim) === true;
+  }
+}
+/** Every proposal for an action whose words are held, open, set aside or taken up since, that names something since gone,
+ *  so that not even whoever sees the whole record is told of it, and of which the call may see all the rest: with the
+ *  project that alone is told of it. What is hidden from the call alone is no such thing. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export function proposalsOfGone(eyes: Eyes, action: string) {
+  const { state, ctx } = eyes;
+  const whole = new Eyes(state, state.given.whole());
+  return state
+    .rows(
+      sql`SELECT p.proposal, p.project, d.content FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.action = ${action} ORDER BY p.n`,
+    )
+    .filter((row) => {
+      if (!isToldOf(ctx, row)) return false;
+      const unseen = [...namedBy(jsonOf<C.ActionProposal>(row.content))].filter((isSeenBy) => !isSeenBy(eyes));
+      return unseen.length > 0 && unseen.every((isSeenBy) => !isSeenBy(whole));
+    })
+    .map((row) => ({ proposal: String(row.proposal), project: textOf(row.project) }));
+}
+
 // ---- asking for it, and holding what comes ----
 
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
@@ -167,38 +245,52 @@ export async function proposeRun(state: State, ctx: CallContext, sent: Proposed<
   });
 }
 
-type Held = OpenProposal<C.ActionProposal> & { readonly n: number };
+type Held = OpenProposal<C.ActionProposal>;
+type Decided = Omit<SetAside, "reason">;
 const heldIn = (row: Row): Held =>
   ({
-    ...{ n: Number(row.n), id: row.proposal, request: textOf(row.request), by: row.by_actor, at: row.at },
+    ...{ id: row.proposal, request: textOf(row.request), by: row.by_actor, at: row.at },
     proposal: jsonOf<C.ActionProposal>(row.content),
     machine: Number(row.machine) === 1,
+    ...(row.aside === null ? {} : { aside: { ...jsonOf<Decided>(row.aside), reason: textOf(row.why) } }),
+    ...(row.taken === null ? {} : { taken: jsonOf<Decided>(row.taken) }),
   }) as unknown as Held;
+/** One that is to be decided on, open or set aside, whose words are held and that the call may be told of. */
 const heldNow = (state: State, ctx: CallContext, proposal: string): Held | null => {
   const [row] = state.rows(
-    sql`SELECT p.*, d.content FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.proposal = ${proposal} AND p.state = 'held'`,
+    sql`SELECT p.*, d.content, d.why FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.proposal = ${proposal} AND p.state <> 'taken'`,
   );
   return row === undefined || !isToldOf(ctx, row) ? null : heldIn(row);
 };
 
-export async function openRun(state: State, ctx: CallContext, { request, after, limit }: OpenProposalsAsked) {
+/** Whether a proposal is about one of the ids asked: the project of its action, as far as the call sees that; or what the run
+ *  that sent it was over, which work judges. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+const isAbout = (eyes: Eyes, about: readonly string[] | null, row: Row): boolean => {
+  const project = eyes.action(String(row.action))?.project ?? null;
+  const isOfActions = project !== null && about?.includes(project) === true && isToldOf(eyes.ctx, { project });
+  const made = { by: String(row.by_actor), project: textOf(row.project) };
+  return isOfActions || isMadeAbout(eyes.state.given.work, eyes.ctx, made, about);
+};
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export async function openRun(
+  state: State,
+  ctx: CallContext,
+  { request, after, limit, aside = false, about = null }: ProposalsAsked,
+) {
+  const eyes = new Eyes(state, ctx);
   const [from] = (
     after === null ? [] : state.rows(sql`SELECT n, project FROM ${PROPOSAL} WHERE proposal = ${after}`)
   ).filter((row) => isToldOf(ctx, row));
   const held = state
     .rows(
-      sql`SELECT p.*, d.content FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.state = 'held' AND p.n > ${Number(from?.n ?? 0)} ORDER BY p.n`,
+      sql`SELECT p.*, d.content, d.why FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE iif(${aside ? 1 : 0}, p.aside IS NOT NULL, p.state = 'held') AND p.n > ${Number(from?.n ?? 0)} ORDER BY p.n`,
     )
-    .filter((row) => isToldOf(ctx, row))
+    .filter((row) => isToldOf(ctx, row) && isAbout(eyes, about, row))
     .map(heldIn)
     .filter((one) => request === null || one.request === request);
-  const eyes = new Eyes(state, ctx);
-  return accept(
-    held
-      .filter((one) => judged(eyes, one.proposal).ok)
-      .slice(0, limitOf(limit, 200))
-      .map(({ n: _, ...open }) => open),
-  );
+  return accept(held.filter((one) => judged(eyes, one.proposal).ok).slice(0, limitOf(limit, 200)));
 }
 
 // ---- deciding on it ----
@@ -248,8 +340,6 @@ function changeOf(proposal: Change, marked: (words: string) => Wording): ChangeI
       };
   }
 }
-const decide = (tx: Transaction, proposal: string, as: "taken" | "aside"): void =>
-  void runIn(tx, sql`UPDATE ${PROPOSAL} SET state = ${as} WHERE proposal = ${proposal}`);
 
 type Accepting = {
   readonly proposal: string;
@@ -273,6 +363,8 @@ export async function acceptRun(state: State, ctx: CallContext, { proposal, take
     // What is taken up in its place is of the same thing about the same action.
     if (content.action !== action || content.propose !== propose) return refuse("arguments_malformed");
     const marked = markedBy(held, taken);
+    let wroteIt = (): string | null =>
+      must(deedsOf(state.given.actions, ctx, action as ActionId, null, 1), "an action's history")[0]?.act ?? null;
     if (content.propose === "clock") {
       if (reason !== null) return refuse("arguments_malformed");
       const { entry, says, basis, owedBy, law } = content;
@@ -281,14 +373,25 @@ export async function acceptRun(state: State, ctx: CallContext, { proposal, take
         taken.uptake === "own_words" ? {} : { from: held.machine ? ("machine" as const) : ("member" as const) };
       const stated = stateIn(state, tx, ctx, { action, entry, states, ...from });
       if (!stated.ok) return stated;
+      wroteIt = () => textOf(runIn(tx, sql`SELECT act FROM ${CLOCK} WHERE clock = ${stated.value}`)[0]?.act);
     } else {
       const change = changeOf(content, marked);
       const changed = changeIn(state.given.actions, tx, ctx, { action, seen, change, reason });
       if (!changed.ok) return narrowed(changed);
     }
-    decide(tx, proposal, "taken");
-    // Its words are the member's now, held where they were written: a copy kept here would outlive their removal there.
-    runIn(tx, sql`DELETE FROM ${PROPOSED} WHERE proposal = ${proposal}`);
+    if (held.aside === undefined) {
+      runIn(tx, sql`UPDATE ${PROPOSAL} SET state = 'taken' WHERE proposal = ${proposal}`);
+      // Its words are the member's now, held where they were written: a copy kept here would outlive their removal there.
+      runIn(tx, sql`DELETE FROM ${PROPOSED} WHERE proposal = ${proposal}`);
+    } else {
+      // One set aside before is still told of with both acts, so its words stay, and go with those of the act that wrote
+      // them on the action (`expunging.ts`).
+      const by = JSON.stringify({ by: ctx.caller, at: state.instant() } satisfies Decided);
+      runIn(
+        tx,
+        sql`UPDATE ${PROPOSAL} SET state = 'taken', taken = ${by}, wrote = ${wroteIt()} WHERE proposal = ${proposal}`,
+      );
+    }
     const project = new Eyes(state, ctx).action(action)?.project ?? null;
     must(
       append(tx, TAKEN, {
@@ -325,14 +428,17 @@ export async function setAsideRun(state: State, ctx: CallContext, { proposal, re
   if (!state.given.contribute(ctx)) return refuse("capability_missing");
   return state.transact(ctx, (tx) => {
     const held = heldNow(state, ctx, proposal);
+    // One set aside already is not open: the first setting aside stays.
     // Whoever may not act on its action may not decide on it either, and is told no more than that there is none.
     const isOpen =
       held !== null &&
+      held.aside === undefined &&
       judged(new Eyes(state, ctx), held.proposal).ok &&
       actRefused(state, ctx, held.proposal.action) === null;
     if (!isOpen) return refuse("proposal_unknown");
-    decide(tx, proposal, "aside");
+    const by = { by: ctx.caller, at: state.instant() };
+    runIn(tx, sql`UPDATE ${PROPOSAL} SET state = 'aside', aside = ${JSON.stringify(by)} WHERE proposal = ${proposal}`);
     if (reason !== null) runIn(tx, sql`UPDATE ${PROPOSED} SET why = ${reason} WHERE proposal = ${proposal}`);
-    return accept({ proposal, by: ctx.caller, at: state.instant(), reason });
+    return accept({ proposal, ...by, reason });
   });
 }

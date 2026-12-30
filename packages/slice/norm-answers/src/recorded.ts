@@ -4,8 +4,9 @@
 import type { PortionPath } from "@civicsmith/found-passages";
 import { documentFacts, gradeOf, transportOf } from "@civicsmith/intake-capture";
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import { adoptionsOf, bindingTurnsOn, bindsWithout } from "@civicsmith/substrate-norm-binding";
+import { bindingTurnsOn, bindsWithout, bodiesAbove } from "@civicsmith/substrate-norm-binding";
 import {
   inForce,
   knownThroughOf,
@@ -18,11 +19,18 @@ import {
   relationsAt,
   versionInForce,
 } from "@civicsmith/substrate-norms";
-import { type LineId, lineSeenBy, linesConcerning, officesReadAlike } from "@civicsmith/substrate-organisations";
+import {
+  type LineId,
+  lineSeenBy,
+  linesConcerning,
+  type Organisations,
+  officesReadAlike,
+} from "@civicsmith/substrate-organisations";
 import { type Attestation, datedFactOf, eventDocuments, eventOf, teamTime } from "@civicsmith/substrate-time";
 import { onceHeld } from "./once.ts";
 import { officeNow } from "./spelling.ts";
 import type { State } from "./state.ts";
+import { must } from "./values.ts";
 
 const named = (what: string, of: JsonValue): string => `${what} ${canonicalJson(of)}`;
 
@@ -57,12 +65,23 @@ export const overridesHeld = (state: State, { norm, path, date }: OnDay & { read
 
 // ---- whom it binds ----
 
-export const adoptionsHeld = (state: State, norm: NormId) =>
-  onceHeld(state, named("adoptions", norm), () => adoptionsOf(state.given.bindings, state.given.whole(), norm));
-/** What it turns on whether a norm binds an office, each read in a corrected one's place among them. */
+/** Every body that a line leads to from an office, whatever its days, with the lines on every way there. */
+const aboveHeld = (state: State, office: EntityId) =>
+  onceHeld(state, named("above", office), () => {
+    const read = bodiesAbove(state.given.bindings, state.given.whole(), { body: office, date: null });
+    return read.ok ? read.value.above : [];
+  });
+/** What it turns on whether a norm binds an office, each read in a corrected one's place among them, and each body above
+ *  it. */
 export const turnsOnHeld = (state: State, norm: NormId, office: EntityId) =>
   onceHeld(state, named("turns on", [norm, office]), () =>
-    bindingTurnsOn(state.given.bindings, state.given.whole(), norm, (body) => officeNow(state, body) === office),
+    bindingTurnsOn(
+      state.given.bindings,
+      state.given.whole(),
+      norm,
+      (body) => officeNow(state, body) === office,
+      aboveHeld(state, office),
+    ),
   );
 export const boundHeld = (
   state: State,
@@ -75,6 +94,19 @@ export const boundHeld = (
 export const lineSeenHeld = (state: State, line: LineId) =>
   onceHeld(state, named("line", line), () => lineSeenBy(state.given.organisations, line));
 const LINES = 1000;
+type Lines = Extract<ReturnType<typeof linesConcerning>, { readonly ok: true }>["value"]["lines"];
+/** Every line from a body to one it is part of, page after page. */
+function linesUp(organisations: Organisations, ctx: CallContext, body: EntityId): Lines {
+  const all: Lines[number][] = [];
+  let after: string | null = null;
+  do {
+    const read = linesConcerning(organisations, ctx, body, ["part_of"], "from", after, LINES);
+    const { lines, more } = must(read, "the lines from a body");
+    all.push(...lines);
+    after = more ? (lines.at(-1)?.id ?? null) : null;
+  } while (after !== null);
+  return all;
+}
 /** The lines by which a body is part of others, those of each office that is read as it among them, since what cites a
  *  corrected office still does; and beside each the body it leads to, as that reads today. One that leads to the body
  *  itself, as between an office and the one it was corrected to, says nothing and is left out. */
@@ -83,10 +115,7 @@ export const partOfHeld = (state: State, body: EntityId) =>
   onceHeld(state, named("part of", body), () => {
     const { organisations, whole } = state.given;
     return officesReadAlike(organisations, body)
-      .flatMap((one) => {
-        const read = linesConcerning(organisations, whole(), one, ["part_of"], "from", null, LINES);
-        return read.ok ? read.value.lines : [];
-      })
+      .flatMap((one) => linesUp(organisations, whole(), one))
       .map((line) => ({ line, to: officeNow(state, line.to.entity) }))
       .filter(({ to }) => to !== body);
   });

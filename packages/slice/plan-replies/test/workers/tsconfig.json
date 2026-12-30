@@ -225,6 +225,9 @@
       "path": "../../../../../packages/slice/watches"
     },
     {
+      "path": "../../../../../packages/substrate/like-cases"
+    },
+    {
       "path": "../../../../../packages/substrate/analysis"
     },
     {

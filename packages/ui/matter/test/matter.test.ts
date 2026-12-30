@@ -6,6 +6,8 @@ import * as review from "@civicsmith/intake-review";
 import * as text from "@civicsmith/intake-text";
 import * as authority from "@civicsmith/kernel-authority";
 import * as instance from "@civicsmith/kernel-instance";
+import * as actions from "@civicsmith/slice-action";
+import * as actionDates from "@civicsmith/slice-action-dates";
 import * as breaches from "@civicsmith/slice-breach-effects";
 import * as preparation from "@civicsmith/slice-case-preparation";
 import * as content from "@civicsmith/slice-content";
@@ -30,7 +32,14 @@ import { misnamed } from "@civicsmith/ui-shell";
 import { inItsPlace } from "../src/again.ts";
 import { daysOf } from "../src/dates.ts";
 import type { Open } from "../src/laying-seen.ts";
-import { emptyRow, type Making, NOTHING_YET, namedByEvents, namedByRules } from "../src/making-seen.ts";
+import {
+  emptyRow,
+  type Making,
+  NOTHING_YET,
+  namedByComparisons,
+  namedByEvents,
+  namedByRules,
+} from "../src/making-seen.ts";
 import { matter } from "../src/matter.ts";
 import { alsoKnown, keepingOpened, type Memory, namedByHarm, namedByJudged } from "../src/matter-seen.ts";
 import { OPS } from "../src/ops.ts";
@@ -174,6 +183,8 @@ test("each op is named as its owner names it", () => {
     ...imported,
     ...inquiry,
     ...answers,
+    ...actions,
+    ...actionDates,
     ...breaches,
     ...organisations,
     ...text,
@@ -792,6 +803,30 @@ test("a declared benchmark reads undetermined and compared only, with its differ
   assert.ok(says("screen.matter.criteria-compared") && !says("screen.matter.criteria"));
 });
 
+// canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
+// canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+test("a rule that the office stands outside of is said not to reach it and is set against it nowhere, though it was declared a benchmark; one that binds it as a part of another, or since it relied on it, binds", () => {
+  const outside = { outside: { fact: "NBF-2", lines: [] } };
+  const compares = { shows: shows("undetermined", { compares: "not_as_it_asks" }) };
+  const apart = matterOn({
+    norms: [
+      norm("undetermined", {
+        ...compares,
+        binds: { answer: "benchmark", restsOn: [outside, { benchmark: "NBF-1" }], removed: [] },
+      }),
+    ],
+  });
+  assert.ok(apart.says("screen.matter.outside") && !apart.says("screen.matter.compared-only"));
+  assert.ok(!apart.says("screen.matter.published-form"));
+  for (const by of [{ partOf: { body: "ENT-9", lines: ["L1"], by: { issued: true } } }, { reliance: "NBF-3" }]) {
+    const bound = matterOn({
+      norms: [norm("not_followed", { binds: { answer: "binds", restsOn: [outside, by], removed: [] } })],
+    });
+    assert.ok(bound.says("screen.matter.binds") && !bound.says("screen.matter.outside"));
+    assert.ok(bound.says("screen.matter.criteria"));
+  }
+});
+
 // canon:nh6ewp — The published form of an obligation-against-act finding
 test("why it happened is asked and told only while a rule wasn't followed, and what was said of it can still be removed", () => {
   const { says, acts } = matterOn();
@@ -836,6 +871,24 @@ test("that there is no finding to rest on is said only once every list was read"
   assert.ok(!unread.says("screen.matter.no-finding") && unread.says("screen.project.choices-unread"));
 });
 
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+test("a comparison set aside stands apart, still to be begun from, and those that name something gone can be removed", () => {
+  const proposal = {
+    ...{ project: "PROJ-1", event: "EVT-1", office: "ENT-1", norms: [], unanswered: [], removed: [], withheld: false },
+  };
+  const one = { id: "WORK-1", request: null, machine: true, by: "agent", at: AT, proposal };
+  const aside = { by: "dev", at: AT, reason: "Another meeting." };
+  const apart = making({}, { comparisonsAside: whole([{ ...one, aside }], namedByComparisons) });
+  assert.ok(apart.says("screen.shell.aside-count") && apart.says("screen.matter.begin-from"));
+  assert.ok(!apart.acts.includes("set_comparison_aside") && apart.says("screen.matter.compared-already"));
+  assert.ok(!making({}, {}).says("screen.matter.compared-already"));
+  // What couldn't be read, of the open ones or of those set aside, is told under the heading.
+  for (const list of ["comparisons", "comparisonsAside"])
+    assert.ok(making({}, { [list]: NO("arguments_malformed") }).says("screen.matter.compared-already"), list);
+  assert.ok(apart.says("screen.matter.remove-gone-says") && apart.acts.includes("expunge_from_determinations"));
+});
+
 // canon:6skcb0 — Each team's administrator chooses whether members are told that a court order can still require material to be shown
 test("a member's first determination is told what a court can reach", () => {
   const { says, acts } = making({}, {});
@@ -865,12 +918,18 @@ const pursuit = (
     declines = [],
     history = [],
     back = NO,
+    beside = [],
+    actions = [],
   }: {
     readonly refusedFor?: readonly string[];
     readonly stands?: string;
     readonly declines?: readonly object[];
     readonly history?: readonly object[];
     readonly back?: object;
+    /** What the stage it stands at asks for besides. */
+    readonly beside?: readonly object[];
+    /** The actions attached to it, as each is read. */
+    readonly actions?: readonly object[];
   } = {},
 ) => ({
   whether: yes({ stands, declines }),
@@ -885,11 +944,94 @@ const pursuit = (
             yes({ of: "history", is: { items: history, next: null } }),
             yes({ of: "left", is: { given: null, each: [] } }),
             yes({ of: "back", is: { given: null, each: [back] } }),
+            yes({ of: "beside", is: { given: null, each: beside } }),
+            yes({ of: "actions", is: { given: null, each: actions } }),
           ],
   }),
 });
 const readingOf = (reading: unknown): unknown => (reading as { readonly value: unknown }).value;
 const FOLLOWED = codeWord("rule-questions", "followed");
+
+test("an action attached to an escalation goes by its name and its kind", () => {
+  const attached = {
+    ...{ action: "ACTN-9", stage: "notification", by: "dev", at: AT, purpose: null, norms: [], office: null },
+    ...{ why: { act: "ACT-1", words: "It asks for the vote.", gone: null }, states: [], dates: [] },
+  };
+  const on = (...actions: readonly object[]) =>
+    matterOn({}, OWN, {}, HARM, pursuit(escalation({ attached: [attached] }), { actions }));
+  const read = { action: "ACTN-9", name: { words: "Letter to the clerk" }, kind: "cure", label: "Cure demand" };
+  const { text, says } = on(yes({ action: read }));
+  assert.ok(text.includes("Letter to the clerk") && text.includes("Cure demand") && !says("screen.matter.an-action"));
+  assert.ok(on(NO("failed")).says("screen.matter.an-action"));
+});
+
+// canon:jytemd — A member attaches a breach action to its escalation with a reason, only at stage 2, 5 or 7, and once
+// canon:8fq4m4 — At stage 7 each attachment states one of five purposes and a pursued norm, and requests to the wrong office are refused
+// canon:tnxf4b — The removal of cited material is never silent
+test("an action is attached where the stage takes one, once nothing refuses it, beside who oversees the office", () => {
+  const acting = (stage: string, attaching: object | null = null, judged: object = {}) =>
+    matterOn(
+      {},
+      OWN,
+      attaching === null ? {} : { attaching: { escalation: "ESCL-1", purpose: "", ...attaching } },
+      HARM,
+      {
+        ...pursuit(escalation({ stage })),
+        attach: yes({
+          given: null,
+          each: [
+            yes({ items: [{ action: "ACTN-1", name: { words: "Notice on the rent" } }], next: null }),
+            yes({
+              given: { refusedFor: [], office: null, overseers: [], withheld: false, removed: [], ...judged },
+              each: [],
+            }),
+          ],
+        }),
+      },
+    );
+  assert.ok(acting("notification").says("screen.matter.attach"));
+  assert.ok(!acting("clock").says("screen.matter.attach") && acting("clock").says("screen.matter.start-letter"));
+  const open = acting("notification", { action: "ACTN-1" });
+  assert.ok(open.acts.includes("attach_action") && open.says("screen.matter.overseen-by-none"));
+  const refused = acting("notification", { action: "ACTN-1" }, { refusedFor: ["not_the_office"] });
+  assert.ok(refused.says("refusal.not_the_office.says") && !refused.acts.includes("attach_action"));
+  const removed = [{ went: "passage", document: "INFO-9", on: "2026-10-01" }];
+  assert.ok(acting("notification", { action: "ACTN-1" }, { removed }).says("screen.subject.removed-from-letter"));
+  const last = (purpose: string) => acting("political_accountability", { action: "ACTN-1", purpose });
+  assert.ok(last("").says("escalation.audit_request") && !last("").acts.includes("attach_action"));
+  assert.ok(last("audit_request").acts.includes("attach_action"));
+});
+
+// canon:jd70fs — At stage 4 a member evaluates each response, with a reason, and evaluations are never edited
+test("only the office's own replies are judged, each named, and none where nothing came back", () => {
+  const at = { value: "2026-10-04", precision: "day", zone: "America/Los_Angeles" };
+  const reply = { entry: "CORR-2", is: "received", saidBy: "addressee", stands: true, at, decided: null };
+  const letters = yes({ items: [reply, { ...reply, entry: "CORR-3", saidBy: { other: "ENT-9" } }], next: null });
+  const judging = (stage: string) =>
+    matterOn(
+      {},
+      OWN,
+      {},
+      HARM,
+      pursuit(escalation({ stage, unjudged: ["CORR-2"] }), { beside: stage === "clock" ? [] : [letters] }),
+    );
+  assert.ok(!judging("clock").acts.includes("evaluate_response"));
+  const { fields, view } = judging("response_evaluation");
+  const { any } = fields.find(({ name }) => name === "replies-e-seen")?.takes as {
+    readonly any: readonly { readonly value: string }[];
+  };
+  assert.deepEqual(
+    any.map(({ value }) => value),
+    ["CORR-2"],
+  );
+  const { args } = givenTo<{ readonly args: (given: object) => unknown }>(view, "evaluate_response");
+  const finds = (found: string) => args({ chosen: () => found, ticked: () => ["CORR-2"], reason: "It refused." });
+  assert.deepEqual(finds("none"), { missing: "screen.matter.judge-none-named" });
+  assert.deepEqual(finds("denied"), {
+    ...{ escalation: "ESCL-1", seen: "e-seen", found: "denied", responses: ["CORR-2"] },
+    reason: { words: "It refused.", drafted: null },
+  });
+});
 
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
 // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach

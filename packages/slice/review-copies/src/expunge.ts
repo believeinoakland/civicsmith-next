@@ -48,7 +48,7 @@ type Going = {
 
 /** Whether a place is one of the draft's own words. */
 const isWords = (place: C.ExpungedPlace): place is WordsPlace =>
-  place.at === "proposal" || place.at === "part" || place.at === "kept_version";
+  place.at === "proposal" || place.at === "proposals_of_gone" || place.at === "part" || place.at === "kept_version";
 
 /** What a place names of what was said of a draft, or nothing where none stands there. */
 function goingAt(shelf: Shelf, draft: string, place: Exclude<C.ExpungedPlace, WordsPlace>): readonly Going[] {

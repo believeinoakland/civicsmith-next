@@ -2,13 +2,13 @@
 // the first never leave in an export.
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { WorkProposalId, WorkRequestId } from "@civicsmith/kernel-work";
+import type { SetAside, WorkProposalId, WorkRequestId } from "@civicsmith/kernel-work";
 import type { DraftCite, Drafting } from "../contract.ts";
 import { getText, putText, runIn, type Shelf } from "./state.ts";
 import { DECIDED, DECIDED_WORDS, PROPOSAL, PROPOSAL_WORDS } from "./tables.ts";
 import { json, textOrNull } from "./values.ts";
 
-/** A proposal no member has decided on. */
+/** A proposal, open or set aside; one taken up since it was set aside too. */
 export type Held = {
   readonly id: WorkProposalId;
   readonly draft: string;
@@ -18,21 +18,40 @@ export type Held = {
   readonly by: Actor;
   readonly machine: boolean;
   readonly at: Instant;
+  /** Who set it aside, when and why, `null` for an open one; and who took it up since and when, or `null`. */
+  readonly aside: SetAside | null;
+  readonly taken: Omit<SetAside, "reason"> | null;
 };
 
-function heldOf(shelf: Shelf, row: Row): Held {
+/** What became of one that was set aside. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function becameOf(row: Row): Pick<Held, "aside" | "taken"> {
+  const decided = { by: String(row.decided_by) as Actor, at: String(row.decided_at) as Instant };
+  if (row.decided === "set_aside") return { aside: { ...decided, reason: textOrNull(row.reason) }, taken: null };
+  return { aside: json<SetAside>(String(row.aside)), taken: decided };
+}
+function heldOf(shelf: Shelf, row: Row, isAside = false): Held {
   const id = String(row.proposal) as WorkProposalId;
   return {
     id,
     draft: String(row.draft),
     n: Number(row.n),
     request: textOrNull<WorkRequestId>(row.request),
-    proposal: json<Drafting>(getText(shelf, PROPOSAL_WORDS, id)),
+    proposal: json<Drafting>(getText(shelf, isAside ? DECIDED_WORDS : PROPOSAL_WORDS, id)),
     by: String(row.by_actor) as Actor,
     machine: Number(row.machine) === 1,
     at: String(row.at) as Instant,
+    ...(isAside ? becameOf(row) : { aside: null, taken: null }),
   };
 }
+/** One that was set aside, taken up since or not; `null` for one that wasn't, and for one whose words went. */
+export function asideProposal(shelf: Shelf, id: string): Held | null {
+  const row = shelf.row(
+    sql`SELECT * FROM ${DECIDED} WHERE project = ${shelf.project} AND proposal = ${id} AND (decided = 'set_aside' OR aside IS NOT NULL)`,
+  );
+  return row === null || getText(shelf, DECIDED_WORDS, id) === null ? null : heldOf(shelf, row, true);
+}
+/** One not decided on yet, `null` for any other. */
 export function heldProposal(shelf: Shelf, id: string): Held | null {
   const row = shelf.row(sql`SELECT * FROM ${PROPOSAL} WHERE project = ${shelf.project} AND proposal = ${id}`);
   return row === null ? null : heldOf(shelf, row);
@@ -46,15 +65,19 @@ export function decidedProposal(shelf: Shelf, draft: string, id: string): Drafti
   const text = row === null ? null : getText(shelf, DECIDED_WORDS, id);
   return text === null ? null : json<Drafting>(text);
 }
-/** The proposals after a place in their order, one at a time, so that a page reads no more than it answers. */
-export function* heldAfter(shelf: Shelf, n: number, request: string | null): Generator<Held> {
+/** The proposals after a place in their order, the open ones or those set aside whose words are held, one at a time, so
+ *  that a page reads no more than it answers. */
+export function* heldAfter(shelf: Shelf, n: number, request: string | null, aside: boolean): Generator<Held> {
   for (let after = n; ; ) {
     const row = shelf.row(
-      sql`SELECT * FROM ${PROPOSAL} WHERE project = ${shelf.project} AND n > ${after} AND (${request} IS NULL OR request = ${request}) ORDER BY n LIMIT 1`,
+      aside
+        ? sql`SELECT * FROM ${DECIDED} WHERE project = ${shelf.project} AND (decided = 'set_aside' OR aside IS NOT NULL) AND n > ${after} AND (${request} IS NULL OR request = ${request}) ORDER BY n LIMIT 1`
+        : sql`SELECT * FROM ${PROPOSAL} WHERE project = ${shelf.project} AND n > ${after} AND (${request} IS NULL OR request = ${request}) ORDER BY n LIMIT 1`,
     );
     if (row === null) return;
     after = Number(row.n);
-    yield heldOf(shelf, row);
+    if (aside && getText(shelf, DECIDED_WORDS, String(row.proposal)) === null) continue;
+    yield heldOf(shelf, row, aside);
   }
 }
 
@@ -91,6 +114,21 @@ export function moveDecided(
   putText(tx, shelf, DECIDED_WORDS, id, getText(shelf, PROPOSAL_WORDS, id));
   putText(tx, shelf, PROPOSAL_WORDS, id, null);
   runIn(tx, sql`DELETE FROM ${PROPOSAL} WHERE project = ${project} AND proposal = ${id}`);
+}
+
+/** Keeps that one set aside is taken up, by whom and how, beside who had set it aside, when and why. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export function takeFromAside(
+  tx: Transaction,
+  shelf: Shelf,
+  { id, aside }: Held,
+  by: Actor,
+  uptake: "as_proposed" | "edited" | "own_words",
+): void {
+  runIn(
+    tx,
+    sql`UPDATE ${DECIDED} SET aside = ${JSON.stringify(aside)}, decided_by = ${by}, decided_at = ${shelf.state.instant()}, decided = ${uptake}, reason = NULL WHERE project = ${shelf.project} AND proposal = ${id}`,
+  );
 }
 
 /** What a proposal cites, by which it is judged who may see it. Sentences flagged cite nothing of their own. */

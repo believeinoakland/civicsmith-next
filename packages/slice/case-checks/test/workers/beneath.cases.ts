@@ -21,6 +21,7 @@ import {
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { value, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
+import { countsOf } from "@civicsmith/world-stances/like-cases";
 import { calculated, column, composed, drafted, finding, judged, pause, period, sheet, wants } from "./support.ts";
 import { evidenceOf, world } from "./world.ts";
 
@@ -272,5 +273,23 @@ export const Cases = casesObject({
         faults.filter(({ check, calculation: at }) => at !== null && check !== "calculation_undisclosed"),
         [],
       );
+    },
+
+  // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
+  // canon:75fk2q — A figure over how a duty's occurrences stand stays inside the team
+  "a count over a frozen table of acts is stated in no case, which says so and brings no file of it, and one over another table is":
+    async (state, env) => {
+      const w = world(state, env);
+      const { ofActs, ofRows, document } = await countsOf(w);
+      const caseOn = async (calculation: string, documents: readonly string[]) => {
+        const question = await finding(w, [{ target: { kind: "calculation", calculation } } as never]);
+        const made = await composed(w, await drafted(w, [question], documents));
+        const why = made.wants.flatMap((one) => (one.want === "calculation_stated" ? [one.why] : []));
+        const files = made.files.filter((one) => "calculation" in one).length;
+        return { why, files, stated: made.evidence.facts.calculations?.map((one) => one.calculation) ?? null };
+      };
+      assert.deepEqual(await caseOn(ofActs, []), { why: ["acts_table"], files: 0, stated: null });
+      const { why, files, stated } = await caseOn(ofRows, [document]);
+      assert.deepEqual([why, files > 0, stated], [[], true, [ofRows]]);
     },
 });

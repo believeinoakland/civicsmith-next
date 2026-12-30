@@ -7,6 +7,7 @@ import type { NormRead, Outside } from "@civicsmith/substrate-norm-binding";
 import type { Norm, NormKind } from "@civicsmith/substrate-norms";
 import {
   act,
+  field,
   fold,
   form,
   type Given,
@@ -27,6 +28,7 @@ import {
 import { OPS } from "./ops.ts";
 import {
   atTimes,
+  DATE,
   dateShown,
   entityNamed,
   gapless,
@@ -40,7 +42,7 @@ import {
   placed,
   removedSaid,
 } from "./parts.ts";
-import { dayField, sourceIn, whomIn } from "./standard-forms.ts";
+import { sourceIn, whomIn } from "./standard-forms.ts";
 import {
   asWithdrawal,
   type Bundled,
@@ -103,11 +105,23 @@ export function outsideRow(
   });
 }
 
-/** The days a member may give with it: neither is asked for, since a passage may state none. */
+/** The days a member may give with it, each as a day, a month or a year: neither is asked for, since a passage may state
+ *  none. */
+// canon:84kats — An imprecise date is held as a band, graded, and never guessed
 export const outsideDays = (at: (name: string) => string): ViewPart =>
   together(
-    dayField(at("first"), "screen.standard.outside-first", "screen.standard.outside-first-help"),
-    dayField(at("last"), "screen.standard.outside-last", "screen.standard.outside-last-help"),
+    field({
+      name: at("first"),
+      label: "screen.standard.outside-first",
+      help: "screen.standard.outside-first-help",
+      takes: "line",
+    }),
+    field({
+      name: at("last"),
+      label: "screen.standard.outside-last",
+      help: "screen.standard.outside-last-help",
+      takes: "line",
+    }),
   );
 /** What the act takes. */
 export type OutsideAsked = {
@@ -123,7 +137,11 @@ export const outsideGiven = (
   { typed, reason }: Given,
   at: (name: string) => string,
   known: Pick<OutsideAsked, "of" | "body" | "cites">,
-): OutsideAsked => ({ ...known, from: typed(at("first")) || null, to: typed(at("last")) || null, reason });
+): OutsideAsked | Missing => {
+  const [from, to] = [typed(at("first")).trim(), typed(at("last")).trim()];
+  if ([from, to].some((day) => day !== "" && !DATE.test(day))) return { missing: "screen.subject.date-form" };
+  return { ...known, from: from || null, to: to || null, reason };
+};
 
 /** Both lists, each with the passage that shows it, who recorded it and when, and the forms to add to them. */
 // canon:t780te — Every norm's read lists whom it binds: each adoption, imposition, reliance and benchmark declaration, and each office outside it
