@@ -6881,7 +6881,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.project-aside.kind-count": { en: "{kind}: {count}" },
   "screen.project-aside.match": { en: "Whether another record is of the same person or body:" },
   "screen.project-aside.more-questions": {
-    en: "There are more questions than one page takes. Each page lists what was set aside on its own.",
+    en: "There are more questions than one page takes. Each page lists what was set aside on its own questions.",
   },
   "screen.project-aside.no-page": { en: "These can't be taken up on any page yet." },
   "screen.project-aside.no-page-some": { en: "One without a link can't be taken up on any page yet." },

@@ -56,6 +56,16 @@ test("a kind that couldn't be read, or a plan's part of one, is named, and nothi
     assert.equal(says("screen.project-aside.none"), 0);
   }
   assert.equal(at({ figures: { is: "waiting" } })("screen.project-aside.none"), 0);
-  const whole = at();
-  assert.deepEqual([whole("screen.project-aside.none"), whole("screen.project-aside.not-listed")], [1, 1]);
+  // An option whose words were expunged is none.
+  const gone = {
+    proposal: "O-1",
+    states: null,
+    machine: true,
+    by: "assistant",
+    aside: { by: "ben", at: AT, reason: null },
+  };
+  const plan = yes({ given: { proposals: [gone], runs: [], withheld: false }, each: [] });
+  const expunged = { given: { given: { items: [{ plan: "PLAN-1" }], next: null }, each: [plan] }, each: [] };
+  for (const whole of [at(), at({ options: yes(expunged) })])
+    assert.deepEqual([whole("screen.project-aside.none"), whole("screen.project-aside.not-listed")], [1, 1]);
 });

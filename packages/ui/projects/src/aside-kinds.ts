@@ -257,9 +257,11 @@ function inTime(proposal: InTime, { document, thing }: Known): Told {
   return { words: said("screen.project-aside.deadline") };
 }
 type Options = Answer<"optionProposals">;
+type Optioned = NonNullable<Options["proposals"][number]["states"]>;
 type Planned = Beside<Answer<"plans">, Beside<Options, Options>>;
-/** Those of every plan of the project's, by each of its runs, whose own list has no pages. */
-function ofPlans({ given: { next }, each: plans }: Planned): Page<Options["proposals"][number]["states"]> {
+/** Those of every plan of the project's, by each of its runs, whose own list has no pages. One whose words were expunged
+ *  can't be taken up any more, and is none of them. */
+function ofPlans({ given: { next }, each: plans }: Planned): Page<Optioned> {
   const runs = plans.flatMap((plan): readonly Reading<Options>[] =>
     plan.is === "read" ? [{ is: "read", value: plan.value.given }, ...plan.value.each] : [plan],
   );
@@ -269,14 +271,16 @@ function ofPlans({ given: { next }, each: plans }: Planned): Page<Options["propo
     isWaiting: runs.some(({ is }) => is === "waiting"),
     items: runs
       .flatMap((run) => (run.is === "read" ? run.value.proposals : []))
-      .filter(({ aside }) => aside !== undefined)
-      .map(({ proposal: id, states: proposal, ...kept }) => ({ ...kept, id, proposal })),
+      .flatMap(({ proposal: id, states: proposal, ...kept }) =>
+        kept.aside === undefined || proposal === null ? [] : [{ ...kept, id, proposal }],
+      ),
   };
 }
 
 // ---- the table ----
 
-/** Every kind, in the order of the list. `to` stands only where a page shows it among those set aside, with the act. */
+/** Every kind, in the order of the list. `to` stands only where a page has the act that takes up one set aside: it shows
+ *  it so there, but for a watch declined, whose document can be watched on its page as any other. */
 // canon:12mkqr — Suggestions set aside in a project
 export const KINDS: readonly Kind[] = [
   proposed("readings", {
@@ -546,9 +550,7 @@ export const KINDS: readonly Kind[] = [
         ),
       ),
     page: ofPlans,
-    told: (option) => ({
-      words: option === null ? said("screen.assistant.a-proposal") : written(option.states.summary),
-    }),
+    told: ({ states }) => ({ words: written(states.summary) }),
   }),
   kind("watches", {
     heading: "screen.project-aside.watches",
