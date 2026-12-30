@@ -1,0 +1,27 @@
+// What an end of a portion of a norm, and a move of it to another place, come to on a day.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { endedOn, type Turn } from "../src/ended.ts";
+
+const move = "NRF-1" as NonNullable<Turn["id"]>;
+const end = (first: string | null, last = first): Turn => ({ id: null, isMove: false, first, last });
+const moved = (first: string | null, last = first): Turn => ({ id: move, isMove: true, first, last });
+const whyOf = (turns: readonly Turn[], date = "2026-03-03") => {
+  const answer = endedOn(turns, date);
+  return answer === null ? null : [answer.answer, answer.reason];
+};
+
+// canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+test("what moved a portion ends nothing, nor does an end that may have come with it", () => {
+  const isOver = ["not_in_force", { excludedBy: "end", boundBy: null }];
+  const isMoved = ["undetermined", { movedBy: move }];
+  assert.deepEqual(whyOf([end("2026-02-01")]), isOver);
+  assert.equal(whyOf([end("2026-02-01"), moved("2026-02-01")], "2026-01-31"), null);
+  assert.deepEqual(whyOf([moved("2026-02-01")]), isMoved);
+  assert.deepEqual(whyOf([end("2026-02-01"), moved("2026-02-01")]), isMoved);
+  assert.deepEqual(whyOf([end("2026-02-01"), moved("2026-01-01", "2026-12-31")]), isMoved);
+  assert.deepEqual(whyOf([end("2026-02-01"), moved("2026-01-01")]), isOver, "it ended later than it moved");
+  assert.deepEqual(whyOf([end("2026-02-01"), moved(null)]), isOver, "no day of the move is known");
+  const unknown = ["undetermined", { boundNotStated: "end" }];
+  assert.deepEqual([whyOf([end(null)]), whyOf([end("2026-01-01", "2026-12-31")])], [unknown, unknown]);
+});

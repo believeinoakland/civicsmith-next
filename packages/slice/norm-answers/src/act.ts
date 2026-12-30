@@ -24,7 +24,7 @@ export type ActHeld = {
 };
 type Dated = Days & { readonly shown: WordsRead<Id<string>> | null; readonly unread: boolean };
 
-type Ends = { readonly first: string | null; readonly last: string | null };
+export type Ends = { readonly first: string | null; readonly last: string | null };
 /** Both ends of a when, as days of a zone, each `null` where it is open. */
 export function endsOf(when: Parameters<typeof bounds>[0], zone: string): Ends {
   const { earliest, latest } = { earliest: null, latest: null, ...bounds(when) };
