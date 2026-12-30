@@ -187,6 +187,24 @@ Then for money, once `run.ts --new-ledger` was run on this machine:
     FIRST_TESTS_ACCOUNT=$CLOUDFLARE_ACCOUNT_ID FIRST_TESTS_GATEWAY=default NODE_USE_ENV_PROXY=1 \
       node --no-warnings tools/ai-first-tests/model.ts --model=gpt-6-luna --store=<path of canon.mjs> --drafts --most=<dollars>
 
+**To begin with `gpt-6.2-sol`, a few items of a test at a time, on a new machine.** On 30 December 2026 the store's tests are of the gate before 34.1, whose rules this branch has: from this branch as it is, 38 of the 39 tests below are refused, since their marks differ. The commit before that change asks them as they stand, with this branch's `model.ts`:
+
+```sh
+git fetch origin claude/ai-tests-answers
+git worktree add --detach ../ai-asks 9219165f1c && cd ../ai-asks
+git show origin/claude/ai-tests-answers:tools/ai-first-tests/model.ts > tools/ai-first-tests/model.ts
+pnpm install --frozen-lockfile
+export FIRST_TESTS_GATEWAY=default NODE_USE_ENV_PROXY=1 NODE_NO_WARNINGS=1
+node tools/canon/cli/canon.mjs ai-tests ready
+ask() { node tools/ai-first-tests/model.ts --model=gpt-6.2-sol --store=tools/canon/cli/canon.mjs "$@"; }
+ask --first=5 --only=<test,test> --dry                        # asks nothing: none may be refused
+node tools/ai-first-tests/run.ts --new-ledger                 # once on this machine
+ask --first=1 --only=ask_request --most=1                     # the first single item, for money
+ask --first=5 --only=<test,test> --most=<dollars>             # a batch; look at it before the next
+```
+
+The tests, in the order in which they are to be asked: real_fact, ask_request, standing_terms, again_new, hard_rule, interview_strays, office_scan, real_worth_citing, real_lines, link_case, hard_policy, table_roles, clean_text, cover_more, hard_sides, real_account, web_absent, investigate_address, web_standard, same_or_other, real_explore, hard_differ, real_pairs, real_norm, plan_routes, real_clocks, long_reply, hard_accusing, theories_remedy, draft_injected, help_fields, real_note, real_framings, account_doubted, hard_editions, draft_translation, translate_interface, real_reading_guide, wizard_script. Keep the folder `ai-asks`: its `ledger/` holds what a run that is broken off left open. Answers got so are to the old rules; after the tests are registered anew under 34.1 they don't fill the new versions, unless `rescore.ts --keep` finds that a test asks the same to the letter. To ask by 34.1 instead, register the tests first (`register.ts`, above, those on papers with `--papers` and `--material`), and have them confirmed or give `--drafts`.
+
 - It sets `FIRST_TESTS_KEY_ALIAS` by itself: `first-tests` for OpenAI, `default` for Anthropic and Google.
 - `--most` holds over the whole run, by the guard's count, which is up to about twice what the provider states. `--drafts` takes tests that aren't confirmed too: without it they are named, and the run ends with 4; `--only=<test,test>` takes these alone, in that order.
 - `--first=<n>` (1 to 10) asks of each test only those of its first n items that have no answer yet, and a test that has them is done for this run. A later run without it asks the rest up to ten, and none twice.
