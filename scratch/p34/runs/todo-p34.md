@@ -21,3 +21,5 @@
 - 00:13 ARCH #32 hands over to Arch #33 (Bob starts it). Numbers taken: 1246 = small-p34-1, 1247 = 14a; Port B told, TELL ARCH #33. Port B goes on from 1248.
 - 00:14 CORRECTED: 1246 = Port B's duties step 2; 1247 = small-p34-1; 1248 = 14a; next free 1249.
 - 00:12 FINAL NUMBERS: 1246 = small-p34-1, 1247 = 14a, 1248 = Port B's duties step 2; next free 1249. ny1hrh6fv is ours (small-p34-1), Port B told.
+- 00:20 1249 = Port B's (screens, list of set aside); next free 1250. TO DO, small, after the joint: openDraftings, openActionProposals, openComparisons take 'aside' as parseProposalsAsked has it (Port B asks; tell it when in).
+- 00:21 14a WRITTEN (1b4baee3a); n75yfta4w closes with 12a. BLIND READER STARTED. Lander of the joint told of edge/words' missing words for photos.
