@@ -41,7 +41,6 @@ import { lacksSaid } from "./acts-table.ts";
 import {
   type CalculationView,
   type ColumnsRead,
-  partsOfShare,
   partsOfStep,
   partsSaid,
   percent,
@@ -188,20 +187,33 @@ const NUMBERS = [
   ["screen.calculation.measure-before", "before_share"],
   ["screen.calculation.measure-since", "share"],
 ] as const;
-/** The parts of a share by its step, or `null` where there are none. */
-const partsAt = ({ results }: Calculation, step: string) => {
+/** The share that a step gives, by the two counts it was taken from and the percentage beside, or why it can't be told;
+ *  `null` where the step gives none. */
+// canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
+function shareAt({ results }: Calculation, step: string): { readonly told: View; readonly percent: ViewPart } | null {
   const output = results.trace.find((one) => one.step === step)?.output;
-  return output === undefined ? null : partsOfStep(output);
-};
-/** Whether a result is two numbers, before a day and since, of which its value is only the second. */
-export const isTwoNumbers = (is: Calculation): boolean =>
-  is.kind === "before_after" && NUMBERS.every(([, step]) => partsAt(is, step) !== null);
+  if (typeof output !== "object" || !("numerator" in output)) return null;
+  const { value } = output;
+  if ("undetermined" in value) return { told: valueSaid({ undetermined: value }), percent: null };
+  const parts = partsOfStep(output);
+  return parts === null
+    ? null
+    : { told: partsSaid(parts), percent: "value" in value ? called(percent(value.value)) : null };
+}
+/** What ends the line of a measure in a list: its share, or nothing where two such stand beneath; `null` of a result that
+ *  isn't one of these. */
+export function shareInLine(is: Calculation): { readonly end: ViewPart } | null {
+  const [before, since] = [shareAt(is, "before_share"), shareAt(is, "share")];
+  if (!isMeasured(is) || since === null) return null;
+  if (is.kind === "before_after") return before === null ? null : { end: null };
+  return { end: inLine(since.percent, since.told) };
+}
 /** What stands beneath a measure's number in a list: both numbers of one that has two, what it counts, and of which acts. */
 export const measureInLine = (is: Calculation): readonly View[] => [
-  ...(isTwoNumbers(is)
+  ...(is.kind === "before_after"
     ? NUMBERS.flatMap(([name, step]) => {
-        const parts = partsAt(is, step);
-        return parts === null ? [] : [inLine(said(name), partsSaid(parts))];
+        const share = shareAt(is, step);
+        return share === null ? [] : [together(said(name), called(": "), share.told)];
       })
     : []),
   written(is.terms.counts),
@@ -213,35 +225,23 @@ export const measureInLine = (is: Calculation): readonly View[] => [
 // canon:3m3nmn — A measure of what an office does shows what it counted and out of how many
 // canon:5bxtm2 — How often like cases ended alike is counted among the acts that have a like
 function numberOn(is: Calculation): View {
-  const { results, terms, kind } = is;
+  const { terms, kind } = is;
   if (kind === "before_after")
     return together(
       sideBySide(
-        NUMBERS.map(([name, step]): FactShown => {
-          const output = results.trace.find((one) => one.step === step)?.output;
-          const parts = partsAt(is, step);
-          const value = typeof output === "object" && "numerator" in output ? output.value : null;
-          return {
-            name,
-            value:
-              parts === null || value === null || "undetermined" in value
-                ? valueSaid(value !== null && "undetermined" in value ? { undetermined: value } : results.value)
-                : partsSaid(parts),
-            says:
-              parts === null || value === null || "undetermined" in value || !("value" in value)
-                ? null
-                : called(percent(value.value)),
-          };
+        NUMBERS.flatMap(([name, step]): readonly FactShown[] => {
+          const share = shareAt(is, step);
+          return share === null ? [] : [{ name, value: share.told, says: share.percent }];
         }),
       ),
+      written(terms.counts),
       note("screen.calculation.measure-no-change"),
     );
-  const [parts, { value }] = [partsOfShare({ results }), results];
-  const isTold = parts !== null && "figure" in value && "value" in value.figure;
+  const share = shareAt(is, "share");
   return bigNumber(
-    isTold ? partsSaid(parts) : valueSaid(value),
+    share?.told ?? valueSaid(is.results.value),
     inLine(
-      isTold && "value" in value.figure ? called(percent(value.figure.value)) : null,
+      share?.percent ?? null,
       kind === "consistency" ? said("screen.calculation.measure-commonest-way") : written(terms.counts),
     ),
   );
@@ -372,7 +372,8 @@ const shownBy = (view: CalculationView, { measures }: Measure, read: ColumnsRead
   );
 };
 
-/** How a measure's own method is told: its columns, and who, which rule and which codes they hold, by name. */
+/** How a measure's own method is told: its columns, and who, which rule and which codes they hold, by name; not known
+ *  while what is behind it isn't read. */
 export const methodTold = (view: CalculationView): Told | undefined => {
   const { behind, columns } = measuredIn(view);
   if (behind?.is !== "read") return undefined;

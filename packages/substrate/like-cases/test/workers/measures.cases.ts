@@ -3,7 +3,14 @@
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type { CalculationId } from "@civicsmith/substrate-analysis";
-import { declareTable, freezeOccurrences, freezeUses, type TableKey } from "@civicsmith/substrate-datasets";
+import {
+  declareTable,
+  freezeOccurrences,
+  freezeSet,
+  freezeUses,
+  recordDraw,
+  type TableKey,
+} from "@civicsmith/substrate-datasets";
 import { addIdentifier } from "@civicsmith/substrate-entities";
 import { stateNoneOfAct, stateOfAct } from "@civicsmith/substrate-office-acts";
 import { askForDate, attest, holdEvent, mergeEvents, relateEvents, setStatus } from "@civicsmith/substrate-time";
@@ -325,6 +332,48 @@ export const Cases = casesObject({
       } as never);
       assert.equal(await w.refused("ann", readMeasure, { of: { calculation: mine.id }, by: null }), "not_a_measure");
     },
+
+  // canon:75fk2q — A figure over how a duty's occurrences stand stays inside the team
+  "what is counted over a sample drawn from a table of acts goes by that table, and so does what takes it in": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const event = await useOf(w, await using(w), "2026-02-01", [], "denied");
+    const { key } = (await w.done("ann", freezeUses, USES)).table;
+    const set = await w.done("ann", freezeSet, { query: "The one act.", ids: [event], focus: null } as never);
+    const period = { value: "2026", precision: "edtf", zone: "America/Los_Angeles" };
+    const estimated = async (from: string) => {
+      const asked = { set: from, n: 1, seed: "s", question: "Was it answered?", focus: null };
+      const draw = await w.done("ann", recordDraw, asked as never);
+      return calculated(w, {
+        ...{ kind: "estimate", period, inputs: [inputOf("drawn", { draw: draw.key })] },
+        recipe: {
+          method: "bio-calc/1",
+          inputs: [{ name: "drawn", kind: "table" }],
+          steps: [{ as: "n", op: "count", from: "drawn" }],
+          output: "n",
+        },
+      });
+    };
+    const overActs = await estimated(key);
+    const takesIt = await calculated(w, {
+      ...{ kind: "difference", period, inputs: [inputOf("one", { calculation: overActs.id })] },
+      recipe: {
+        method: "bio-calc/1",
+        inputs: [{ name: "one", kind: "figure" }],
+        steps: [{ as: "none", op: "difference", a: "one", b: "one" }],
+        output: "none",
+      },
+    });
+    const ctx = await w.as("ann");
+    const ofActs = async ({ id }: { readonly id: string }) =>
+      value(whatItTells(likeCasesOf(w), ctx, id as CalculationId)).ofActs;
+    assert.deepEqual(
+      [await ofActs(overActs), await ofActs(takesIt), await ofActs(await estimated(set.key))],
+      [true, true, false],
+    );
+  },
 
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one

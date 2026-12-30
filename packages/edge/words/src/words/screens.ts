@@ -8179,7 +8179,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.calculation.account-needed": { en: "Choose your account of what you saw." },
   "screen.calculation.account-which": { en: "Your account of what you saw" },
   "screen.calculation.acts-again": { en: "Make it again as things stand now" },
-  "screen.calculation.acts-canceled": { en: "acts that were canceled: {count}" },
+  "screen.calculation.acts-canceled": { en: "acts that were canceled, on whatever day: {count}" },
   "screen.calculation.acts-class": { en: "Those concerned are classed by" },
   "screen.calculation.acts-class-kind": { en: "What they are" },
   "screen.calculation.acts-class-locality": { en: "Where they lived" },
@@ -8189,7 +8189,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.calculation.acts-days-any": { en: "Any day" },
   "screen.calculation.acts-differ": { en: "Made again now, it would read otherwise." },
   "screen.calculation.acts-left-out": { en: "Left out of it" },
-  "screen.calculation.acts-linked-only": { en: "It holds what members linked, and not all that the office did." },
+  "screen.calculation.acts-linked-only": { en: "The table holds what members linked. The office may have done more." },
   "screen.calculation.acts-no-subject": { en: "Nobody is stated" },
   "screen.calculation.acts-none-held": { en: "None held" },
   "screen.calculation.acts-none-left-out": {
@@ -8207,7 +8207,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.calculation.acts-rows-none": { en: "No act is in it." },
   "screen.calculation.acts-undated": { en: "acts with no known day: {count}" },
   "screen.calculation.acts-unlinked": {
-    en: "acts of such a kind by the same office, linked to none of these powers: {count}",
+    en: "acts of such a kind by the same office on these days, linked to none of these powers: {count}",
   },
   "screen.calculation.acts-untold": { en: "Whether it would read the same now can't be told." },
   "screen.calculation.add-workbook": { en: "Bind your spreadsheet" },
@@ -8516,7 +8516,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.calculation.measure-by": { en: "Show it by" },
   "screen.calculation.measure-by-none": { en: "No act that counts has a value here." },
-  "screen.calculation.measure-by-untold": { en: "Can't be told: {count}" },
+  "screen.calculation.measure-by-untold": { en: "acts that count, but of which this can't be told: {count}" },
   "screen.calculation.measure-commonest": { en: "The commonest:" },
   "screen.calculation.measure-commonest-way": { en: "ended in the commonest way of the cases like them" },
   "screen.calculation.measure-consistency": { en: "How often did like cases end alike?" },
@@ -8537,8 +8537,8 @@ const INSIDE_SCREEN_WORDS = {
     en: "Any day you want to compare around. Civicsmith doesn't say that a rule changed on it.",
   },
   "screen.calculation.measure-day-needed": { en: "Give the day." },
-  "screen.calculation.measure-ended": { en: "Which endings count?" },
-  "screen.calculation.measure-ended-all": { en: "Leave at least one ending out, or every act would count." },
+  "screen.calculation.measure-ended": { en: "Which endings do you ask about?" },
+  "screen.calculation.measure-ended-all": { en: "Leave at least one ending out, or every act would be one of these." },
   "screen.calculation.measure-ended-needed": { en: "Tick at least one ending." },
   "screen.calculation.measure-groups": { en: "The groups of like cases" },
   "screen.calculation.measure-groups-none": { en: "No two of these acts are alike." },
@@ -8553,10 +8553,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.calculation.measure-not-right": { en: "The commonest way isn't said to be the right one." },
   "screen.calculation.measure-otherwise": { en: "Those that ended otherwise" },
   "screen.calculation.measure-otherwise-means": {
-    en: "Opens a form that asks how often cases of this group ended in any other way than its commonest: {group}",
+    en: "Opens a form that asks how often cases of this group ended in one of the other ways than its commonest, “Something else” not among them: {group}",
   },
   "screen.calculation.measure-otherwise-more": {
-    en: "Acts decided as “Something else” count here too, though none is in a group. So there may be more acts than the group has.",
+    en: "An act decided as “Something else” is in no group. Here it is among all the acts, and not among those that ended otherwise. So there may be more acts than the group has.",
   },
   "screen.calculation.measure-outcome_share": { en: "How often did they end in a certain way?" },
   "screen.calculation.measure-population": {
@@ -8626,6 +8626,9 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.calculation.over-is": { en: "Period they are taken over" },
   "screen.calculation.over-kept": { en: "As before:" },
+  "screen.calculation.over-measures": {
+    en: "The numbers of a comparison are out of the acts that count in it, and not of all in the table. Which don't count, and why, stands on its own page.",
+  },
   "screen.calculation.over-named": { en: "A period you name, such as an election cycle" },
   "screen.calculation.over-named-needed": { en: "Give the first and the last day of the period, each as a full date." },
   "screen.calculation.over-natural": { en: "Each figure for its own period, as its document gives it" },
@@ -9588,7 +9591,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.power.table-project-none": { en: "For none" },
   "screen.power.table-says": {
-    en: "All acts of these days that you can see linked to these powers are taken; none can be picked. The table keeps them as they stand now.",
+    en: "Every act of these days that is linked to these powers, and that you can see, is taken; none can be picked. The table keeps them as they stand now.",
   },
   "screen.power.table-to": { en: "Last day" },
   "screen.power.table-which": { en: "Which table gives the class?" },

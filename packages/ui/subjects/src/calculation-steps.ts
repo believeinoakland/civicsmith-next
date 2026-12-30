@@ -53,7 +53,9 @@ export const conditionsOf = (
         said(`screen.calculation.test-${test}`),
         together(
           ...(Array.isArray(value) ? value : [value]).map((each, nth) =>
-            nth === 0 ? told.value(name, String(each)) : together(called(" – "), told.value(name, String(each))),
+            nth === 0
+              ? told.value(name, String(each))
+              : together(called(test === "between" ? " – " : ", "), told.value(name, String(each))),
           ),
         ),
       ),
