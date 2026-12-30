@@ -65,8 +65,8 @@ function take(tx: Transaction, went: Went): void {
     tx,
     sql`UPDATE ${PROPOSAL} SET proposal = 'null', aside_reason = NULL WHERE id IN (SELECT value FROM json_each(${ids(proposed)}))`,
   );
-  // Why an AI proposed it, left as it was in an edit, was the member's own by that edit alone: nobody could be told it
-  // from here on, and what it rests on may be gone already, so it goes with the edit.
+  // Why an AI proposed it, left as it was in an edit, was the member's own by that edit alone, and goes with it: what it
+  // rests on may be gone already, and then nobody could be told it from here on, nor would anything else remove it.
   runIn(
     tx,
     sql`UPDATE ${PROPOSAL} SET uptake = json_remove(uptake, '$.content'), proposal = iif(machine = 1 AND json_extract(proposal, '$.why') = json_extract(uptake, '$.content.why'), json_set(proposal, '$.why', ''), proposal) WHERE id IN (SELECT value FROM json_each(${ids(taken)}))`,
