@@ -67,7 +67,7 @@ type LegAsked = {
 
 /** The account a proposal would come to, but for what its legs rest on: judged before the act waits and again as it is
  *  written. */
-function accountJudged(question: HeldQuestion, asked: Omit<C.VersionProposal, "question">) {
+function accountJudged(question: HeldQuestion, asked: Omit<C.VersionProposal, "question">, isMachine = false) {
   const { derivedFrom, name, legs } = asked;
   if (derivedFrom !== null && !question.versions.some((one) => one.name === derivedFrom))
     return refuseOver("version_unknown", "version", derivedFrom);
@@ -79,7 +79,9 @@ function accountJudged(question: HeldQuestion, asked: Omit<C.VersionProposal, "q
   if (legs.length > LEGS_MAX) return refuseOver("legs_over", "bound", LEGS_MAX);
   const judged: LegAsked[] = [];
   for (const [place, leg] of legs.entries()) {
-    const note = leg.note === null ? accept(null) : textJudged(leg.note, "note");
+    // A machine may give none, though it is asked for one.
+    const isNone = leg.note === null || (isMachine && leg.note === "");
+    const note = isNone ? accept(null) : textJudged(leg.note ?? "", "note");
     if (!note.ok) return atPlace(note, place);
     judged.push({ ...leg, note: note.value });
   }
@@ -136,7 +138,7 @@ export async function suggestRun(
     const question = heldQuestion(state.given.held, ctx, sent.question);
     if (!question.ok) return question;
     if (question.value.state === "divided") return refuse("question_divided");
-    const account = accountJudged(question.value, sent);
+    const account = accountJudged(question.value, sent, ctx.class === "assistant");
     if (!account.ok) return account;
     const open = suggestedFor(state, ctx, question.value).filter((one) => one.aside === null);
     // canon:m3nb22 — A count is a disclosure
