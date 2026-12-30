@@ -498,6 +498,7 @@ const boundSaid = (bound: Bound, names: Names, which: "start" | "end"): View => 
 function whyInForce(
   { given: { answer, reason }, more }: NonNullable<Reads["inForce"]>,
   days: NormRead["knownThrough"],
+  { memory: { path }, readings }: Pick<StandardView, "memory" | "readings">,
 ): View {
   const names = namesFrom(more);
   const each = (ids: readonly string[]): readonly View[] =>
@@ -527,6 +528,21 @@ function whyInForce(
       return said(reason.boundNotStated === "start" ? "screen.standard.start-untold" : "screen.standard.end-untold");
     if ("eventUndated" in reason)
       return inLine(said("screen.standard.event-undated"), eventNamed(names, reason.eventUndated));
+    if ("movedBy" in reason) {
+      const temporal = atTimes(readings.temporal);
+      const came = temporal?.is === "read" ? temporal.value : null;
+      const moved = came?.given.items.find(({ id }) => id === reason.movedBy);
+      const place =
+        moved === undefined || came === null
+          ? said("screen.standard.moved-elsewhere")
+          : together(said("screen.standard.moved-by"), gapless, normIn({ is: "read", value: came }, moved.from.norm));
+      return inLine(
+        place,
+        provision(moved?.from.path ?? null),
+        said("screen.standard.moved-text"),
+        path === "" ? null : said("screen.standard.moved-provision"),
+      );
+    }
     if ("versionsCover" in reason) return inLine(said("screen.standard.versions-cover"), ...each(reason.versionsCover));
     if ("noVersionDecides" in reason)
       return inLine(said("screen.standard.no-version"), ...each(reason.noVersionDecides));
@@ -587,7 +603,7 @@ function onADay(view: StandardView, { given: { norm, portions, knownThrough } }:
                   ),
                 ),
                 beneath: [
-                  whyInForce(whole, knownThrough),
+                  whyInForce(whole, knownThrough, view),
                   removedSaid(told.removed ?? [], view.liking.language),
                   told.version === null || told.version === norm.id
                     ? null

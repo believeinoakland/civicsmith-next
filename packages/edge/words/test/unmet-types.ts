@@ -419,7 +419,13 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "found/passages": {
-    between_packages: ["ExtentRelation", "InstrumentReference", "PortionNotInText", "PortionPathInvalid"],
+    between_packages: [
+      "ExtentRelation",
+      "InstrumentReference",
+      "PortionNotInText",
+      "PortionPathInvalid",
+      "PortionRelation",
+    ],
   },
   "found/query": {
     between_packages: [
