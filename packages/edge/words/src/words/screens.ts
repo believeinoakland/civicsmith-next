@@ -12801,6 +12801,34 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.contact-told": {
     en: "Its own words hold this. If it is where somebody lives or their own number, write them again without it. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers and addresses of offices.",
   },
+  "screen.case.open-none": { en: "Say what this rule leaves open" },
+  "screen.case.open-help": {
+    en: "Some rules use words that no text or court has settled, such as “promptly”. You can describe them here. Everything you write is stated as fact, with what shows it. Write no reason of anybody's that isn't in a document: quote the document.",
+  },
+  "screen.case.open-words-help": {
+    en: "Copy each piece as it stands in the rule, one to a line.",
+  },
+  "screen.case.open-words-needed": { en: "Copy the words of the rule that are open." },
+  "screen.case.open-day-help": {
+    en: "If you looked, and your team holds no binding text or court decision that settles these words, give the day you looked. The case then says so as your team's word, and never that there is none. Else leave it empty.",
+  },
+  "screen.case.open-say": { en: "Name the open words" },
+  "screen.case.open-say-means": { en: "Opens a form for the words of this rule that are left open." },
+  "screen.case.open-new": { en: "Add a statement on them" },
+  "screen.case.open-new-means": {
+    en: "Opens a form for one statement: how the words can be read, what the office did, how it reads them, or who gained or bore the cost.",
+  },
+  "screen.case.open-add": { en: "Add this statement" },
+  "screen.case.open-is": { en: "What it tells" },
+  "screen.case.open-is-needed": { en: "Choose what it tells." },
+  "screen.case.open-says": { en: "The statement" },
+  "screen.case.open-says-help": {
+    en: "Say it as a fact that something in this case shows. If you say what the office did, say how it reads the words too, where a document tells.",
+  },
+  "screen.case.open-says-needed": { en: "Write the statement." },
+  "screen.case.open-shown": { en: "Choose at least one thing in this case that shows it." },
+  "screen.case.open-shown-by": { en: "Shown by" },
+  "screen.case.open-shown-needed": { en: "Choose what shows it." },
   "screen.case.fact-add": {
     en: "Add this fact",
   },

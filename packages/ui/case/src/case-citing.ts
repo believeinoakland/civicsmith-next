@@ -295,8 +295,15 @@ const HIDDEN = "hidden:";
 /** Choosing what something rests on: what it cites now, each still ticked until the member unticks it, and what else
  *  there is. `cites` are those it had as the member began. One they may not see stays what it was unless they take it out,
  *  and is given back by where the entry `stands` now, with its cites; `keeps` is whether it stands anywhere, since
- *  without that a hidden one can't be named. */
-export function citesField(view: CaseView, draft: Draft, name: string, cites: readonly CiteShown[], keeps: boolean) {
+ *  without that a hidden one can't be named. `only`: the kinds of thing it may rest on, where not every one may. */
+export function citesField(
+  view: CaseView,
+  draft: Draft,
+  name: string,
+  cites: readonly CiteShown[],
+  keeps: boolean,
+  only: readonly Plain["to"][] | null = null,
+) {
   const { readings } = view;
   const now = cites.flatMap((cite, place) =>
     isUnseen(cite) && !keeps
@@ -305,6 +312,7 @@ export function citesField(view: CaseView, draft: Draft, name: string, cites: re
   );
   const isThere = new Set(now.map(({ value }) => value));
   const groups = groupsOf(view, draft)
+    .filter(({ of }) => only === null || only.some((one) => one === of))
     .map((group) => ({ ...group, all: group.all.filter(({ cite }) => !isThere.has(keyed(cite))) }))
     .filter(({ all }) => all.length > 0);
   const read = choicesOf(

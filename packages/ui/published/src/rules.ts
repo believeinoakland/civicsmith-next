@@ -21,6 +21,8 @@ import type {
   DeterminedOn,
   JudgedRef,
   LeftOutOfCase,
+  OpenTells,
+  OpenWords,
 } from "@civicsmith/slice-case-document";
 import { type OutcomeTold, type QuestionAsked, thingsUnnamed } from "@civicsmith/slice-case-facts";
 import type { ListCorrected } from "@civicsmith/slice-public-read";
@@ -424,12 +426,36 @@ const noneOf = (rule: Extract<CaseRule, { readonly none: unknown }>): View =>
       said({ key: "screen.published.rule-none-overridden", values: { by: rule.overriddenBy.join("; ") } })
     : said(`screen.published.rule-none-${rule.none}`);
 
+/** In which order they are told, as in the signed text: what the office did stands beside how it reads the words. */
+const OPEN_TELLS: Readonly<Record<OpenTells, number>> = {
+  ...{ can_be_read: 0, written_by: 1, did: 2, office_reads: 3, gained: 4, bore: 5 },
+};
+/** What the team says of words that the rule leaves open, set apart from what Civicsmith states: each statement with what
+ *  shows it, and that the case doesn't tell how the office reads them, where it doesn't. */
+// canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+function openShown(facts: Cited, { words, says, unsettledOn }: OpenWords): View {
+  return layout(
+    "box",
+    paragraph(ending("screen.published.rule-open", {}, "words", written(words.map((one) => `“${one}”`).join("; ")))),
+    layout("small", said("screen.published.rule-open-whose")),
+    list([
+      ...[...says]
+        .sort((a, b) => OPEN_TELLS[a.is] - OPEN_TELLS[b.is])
+        .map((one) => ending(`screen.published.rule-open-${one.is}`, {}, "says", shown(facts, one))),
+      ...(says.some(({ is }) => is === "office_reads") ? [] : [said("screen.published.rule-open-no_reading")]),
+      ...(unsettledOn === null
+        ? []
+        : [said({ key: "screen.published.rule-open-unsettled", values: { day: unsettledOn } })]),
+    ]),
+  );
+}
+
 /** One rule of an act. Whatever it reads, it is drawn alike. */
 // canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
 function ruleShown(stated: Stated, rule: CaseRule, at: JudgedRef): View {
   const { facts, corrected } = stated;
-  const { title, citedAs, portion, words, heldIn, inForce, binding, rows, before } = rule;
+  const { title, citedAs, portion, words, heldIn, inForce, binding, rows, before, open } = rule;
   const key = `rule-${at.determination}-${at.norm}`;
   const isShown = stated.shown?.determination === at.determination && stated.shown.norm === at.norm;
   const head = row({
@@ -502,6 +528,7 @@ function ruleShown(stated: Stated, rule: CaseRule, at: JudgedRef): View {
             ),
           ),
         ),
+    open === undefined ? null : openShown(facts, open),
     told === null
       ? null
       : together(

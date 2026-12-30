@@ -25,7 +25,12 @@ type Told =
   | "person_title"
   | "person_fact"
   | "beside"
-  | "findings";
+  | "findings"
+  | "open_words"
+  | "open_says"
+  | "open_shown"
+  | "unsettled_on"
+  | "to_come";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
@@ -84,6 +89,11 @@ export const caseDrafts = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     work_title: "Title of the work",
     address: "Address",
     sentences: "Sentences",
+    open_words: "Words of the rule that are open",
+    open_says: "What is said of the open words",
+    open_shown: "What shows it",
+    unsettled_on: "The day on which nothing the team held settled the words",
+    to_come: "That day hasn't come yet.",
     blank: "It is empty.",
     several_lines: "It has to be on one line.",
     not_plain: "It holds a character that can't be shown.",

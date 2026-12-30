@@ -19,6 +19,7 @@ import {
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
+import { openWords } from "./case-open.ts";
 import { type CaseView, type Draft, evidenceOf } from "./case-seen.ts";
 import { writtenBy } from "./case-writing.ts";
 import { choicesOf, isOwner, isUnread, line, matterAt, sentences, small, unreadSaid, valueIn } from "./parts.ts";
@@ -120,6 +121,7 @@ function actBox(
           says: layout(
             "stack",
             caseSays(view, rule),
+            openWords(view, draft, rule),
             ...told.ofRule(rule, stated !== null && "none" in stated.rule ? stated.rule.none : null),
           ),
           end: may ? choosing(view, draft, rule, true) : null,

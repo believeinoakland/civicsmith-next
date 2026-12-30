@@ -260,7 +260,7 @@ export const partLine = (say: Say, part: ListPart | null): string =>
     : say("rule.part", { speaks_of: part.speaksOf, not_looked_at: part.notLookedAt.join("; ") });
 
 /** In which order the statements on a rule's open words are told: how they can be read and who wrote them, then what the
- *  office did beside how it reads them, so that neither stands without the other, and who had the good and the cost. */
+ *  office did beside how it reads them, so that neither side stands far from the other, and who gained and who bore the cost. */
 const OPEN_TELLS: Readonly<Record<OpenTells, number>> = {
   ...{ can_be_read: 0, written_by: 1, did: 2, office_reads: 3, gained: 4, bore: 5 },
 };

@@ -238,6 +238,8 @@ export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "noti
     "The case states no outcome of this rule, and says why, or that the rule's words aren't given. This sentence could point to a source. You can publish with it, or take the rule out and publish the facts alone.",
   rule_held_by: "This is behind what the case says of this rule. The case tells no more than its own sentence.",
   rule_not_given: "The draft sets this rule beside the act, and the case leaves it out.",
+  open_words_out:
+    "What you say of this rule's open words isn't in the case, because the case doesn't state this rule or doesn't give its words.",
   left_out_others:
     "The case says that something was left out that may point the other way, and not what. This sentence could point to a source. It stays while what it speaks of is left out.",
   evidence_left_out:

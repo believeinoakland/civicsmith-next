@@ -205,7 +205,7 @@ export const CHECKER = {
   "stated.determination_overstated":
     "what is said of a rule in determination {determination} (rule {rule}) is not what its questions and the evidence in the case give, or a day is stated that the words shown don't give",
   "stated.rule_words_differ":
-    "the words given of a rule in determination {determination} (rule {rule}) are not those its questions are about, or not where the case says they stand",
+    "the words given of a rule in determination {determination} (rule {rule}) are not those its questions are about, or not where the case says they stand, or words said to be open don't stand in the rule",
   "stated.answer_words_differ":
     "the document {material} doesn't say what determination {determination} (rule {rule}) quotes of it, or says something else that the case leaves out, on the question, of a sum of money or of a record's days",
   "stated.list_not_ours":
