@@ -210,12 +210,19 @@ export const Cases = casesObject({
       const cites = [mark(quote, { cites: [{ determination: on[3] ?? "" }] })];
       const { text, words: sent } = await prepare(w, elsewhere, quote, { marks: cites });
       await approve(w, text);
-      await send(w, text, 1, (await bring(w, "A scan that nobody can read.")).document);
+      const scan = "We changed this by hand.\n\nThe clerk broke the bylaw.";
+      await send(w, text, 1, (await bring(w, scan)).document);
       const theirs = await bring(w, `${sent.words}\n\nPage 1`);
       assert.deepEqual(
         await found(quote, [{ determination: await shown(w, one, [await passage(w, theirs.document, 0)]) }]),
         ["violated"],
       );
+      // And by those of the paper that was sent, which may differ from the text.
+      const paper = await bring(w, `${scan}\n\nPage 1`);
+      const onPaper = await shown(w, one, [await passage(w, paper.document, 1)]);
+      assert.deepEqual(await found('The paper says: "The clerk broke the bylaw."', [{ determination: onPaper }]), [
+        "broke the bylaw",
+      ]);
       const both = await bring(w, `We answer both of your letters.\n\n${sent.words}`);
       const answer = { is: "received", saidBy: "addressee", came: "to_us", held: { document: both.document } };
       const next = await opened(w, one.office, resting(one.determination));
