@@ -356,8 +356,9 @@ export type DeterminedOn =
  *  office judged, by the name that `named` has of it; `when` it was, by its event, `null` where that is undetermined, or
  *  the outcome goes by other days; and who decided, signed or carried it out, each once and as `people` tells of them.
  *  `named` has every detail as data: what it concerned, the other parties, the larger event and their published numbers,
- *  by which anybody tells whether two cases speak of one act (`isSameAct` of `found/rule-questions`). Each is there only where a document that states it goes with the case; a person without a
- *  name or a number; and no id of the team's record. The checker makes the words again (`act_words_differ`). */
+ *  by which anybody tells whether two cases speak of one act (`isSameAct` of `found/rule-questions`). Each is there only
+ *  where a document that states it goes with the case; a person without a name or a number; and no id of the team's
+ *  record. The checker makes the words again (`act_words_differ`). */
 // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
 // canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
 export type CaseAct = {
@@ -369,8 +370,8 @@ export type CaseAct = {
 };
 
 /** What the evidence shows of one act of an office, as it stands when the case is prepared: the determination's id; the
- *  act (`CaseAct`), those who decided, signed or carried it out beside the office and never in its place; the findings it rests on; each rule set beside
- *  the act, with what Civicsmith states of it; why the act fell short, or that the cause is not established, and what
+ *  act (`CaseAct`), those who decided, signed or carried it out beside the office and never in its place; the findings it
+ *  rests on; each rule set beside the act, with what Civicsmith states of it; why the act fell short, or that the cause is not established, and what
  *  came of it, `null` where that is not stated, both a member's words with what shows them and stated only where a rule
  *  was not followed; and `by`, who set the act beside the rules, credited as they chose, and when, which is never whose
  *  outcome it is. It has no strength of its own, and no finding's strength rests on it; a finding it rests on carries

@@ -4,23 +4,26 @@ Notices unit 10, part 4. Bob's item [1091](../../../../harvest/rulings/1091.md) 
 
 ## Met
 
-- **The choice** stands with each person in the draft (`told` of `DraftPerson`, `slice/case-drafts`). A title is one line, never blank, and doesn't hold the name. Changing it ends a case that was prepared before, and asks an owner anew for the reason why somebody is named beside a fact such as race.
+- **The choice** stands with each person in the draft (`told` of `DraftPerson`, `slice/case-drafts`). Any member who writes the draft may choose a title; once a name is kept inside, only an owner gives it, changes it or takes the person out, since a reader's link shows the draft at once. A title is one line, never blank, and doesn't hold the name. Changing it ends a case that was prepared before, and asks an owner anew for the reason why somebody is named beside a fact such as race.
 - **The case** states whichever there are (`NamedPerson`: `name` may be `null`, `title` is left out where there is none), and in who acted, whom a duty or a connection is of, a disclosed tie, the subject of a bias statement and what a search looked for (`Making.calls`, `toldAs`). Who acted is counted by persons, so three told by one title are three.
-- **A name kept inside** holds the case back where the case's own words give it: any name the record has of that person, or the draft's own, in capitals or not, with the last word first, or in an address. A surname alone is told in a notice, since it may be anybody's.
-- **Two documents by one such person** are one source: said to be apart, they hold the case back, and only the owners are told why.
+- **One title said of two persons who have the one name** holds the case back: it may be untrue of one of them. The draft then names whom it means by a name that only they have in the record, or the name is taken from the other there.
+- **A name kept inside** holds the case back where the case's own words give it, the title among them: any name the record has of that person, or the draft's own, in capitals or not, with the surname first, without a middle name or a "Jr.", or in an address. A name of the record that is a part of the title and shares no word with the draft's name counts as a title. One within the longer name of somebody whom the case names is that one's. A surname alone is told in a notice, since it may be anybody's.
+- **Two documents by one such person** are one source, whichever of their names each has (`wordOfOne`, `slice/case-judging`): said to be apart, they hold the case back, and only the owners are told why.
 - **A reader outside** sees a mark in place of the name in the draft's words and in the evidence (`name_inside`). Where nobody can tell which names those are, they see none of the draft's words.
 - **What stays the documents':** their words, titles, authors and sources, a register's rows, and a member's signed account.
 
 ## Left
 
 - A name written another way, such as "Tom A. Davis" where the record has only "Tom Davis", a first name alone or a nickname, is found by nobody but a reader.
+- No program can tell whether a title was theirs on the day of what they did. The form asks for that, and the page for checkers says that nobody can judge it from the file.
+- An edition that takes a title where the one before gave the name is held back while the earlier title or claims, which it repeats, hold the name.
 - An edition published before by name stays so.
 
 ## Must act
 
 - `slice/case-document` NamedPerson, CaseDocument, CaseAct -> none: `slice/case-judging`, `slice/docket`, `slice/review-copies`, `ui/case` and `ui/published` take it here.
-- `slice/case-drafts` DraftPerson, DraftWords, DraftWordsAsked, TextMalformed -> none: `told` is given by `ui/case`; no other package writes the part.
+- `slice/case-drafts` DraftPerson, DraftWords, DraftWordsAsked, TextMalformed, writeDraft -> none: `told` is given by `ui/case`; no other package writes the part.
 - `slice/case-checks` CarriedInCase, StatedInCase, DeterminationsForCases -> none: `slice/success-records` asks `toldAs` here.
 - `slice/review-copies` DraftComposer, WordsCovered, ReviewCopy -> none: `slice/case-checks` gives `names`, and `ui/case` says the new reason.
 - `slice/case-check-forms` CaseFault, CaseNotice -> none: only what a name without a basis may be is said more fully.
-- `slice/case-judging` DocumentCheck -> none: a person with neither name nor title is refused as one with no name was.
+- `slice/case-judging` wordOfOne, DocumentCheck -> none: `slice/case-checks` asks the first here; a person with neither name nor title is refused as one with no name was.
