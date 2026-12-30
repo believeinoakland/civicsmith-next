@@ -4143,6 +4143,7 @@ const measured = (kind: string, behind: unknown, memory: object = {}, more: obje
     {
       ...{ kind, focus: "PROJ-1", inputs: [{ name: "acts", ref: { table: "f".repeat(64) } }] },
       terms: { counts: "ended in one of these ways: Denied", population: "", definition: "", figures: null },
+      results: { ...worked().results, trace: worked().results.trace.map((one) => ({ ...one, step: "share" })) },
     },
     { measured: yes({ given: {}, more: { behind, ...more } }), ...readings },
     memory,
@@ -4274,17 +4275,20 @@ test("which acts count and which don't stands before the number, and a list behi
   assert.ok(!keys.includes("screen.calculation.work") && act(OPS.acceptCalculation));
   // While what counts can't be read, no number stands without it.
   const unread = measured("outcome_share", UNREAD);
-  assert.ok(unread.keys.includes("screen.shell.could-not-read") && !unread.text.includes("89.9%"));
+  assert.ok(unread.keys.includes("screen.shell.could-not-read"));
+  assert.ok(!unread.text.includes("89.9%") && !unread.text.includes("812"));
   // No sample is drawn of acts, on which a member would then say yes or no.
   assert.ok(!keys.includes("screen.calculation.draw") && !actsPage().keys.includes("screen.calculation.draw"));
   const ownOfActs = { tells: yes({ states: false, people: [], measured: false, ofActs: true }) };
-  assert.ok(!calculated({}, ownOfActs).keys.includes("screen.calculation.draw"));
+  for (const tells of [ownOfActs, { tells: UNREAD }])
+    assert.ok(!calculated({}, tells).keys.includes("screen.calculation.draw"));
   assert.ok(calculated().keys.includes("screen.calculation.draw"));
   // A member's own recipe under one of these kinds is a calculation like any other.
   const own = measured("outcome_share", { is: "refused", refusal: { code: "not_a_measure" }, op: null });
   assert.ok(own.keys.includes("screen.calculation.work") && !own.keys.includes("screen.calculation.measure-counted"));
 });
 
+const BY_ZERO = { undetermined: true, why: "division_by_zero" };
 // canon:9pqt3j — What is measured over uses of powers: outcome shares, consistency, change after a norm changed, reasons missing or repeated, waivers
 test("in a list a comparison before a day and since has both numbers and what it counts, and its method tells who by name", () => {
   const steps = [
@@ -4307,6 +4311,12 @@ test("in a list a comparison before a day and since has both numbers and what it
   const { text } = actsPage({}, {}, { over: yes(page(two)) });
   for (const said of ['"part":"4","whole":"41"', '"part":"12","whole":"20"', "Denied", "one group alone"])
     assert.ok(text.includes(said), said);
+  // Beside them stands that they are out of the acts that count alone; a side without one is undetermined.
+  assert.ok(actsPage({}, {}, { over: yes(page(two)) }).keys.includes("screen.calculation.over-measures"));
+  const [before, since] = steps;
+  const none = { ...before, output: { numerator: EXACT("0"), denominator: EXACT("0"), value: BY_ZERO } };
+  const oneSided = { ...two, results: { ...two.results, trace: [none, since] } };
+  assert.ok(actsPage({}, {}, { over: yes(page(oneSided)) }).keys.includes("calc.division_by_zero"));
   const where = [{ field: "decider", test: "eq", value: "ENT-3" }];
   const [step] = steps;
   const one = calculated(

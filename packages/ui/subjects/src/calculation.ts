@@ -45,11 +45,10 @@ import {
   askMeasure,
   askMeasured,
   isMeasure,
-  isMeasured,
-  isTwoNumbers,
   measureInLine,
   measureOn,
   methodTold,
+  shareInLine,
   tableMeasured,
 } from "./calculation-behind.ts";
 import { dataOn } from "./calculation-data.ts";
@@ -606,6 +605,7 @@ const overThis = ({ readings, memory, remember, liking }: CalculationView): View
         atTimes(readings.over) ?? { is: "waiting" },
         ({ items, next }) =>
           together(
+            items.some((one) => shareInLine(one) !== null) ? note("screen.calculation.over-measures") : null,
             layout(
               "sheet",
               ...items.map((one) =>
@@ -614,9 +614,9 @@ const overThis = ({ readings, memory, remember, liking }: CalculationView): View
                   mark: withIcon("finding"),
                   words: strong(link(calculationAt(one.id), written(one.question))),
                   // Of a measure before a day and since, its two numbers stand together, beneath.
-                  end: isTwoNumbers(one) ? null : resultSaid(one),
+                  end: (shareInLine(one) ?? { end: resultSaid(one) }).end,
                   beneath: [
-                    ...(isMeasured(one) ? measureInLine(one) : []),
+                    ...(shareInLine(one) === null ? [] : measureInLine(one)),
                     doubtOf(one),
                     chosenInLine(one),
                     removedSaid(wentOf(one), liking.language),
@@ -721,10 +721,11 @@ const keptInTeam = ({ frozen, capture }: Table): ViewPart =>
     people: frozen?.classBy?.by === "table" && frozen.classBy.ofPeople,
     ofActs: capture === null,
   });
-/** Whether a calculation is over a table of acts, whichever recipe it goes by. */
+/** Whether a calculation is over a table of acts, whichever recipe it goes by, or that can't be read. */
 const isOverActs = (view: CalculationView, is: Calculation): boolean => {
   const tells = atTimes(view.readings.tells);
-  return isMeasure(view, is) || (tells?.is === "read" && tells.value.ofActs);
+  if (isMeasure(view, is)) return true;
+  return tells?.is === "read" ? tells.value.ofActs : tells !== undefined && tells.is !== "waiting";
 };
 /** The way to compare the acts of a table, where it has any. */
 const comparingOn = (view: CalculationView, table: Table): View =>
@@ -958,7 +959,10 @@ export const calculation: Screen<Reads, Memory> = {
               : cameTo(is),
           isMeasure(view, is) ? null : countedApart(is),
           againstTarget(is),
-          is.engine === "workbook" ? null : method(view, is, names, { again: is }),
+          // Its steps hold the number too, which never stands without what it leaves out.
+          is.engine === "workbook" || (isMeasure(view, is) && methodTold(view) === undefined)
+            ? null
+            : method(view, is, names, { again: is }),
           spreadsheet(
             view,
             is.engine === "workbook"

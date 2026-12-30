@@ -1,11 +1,11 @@
 // What a calculation goes by: whether any step, its own or of a calculation it takes in, reads how a duty's occurrences
 // stand, or a column of people, whatever name the step before it gave that column; and whether it rests on a frozen
-// table of acts at all.
+// table of acts at all, by a random draw from one too.
 import type { Recipe, Step } from "@civicsmith/found-calc";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { CalculationForCase, CalculationId } from "@civicsmith/substrate-analysis";
-import type { TableKey } from "@civicsmith/substrate-datasets";
+import { type DrawKey, drawWhole, type SetKey, setWhole, type TableKey } from "@civicsmith/substrate-datasets";
 import type { LikeCases, ToldBy } from "../contract.ts";
 import { type ActsTable, calculationAt, columnsAt, measureOf, tableAt } from "./asked.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -110,9 +110,24 @@ function sourcesOf({ calculation, workbook }: CalculationForCase, tableOf: (key:
   return calculation.recipe === null ? [] : readIn(calculation.recipe as unknown as Recipe, tables);
 }
 
-/** The tables that a calculation takes itself, as inputs or as what a workbook's cells are tied to. */
-const tablesOf = ({ calculation, workbook }: CalculationForCase): readonly string[] => [
-  ...calculation.inputs.flatMap(({ ref }) => ("table" in ref ? [ref.table] : [])),
+/** The table that a draw is from, none for one from a frozen set. A draw that can't be read is given itself, which no
+ *  table is read by, so that it counts as one of acts. */
+function drawnFrom({ given: { datasets } }: LikeCasesState, ctx: CallContext, key: DrawKey): readonly string[] {
+  const read = drawWhole(datasets, ctx, key);
+  if (!read.ok) return [key];
+  const { set } = read.value.draw;
+  return setWhole(datasets, ctx, set as SetKey).ok ? [] : [set];
+}
+/** The tables that a calculation takes itself, as inputs, as what a draw among them is from, or as what a workbook's
+ *  cells are tied to. */
+const tablesOf = (
+  state: LikeCasesState,
+  ctx: CallContext,
+  { calculation, workbook }: CalculationForCase,
+): readonly string[] => [
+  ...calculation.inputs.flatMap(({ ref }) =>
+    "table" in ref ? [ref.table] : "draw" in ref ? drawnFrom(state, ctx, ref.draw) : [],
+  ),
   // A tie to a figure names no range, and no table.
   ...(workbook?.bindings ?? []).flatMap(({ source: { input, range } }) => (range === null ? [] : [input])),
 ];
@@ -152,7 +167,7 @@ export function toldBy(
     const read = calculationAt(state, ctx, id);
     if (!read.ok) return refuse("calculation_unknown");
     if (id === calculation) measured = measureOf(state, ctx, read.value) !== null;
-    for (const table of tablesOf(read.value).map(readOf)) {
+    for (const table of tablesOf(state, ctx, read.value).map(readOf)) {
       ofActs ||= table.isFrozen;
       kept ||= table.kept;
     }
