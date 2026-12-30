@@ -20,6 +20,7 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { lookForLaw, lookForSource, lookForWhom, NOWHERE } from "./choosing.ts";
+import { askRules } from "./due-rules.ts";
 import { askPlaces } from "./from-places.ts";
 import { askOrigins, originSaid } from "./office-origins.ts";
 import { OPS } from "./ops.ts";
@@ -42,6 +43,7 @@ import {
   wentIn,
 } from "./parts.ts";
 import { askWho, countDocuments, namedIn, whoSaid, whoWent } from "./people-rows.ts";
+import { askDuties, dutiesOn } from "./person-duties.ts";
 import { askEvents, eventsOn } from "./person-events.ts";
 import { factsOn, removing } from "./person-facts.ts";
 import { followOn } from "./person-follow.ts";
@@ -181,7 +183,11 @@ function askMore(
     graph: askGraph(id, memory, now),
     removedLines: look(OPS.linesRemovedOf, { entity: id, after: after(memory.turned.removedLines), limit: REMOVED }),
     ...((sort === "office" || sort === "organization") && { places: askPlaces() }),
-    ...(BODIES.includes(kind) && { outside: askOutside(id), powers: askPowers(id, memory.turned.powers, now) }),
+    ...(BODIES.includes(kind) && {
+      outside: askOutside(id),
+      powers: askPowers(id, memory.turned.powers, now),
+      duties: askDuties(id, memory.turned.duties, now),
+    }),
     ...(sort === "office" && { origins: askOrigins([id]) }),
     ...(who !== null && { who }),
     ...(sort === "person" && {
@@ -213,7 +219,7 @@ function askMore(
   };
 }
 
-const SOURCES: readonly SourceKey[] = ["state", "tie", "claim-a", "claim-b", "outside"];
+const SOURCES: readonly SourceKey[] = ["state", "tie", "claim-a", "claim-b", "outside", "duty"];
 const WHOM: readonly WhomKey[] = ["state", "tie", "claim", "outside"];
 
 /** Who they are today, and in how many documents they are named. */
@@ -266,13 +272,15 @@ export const person: Screen<Reads, Memory> = {
       naming: [],
       follows: [],
       powers: [],
+      duties: [],
       removedLines: [],
       removedFacts: [],
     },
-    source: { state: NOWHERE, tie: NOWHERE, "claim-a": NOWHERE, "claim-b": NOWHERE, outside: NOWHERE },
+    source: { state: NOWHERE, tie: NOWHERE, "claim-a": NOWHERE, "claim-b": NOWHERE, outside: NOWHERE, duty: NOWHERE },
     whom: { state: NOWHERE, tie: NOWHERE, claim: NOWHERE, outside: NOWHERE },
     law: NOWHERE,
     powerLaw: NOWHERE,
+    duty: { law: NOWHERE, event: "", due: "", rule: null },
     outsideOf: "",
     outsideKinds: "",
     stating: "",
@@ -307,6 +315,10 @@ export const person: Screen<Reads, Memory> = {
     ...(memory.powerLaw.words !== "" &&
       memory.powerLaw.chosen === null && { powerLaw: lookForLaw(memory.powerLaw.words) }),
     ...(memory.powerLaw.chosen !== null && { powerRule: askNorm(memory.powerLaw.chosen.id) }),
+    ...(memory.duty.law.words !== "" &&
+      memory.duty.law.chosen === null && { dutyLaw: lookForLaw(memory.duty.law.words) }),
+    ...(memory.duty.law.chosen !== null && { dutyRule: askNorm(memory.duty.law.chosen.id) }),
+    ...(memory.duty.due === "rule" && { rules: askRules() }),
     ...(memory.elsewhere.length > 0 && {
       elsewhere: look(OPS.labelsOf, { ids: [...new Set(memory.elsewhere.map(({ entity }) => entity))] }),
     }),
@@ -351,6 +363,7 @@ export const person: Screen<Reads, Memory> = {
       waysOn(part),
       officesOn(part),
       powersOn(part),
+      dutiesOn(part),
       outsideOn(part),
       linesOn(part, together(factsOn(part), addStatement(part), followOn(part))),
       eventsOn(part),

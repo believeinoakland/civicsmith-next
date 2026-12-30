@@ -82,6 +82,13 @@ export type Reads = {
     readonly given: Answer<"versionsOf">;
     readonly each: readonly Reading<Naming<Version>>[];
   };
+  /** What of each kind was suggested and set aside; and the one such reading that the member looks at again. */
+  readonly offeredAside: Answer<"openSuggestedVersions">;
+  readonly proposedAside: Naming<Answer<"openHypothesisProposals">>;
+  readonly stepsAside: Reads["stepsProposed"];
+  readonly dismissed: Naming<Answer<"dismissedSuggestions">>;
+  readonly findsAside: Naming<Answer<"finds">>;
+  readonly again: Naming<Version>;
   /** What is marked beside the claims of the readings listed (`claimSides`), and beside what the projects that draw on the
    *  question concluded (`conclusionSides`). */
   readonly claimMarks: { readonly given: Answer<"versionsOf">; readonly each: readonly Reading<Answer<"marksOn">>[] };
@@ -223,6 +230,8 @@ export type Memory = {
   /** Two readings that are compared, the second being the one shown as they were; `null` for the question as it stands
    *  now. */
   readonly compare: { readonly first: string | null; readonly second: string | null } | null;
+  /** The suggested reading set aside that the member looks at again, by its proposal's id. */
+  readonly again: string | null;
   /** Whether the hunches that were taken back are listed too, and those set side by side. */
   readonly takenBack: boolean;
   readonly beside: readonly string[] | null;
@@ -268,6 +277,7 @@ export const BEGINS: Memory = {
   moreReadings: 0,
   onward: {},
   compare: null,
+  again: null,
   takenBack: false,
   beside: null,
   besideTurned: [],
@@ -286,7 +296,8 @@ export const BEGINS: Memory = {
 export type QuestionView = ScreenView<Reads, Memory>;
 
 /** The lists whose further pages a member turns to where they stand. */
-export type Onward = "offered" | "stepsProposed" | "proposed" | "cases";
+export type Onward =
+  "offered" | "stepsProposed" | "proposed" | "cases" | "offeredAside" | "stepsAside" | "proposedAside" | "findsAside";
 export const onwardIn = ({ onward }: Memory, list: Onward): Turned => onward[list] ?? [];
 
 /** How many of the things cited are read at first, and how many acts of its history are shown on a page. */
@@ -341,16 +352,38 @@ function wantedBy(question: Question, every: boolean, project: string | null): r
   return [...new Map(all.map((one) => [one.key, one])).values()];
 }
 
-/** The readings that are listed, each with its strength: not those a member rejected or put out of sight, until asked. */
+type Suggested = Pick<Listed, "suggested">;
+/** Whether a reading was suggested and nobody has taken it up. */
+export const isUntaken = ({ suggested }: Suggested): boolean => suggested?.uptake === null;
+/** By what a reading is asked for: its name, or, until somebody takes it up, its proposal's id, since another may have
+ *  the name that was suggested. */
+export const addressOf = ({ name, suggested }: Suggested & Pick<Listed, "name">): string =>
+  suggested?.uptake === null ? String(suggested.proposal) : name;
+/** Whether one was suggested and set aside: it stands apart from the other readings, and is none of them. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const isSetAside = (one: Pick<Listed, "suggested" | "state">): boolean =>
+  isUntaken(one) && one.state === "rejected";
+/** Forgets a suggested reading where the page holds its proposal's id: it has another address once it is decided on. */
+export const forgetting = (
+  { reading, compare, without }: Memory,
+  proposal: string,
+): Partial<Pick<Memory, "reading" | "compare" | "without" | "again">> => ({
+  again: null,
+  ...(reading?.version === proposal && { reading: null }),
+  ...((compare?.first === proposal || compare?.second === proposal) && { compare: null }),
+  ...(without?.version === proposal && { without: null }),
+});
+
+/** The readings that are listed, each with its strength: not those a member rejected or put out of sight, until asked,
+ *  and never a suggestion set aside. */
 const READINGS = 20;
 export const listedIn = ({ everyReading, moreReadings }: Memory, all: readonly Listed[]): readonly Listed[] =>
   all
-    .filter(({ hidden, state }) => everyReading || (!hidden && state !== "rejected"))
+    .filter((one) => !isSetAside(one) && (everyReading || (!one.hidden && one.state !== "rejected")))
     .slice(0, READINGS * (1 + moreReadings));
 
 /** The readings listed that were suggested, and that nobody has decided on. */
-export const isWaiting = ({ suggested, state }: Listed): boolean =>
-  suggested !== null && suggested.uptake === null && state === "suggested";
+export const isWaiting = (one: Listed): boolean => isUntaken(one) && one.state === "suggested";
 export const waitingIn = (memory: Memory, all: readonly Listed[]): readonly Listed[] =>
   listedIn(memory, all).filter(isWaiting);
 
@@ -358,7 +391,9 @@ export const waitingIn = (memory: Memory, all: readonly Listed[]): readonly List
  *  took over, as `marksOn` is asked for them; the same as they are asked and as the answers are found again. */
 // canon:8hjqyh — Two projects' different conclusions are plurality; ones that cannot both hold carry a tension mark
 export const claimSides = (question: string, memory: Memory, all: readonly Listed[]): readonly Side[] =>
-  listedIn(memory, all).flatMap(({ name, claim }) => (claim === null ? [] : [{ claim: { question, version: name } }]));
+  listedIn(memory, all).flatMap((one) =>
+    one.claim === null ? [] : [{ claim: { question, version: addressOf(one) } }],
+  );
 export const conclusionSides = (question: string, { items }: Answer<"drawingsOf">): readonly Side[] =>
   items
     .flatMap(({ project, drawing }) =>
@@ -385,6 +420,33 @@ const namedBy = ({ joins, about }: Joining): readonly Matter[] => [
 const namedInHunches = ({ items }: Answer<"hypotheses">) => mattersWanted(items.flatMap(namedBy));
 const namedInProposals = (all: Answer<"openHypothesisProposals">) =>
   mattersWanted(all.flatMap(({ proposal }) => [...namedBy(proposal), ...proposal.from.map(({ matter }) => matter)]));
+/** The leg of the question's own evidence that cites what exploring found, where it was cited after the find was set aside
+ *  and on the side that the find bears. */
+export const citedSince = ({ basis }: Question, { found, signal, setAside }: Found): Leg | null =>
+  basis.legs.find((leg) => {
+    const target = targetOf(leg);
+    const cites =
+      target.kind === "content"
+        ? target.document
+        : target.kind === "inquiry"
+          ? target.inquiry
+          : target.kind === "standard"
+            ? target.norm
+            : target.kind === "calculation"
+              ? target.calculation
+              : target.kind === "occurrence"
+                ? target.obligation
+                : null;
+    return (
+      setAside !== null &&
+      cites === String(found) &&
+      Date.parse(leg.at) > Date.parse(setAside.at) &&
+      (signal.bears === "unclear" || leg.role === signal.bears)
+    );
+  }) ?? null;
+type Found = Answer<"finds">["items"][number];
+const namedInFinds = ({ items }: Answer<"finds">) =>
+  mattersWanted(items.flatMap(({ found, heldLater }) => [found, heldLater ?? []].flat().map((record) => ({ record }))));
 const namedInWeighing = ({ items }: Answer<"weighSideBySide">) =>
   mattersWanted(items.flatMap(({ weighed }) => ("leg" in weighed ? [] : [weighed])));
 const namedInMoves = ({ causes, closed }: Answer<"reevaluationOf">) =>
@@ -416,6 +478,8 @@ export const isCutShort = (all: readonly unknown[]): boolean => all.length >= MA
 const NAMES = {
   hunches: namedInHunches,
   proposed: namedInProposals,
+  proposedAside: namedInProposals,
+  findsAside: namedInFinds,
   weighed: namedInWeighing,
   moved: namedInMoves,
   drawings: namedInDrawings,
@@ -537,11 +601,23 @@ const FEW = 50;
  *  toward it. */
 function around(question: string, project: string | null, memory: Memory): Asked {
   const { beside, besideTurned, elsewhere, persons, alike, takenBack } = memory;
-  const open = (list: Onward) => ({ question, request: null, after: pageAt(onwardIn(memory, list)), limit: MANY });
+  const page = (list: Onward) => ({ after: pageAt(onwardIn(memory, list)), limit: MANY });
+  const open = (list: Onward) => ({ question, request: null, ...page(list) });
+  const aside = (list: Onward) => ({ ...open(list), aside: true });
+  const withSteps = (ask: Ask<Answer<"openStepProposals">>) =>
+    each(ask, (all) => stepsNamedIn(all).map((step) => look(OPS.readStep, { step })));
   return {
+    offeredAside: look(OPS.openSuggestedVersions, aside("offeredAside")),
+    proposedAside: withNames("proposedAside", look(OPS.openHypothesisProposals, aside("proposedAside"))),
+    stepsAside: withSteps(look(OPS.openStepProposals, aside("stepsAside"))),
+    dismissed: each(look(OPS.dismissedSuggestions, { questions: [question] }), (all) =>
+      all.map(({ document }) => documentAsk(document).ask),
+    ),
+    findsAside: withNames("findsAside", look(OPS.finds, { questions: [question], aside: true, ...page("findsAside") })),
+    ...(memory.again !== null && { again: versionAsk(question, memory.again, memory.every, project) }),
     offered: look(OPS.openSuggestedVersions, open("offered")),
     suggestedVersions: each(look(OPS.versionsOf, { question, after: null, limit: MANY }), ({ items }) =>
-      waitingIn(memory, items).map(({ name }) => versionAsk(question, name, memory.every, project)),
+      waitingIn(memory, items).map((one) => versionAsk(question, addressOf(one), memory.every, project)),
     ),
     claimMarks: each(look(OPS.versionsOf, { question, after: null, limit: MANY }), ({ items }) =>
       marksAsked(claimSides(question, memory, items)),
@@ -577,9 +653,7 @@ function around(question: string, project: string | null, memory: Memory): Asked
       "steps",
       look(OPS.steps, { which: { of: "question", question }, states: null, after: null, limit: FEW }),
     ),
-    stepsProposed: each(look(OPS.openStepProposals, open("stepsProposed")), (all) =>
-      stepsNamedIn(all).map((step) => look(OPS.readStep, { step })),
-    ),
+    stepsProposed: withSteps(look(OPS.openStepProposals, open("stepsProposed"))),
     ...(alike !== null && { alike: look(OPS.alikeSteps, { work: alike.work }) }),
     checks: look(OPS.checksOf, { of: { kind: "question", id: question } }),
     ...(memory.themes && {
@@ -599,10 +673,10 @@ function around(question: string, project: string | null, memory: Memory): Asked
   };
 }
 
-/** A version, with what it cites. */
-const versionAsk = (question: string, name: string, every: boolean, project: string | null): Ask<Naming<Version>> =>
-  each(look(OPS.readVersion, { question, version: name }), ({ basis }) =>
-    wantedIn(basis, every, claimsOf(question, name, project)).map(({ ask }) => ask),
+/** A version by its address (`addressOf`), with what it cites. */
+const versionAsk = (question: string, address: string, every: boolean, project: string | null): Ask<Naming<Version>> =>
+  each(look(OPS.readVersion, { question, version: address }), ({ basis }) =>
+    wantedIn(basis, every, claimsOf(question, address, project)).map(({ ask }) => ask),
   );
 
 export function asks(address: Address, memory: Memory): Asked {
@@ -639,7 +713,7 @@ export function asks(address: Address, memory: Memory): Asked {
     ),
     strength: strength(null),
     versions: each(look(OPS.versionsOf, { question, after: null, limit: MANY }), ({ items }) =>
-      listedIn(memory, items).map(({ name }) => strength(name)),
+      listedIn(memory, items).map((one) => strength(addressOf(one))),
     ),
     ...(memory.compare !== null && {
       compared: look(OPS.compareVersionsOf, { question, ...memory.compare }),
@@ -679,6 +753,7 @@ export function asks(address: Address, memory: Memory): Asked {
 /** The reading that stands before the member: which version, `null` for the question as it stands now; what it rests on
  *  and what was read of that; and its strength. */
 export type Shown = {
+  /** Its address (`addressOf`); what it is called stands in `account`. */
   readonly version: string | null;
   /** The version itself, `null` for the question as it stands now. */
   readonly account: Version | null;
@@ -720,11 +795,12 @@ export function readingShown(view: QuestionView, question: Naming<Question>): Re
     if (read === undefined || read.is === "waiting") return { is: "waiting" };
     if (read.is !== "read") return live(read);
     const { given, each: told } = read.value;
-    const claims = claimsOf(question.given.question, given.name, project);
+    const version = addressOf(given);
+    const claims = claimsOf(question.given.question, version, project);
     return {
       is: "read",
       value: {
-        version: given.name,
+        version,
         account: given,
         basis: given.basis,
         known: knownOf(wantedIn(given.basis, every, claims), told),
@@ -780,7 +856,7 @@ export const knownOfVersion = (
   question: string,
   every: boolean,
   project: string | null,
-): Known => knownOf(wantedIn(given.basis, every, claimsOf(question, given.name, project)), told);
+): Known => knownOf(wantedIn(given.basis, every, claimsOf(question, addressOf(given), project)), told);
 /** What was read of all that the question itself names. */
 export const headKnown = ({ address, memory }: QuestionView, { given, each: told }: Naming<Question>): Known =>
   knownOf(wantedBy(given, memory.every, address.within), told);

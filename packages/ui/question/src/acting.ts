@@ -7,14 +7,17 @@ import {
   type Given,
   layout,
   type OpRef,
+  origin,
+  type Phrase,
   type Reading,
   type RefusalCame,
   type SendStep,
+  type SetAsideShown,
   said,
   type View,
 } from "@civicsmith/ui-shell";
-import { OPS } from "./ops.ts";
-import { space, type Turned, turning, untold, valueIn } from "./parts.ts";
+import { type Answer, OPS } from "./ops.ts";
+import { member, space, type Turned, turning, untold, valueIn } from "./parts.ts";
 import { isCutShort, type Onward, onwardIn, type Question, type QuestionView, type Shown } from "./seen.ts";
 
 /** Whether what members do with its evidence is offered at all: a question that was divided takes no more. */
@@ -118,7 +121,7 @@ export const suggestionsUntold = (
   pages: { readonly view: QuestionView; readonly list: Onward; readonly key: string } | null,
 ): View | null => {
   const turned = pages === null ? [] : onwardIn(pages.view.memory, pages.list);
-  const next = all !== undefined && isCutShort(all) ? (all.at(-1)?.id ?? null) : null;
+  const next = all === undefined ? null : nextOf(all);
   const unread = reading?.is === "refused" || reading?.is === "unreached";
   if (!unread && next === null && (turned.length === 0 || all === undefined)) return null;
   return layout(
@@ -129,6 +132,42 @@ export const suggestionsUntold = (
     pages === null ? null : turning(pages.key, turned, next, (to) => turnTo(pages.view, pages.list, to)),
   );
 };
+/** That those set aside of one kind couldn't be read, or may be more than these, with the ways on; `null` where all of
+ *  them are here or still being read. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+export function asideRest(
+  view: QuestionView,
+  reading: Reading<unknown> | undefined,
+  list: Onward | null,
+  next: string | null,
+): View | null {
+  const turned = list === null ? [] : onwardIn(view.memory, list);
+  const isUnread = reading?.is === "refused" || reading?.is === "unreached";
+  if (!isUnread && next === null && turned.length === 0) return null;
+  return layout(
+    "stack",
+    isUnread
+      ? layout("small", said("screen.question.suggestions-unread"), space, untold(reading))
+      : layout("small", said("screen.shell.aside-more")),
+    list === null ? null : turning(list, turned, next, (to) => turnTo(view, list, to)),
+  );
+}
+/** Where the next page of an answer without a position begins: at its last, where it is as long as one asking answers. */
+export const nextOf = (all: readonly { readonly id: string }[]): string | null =>
+  isCutShort(all) ? (all.at(-1)?.id ?? null) : null;
+type Kept = Pick<Answer<"openSuggestedVersions">[number], "id" | "by" | "machine" | "aside" | "taken">;
+/** Who set one aside, when and why, and who took it up since; and whose suggestion it was, where it was a member's. */
+export const keptAside = (
+  { id, by, machine, aside, taken }: Kept,
+  byMachine: Phrase,
+): Pick<SetAsideShown, "key" | "mark" | "by" | "reason" | "taken"> & { readonly suggestedBy: View | null } => ({
+  key: String(id),
+  ...(machine && { mark: origin({ by: "machine", facts: said(byMachine) }) }),
+  by: aside === undefined ? null : { who: member(String(aside.by)), at: aside.at },
+  reason: aside?.reason ?? null,
+  ...(taken !== undefined && { taken: { by: member(String(taken.by)), at: taken.at } }),
+  suggestedBy: machine ? null : layout("small", said("screen.question.suggested-by"), space, member(String(by))),
+});
 /** Turns one list to another page. */
 export const turnTo = ({ memory, remember }: QuestionView, list: Onward, to: Turned): void =>
   remember({ onward: { ...memory.onward, [list]: to } });
