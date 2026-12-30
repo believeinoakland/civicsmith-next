@@ -190,4 +190,27 @@ export const Cases = casesObject({
       // Asked again, as after a stop, it finds nothing.
       assert.deepEqual(await forget("unlawful_to_hold"), { ok: true, value: false });
     },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+  "by an answer for the project alone what is confidential of a member's goes, and an AI's words stay, untold": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const draft = await w.start();
+    await w.write(draft, { account: [says("It was leased.", { as: "fact" })] });
+    const flagged = await sent(w, "run", await flags(w, draft, "Zanzibar signed it."));
+    assert.equal((await setAside(w, "bo", flagged, "It came late.")).ok, true);
+    const place = [{ at: "proposal", proposal: flagged }] as const;
+    const removes = (who: CallerName) => w.takeOut(draft, place, "confidential", who);
+    assert.deepEqual(await removes("ann"), { code: "hold_unknown" });
+    w.here.blind.add("bo");
+    // Bo is told his own reason alone, which goes; a second time he finds nothing, and Ann reads the rest.
+    assert.deepEqual([await removes("bo"), await removes("bo")], ["gone", { code: "nothing_there", place: 0 }]);
+    assert.deepEqual(await told(w, "bo", { aside: true }), [[flagged, "", null]]);
+    assert.deepEqual(await told(w, "ann", { aside: true }), [[flagged, "Zanzibar signed it.", null]]);
+    assert.equal(await w.takeOut(draft, place, "unlawful_to_hold", "ann"), "gone");
+    assert.deepEqual(await told(w, "ann", { aside: true }), []);
+  },
 });

@@ -11,6 +11,7 @@ const table = (
   key: readonly string[],
   exportClass: ExportClass,
   create: (table: Creating) => readonly Statement[],
+  since: ((table: Creating) => readonly Statement[]) | null = null,
 ): TableDeclaration =>
   must(
     declareTable({
@@ -20,7 +21,7 @@ const table = (
       purge: "clear",
       exportClass,
       bundleColumn: "project",
-      migrations: [{ step: 1, statements: create }],
+      migrations: [{ step: 1, statements: create }, ...(since === null ? [] : [{ step: 2, statements: since }])],
     }),
     `the table ${name}`,
   );
@@ -87,9 +88,15 @@ export const DRAWN_FINDING = table("drawn_finding", ["draft", "finding"], "never
 
 /** Each expunging: what kinds of place, the ground, why, by whom, when, and what the hold's check answered. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-export const EXPUNGING = table("expunging", ["position"], "exported", (t) => [
-  sql`CREATE TABLE ${t} (project TEXT NOT NULL, position INTEGER NOT NULL, draft TEXT NOT NULL, places TEXT NOT NULL, ground TEXT NOT NULL, reason TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL, PRIMARY KEY (project, position))`,
-]);
+export const EXPUNGING = table(
+  "expunging",
+  ["position"],
+  "exported",
+  (t) => [
+    sql`CREATE TABLE ${t} (project TEXT NOT NULL, position INTEGER NOT NULL, draft TEXT NOT NULL, places TEXT NOT NULL, ground TEXT NOT NULL, reason TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL, PRIMARY KEY (project, position))`,
+  ],
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN whole INTEGER`],
+);
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   SAID,
