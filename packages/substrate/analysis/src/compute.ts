@@ -594,8 +594,8 @@ function targetReading(
 }
 
 /** What the call is told went of what a threshold's norm being in force rests on, and of what makes the target bind the
- *  body it was read for, or bore on whether another rule displaced it, as each is answered now: a result and a reading are kept as they were made, alike for every
- *  reader. Nothing where no norm is the threshold. */
+ *  body it was read for, or bore on whether another rule displaced it, as each is answered now: a result and a reading
+ *  are kept as they were made, alike for every reader. Nothing where no norm is the threshold. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function targetRemoved(
   state: AnalysisState,
