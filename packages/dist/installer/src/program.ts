@@ -1,5 +1,5 @@
 // The program: which address answers what, and that nothing is done for a request that isn't the installer's own page's.
-import type { InstallerBuild, InstallerReach, Plan, RequestCode, Told } from "../contract.ts";
+import type { InstallerBuild, InstallerReach, Offered, Plan, RequestCode, Told } from "../contract.ts";
 import { look } from "./account.ts";
 import { check, nameAddress } from "./check/check.ts";
 import { handedBy, imagesOf, type Release } from "./check/there.ts";
@@ -7,6 +7,7 @@ import type { Permission } from "./cloudflare/call.ts";
 import { brought, cleared, kept } from "./cookies.ts";
 import { readAddressName, readBegun, readPlan, readRemoval, readRemovalAgreed } from "./form.ts";
 import { holderOf } from "./lock.ts";
+import { offersOf } from "./offers.ts";
 import { INSTALLER_PATHS } from "./paths.ts";
 import { begin, end, held, returned } from "./permission.ts";
 import { jsonIn } from "./read.ts";
@@ -63,6 +64,9 @@ function withCookies(response: Response, cookies: readonly (string | null)[]): R
   return response;
 }
 
+/** Where Cloudflare says that a request came from. */
+const fromOf = (request: Request): unknown => ("cf" in request ? request.cf : null);
+
 /** What a request sent, or `undefined` where that is no JSON, or too much. */
 async function sentBy(request: Request): Promise<unknown> {
   if (request.headers.get("content-type")?.split(";")[0]?.trim() !== "application/json") return undefined;
@@ -81,9 +85,14 @@ export function program(
 ): { readonly fetch: (request: Request) => Promise<Response> } {
   const { makeImage, images } = parts;
 
+  const offered = (request: Request, release: Release): Answer => {
+    const value: Offered = { release: release.version, offers: offersOf(imagesOf(release), fromOf(request)) };
+    return { told: { ok: true, value } };
+  };
+
   const looks = async ({ request, permission, release }: Asked): Promise<Answer> => {
-    const from: unknown = "cf" in request ? request.cf : null;
-    return { told: await look(permission, reach, { version: release.version, images: imagesOf(release) }, from) };
+    const held = { version: release.version, images: imagesOf(release) };
+    return { told: await look(permission, reach, held, fromOf(request)) };
   };
 
   const checks = async ({ request, sent, permission, release }: Asked): Promise<Answer> => {
@@ -143,6 +152,7 @@ export function program(
     // A release that names no credential to ask a copy by could never be confirmed, so it isn't one to begin with.
     const release = await parts.release();
     if (release === null || handedBy(release) === null) return refused("release_refused");
+    if (path === INSTALLER_PATHS.offers) return offered(request, release);
     const sent = await sentBy(request);
     if (path === INSTALLER_PATHS.begin) {
       const what = readBegun(sent);
@@ -156,7 +166,8 @@ export function program(
   }
 
   const isAsked = (path: string): boolean =>
-    path === INSTALLER_PATHS.begin || path === INSTALLER_PATHS.end || Object.hasOwn(byPermission, path);
+    [INSTALLER_PATHS.offers, INSTALLER_PATHS.begin, INSTALLER_PATHS.end].some((one) => one === path) ||
+    Object.hasOwn(byPermission, path);
 
   return {
     fetch: async (request) => {
