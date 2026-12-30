@@ -15,7 +15,9 @@ import {
   parseProposalsAsked,
   parseProposed,
   parseSettingAside,
+  proposalsTold,
   type SetAside,
+  type Uptake,
   type WorkProposalId,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
@@ -23,7 +25,15 @@ import { createEntity, type EntityId, type Page } from "@civicsmith/substrate-en
 import type { CitationRefused, ContactInText, LineId, OrganisationsProposal } from "../contract.ts";
 import { hypothesisIn, inTransaction, isMember, seesProject } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
-import { CAPACITIES, kindOf, LINE_KINDS, LINE_ROLES, MATCH_FIELDS, oneOf } from "./declare.ts";
+import {
+  CAPACITIES,
+  kindOf,
+  LINE_KINDS,
+  LINE_ROLES,
+  MATCH_FIELDS,
+  ORGANISATIONS_FREE_WORDS,
+  oneOf,
+} from "./declare.ts";
 import { basisInUse, citedBy, entityAt, holdLine, isOfNow, judgeLine, type LineCode, refusalOf } from "./lines.ts";
 import { aboutField, accept, refuse } from "./outcome.ts";
 import { isObject, json, keysAre, memberText, NAME_MAX, passage, text, textOrNull } from "./shapes.ts";
@@ -164,6 +174,20 @@ function seen(state: OrgState, ctx: CallContext, row: Row): boolean {
   return read.ok || !UNSEEN.includes(read.code);
 }
 
+/** What tells each proposal of one answer to a call: with why it was set aside as the call may be told it, or `null` where
+ *  that may not see what it names, or what its machine's words rest on where those are what is proposed. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+function toldTo(state: OrgState, ctx: CallContext) {
+  const told = proposalsTold(state.work, ctx, ORGANISATIONS_FREE_WORDS);
+  return (row: Row): { readonly aside?: SetAside } | null => {
+    if (!seen(state, ctx, row)) return null;
+    const made = { by: text(row.proposer), machine: Number(row.machine) === 1, at: text(row.made_at) as Instant };
+    const aside = row.aside_by === null ? {} : { aside: asideOf(row) };
+    const taken = row.uptake === null ? null : json<Uptake<JsonValue>>(row.uptake);
+    return told(made, { proposal: json<JsonValue>(row.proposal), ...aside }, taken);
+  };
+}
+
 /** The project that the assistant's run is over, kept with what it proposes there, since its words may tell of that
  *  project; `null` for a run over none, and for a member's own call. */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
@@ -219,10 +243,11 @@ export async function openOrganisationsProposalsRun(
   const args = parseProposalsAsked(given);
   if (!args.ok) return args;
   const { request, after, limit, aside, about } = args.value;
+  const told = toldTo(state, ctx);
   let position = 0;
   if (after !== null) {
-    const [row] = state.rows(sql`SELECT seq, proposal, project, made_at FROM ${PROPOSAL} WHERE id = ${after}`);
-    if (row === undefined || !seen(state, ctx, row)) return refuse("position_malformed");
+    const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${after}`);
+    if (row === undefined || told(row) === null) return refuse("position_malformed");
     position = Number(row.seq);
   }
   const rows = state.rows(
@@ -231,7 +256,8 @@ export async function openOrganisationsProposalsRun(
   const items: OpenProposal<OrganisationsProposal>[] = [];
   for (const row of rows) {
     if (!isMadeAbout(state.work, ctx, madeBy(row), about)) continue;
-    if (!seen(state, ctx, row)) continue;
+    const one = told(row);
+    if (one === null) continue;
     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
     items.push({
       id: text(row.id) as WorkProposalId,
@@ -240,23 +266,20 @@ export async function openOrganisationsProposalsRun(
       by: text(row.proposer) as OpenProposal<OrganisationsProposal>["by"],
       machine: Number(row.machine) === 1,
       at: text(row.made_at) as Instant,
-      ...(aside ? asideOf(row) : {}),
+      ...(aside && one.aside !== undefined ? { aside: one.aside } : {}),
+      ...(aside && row.uptake !== null
+        ? { taken: { by: text(row.taken_by) as SetAside["by"], at: text(row.taken_at) as Instant } }
+        : {}),
     });
   }
   return accept({ items, next: null });
 }
 
-/** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody
- *  did. */
-const asideOf = (row: Row): Pick<OpenProposal<OrganisationsProposal>, "aside" | "taken"> => ({
-  aside: {
-    by: text(row.aside_by) as SetAside["by"],
-    at: text(row.aside_at) as Instant,
-    reason: textOrNull(row.aside_reason),
-  },
-  ...(row.uptake === null
-    ? {}
-    : { taken: { by: text(row.taken_by) as SetAside["by"], at: text(row.taken_at) as Instant } }),
+/** Who set a proposal aside, when and why. */
+const asideOf = (row: Row): SetAside => ({
+  by: text(row.aside_by) as SetAside["by"],
+  at: text(row.aside_at) as Instant,
+  reason: textOrNull(row.aside_reason),
 });
 
 /** Takes a proposal up as the member's own act, as proposed, edited, or in their own words: a person through
@@ -280,12 +303,10 @@ export async function acceptOrganisationsProposalRun(
   const args = parseAcceptance<OrganisationsProposal>(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const [row] = state.rows(
-    sql`SELECT proposal, project, made_at, uptake FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`,
-  );
+  const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
   if (row === undefined || row.uptake !== null) return refuse("proposal_unknown");
   const held = json<OrganisationsProposal>(row.proposal);
-  if (!seen(state, ctx, row)) return refuse("proposal_unknown");
+  if (toldTo(state, ctx)(row) === null) return refuse("proposal_unknown");
   const uptake = judgeUptake(kindOf(held), args.value.taken);
   // None of organisations' kinds vouches, so `judgeUptake` refusing one would be a defect here.
   if (!uptake.ok) throw new TypeError(`organisations: an uptake was refused (${uptake.code})`);
@@ -392,7 +413,7 @@ export async function setAsideOrganisationsProposalRun(
   if (!isMember(ctx)) return refuse("not_a_member");
   if (args.value.reason !== null && beginsWithAddress(args.value.reason))
     return refuse("text_malformed", aboutField("reason"));
-  const [row] = state.rows(sql`SELECT proposal, project, made_at FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
-  if (row === undefined || !seen(state, ctx, row)) return refuse("proposal_unknown");
+  const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
+  if (row === undefined || toldTo(state, ctx)(row) === null) return refuse("proposal_unknown");
   return inTransaction(state, ctx, (tx) => putAside(state, tx, ctx, args.value));
 }

@@ -65,6 +65,7 @@ import type {
 } from "@civicsmith/kernel-store";
 import type {
   Acceptance,
+  FreeWords,
   OpenProposal,
   ProposalSetAside,
   ProposalsAsked,
@@ -171,6 +172,7 @@ import {
   LINE_TYPE as LINE_TYPEImpl,
   linesOf as linesOfImpl,
   linesRemovedOf as linesRemovedOfImpl,
+  ORGANISATIONS_FREE_WORDS as ORGANISATIONS_FREE_WORDSImpl,
   ORGANISATIONS_PACKAGE as ORGANISATIONS_PACKAGEImpl,
   ORGANISATIONS_WORK_KINDS as ORGANISATIONS_WORK_KINDSImpl,
   officesAsHeld as officesAsHeldImpl,
@@ -1161,7 +1163,7 @@ export const linesRemovedOf: Op<
 /** Takes the handle, a position to read after (`null` for the start) and a limit (1 to 1,000), and returns those of
  *  this package's expungings, in order, each act once, for the package that keeps the holds, which alone can tell the
  *  hold's placer and the administrators. A member's declared tie is among them, as any line, and nothing says that it
- *  was one; and so is, once, what was read of a file that gave way. `next` is the position to read after, the one given where none is returned. A copy put back
+ *  was one; and so is, once, what was read of a file that gave way, and each proposal whose machine's words went. `next` is the position to read after, the one given where none is returned. A copy put back
  *  holds no answer of the hold's, so in it each of those made before reads `unknown`. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const linesExpungedUnderHold: (
@@ -1309,6 +1311,12 @@ export const setAsideOrganisationsProposal: Op<
   ArgumentsMalformed | NotAMember | TextMalformed | ProposalUnknown,
   "authored"
 > = setAsideOrganisationsProposalImpl;
+
+/** Where a machine's own words stand in what it proposes (`FreeWords` of `kernel/work`, and the rule of its head): the
+ *  name of a person, which nothing here holds to the passage cited and without which no person is proposed; so whoever may
+ *  not see all that its run had read is told of none. A line and a match are told by what they name. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const ORGANISATIONS_FREE_WORDS: FreeWords = ORGANISATIONS_FREE_WORDSImpl;
 
 /** The three kinds of work organisations asks for, each received by `proposeToOrganisations`: a proposed person, a
  *  proposed line and a possible identity match. Taking one up never has a member vouch for a legal or authored

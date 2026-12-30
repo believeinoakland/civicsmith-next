@@ -108,6 +108,7 @@ import {
   careerOf,
   holderAt,
   linesOf,
+  ORGANISATIONS_FREE_WORDS,
   openOrganisationsProposals,
   proposeToOrganisations,
   readLine,
@@ -596,7 +597,7 @@ const PROPOSALS: readonly Proposal[] = [
     proposeToOrganisations,
     "propose_reading",
     listed(openOrganisationsProposals),
-    { parts: [], named: ["label"], worded: AS_NAMED },
+    { parts: [], named: ["label"], worded: AS_NAMED, free: ORGANISATIONS_FREE_WORDS },
   ],
   [proposeToTime, "propose_reading", listed(openTimeProposals), { parts: [] }],
   // It comes with its work alone, since a member who hasn't switched suggestions on is given none, and no run's call

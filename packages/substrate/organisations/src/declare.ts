@@ -553,6 +553,13 @@ export const ORGANISATIONS_WORK_KINDS: typeof C.ORGANISATIONS_WORK_KINDS = Objec
   workKind("organisations_match_proposal"),
 ]) as unknown as typeof C.ORGANISATIONS_WORK_KINDS;
 
+/** Where a machine's own words stand in what it proposes: a person's name, which is held to no passage here. A line's kind,
+ *  role and capacity are of closed lists, and a match names records and fields. */
+export const ORGANISATIONS_FREE_WORDS: typeof C.ORGANISATIONS_FREE_WORDS = Object.freeze({
+  whole: ["person.label"],
+  beside: [],
+});
+
 /** The work kind a proposal is of. */
 export function kindOf(proposal: C.OrganisationsProposal): WorkKind<JsonValue, C.OrganisationsProposal> {
   const [person, line, match] = ORGANISATIONS_WORK_KINDS;
