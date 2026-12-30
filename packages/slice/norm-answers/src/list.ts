@@ -13,6 +13,7 @@ import {
   type Norm,
   type NormId,
   normsOfKinds,
+  type OverrideHeld,
   roleKinds,
   type VersionInForce,
 } from "@civicsmith/substrate-norms";
@@ -264,14 +265,50 @@ function answerCounts(
     ])
   );
 }
-/** Whether a version's own answer counts here: of several records or later versions that each give it, one is enough. */
-function aloneCounts(state: State, within: CallContext | null, rule: Rule, read: VersionInForce): boolean {
+/** What says from when a version stood: its stated start, and the two captures that it rests on. */
+const startOf = ({ period: { start }, basis }: Norm) => [
+  start.stated ? start : null,
+  basis !== null && "captures" in basis ? basis : null,
+];
+/** Whether a version's own answer counts here, with the bounds that it goes by and doesn't name: of several records or
+ *  later versions that each give it, one is enough. */
+function aloneCounts(
+  state: State,
+  within: CallContext | null,
+  rule: Pick<Rule, "project" | "norm">,
+  read: VersionInForce,
+): boolean {
   const counts = (answer: unknown) => answerCounts(state, within, rule, answer);
   const { answer, knownThrough, laterVersions } = read;
-  if (knownThrough.length > 0) return knownThrough.some(({ source }) => counts(source));
-  return counts(answer.reason) && (laterVersions.length === 0 || laterVersions.some(({ id }) => counts(id)));
+  const { reason } = answer;
+  const held = normHeld(state, rule.norm);
+  if (!held.ok) return false;
+  if ("excludedBy" in reason && reason.boundBy === null)
+    return counts(reason.excludedBy === "end" ? held.value.period.end : startOf(held.value));
+  if (answer.answer === "in_force" && !counts(startOf(held.value))) return false;
+  return (
+    (knownThrough.length === 0 ? counts(reason) : knownThrough.some(({ source }) => counts(source))) &&
+    (laterVersions.length === 0 || laterVersions.some((one) => counts([one.id, startOf(one)])))
+  );
 }
 
+/** Whether what may end an override has come, by what counts here: an event, or a later version of the norm that overrides,
+ *  one of which that doesn't count here is as none (`null`). Where only a paper that doesn't count gives its day, that isn't
+ *  known. */
+function cameHere(
+  state: State,
+  within: CallContext | null,
+  rule: Rule,
+  { by, ended }: OverrideHeld["ends"][number],
+  over: Norm | null,
+): OverrideHeld["ends"][number]["ended"] | null {
+  const counts = (answer: unknown) => answerCounts(state, within, rule, answer);
+  const later = by.startsWith("STD-") ? normHeld(state, by as NormId) : null;
+  if (later === null) return counts(by) ? ended : "undetermined";
+  if (!counts(by)) return null;
+  // One that the norm itself took the place of ended nothing, whatever its day.
+  return over?.supersedes === by || (later.ok && counts(startOf(later.value))) ? ended : "undetermined";
+}
 /** Each override of a portion on a day that counts here, isn't over and may displace the rule for the office: whether it is
  *  `on`, or `unsure`, since its end, its own force or whether the overriding norm binds the office isn't known. One by a
  *  norm that the office is outside of displaces nothing for it, whomever else it holds for. */
@@ -285,7 +322,8 @@ function displacing(state: State, within: CallContext | null, rule: Rule, date: 
     .flatMap(({ override: { by }, ends }) => {
       const its = { project, norm: by.norm, portion: by.path, office };
       const own = aloneOn(state, within, its, date)?.answer ?? "undetermined";
-      const ended = ends.filter((one) => answerCounts(state, within, rule, one.by)).map((one) => one.ended);
+      const over = normHeld(state, by.norm);
+      const ended = ends.map((one) => cameHere(state, within, rule, one, over.ok ? over.value : null));
       if (own === "not_in_force" || ended.includes("yes")) return [];
       const { reads } = bindsOn(state, within, { project, norm: by.norm, office }, date);
       if (reads === "no") return [];
@@ -311,7 +349,7 @@ function turnsOf(
   { project, norm, portion }: Rule,
   withWhole: boolean,
 ): readonly Turn[] {
-  if (portion === null) return [];
+  if (portion === null && !withWhole) return [];
   const [held, read] = [normHeld(state, norm), boundsHeld(state, norm)];
   const counts = (documents: readonly string[]) => allCount(state, within, project, documents);
   const daysOf = (event: string): Ends => {
@@ -328,7 +366,7 @@ function turnsOf(
     return [{ id, isMove, ...on }];
   });
   const end = withWhole && held.ok ? held.value.period.end : null;
-  if (!end?.stated) return all;
+  if (!end?.stated || ("cites" in end && !counts(documentsIn(end.cites)))) return all;
   // A stated end is the last day on which it stood.
   const { first, last } = "event" in end ? daysOf(end.event) : endsOf(end.date, end.date.zone);
   return [...all, { id: null, isMove: false, first, last: last === null ? null : dayBeside(last, 1) }];
@@ -337,43 +375,91 @@ function turnsOf(
  *  is asked, and no override. */
 function aloneOn(state: State, within: CallContext | null, rule: Rule, date: string): InForceAnswer | null {
   const alone = versionHeld(state, { norm: rule.norm, date });
-  if (!alone.ok || !aloneCounts(state, within, rule, alone.value)) return null;
+  if (!alone.ok) return null;
   const { answer } = alone.value;
-  const { reason } = answer;
-  if ("excludedBy" in reason) {
-    // The whole may have ended as this portion of it was moved.
-    const moved = reason.excludedBy === "end" ? endedOn(turnsOf(state, within, rule, true), date) : null;
-    return moved?.answer === "undetermined" ? moved : answer;
+  const isCounted = aloneCounts(state, within, rule, alone.value);
+  if ("excludedBy" in answer.reason && answer.reason.excludedBy === "end") {
+    // The whole may have ended as this portion of it was moved; and where a paper that doesn't count here ended it, one
+    // that does may have too.
+    const ended = endedOn(turnsOf(state, within, rule, true), date);
+    if (isCounted) return ended?.answer === "undetermined" ? ended : answer;
+    return ended?.answer === "not_in_force" ? ended : null;
   }
+  if (!isCounted) return null;
+  if (answer.answer === "not_in_force") return answer;
   const ended = endedOn(turnsOf(state, within, rule, false), date);
   return ended?.answer === "not_in_force" || answer.answer === "in_force" ? (ended ?? answer) : answer;
 }
+/** Whether a norm's own answer on a day, which names nothing that doesn't count here, is so by what counts here for the
+ *  office; `own`, what the version answers alone. */
+function isAsTold(
+  state: State,
+  within: CallContext | null,
+  rule: Rule,
+  date: string,
+  { answer: told, reason, version }: InForceAnswer,
+  own: InForceAnswer | null,
+): boolean {
+  // That another version was in force doesn't name what ended this one.
+  if (version !== null && version !== rule.norm)
+    return own !== null && (own.answer === "not_in_force" || "textNotHeld" in own.reason);
+  // Nor does a stated bound say whose it is.
+  if ("excludedBy" in reason) return reason.boundBy !== null;
+  // That it is in force doesn't name what ended an override, which may be told by a paper that doesn't count here; and that
+  // it is overridden doesn't tell for whom.
+  if ("overriddenBy" in reason) {
+    const { norm, path } = reason.overriddenBy;
+    return displacing(state, within, rule, date).some(
+      ({ by, is }) => by.norm === norm && by.path === path && (is === "on" || told === "undetermined"),
+    );
+  }
+  return told !== "in_force" || (own?.answer === "in_force" && displacing(state, within, rule, date).length === 0);
+}
+/** What a version that stands alone, or may, comes to beside the others that the norm's own answer names, as that would say
+ *  it, had it none but those that count here; `null` where none of them may have stood then. */
+// canon:9zvv73 — Two versions that both cover a date are answered undetermined, naming both, and the later is not preferred
+function besideOn(
+  state: State,
+  within: CallContext | null,
+  rule: Rule,
+  date: string,
+  { reason, version }: InForceAnswer,
+  own: InForceAnswer,
+): InForceAnswer | null {
+  const { norm } = rule;
+  const named = new Set([
+    ...("versionsCover" in reason ? reason.versionsCover : []),
+    ...("noVersionDecides" in reason ? reason.noVersionDecides : [norm]),
+    ...(version === null ? [] : [version]),
+  ]);
+  const each = [...named].flatMap((one) => {
+    if (one === norm) return [{ one, answer: own.answer }];
+    if (!answerCounts(state, within, rule, one)) return [];
+    const answer = aloneOn(state, within, { ...rule, norm: one }, date)?.answer ?? "undetermined";
+    return answer === "not_in_force" ? [] : [{ one, answer }];
+  });
+  if (each.length < 2) return null;
+  const covering = each.filter(({ answer }) => answer === "in_force").map(({ one }) => one);
+  const reads = covering.length > 1 ? { versionsCover: covering } : { noVersionDecides: each.map(({ one }) => one) };
+  return { answer: "undetermined", reason: reads, version: null };
+}
 /** What a norm's own answer on a day comes to, by what counts here, for the office. Another version or an override that
  *  doesn't count here is as none, and so are what ended one and an override that doesn't hold for the office: the version
- *  is then read alone, with what ended the portion, and beside it each override that does. */
+ *  is then read alone, with what ended the portion, and beside it each other version that the answer names and that may
+ *  have stood then, and each override. */
 export function forceOn(state: State, within: CallContext | null, rule: Rule, date: string): InForceAnswer | null {
   const { norm, portion } = rule;
-  const { norms, whole } = state.given;
   const read = forceHeld(state, { norm, path: portion as PortionPath | null, date });
   if (!read.ok) return null;
-  const { answer: told, reason, version } = read.value;
-  if (answerCounts(state, within, rule, [reason, version])) {
-    // That it is in force doesn't name what ended an override, which may be told by a paper that doesn't count here; and
-    // that it is overridden doesn't tell for whom.
-    const over = "overriddenBy" in reason ? reason.overriddenBy : null;
-    const isOwn = version === norm || (version === null && over !== null);
-    const all = isOwn ? displacing(state, within, rule, date) : [];
-    const isAsTold =
-      over === null
-        ? told !== "in_force" || all.length === 0
-        : !isOwn ||
-          all.some(
-            ({ by, is }) => by.norm === over.norm && by.path === over.path && (is === "on" || told === "undetermined"),
-          );
-    if (isAsTold) return read.value;
-  }
-  const alone = aloneOn(state, within, rule, date);
-  return alone?.answer === "in_force" ? (displacedOn(state, within, rule, date) ?? alone) : alone;
+  const { reason, version } = read.value;
+  const own = aloneOn(state, within, rule, date);
+  if (answerCounts(state, within, rule, [reason, version]) && isAsTold(state, within, rule, date, read.value, own))
+    return read.value;
+  if (own === null || own.answer === "not_in_force") return own;
+  return (
+    besideOn(state, within, rule, date, read.value, own) ??
+    (own.answer === "in_force" ? (displacedOn(state, within, rule, date) ?? own) : own)
+  );
 }
 export const forceTold = (answer: InForceAnswer | null, norm: string): Told => {
   if (answer === null) return NOT_RECORDED;
@@ -400,17 +486,30 @@ export function overDays(on: readonly string[], tell: (date: string) => Told): T
   return all ?? UNDATED;
 }
 
-/** What leads to whether a norm binds and doesn't count here: each fact and each line by the document it was read in, the
- *  laws that impose the norm and the norms that lead to it by their own, and the events that any of these goes by. */
-function uncounted(state: State, within: CallContext | null, project: string, leads: readonly BindingTurnsOn[]) {
+/** What leads on a day to whether a norm binds and doesn't count here: each fact and each line by the document it was read
+ *  in, the laws that impose the norm and the norms that lead to it by their own and by what has them in force then, and
+ *  the events that any of these goes by. */
+function uncounted(
+  state: State,
+  within: CallContext | null,
+  { project, norm: asked }: Pick<Rule, "project" | "norm">,
+  leads: readonly BindingTurnsOn[],
+  date: string,
+) {
   const counts = (documents: readonly string[]) => allCount(state, within, project, documents);
+  const isTold = (norm: NormId): boolean => {
+    const read = versionHeld(state, { norm, date });
+    return (
+      read.ok && (read.value.answer.answer !== "in_force" || aloneCounts(state, within, { project, norm }, read.value))
+    );
+  };
   return new Set<string>(
     leads.flatMap(({ norm, facts, lines, laws, events }) => [
       ...facts.filter(({ document }) => !counts([document])).map(({ fact }) => fact),
       ...lines.filter((line) => !lineCounts(state, within, project, line as LineId)),
-      ...laws.filter((law) => !counts(documentsOf(state, law))),
+      ...laws.filter((law) => !counts(documentsOf(state, law)) || !isTold(law)),
       ...events.filter((event) => !counts(eventDocuments(state, event))),
-      ...(counts(documentsOf(state, norm)) ? [] : [norm]),
+      ...(counts(documentsOf(state, norm)) && (norm === asked || isTold(norm)) ? [] : [norm]),
     ]),
   );
 }
@@ -424,7 +523,7 @@ export function boundOn(
 ): BindingRead | null {
   const leads = turnsOnHeld(state, norm, office);
   if (!leads.ok) return null;
-  const without = uncounted(state, within, project, leads.value);
+  const without = uncounted(state, within, { project, norm }, leads.value, date);
   const read = boundHeld(state, { norm, body: office, date }, without);
   return read.ok ? read.value : null;
 }

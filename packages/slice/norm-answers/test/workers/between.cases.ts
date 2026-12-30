@@ -1,6 +1,6 @@
 // How a rule stood for an act that is known only to a year, where it was displaced, or another law of its list was, for
-// some months between the first day and the last; for whom an override displaces a rule; and what a repeal of a portion
-// alone comes to where a paper that doesn't count in the project gives its day.
+// some months between the first day and the last; for whom an override displaces a rule; and what a repeal, an order's end
+// and another version come to where a paper that doesn't count in the project alone tells of them.
 import assert from "node:assert/strict";
 import { recordAdoption, recordOutside } from "@civicsmith/substrate-norm-binding";
 import { holdPortion, roleKinds, writeRelation } from "@civicsmith/substrate-norms";
@@ -32,10 +32,18 @@ async function section(w: W, date: string) {
   return { of, target };
 }
 type Asked = Awaited<ReturnType<typeof section>>["of"];
-/** An order in force over the days given, by which a portion is overridden while it is. */
-async function order(w: W, citation: string, [from, to]: readonly [string, string], target: Target) {
+/** The same, or a norm asked of by the whole. */
+type Whole = Omit<Asked, "portion"> & { readonly portion: string | null };
+/** An order in force over the days given, by which a portion is overridden while it is; `end`, what else states its end. */
+async function order(
+  w: W,
+  citation: string,
+  [from, to]: readonly [string, string],
+  target: Target,
+  other: { readonly end?: object } = {},
+) {
   const { document } = await bring(w, `${citation}: it goes before the bylaw on contracts.`);
-  const norm = await declared(w, document, from, { on: to, by: document }, citation);
+  const norm = await declared(w, document, from, { on: to, by: document }, citation, undefined, other);
   const by = await portionOf(w, norm, "1", document);
   const cites = { document, extent: paragraph(0) };
   await w.done("ann", recordOverride, { by, target, until: { revision: true }, cites, reason: "It says so." });
@@ -59,8 +67,8 @@ async function opened(w: W) {
   const { document } = await bring(w, "The new hall opened on 1 January 2026.", { limitedTo: [DUES] });
   return { event: (await eventOn(w, document, "2026-01-01")) as EventId };
 }
-const stood = (w: W, of: Asked) => stoodFor(answersOf(w), named(of), null, null) ?? assert.fail("it is held");
-const named = (of: Asked) => of as Parameters<typeof stoodFor>[1];
+const stood = (w: W, of: Whole) => stoodFor(answersOf(w), named(of), null, null) ?? assert.fail("it is held");
+const named = (of: Whole) => of as Parameters<typeof stoodFor>[1];
 const kinds = (of: ReturnType<typeof stood>) => [...new Set(of.by.map(({ inForce }) => inForce?.answer))].sort();
 const shown = async (w: W, of: Asked) => (await w.done("ann", readNormAnswers, of)).norm.inForce;
 const isNamed = async (w: W, of: Asked) => {
@@ -186,5 +194,53 @@ export const Cases = casesObject({
       assert.deepEqual(kinds(stood(w, of)), ["overridden"]);
       await repeals(w, { norm, path: "1" }, "Order 4 is repealed once the new hall opens.", await opened(w));
       assert.deepEqual(stood(w, of).inForce, { reads: "not_known", why: "noVersionDecides" });
+    },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
+  "nor is it where such a paper alone gives the day of the end that the order states itself": async (state, env) => {
+    const w = world(state, env);
+    const { of, target } = await section(w, "2026-03-03");
+    const end = { stated: true, ...(await opened(w)) };
+    await adopts(w, await order(w, "Order 4", ["2020-01-01", "2027-12-31"], target, { end }), of.office);
+    assert.deepEqual(stood(w, of).inForce, { reads: "not_known", why: "noVersionDecides" });
+  },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
+  "nor where such a paper alone gives the day from which a later version took the order's place": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { of, target } = await section(w, "2026-03-03");
+    const norm = await order(w, "Order 4", ["2020-01-01", "2027-12-31"], target);
+    await adopts(w, norm, of.office);
+    assert.deepEqual(kinds(stood(w, of)), ["overridden"]);
+    const { document } = await bring(w, "Order 4, as revised, is in force once the new hall opens.");
+    const start = { stated: true, ...(await opened(w)) };
+    await declared(w, document, "2026-01-01", undefined, "Order 4", undefined, { start, supersedes: norm });
+    assert.deepEqual(stood(w, of).inForce, { reads: "not_known", why: "noVersionDecides" });
+  },
+
+  // canon:9zvv73 — Two versions that both cover a date are answered undetermined, naming both, and the later is not preferred
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a version held in a paper of another project takes no other's place, nor is one ended by a day that such a paper gives":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of } = await begun(w);
+      const { document: newer } = await bring(w, "No officer shall sign a contract for more than £90,000.");
+      await declared(w, newer, "2026-01-01");
+      assert.deepEqual(stood(w, of).inForce, { reads: "not_known", why: "versionsCover" });
+      const { document: theirs } = await bring(w, "No officer shall sign any contract.", { limitedTo: [DUES] });
+      await declared(w, theirs, "2026-01-01", undefined, undefined, undefined, { restrictedTo: [DUES] });
+      assert.deepEqual(stood(w, of).inForce, { reads: "not_known", why: "versionsCover" }, "and nothing tells of it");
+
+      const { document: old } = await bring(w, "The harbor is closed at night until the new hall opens.");
+      const { document: next } = await bring(w, "The harbor is open at night.");
+      const end = { stated: true, ...(await opened(w)) };
+      const norm = await declared(w, old, "2019-05-01", undefined, "P.E.B.L. § 23", undefined, { end });
+      await declared(w, next, "2025-01-01", undefined, "P.E.B.L. § 23");
+      assert.deepEqual(stood(w, { ...of, norm }).inForce, { reads: "not_known", why: "not_recorded" });
     },
 });

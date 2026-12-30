@@ -145,7 +145,8 @@
 //
 // Rule: what overrides the norm. An override displaces the norm for the office as far as the norm that overrides binds the
 // office then, by what counts here: not at all where the office is outside that one; and where whether it binds isn't
-// known, neither is it known whether the norm was overridden. `NormThen` gives the norm's own answer, whomever it is of.
+// known, neither is it known whether the norm was overridden; nor is it where only a paper that doesn't count here gives the
+// day on which the override, or the norm that overrides, began or ended. `NormThen` gives the norm's own answer, whomever it is of.
 //
 // Rule: whether it binds, for the outcome. By `binds` of `substrate/norm-binding`: `binds` is a yes; a benchmark is a
 // no only by a record which shows that the norm doesn't reach the office, which is one of the office as outside it
