@@ -264,8 +264,17 @@ export const PARSE = {
   },
   setAsideSuggestedVersion: parseSettingAside,
   suggestedAgainst: parser<ArgsOf<typeof C.suggestedAgainst>>({
-    questions: (value) => Array.isArray(value) && value.length >= 1 && value.length <= 20 && listOf(text)(value),
+    project: text,
+    findings: (value) =>
+      Array.isArray(value) &&
+      value.length >= 1 &&
+      value.length <= 20 &&
+      listOf(fields({ question: text, version: text }))(value),
   }),
+  sayWhetherAgainst: parser<ArgsOf<typeof C.sayWhetherAgainst>>(
+    { project: text, version: text, proposal: text, against: flag },
+    { instead: flag },
+  ),
   narrowerParts: parser<ArgsOf<typeof C.narrowerParts>>({ question: text, version: orNull(text), leg: text }),
   narrowLeg: parser<ArgsOf<typeof C.narrowLeg>>(
     { question: text, leg: text, where: legIn, place: json },
@@ -431,6 +440,11 @@ export const acceptSuggestedForTeam: typeof C.acceptSuggestedForTeam = act(
 export const setAsideSuggestedVersion: typeof C.setAsideSuggestedVersion = act(
   "set_aside_suggested_version",
   PARSE.setAsideSuggestedVersion,
+  "reversible",
+);
+export const sayWhetherAgainst: typeof C.sayWhetherAgainst = act(
+  "say_whether_against",
+  PARSE.sayWhetherAgainst,
   "reversible",
 );
 export const suggestedAgainst: typeof C.suggestedAgainst = look("suggested_against", PARSE.suggestedAgainst, null);
