@@ -7,7 +7,7 @@ import { armQuestions, registerQuestionWake } from "@civicsmith/slice-question-k
 import { registerSuggestedVersions } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
 import { hideVersionRun, moveVersionRun, writeVersionRun } from "./accounts.ts";
-import { suggestedAgainstRun } from "./against.ts";
+import { sayWhetherRun, suggestedAgainstRun } from "./against.ts";
 import { citationsConsumer } from "./citations.ts";
 import { concludeRun } from "./concluding.ts";
 import * as D from "./declare.ts";
@@ -83,6 +83,7 @@ export const startCiting: typeof C.startCiting = (start) => {
     provide(D.acceptSuggestedVersion, PARSE.acceptSuggestedVersion, acceptRun),
     provide(D.acceptSuggestedForTeam, PARSE.acceptSuggestedForTeam, acceptForTeamRun),
     provide(D.setAsideSuggestedVersion, PARSE.setAsideSuggestedVersion, setAsideRun),
+    provide(D.sayWhetherAgainst, PARSE.sayWhetherAgainst, sayWhetherRun),
     provide(D.suggestedAgainst, PARSE.suggestedAgainst, suggestedAgainstRun),
     provide(D.narrowerParts, PARSE.narrowerParts, partsRun),
     provide(D.narrowLeg, PARSE.narrowLeg, narrowRun),

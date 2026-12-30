@@ -28,7 +28,8 @@ const table = (
  *  run, and the project that was over; `held_to` is 1 where that project alone sees it; who sent it, and whether that was
  *  the assistant; `sent`, what was proposed; and `account`, as JSON, what was made of it, its legs in the form
  *  `slice/question-keeping` holds one in. A row goes as the account is taken up, since the question then holds it; one that
- *  had been set aside stays, with who took it up and when, and counts for nothing but the telling of both. One taken up
+ *  had been set aside stays, with who took it up and when, and counts for nothing but the telling of both; and so does one
+ *  of which an owner said whether it speaks against a claim (`SAID_AGAINST`). One taken up
  *  without something that it said cuts against stays as it stood, open or set aside. */
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 export const SUGGESTED = table(
@@ -39,6 +40,19 @@ export const SUGGESTED = table(
   ],
   { key: ["proposal"] },
   (t) => [sql`ALTER TABLE ${t} ADD COLUMN taken_by TEXT`, sql`ALTER TABLE ${t} ADD COLUMN taken_at TEXT`],
+);
+/** What owners said of another answer than their case's: the proposal, the project, the version whose claim it was said
+ *  of, whether the answer speaks against that, who said it and when. Only added to, and the last word holds. No claim is
+ *  in it, and a version's name may be given again once it is expunged, so the rows go with the version and with the
+ *  proposal. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+export const SAID_AGAINST = table(
+  "said_against",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, question TEXT NOT NULL, proposal TEXT NOT NULL, project TEXT NOT NULL, version TEXT NOT NULL, against INTEGER NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_question ON ${t} (question, n)`,
+  ],
+  { key: ["n"] },
 );
 /** The pairings of a leg and a newer copy of its document, or its own document read again or cleared: one for each leg,
  *  by its key, and document, whatever versions hold the leg. `state` is one of `PAIRING` (`states.ts`), `said` the
@@ -82,4 +96,11 @@ export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMA
   bundleColumn: null,
 });
 
-export const TABLES: readonly TableDeclaration[] = Object.freeze([SUGGESTED, PAIRED, TO_INTERPRET, UNDER_HOLD, KEPT]);
+export const TABLES: readonly TableDeclaration[] = Object.freeze([
+  SUGGESTED,
+  SAID_AGAINST,
+  PAIRED,
+  TO_INTERPRET,
+  UNDER_HOLD,
+  KEPT,
+]);
