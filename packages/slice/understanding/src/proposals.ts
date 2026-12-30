@@ -111,7 +111,11 @@ export function proposalIn(look: Look, tables: ProposalTables, row: Row): Propos
   const words = new Map(held.map((one) => [String(one.part), String(one.words)]));
   const by = String(row.by_actor) as Actor;
   const machine = Number(row.machine) === 1;
-  const told = look.tells({ by, machine, at, words, decided });
+  // What a member made theirs is told where they said it, and whoever takes one up may name more there than it named.
+  const theirs = decided.filter(
+    ({ did, hypothesis }) => did !== "taken_up" || hypothesisFor(look, hypothesis) !== null,
+  );
+  const told = look.tells({ by, machine, at, words, decided: machine ? theirs : decided });
   if (told === null) return null;
   const isTold = words.has("statement") && !look.withholds(at, named) && !isLeft(state, id);
   return {

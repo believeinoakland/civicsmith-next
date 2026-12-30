@@ -28,8 +28,8 @@
 // Rule: whose words an AI's are, and who is told them. What an AI writes of its own as it proposes a hypothesis rests on
 // all that its run had read by then (rule: on what a machine's words rest, of `kernel/work`), so it is told only to a call
 // that may see all of that. What is supposed is what is proposed: to any other call there is no such proposal, in any list,
-// item, act or refusal, whether its words stand or were expunged, but where the call sees that a member took it up as it
-// was, or left that sentence as it was in an edit: that is theirs. How it was worked out, and what each thing contributes,
+// item, act or refusal, whether its words stand or were expunged, but where the call sees the hypothesis as which a member
+// took it up as it was, or left that sentence as it was in an edit: that is theirs. How it was worked out, and what each thing contributes,
 // then stand as a text of nothing, as where the AI gave none, but where all was taken up as proposed; and why another member
 // set it aside is `null`. Once something that the run had read is expunged, the words of an AI's that are left go for good,
 // with why one was set aside, by a litigation hold on anything in the team. The hypothesis that a member holds of it stays.
@@ -656,8 +656,8 @@ export const weighSideBySide: Op<
 
 /** What is proposed as a hypothesis: the question; the project a member proposes it from, which they have joined, or
  *  `null`; what it supposes; how it was worked out, in the proposer's words; and each thing it was worked out from,
- *  with what that contributes, at most `ABOUT_MAX` of them. For the last two an AI may give a text of nothing. The assistant names no project, since its run says it; one
- *  it names is refused as malformed, as is a proposal of its that says nothing it was worked out from. It has no place
+ *  with what that contributes, at most `ABOUT_MAX` of them. For the last two an AI may give a text of nothing. The
+ *  assistant names no project, since its run says it; one it names is refused as malformed, as is a proposal of its that says nothing it was worked out from. It has no place
  *  for how likely, important or suspicious anything is. */
 // canon:6ema10 — A signal comes with its method, inputs, contributions and false-alarm rate, and is published only on a member's proof
 export type HypothesisProposal = {

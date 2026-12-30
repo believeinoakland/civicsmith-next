@@ -122,7 +122,8 @@ export const Cases = casesObject({
       tips.hidden = true;
       const next = () => sent(w, AI, question, SECRET);
       const [whole, left, changed, hidden] = [await next(), await next(), await next(), await next()];
-      for (const proposal of [whole, left, changed, hidden])
+      const limited = await next();
+      for (const proposal of [whole, left, changed, hidden, limited])
         await w.done("cy", setHypothesisAside, { proposal, reason: "Not yet." });
       makeBlind(w);
       assert.deepEqual(await told(w, "dee", true), []);
@@ -136,6 +137,9 @@ export const Cases = casesObject({
       const words = { uptake: "own_words", content: { ...content, statement: "It went abroad." } } as const;
       const { hypothesis } = await w.done("ann", takeUpHypothesis, taking(changed, words));
       await w.done("bo", takeUpHypothesis, taking(hidden, AS_PROPOSED, TIPS));
+      // Ann says the same sentence of something that Dee doesn't see, so Dee is told of neither.
+      const apart = { ...content, about: [{ record: row(w, "limited", [[TIPS]]) }], statement: SECRET };
+      await w.done("ann", takeUpHypothesis, taking(limited, { uptake: "edited", content: apart }));
       assert.deepEqual(await told(w, "dee", true), [
         [whole, SECRET, HOW, PART, null, "ann"],
         [left, SECRET, "", "", null, "ann"],
@@ -148,6 +152,7 @@ export const Cases = casesObject({
           [left, SECRET, "Not yet.", "ann"],
           [changed, SECRET, "Not yet.", "ann"],
           [hidden, SECRET, "Not yet.", null],
+          [limited, SECRET, "Not yet.", "ann"],
         ],
       );
       // The hypothesis is the member's, and says from which proposal it came; that answers as none.
