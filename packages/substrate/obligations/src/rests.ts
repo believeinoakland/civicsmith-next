@@ -688,5 +688,6 @@ export function limitsOf(state: ObligationsState, whole: CallContext, row: Recor
   const isKept = told?.sets.map((set) => kept.includes(set)) ?? [];
   const as = told && { ...told, sets: kept, on: told.on.filter((_, one) => isKept[one]) };
   const { limitedTo: limits, item } = limitsBy(state, whole, row, as);
-  return { limitedTo: [...limits, ...beside] as unknown as LimitedTo, item };
+  const all = [...limits, ...beside];
+  return all.some((one) => one.length === 0) ? SEEN_BY_NOBODY : { limitedTo: all as unknown as LimitedTo, item };
 }

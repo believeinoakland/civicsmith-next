@@ -335,8 +335,8 @@ export const Cases = casesObject({
       value(overdueNoticed(w.obligations, w.ctx.ann, null, 10)).items.map((t) => t.obligation),
       [stated],
     );
-    // Bo may not see that the third was canceled: he derives it by its date, and no recorded change tells him.
-    assert.deepEqual(await states(id, w.ctx.bo), [off, open, ["overdue", null, []]]);
+    // Bo may not see that the third was canceled: he derives it by its date, and is told so.
+    assert.deepEqual(await states(id, w.ctx.bo), [off, open, ["overdue", null, ["overdue"]]]);
     // Rescheduled, it still holds the day it was put off from, and is timed from its new day once that governs.
     const moved = { testimony: { basis: "The new notice says so.", date: "2026-02-03" } };
     const told = await wrote(w, setStatus, { event: postponed.id, status: "rescheduled", attestation: moved });
