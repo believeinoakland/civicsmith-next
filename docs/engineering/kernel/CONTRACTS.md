@@ -135,7 +135,7 @@ Who a presented credential is, and the credentials themselves. It gives the comp
 
 Which team this instance is, which jurisdiction profiles it uses, the team's time zone and fiscal year, and what it reports about itself. The team is recorded once and never changed by an update.
 
-- `installInstance`, `recordTeam`, `producingTeam`: the install act and the team.
+- `installInstance`, `recordTeamAtClaim`, `recordTeam`, `producingTeam`: the install act, and the team, which the founder's claim records.
 - `profiles`, `chooseProfiles`: the chosen profiles.
 - `teamZone`, `setTeamZone`: the team's zone, or none.
 - `teamFiscalYear`, `setTeamFiscalYear`, `teamFiscalYearReader`: the team's stated fiscal year, or none (the profiles' governs); the reader is given to money.
