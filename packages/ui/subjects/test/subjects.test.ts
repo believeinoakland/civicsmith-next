@@ -2444,6 +2444,13 @@ test("an office that relied on a rule and one outside it are listed apart from w
   assert.deepEqual(on("ordinance").act(OPS.recordOutside)?.args(given), {
     ...{ of: { norm: "STD-1" }, body: "ENT-2", cites, from: null, to: null, reason: "why" },
   });
+  // canon:84kats — An imprecise date is held as a band, graded, and never guessed
+  const since = (day: string) =>
+    on("ordinance")
+      .act(OPS.recordOutside)
+      ?.args({ ...given, typed: (name: string) => (name.includes("first") ? day : "") });
+  assert.equal((since(" 2023 ") as { from: string }).from, "2023");
+  assert.deepEqual(since("March 2023"), { missing: "screen.subject.date-form" });
   assert.equal(on("ordinance").act(OPS.recordReliance), undefined);
   assert.equal(on("court").act(OPS.recordOutside), undefined);
 });

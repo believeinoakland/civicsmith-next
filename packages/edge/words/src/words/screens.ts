@@ -10045,11 +10045,11 @@ const INSIDE_SCREEN_WORDS = {
   "screen.standard.outside-every": { en: "Every kind of rule, but not decisions of courts or agencies" },
   "screen.standard.outside-first": { en: "The first day it is outside" },
   "screen.standard.outside-first-help": {
-    en: "Only where the passage states one. Where it states a month or a year, give that one's last day.",
+    en: "Only where the passage states one, and only as exact as it says: 2022-03-15, 2022-03 or 2022.",
   },
   "screen.standard.outside-last": { en: "The last day it is outside" },
   "screen.standard.outside-last-help": {
-    en: "Only where the passage states one. Where it states a month or a year, give that one's first day.",
+    en: "Only where the passage states one, and only as exact as it says: 2022-03-15, 2022-03 or 2022.",
   },
   "screen.standard.outside-no-days": { en: "no first or last day stated" },
   "screen.standard.outside-office-help": {
