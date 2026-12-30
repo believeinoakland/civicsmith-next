@@ -42,6 +42,7 @@ import type {
   CheckFault,
   DocumentCheck,
   HourToldBy,
+  MarkedText,
   RecordCheck,
   SeemsMismarked,
   StatedCheck,
@@ -302,13 +303,19 @@ export type Wanted =
   // canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
   | { readonly want: "person_facts_said"; readonly found: readonly PersonFactFound[]; readonly shown: AsShown }
   /** The owner who prepares the case hasn't confirmed, of its words as they stand, how each part is marked: as fact, or as
-   *  an opinion, a question, a reason or a comment. It is asked of every case, once its text is whole, with what seems to
-   *  be marked wrongly (`seemsMismarked` of `slice/case-judging`), which finds not every claim put as an opinion: whoever
-   *  shows it says so. Any later edit, of how a sentence is stated too, asks again, and another owner's word doesn't
+   *  an opinion, a question, a reason or a comment. It is asked of every case, once its text is whole, with each text
+   *  marked as something else than fact (`own`), all others being stated as fact, and with what seems to be marked wrongly,
+   *  as fact too (`seemsMismarked` of `slice/case-judging`), which finds not every claim put as an opinion: whoever shows
+   *  it says so. Any later edit, of how a sentence is stated too, asks again, and another owner's word doesn't
    *  serve. */
   // canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
   // canon:cg6zej — Publication ceremony
-  | { readonly want: "marking_confirmed"; readonly seems: readonly SeemsMismarked[]; readonly shown: AsShown }
+  | {
+      readonly want: "marking_confirmed";
+      readonly own: readonly MarkedText[];
+      readonly seems: readonly SeemsMismarked[];
+      readonly shown: AsShown;
+    }
   /** The case states an outcome of an act, and what it may say of that act would fit another too. It is met by a document in
    *  the case that gives a detail by which they differ, by merging two events that are one, or by taking the act out. */
   // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is

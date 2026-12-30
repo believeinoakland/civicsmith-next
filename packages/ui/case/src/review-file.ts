@@ -21,14 +21,19 @@ const whenSaid = (at: string): string => `${at.slice(0, 10)} ${at.slice(11, 16)}
 const listed = (all: readonly string[]): string =>
   all.length === 0 ? "" : `<ul>${all.map((one) => `<li>${one}</li>`).join("")}</ul>`;
 const part = (title: string, body: string): string => (body === "" ? "" : `<h2>${title}</h2>${body}`);
+const MARKED_AS: Readonly<Record<Exclude<Sentence["as"], "fact">, WordKey>> = {
+  opinion: "screen.published.mark-opinion",
+  question: "screen.published.mark-question",
+  own_reason: "screen.published.mark-own_reason",
+  commentary: codeWord("case-drafts", "commentary"),
+  narrative: codeWord("case-drafts", "narrative"),
+};
+// canon:c5ryvs — A published case holds two kinds of content, each marked as what it is: what is based on facts, and opinion
 const saidIn = (all: readonly Sentence[] | null | undefined): string =>
   (all ?? [])
     .map(({ text, as, framed }) => {
-      const how = [
-        ...(as === "fact" ? [] : [word(codeWord("case-drafts", as))]),
-        ...(framed ? [word("screen.case.framed")] : []),
-      ];
-      return `<p>${safe(text)}${how.length === 0 ? "" : ` ${small(`(${how.join(", ")})`)}`}</p>`;
+      const marked = as === "fact" ? "" : `<b>${word(MARKED_AS[as])}:</b> `;
+      return `<p>${marked}${safe(text)}${framed ? ` ${small(`(${word("screen.case.framed")})`)}` : ""}</p>`;
     })
     .join("");
 const small = (text: string): string => `<small>${text}</small>`;

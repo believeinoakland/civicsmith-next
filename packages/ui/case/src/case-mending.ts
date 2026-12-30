@@ -8,7 +8,6 @@ import type { CopyMaterial, Missing } from "@civicsmith/slice-review-copies";
 import { act, field, fold, form, layout, type Phrase, said, strong, type View, written } from "@civicsmith/ui-shell";
 import { leavingOut, readying } from "./case-documents.ts";
 import { coverUnmade, lookingAt, lookThrough } from "./case-home.ts";
-import { marking } from "./case-marking.ts";
 import { factsFound } from "./case-person-facts.ts";
 import {
   type CaseView,
@@ -23,6 +22,7 @@ import {
 } from "./case-seen.ts";
 import { OPS, type Taken } from "./ops.ts";
 import {
+  at,
   courtOver,
   docketOf,
   formDone,
@@ -265,7 +265,7 @@ export function mending(view: CaseView, draft: Draft, want: CaseWant): View | nu
     case "person_facts_said":
       return factsFound(view, want, isOpen);
     case "marking_confirmed":
-      return isOpen ? marking(view, want) : null;
+      return isOpen ? small(way(at("publish", projectOf(view.address), draft.draft), "screen.case.marking-way")) : null;
     case "acceptance_words":
       return small(said("screen.case.mend-acceptance"));
     case "falsifier_stated":

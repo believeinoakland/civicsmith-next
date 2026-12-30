@@ -12867,14 +12867,11 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.own-matter-say": {
     en: "Read the case as it now stands first. No check can tell this from its words. If the case changes, you are asked again.",
   },
-  "screen.case.marking-say": {
-    en: "Read the case as it now stands first. An opinion makes no claim: what the evidence could show or refute is a claim, however it is marked. If the words change, or how they are marked, you are asked again.",
+  "screen.case.marking-way": { en: "Read how each part is marked, and confirm it" },
+  "screen.case.marking-hint": { en: "This seems to be marked as what it isn't." },
+  "screen.case.comment-accuses": {
+    en: "This comment says whether a rule was broken or followed, so the case can't carry it. Its writer can add it to the case's docket once the case is published.",
   },
-  "screen.case.marking-seems": { en: "These seem to be marked as what they aren't:" },
-  "screen.case.marking-misses": {
-    en: "Civicsmith doesn't find every claim that is put as an opinion.",
-  },
-  "screen.case.marking-right": { en: "I have read how each part is marked, and it is right" },
   "screen.case.mend-acceptance": {
     en: "It is said where your team accepted the other team's finding, on the page of that case.",
   },
@@ -13410,6 +13407,38 @@ const INSIDE_SCREEN_WORDS = {
   "screen.publish.step-bias": { en: "Bias" },
   "screen.publish.step-disclosures": { en: "Disclosures" },
   "screen.publish.step-leaves": { en: "Leaves out" },
+  "screen.publish.step-marking": { en: "Facts and opinions" },
+  "screen.publish.marking": { en: "Facts and opinions" },
+  "screen.publish.marking-means": {
+    en: "A case holds two kinds of content: what is stated as fact, which the evidence shows, and what is somebody's own, such as an opinion. Its readers must never take one for the other.",
+  },
+  "screen.publish.marking-say": {
+    en: "Read how each part of the case is marked, as it now stands. An opinion makes no claim: what the evidence could show or refute is a claim, however it is marked. If the words change, or how they are marked, you are asked again.",
+  },
+  "screen.publish.marking-own": { en: "Marked as somebody's own, not as fact" },
+  "screen.publish.marking-seems": { en: "These seem to be marked as what they aren't" },
+  "screen.publish.marking-right-ask": { en: "Is it marked rightly?" },
+  "screen.publish.marking-is-fact": { en: "It states a fact, and judges nothing" },
+  "screen.publish.marking-is-opinion": { en: "It is an opinion, and claims nothing" },
+  "screen.publish.marking-is-question": { en: "It is a question, and claims nothing" },
+  "screen.publish.marking-is-own_reason": { en: "It is the team's own reason, and claims nothing" },
+  "screen.publish.marking-is-comment": { en: "It is the reviewer's own view, and claims nothing" },
+  "screen.publish.marking-change": { en: "Change it in the draft" },
+  "screen.publish.marking-comment": { en: "Nobody else changes a reviewer's words. Take it out of the case instead" },
+  "screen.publish.marking-rest": {
+    en: "All else in the case is stated as fact, but for the bias that your team declares, what you open of the project's own thinking and any suggestion that was set aside: each is told as what it is.",
+  },
+  "screen.publish.marking-misses": {
+    en: "Civicsmith doesn't find every claim that is put as an opinion.",
+  },
+  "screen.publish.marking-right": { en: "I have read how each part is marked, and it is right" },
+  "screen.publish.marking-needed": {
+    en: "Say of each part that seems to be marked wrongly that it is marked rightly, or change it first.",
+  },
+  "screen.publish.marking-done": { en: "You have confirmed how each part is marked, as the case now stands." },
+  "screen.publish.marking-later": {
+    en: "You are asked this once nothing else keeps the case from having its whole text. If you confirmed it already, it holds until something in the case changes.",
+  },
   "screen.publish.step-people": { en: "People" },
   "screen.publish.step-photos": { en: "Photos" },
   "screen.publish.step-preview": { en: "Preview" },

@@ -29,6 +29,7 @@ import { type Draft, isOpenTo } from "./case-seen.ts";
 import { tensions } from "./case-tensions.ts";
 import { against, isDecided } from "./ceremony-against.ts";
 import { hasKey, keptHere, signingKey } from "./ceremony-key.ts";
+import { marking } from "./ceremony-marking.ts";
 import { ofSources, otherNotices } from "./ceremony-notices.ts";
 import { photos } from "./ceremony-photos.ts";
 import { held, ties } from "./ceremony-prepare.ts";
@@ -80,6 +81,7 @@ const STEPS = [
   "photos",
   "disclosures",
   "bias",
+  "marking",
   "preview",
   "ties",
   "sign",
@@ -93,6 +95,7 @@ const STEP_WORDS: Readonly<Record<Step, Phrase>> = {
   photos: "screen.publish.step-photos",
   disclosures: "screen.publish.step-disclosures",
   bias: "screen.publish.step-bias",
+  marking: "screen.publish.step-marking",
   preview: "screen.publish.step-preview",
   ties: "screen.publish.step-ties",
   sign: "screen.publish.step-sign",
@@ -115,7 +118,7 @@ const WANTED_AT: Readonly<Record<CaseWant["want"], Step>> = {
   genuine_stated: "disclosures",
   own_matter_stated: "people",
   person_facts_said: "people",
-  marking_confirmed: "leaves",
+  marking_confirmed: "marking",
   act_told_apart: "strength",
   acceptance_words: "strength",
   in_your_sight: "strength",
@@ -158,6 +161,8 @@ function whereNow(view: CeremonyView, draft: Draft): View {
     ...(isHeld ? [] : (["preview", "ties"] as const)),
     // What waits for this owner's decision, and nobody else's, of whom nothing is known here.
     ...(isOwner(view) && isDecided(view) !== true ? (["leaves"] as const) : []),
+    // Asked only once nothing else keeps the case from having its whole text.
+    ...((checked?.wants ?? []).length > 0 ? (["marking"] as const) : []),
     "sign",
   ]);
   const isDone = (step: Step): boolean => isPublished || (checked !== null && !waiting.has(step));
@@ -177,6 +182,7 @@ const HERE: Readonly<Partial<Record<CaseWant["want"], Phrase>>> = {
   photo_check: "screen.publish.photos",
   conflict_acknowledged: "screen.case.tensions",
   self_attested_acknowledged: "screen.publish.documents",
+  marking_confirmed: "screen.publish.marking",
 };
 const mendedAt = (view: CeremonyView, here: Phrase | undefined): View => {
   const { project, draft } = which(view);
@@ -283,6 +289,7 @@ function oneCase(view: CeremonyView, draft: Draft): View {
           canPrepare ? ofSources(view) : null,
           canPrepare ? otherNotices(view) : null,
           declaredBias(view, draft),
+          marking(view, draft),
           ties(view, draft),
           held(view),
           thinking(view),

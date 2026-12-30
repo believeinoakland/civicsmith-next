@@ -33,6 +33,14 @@ export const Cases = casesObject({
       const want = await markingOf(w, draft);
       if (want?.want !== "marking_confirmed") assert.fail("it is not wanted");
       assert.deepEqual(want.seems, [{ at: "account[0].text", as: "opinion", says: claim, why: ["reads_as_fact"] }]);
+      // Beside those the owner is given all that isn't stated as fact, and so what is.
+      assert.deepEqual(want.own.map(({ at, as }) => [at, as]).sort(), [
+        ["account[0].text", "opinion"],
+        ["statements.acknowledgment[0].text", "opinion"],
+        ["statements.left_out[0].text", "own_reason"],
+        ["statements.scope[0].text", "own_reason"],
+        ["statements.why_this_subject[0].text", "own_reason"],
+      ]);
       const act = { project: TIPS, draft, of: { marking: true } } as const;
       const old = first?.want === "marking_confirmed" ? (first.shown as string) : assert.fail("it is not wanted");
       assert.equal(await w.refused("ann", C.acknowledgeForCase, { ...act, shown: old }), "shown_moved");

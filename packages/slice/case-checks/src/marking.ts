@@ -14,7 +14,8 @@ export const markingBy = (owner: string): Thing => ({ kind: "marking", thing: ow
 // canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
 export function markingAsked(making: Making, document: CaseDocument): void {
   const { state, project, asked, ctx } = making;
-  const texts = textsMarked(document).map(({ at, as, says }) => [at, as, withoutAskedOn(at, says)] as const);
+  const all = textsMarked(document);
+  const texts = all.map(({ at, as, says }) => [at, as, withoutAskedOn(at, says)] as const);
   const how = state.how(
     project,
     "marking",
@@ -22,6 +23,7 @@ export function markingAsked(making: Making, document: CaseDocument): void {
   );
   const of = markingBy(ctx.caller);
   making.acknowledgeable.set(thingKey(of), { ...how, asked: true });
-  if (standingOf(state, project, asked.draft.draft, of, how).is !== "stands")
-    making.want({ want: "marking_confirmed", seems: seemsMismarked(document), shown: how.shown });
+  if (standingOf(state, project, asked.draft.draft, of, how).is === "stands") return;
+  const own = all.filter(({ as }) => as !== "fact");
+  making.want({ want: "marking_confirmed", own, seems: seemsMismarked(document), shown: how.shown });
 }
