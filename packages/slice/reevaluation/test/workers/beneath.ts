@@ -1014,10 +1014,6 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
   };
   value(registerAuthority(looks, "run", seesRun));
 
-  const wholeNow = (): CallContext => {
-    if (whole.ctx === null) throw new Error("the whole object is not started yet");
-    return whole.ctx;
-  };
   const { acts: standing } = startStandingActsFamily({
     holds,
     recordOf: corpus,
