@@ -12,13 +12,14 @@ By `12mkqr` (Bob's items 1228 and 1232) and `docs/engineering/slices/port/owed/s
 2. **"Nothing else that you can see was set aside in this project", the same to everybody, and only once every kind was read whole.** *Why:* it is true for whoever can't see one or turned suggestions off, and tells of neither. The "else" is for the three kinds not listed yet, named above it: drafts of a case's account, dates of an action, comparisons, whose reads don't answer those set aside. *Cost:* the sentence changes with the last of them.
 3. **A kind that couldn't be read is named, and so is "Options of a plan" where one plan or one run of it couldn't be.** What was read of it still stands. *Cost:* the reader isn't told which plan.
 4. **A number stands only where all of a kind came and the questions fit one page,** and counts those not taken up since. What exploring found has none: whether one was cited since is read on the question's page alone, and that is said there.
-5. **A row leads only to a page that shows it among those set aside, with the act.** Of any other it is said once beneath the kind that no page takes these up yet. A step suggested for the project and for no question has no such page, while others of its kind do, so the sentence there speaks of one without a link.
+5. **A row leads only to a page with the act that takes it up.** That page shows it among those set aside, but for a watch that an owner declined: its document's page offers to watch it, and doesn't say that it was declined. Of any other it is said once beneath the kind that no page takes these up yet. A step suggested for the project and for no question has no such page, while others of its kind do, so the sentence there speaks of one without a link.
 6. **What holds for a whole kind stands beneath its rows, not over them.** *Why:* the piece of `ui/shell` has its place for it there. *Cost:* it is read after a long list.
 7. **199 questions at a time, with the project on the first page alone.** *Why:* a read takes 200 ids, and what is the project's own would stand on every page. *Cost:* the first page and the next are read apart, each with its own kinds.
 8. **A question that the project left is none of its questions,** as `stances` has it.
 9. **The page's refusal is that of the read of its questions,** which has the project page's codes, so that page's own long read isn't asked. *Cost:* none seen.
 10. **It is ordered by kind,** within a kind as each package answers. *Cost:* no list by date.
 11. **`ui/projects` names 19 packages more, for their types.** *Cost:* its suite runs when one of their contracts changes. *Instead of:* a package of its own, which the canon doesn't have.
+12. **A plan's option whose words were expunged isn't listed or counted,** as of every other kind: it can't be taken up any more, and `optionProposals` alone still answers it.
 
 **Seen in a browser** over made-up answers, at 1280 and 390 pixels, by Tab and Enter: every kind with something in it, one refused, nothing at all, more questions than a page, no such project; "The next page" of a kind and of the questions.
 

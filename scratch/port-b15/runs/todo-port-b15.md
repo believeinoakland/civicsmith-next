@@ -55,3 +55,8 @@
 - 5c pages BUILT efc168c43/26c57fb73 (sm-b15-comparison), blind reader going; merges after the gate (Port's joint PR). Numbers asked of Arch: 5c, duties step 3. One avoidable run (ui/subjects) told to Arch
 - 1252 = 5c, 1253 = duties step 3; next free 1254 (Arch)
 - duties step 3 BUILT 273c19481 (1253), reader going; one avoidable run (ui/subjects), told to Arch. NEXT slot: blind reader of nsqbx2hye's paper
+- 3c SOUND 9bd4622ac, repairs SOUND f38532bea. joint-ui = claude/sm-b15-joint-ui (aside-list + repairs + duty-enter once read): opens after 1287. nsqbx2hye's paper: BLIND READER going (p19/b15-repairs/noticed-read.md)
+- duties step 3 SOUND 16d974615 (read by me), joined into joint-ui (aside screens+list, repairs, duty-enter). 5e BUILDER going on claude/sm-b15-assist-acts (from comparison): office acts by the assistant + nn913fa1k
+- nsqbx2hye's paper READ, ready (noticed.md, noticed-read.md); BUILDER going on claude/sm-b15-noticed (match + trigger's day); evidence fault waits for substrate/analysis
+- 5c READ, sound after large mends 6d381b86d; SECOND READER going (6d381b86d + mend of the ToldBy flaw on substrate/like-cases, s94rp3: a calculation over a draw of an acts table passes the gate). 5c merges after the gate
+- 5e: paper p19/b15-assist-acts/unit.md (nine kinds go beyond the pattern: ~3,040 lines, six PRs). BLIND READER going -> read.md. Then 5e alone is built (540 lines, part A judgeAsked) on sm-b15-assist-acts; the five others are NOT begun by #15 unless there is room
