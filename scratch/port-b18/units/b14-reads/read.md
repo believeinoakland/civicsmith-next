@@ -1,0 +1,7 @@
+# claude/sm-b14-reads, first read
+1. actsHere: sound. Every attestation is kept or dropped by allCount before days, `off`, documents; a status limited to another project isn't read (`eventOffs` whole, `offReadBy`); one that doesn't count equals an unknown event; order is that asked. A cancellation by testimony alone gives `off: false`: 9b must also read event.status.
+2. documentsCount: sound; a hidden, unknown, purged and out-of-use document all answer false.
+3. Corrected lines: after a correction, a line of the other office to the same body with an unknown beginning took the list away (`linesThen`). Mended, with contract and one statement in the case.
+4. never-contacts: two clauses untrue on main. "which only they read": a note may be shared (shareNote). "A case never gives ... in its own words": no check on claims and sentences (flaw nhr7t5crd open). Mended: "which are never published"; case clause out.
+5. Registers request: sound. Search stays null (alone). Matches and watches name the project; hidden project counted only while the asker is in it; told: asker, kind, project, never the words nor the registers. Kept requests: none can exist, `assisted_waits` refuses before asking. Proposals of matches/watches were already the project's (`seenBy`). Matches of no project are told on a page to all, as 72p2gr says; pr.md said otherwise, corrected.
+6. The entry says only "a search of the public registers"; that a match or a watch is none is a session's reading, narrower than asked-work.md had it (the whole op). To be recorded as a reading.

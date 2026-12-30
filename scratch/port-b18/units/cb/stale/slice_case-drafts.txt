@@ -1,0 +1,43 @@
+packages/slice/case-drafts/CLAUDE.md:13 (package)  canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
+      now: A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
+packages/slice/case-drafts/contract.ts:336 (DraftStatedAs)  canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
+      now: A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
+packages/slice/case-drafts/contract.ts:337 (DraftStatedAs)  canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+      now: A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
+packages/slice/case-drafts/contract.ts:347 (DraftSentence)  canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
+      now: A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
+packages/slice/case-drafts/contract.ts:401 (LeftOut)  canon:23zjx3 — A case cannot be signed before its statement of what was left out is authored, fresh for each edition
+      now: A case cannot be signed before its statement of what was left out is authored, and confirmed anew for each edition
+packages/slice/case-drafts/contract.ts:444 (DraftWords)  canon:nw5e3w — The publisher decides which evidence to cite and states what was left out; a reviewer's objection does not travel with the case automatically
+      now: A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+packages/slice/case-drafts/contract.ts:607 ((file))  canon:23zjx3 — A case cannot be signed before its statement of what was left out is authored, fresh for each edition
+      now: A case cannot be signed before its statement of what was left out is authored, and confirmed anew for each edition
+packages/slice/case-drafts/contract.ts:608 ((file))  canon:r61a2m — The acknowledgment is fresh for each edition
+      now: The acknowledgment is given anew for each edition, and may say the same as the last
+packages/slice/case-drafts/contract.ts:609 ((file))  canon:qpfzb5 — Why the acknowledgment is checked for freshness and the manifest is not
+      now: Why the acknowledgment is given anew for each edition and the manifest is not
+packages/slice/case-drafts/contract.ts:864 (StatedAsRefused)  canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
+      now: A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
+packages/slice/case-drafts/contract.ts:1033 ((file))  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/slice/case-drafts/src/carrying.ts:46 (carriedFrom)  canon:23zjx3 — A case cannot be signed before its statement of what was left out is authored, fresh for each edition
+      now: A case cannot be signed before its statement of what was left out is authored, and confirmed anew for each edition
+packages/slice/case-drafts/src/carrying.ts:47 (carriedFrom)  canon:r61a2m — The acknowledgment is fresh for each edition
+      now: The acknowledgment is given anew for each edition, and may say the same as the last
+packages/slice/case-drafts/src/carrying.ts:48 (carriedFrom)  canon:qpfzb5 — Why the acknowledgment is checked for freshness and the manifest is not
+      now: Why the acknowledgment is given anew for each edition and the manifest is not
+packages/slice/case-drafts/src/judge.ts:149 (sentencesOf)  canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
+      now: A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
+packages/slice/case-drafts/src/judge.ts:378 (commentsOf)  canon:nw5e3w — The publisher decides which evidence to cite and states what was left out; a reviewer's objection does not travel with the case automatically
+      now: A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+packages/slice/case-drafts/src/judge.ts:454 (judgeProposed)  canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
+      now: A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
+packages/slice/case-drafts/src/resting.ts:25 ((file))  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/slice/case-drafts/test/workers/moving.cases.ts:111 (Cases.the next edition's draft begins with the last one's findings, title, addressee, area, works and scope alone)  canon:qpfzb5 — Why the acknowledgment is checked for freshness and the manifest is not
+      now: Why the acknowledgment is given anew for each edition and the manifest is not
+packages/slice/case-drafts/test/workers/states.cases.ts:260 (Cases.a draft that cites a document, as it stands, in a version kept or in what is proposed, rests on it outside its project)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/slice/case-drafts/test/workers/writing.cases.ts:503 (Cases.a case carries only comments on this draft that still have their words)  canon:nw5e3w — The publisher decides which evidence to cite and states what was left out; a reviewer's objection does not travel with the case automatically
+      now: A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+exit 0

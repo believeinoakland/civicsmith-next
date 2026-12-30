@@ -1,0 +1,18 @@
+tree-origin-main 150 50.4s {"xlsx":{"copied":29,"LEAK":25},"odt":{"removal_unproven/part_unread":2,"copied":23,"LEAK":18},"docx":{"copied":24,"LEAK":24},"pptx":{"copied":21,"LEAK":20},"odp":{"copied":21,"LEAK":19,"removal_unproven/part_unread":1},"ods":{"copied":28,"LEAK":23,"removal_unproven/failed":1}}
+refused with nothing inline: [
+  [ 'odp removal_unproven/part_unread repl', 1 ],
+  [ 'ods removal_unproven/failed objthumb repl group', 1 ],
+  [ 'odt removal_unproven/part_unread group framein repl', 1 ]
+]
+xlsx seed=77 forms=1,2,3 n:image gfx rehtie n:prefix data
+docx seed=1709689036 forms=2 n:ent inline beside n:blip
+pptx seed=1699368618 forms=1,2,3 n:bare dgm n:blip in n:ent sat s:control n:prefix
+pptx seed=-2131356314 forms=1 case n:bare either n:relid
+odp seed=-907395886 forms=1 object
+ods seed=1545685179 forms=1,2,3 object frame
+odt seed=-261650349 forms=1,2 frame group
+odp seed=-173478867 forms=1 frame
+ods seed=-1916873198 forms=2,3,4 binary framein style orphan
+pptx seed=-1705979531 forms=1 n:relid dgm case n:blip rehtie
+xlsx seed=-1839022134 forms=1,2 n:blip dgm n:image rel
+pptx seed=16773964 forms=1,2,3 n:relid data in n:prefix twice case

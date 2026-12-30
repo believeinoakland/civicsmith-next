@@ -1,0 +1,182 @@
+nxybmh8nq  requirement  c4q48b  A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome  (open)
+  change csy192gka: Harvest map §6 item 1014 (27 December 2026, the discussion session, while Bob is away; question qxq2d4wdk stays open): an act that the office itself undid, shown by its own document in the record, is a cure too, told as "undone" and never as "followed".
+    body before:
+      A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome. A harm addressed or a cure names a breach that the case states. A breach that was cured can still be stated, with its cure. Where the evidence comes to show that there was no breach, the case states none, and neither a harm addressed nor a cure is told of it.
+    body now:
+      A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome. A harm addressed or a cure names a breach that the case states. A breach that was cured can still be stated, with its cure, told as what it was: the norm followed by a later act, or the act undone by the office, never one as the other. Where the evidence comes to show that there was no breach, the case states none, and neither a harm addressed nor a cure is told of it.
+  cited at: packages/slice/case-check-forms/contract.ts (CaseNotice)
+      Newly cited by merge a23526523eba at packages/slice/case-check-forms/contract.ts (CaseNotice); the entry changed after the branch left main (2026-12-27T07:00:31.000Z).
+
+n4zt0dybz  requirement  fp4kz9  What the case file holds  (open)
+  change cs767dc29: Harvest map §6 item 1017 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): what a case carries for the outcomes it states of rules, what voids it while it is held, and what recognition may start from. Asked for by Port #27 from docs/engineering/slices/contracts/case-held-answers.md.
+    body before:
+      The case file holds the complete edition; every document and observation a conclusion rests on; the findings' chains (questions, supports, passages); the attestations, and every signature, those over documents, observations and the chain's questions included; what each calculation needs to be made again (its inputs, its results, the settings it was computed under, and for a workbook its file and what its cells are tied to); and the versions of the grading method and the publication checks.
+    body now:
+      The case file holds the complete edition; every document and observation a conclusion rests on; the findings' chains (questions, supports, passages); the attestations, and every signature, those over documents, observations and the chain's questions included; what each calculation needs to be made again (its inputs, its results, the settings it was computed under, and for a workbook its file and what its cells are tied to); for each outcome that Civicsmith states of a rule, the published list of questions and the profile of its place, with its calendar and language, that the outcome was worked out by; and the versions of the grading method and the publication checks.
+  cited at: packages/slice/case-check-forms/contract.ts (Wanted)
+
+nkshxv155  requirement  4v8k5m  A held check is void as soon as anything it covered changes  (open)
+  change cs767dc29: Harvest map §6 item 1017 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): what a case carries for the outcomes it states of rules, what voids it while it is held, and what recognition may start from. Asked for by Port #27 from docs/engineering/slices/contracts/case-held-answers.md.
+    body before:
+      A held check is void as soon as anything it covered changes: the prepared document is replaced, a finding it names moves to another version, what may be published of a source it states lapses, another team's work it accepted lapses, or the marks on a photo it carries lapse. So does anything else by which signing would now refuse it: a change to the project's bar, the declared bias in force, what the team has at stake, how a member is credited, a calculation, a standard, a register's row, the recorded basis of someone it names, a tie, or the standing of the owner who prepared it; a new conflict in the record; an outward act of the team's; or an edition published since. A change to the draft's words alone does not void it, and is shown. A void check stays void even when the change is undone; running the checks again makes a new check. Where the state cannot be read, it is undetermined, never held.
+    body now:
+      A held check is void as soon as anything it covered changes: the prepared document is replaced, a finding it names moves to another version, what may be published of a source it states lapses, another team's work it accepted lapses, or the marks on a photo it carries lapse. So it is by a change to anything that an outcome it states was worked out from, a release's correction of its list of questions or of its place's profile among them. So does anything else by which signing would now refuse it: a change to the project's bar, the declared bias in force, what the team has at stake, how a member is credited, a calculation, a standard, a register's row, the recorded basis of someone it names, a tie, or the standing of the owner who prepared it; a new conflict in the record; an outward act of the team's; or an edition published since. A change to the draft's words alone does not void it, and is shown. A void check stays void even when the change is undone; running the checks again makes a new check. Where the state cannot be read, it is undetermined, never held.
+  cited at: packages/slice/case-check-forms/CLAUDE.md (package), packages/slice/case-check-forms/contract.ts (MovedCause), packages/slice/case-check-forms/contract.ts (MoveTold), packages/slice/case-check-forms/contract.ts ((file)), packages/slice/case-check-forms/contract.ts ((file)), packages/slice/case-check-forms/contract.ts ((file)), packages/slice/case-check-forms/src/checked.ts ((file)), packages/slice/case-check-forms/src/checked.ts ((file)), packages/slice/case-check-forms/src/checked.ts ((file)), packages/slice/case-check-forms/test/contract-types.ts ((file))
+
+nms3ax66j  requirement  vby91z  Other material crosses only as evidence a finding of a signed case rests on  (open)
+  change cs767dc29: Harvest map §6 item 1017 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): what a case carries for the outcomes it states of rules, what voids it while it is held, and what recognition may start from. Asked for by Port #27 from docs/engineering/slices/contracts/case-held-answers.md.
+  change crxxj14h8: Harvest map §6 item 1095 (Bob, 27 December 2026, on qfyvrj1mv, qvbxdr79y and q0yjp3ex9, typed in chat): some cases claim no broken rule; where a case cites a rule and can state no outcome, it gives the reason; the owner is warned first, and may take the rule out. With it, findings 7 and 8 of docs/engineering/slices/port/owed/duality-canon.md.
+  change cmv084jrj: Harvest map §6 item 1095: a sentence put into the entry on what crosses parted "So is" from what it spoke of.
+    body before:
+      Any other material (a document, an observation, a question cited as evidence) is never published by itself. It crosses only as evidence that a finding of a signed case rests on, signed and delivered as that finding is.
+    body now:
+      Any other material (a document, an observation, a question cited as evidence) is never published by itself. It crosses only as evidence that a finding of a signed case rests on, signed and delivered as that finding is. What an outcome stated on that finding was worked out from is such evidence too, whether or not the finding cites it. The owners are shown it before signing, and it stays out where they take the rule out. What shows a breach or a cure that the case names as an outcome is such evidence as well. Nothing of it that may not stand outside the team crosses, and the case states no outcome that needs it or that it would change.
+  cited at: packages/slice/case-check-forms/contract.ts (CaseNotice)
+
+n9taw7y9f  requirement  7jqj2r  An expunging reaches live state and what comes after, not past editions  (open)
+  change cpb75vxv4: Harvest map §6 item 1085, by the session under Bob's delegation (item 243), asked for by Port #29 with unit 6b-2 (ny2tzx20h): what a later edition of a case may still state once a document that showed it was removed for good. Not on main yet.
+    body before:
+      An expunging reaches live state, future exports and future editions. "Past published editions stand and a later edition states the correction." There is one exception, for cause. A document that is unlawful to possess is destroyed in the published edition, and the edition stays.
+      
+      Once something that came from an entry of a public source was expunged, nothing more is written by itself from that entry, even when the source changes it. Other entries are read as before, what else came from that entry stays, and a member may still record it by hand.
+    body now:
+      An expunging reaches live state, future exports and future editions. "Past published editions stand and a later edition states the correction." There is one exception, for cause. A document that is unlawful to possess is destroyed in the published edition, and the edition stays.
+      
+      A later edition states an act, a cause, an outcome, a cure or a harm addressed only while something the record still holds, and that counts in the project, shows it. Where another held document still shows it, it is stated from that one. Else it is left out, and whoever prepares the case is told that what showed it was removed for good, and to bring in another that shows it. They are never told that another member might see more.
+      
+      Once something that came from an entry of a public source was expunged, nothing more is written by itself from that entry, even when the source changes it. Other entries are read as before, what else came from that entry stays, and a member may still record it by hand.
+  cited at: packages/slice/case-check-forms/contract.ts (CaseNotice)
+
+ntnc3m8rd  requirement  kz6rn4  The disclosure is stated and attributed  (open)
+  change c3mexemmd: Harvest map §6 item 1086 (Bob, 27 December 2026, on qfahwq7eq): the member has the final say on what goes into a case. Three rules on conflicts put something into a case and don't say that its owners may leave the finding out, or decide on the naming. Findings 11 and 12 of docs/engineering/slices/port/owed/duality-canon.md. The design is the session's.
+    body before:
+      The disclosure is stated and attributed: the finding, both sides with their sources, its state, who acknowledged it and when.
+    body now:
+      The disclosure is stated and attributed: the finding, both sides with their sources, its state, who acknowledged it and when. What is said of it is the owners' own words, held to the evidence as every sentence of the case is.
+  cited at: packages/slice/case-check-forms/contract.ts (Acknowledged), packages/slice/case-check-forms/contract.ts (Wanted), packages/slice/case-check-forms/contract.ts (CaseNotice)
+
+nxg8vq6j3  requirement  1a89rd  A finding with an unresolved record contradiction may be published; publication discloses and never blocks  (open)
+  change c3mexemmd: Harvest map §6 item 1086 (Bob, 27 December 2026, on qfahwq7eq): the member has the final say on what goes into a case. Three rules on conflicts put something into a case and don't say that its owners may leave the finding out, or decide on the naming. Findings 11 and 12 of docs/engineering/slices/port/owed/duality-canon.md. The design is the session's.
+    body before:
+      A finding whose basis holds an unresolved record contradiction may be published. Publication discloses and never blocks: an undisclosed one refuses the case, a disclosed one does not.
+    body now:
+      A finding whose basis holds an unresolved record contradiction may be published. Publication discloses and never blocks: an undisclosed one refuses the case, a disclosed one does not. The owners may leave the finding out instead.
+  cited at: packages/slice/case-check-forms/contract.ts (Wanted), packages/slice/case-check-forms/contract.ts (CaseNotice)
+
+nxnzp31ck  requirement  w6sevv  A conflict with a hidden project that remains at publication is stated and highlighted, never naming it  (open)
+  change c3mexemmd: Harvest map §6 item 1086 (Bob, 27 December 2026, on qfahwq7eq): the member has the final say on what goes into a case. Three rules on conflicts put something into a case and don't say that its owners may leave the finding out, or decide on the naming. Findings 11 and 12 of docs/engineering/slices/port/owed/duality-canon.md. The design is the session's.
+    body before:
+      If a conflict with a side in a project the member may not see remains at publication, the publishing act says so and tells the publishing member that it will be highlighted. The publication states that the finding rests on a side in conflict with a record not shown, never naming the hidden project or its content.
+    body now:
+      If a conflict with a side in a project the member may not see remains at publication, the publishing act says so and tells the publishing member that it will be highlighted. The publication states that the finding rests on a side in conflict with a record not shown, never naming the hidden project or its content. The owners are warned before signing that the sentence may point to a source, and may leave the finding out instead.
+  cited at: packages/slice/case-check-forms/contract.ts (ConflictStated), packages/slice/case-check-forms/contract.ts (Wanted), packages/slice/case-check-forms/contract.ts (CaseNotice)
+
+ncda081hv  requirement  vkwbhb  Framing under a bias statement stays in drafts and working products  (open)
+  change c9gqbfer6: Harvest map §6 item 1087 (Bob, 28 December 2026, 00:40 UTC, on q9zqa6fwr, typed in chat): a published case consists of two separate and clearly declared types of content, what is based on facts, and opinion. Opinions make no claims and are never in a conclusion. On this point it takes back his item 990.
+    body before:
+      Framing carried under a bias statement is allowed only in drafts and working products, marked as such in the text and tied to a declared bias statement. A published case carries no such framing; it carries the lens only as a disclosure.
+    body now:
+      Framing carried under a bias statement is allowed only in drafts and working products, marked as such in the text and tied to a declared bias statement. A published case carries no such framing; it carries the lens only as a disclosure. An author's opinion, marked as one, isn't framing: nothing in the case is told through it.
+  cited at: packages/slice/case-check-forms/contract.ts (Wanted)
+
+njgrrwdsr  requirement  j08amc  A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one  (open)
+  change c9gqbfer6: Harvest map §6 item 1087 (Bob, 28 December 2026, 00:40 UTC, on q9zqa6fwr, typed in chat): a published case consists of two separate and clearly declared types of content, what is based on facts, and opinion. Opinions make no claims and are never in a conclusion. On this point it takes back his item 990.
+    title before:
+      Only a draft may carry a non-factual passage, and only labeled
+    title now:
+      A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
+    why before:
+      Narrative says where to look; it is never evidence, and a published case carries none.
+    why now:
+      Narrative says where to look; it is never evidence. A reader must be able to tell an opinion from a fact.
+    body before:
+      A draft or working product may carry a non-factual passage only if it is labeled commentary or narrative. A published case carries none: narrative enters only as bias, the declared bias appears in the case only as a disclosure, nothing in the case rests on it, and every hunch the case leans on is cleared before publication.
+    body now:
+      A draft or working product may carry a non-factual passage only if it is labeled commentary or narrative. A published case carries no narrative. It may carry its author's opinion, marked as opinion and making no claim. The declared bias appears in the case only as a disclosure, nothing in the case rests on it or on an opinion, and every hunch the case leans on is cleared before publication.
+  cited at: packages/slice/case-check-forms/contract.ts (Wanted)
+
+nmwff5egd  requirement  rab5ae  A signed edition may be scheduled to publish at a time the owner chooses  (open)
+  change c3mxs2e9d: Harvest map §6 item 1090 (Bob, 28 December 2026, 00:52 UTC, on qw7736zt4, typed in chat): "All owners must agree on what goes into a case." One of them still signs; that is the session's reading.
+    body before:
+      A signed edition may be set to publish at a time the owner chooses. Until then nothing of it is public. At that time every signing check runs again, and the edition is published only if nothing has changed; otherwise it stops, once, and needs a new signing. An owner may move or cancel the time until it comes. A litigation hold placed on the case or its project stops the scheduled publication while it stands.
+    body now:
+      A signed edition may be set to publish at a time the owner chooses. Until then nothing of it is public. At that time every signing check runs again, the agreement of every owner included, and the edition is published only if nothing has changed; otherwise it stops, once, and needs a new signing. An owner may move or cancel the time until it comes. A litigation hold placed on the case or its project stops the scheduled publication while it stands.
+  cited at: packages/slice/case-check-forms/contract.ts (CaseNotice)
+
+n0p9zqa7s  requirement  cg6zej  Publication ceremony  (open)
+  change cwsq4nha8: Harvest map §6 items 1087 to 1090 and 1095 (Bob, 27 and 28 December 2026): what the publishing ceremony and the screens of a case show, now that a case marks its opinions, says what evidence against it was left out, gives the reason where it states no outcome of a rule, and is agreed to by every owner.
+    body before:
+      The required wizard: checks, disclosures, ties confirmed, preview, then signing inside the ceremony: when it becomes public, the password asked again, the member's own device confirming the key, signed and waiting or published; no key in this browser, a phone, a member who isn't an owner.
+      
+      **Acts:** Which draft; Check before publishing; See what must be disclosed; Ask for the confirmation again; Add your signed account; Sign and publish now; Confirm your ties and prepare the edition for signing; Sign now and publish at a set time, checked again then; Mark who and what to obscure in a photo; Withdraw a mark on a photo, with a reason; Register a signing key in this browser; Ask an owner to sign; Move the publishing time; Cancel publishing; See the details of this work.
+      
+      **It must show:**
+      - What is about to become permanent, and what it will and will not claim (bytes, address, date, route; not authenticity).
+      - An explicit key act; signer and deliverer as two facts.
+      - Correction moves forward: a new edition, never erasure.
+      - Before the first screen, the pre-flight's real refusals, writing nothing: an uncleared hunch first, below the bar, no attesting key (with a remedy naming self-registration).
+      - Step three: exclusions and their acknowledgments, what was searched, the bias acknowledged, any unresolved record contradiction for the owner to disclose, and consent for any source identity the case would reveal.
+      - Each document's capture grade and whether it is co-attested; a missing co-attestation retried late first (reattest), then acknowledged with a reason and marked 'self-attested only', with the capturing member's signed accounts.
+      - Each document that was fetched signed in, told as one that may hold a key to the session it was fetched in, for the owner to judge.
+      - Signing in the browser with a key the owner registered themself or an administrator registered, confirmed by passphrase or device unlock; any key origin verifies.
+      - Each tension in one of four sentences ("In tension, not yet resolved", "Explained, not yet shown", "Held irreconcilable by the team", "Rests on a side in conflict with a record not shown"); a conflict whose other side the owner cannot see is told as such, and the owner is told it will be highlighted in the case.
+      - The publish act carries the self-attested prompt; recording a source's consent carries the consent prompt.
+      
+      **It must never show or do:**
+      - Never a button in a row of buttons; the ceremony is the safeguard.
+      - Never let a machine credential or bearer token deliver an attested act.
+      - Never let a missing signing key be found only after signing.
+      - Never refuse a case because a contradiction exists; refuse only one left undisclosed.
+      - Never refuse outright a document that cannot be co-archived.
+    body now:
+      The required wizard: checks, disclosures, ties confirmed, preview, then signing inside the ceremony: when it becomes public, the password asked again, the member's own device confirming the key, signed and waiting or published; no key in this browser, a phone, a member who isn't an owner.
+      
+      **Acts:** Which draft; Check before publishing; See what must be disclosed; Ask for the confirmation again; Add your signed account; Sign and publish now; Confirm your ties and prepare the edition for signing; Sign now and publish at a set time, checked again then; Mark who and what to obscure in a photo; Withdraw a mark on a photo, with a reason; Register a signing key in this browser; Ask an owner to sign; Move the publishing time; Cancel publishing; See the details of this work.
+      
+      **It must show:**
+      - What is about to become permanent, and what it will and will not claim (bytes, address, date, route; not authenticity).
+      - An explicit key act; signer and deliverer as two facts.
+      - Which owners have agreed to this edition, and who is still asked; no signing before all have.
+      - Each opinion that seems to make a claim, for the publisher to correct or confirm.
+      - What the record holds against each claim, and what of it the case leaves out.
+      - Each rule on which no outcome can be stated, with the sentence the case will carry and the warning that it could point to a source; the owner publishes with it or takes the rule out.
+      - Correction moves forward: a new edition, never erasure.
+      - Before the first screen, the pre-flight's real refusals, writing nothing: an uncleared hunch first, below the bar, no attesting key (with a remedy naming self-registration).
+      - Step three: exclusions and their acknowledgments, what was searched, the bias acknowledged, any unresolved record contradiction for the owner to disclose, and consent for any source identity the case would reveal.
+      - Each document's capture grade and whether it is co-attested; a missing co-attestation retried late first (reattest), then acknowledged with a reason and marked 'self-attested only', with the capturing member's signed accounts.
+      - Each document that was fetched signed in, told as one that may hold a key to the session it was fetched in, for the owner to judge.
+      - Signing in the browser with a key the owner registered themself or an administrator registered, confirmed by passphrase or device unlock; any key origin verifies.
+      - Each tension in one of four sentences ("In tension, not yet resolved", "Explained, not yet shown", "Held irreconcilable by the team", "Rests on a side in conflict with a record not shown"); a conflict whose other side the owner cannot see is told as such, and the owner is told it will be highlighted in the case.
+      - The publish act carries the self-attested prompt; recording a source's consent carries the consent prompt.
+      
+      **It must never show or do:**
+      - Never a button in a row of buttons; the ceremony is the safeguard.
+      - Never let a machine credential or bearer token deliver an attested act.
+      - Never let a missing signing key be found only after signing.
+      - Never refuse a case because a contradiction exists; refuse only one left undisclosed.
+      - Never refuse outright a document that cannot be co-archived.
+  cited at: packages/slice/case-check-forms/contract.ts (ConflictStated), packages/slice/case-check-forms/contract.ts (CaseNotice), packages/slice/case-check-forms/contract.ts (DocumentShown)
+
+ngtdbhcp6  flaw  CaseNotice  (open)
+  from: report by Arch Q 2026-12-28T01:25:18.370Z
+      What goes wrong: an owner prepares and signs a case without being told that somebody flagged a sentence as not borne out by what it cites. A flag, a member's or the assistant's, is an open proposal on the draft (`slice/case-drafts` `contract.ts:843-860`), shown beside its sentence on the draft's own screen alone (`ui/case/src/case-suggested.ts:176-195`). No `CaseNotice` tells of one, and neither `slice/case-checks` nor `slice/case-preparation` reads them. The program can't tell it by itself: `checkSentences` finds a figure, date, name or quotation that no citation holds, and says itself that a sentence without a fault "is not thereby shown to be true" (`slice/case-judging` `contract.ts:85-92`).
+      
+      Example: "Staff warned the council beforehand" cites an invoice. It passes the check. The assistant flags it. The owner who prepares the case sees nothing of that, and signs.
+      
+      What it breaks: `x4f8n3` and `brt1ka` (a flagged sentence of fact is tied to evidence or removed before the case is signed), and `k69p2v` (an owner learns of it before the first step of signing).
+      
+      What has to change: a notice here that names each sentence of the account with an open flag, and why it was flagged. `slice/case-checks` gives it from the draft's open proposals, `ui/case` shows it before signing, and `edge/words` words it. The owner mends the sentence, or sets the flag aside as today. A flag alone is a doubt and no proof, so it isn't made a refusal of the program's: the final say is the owners' (`nw5e3w`).
+      
+      Read in the code at 6100cbed; nothing was run.
+
+nd82hyj02  flaw  CaseFault  (open)
+  from: report by Arch Q 2026-12-28T01:25:18.711Z
+      What goes wrong: evidence that points the other way can be dropped, and neither the owner nor the reader is told. Any member withdraws any leg, with a reason that stays inside the team (`slice/citing` `contract.ts:402-412`), or writes a version without it. The case is composed from the version concluded on alone. Nothing in this contract, no `CaseNotice` and no `CaseFault`, speaks of a leg against a claim that was withdrawn or not taken in. `q0306b` reached the packages that check and draft a case, and not this one, which holds the forms that they need.
+      
+      Example: a memo that contradicts the finding is withdrawn as a leg. The case says "We left nothing important out." It is signed.
+      
+      What it breaks: `q0306b` (such evidence may be left out only if the case says so, and no conclusion conflicts with it).
+      
+      What has to change: here, a notice that lists for each claim what the record open to the project holds against it, withdrawn legs included. A fault for such evidence that the case doesn't state as left out. And a fault for a conclusion that what was left out contradicts. `slice/case-checks` finds them, by `slice/question-reading`. `slice/case-document` and `slice/case-drafts` hold the statement, named or as "something was left out" where a source would be exposed. `ui/case` and `edge/words` show it.
+      
+      Read in the code at 6100cbed; nothing was run.
