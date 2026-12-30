@@ -10,6 +10,7 @@ import {
   fold,
   layout,
   machineWork,
+  madeBy,
   moment,
   type Phrase,
   said,
@@ -208,20 +209,24 @@ function ofFinding(view: CeremonyView, here: AgainstHere, finding: Finding): Vie
   );
 }
 
-/** What an owner said of another answer: whose word holds and since when, and saying the opposite, which replaces it. */
+/** What an owner said of another answer: whose word holds and since when, and saying the opposite, which replaces it. The
+ *  answer alone is marked as an AI's, unless a member made it theirs since. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 function saidAgain(
   view: CeremonyView,
   { claim: { question, version } }: Finding,
-  { claim, proposal, word }: Said,
+  { claim, by, proposal, word }: Said,
 ): View {
   const against = !word.against;
+  const answer =
+    claim === null
+      ? said("screen.publish.against-no-claim")
+      : sentences(said("screen.publish.against-answers"), strong(written(claim)));
   return layout(
     "box",
     small(findingHere(view, question)),
-    claim === null
-      ? said("screen.publish.against-no-claim")
-      : sentences(said("screen.publish.against-answers"), strong(written(claim))),
+    by.by === "machine" ? madeBy({ by: "machine" }, answer) : answer,
     small(
       said(word.against ? "screen.publish.against-does" : "screen.publish.against-does-not"),
       called(" · "),

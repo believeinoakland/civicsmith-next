@@ -30,20 +30,28 @@ const OTHER: Suggested["others"]["items"][number] = {
 };
 const project = { project: PROJECT, position: "owner" };
 type Listed = Answer<"versionsOf">["items"][number];
-/** A version of the question, and an AI's other answer of which an owner has said something. */
-const version = (name: string, claim: string, suggested: Listed["suggested"]): Listed => ({
-  ...{ name, description: "", claim, derivedFrom: null, by: id<Listed["by"]>("dev") },
-  ...{ at: id<Listed["at"]>(AT), state: "considering", moved: null, hidden: false, regrouped: null, drafted: null },
-  ...{ suggested, legLeftBehind: false, digest: id<Listed["digest"]>("d".repeat(64)), accuses: [] },
+/** A version of the question by a member; and an AI's other answer that nobody took up, set aside or not. */
+const version = (name: string, claim: string, more: Pick<Listed, "by" | "state" | "moved" | "suggested">): Listed => ({
+  ...{ name, description: "One account", claim, derivedFrom: null, at: id<Listed["at"]>(AT) },
+  ...{ hidden: false, regrouped: null, drafted: null, legLeftBehind: false },
+  ...{ digest: id<Listed["digest"]>("d".repeat(64)), accuses: [] },
+  ...more,
 });
 type Word = NonNullable<Listed["suggested"]>["said"][number];
 const word = (against: boolean, of = PROJECT): Word => ({
   ...{ project: id<Word["project"]>(of), version: "first", against },
   ...{ by: id("bea"), at: id<Listed["at"]>(AT) },
 });
-const answered = (...said: readonly Word[]) => [
-  version("first", "The City overpaid", null),
-  version("PROP-1", "The City paid the market price", { proposal: id("PROP-1"), run: null, uptake: null, said }),
+const answered = (isAside: boolean, ...said: readonly Word[]) => [
+  version("market price", "The City paid the market price", {
+    by: { by: "machine" },
+    state: isAside ? "rejected" : "suggested",
+    moved: isAside ? { by: id("bea"), at: id<Listed["at"]>(AT), reason: null } : null,
+    suggested: { proposal: id("PROP-1"), run: null, uptake: null, said },
+  }),
+  version("first", "The City overpaid", {
+    ...{ by: { by: "member", member: "dev" }, state: "considering", moved: null, suggested: null },
+  }),
 ];
 const found = (one: Suggested, versions: readonly Listed[] = []) =>
   beside(project, [
@@ -94,37 +102,42 @@ test("an owner connects a suggestion or sets it aside, and says of another answe
 test("nobody but the owner themself is told that something waits for their decision", () => {
   const against = found({ ...QUIET, open: [FIND], setAside: { suggested_version: 1, exploring: 0 } });
   assert.ok(!at({ against }, "joined").keys.some((key) => key.startsWith("screen.publish.against")));
-  const awaiting = (...awaits: readonly string[]) => {
+  const awaiting = (one: Suggested, owners: readonly object[], ...awaits: readonly string[]) => {
     const as = { case: id<ToSign["as"]["case"]>("CASE-1"), edition: 1 };
     const toSign = {
       // Agreements alone are awaited: nothing fails, nothing is wanted and nothing is there to sign.
       ...{ ready: false, faults: [], wants: [], as, keys: [], hourToldUntil: null, requests: [] },
-      awaits: awaits.map((one) => id<ToSign["awaits"][number]>(one)),
+      awaits: awaits.map((owner) => id<ToSign["awaits"][number]>(owner)),
     } satisfies ToSign;
     const prepared = {
       ...{ preparation: "PREP-1", draft: DRAFT, as, by: MEMBER.member, at: AT, findings: [], beneath: [] },
-      ...{ unseen: false, opens: "closed", draftMoved: false, state: { is: "held" }, owners: [] },
+      ...{ unseen: false, opens: "closed", draftMoved: false, state: { is: "held" }, owners },
       ...{ text: "one\n{}\n", notices: [], documents: [] },
     };
-    return at({ against: found(QUIET), prepared: beside(page([prepared]), [prepared, toSign]) });
+    return at({ against: found(one), prepared: beside(page([prepared]), [prepared, toSign]) });
   };
-  const own = awaiting(MEMBER.member);
+  // A sole owner is asked by nobody but themself.
+  const own = awaiting({ ...QUIET, open: [FIND] }, [], MEMBER.member);
   assert.ok(own.says("screen.publish.sign-decide-first") && !own.says("screen.publish.sign-awaits"));
-  const theirs = awaiting("bea");
+  const theirs = awaiting(QUIET, [{ owner: "bea", stands: "asked", at: null, seesAll: true }], "bea");
   assert.ok(theirs.says("screen.publish.sign-awaits") && !theirs.says("screen.publish.sign-decide-first"));
   assert.ok(theirs.says("screen.publish.against-none"));
   for (const one of [own, theirs]) assert.ok(!one.says("screen.publish.sign-not-now"));
 });
 
 test("an owner can say the opposite of what was said of another answer in this project, and of no other project's word", () => {
-  const after = (...said: readonly Word[]) => at({ against: found(QUIET, answered(...said)) });
-  const no = after(word(false));
+  const no = at({ against: found(QUIET, answered(false, word(false))) });
   assert.ok(no.acts.includes("say_whether_against") && no.says("screen.publish.against-does-after-all"));
-  // The last word holds.
-  const yesAfter = after(word(false), word(true));
+  assert.ok(no.says("mark.origin.machine.name"));
+  // The last word holds, and once it is said to speak against the claim it is done with as it is set aside.
+  const aside = { ...QUIET, setAside: { suggested_version: 1, exploring: 0 } };
+  const yesAfter = at({ against: found(aside, answered(true, word(false), word(true))) });
   assert.ok(yesAfter.says("screen.publish.against-does-not-after-all"));
   assert.ok(!yesAfter.says("screen.publish.against-does-after-all"));
-  assert.ok(!after(word(false, "PROJ-2")).acts.includes("say_whether_against"));
+  // Said in another project alone, it is still asked about here.
+  const unsaid = { ...QUIET, others: { items: [OTHER], more: false } };
+  const elsewhere = at({ against: found(unsaid, answered(false, word(false, "PROJ-2"))) });
+  assert.ok(elsewhere.says("screen.publish.against-asks") && !elsewhere.says("screen.publish.against-said"));
 });
 
 test("of two versions of one question each answer goes with its own", () => {

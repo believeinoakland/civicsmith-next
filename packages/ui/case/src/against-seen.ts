@@ -102,7 +102,7 @@ export type AgainstHere = {
   readonly known: boolean;
 };
 /** An owner's word on another answer, which holds in the project until an owner says the opposite. */
-export type Said = Pick<Listed, "claim"> & {
+export type Said = Pick<Listed, "claim" | "by"> & {
   readonly proposal: string;
   readonly word: NonNullable<Listed["suggested"]>["said"][number];
 };
@@ -114,14 +114,16 @@ const pagesOf = (page: Reading<Versions>): readonly Reading<Versions>[] => [
  *  word for word. One whose claim is that very one is no other answer, and nothing is said of it. */
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 function saidOf(project: string, { version }: Claim, versions: readonly Listed[]): readonly Said[] {
-  const claim = versions.find(({ name }) => name === version)?.claim ?? null;
+  // A suggestion that nobody took up is no version yet, and may have the name of one.
+  const held = versions.filter(({ suggested }) => suggested === null || suggested.uptake !== null);
+  const claim = held.find(({ name }) => name === version)?.claim ?? null;
   const alike = (name: string): boolean =>
-    name === version || (claim !== null && versions.find((one) => one.name === name)?.claim === claim);
-  const all = versions.flatMap(({ claim: its, suggested }): readonly Said[] => {
+    name === version || (claim !== null && held.find((one) => one.name === name)?.claim === claim);
+  const all = versions.flatMap(({ claim: its, by, suggested }): readonly Said[] => {
     const word = suggested?.said.findLast((one) => String(one.project) === project && alike(one.version));
     return suggested === null || word === undefined || (its !== null && its === claim)
       ? []
-      : [{ claim: its, proposal: String(suggested.proposal), word }];
+      : [{ claim: its, by, proposal: String(suggested.proposal), word }];
   });
   // Several versions may have been made of one answer.
   return [...new Map(all.map((one) => [one.proposal, one])).values()];
