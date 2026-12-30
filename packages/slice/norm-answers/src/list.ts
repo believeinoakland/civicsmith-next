@@ -478,7 +478,9 @@ export function forceOn(state: State, within: CallContext | null, rule: Rule, da
   // One that by what counts here had ended, or not begun, isn't in force whatever stood in its place.
   const isOut = own.answer === "not_in_force" && forceTold(told, norm).reads === "no";
   const here = isOut ? own : amongHere(state, within, rule, date);
-  const isSo = here !== null && (isOut || saysAlike(told, here));
+  // A relation that counts here and by which the owner has it ended ends it, though nothing here had found that.
+  const isEnded = "excludedBy" in told.reason && told.reason.boundBy !== null;
+  const isSo = here !== null && (isOut || isEnded || saysAlike(told, here));
   return isSo && answerCounts(state, within, rule, [told.reason, told.version]) ? told : here;
 }
 export const forceTold = (answer: InForceAnswer | null, norm: string): Told => {
