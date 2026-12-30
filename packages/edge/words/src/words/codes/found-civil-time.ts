@@ -42,10 +42,10 @@ export const civilTime = vocabulary<Met>()({
   commitment: "Set by a commitment",
   window: "Set by a period of time",
   dependency: "Set by something that has to come first",
-  law: "A law or an order states this day.",
-  report: "A report recommends this day. It is no deadline the law sets.",
-  contract: "A contract states this day. It is no deadline the law sets.",
-  body: "The body stated this day itself. It is no deadline the law sets.",
+  law: "A law or an order says when this is due.",
+  report: "A report recommends when this is due. It is no deadline the law sets.",
+  contract: "A contract says when this is due. It is no deadline the law sets.",
+  body: "The body itself said when this is due. It is no deadline the law sets.",
   team: "Your team set this day itself. It is no deadline the law sets.",
   date_invalid: "the date can't be read",
   zone_invalid: "the time zone is unknown",
@@ -75,6 +75,10 @@ export const civilTime = vocabulary<Met>()({
   tolled_days_added: "Days on which the time stood still were added: {count}",
   anchor_twice: "The clocks went back, so the time it is counted from came twice. Both are kept.",
   extension_start_open: "The rule does not say from which day the extra days are counted, so both readings are kept.",
+  last_day_closed:
+    "The last day, {from}, is one on which the office is closed. It isn't known whether the text lets it move to the next open day, {to}, so both are kept.",
+  last_day_unknown:
+    "The last day is {from}. The office's closed days aren't known, nor whether the text lets a closed last day move. If the office is closed then and the day moves, it is due on the next open day, {to} or later.",
   rule_amended_open:
     "The rule changed while the time was running, and it is not settled which text governs. Both readings are kept.",
   receipt_rule_open:
