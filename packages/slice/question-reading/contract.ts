@@ -575,7 +575,7 @@ export type ConnectedThrough = {
 //   obligation_revised, obligation_withdrawn   the obligation's version; its withdrawal
 //   occurrence_moved                           the transition recorded; `null` where none was
 //   stale                                      when it became so to this call (`staleSince` of `substrate/analysis` in
-//                                              its own sight); told where that is later than the leg
+//                                              its own sight); told where that is after the leg cited it
 //   underived                                  `null`: its owner tells that it is so, and not since when
 
 /** What has become of what a leg names, a closed list, each with what the leg then counts for. */

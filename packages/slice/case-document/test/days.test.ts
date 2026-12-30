@@ -1,9 +1,11 @@
 // What a case says of when something was: a day alone, and what a reader is told of an unnamed source's material, whose
 // hour is never given.
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { CaseMoment, Material } from "@civicsmith/slice-case-facts";
-import { CASE_FORMAT, caseEvidence, fixedWords, writeCaseDocument, writeFinding } from "../contract.ts";
+import { fixedWords } from "@civicsmith/slice-case-words";
+import { CASE_FORMAT, caseEvidence, writeCaseDocument, writeFinding } from "../contract.ts";
 import {
   ANA,
   caseOf,

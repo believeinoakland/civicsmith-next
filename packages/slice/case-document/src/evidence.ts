@@ -14,6 +14,7 @@ import {
   officeTexts,
   thingsUnnamed,
 } from "@civicsmith/slice-case-facts";
+import { type Say, sayIn } from "@civicsmith/slice-case-words";
 import type {
   CaseDetermination,
   CaseDocument,
@@ -44,7 +45,6 @@ import {
 import { cureStands, fellShort, statesNotFollowed } from "./determinations.ts";
 import { capturesOf, listsOf, rowsOf } from "./facts.ts";
 import { partLine } from "./rules.ts";
-import { type Say, sayIn } from "./words.ts";
 
 const texts = (...all: readonly (string | null)[]): Evidence => ({
   texts: all.filter((one) => one !== null),
@@ -398,7 +398,11 @@ function reading(document: CaseDocument) {
       ],
       claim: claimOf(finding),
       role: null,
-      membersWords: officeTexts(finding.againstOffice).filter((one) => one !== null),
+      // What is recommended is an opinion, and shows nothing.
+      // canon:c5ryvs — A published case holds two kinds of content, each marked as what it is: what is based on facts, and opinion
+      membersWords: officeTexts(
+        finding.againstOffice === null ? null : { ...finding.againstOffice, recommendation: null },
+      ).filter((one) => one !== null),
     };
     ofFindings.set(finding, made);
     return made;
@@ -468,7 +472,7 @@ function reading(document: CaseDocument) {
         duty,
         owedBy,
         ...(owedTo === null ? [] : [owedTo]),
-        due === null ? dueWords(say, due) : whenWords(say, due),
+        due === null ? dueWords(say, leg.occurrence) : whenWords(say, due),
       ];
     }
     if ("connection" in leg) {

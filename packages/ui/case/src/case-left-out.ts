@@ -20,6 +20,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { confirming, sayingAgain } from "./case-confirming.ts";
 import {
   type CaseView,
   type Draft,
@@ -196,7 +197,7 @@ export function readers(view: CaseView, draft: Draft): View {
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 export const besideIt = (
   view: CaseView,
-  facts: Pick<Evidence, "leftOut" | "determinations" | "chain"> | null = evidenceOf(view),
+  facts: Pick<Evidence, "leftOut" | "determinations" | "chain" | "findings" | "materials"> | null = evidenceOf(view),
 ) =>
   leftOutStated(facts, (key) => {
     const question = facts?.chain?.find((one) => one.key === key)?.inquiry;
@@ -216,6 +217,7 @@ export function leftOut(view: CaseView, draft: Draft): View {
     layout(
       "stack",
       isEmpty && part.removed === null ? layout("note", said("screen.case.left-out-none")) : null,
+      confirming(view, draft, "left_out", () => whole(now)),
       sentencesOf(view, draft, "left_out", now.sentences, (all) => whole(now, { sentences: all })),
       now.exclusions.length === 0
         ? null
@@ -249,6 +251,7 @@ export function leftOut(view: CaseView, draft: Draft): View {
           ),
       writes?.at === null ? naming(view, draft, now, writes) : null,
       writtenBy(part),
+      isEmpty ? sayingAgain(view, draft, "left_out") : null,
       may
         ? adding(view, draft, "left_out", now.sentences, {
             label: "screen.case.left-out-write",

@@ -17,7 +17,8 @@
 //                 packages beneath answer, and made again wherever one of them moves
 //   named         every thing that a question looked at rested on or was about, so that its purge changes this scope
 //   moved_calculation  how each calculation that a leg names stood as the consumer last compared it, by an opaque mark
-//                 of its owner's, and when it was found to stand otherwise than before: for somebody, it isn't said whom
+//                 of its owner's, and when it was found to stand otherwise than before: for somebody, it isn't said whom;
+//                 and whether it may be stale to one reader from another day than to another
 //   looked        when a question was last looked at whole; since when it waits to be looked at again, what work on it
 //                 serves, for the order of that, and how often it was asked to, so that a look never answers for a later
 //                 move; when a member last changed its basis or its conclusion, as the questions' feed has told;
@@ -133,7 +134,9 @@ export const NAMED = table("named", (t) => [sql`CREATE TABLE ${t} (id TEXT PRIMA
 });
 export const MOVED_CALCULATION = table(
   "moved_calculation",
-  (t) => [sql`CREATE TABLE ${t} (calculation TEXT PRIMARY KEY, mark TEXT NOT NULL, moved TEXT)`],
+  (t) => [
+    sql`CREATE TABLE ${t} (calculation TEXT PRIMARY KEY, mark TEXT NOT NULL, moved TEXT, differs INTEGER NOT NULL)`,
+  ],
   { bundleColumn: "calculation", ...STAYS },
 );
 export const LOOKED = table(

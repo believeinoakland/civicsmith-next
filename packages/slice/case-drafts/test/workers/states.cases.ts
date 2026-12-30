@@ -263,7 +263,10 @@ export const Cases = casesObject({
       const w = await world(state, env);
       const [cites, names, none] = [await w.start(), await w.start(), await w.start()];
       const [open, decided] = [await w.start(), await w.start()];
-      const sentence = says("It says so.", { cites: [{ to: "material", document: "INFO-1", capture: null }] });
+      const sentence = says("It says so.", {
+        as: "fact",
+        cites: [{ to: "material", document: "INFO-1", capture: null }],
+      });
       await w.write(cites, { account: [sentence] });
       await w.write(names, {
         people: [

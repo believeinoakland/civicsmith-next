@@ -211,7 +211,7 @@ export const CHECKER = {
   "stated.list_not_ours":
     "determination {determination} (rule {rule}) goes by a list of questions that Civicsmith is not known to have published",
   "stated.words_accuse":
-    "a member's own words say whether somebody followed or broke a rule, which only Civicsmith says, from the evidence: “{words}”, at {at}",
+    "a member's own words, or a reviewer's, say whether somebody followed or broke a rule, which only Civicsmith says, from the evidence: “{words}”, at {at}",
   "rule.reads.followed": "the rule was followed",
   "rule.reads.not_followed": "the rule was not followed",
   "rule.reads.asked_nothing": "the rule asked nothing of this act",
@@ -290,8 +290,8 @@ export const CHECKER = {
   "not_judged.person_without_basis": "This file alone can't show whether each person named may be named.",
   "not_judged.acceptance_lapsed":
     "This file alone can't show whether the team still accepts the other teams' work it uses.",
-  "not_judged.statement_repeated":
-    "This file alone can't show whether a statement is only repeated from the edition before.",
+  "not_judged.statement_unconfirmed":
+    "This file alone can't show whether each statement was confirmed anew for this edition.",
   "not_judged.copy_outdated":
     "This file alone can't show whether each copy with something covered or cleaned is the newest, or whether an original's fingerprint is given away.",
   "not_judged.home_details_unchecked":
@@ -316,12 +316,14 @@ export const CHECKER = {
   "not_judged.determination_misstated":
     "This file alone can't show whether the determinations told are the ones the team made.",
   "not_judged.left_out_misstated":
-    "This file alone can't show whether more that points the other way was left out, or was suggested and set aside.",
+    "This file alone can't show whether something more was left out, or was suggested and set aside.",
   "not_judged.conclusion_contradicted":
     "This file alone can't show whether a conclusion contradicts something that was left out.",
   "not_judged.outcome_misstated":
     "This file alone can't show whether the outcomes told are the ones the team recorded.",
   "not_judged.lens_misstated": "This file alone can't show whether the declared bias is the one the team declared.",
+  "not_judged.marking_unconfirmed":
+    "This file alone can't show whether its publisher confirmed how each part is marked, as a fact or as an opinion.",
   "not_judged.searched_misstated": "This file alone can't show whether the searches told are the ones that were made.",
   "not_judged.machine_drafts_misstated": "This file alone can't show whether what is said of machine drafts is so.",
   "not_judged.framing_carried": "This file alone can't show whether a sentence is still framed by a bias statement.",
@@ -359,7 +361,7 @@ export const CHECKER = {
   "check.capture_grade_differs": "A document's grade, worked out again, is not the one the case gives.",
   "check.acceptance_incomplete": "Another team's work is used, and it isn't said on what it was accepted.",
   "check.left_out_inconsistent":
-    "What the case says was left out or set aside doesn't fit its own findings: one of them isn't in the case, or rests on that very thing.",
+    "What the case says was left out or set aside doesn't fit the rest of it: a finding isn't in the case or rests on that very thing, an event stands in the timeline too, or nothing shows that a duty's law ended.",
   "check.determination_unsupported": "A determination rests on nothing the case shows.",
   "check.determination_overstated": "A determination says more than its findings show.",
   "check.outcome_unsupported": "An outcome is told with nothing that shows it.",

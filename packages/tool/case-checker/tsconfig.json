@@ -43,6 +43,9 @@
       "path": "../../slice/case-judging"
     },
     {
+      "path": "../../slice/case-words"
+    },
+    {
       "path": "../../slice/seal-format"
     }
   ]

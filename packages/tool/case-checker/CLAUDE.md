@@ -1,6 +1,6 @@
 # `tool/case-checker`
 
-The contract is `contract.ts`; it is this package's only export. It is pure: no storage, no clock, no network. It may import no package that carries the store, since a stranger's program must not: only pure ones, which are the foundations, `kernel/grammar`, `slice/basis`, `slice/case-document`, `slice/case-facts`, `slice/case-judging` and `slice/seal-format`. It holds no words but the format's specification, which is versioned with the format; its program is given its words.
+The contract is `contract.ts`; it is this package's only export. It is pure: no storage, no clock, no network. It may import no package that carries the store, since a stranger's program must not: only pure ones, which are the foundations, `kernel/grammar`, `slice/basis`, `slice/case-document`, `slice/case-facts`, `slice/case-judging`, `slice/case-words` and `slice/seal-format`. It holds no words but the format's specification, which is versioned with the format; its program is given its words.
 
 ## Keys this package implements
 
@@ -52,4 +52,4 @@ A step finds plain data, and `answer.ts` alone turns it into the answer, so a ch
 
 ## Dependencies
 
-`found/calc`, `found/formats` (a workbook's cells), `found/formats-container`, `found/images` (a photo's pixels), `found/jurisdictions` (the lists and calendars shipped, which make the program about a megabyte larger), `found/rule-questions`, `found/signatures`, `kernel/grammar`, `slice/basis`, `slice/case-document`, `slice/case-facts`, `slice/case-judging`, `slice/seal-format` (all pure). `found/passages` is used by the tests alone. No third-party dependency. What an evaluation reads beside its inputs is in the case file, and `slice/case-facts`'s `evaluationOptions` gives it.
+`found/calc`, `found/formats` (a workbook's cells), `found/formats-container`, `found/images` (a photo's pixels), `found/jurisdictions` (the lists and calendars shipped, which make the program about a megabyte larger), `found/rule-questions`, `found/signatures`, `kernel/grammar`, `slice/basis`, `slice/case-document`, `slice/case-facts`, `slice/case-judging`, `slice/case-words`, `slice/seal-format` (all pure). `found/passages` is used by the tests alone. No third-party dependency. What an evaluation reads beside its inputs is in the case file, and `slice/case-facts`'s `evaluationOptions` gives it.

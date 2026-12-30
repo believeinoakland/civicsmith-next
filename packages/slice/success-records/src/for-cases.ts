@@ -340,8 +340,8 @@ class Answering {
     if (its.cause === "stated") this.#began("determinations", held.cause?.says.drafted);
     if (its.cause === "gone") this.#shownNoMore.push({ determination: id, what: "cause" });
     if (its.cause === "not_shown") this.#causeless.push(id);
-    const { from, zone } = made.apart;
-    this.#acts.push({ determination: id, from, zone, fits: this.#fitsAnother(id, made.apart) });
+    const { event, from, zone } = made.apart;
+    this.#acts.push({ determination: id, event, from, zone, fits: this.#fitsAnother(id, made.apart) });
     const own = heldSeen(state, ctx, id);
     for (const one of rules) this.#tells(held, own, one);
     return (

@@ -12,6 +12,7 @@ import { type Content, contentNamed, OBSERVATION_ID, observationsNamed } from "@
 import { editionsOf, type FindingPublished, findingAt } from "@civicsmith/slice-publication";
 import {
   actsHeld,
+  type HeldLeg,
   type HeldQuestion,
   heldQuestion,
   type TargetLimit,
@@ -219,6 +220,8 @@ type Compared = {
   readonly amounts?: readonly MoneyFactId[];
   /** The newest edition of the case. */
   readonly newest?: number;
+  /** When it was so known, in milliseconds, of a calculation: a leg changed where it stands has a later day of its own. */
+  readonly known?: number;
 };
 const comparedOf = (value: JsonValue | undefined): Compared | null =>
   isObject(value) && Array.isArray(value.moves) ? (value as unknown as Compared) : null;
@@ -379,7 +382,9 @@ export function compare(
               state: isRead(occurrence) ? occurrence.occurrence.state : (comparedOf(stood)?.state ?? null),
               amounts: isRead(occurrence) ? amountsOf(state, now, occurrence) : (comparedOf(stood)?.amounts ?? []),
             }
-          : { moves };
+          : now.kind === "calculation"
+            ? { moves, known: state.given.clock.now() }
+            : { moves };
   return compared as unknown as JsonValue;
 }
 
@@ -402,7 +407,14 @@ export function raisedOn(
 }
 const later = (one: Instant, than: Instant): boolean => Date.parse(one) > Date.parse(than);
 
-/** That the calculation a leg names went stale to this call since the leg was written: by papers that it may see, and
+/** Since when, in milliseconds, what became of a calculation is told on a leg: since what it names was judged, though the
+ *  leg was changed after that. Of a leg from before that was kept, whatever is so where nothing was known then, and else
+ *  what is so since the leg's own day. */
+function knownFrom({ at, stood }: Pick<HeldLeg, "at" | "stood">): number {
+  const before = comparedOf(stood?.compared);
+  return before?.known ?? (before?.moves.length === 0 ? 0 : Date.parse(at));
+}
+/** That the calculation a leg names went stale to this call since the leg cited it: by papers that it may see, and
  *  with the day on which it did for it. So it is asked for each call, and compared by its day, never with what stood for
  *  the whole record: nobody is told that it is so for others only. No letter turns on it. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -411,12 +423,14 @@ const later = (one: Instant, than: Instant): boolean => Date.parse(one) > Date.p
 export function staleTold(
   state: State,
   ctx: CallContext,
-  { target, at }: { readonly target: LegTarget; readonly at: Instant },
+  leg: Pick<HeldLeg, "target" | "at" | "stood">,
 ): readonly C.LegCondition[] {
+  const { target } = leg;
   if (target.kind !== "calculation") return [];
   const read = orNull(gradeFactsOf(state.given.analysis, ctx, target.calculation));
   const since = read?.status === "stale" ? staleAt(state, ctx, target.calculation) : null;
-  return since !== null && later(since, at) ? [{ what: "stale", since, move: moveOf("stale", target, since) }] : [];
+  if (since === null || Date.parse(since) <= knownFrom(leg)) return [];
+  return [{ what: "stale", since, move: moveOf("stale", target, since) }];
 }
 
 // ---- when it moved, where its owner says so apart ----

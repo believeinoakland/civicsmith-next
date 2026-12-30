@@ -4,11 +4,11 @@
 
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
+import { sayIn } from "@civicsmith/slice-case-words";
 import type { CaseDocument } from "../contract.ts";
 import type { Block, Item } from "./blocks.ts";
 import { headOf, sectionsOf } from "./content.ts";
 import { visibleLines } from "./visible.ts";
-import { sayIn } from "./words.ts";
 
 const ENTITIES: Readonly<Record<string, string>> = {
   "&": "&amp;",

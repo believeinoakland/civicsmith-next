@@ -28,7 +28,18 @@ import * as C from "../../contract.ts";
 import { composerOf } from "../../src/composer.ts";
 import type { State } from "../../src/state.ts";
 import { checkedText } from "./checked-text.ts";
-import { composed, drafted, finding, judged, kept, normOf, wants, worded, written } from "./support.ts";
+import {
+  composed,
+  drafted,
+  finding,
+  judged,
+  kept,
+  markingConfirmed,
+  normOf,
+  wants,
+  worded,
+  written,
+} from "./support.ts";
 import { checksOf, slotsOf, world } from "./world.ts";
 
 const MINUTES = "Item 7. The Board approved the lease.\n\nNo vote was taken.";
@@ -45,7 +56,8 @@ export const Cases = casesObject({
   // canon:0pr841 — Publish a document whose co-attestation failed, by an acknowledgment
   // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
-  "a case is ready once an owner says why it relies on what nothing confirms, and judged again tells only what moved":
+  // canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+  "a case is ready once an owner says why it relies on what nothing confirms and how it is marked, and judged again tells only what moved":
     async (state, env) => {
       const w = world(state, env);
       const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
@@ -64,9 +76,12 @@ export const Cases = casesObject({
       await w.pass(SECOND);
 
       const words = worded(question);
-      const made = await composed(w, draft, {}, "ann", words);
+      await written(w, draft, words);
+      assert.equal((await judged(w, await composed(w, draft))).ready, false);
+      await markingConfirmed(w, draft);
+      const made = await composed(w, draft);
       const first = await judged(w, made);
-      assert.deepEqual([wants(made), first.faults, first.foreseen, first.ready], [[], [], true, true]);
+      assert.deepEqual([made.wants, first.faults, first.foreseen, first.ready], [[], [], true, true]);
       const [shown] = first.documents;
       assert.deepEqual([shown?.coAttested, shown?.acknowledged?.at], [false, at]);
       const told = first.notices.map(({ notice }) => notice);

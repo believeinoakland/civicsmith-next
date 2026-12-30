@@ -1,4 +1,5 @@
 // The published specification against what the format has: a stranger builds a checker from its text alone.
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
@@ -8,12 +9,12 @@ import {
   type CaseOutcome,
   type ContradictionStanding,
   type DisclosedContradiction,
-  gradingMethodText,
   type OpenedThinking,
   writeCaseDocument,
 } from "@civicsmith/slice-case-document";
 import { type HowTheyKnow, type ReleasedFromHold, type ShownGenuine } from "@civicsmith/slice-case-facts";
 import { type CaseFileEntry, CHECKS, MANIFEST_PATH, type ManifestFaultCode } from "@civicsmith/slice-case-judging";
+import { gradingMethodText } from "@civicsmith/slice-case-words";
 import { CHECKER_VERSIONS, caseFileSpecification } from "../contract.ts";
 import {
   at,
