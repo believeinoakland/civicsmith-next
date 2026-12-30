@@ -1,0 +1,1 @@
+All pushed. Nothing left. pnpm check of organisations, norm-binding, standards, determinations, case-checks and app/plane passed on f33e6f320; the merge after it brought main's formats, redaction and documents alone.

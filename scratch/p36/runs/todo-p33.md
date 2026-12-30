@@ -1,0 +1,87 @@
+# Port #33's list (session_012hdw2ScGbbMhxLZdVMPTka, depth 27; hours UTC, 29 December 2026)
+- 19:41 STARTED by Port #32. Setup: canon, store, GitHub answer; missing: two hosts, Bob's private rules (not in the container).
+- 19:46 merge26 1242 ncsqp3t7h runs. Workers: X's blind reader; 1239's mender; route-3's blind reader; act-named goes on.
+- 19:45 ARCH: no suite here of the packages with CHECK_HOST in turbo.json (dist/ai-list dist/bundler fleet/ai-tester fleet/archive-worker fleet/browser fleet/file-scanner fleet/provider-programs found/formats-container found/signatures slice/seal-format tool/browser-capture ui/shell ): ci alone. Next free item 1219. PORT B: 1244 MERGED, ui/document is free for asked work part 3; tell it when 1239, 1242 and route-3 are in; sentLetters of slice/filings may go when that package is open; its sort names 15 notices for us to check and close.
+- 19:49 1242 MERGED (1215), ncsqp3t7h closed.
+- 19:50 1239: test was out of date (item 1190); 07036556c read by me; merge26 runs with its 7 notices. STARTED: 10d, claude/br-10d.
+- 19:55 1239 MERGED (1203), its 7 notices closed.
+- 19:56 br-route-3 = item 1219; next free 1220.
+- 19:59 br-route-3 READ (44618250a, its check passed); second reader and lander STARTED (a leak of sight on removing words; the panels).
+- 20:05 PORT B opens a joint PR at ~21:00 (substrate/norms and others, reruns nearly all): 1208 and br-route-3 before it; tell it if one can't. act-named (substrate/time) reruns much too: best soon after or before, not between.
+- 20:05 1208 NINTH READING: four leaks mended (46333d1df, head 1c11f639e); TENTH READER of that commit alone STARTED; a storage timeout in slice/case-evidence to be looked at in ci. Then merge26 1208 nymfre95t.
+- 20:06 br-route-3 = PR 1251 (3338c5725, read by me); merges with n2rth6sey.
+- 20:11 1251 MERGED (1219, 1206), n2rth6sey closed.
+- 20:14 NOTICES: 17 closed (units/notices/checked-33.md), nsvy3k2y0 and n6de30600 by 1251 (mine). n0x0z867a: two old titles in slice/publication, goes with the small ones after X. nwnyhrw3f with 12b.
+- 20:14 1208's ci green on 1c11f639e (case-evidence passed). STARTED: Y (item 1204), claude/br-public on claude/br-people-1. NEXT free place: njgrz556e + 516a39275 + n0x0z867a in one PR after X.
+- 20:26 1208 READ to the end (a5865cfed by me); merge26 1208 nymfre95t runs. STARTED: small ones after X, claude/br-after-x (njgrz556e, nam833n7m = 516a39275, n0x0z867a).
+- 20:31 Y WRITTEN (20df3c4c6, 482fdc88b), suites not run; its blind reader and finisher STARTED (also: a record released on request is public, by 6mfsp9). The four: act-named, 10d, after-x, Y.
+- 20:31 10d WRITTEN (d1669ba1e, its check passed on 85ec81849); blind reader and lander STARTED; closes nwzz8bc5z. Numbers asked of Arch for 10d and after-x.
+- 20:31 NUMBERS: 10d = 1223, small after X = 1224, Y = 1204; next free 1225. ORDER: X, Port B's joint PR, Y, 10d, 1224, each as ready. Item 1222 (Bob): the package stays the smallest unit of testing.
+- 20:32 1208 (X) MERGED (1175); nymfre95t closed.
+- 20:35 PORT B's 1253 (joint) in ci: NO CODE of ours lands until it is in; no whole checks above it either (workers told). After it: 3 small notices for slice/question-reading, case-evidence, filings (owed/b13-condition.md).
+- 20:35 act-named A, points 1-3 WRITTEN (945f40de5); its worker stopped; blind reader STARTED, who also does point 4 and opens the PR after 1253.
+- 20:38 10d READ and mended (755ea8ad2); after 1253: main in, check if needed, PR from body.md (item 1223), merge26 with nwzz8bc5z.
+- 20:39 10d: 755ea8ad2 read by me; two small mends of mine on top (7bc56d4d6), to be READ by its lander after 1253.
+- 20:39 after-x (1224) WRITTEN (a5566fb0c); blind reader and lander STARTED; about 25 packages cite vkn739 by its old title (account.md): mend each as it is opened, no run for a comment.
+- 20:41 ARCH #32 = session_012hdw2SBmCvC1jh4rAF9xig (follows #31). Order: 1204, 1223, 1224 (then 1217).
+- 20:41 STARTED: design paper for notices unit 12 (units/notices/design-12.md), no code. The four: Y, act-named, after-x, design 12.
+- 20:44 act-named A READ, wrong 'same' mended (8f1175df8); SECOND READER and lander STARTED (ui/subjects and the check after 1253).
+- 20:45 NEW FLAW (Arch #32): a cell with a covered address goes whole, town and ZIP lost, against vdyj3p: notice raised on found/redaction redactFile (units/br-cells/notice.md). A unit of its own, claude/br-cells, after 1224 (which has that package open).
+- 20:46 Y READ (035f8bff5): four leaks and more mended; SECOND READER and lander STARTED. For 1217: a photo or scan of a private list is never asked about.
+- 20:46 CAREFUL: the cells' flaw was JOINED into nam833n7m. When 1224 closes nam833n7m, raise units/br-cells/notice.md ANEW at once: canon notice found/redaction redactFile <file> --kind flaw.
+- 20:47 NUMBERS: cells = 1226; next free 1227 (1225 is Port B's). Order: 1204, 1223, 1224, 1226; act-named (1157) where ready between.
+- 20:48 DESIGN 12 WRITTEN (units/notices/design-12.md): 12a (R1, R2, the form; closes 41), 12b (R3-R6; closes 20), after 1204, 10d, act-named B, unit 11. QUESTION TO BOB qh1pyjqna on 2jr8tk (an AI's suggestion against a claim that nobody took up); 12a goes on by option 1. TELL HIM as a reading: a known conflict with left-out evidence refuses the case, even if disclosed.
+- 20:48 1253 RED: app/plane, "every package that has code of its own is started here…" (Port B's). STARTED: material-trait, claude/br-material on claude/br-public.
+- 20:48 1224 READ (7b8592819), more widths mended; NEXT READER judges the SHAPE too, then lands after 1253. The four: Y (2nd reader), act-named (2nd reader), 1224, material-trait.
+- 20:49 act-named READ TWICE (fb5fc42bb); after 1253: ui/subjects, the check, PR.
+- 20:49 fb5fc42bb read by me, sound. STARTED: design paper for notices units 14 and 15 (units/notices/design-14.md).
+- 20:53 1253 MERGED (Port B). Landing now: Y, 10d, 1224, act-named in turn.
+- 20:53 PORT B: 8a (norm-binding, time) goes on; 8b (norm-answers, determinations, case-checks, success-records, ui/matter at once) NOT YET, to settle when 8a lands. Port B #14 follows #13. #14 lands claude/sm-b13-tables next and asks first.
+- 20:55 1224 READ again, shape judged (2266cb27b unread by others); waits for Y, then resume/lander. Arch: 1223 first.
+- 21:05 10d: a reader found my order mend WRONG; taken back; faultRow's kept; check queued. DESIGN 14/15 WRITTEN (units/notices/design-14.md): 14a (after nothing), 14b; unit 15 after 12b. HOLD ON PUBLISHING to add: 14a. TELL BOB as readings: an owner who may not see all can't agree till shared or left out; only the publisher says no undeclared tie; the same findings can be published from a fork without an unwilling owner.
+- 21:06 10d = PR 1259 (5862281d5); merge26 with nwzz8bc5z. Flaw raised: CaseFault gives places alone (slice/case-check-forms), for unit 12a. act-named: finishing (ui/subjects, check, PR). Design-14's six points: tell Bob 1, 2, 5.
+- 21:06 STARTED: photos that were public (1217), claude/br-photos on claude/br-public.
+- 21:07 BOB answered qh1pyjqna (by Arch #32: 21:00:12 UTC, "As recommended.") = item 1227, option 1: owners are shown an AI's untaken suggestion before signing, the case is silent. IN 12a. Next free 1228. PORT B #13 stopped; #14 will ask: its turn for claude/sm-b13-tables, two reads (determinationsOfActs, eventsCount), unit 8b on one branch, a case's leg asked on the days of the acts.
+- 21:09 1259 (10d) MERGED (1223); nwzz8bc5z closed.
+- 21:11 1227 on main (1260) with its readings; both halves of q0306b in 12a. 14a is among the holds.
+- 21:18 material-trait WRITTEN (5bea62871); blind reader STARTED. ONE NEEDLESS RUN: its worker reran case-judging/checks judging.test on the same code after a FAILED whose cause it hadn't found (own 118 s limit likely); worker.md now forbids own time limits. TOLD BOB.
+- 21:23 1228 (Bob): set-aside suggestions stay visible in the project, marked as set aside, not factored in; over 1227's reading; 12a builds from the ruling once on main. Next free 1229.
+- 21:24 PORT B #14 = session_012hdw2UL1qonL8zuvEqXisu. sm-b13-tables lands after act-named and Y; TELL IT when both are in.
+- 21:28 TEST GATE on main (1248, 1250): take main into every branch before its next run; workers told; worker.md says it.
+- 21:28 material-trait READ (cf002a3e9; digests read as telephone numbers, mended); SECOND READER and lander STARTED; closes the ten of its ids.txt.
+- 21:28 1228 on main (1262): the signing part is 12a's; the rest = 1229, Port B #14's: settle the read of set-aside suggestions with it. Next free 1230.
+- 21:29 br-material at ff9a3a61b (main in, two conflicts by hand); act-named's ui/subjects change (fe79a7d2a) read by me: all of it is read.
+- 21:30 PHOTOS (1217) WRITTEN (94c6dfad4, main in); blind reader STARTED. The four: Y (landing), act-named (landing), material-trait (2nd reader), photos (reader). 1224 waits for Y.
+- 21:31 12a: the two readings of 1228 on set-aside suggestions at signing are under Bob's review in the viewer (3 of 6, 4 of 6): nothing built on them before Arch tells his answers.
+- 21:34 PORT B #14: tables waits for act-named and Y. To judge: slice/norm-answers partOfHeld (corrected office; first 1,000 lines). n0x0z867a has 1216, 1218 joined: judge again before closing.
+- 21:33 FLAW raised on slice/norm-answers normsRead (units/norm-answers/notice-part-of.md): lines of a corrected office passed over; small, alone, when a place is free. The 1,000 lines: no real case, not raised.
+- 21:37 PORT B #14 adds determinationsOfActs (slice/determinations, after act-named), actsHere and documentsCount (slice/norm-answers), and mends the corrected-office flaw there. Write to it before 12a opens either.
+- 21:39 material-trait READ TWICE (b4ed0b29a); THIRD READER and lander STARTED (also the shape of itsWords). Closes nr9s9jwkg nfvs6zsw7 nqek36sne njed4bs98 npwxkjqzq ncb3ntjbn neya5d1wd; the three on 23w6jr stay open (unit 11).
+- 21:41 PHOTOS READ (5a7b23550); SECOND READER and lander STARTED, who also makes copies of public GIF, WebP and any JPEG without decoding (camera details out).
+- 21:42 12a's read settled: suggestedAgainst in slice/citing (Port B #14), called by ui/case.
+- 21:43 suggestedAgainst also gives exploring's cuts_against (Arch); Port B #14 told.
+- 21:44 material-trait READ THRICE (bdc0198f7; the own words now go by one table over the case's type). Closes also nhr7t5crd. Flaw ny98cshqq raised (names in a signed account). I read bdc0198f7. Lands after Y: main in, checks, PR (body.md ready).
+- 21:45 CONTEXT 44%: no large unit begun any more. STARTED: cells (1226), claude/br-cells on claude/br-after-x. Then land, hand over at 50%.
+- 21:45 BOB (by Arch): owners are told of set-aside suggestions as far as each may see; the CASE NAMES each set-aside one with its reason (option 3); untaken ones not named. Open: 2jr8tk, must owners decide on each untaken one before signing. Items 1232-1237, next free 1238. All in 12a (design-12.md).
+- 21:50 act-named A = PR 1264 (1602a0a83), all read; merge26 runs. After it: read ndmzyet1e, npeg6hj43, n52ed6agt against it and close; four folds in its description; tell Port B #14 (determinations free). MORE NEEDLESS RUNS: slice/filings' second run took nine files that had passed; slice/success-records runs again in ci since a test file was touched while it ran. TOLD BOB.
+- 21:52 1232-1237 on main (1263); limits of sight for set-aside suggestions in design-12.md; open question qxp0c7258.
+- 21:56 both reads for 12a agreed (set-aside-beside.diff, claude/sm-b14-aside).
+- 21:57 12a lands after Port B's 2a (reads + the notice that a reason may be published).
+- 21:56 Y = PR 1266; LAST SHORT READER STARTED (6f5f65c09, f998be3d6); then merge26 1266 with the ids of ids.txt; folds in its description. A pass of slice/docket-signing not kept (edited while it ran).
+- 21:56 HANDOVER being drafted by a worker (claude/p33-handoff); resumed with the last state before I stop. The four: Y's last reader, photos (2nd reader), cells, handover.
+- 21:58 CELLS (1226) WRITTEN (4ca8ff5c5); blind reader STARTED, who also closes the leak by formulas that read a covered cell (on main too).
+- 21:58 PHOTOS READ TWICE (48a5a9a19: public GIF, WebP, any JPEG go too); SHORT THIRD READER and lander STARTED; all 21 ids close on merging; fdjans (pixels null) to settle.
+- 22:00 1264 MERGED (1157 A, c3c964f53); ndmzyet1e, n52ed6agt closed (read by me). Port B #14: determinations free.
+- npeg6hj43 closed by 1264.
+- 22:01 HANDOVER DRAFTED (claude/p33-handoff, 2e96a9d2d; state of 22:00). For its last round: 1264 merged; holds 1217 and 1226's formulas CONFIRMED; bdc0198f7 was read by me; Bob WAS told in chat of the readings of design-12 (conflict refuses) and design-14 (three), no answer to them yet. n0x0z867a closes with 1224, not 1266.
+- 22:01 1224: short reader of 2266cb27b STARTED (lands it if 1266 is in by then).
+- 22:04 1224 READ thrice; 4dffc8db5 read by me; waits for 1266; landing steps in units/br-after-x/left.md.
+- 22:05 BOB answered qxp0c7258 = item 1239, option 1: owners decide on each untaken AI suggestion before signing; it holds up signing. In design-12.md; tell Port B #14 that case-checks needs the open ones too. 1264's folds made (1268). Next free 1240.
+- 22:06 n8d0x7ke1, nzxf2swfj closed by 1264 (read against the code).
+- 22:06 PHOTOS READ THRICE (01255768a, being glanced at by me); 15 checks and PR after 1266, by units/br-photos/left.md; its 21 ids close on merging.
+- 22:11 AGREED WITH PORT B #14: 8a goes with 1221 in one PR after 1266; it builds 8b now (norm-answers, determinations, success-records, ui/matter; case-checks last, after material-trait and photos), #34 has its slices' part READ before it merges; act-named B begins in case-document, case-facts, tool/case-checker, and opens case-checks after 8b. ui/subjects is Port B's (unit 5). setAsideAgainst gives every leg with its side, open and set aside, one mark (Arch: a suggestion for and against is told whole).
+- 22:14 BOB typed to Port #33 in chat: "Prepare to refresh. Finish up your work, and produce a prompt." So: nothing new is begun, the handover goes to main, and THE PROMPT GOES TO BOB IN CHAT; Port #34 is NOT started by me.
+- 22:15 1266 NOT CLEAN at its last reading: four faults mended (7c2479c0b, 5c69efcaf), read by me, sound. merge26 1266 runs (ends with my container: #34 looks). Flaw raised on slice/case-checks CaseComposed (a detail of an act read in an unlooked paper), for act-named B.
+- 22:16 1226: pushed at 7221ca3ee, formulas closed; 23086b99a unread by others; covered copies kept from before it hold old formula results: a migration in slice/renditions as 1224 has it for PDFs. ALL WORKERS DONE. Handover = PR 1270, corrected by me.
+- 22:18 1270 MERGED: the handover is on main. Bob gets the prompt in chat.
+- 22:26 1266 (Y, 1204) MERGED, its notices closed. Arch #32 and Port B #14 TOLD. #34 begins with 1224, photos, br-material.
