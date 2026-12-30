@@ -17,3 +17,8 @@
 - 15:33 acts SOUND (ea71a0076 a comment, read by me). Settled: a why left in an edit is the member's and goes with its document by that document's hold. DONE until the joint
 - 15:33 DRAWER of nagh8xrps + nb0k0387x going on claude/sm-b18-votes (stands on br-joint-39 9b8194ac2) -> b18-votes/paper.md; feeds in slice/determinations + success-records are Port's: agree before code
 - 15:34 registers BUILT 074345ad5c; READER 1 going -> b18-registers/read-1.md
+- 15:37 registers SOUND (df1d1be50f read by me: right). DONE until the joint
+- 15:37 plans BUILT 55edd7de8f (raised nvbjty6hx on ui/matter: Port's); READER 1 going -> b18-plans/read-1.md
+- 15:41 votes PAPER ready; 1286 overrules its section 8 (a bare 'not followed' over a hidden repeal in a case); BLIND READER going -> b18-votes/paper-read.md; then agree section 5 with Port
+- 15:43 plans READER 1: mended aa4e6fb1cb (own words by the plan's hold, AI's text stays hidden); READER 2 going -> b18-plans/read-2.md
+- 15:44 packets BUILT 9731e28c43 (without nzwg3fyp6); READER 1 going -> b18-packets/read-1.md. OPEN for plans+packets alike: 'expunged' answered while an AI's copy stays under a hold elsewhere, and what removes it after

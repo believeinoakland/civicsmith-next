@@ -6,7 +6,7 @@ Item 1261, step 4, for two packages. Neither work is given to an AI today (the r
 - `REGISTERS_FREE_WORDS` and `SCRIPT_FREE_WORDS`; every way to a proposal (list, place to read on from, taking up, setting aside, removing, what is still held) asks `kernel/work` who is told.
 - Both give `kernel/work` a forgetter. What went under a hold is told: for the registers by a new feed, `registerProposalsExpungedUnderHold`, joined to the old one in `app/plane` (a position kept from before still holds); for the scripts by the feed there was.
 - An AI may give no reason for what it proposes of a register; a member still must.
-- In `slice/register-imports` the list and the acts read again after each wait, so words that went meanwhile are neither told nor taken up.
+- In `slice/register-imports` the list and the acts read again after each wait, so words that went meanwhile are neither told nor taken up. Where a whole page went meanwhile, the list is read anew, so what is older is still told.
 - Mended with it: `PROPOSAL` and `WORK_ASKED` of `slice/register-imports` named no bundle, so a purge of a project left what was asked and proposed for it. Both go with the project now. None was held yet.
 
 **Rulings (a session's, under Bob's delegation; none his words)**
