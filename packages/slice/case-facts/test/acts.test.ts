@@ -24,6 +24,9 @@ test("an act is called by all that is told of it, and what is missing of the thr
   const known =
     "An award of 2041-05-03 to Acme Paving, concerning Harbour resurfacing (number 2041-17), at a meeting of";
   assert.equal(actCalled(all), `${known} the same day`);
+  // One that is only a part of a number in the name is another number, and is told.
+  const other: ActNamed = { ...bare, days: on, concerned: [{ name: "Contract 2041-17", numbers: no("41-17") }] };
+  assert.equal(actCalled(other), "An award of 2041-05-03, concerning Contract 2041-17 (number 41-17)");
   assert.equal(
     actCalled({ ...all, within: { kind: "meeting", days: day("2041-05-02"), rows: [] } }),
     `${known} 2041-05-02`,

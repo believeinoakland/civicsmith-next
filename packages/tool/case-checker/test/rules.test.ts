@@ -4,7 +4,7 @@ import { get, profileId } from "@civicsmith/found-jurisdictions";
 import type { ActNamed } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CaseRule } from "@civicsmith/slice-case-document";
-import type { OutcomeTold } from "@civicsmith/slice-case-facts";
+import { actCalled, type OutcomeTold } from "@civicsmith/slice-case-facts";
 import { type CheckerWords, runProgram, sameActs } from "../contract.ts";
 import {
   ACT,
@@ -78,11 +78,16 @@ test("a case that calls an act otherwise than its details make doesn't recreate 
 
 // canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
 test("which acts of two cases are one is told by the numbers that both give", () => {
-  const by = (named: Partial<ActNamed>) => ruled([STATED], { act: { ...act, named: { ...NAMED, ...named } } });
+  const by = (its: Partial<ActNamed>, what?: string) => {
+    const named = { ...NAMED, ...its };
+    return ruled([STATED], { act: { ...act, named, what: what ?? actCalled(named) } });
+  };
   const act = { ...ACT, when: null, actedBy: [] };
   const award = { kind: "award" };
   assert.deepEqual(sameActs(by(award), by(award)), [{ first: 0, second: 0 }]);
   assert.deepEqual(sameActs(by(award), by({ ...award, settles: false })), []);
+  // Of a case that wasn't checked, numbers that stand beside the words for another act make no act the same.
+  assert.deepEqual(sameActs(by(award), by(award, "An award of 2026-03-03 to Acme Paving")), []);
 });
 
 // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case

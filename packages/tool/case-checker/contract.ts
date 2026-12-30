@@ -770,8 +770,9 @@ export type CaseCheck = {
 /** Two determinations of two cases that judge one act, each by its place in its own case. */
 export type SameAct = { readonly first: number; readonly second: number };
 /** Takes two case documents, and returns each act of the first that is an act of the second, as far as the details they
- *  give settle it (`isSameAct` of `found/rule-questions`): by published numbers, and never by a name or a likeness. One
- *  that isn't here isn't said to be another act. It checks neither case. Never throws. */
+ *  give settle it (`isSameAct` of `found/rule-questions`): by published numbers, and never by a name or a likeness. An act
+ *  that a case calls otherwise than its details make (`act_words_differ`) is taken for none. One
+ *  that isn't here isn't said to be another act. It checks neither case otherwise. Never throws. */
 // canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
 export const sameActs: (
   first: Pick<CaseDocument, "determinations">,

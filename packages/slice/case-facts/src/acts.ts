@@ -55,9 +55,14 @@ const listed = (all: readonly string[]): string => {
   const [last = "", ...before] = [...all].reverse();
   return before.length === 0 ? last : `${before.reverse().join(", ")} and ${last}`;
 };
+/** Whether a name has a number in it as it stands, and not as a part of another. */
+const holds = (name: string, value: string): boolean => {
+  const its = value.replace(/[.*+?^${}()|[\]\\/]/gu, "\\$&");
+  return value !== "" && new RegExp(`(?<![\\p{L}\\p{N}/-])${its}(?![\\p{L}\\p{N}/-])`, "u").test(name);
+};
 /** A thing by its name, with each number that the name doesn't hold; a person by neither (`ActNamed`). */
 const thing = ({ name, numbers }: ThingNamed): string => {
-  const rest = numbers.filter(({ value }) => name === null || !name.includes(value)).map(({ value }) => value);
+  const rest = numbers.filter(({ value }) => name === null || !holds(name, value)).map(({ value }) => value);
   if (name === null) return rest.length === 0 ? "a person" : `number ${listed(rest)}`;
   return rest.length === 0 ? name : `${name} (number ${listed(rest)})`;
 };

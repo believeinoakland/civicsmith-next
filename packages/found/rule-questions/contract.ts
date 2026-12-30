@@ -1171,8 +1171,9 @@ export type ActDetail = "kind" | "day" | "concerned" | "number" | "party" | "wit
 /** Which act is spoken of, as data, in words of nobody's: its kind, by a code of the record (`EventKind`); its first and
  *  last day; the office judged; what it concerned, without that office; the other parties; the larger event it was
  *  within; and the numbers that public registers give the act itself. `null`, or an empty list, says that a detail is
- *  not given, and never whether it isn't known or may not be told. `settles`, whether these are all that the record
- *  holds and no other act fits them, which too never says which. */
+ *  not given, and never whether it isn't known or may not be told. `settles`, that these are all that the record
+ *  holds and no other act fits them, said only where they could settle for `isSameAct` that another act is the same, but
+ *  by a register's number; `false` never says why. */
 // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
 export type ActNamed = {
   readonly kind: string | null;

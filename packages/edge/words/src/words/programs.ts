@@ -33,7 +33,7 @@ export const CHECKER = {
   "differs.act_words_differ":
     "Determination {determination}: what the case calls the act isn't what the details it gives of it make.",
   "acts.same":
-    "Determination {determination} here and determination {other} of the case {case} of {team}, edition {edition}, are of the same act, by the published numbers that both give.",
+    "Determination {determination} here, of an act of {office}, and determination {other} of the case {case} of {team}, edition {edition}, of an act of {its}, are of the same act, by the published numbers that both give. That case wasn't checked.",
   "acts.none_same":
     "Nothing in the two cases settles that an act here is also one in the case {case} of {team}, edition {edition}. That doesn't show that they are different acts.",
   "differs.complete_edition_differs": "The complete edition in the file is not the one the signed case gives.",

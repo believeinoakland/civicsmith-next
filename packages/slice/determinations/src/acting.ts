@@ -7,6 +7,7 @@ import {
   type ActNamed,
   accusingWords,
   fitsToo,
+  isSameAct,
   type Numbered,
   type ThingNamed,
 } from "@civicsmith/found-rule-questions";
@@ -326,7 +327,9 @@ function finished(
     ...(larger === null ? (["within"] as const) : []),
   ];
   const isShort = lacks.some((one) => one !== "party" && one !== "within" && one !== "number");
-  const settles = !isShort && !naming.isCut;
+  // Of an act that these could settle for no other team nothing is said, since it would only tell that something isn't told.
+  const could = { ...told, rows: [], settles: true };
+  const settles = !isShort && !naming.isCut && isSameAct(could, could);
   return {
     ...{ named: { ...(isInside ? by(daysOf) : told), settles }, what: actCalled({ ...told, settles }), lacks },
     from: [...new Set(naming.from)].sort(),
@@ -338,7 +341,7 @@ function alikeTo(
   state: State,
   project: string,
   of: Of,
-  { named }: Details,
+  named: ActNamed,
   zone: string | null,
   within: CallContext | null,
 ) {
@@ -385,7 +388,21 @@ function alikeTo(
 export const actNamed: typeof C.actNamed = (handle, { project, ...of }, dated, told, goes, within) => {
   const state = State.of(handle);
   const details = detailsTold(state, inProject(state, project), of, dated, told, goes, false);
-  const { alike, isMore } = alikeTo(state, project, of, details, dated?.zone ?? null, within ?? null);
+  const { alike, isMore } = alikeTo(state, project, of, details.named, dated?.zone ?? null, within ?? null);
   const settles = details.named.settles && alike.length === 0 && !isMore;
   return { ...details, named: { ...details.named, settles }, alike, mayBeMore: isMore };
+};
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+export const actHeld: typeof C.actHeld = (handle, { project, ...of }, zone, within) => {
+  const state = State.of(handle);
+  const dated = zone === null ? null : { zone, days: null };
+  const { named } = detailsTold(state, inProject(state, project), of, dated, null, () => true, false);
+  return {
+    named,
+    fitsAnother: (told) => {
+      const { alike, isMore } = alikeTo(state, project, of, told, zone, within ?? null);
+      return alike.length > 0 || isMore;
+    },
+  };
 };

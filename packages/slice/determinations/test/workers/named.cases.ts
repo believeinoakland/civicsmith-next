@@ -64,7 +64,7 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = world(state, env);
-    const office = await entity(w, "office", "City Council");
+    const { its: office, document: seat } = await numbered(w, "office", "City Council", "office", "SEAT-007");
     const pier = await numbered(w, "contract", "Pier repair", "contract", "2041-17");
     const acme = await entity(w, "institution", "Acme Paving");
     const meeting = await stated(w, "The council met.", { kind: "meeting" });
@@ -83,7 +83,7 @@ export const Cases = casesObject({
     assert.deepEqual([whole.lacks, whole.named.settles, whole.alike], [[], true, []]);
     assert.deepEqual(
       whole.from,
-      [pier.document, minutes.document, award.document, meeting.document].sort(),
+      [seat, pier.document, minutes.document, award.document, meeting.document].sort(),
       "whoever says it knows each paper that it rests on",
     );
     const without = told(w, office, award.event, [minutes.document]);
@@ -103,6 +103,10 @@ export const Cases = casesObject({
       told(w, office, award.event, [meeting.document]).what,
       `An award of ${ON} to Acme Paving, concerning Pier repair (number 2041-17), within a larger event`,
     );
+    // Of a vote it is never said that this is all: no other case is known by it, and else a reader could tell the two apart.
+    const vote = await stated(w, "The council voted on the pier.", { kind: "vote", concerns: [pier.its] });
+    const votes = [[], [pier.document]].map((not) => told(w, office, vote.event, not).named.settles);
+    assert.deepEqual(votes, [false, false]);
     // A paper of another project's is none to this one, whatever may go.
     await limit(w, minutes.document, [DUES]);
     assert.equal(told(w, office, award.event).what, without.what);
@@ -168,7 +172,7 @@ export const Cases = casesObject({
   "the team is told which other acts the words would fit, of those that its project sees and that may be the office's":
     async (state, env) => {
       const w = world(state, env);
-      const office = await entity(w, "office", "City Council");
+      const { its: office } = await numbered(w, "office", "City Council", "office", "SEAT-007");
       const board = await entity(w, "office", "Harbour Board");
       const [pier, road] = [
         await numbered(w, "contract", "Pier repair", "contract", "2041-17"),

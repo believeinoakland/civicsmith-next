@@ -333,7 +333,7 @@ test("as JSON it prints the answers whole on one line, a refusal among them", as
   assert.equal(status, 0);
   assert.equal(lines.length, 2);
   const answer = JSON.parse(text) as Record<string, { findings: readonly { result: string }[] }>;
-  assert.deepEqual(Object.keys(answer).sort(), ["check", "parts", "reweighing", "seals", "unused"]);
+  assert.deepEqual(Object.keys(answer).sort(), ["check", "others", "parts", "reweighing", "seals", "unused"]);
   assert.deepEqual(
     answer["check"]?.findings.map(({ result }) => result),
     ["recreated", "recreated"],

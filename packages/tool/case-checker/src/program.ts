@@ -493,7 +493,10 @@ function* actLines(say: Say, ours: CaseDocument, others: readonly CaseDocument[]
     const of = { case: id, edition, team: team.slug };
     if (same.length === 0) yield say("acts.none_same", of);
     for (const { first, second } of same)
-      yield say("acts.same", { ...of, determination: nth(first), other: nth(second) });
+      yield say("acts.same", {
+        ...{ ...of, determination: nth(first), other: nth(second) },
+        ...{ office: ours.determinations[first]?.act.office, its: other.determinations[second]?.act.office },
+      });
   }
 }
 
