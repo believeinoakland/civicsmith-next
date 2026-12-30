@@ -9037,7 +9037,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.due-date.set-by-dependency": { en: "It has to come before something else. It is no deadline the law sets." },
   "screen.due-date.set-by-law": { en: "A law or an order sets this deadline." },
   "screen.due-date.source-moved": {
-    en: "because the rule was renumbered or moved to another place in the code. Its own page says where it stands now. No page can change yet what is recorded here to rest on it there.",
+    en: "because by then the rule was, or may have been, renumbered or moved to another place in the code. Its own page says where it went. No page can change yet what is recorded here to rest on it there.",
   },
   "screen.due-date.started-by": { en: "What started it" },
   "screen.due-date.starts-received": { en: "Received by the office on" },
@@ -10063,10 +10063,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.standard.mode-needed": { en: "Say how it was adopted." },
   "screen.standard.more-passages": { en: "Further passages of its text: {count}" },
   "screen.standard.moved-by": {
-    en: "because it was renumbered or moved to another place in the code. Cite it where it stands now:",
+    en: "because by then it was, or may have been, renumbered or moved to another place in the code. Cite it in its new place. Where it went:",
   },
   "screen.standard.moved-elsewhere": {
-    en: "because it was renumbered or moved to another place in the code. The page of the version that was moved says where it stands now: cite it there.",
+    en: "because by then it was, or may have been, renumbered or moved to another place in the code. Its own page lists where it went, with what changed it: cite it there.",
   },
   "screen.standard.moved-provision": {
     en: "A provision can be cited there only if that rule's page lists it: no page can add one yet.",

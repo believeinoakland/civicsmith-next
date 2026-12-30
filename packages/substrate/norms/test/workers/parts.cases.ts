@@ -71,6 +71,29 @@ export const Cases = casesObject({
       for (const day of ["2023-01-01", "2025-01-01"]) assert.ok(turns.includes(day), day);
     },
 
+  // canon:zdjt3n — "Not in force" is answered only when a stated bound excludes the date
+  "an end that comes with the move ends nothing, a later one does, and an earlier version asked of names the one moved":
+    async (s) => {
+      const w = await world(s);
+      const [old, code] = [captured(w), captured(w)];
+      const by = await norm(w, { citation: "Harbour notice 44" }, code);
+      const before = await norm(w, { period: period(old, "2010-01-01", "2019-12-31") }, old);
+      // Its source gives the day of the move as its last.
+      const law = await norm(w, { period: period(old, "2020-01-01", "2023-01-01") }, old);
+      await changed(w, { by, doc: code }, "repeals", law, { date: "2023-01-01" });
+      assert.equal(at(w, law, "2023-01-02").answer, "not_in_force");
+      const move = await changed(w, { by, doc: code }, "recodifies", law, { date: "2023-01-01" });
+      assert.equal(at(w, law, "2022-12-31").answer, "in_force");
+      for (const date of ["2023-01-01", "2023-01-02", "2029-01-01"])
+        assert.deepEqual(at(w, law, date), { answer: "undetermined", reason: { movedBy: move.id }, version: null });
+      assert.equal(normHeld(w.norms, law.id, "2029-01-01")?.ended, false);
+      assert.deepEqual(at(w, before, "2029-01-01").reason, { noVersionDecides: [law.id] });
+
+      const later = await changed(w, { by, doc: code }, "repeals", law, { date: "2025-01-01" });
+      assert.deepEqual(at(w, law, "2024-12-31").reason, { movedBy: move.id });
+      assert.deepEqual(at(w, law, "2025-01-01").reason, { excludedBy: "end", boundBy: later.id });
+    },
+
   // canon:84kats — An imprecise date is held as a band, graded, and never guessed
   // canon:zdjt3n — "Not in force" is answered only when a stated bound excludes the date
   "a move in a month is undetermined from its first day on, and a stated end after it still ends the law": async (

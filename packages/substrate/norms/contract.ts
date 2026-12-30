@@ -1197,12 +1197,13 @@ export const knownThroughOf: (
   norm: NormId,
 ) => Outcome<readonly KnownThrough[], NormUnknown> = reads.knownThroughOf;
 
-/** Why an in-force answer is what it is: for in force, the period that covers the date or the known-through record; for
- *  not in force, the stated bound that excludes the date; for overridden, the overriding norm and portion; for
+/** Why an in-force answer is what it is: for in force, the period that covers the date or the known-through record;
+ *  for not in force, the stated bound that excludes the date; for overridden, the overriding norm and portion; for
  *  undetermined, the bound not stated, the bounding event with no date (one put off, until its new day is known, or
- *  canceled), the relation by which the law was renumbered or moved by then, or may have been (it goes on at the
- *  relation's `from`, so that never makes it "not in force"), the two versions that both cover the date, no version
- *  deciding, the text not held, or a date past a codifier's current-through date with no later version held. */
+ *  canceled), the relation by which the law asked of was renumbered or moved by then, or may have been (it goes on at
+ *  the relation's `from`, so neither that nor an end that comes with it makes it "not in force"), the two versions
+ *  that both cover the date, no version deciding, the text not held, or a date past a codifier's current-through date
+ *  with no later version held. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:z17m3g — "In force on this date?" has four answers, each with its reason
 // canon:zdjt3n — "Not in force" is answered only when a stated bound excludes the date
@@ -1463,12 +1464,13 @@ export type TextsRead = {
  *  until then no document is known by its text, and no mark is kept. */
 export const registerTextsRead: (norms: Norms, texts: TextsRead) => Outcome<true, SlotClosed> = marks.registerTextsRead;
 
-/** How a norm stands on a date, whoever may see it: its kind, who declared it, the documents its text is in, each once,
- *  in the text's order (none where its text isn't held; one no longer held is left out), and the norm that supersedes
- *  it. `ended` is whether the latest day on which its stated end, or an amendment or repeal of the whole of it, may
- *  leave it in force is before the date: `versionInForce`'s answer by the end, given also where the start excludes the
- *  date. It is `false` where no end is stated, or only by a document no longer held; where the event it ends by gives
- *  no date; within an end known only as a band; and where its text isn't held. */
+/** How a norm stands on a date, whoever may see it: its kind, who declared it, the documents its text is in, each
+ *  once, in the text's order (none where its text isn't held; one no longer held is left out), and the norm that
+ *  supersedes it. `ended` is whether the latest day on which its stated end, or an amendment or repeal of the whole
+ *  of it (none that comes with a move), may leave it in force is before the date: `versionInForce`'s answer by the
+ *  end, given also where the start excludes the date. It is `false` where no end is stated, or only by a document no
+ *  longer held; where the event it ends by gives no date; within an end known only as a band; and where its text
+ *  isn't held. */
 // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
 // canon:zdjt3n — "Not in force" is answered only when a stated bound excludes the date
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
