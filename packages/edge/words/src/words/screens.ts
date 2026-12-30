@@ -45,7 +45,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.assistant.answer-untold": {
     en: "Nothing it answered is kept here. If it answered before it ended, that is on the device where you read it, if you kept it there.",
   },
-  "screen.assistant.aside": { en: "Set aside by" },
   "screen.assistant.aside-published": {
     en: "The assistant judges that this speaks against the question's claim. If a case with this question is published, the case may name what you set aside, with your reason.",
   },
@@ -12505,10 +12504,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.home-copy": { en: "A copy goes along, in which this is covered:" },
   "screen.case.home-copy-left-out": { en: "The copy also leaves out:" },
   "screen.case.home-copy-followed": {
-    en: "The copy still shows how long these covered words were, so somebody who knows them to be one of a few could tell which:",
+    en: "The copy may still show how long these covered words were, so somebody who knows them to be one of a few could tell which:",
   },
   "screen.case.home-copy-followed-do": {
-    en: "To hide that, cover the whole table, column or page by hand.",
+    en: "To hide that, cover the whole table or page by hand.",
   },
   "screen.case.home-copy-unread": { en: "Look at these places in it, whose words nobody could read:" },
   "screen.case.sold-open": { en: "Open this document first, and everything attached to it." },
