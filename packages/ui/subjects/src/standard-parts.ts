@@ -126,6 +126,7 @@ const partIn = (
   label: Phrase,
   portions: readonly HeldPortion[],
   others: readonly { readonly value: string; readonly words: Phrase }[],
+  help?: Phrase,
 ): View =>
   menuAtOnce(
     `part-${key}-${memory.made[key === "own" ? "relate" : key]}`,
@@ -136,6 +137,7 @@ const partIn = (
     ],
     memory.part[key],
     (value) => remember({ part: { ...memory.part, [key]: value } }),
+    help,
   );
 /** The passage that a provision was entered with, by which it is cited. */
 const citedBy = (label: Phrase, { passage, placeUndetermined }: HeldPortion, names: Names): View =>
@@ -157,7 +159,7 @@ export function doneBy(
   view: StandardView,
   key: PartKey,
   source: SourceKey,
-  words: { readonly label: Phrase; readonly passage: Phrase },
+  words: { readonly label: Phrase; readonly help?: Phrase; readonly passage: Phrase },
   whole = false,
 ): { readonly fields: ViewPart; readonly given: () => SaidBy | Missing } {
   const { memory } = view;
@@ -172,17 +174,24 @@ export function doneBy(
       : state(read, ({ given: { portions }, names }) =>
           isAsked(portions)
             ? together(
-                partIn(view, key, words.label, portions, [
-                  ...(whole ? [{ value: WHOLE, words: "screen.standard.part-as-whole" as const }] : []),
-                  { value: UNTOLD, words: "screen.standard.part-unlisted" },
-                ]),
+                partIn(
+                  view,
+                  key,
+                  words.label,
+                  portions,
+                  [
+                    ...(whole ? [{ value: WHOLE, words: "screen.standard.part-as-whole" as const }] : []),
+                    { value: UNTOLD, words: "screen.standard.part-unlisted" },
+                  ],
+                  words.help,
+                ),
                 one !== null
                   ? citedBy("screen.standard.part-passage", one, names)
                   : stands === UNTOLD || stands === WHOLE
                     ? together(stands === UNTOLD ? note("screen.standard.part-unlisted-says") : null, search)
                     : null,
               )
-            : together(note("screen.standard.part-none"), search),
+            : together(note("screen.standard.part-none"), ruleOf(view, key), search),
         ),
     given: () => {
       if (

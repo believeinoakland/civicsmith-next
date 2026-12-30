@@ -456,6 +456,9 @@ function itsWords(view: StandardView, { given: { norm }, names }: Told): ViewPar
   );
 }
 
+/** Whether two passages are one place, which is then named once. */
+const isSamePlace = (one: CitedPassage, other: CitedPassage): boolean =>
+  one.document === other.document && one.extent.kind === other.extent.kind && one.extent.ref === other.extent.ref;
 /** What each of its provisions requires, in the rule's own words. */
 function provisionsOn(view: StandardView, { given, names }: Told): ViewPart {
   const { norm, portions } = given;
@@ -484,7 +487,9 @@ function provisionsOn(view: StandardView, { given, names }: Told): ViewPart {
                           const key = requiredKey(id, nth);
                           return together(
                             read.has(key) ? wordsAt(view, key, one) : null,
-                            layout("small", passageNamed(names, placed(one, placeUndetermined))),
+                            isSamePlace(one, passage)
+                              ? null
+                              : layout("small", passageNamed(names, placed(one, placeUndetermined))),
                           );
                         }),
                       ),

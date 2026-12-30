@@ -10475,7 +10475,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.standard.part-changed-on": { en: "What changed:" },
   "screen.standard.part-enter-first": {
-    en: "This can't be recorded until that provision is entered: without it, the record would say that it is done to the whole rule. Open that rule's page, enter the provision under “What each provision requires”, then come back.",
+    en: "This can't be recorded until that provision is entered: without it, the record would say that it is done to the whole rule. Open that rule's page, enter the provision under “What each provision requires”, then come back. Your team has to hold that rule's text.",
   },
   "screen.standard.part-first": { en: "Enter that provision on its rule's page first." },
   "screen.standard.part-imposing": { en: "Which provision of that law says so?" },
@@ -10489,9 +10489,8 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.standard.part-other": { en: "What of the other rule does it do this to?" },
   "screen.standard.part-other-policy": { en: "What of the other rule does it carry out?" },
-  "screen.standard.part-own": {
-    en: "Which provision of this law does it? Where something was renumbered or moved, choose its new place.",
-  },
+  "screen.standard.part-own": { en: "Which provision of this law does it?" },
+  "screen.standard.part-own-help": { en: "Where something was renumbered or moved, choose its new place." },
   "screen.standard.part-own-policy": { en: "Which provision of this rule carries it out?" },
   "screen.standard.part-passage": { en: "It is cited by the passage that this provision was entered with:" },
   "screen.standard.part-taking-in": { en: "Which provision of that law takes it in?" },
@@ -10633,9 +10632,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.standard.until-version": { en: "Until that policy has a later version" },
   "screen.standard.until-version-is": { en: "Until the policy that overrides it has a later version" },
   "screen.standard.until-what": { en: "What ends it" },
-  "screen.standard.until-whom": { en: "Whose event ends it?" },
+  "screen.standard.until-whom": { en: "Who or what takes part in it?" },
   "screen.standard.until-whom-help": {
-    en: "Somebody or something that took part in what happens. Only what your team's record holds can be chosen.",
+    en: "The event is looked for by this. Only one that your team's record holds can be chosen.",
   },
   "screen.standard.version": { en: "another version" },
   "screen.standard.versions-cover": { en: "because two versions both cover that day" },

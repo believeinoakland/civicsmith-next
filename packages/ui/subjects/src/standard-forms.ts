@@ -252,6 +252,7 @@ export function related(view: StandardView, norm: Norm, held: Held): ViewPart {
         "relate",
         {
           label: isLaw ? "screen.standard.part-own" : "screen.standard.part-own-policy",
+          ...(isLaw && { help: "screen.standard.part-own-help" as const }),
           passage: "screen.standard.relate-own",
         },
         true,
