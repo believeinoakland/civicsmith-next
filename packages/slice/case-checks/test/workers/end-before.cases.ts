@@ -39,6 +39,7 @@ export const Cases = casesObject({
       await w.settle();
 
       const shown: string[] = [];
+      let conflict = "";
       for (const [who, last] of [
         ["ann", { day: LAST, exact: true, of: paper }],
         ["bo", null],
@@ -59,12 +60,12 @@ export const Cases = casesObject({
         assert.deepEqual([due?.value, ended], ["2026-12-01", undefined]);
         for (const told of [paper, LAST, DUES])
           assert.ok(!JSON.stringify([facts, made.pins]).includes(told), `${who}: ${told}`);
-        if (who === "ann") {
-          const of = { conflict: want.conflict, finding: question };
-          await w.done("ann", C.acknowledgeForCase, { project: TIPS, draft, shown: String(want.shown), of });
-        }
+        conflict = want.conflict;
       }
       assert.equal(shown[0], shown[1], "what is acknowledged is the same whatever an owner sees");
+      // Only now: once one owner has acknowledged it, no other is asked to.
+      const of = { conflict, finding: question };
+      await w.done("ann", C.acknowledgeForCase, { project: TIPS, draft, shown: String(shown[0]), of });
 
       await w.settle();
       const made = await compose();
