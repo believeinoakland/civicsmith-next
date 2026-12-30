@@ -5,6 +5,7 @@ import type { PowerUse } from "@civicsmith/substrate-obligations";
 import {
   act,
   called,
+  explained,
   facts,
   fold,
   heading,
@@ -84,7 +85,7 @@ function givenBy({ given: { fields }, names, beside }: PowerRead): View {
     );
   }
   if (source.kind === "clause") return called(source.clause.path);
-  if (source.kind === "dependency") return written(source.why);
+  if (source.kind === "dependency") return explained(source.why);
   return inLine(...[source.cites].flat().map((passage) => passageNamed(names, passage)));
 }
 

@@ -10,6 +10,7 @@ import {
   askedHere,
   bigNumber,
   called,
+  explained,
   facts,
   field,
   heading,
@@ -438,7 +439,7 @@ function workbookOn(view: CalculationView, whole: Calculation, { given, names }:
                 key: `${kind} ${sheet} ${cell}`,
                 mark: withIcon("hint"),
                 words: inLine(said(codeWord("analysis.lint-kind", kind)), called(`${sheet}!${cell}`)),
-                beneath: notes.map((one) => together(written(one.note), called(` – ${one.by}`))),
+                beneath: notes.map((one) => together(explained(one.note), called(` – ${one.by}`))),
                 says: together(
                   field({
                     name: `lint ${kind} ${sheet} ${cell} ${notes.length}`,
