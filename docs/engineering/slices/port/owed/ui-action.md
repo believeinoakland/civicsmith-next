@@ -15,12 +15,18 @@ Its eight screens: the Action dashboard, Start an action, Request records, Start
 - `ui/projects` had, of `substrate/ties`: a theme says what went from it with a passage removed from a letter (`removed` of `readTheme`, notice `npxm65b0r`). `ui/find` has the same still to do.
 - `ui/projects`: an owner beside others can ask to stop being one and stay in the project (`voteOwnerRemoval` on themself, notice `ngfq61qks`), beside standing down, which leaves it.
 
+- `slice/counsel-packets`: the next version of a packet names the proposal that each theory was taken from (`nmhcyeg4s`), and a packet gives Civicsmith's statement of each rule in place of an outcome.
+- What the evidence shows of a rule is stated by Civicsmith (items 990, 991, 995): no screen here takes from a member that a rule was broken, nor a ground for saying so. An action carries statements, whole, chosen as it is started or on its page; a letter shows those it has beside what Civicsmith states now; and words of the team's own that accuse are told, with no way of letting them stand.
+
 ## Owed by others
 
-- `slice/counsel-packets` `PacketShown`: a theory of a version doesn't say which proposal it was taken from, so the next version can't name it, and by the contract the mark that the assistant proposed it is lost from there on. Raised as the flaw notice `nmhcyeg4s`; once a theory gives its `proposal`, `nextOf` of `counsel-making.ts` passes it on.
-- `slice/action-keeping` `KindShown`: the name of a kind that a profile gives (`label`), raised as a flaw notice. Until then such a kind is shown by its key, with its underscores as spaces.
+- `slice/action-dates` `beforeStarting`: of a statement that can't go on an action it gives the code alone (`no_statement`), and not which statement or why, which `judgeStated` of `slice/action` tells in its facts. The page says the ways on for all of them alike.
 
 ## Owes
+
+- `n5w88mr6x`, `nv120jh7x`, `nkwt7qdap`, `nnz21vspy`, `n17t11jda`, `n66sn2186`: what was removed beside a holder, offices suggested and a date; a kind by its `label`; how current a law offered is.
+- With `ui/matter`, from [`br-10f.md`](br-10f.md): attaching an action to a stage, judging a reply, and "Start a letter".
+- What was asked for and is not done, beside the buttons of `ask_about_action`, `ask_for_filings` and `ask_for_theories`, as [`asked-work.md`](../../contracts/asked-work.md) part 3 has it on other pages.
 
 - Of `slice/counsel-packets`: removing the words of a version of a packet or of a theory proposed (`expungeFromPackets`), which the canon gives to no act of Brief counsel; and proposing a theory as a member (`proposeTheory`), since a member writes it into the packet.
 - Help me write this, on Brief counsel: as below.
