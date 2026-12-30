@@ -70,7 +70,7 @@ All 149 open notices are sorted in `units/notices/sorted-38.md`. Its group A has
 | **6c** (item 1285), the act undone in the form of a case; with it `nypft64td`, and a followed cure printed under the day it was linked | On paper, whole: `units/br-6c/design.md`. Begins from 13 C's tip |
 | **15,** a timestamp held over an archive (`n7jbxzpjs`) | Not begun: `units/notices/design-14.md` §4. Before a first case is signed. Measure `slice/case-facts` first (98,425) |
 | **Item 1300,** private persons' home addresses and phone numbers on a docket | Not begun. Bob, in the viewer on `qmv4v144q`, 30 December, 14:58 UTC: "As recommended." By Arch: a document that is public on a member's word alone still goes up, with these covered; only what Civicsmith itself found public keeps them ([1250](rulings/1250.md) (1) is replaced). Its page: [1300](rulings/1300.md); six packages, and `slice/docket` is split first |
-| **`nc0vjnr8f`,** live on `main`: where only a hidden paper shows that a rule's law was repealed, or its vote reversed, the case says "binds" or "not followed" with nothing beside it | Not begun; **first after joint 40, by itself, and before the rest of this stack.** As item [1286](rulings/1286.md) did it for a duty; some 110 lines in `slice/case-checks`, `case-check-forms`, `ui/case`, `edge/words`. Paper: `claude/port-b18-scratch`, `scratch/port-b18/units/b18-votes/paper-read.md`. Look whether `slice/escalation`'s letter needs the same, and tell Port B #18: its `nb0k0387x` waits for this |
+| **Item 1304** (`nc0vjnr8f`), live on `main`: where only a hidden paper shows that a rule's law was repealed, or its vote reversed, the case says "binds" or "not followed" with nothing beside it | Not begun; **first after joint 40, by itself, and before the rest of this stack.** As item [1286](rulings/1286.md) did it for a duty; some 110 lines in `slice/case-checks`, `case-check-forms`, `ui/case`, `edge/words`. Paper: `claude/port-b18-scratch`, `scratch/port-b18/units/b18-votes/paper-read.md`. Look whether `slice/escalation`'s letter needs the same, and tell Port B #18: its `nb0k0387x` waits for this |
 | **The rest of `nh7pw2jv2`** | Five rarer cases in which a hidden paper keeps a case from being prepared: `units/br-hidden-duty/notice-other-reasons.md` |
 
 ### 5. After the walk, by Arch, each with its last day
@@ -93,7 +93,7 @@ Built against stand-ins alone: the two real Dockerfiles were never made. Small a
 
 ## Holds on publishing
 
-**Two stand: item 1300 and `nc0vjnr8f` (above, 4) hold up publishing a first case.** Asked before one too: unit 15 and the rest of the case's stack, 1297, and `n8qqnrppr`.
+**Two stand: item 1300 and item 1304 (above, 4) hold up publishing a first case.** Asked before one too: unit 15 and the rest of the case's stack, 1297, and `n8qqnrppr`.
 
 ## What is left, in order
 
@@ -167,7 +167,7 @@ Earlier ones, in the same section: 1318 and joint 38, `git show 28fae298c9:docs/
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Arch alone numbers them, from the pull requests' descriptions. The next free item is **1304** (30 December, 15:06 UTC); ask Arch before you use one |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Arch alone numbers them, from the pull requests' descriptions. The next free item is **1305** (30 December, 15:06 UTC); ask Arch before you use one |
 | What is owed; the job of each open flaw | [`OWED.md`](../engineering/slices/port/OWED.md) and the pages in `port/owed/`; [`faults-now.md`](../engineering/slices/port/faults-now.md), section 8 |
 | How a contract, a package and a unit are made | [`RULES.md`](../engineering/slices/contracts/RULES.md); [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
 | **To take the runs over** | From `claude/p38-scratch`, never merged. (1) Under your own scratchpad `S`, put what stands in `scratch/p38/` into `S/p18`, but the contents of its `units/` straight into `S/p19`; so the units' notes stand in `S/p19/units/`. (2) In the `.json`, `.py`, `.md`, `.sh`, `.txt` and `.mjs` files, but not in the lists `todo-*.md`, replace with `sed` `/tmp/claude-0/s/746032481206/scratchpad` by `S`, and `session_012hdw2SAo9v3jTJQdTHoPjC` by your session's id. (3) In `runs/save.sh` change p38 and "Port #38" to your number, and in `runs/worker.md` "Port #38"; begin your own list, `todo-p39.md`. (4) The first paragraph of `runs/later.md`, to which every worker is sent, is of 30 December, 13:10 UTC: bring it up to `main`. (5) The runners `run-br-*.mjs` name worktrees under `/home/user/`: make each with `runs/tree.sh` first |

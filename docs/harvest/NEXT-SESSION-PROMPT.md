@@ -75,7 +75,7 @@ Begin:
 1. Bring the checkout to origin/main and run: bash docs/harvest/setup/check.sh. It says NOT READY for what is known: two hosts that aren't allowed (developers.cloudflare.com, leginfo.legislature.ca.gov) and Bob's private rules file. If anything else is missing, say plainly what, ask for no value in chat, and land no code without the canon.
 2. Read CLAUDE.md and docs/harvest/HANDOFF.md whole; then follow docs/harvest/NEXT-SESSION-PROMPT.md from its step 1. Workers read the rest.
 3. Take the notes, scripts and worker.md over from the branch claude/p38-scratch, folder scratch/p38/, as the handoff's "Where things are" says. Where runs/todo-p38.md there is newer than the handoff, it governs. Push your own scratch to claude/p39-scratch from your first hour, and every 20 minutes by saveloop.sh.
-4. Tell the present Arch (Arch #34, session_012hdw2Sf52Lvkce4sF4GqML, or whom docs/harvest/ARCH-HANDOFF.md names) in one line that you have taken over. Arch numbers the decisions, folds the canon and orders the merges. The next free item was 1304: ask Arch before you use one. Port B #18 was being started by Bob: look with list_sessions, and tell it in one line that you follow Port #38, and which joints have landed. What is its and what is ours stands in the handoff's "Port B's list".
+4. Tell the present Arch (Arch #34, session_012hdw2Sf52Lvkce4sF4GqML, or whom docs/harvest/ARCH-HANDOFF.md names) in one line that you have taken over. Arch numbers the decisions, folds the canon and orders the merges. The next free item was 1305: ask Arch before you use one. Port B #18 was being started by Bob: look with list_sessions, and tell it in one line that you follow Port #38, and which joints have landed. What is its and what is ours stands in the handoff's "Port B's list".
 5. Tell Bob in two or three lines what you do first. Then do it.
 
 The order of work is item 1255, which Bob decided on 30 December, typed to Arch #33 in chat: "Use the new order". Read docs/harvest/rulings/1255.md: it governs over what is said here. Within it, by Arch: what is falsely said of a government, and who may see what, goes first.
@@ -88,7 +88,7 @@ A finished step leads into the next without a stop. A report, or an open questio
 
 Limits:
 - No real call to an AI model, of any provider, by anybody, in a test or otherwise (item 1135: "stop testing until the AI tests have themselves been fully tested and debugged, and corrected"). What Bob allowed since has ended (item 1303). Stand-ins are fine.
-- No first case is published from a copy of the program while the handoff's "Holds on publishing" names a hold that stands. Two do: item 1300 and nc0vjnr8f.
+- No first case is published from a copy of the program while the handoff's "Holds on publishing" names a hold that stands. Two do: items 1300 and 1304.
 - Hands off claude/ai-first-tests, every claude/ai-*, claude/arch* and claude/sm-b* (what you take in of them is not changed), and what the handoff names under "Not ours".
 - Every commit that only its writer has read is read by somebody else before it merges, a reader's own mends and yours too. What is said of a government, what decides what is published, or who sees what, is read by somebody new until a reading finds nothing that weighs. Where reader after reader finds more, one place is made to judge each kind.
 - Merge your own pull requests once ci passes, by runs/merge26.sh: where code came onto main since ci ran, main is taken in and ci runs once more (item 1005). A merge that the permission check refuses is left alone, and Arch is told.
