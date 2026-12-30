@@ -14,7 +14,14 @@ import {
 } from "@civicsmith/substrate-organisations";
 import { attest, chooseGoverning } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { changeLimits, type ObligationId, overdueNoticed, transitionsFor } from "../../contract.ts";
+import {
+  changeLimits,
+  type ObligationId,
+  occurrencesOf,
+  overdueNoticed,
+  standsOn,
+  transitionsFor,
+} from "../../contract.ts";
 import {
   at,
   captured,
@@ -27,6 +34,7 @@ import {
   firePass,
   heldFact,
   limitedSince,
+  looked,
   norm,
   PROJECT_A,
   PROJECT_B,
@@ -117,7 +125,8 @@ export const Cases = casesObject({
   "a line that one project alone sees moves the due date for them, whatever set the duty off, and each hears of it once":
     async (s) => {
       const { w, clerk, desk, duty, dutyOf } = await town(s);
-      await partOf(w, desk, clerk, captured(w, true));
+      const letter = captured(w, true);
+      await partOf(w, desk, clerk, letter);
       const met = await dutyOf({ trigger: { kind: "event", eventKind: "meeting", entity: desk } });
       await event(w, "meeting", THURSDAY, [desk]);
       await pass(w, THURSDAY);
@@ -137,6 +146,15 @@ export const Cases = casesObject({
       assert.ok(last);
       const { limitedTo } = changeLimits(w.obligations, w.ctx.scheduler, last);
       assert.ok(limitedTo.length > 0 && limitedTo.every((one) => one.includes(PROJECT_A)), JSON.stringify(limitedTo));
+      // A table that Ann makes of it says that it takes the letter to see how it stood.
+      const days = { earliest: THURSDAY, latest: THURSDAY };
+      const onLetter = async (ctx: CallContext) => {
+        const at = { obligation: duty, asOf: `${SUNDAY}T16:00:00Z`, from: THURSDAY, to: SUNDAY };
+        const [occurrence] = (await looked(w, occurrencesOf, at, ctx)).occurrences;
+        assert.ok(occurrence);
+        return standsOn(w.obligations, ctx, { obligation: duty, days, occurrence }).on.some((one) => one === letter);
+      };
+      assert.deepEqual([await onLetter(w.ctx.ann), await onLetter(w.ctx.bo)], [true, false]);
       const held = rowsHeld(s).length;
       await pass(w, SUNDAY, "18");
       assert.equal(rowsHeld(s).length, held, "a pass more adds nothing");

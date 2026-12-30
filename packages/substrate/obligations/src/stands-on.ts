@@ -10,6 +10,7 @@ import { matchCame } from "./came.ts";
 import { liesOf } from "./condition-read.ts";
 import { type Days, forceBehind, forceReader } from "./force.ts";
 import { fieldsOf, seenHeld } from "./held.ts";
+import { documentsOfLine, linesFound } from "./lines.ts";
 import { countedOf, dueOf, eventRests, eventTrigger, governingMatch, matchDate, setOffOn } from "./occurrences.ts";
 import type { DatedBy } from "./rests.ts";
 import { canonical } from "./shapes.ts";
@@ -94,6 +95,13 @@ export function standsOnRead(
       if (match.event !== null) take([match.event]);
       takeFacts(match.payment ?? []);
     }
+    // Whoever doesn't see a line by which its due date was counted may read it as due on another day; what an exception
+    // excuses is so whenever it was due.
+    if (!("nothingOwed" in due) && match?.exception == null)
+      for (const line of linesFound(state, ctx, fields, trigger) ?? []) {
+        take(documentsOfLine(state, ctx, line));
+        line.dated.forEach(takeDated);
+      }
     if (!("nothingOwed" in due) && !isByMatch(state, ctx, occurrence)) {
       const { met, reason } = occurrence;
       const mayCount = evidence.filter((one) => one.current && one.when !== null && one.meets !== false);
