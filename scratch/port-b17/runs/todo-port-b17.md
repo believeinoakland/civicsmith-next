@@ -75,3 +75,4 @@
 - 1308 MERGED (358fb4b6a, 07:35), 11 notices closed, Arch + Port told. Handover next
 - Numbers: 1280 = stale calculations each on their own day; 1281 = covered PDF fonts from one list; next free 1282
 - ends BUILT (f30c67544), unread. HANDOVER PR opened (claude/sm-b17-handover). #17 STOPS: #18 begins with a reader of ends (and of portions' last mends)
+- 1310 MERGED 07:45 UTC. #17 has stopped; prompt for #18 in runs/PROMPT-PORT-B18.md
