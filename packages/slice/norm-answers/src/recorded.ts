@@ -55,9 +55,10 @@ export const relatedHeld = (state: State, norm: NormId) =>
 export const knownHeld = (state: State, norm: NormId) =>
   onceHeld(state, named("known through", norm), () => knownThroughOf(state.given.norms, state.given.whole(), norm));
 
-/** What took back the vote by which a norm was enacted. */
-export const undoneHeld = (state: State, norm: NormId) =>
-  onceHeld(state, named("taken back", norm), () => takenBack(state.given.norms, state.given.whole(), norm));
+/** What took back a vote: of a norm, one that enacted it, or that ended it or an override of it; of a relation, one by
+ *  which it ends a norm; or any of the events given. */
+export const undoneHeld = (state: State, of: Parameters<typeof takenBack>[2]) =>
+  onceHeld(state, named("taken back", of), () => takenBack(state.given.norms, state.given.whole(), of));
 
 /** What counts for nothing of what took such a vote back (`InForceAsk`). */
 export type Uncounted = ReadonlySet<string>;

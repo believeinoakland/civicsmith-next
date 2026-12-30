@@ -126,7 +126,7 @@ const LAWS: readonly Norm["kind"][] = ["statute", "regulation", "ordinance"];
 /** All that says whether a version was in force on the days of an act: what it states itself; each relation by which
  *  another norm begins, changes or ends it, or, of a portion, one that holds it or lies in it; each record that it was
  *  known in force through a later day; past the day its copy is current through, the later versions of its instrument;
- *  and what says that the vote that enacted it was taken back, with the next version where that enacted one. `asRule`: something is judged by the whole, so what was done to any portion counts (`InForceAsk`). */
+ *  and what says that a vote that enacted it, or that ended it, was taken back, with the next version where that enacted one. `asRule`: something is judged by the whole, so what was done to any portion counts (`InForceAsk`). */
 function versionRests(
   state: State,
   norm: NormId,

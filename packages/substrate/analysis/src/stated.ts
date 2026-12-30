@@ -91,8 +91,8 @@ class Stated {
   /** Whether a norm was in force on a date: the norm; each bound of its period by its passage or its event; the
    *  captures it starts between; each amendment or repeal of the whole of it, which bounds it too; any one of the
    *  records that it is known in force through that date or a later one; and, past the date its codifier's copy is
-   *  current through, what says that date, or any one of the later versions held; and what says that the vote that enacted
-   *  it was taken back by then, with the next version where that enacted one, which tells what became of it. `bySection`: a law imposes the norm, or
+   *  current through, what says that date, or any one of the later versions held; and what says that a vote that enacted
+   *  it, or that ended it, was taken back by then, with the next version where that enacted one, which tells what became of it. `bySection`: a law imposes the norm, or
    *  another takes it in, by one of its sections, so what was done to a part of it counts: a repeal of that section later
    *  than the date may be what shows it in force then. Which section isn't asked: a paper too many does no harm. */
   // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date

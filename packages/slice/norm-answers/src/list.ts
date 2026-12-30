@@ -10,6 +10,7 @@ import { type EntityId } from "@civicsmith/substrate-entities";
 import { type BindingRead, type BindingTurnsOn, daysToAsk } from "@civicsmith/substrate-norm-binding";
 import {
   type InForceAnswer,
+  isTakenBack,
   type Norm,
   type NormId,
   normsOfKinds,
@@ -299,8 +300,8 @@ function aloneCounts(
   );
 }
 
-/** What counts for nothing here of what took back the votes by which these norms were enacted, as it is asked of their
- *  owner (`uncounted` of `InForceAsk`): a relation by its own letter, the later event, and the version that this enacted. */
+/** What counts for nothing here of what took back the votes by which these norms were enacted, ended or overridden, as it is
+ *  asked of their owner (`uncounted` of `InForceAsk`): a relation by its own letter, the later event, and the version that this enacted. */
 function uncountedOf(
   state: State,
   within: CallContext | null,
@@ -347,7 +348,7 @@ function cameHere(
 function standingOver(state: State, within: CallContext | null, rule: Judged, date: string) {
   const { project, norm, portion, office, asRule = false } = rule;
   if (portion === null && !asRule) return [];
-  const uncounted = uncountedOf(state, within, project, overriders(state, rule));
+  const uncounted = uncountedOf(state, within, project, [norm, ...overriders(state, rule)]);
   const read = overridesHeld(state, { norm, path: portion as PortionPath | null, date }, uncounted);
   return (read.ok ? read.value : [])
     .filter(({ override }) => answerCounts(state, within, rule, [override.by, override.cites]))
@@ -403,6 +404,11 @@ function turnsOf(
     const when = its?.ok ? dateGiven(its.value) : null;
     return when === null ? { first: null, last: null, isUndated: its?.ok === true } : endsOf(when, when.zone);
   };
+  const uncounted = uncountedOf(state, within, project, [norm]);
+  const undoneBy = (of: Parameters<typeof undoneHeld>[1]) => {
+    const all = undoneHeld(state, of);
+    return all.length === 0 ? {} : { isUndone: (date: string) => isTakenBack(all, date, uncounted) };
+  };
   const { renumbers, recodifies, amends } = roleKinds(state.given.norms);
   const isLaw = held.ok && NUMBERED_APART.includes(held.value.kind);
   const acting = (read.ok ? read.value : []).flatMap(({ id, kind, to, cites, effective }) => {
@@ -415,7 +421,7 @@ function turnsOf(
     if (effective === null || !counts(documentsIn(cites))) return [];
     const on = "event" in effective ? daysOf(effective.event) : { first: effective.date, last: effective.date };
     const isPart = !(reach === "same" || (reach === "within" && kind !== amends));
-    return [{ at: to.path, turn: { id, isMove, isPart, ...on } }];
+    return [{ at: to.path, turn: { id, isMove, isPart, ...on, ...(isMove ? {} : undoneBy(id)) } }];
   });
   /** Whether what held the portion may have been moved out of a section by the last day that this may be. */
   const hasLeft = (at: PortionPath | null, { last }: Ends): boolean =>
@@ -435,7 +441,17 @@ function turnsOf(
   // A stated end is the last day on which it stood.
   const on = "event" in end ? daysOf(end.event) : endsOf(end.date, end.date.zone);
   const last = on.last === null ? null : dayBeside(on.last, 1);
-  return [...all, { id: null, isMove: false, isPart: false, ...on, last }];
+  const undone = "event" in end ? undoneBy([end.event]) : {};
+  return [...all, { id: null, isMove: false, isPart: false, ...on, last, ...undone }];
+}
+/** Whether an event took back one by which a norm was enacted or at which it starts, and not one that ended it. */
+function isOfEnactment(state: State, norm: NormId, by: string): boolean {
+  const held = normHeld(state, norm);
+  if (!held.ok) return false;
+  const { period, basis } = held.value;
+  const enactment = basis !== null && "enactment" in basis ? basis.enactment : null;
+  const events = [period.start, enactment].flatMap((one) => (one !== null && "event" in one ? [one.event] : []));
+  return undoneHeld(state, events).some(({ event }) => event === by);
 }
 /** What a version, or the portion of it, answers on a day by what bounds it alone and counts here, `null` where that can't
  *  be told; no other version of it is asked, and no override. The one place where a version's own answer is taken from the
@@ -451,9 +467,9 @@ function aloneOn(
   if (!alone.ok) return null;
   const { knownThrough } = alone.value;
   let { answer: told } = alone.value;
+  const undone = "takenBackBy" in told.reason ? told.reason.takenBackBy : null;
   // A letter that counts says that the vote was taken back, and by an event that doesn't: that one isn't named.
-  if ("takenBackBy" in told.reason && uncounted.has(told.reason.takenBackBy))
-    told = { ...told, reason: { noVersionDecides: [rule.norm] } };
+  if (undone !== null && uncounted.has(undone)) told = { ...told, reason: { noVersionDecides: [rule.norm] } };
   // Of several records by which it was known in force, one that counts here is named.
   const known = knownThrough.find(({ source }) => answerCounts(state, within, rule, source));
   const answer = known === undefined ? told : { ...told, reason: { knownThrough: known.id } };
@@ -467,6 +483,9 @@ function aloneOn(
   }
   if (!isCounted) return null;
   if (answer.answer === "not_in_force") return answer;
+  // What was taken back may be an end that only a paper which doesn't count here tells of.
+  if (undone !== null && !isOfEnactment(state, rule.norm, undone))
+    return endedOn(turnsOf(state, within, rule, true), date) === null ? null : answer;
   // That it is in force names no relation, of which a paper that doesn't count here may give the day.
   const ended = endedOn(turnsOf(state, within, rule, false), date);
   return ended?.answer === "not_in_force" || answer.answer === "in_force" ? (ended ?? answer) : answer;
@@ -890,7 +909,8 @@ export function standsThen(
 }
 
 /** The documents by which it is told when a norm held: of its words, of the bounds and the copy that it was declared with,
- *  of each fact that bounds it, of the events that any of these names, and of what took back the vote that enacted it. */
+ *  of each fact that bounds it, of the events that any of these names, and of what took back a vote that enacted it, or
+ *  ended it or an override of it. */
 function timeDocuments(state: State, norm: string): readonly string[] {
   const { norms, whole } = state.given;
   const held = normHeld(state, norm as NormId);

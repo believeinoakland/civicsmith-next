@@ -137,6 +137,7 @@ import {
   type Norms,
   openNorms,
   registerLayer,
+  takenBackBy,
 } from "@civicsmith/substrate-norms";
 import {
   lineReader,
@@ -608,6 +609,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     provenance,
     entities,
     time,
+    takenBackBy: takenBackBy(time, reader),
     jurisdiction: () => current,
     clock,
   });

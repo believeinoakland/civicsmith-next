@@ -29,4 +29,7 @@ test("what moved a portion ends nothing, nor does an end that may have come with
   const ofPart = { ...end("2026-02-01"), isPart: true };
   assert.deepEqual([whyOf([ofPart]), whyOf([ofPart, end("2026-02-15")])], [unknown, isOver], "a part of it ended");
   assert.equal(whyOf([ofPart], "2026-01-31"), null);
+  const undone = { ...end("2026-02-01"), isUndone: (date: string) => date >= "2026-03-01" };
+  assert.deepEqual([whyOf([undone], "2026-02-28"), whyOf([undone])], [isOver, unknown], "a later vote took it back");
+  assert.deepEqual(whyOf([undone, end("2026-02-15")]), isOver, "another ended it too");
 });

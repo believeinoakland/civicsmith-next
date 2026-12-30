@@ -1204,8 +1204,8 @@ export const knownThroughOf: (
  *  undetermined, the bound not stated, the bounding event with no date (one put off, until its new day is known, or
  *  canceled), the relation by which the law asked of was renumbered or moved by then, or may have been (it goes on at
  *  the relation's `from`, so neither that nor an end that comes with it makes it "not in force"), the relation that by
- *  then changed a part of what was asked of, or may have (`partChanged`), the later event by which the enactment may
- *  have been taken back by then, the two versions that both cover the date, no version deciding, the text not held, or a date past a codifier's current-through date
+ *  then changed a part of what was asked of, or may have (`partChanged`), the later event by which the enactment, or
+ *  what had ended it, may have been taken back by then (`takenBack`), the two versions that both cover the date, no version deciding, the text not held, or a date past a codifier's current-through date
  *  with no later version held. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:z17m3g — "In force on this date?" has four answers, each with its reason
@@ -1241,10 +1241,10 @@ export type InForceAnswer = {
   readonly removed?: readonly RemovedNote[];
 };
 
-/** What the in-force read is asked, `path` being `null` for the whole. Of a norm whose instrument has a key, that
- *  instrument's versions are read; of any other, the norm alone. `asRule`: an act or a duty is judged by the whole, so
+/** What the in-force read is asked, `path` `null` for the whole. Of a norm whose instrument has a key, its versions are
+ *  read; of any other, the norm alone. `asRule`: an act or a duty is judged by the whole, so
  *  what was done to a part of it counts. `without`: each override by a norm of which it is true counts as none.
- *  `uncounted`: what counts for nothing of what took the enactment back (`isTakenBack`). */
+ *  `uncounted`: what counts for nothing of what took a vote back (`isTakenBack`). */
 export type InForceAsk = ({ readonly norm: NormId } | { readonly instrument: InstrumentKey }) & {
   readonly path: PortionPath | null;
   readonly date: string;
@@ -1254,19 +1254,23 @@ export type InForceAsk = ({ readonly norm: NormId } | { readonly instrument: Ins
 };
 
 /** What took a vote back: `from`, the first day on which that may have been, `null` where it may be any; and `next`, the
- *  norm's next version where that event enacted it, by which it is told what became of this one. */
+ *  norm's next version where that event enacted it, which then tells of this one. */
 export type Undoing = TakenBack & { readonly from: string | null; readonly next: NormId | null };
 
-/** Answers what reversed or amended the event by which a norm was enacted or at which it starts, or any of the events
- *  given, as the call sees it, but by an event that was canceled. How much of what was decided it took back isn't said by
- *  that, so it ends nothing for certain. */
+/** Answers what reversed or amended, by an event not canceled, as the call sees it: of a norm, an event that enacted it,
+ *  at which it starts, or that ended it, a part of it or an override of it, itself or by enacting the norm that did; of
+ *  a relation, those by which it ends its `to`; or the events given. How much it took back isn't said, so it neither
+ *  ends nor restores anything for certain. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-export const takenBack: (norms: Norms, ctx: CallContext, of: NormId | readonly EventId[]) => readonly Undoing[] =
-  taken.takenBack;
+export const takenBack: (
+  norms: Norms,
+  ctx: CallContext,
+  of: NormId | FactId | readonly EventId[],
+) => readonly Undoing[] = inforce.takenBack;
 
 /** Whether one of these leaves it open on a day whether what was decided still stood: from its first day on, but where the
- *  next version tells. Of what `uncounted` names, a relation is as not recorded, an event gives no day, so that the
- *  letter that tells of it leaves any day open, and a next version tells nothing. */
+ *  next version tells. Of what `uncounted` names, a relation is as not recorded, an event gives no day, so that its
+ *  letter leaves any day open, and a next version tells nothing. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const isTakenBack: (all: readonly Undoing[], date: string, uncounted: ReadonlySet<string>) => boolean =
   taken.isTakenBack;
@@ -1274,8 +1278,9 @@ export const isTakenBack: (all: readonly Undoing[], date: string, uncounted: Rea
 /** Answers what was in force; writes nothing. A whole norm is never answered overridden: an override is a portion's.
  *  What was done to one portion is asked of each other by `portionRelation` of `found/passages`: one within it is
  *  repealed (unless it had moved elsewhere by then), moved and overridden with it, and undetermined once it was amended; one around it, or one of which the
- *  numbering doesn't tell, is undetermined by any of these, and so is the whole, asked `asRule`. A portion, an override and a known-through record of a text
- *  kept inside the team are read in the scheduler's call as in a member's (`portionOf`). */
+ *  numbering doesn't tell, is undetermined by any of these, and so is the whole, asked `asRule`. Here and in the reads
+ *  below, a portion, an override and a known-through record of a text kept inside the team are read in the scheduler's
+ *  call as in a member's (`portionOf`). */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:7twzkr — The in-force read writes nothing
 // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
@@ -1302,9 +1307,9 @@ export type VersionInForce = {
   readonly laterVersions: readonly Norm[];
 };
 
-/** Answers whether a version, or a portion of it, was in force on a date,
- *  read alone, as `binds` of `substrate/norm-binding` reads it: another version of its instrument changes `ended`
- *  alone. A text kept inside the team is read as `inForce` reads it. For a package that keeps an answer resting on it, and shows that only to who may see what states it. */
+/** Answers whether a version, or a portion of it, was in force on a date, read alone, as `binds` of
+ *  `substrate/norm-binding` reads it: another version of its instrument changes `ended` alone. For a package that keeps
+ *  an answer resting on it, and shows that only to who may see what states it. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const versionInForce: (
   norms: Norms,
@@ -1338,7 +1343,7 @@ export const inForceAt: Op<
 
 /** The reader, for `registerRestingReader` of `intake/withholding`, by which is told what here rests on documents that are
  *  about to be limited to some projects, by no edge of the record: each norm seen outside those projects whose text,
- *  bounds, detail, or any standing fact the core holds of it names a passage of one of them, or an event that goes with
+ *  bounds, detail, or any standing fact of it names a passage of one of them, or an event that goes with
  *  them. A norm is known by its citation, so it never goes with a document. What was withdrawn, and what a machine only
  *  proposed, rests on nothing. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
@@ -1447,7 +1452,7 @@ export type TextIn = Pick<Norm, "id" | "kind"> & {
   readonly whole: boolean | null;
 };
 
-/** Takes documents, or files by their digests, and answers every norm whose text each holds, or may, as far as the call
+/** Answers every norm whose text each document, or file by its digest, holds, or may, as far as the call
  *  may see (`TextIn`); one that holds none is left out. The scheduler's call, in which `slice/case-checks` alone asks, is
  *  told of a document expunged and a norm purged too, by marks keyed by a secret, which no read answers; and nobody is
  *  told that a file matches one expunged. */
@@ -1475,9 +1480,9 @@ export const textsTogether: (
   readonly together: (out: readonly string[], going: readonly string[]) => ReadonlyMap<NormId, TextShared>;
 } = kept.textsTogether;
 
-/** What tells of documents' texts, for `normsByDocument` alone: the context over the whole record; what the secret is
- *  drawn from; which reading of a document stands; what it says itself at a place, or in all for `null`, in pieces and
- *  without its pictures' words, `null` where nothing is read; and whether that is all of it. */
+/** What tells of documents' texts, for `normsByDocument`: the context over the whole record; what the secret is drawn
+ *  from; which reading of a document stands; what it says at a place, or in all for `null`, in pieces and without its
+ *  pictures' words, `null` where nothing is read; and whether that is all of it. */
 export type TextsRead = {
   readonly whole: () => CallContext;
   readonly randomness: Randomness;
@@ -1495,7 +1500,7 @@ export const registerTextsRead: (norms: Norms, texts: TextsRead) => Outcome<true
  *  supersedes it. `ended` is whether the latest day on which its stated end, or an amendment or repeal of the whole
  *  of it (none that comes with a move), may leave it in force is before the date, given also where the start
  *  excludes the date. It is `false` where no end is stated, or only by a document no longer held; where the event
- *  it ends by gives no date; within an end known only as a band; and where its text isn't held. */
+ *  it ends by gives no date; within an end known only as a band; once that end may have been taken back; and where its text isn't held. */
 // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
 // canon:zdjt3n — "Not in force" is answered only when a stated bound excludes the date
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
@@ -1512,8 +1517,8 @@ export type NormHeld = {
  *  whoever is told asks the reads, under a call's sight, before anything is shown or counted. */
 export const normHeld: (norms: Norms, norm: unknown, date: string) => NormHeld | null = reads.normHeld;
 
-/** Answers a norm as `normOf` does, with `kernel/passages` asked of each
- *  passage of its text about a newer capture (`PassageStanding`); it waits for that. */
+/** Answers as `normOf` does, once `kernel/passages` is asked of each passage about a newer capture
+ *  (`PassageStanding`). */
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 export const withNewerCaptures: (norms: Norms, ctx: CallContext, norm: NormId) => Promise<Outcome<Norm, NormUnknown>> =
   reads.withNewerCaptures;
@@ -1636,8 +1641,8 @@ export type NormChanged = {
     ))
 );
 
-/** Takes a position to read after (`null` for the start) and a limit, at most 500, and returns in order what was done to
- *  norms and the facts beside them, and `next`, the position to read after: the one given where nothing followed.
+/** Answers in order what was done to norms and the facts beside them after a position (`null` for the start), at most
+ *  500, and `next`, where to read on: the one given where nothing followed.
  *
  *  Internal: it applies no sight, and tells of a restricted norm as of any other, by ids alone. So what may be shown or
  *  counted is asked of the reads, under a call's sight, or of `normChangesSeen`. That a stated end came, that an event's

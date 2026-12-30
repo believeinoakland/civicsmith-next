@@ -8,13 +8,15 @@ type FactId = Extract<InForceAnswer["reason"], { readonly movedBy: unknown }>["m
  *  `isPart`: it was done to a part of the portion, or to something that it may be part of, so that the most it leaves is
  *  that it isn't known whether the portion stands as it did. `hasLeft`: it ended a section that holds the portion, which
  *  may have been moved out of it by then, and so ended nothing of it. `isUndated`: it comes at an event that no paper gives
- *  a day. */
+ *  a day. `isUndone`: whether what it goes by had been taken back by a day, or may have been, so that from then on it ends
+ *  nothing for certain. */
 export type Turn = Ends & {
   readonly id: FactId | null;
   readonly isMove: boolean;
   readonly isPart: boolean;
   readonly hasLeft?: boolean;
   readonly isUndated?: boolean;
+  readonly isUndone?: (date: string) => boolean;
 };
 
 /** A day some days after another, or before it. */
@@ -38,6 +40,7 @@ export function endedOn(turns: readonly Turn[], date: string): InForceAnswer | n
       one.hasLeft !== true &&
       one.last !== null &&
       date >= one.last &&
+      one.isUndone?.(date) !== true &&
       !moves.some((move) => mayBeOne(one, move)),
   );
   if (over !== undefined)

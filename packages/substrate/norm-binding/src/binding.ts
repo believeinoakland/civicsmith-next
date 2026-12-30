@@ -480,7 +480,7 @@ export function bindingTurnsOn(
         ...[...adoptions, ...others].flatMap((row) => actSaid(row)?.norm ?? []),
       ]),
     ];
-    // What took back a vote by which one of the adoptions, or the norm, a law or an act itself, was made.
+    // What took back a vote by which one of the adoptions, or the norm, a law or an act itself, was made or ended.
     const undone = [
       ...takenBack(state.given.norms, ctx, adoptions.flatMap(adoptionEvents)),
       ...[id, ...laws].flatMap((one) => takenBack(state.given.norms, ctx, one)),

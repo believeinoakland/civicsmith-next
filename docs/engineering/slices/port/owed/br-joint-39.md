@@ -1,18 +1,16 @@
 # `br-joint-39`: a policy or a law whose enacting vote was taken back (item 1289)
 
-A rule's own page, and every answer that asks only whether it stood, said "in force" after a later vote had reversed or amended the one that enacted it. From the first day on which that vote may have been this is undetermined now, and names it.
+A rule's own page, and every answer that asks only whether it stood, said "in force" after a later vote had reversed or amended the one that enacted it. From the first day on which that vote may have been this is undetermined now, and names it. So it is where the vote that ended the rule, or that enacted the law which ended it, was taken back.
 
 ## Met
 
 - `nyxh4t3g3`: `inForce` and `versionInForce` of `substrate/norms`, judged there alone; `substrate/norm-binding` judges it no more.
 
-## Owed by others
-
-- `substrate/norms`: what ended a rule is still firm once the vote or the law that ended it was itself taken back (noticed on `inForce`).
+- `ntrxtgnhc`: what ended a rule, or an override of it, is no end for certain once it was itself taken back; `slice/norm-answers` reckons it so by what counts in a project.
 
 ## For the canon
 
-- `2mgj7s`, a sentence more: ""Undetermined" is answered, too, from the first day on which a later event may have reversed or amended the event by which the norm was enacted or at which it starts, naming that event; not where that event enacted the norm's next version, which then tells what became of it, nor where it was canceled."
+- `2mgj7s`, a sentence more: ""Undetermined" is answered, too, from the first day on which a later event may have reversed or amended the event by which the norm was enacted or at which it starts, or by which it was ended, naming that event; not where that event enacted the norm's next version, which then tells what became of it, nor where it was canceled."
 
 ## Must act
 

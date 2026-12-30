@@ -212,7 +212,7 @@ export function forceBehind(
       if (effective !== null && "event" in effective) events.add(effective.event);
     }
   };
-  /** What took back the vote that enacted a norm, where the answer turns on that; and always the next version that such a
+  /** What took back a vote that enacted a norm, or that ended it or an override of it, where the answer turns on that; and always the next version that such a
    *  vote enacted, without which it would. */
   const takeUndoing = (id: NormId, isTurning: boolean): void => {
     for (const one of takenBack(state.norms, ctx, id)) {
@@ -223,7 +223,7 @@ export function forceBehind(
     }
   };
   for (const id of norms) {
-    takeUndoing(id, isUnsure);
+    takeUndoing(id, isUnsure || withEnd);
     takeNorm(id, (one, norm) => isUnsure || boundBy.has(one.id) || (withEnd && actsOn(one, norm, source.path)));
     if (knownBy.size > 0) {
       const known = knownThroughOf(state.norms, ctx, id);

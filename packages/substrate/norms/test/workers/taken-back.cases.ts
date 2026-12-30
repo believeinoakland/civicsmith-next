@@ -1,8 +1,8 @@
 // Whether a norm was in force once a later vote reversed or amended the one that enacted it: not known from the first day
 // on which that may have been, naming it; what makes no doubt of it; and that nobody learns of a vote they may not see.
 import assert from "node:assert/strict";
-import { casesObject } from "@civicsmith/workers-test/cases";
 import { relateEvents } from "@civicsmith/substrate-time";
+import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type InForceAsk,
   inForce,
@@ -10,9 +10,11 @@ import {
   type Norm,
   normsIn,
   overridesAt,
+  roleKinds,
   takenBack,
   versionInForce,
   writeOverride,
+  writeRelation,
 } from "../../contract.ts";
 import {
   act,
@@ -98,7 +100,9 @@ export const Cases = casesObject({
     },
 
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-  "a later vote that only answered it, or was canceled, leaves no doubt; one put off leaves any day open": async (s) => {
+  "a later vote that only answered it, or was canceled, leaves no doubt; one put off leaves any day open": async (
+    s,
+  ) => {
     const w = await world(s);
     const { vote, policy } = await enacted(w, "HSO 4/21");
     const later = await event(w, "2024-06-01", "vote");
@@ -155,6 +159,88 @@ export const Cases = casesObject({
     const filters = { kind: "policy", instrument: null, path: null, citation: null, at: day, after: null, limit: 10 };
     const listed = async (ctx: typeof ann) => value(await act(w, normsIn, filters, ctx)).items.map(({ id }) => id);
     assert.deepEqual([await listed(ann), await listed(bo)], [[], [policy.id]]);
+  },
+
+  // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+  // canon:zdjt3n — "Not in force" is answered only when a stated bound excludes the date
+  "what ended a norm no longer ends it for certain once a later vote reversed the one at which it ended, or that enacted the law which repealed it":
+    async (s) => {
+      const w = await world(s);
+      const { vote, policy: repealing } = await enacted(w, "Harbour notice 1", { kind: "ordinance" });
+      const textOf = ({ held }: Norm) =>
+        (held.state === "text" ? held.text[0] : undefined) ?? assert.fail("it holds text");
+      const kind = roleKinds(w.norms).repeals ?? assert.fail("the laws have the role");
+      const other = await norm(w, { citation: "Harbour notice 5" });
+      const repealed = async (by: Norm, { id }: Norm, effective: Parameters<typeof writeRelation>[2]["effective"]) =>
+        value(
+          await writeRelation(w.layers.law, w.ctx.ann, {
+            ...{ kind, from: { norm: by.id, path: null }, to: { norm: id, path: null }, effective },
+            ...{ cites: textOf(by), detail: null, reason: "It says so.", proposal: null },
+          }),
+        );
+      const [withdrawn, last] = [await event(w, "2025-06-01", "vote"), await event(w, "2025-05-31", "vote")];
+      const doc = captured(w);
+      const until = { start: on("2010-01-01", page(doc, 0)), end: { stated: true, event: last.id } };
+      const [byLaw, byVote, byItself] = [
+        (await enacted(w, "Harbour notice 2", { kind: "ordinance" })).policy,
+        (await enacted(w, "Harbour notice 3", { kind: "ordinance" })).policy,
+        await norm(w, { citation: "Harbour notice 4", period: until }, doc),
+      ];
+      await repealed(repealing, byLaw, { date: "2025-06-01" });
+      const { id: repeal } = await repealed(other, byVote, { event: withdrawn.id });
+      const days = ["2025-05-31", "2025-06-01", "2025-08-31", "2025-09-01"];
+      const over = (one: Norm, uncounted: readonly string[] = []) =>
+        days.map((date) => [
+          ...told(w, one, date, { uncounted: new Set(uncounted) }),
+          ended(w, one, date, new Set(uncounted)),
+        ]);
+      const [is, gone] = [
+        [...HELD, "no"],
+        ["not_in_force", null, "yes"],
+      ];
+      for (const one of [byLaw, byVote, byItself]) assert.deepEqual(over(one), [is, gone, gone, gone], one.citation);
+
+      for (const [one, ending] of [
+        [byLaw, vote],
+        [byVote, withdrawn],
+        [byItself, last],
+      ] as const) {
+        const later = await event(w, "2025-09-01", "vote");
+        const { id: relation } = await relates(w, later.id, ending.id);
+        assert.deepEqual(over(one), [is, gone, gone, ["undetermined", later.id, "not_known"]], one.citation);
+        assert.deepEqual(over(one, [relation]), [is, gone, gone, gone], one.citation);
+        assert.ok(value(inForceTurns(w.norms, w.ctx.ann, { norm: one.id, path: null })).days.includes("2025-09-01"));
+        const undoing = { relation, event: later.id, documents: [], next: null, from: "2025-09-01" };
+        assert.deepEqual(takenBack(w.norms, w.ctx.ann, one.id), [undoing], one.citation);
+        if (one === byVote) assert.ok(takenBack(w.norms, w.ctx.ann, repeal).some(({ event: by }) => by === later.id));
+      }
+    },
+
+  // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
+  "an override that ended at a vote may displace again once a later vote reversed that one": async (s) => {
+    const w = await world(s);
+    const doc = captured(w);
+    const period = { start: on("2020-01-01", page(doc, 0)), end: on("2030-12-31", page(doc, 0)) };
+    const target = await norm(w, { period }, doc);
+    await portion(w, target, "2");
+    const { policy } = await enacted(w, "HSO 4/21");
+    await portion(w, policy, "1");
+    const until = await event(w, "2024-03-01", "vote");
+    const cites = policy.held.state === "text" ? policy.held.text[0] : undefined;
+    value(
+      await writeOverride(w.layers.policies, w.ctx.ann, {
+        ...{ by: { norm: policy.id, path: "1" as never }, target: { norm: target.id, path: "2" as never } },
+        ...{ until: { event: until.id }, cites: cites ?? whole(doc), reason: "The order displaces it till the vote." },
+      }),
+    );
+    const later = await event(w, "2024-06-01", "vote");
+    const { id: relation } = await relates(w, later.id, until.id);
+    const over = (uncounted: readonly string[]) =>
+      ["2024-02-29", "2024-03-01", "2024-05-31", "2024-06-01"].map(
+        (date) => told(w, target, date, { path: "2" as never, uncounted: new Set(uncounted) })[0],
+      );
+    assert.deepEqual(over([]), ["overridden", "in_force", "in_force", "undetermined"]);
+    assert.deepEqual(over([relation]), ["overridden", "in_force", "in_force", "in_force"]);
   },
 
   // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion

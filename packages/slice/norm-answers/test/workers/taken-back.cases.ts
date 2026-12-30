@@ -10,6 +10,28 @@ import { stoodFor } from "../../contract.ts";
 import { adopts, begun, day, declared, eventOn } from "./support.ts";
 import { answersOf, world } from "./world.ts";
 
+type W = Parameters<typeof answersOf>[0];
+/** Records that a vote on a rule was reversed by a later one, on a day: of the letter that says so, and of the paper that
+ *  gives that day, whether each is another project's. */
+async function taken(
+  w: W,
+  vote: string,
+  name: string,
+  on: string,
+  theirs: { readonly letter: boolean; readonly day: boolean },
+) {
+  const limited = (is: boolean) => (is ? { limitedTo: [DUES] } : {});
+  const { document: minutes } = await bring(w, `Minutes on ${name}, ${on}.`, limited(theirs.day));
+  const later = await eventOn(w, minutes, on);
+  const { document: letter } = await bring(w, `The vote on ${name} was reversed.`, limited(theirs.letter));
+  const passage = { document: letter, extent: paragraph(0) };
+  const fact = await w.done("ann", askForDate, {
+    ...{ passage, kind: "meeting", value: day("2026-02-20"), method: "read" },
+  } as never);
+  const attestation = { datedFact: fact.id, passage: null };
+  await w.done("ann", relateEvents, { from: later, to: vote, kind: "reverses", attestation });
+}
+
 export const Cases = casesObject({
   // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
   // canon:8ghvb1 — Undetermined is a first-class answer
@@ -18,24 +40,15 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = world(state, env);
       const { of: act } = await begun(w);
-      /** A rule that began at a vote, and a later vote that reversed it: of the letter that says so, and of the paper that
-       *  gives the later vote's day, whether each is another project's. */
+      /** A rule that began at a vote, and a later vote that reversed it. */
       const reversed = async (name: string, theirs: { readonly letter: boolean; readonly day: boolean }) => {
-        const limited = (is: boolean) => (is ? { limitedTo: [DUES] } : {});
         const { document } = await bring(w, `${name}: a port posts its tolls at the gate.`);
         const vote = await eventOn(w, document, "2019-05-01");
         const norm = await declared(w, document, "2019-05-01", undefined, name, undefined, {
           start: { stated: true, event: vote },
         });
         await adopts(w, norm, act.office);
-        const { document: minutes } = await bring(w, `Minutes on ${name}, 1 February 2026.`, limited(theirs.day));
-        const later = await eventOn(w, minutes, "2026-02-01");
-        const { document: letter } = await bring(w, `The vote on ${name} was reversed.`, limited(theirs.letter));
-        const passage = { document: letter, extent: paragraph(0) };
-        const dated = { passage, kind: "meeting", value: day("2026-02-02"), method: "read" };
-        const fact = await w.done("ann", askForDate, dated as never);
-        const attestation = { datedFact: fact.id, passage: null };
-        await w.done("ann", relateEvents, { from: later, to: vote, kind: "reverses", attestation });
+        await taken(w, vote, name, "2026-02-01", theirs);
         return norm;
       };
       const rules = [
@@ -54,5 +67,25 @@ export const Cases = casesObject({
         [yes, yes],
         [open("noVersionDecides"), open("in_force_undetermined")],
       ]);
+    },
+
+  // canon:zdjt3n — "Not in force" is answered only when a stated bound excludes the date
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a rule that ended at a vote before the act isn't known to have ended once the project's papers show that the vote was reversed before the act too; one reversed after it, or by a letter of another project, had":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of: act } = await begun(w);
+      const over = async (name: string, on: string, isTheirs: boolean) => {
+        const { document } = await bring(w, `${name}: a port posts its tolls at the gate.`);
+        const { document: minutes } = await bring(w, `Minutes of 1 February 2026: ${name} is withdrawn.`);
+        const vote = await eventOn(w, minutes, "2026-02-01");
+        const end = { stated: true, event: vote };
+        const norm = await declared(w, document, "2019-05-01", undefined, name, undefined, { end });
+        await taken(w, vote, name, on, { letter: isTheirs, day: false });
+        return stoodFor(answersOf(w), { ...act, norm, portion: null } as never, null, null)?.inForce;
+      };
+      assert.deepEqual(await over("Harbour rules 14", "2026-02-15", false), { reads: "not_known", why: "takenBackBy" });
+      assert.deepEqual(await over("Harbour rules 15", "2026-03-20", false), { reads: "no" });
+      assert.deepEqual(await over("Harbour rules 16", "2026-02-15", true), { reads: "no" });
     },
 });

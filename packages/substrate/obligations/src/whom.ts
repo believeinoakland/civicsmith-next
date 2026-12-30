@@ -162,8 +162,8 @@ export function limitsTold({ projects, sets, joint = [] }: Told): LimitedTo | nu
 
 /** Whom each document is limited to that may tell, to somebody, whether the source was in force or has ended: of the norms
  *  that say it (`endingNorms`), and those that override it, with those that tell whether one of these binds whoever owes
- *  (`bindingBehind`), all that these, their relations and what they are known by name, what took back the vote that enacted
- *  one, and the facts, lines and events of such a binding. Read with a sight of the whole record, and wider than what one answer turned on (`forceBehind`), since a
+ *  (`bindingBehind`), all that these, their relations and what they are known by name, what took back a vote that enacted
+ *  or ended one, and the facts, lines and events of such a binding. Read with a sight of the whole record, and wider than what one answer turned on (`forceBehind`), since a
  *  document that decides nothing beside another may decide for who doesn't see that one. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function limitsBehind(
