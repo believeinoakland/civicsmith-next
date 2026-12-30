@@ -51,13 +51,14 @@ function stayEnd(state: JudgmentsState, ctx: CallContext, relation: Relation): s
   return "date" in until ? until.date : eventDay(state, ctx, until.event);
 }
 
-/** How a modification at `changed` reaches the portion asked: `all` of it, where it changed that or what holds it; `unsettled`,
- *  where it changed a part of it, or the paths don't say; `null`, not at all. A judgment isn't numbered as a law is. */
+/** How a modification at `changed` reaches the portion asked: `it`, that very portion; `may`, what holds it, of which not
+ *  all need have changed, or a part of it, or one of which the paths don't say; `null`, not at all. A judgment isn't
+ *  numbered as a law is. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-function reachOf(changed: PortionPath | null, path: PortionPath): "all" | "unsettled" | null {
-  const relation = changed === null ? "same" : portionRelation(changed, path, false);
+function reachOf(changed: PortionPath | null, path: PortionPath): "it" | "may" | null {
+  const relation = changed === null ? "around" : portionRelation(changed, path, false);
   if (relation === "apart") return null;
-  return relation === "same" || relation === "within" ? "all" : "unsettled";
+  return relation === "same" ? "it" : "may";
 }
 
 /** Answers whether the decision (or one of its portions) stands on the date, from the treatments as read. */
@@ -88,10 +89,10 @@ function answer(
     return until !== null && until !== undefined && date < until;
   });
   if (inEffect.length > 0) return done({ state: "not_standing", why: "stayed", by: by(inEffect) });
-  const modified = modifications.filter((one) => reach(one) === "all");
+  const modified = modifications.filter((one) => reach(one) === "it");
   if (modified.length > 0) return done({ state: "not_standing", why: "modified", by: by(modified) });
-  const partly = modifications.filter((one) => reach(one) !== null);
-  if (partly.length > 0) return done({ state: "undetermined", why: "modified_in_part", by: by(partly) });
+  const unclear = modifications.filter((one) => reach(one) !== null);
+  if (unclear.length > 0) return done({ state: "undetermined", why: "may_be_modified", by: by(unclear) });
   // A treatment that would decide, whose effective date the call cannot read.
   const deciding = (one: C.TreatmentRead) =>
     ENDING_TREATMENTS.includes(kind(one)) ||

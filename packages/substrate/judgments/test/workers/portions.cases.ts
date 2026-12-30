@@ -38,12 +38,13 @@ async function ask(w: World, { id }: Norm, path: string, date = "2013-01-01") {
 
 export const Cases = casesObject({
   // canon:b8a7g7 — Whether a decision still stands on a date is answered standing, not standing or undetermined, never by default
-  "a modification of a section is one of what lies in it": async (s) => {
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a section that was modified doesn't stand, and what lies in it is undetermined": async (s) => {
     const w = await world(s);
     const order = await upheld(w);
     const changed = await treat(w, "modified", order, "5", await decision(w, "2012-01-01"));
-    for (const path of ["5", "5(a)"])
-      assert.deepEqual(await ask(w, order, path), ["not_standing", "modified", [changed]], path);
+    assert.deepEqual(await ask(w, order, "5"), ["not_standing", "modified", [changed]]);
+    assert.deepEqual(await ask(w, order, "5(a)"), ["undetermined", "may_be_modified", [changed]]);
     assert.equal((await ask(w, order, "5(a)", "2011-12-31"))[1], "affirmed");
   },
 
@@ -55,7 +56,7 @@ export const Cases = casesObject({
       const order = await upheld(w);
       const changed = await treat(w, "modified", order, "5(a)", await decision(w, "2012-01-01"));
       for (const path of ["5", "5(1)"])
-        assert.deepEqual(await ask(w, order, path), ["undetermined", "modified_in_part", [changed]], path);
+        assert.deepEqual(await ask(w, order, path), ["undetermined", "may_be_modified", [changed]], path);
       const [state, why] = await ask(w, order, "5(b)");
       assert.deepEqual([state, why], ["standing", "affirmed"]);
       // One of which it isn't known when it took effect may have, too.
