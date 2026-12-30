@@ -201,7 +201,7 @@ test("every suggestion that names something gone can be removed at once, and tha
   const removing = JSON.stringify({ at: "proposals_of_gone" });
   assert.ok(at().says("screen.project.remove-gone"));
   const { acts, says } = at({}, { removing });
-  assert.ok(says("screen.case.remove-gone-says") && count(acts, "expunge_from_draft") === 1);
+  assert.ok(says("screen.case.remove-gone-says") && count(acts, "expunge_from_case_draft") === 1);
 });
 
 // canon:343836 — A write over a stale base is never silently applied
