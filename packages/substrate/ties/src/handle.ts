@@ -1,5 +1,5 @@
 // What the composition root and the packages above reach through ties' handle: the names its kinds were given, its
-// four slots, one connection read from one of its ends, the sources attached to a declared relation, and the
+// five slots, one connection read from one of its ends, the sources attached to a declared relation, and the
 // derivations made.
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Outcome } from "@civicsmith/kernel-grammar";
@@ -16,6 +16,7 @@ import type {
   HypothesisTest,
   KeptReader,
   SlotClosed,
+  TextMarkReader,
   TextReader,
   Ties,
 } from "../contract.ts";
@@ -58,6 +59,14 @@ export function registerTextReader(ties: Ties, reader: TextReader): Outcome<true
   const state = TiesState.of(ties);
   if (state.served || state.texts !== null) return refuse("slot_closed");
   state.texts = reader;
+  return accept(true);
+}
+
+/** Registers the one reader of a text's digest, until ties serves its first call. */
+export function registerTextMarkReader(ties: Ties, reader: TextMarkReader): Outcome<true, SlotClosed> {
+  const state = TiesState.of(ties);
+  if (state.served || state.textMark !== null) return refuse("slot_closed");
+  state.textMark = reader;
   return accept(true);
 }
 

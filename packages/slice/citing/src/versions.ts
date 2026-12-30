@@ -109,7 +109,7 @@ export async function versionsRun(state: State, ctx: CallContext, args: ArgsOf<t
   if (!from.ok) return from;
   const accounts: readonly { readonly order: bigint; readonly found: Found }[] = [
     ...question.value.versions.map((held) => ({ order: orderOf(held, held.name), found: { held } })),
-    ...suggestedFor(state, ctx, question.value.id).map((one) => ({
+    ...suggestedFor(state, ctx, question.value).map((one) => ({
       order: orderOf(one, one.proposal),
       found: { suggested: one },
     })),

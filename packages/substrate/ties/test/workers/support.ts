@@ -113,6 +113,7 @@ import {
   type OriginReader,
   registerHypothesisTest,
   registerKeptReader,
+  registerTextMarkReader,
   registerTextReader,
   startTies,
   THEME_PLACEMENT_WORK,
@@ -312,6 +313,8 @@ export type World = {
   readonly passages: Map<string, "outside" | "untold">;
   /** The captured texts the text reader has read, by document, and the documents it was asked of. */
   readonly texts: Map<string, string>;
+  /** The digest that the reader of a text's digest tells of a document; of any other it tells none. */
+  readonly marks: Map<string, string>;
   readonly read: string[];
   readonly captures: {
     readonly store: PackageStore;
@@ -502,6 +505,8 @@ export async function world(
   value(registerKeptReader(ties, () => (given) => keptPlaces.get(given) ?? null));
   if (options.hypothesisTest !== false) value(registerHypothesisTest(ties, (given) => hypotheses.has(given)));
   const texts = new Map<string, string>();
+  const marks = new Map<string, string>();
+  value(registerTextMarkReader(ties, async (_ctx, document) => marks.get(document) ?? null));
   const read: string[] = [];
   if (options.textReader !== false)
     value(
@@ -551,6 +556,7 @@ export async function world(
     grounds,
     passages,
     texts,
+    marks,
     read,
     captures,
     working,

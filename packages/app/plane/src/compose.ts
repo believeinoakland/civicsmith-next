@@ -275,6 +275,8 @@ import {
   type Assistant,
   type AssistantStart,
   assistantDesk,
+  findsAgainst,
+  proposalsRead,
   requestJudge,
   runInstructions,
   startAssistant,
@@ -821,6 +823,7 @@ import {
   linksTo,
   registerKeptReader as registerKeptInTies,
   registerOverlapKinds,
+  registerTextMarkReader,
   registerTextReader,
   startTies,
   THEME_PLACEMENT_WORK,
@@ -873,6 +876,7 @@ import { jurisdictionOf } from "./profiles.ts";
 import { archivesHolding, digestsOfDocuments } from "./published.ts";
 import { SCREENS } from "./screens.ts";
 import { Strangers } from "./strangers.ts";
+import { textMarkReader } from "./text-mark.ts";
 import { toolsGiven } from "./tools.ts";
 import { watchedByAny } from "./watched.ts";
 
@@ -1443,6 +1447,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(registerTextReader(ties, textReader(text)));
+  kept(registerTextMarkReader(ties, textMarkReader(text)));
   kept(registerKeptInTies(ties, (ctx) => keptFrom(text, ctx)));
   kept(
     registerKeptInLooks(looks, (ctx) => {
@@ -1899,6 +1904,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     startCiting({
       ...holds(CITING_PACKAGE),
       ...common,
+      finds: later(() => (assistantMade === null ? undefined : findsAgainst(assistantMade))),
+      proposalsRead: later(() => (assistantMade === null ? undefined : proposalsRead(assistantMade))),
       work: workOf(CITING_PACKAGE, [VERSION_WORK]),
       items: itemsOf(CITING_PACKAGE, CITING_ITEMS),
       held,

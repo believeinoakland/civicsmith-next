@@ -124,7 +124,10 @@ function takeWords(tx: Transaction, went: Went): void {
     tx,
     sql`DELETE FROM ${PROPOSAL} WHERE uptake IS NULL AND aside_by IS NULL AND id IN (SELECT value FROM json_each(${citedIn(1)}))`,
   );
-  runIn(tx, sql`UPDATE ${PROPOSAL} SET proposal = '{}' WHERE id IN (SELECT value FROM json_each(${citedIn(1)}))`);
+  runIn(
+    tx,
+    sql`UPDATE ${PROPOSAL} SET proposal = '{}', aside_reason = NULL WHERE id IN (SELECT value FROM json_each(${citedIn(1)}))`,
+  );
   runIn(
     tx,
     sql`UPDATE ${PROPOSAL} SET uptake = json_remove(uptake, '$.content') WHERE id IN (SELECT value FROM json_each(${citedIn(0)}))`,

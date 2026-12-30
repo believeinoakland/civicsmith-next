@@ -7,6 +7,7 @@ import { heldLater } from "@civicsmith/intake-gathering";
 import { composeId, type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { SetAside } from "@civicsmith/kernel-work";
 import type { FalseAlarms } from "@civicsmith/slice-ai-use";
 import { type CheckedAgainst, checkProposed } from "@civicsmith/slice-answer-check";
 import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
@@ -15,10 +16,10 @@ import type { AtWork } from "./composed.ts";
 import { ASSISTANT_LIMITS, act, FIND_ID, look } from "./declare.ts";
 import { findSeen } from "./expunging.ts";
 import { parseFinds, parseSetAside } from "./parsing.ts";
-import { rest, restsOf, seeing } from "./read.ts";
+import { type Rests, rest, restsOf, seeing } from "./read.ts";
 import { inSession, runAt } from "./runs.ts";
-import { orderAfter, positionAt, runIn, type State } from "./state.ts";
-import { FIND, FIND_WORDS, RESTS, RUN } from "./tables.ts";
+import { orderAfter, positionAt, runIn, State } from "./state.ts";
+import { FIND, FIND_WORDS, PROPOSAL, RESTS, RUN } from "./tables.ts";
 import {
   accept,
   asText,
@@ -114,15 +115,25 @@ export function keepFinds(state: State, tx: Transaction, run: AtWork, said: read
 
 // ---- as members read it ----
 
-/** How a find was judged, where the call may see all that the words may quote, and they are still held. */
-function howTold(state: State, ctx: CallContext, find: string): string | null {
-  const [words] = state.rows(sql`SELECT how FROM ${FIND_WORDS} WHERE find = ${find}`);
+/** What a find's words, how it was judged and why it was set aside, may quote, and whether the call may see all of that;
+ *  `null` where it is not kept, as in a copy put back. */
+function restsFor(state: State, ctx: CallContext, find: string): { readonly of: Rests; readonly seen: boolean } | null {
   const [from] = state.rows(sql`SELECT n, answer FROM ${RESTS} WHERE role = 'found' AND id = ${find} LIMIT 1`);
   const run = from === undefined ? null : runAt(state, Number(from.n));
   if (from === undefined || run === null) return null;
   const of = restsOf(state, run, Number(from.answer), "found").get(find);
-  return of?.old !== true && seeing(state, ctx, run)(of) ? orNothing(words?.how, asText) : null;
+  return of === undefined ? null : { of, seen: seeing(state, ctx, run)(of) };
 }
+/** A find's words, where the call may see all that they may quote, and they are still held. Why it was set aside is a
+ *  member's own, and stays where a letter that was read gave way to a newer file of it. */
+function wordsTold(state: State, ctx: CallContext, find: string, rests = restsFor(state, ctx, find)) {
+  if (rests === null || !rests.seen) return { how: null, why: null };
+  const [words] = state.rows(sql`SELECT how, why FROM ${FIND_WORDS} WHERE find = ${find}`);
+  return { how: rests.of.old ? null : orNothing(words?.how, asText), why: orNothing(words?.why, asText) };
+}
+/** Who set a find aside, when and why, or `null`. */
+const asideOf = (row: Row, reason: string | null): SetAside | null =>
+  row.aside_by === null ? null : { by: asText(row.aside_by) as Actor, at: asText(row.aside_at) as Instant, reason };
 /** A document that holds what was found in a later or more final state, where the call may see one. */
 async function laterThan(state: State, ctx: CallContext, found: Id<string>): Promise<Id<string> | null> {
   const [facts] = documentFacts(state.given.capturing, [found]);
@@ -133,7 +144,7 @@ async function laterThan(state: State, ctx: CallContext, found: Id<string>): Pro
 async function findFrom(state: State, ctx: CallContext, row: Row): Promise<C.Find> {
   const find = asText(row.find) as C.FindId;
   const found = asText(row.found) as Id<string>;
-  const by = orNothing(row.aside_by, asText) as Actor | null;
+  const { how, why } = wordsTold(state, ctx, find);
   return {
     find,
     question: asText(row.question) as QuestionId,
@@ -141,11 +152,11 @@ async function findFrom(state: State, ctx: CallContext, row: Row): Promise<C.Fin
     heldLater: await laterThan(state, ctx, found),
     signal: {
       bears: asText(row.bears) as C.FindSignal["bears"],
-      how: howTold(state, ctx, find),
+      how,
       falseAlarms: readBack(row.false_alarms),
     },
     at: asText(row.at) as Instant,
-    setAside: by === null ? null : { by, at: asText(row.aside_at) as Instant },
+    setAside: asideOf(row, why),
   };
 }
 
@@ -158,21 +169,28 @@ export async function listsFinds(
   state: State,
   ctx: CallContext,
   {
-    question,
+    questions,
+    aside,
     after,
     limit: asked,
-  }: { readonly question: string; readonly after: string | null; readonly limit: number },
+  }: {
+    readonly questions: readonly string[];
+    readonly aside: boolean;
+    readonly after: string | null;
+    readonly limit: number;
+  },
 ) {
   if (!inSession(ctx)) return refuse("not_a_session");
-  if (!questionOf(state.given.inquiries, ctx, question).ok) return refuse("subject_absent");
-  const list = JSON.stringify(["finds", ctx.caller, question]);
+  // One that the call may not see is not told: it finds nothing.
+  const of = JSON.stringify(questions.filter((question) => questionOf(state.given.inquiries, ctx, question).ok));
+  const list = JSON.stringify(["finds", ctx.caller, aside, questions]);
   const from = orderAfter(state, list, after, Number.MAX_SAFE_INTEGER);
   if (!from.ok) return from;
   const limit = limitOf(asked, PAGE_MAX);
   const found: Row[] = [];
   for (let before = from.value; found.length <= limit; ) {
     const rows = state.rows(
-      sql`SELECT * FROM ${FIND} WHERE question = ${question} AND n < ${before} ORDER BY n DESC LIMIT ${AT_ONCE}`,
+      sql`SELECT * FROM ${FIND} WHERE question IN (SELECT value FROM json_each(${of})) AND (aside_at IS NOT NULL) = ${aside ? 1 : 0} AND n < ${before} ORDER BY n DESC LIMIT ${AT_ONCE}`,
     );
     for (const row of rows) if (findSeen(state, ctx, asText(row.find)) !== null) found.push(row);
     if (rows.length < AT_ONCE) break;
@@ -190,7 +208,7 @@ export async function listsFinds(
 
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const setFindAside: typeof C.setFindAside = act("set_find_aside", parseSetAside, {
-  rung: "terminal",
+  rung: "reversible",
   neverUndone: false,
 });
 export async function setsAside(
@@ -229,3 +247,72 @@ export async function setsAside(
   const row = findSeen(state, ctx, find);
   return row === null ? refuse("find_absent") : accept(await findFrom(state, ctx, row));
 }
+
+/** Whether a project's work that was read is open to the context's own sight, which may be a project's and not its
+ *  caller's. */
+function isWorkOpen({ sight: { projects } }: CallContext, { work }: Rests): boolean {
+  return work.every(({ project }) => projects === "all" || (projects as readonly string[]).includes(project));
+}
+const idsRead = ({ documents, things, work }: Rests): readonly Id<string>[] => [
+  ...documents,
+  ...things,
+  ...work.map(({ what }) => what as Id<string>),
+];
+
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const findsAgainst: typeof C.findsAgainst = (assistant) => {
+  const state = State.of(assistant);
+  return (ctx, questions) => {
+    const rows = state.rows(
+      sql`SELECT * FROM ${FIND} WHERE question IN (SELECT value FROM json_each(${JSON.stringify(questions)})) AND bears = 'cuts_against' ORDER BY n`,
+    );
+    return rows.flatMap((row) => {
+      const find = asText(row.find) as C.FindId;
+      if (findSeen(state, ctx, find) === null) return [];
+      const rests = restsFor(state, ctx, find);
+      if (rests !== null && !(rests.seen && isWorkOpen(ctx, rests.of))) return [];
+      const { how, why } = wordsTold(state, ctx, find, rests);
+      return [
+        {
+          find,
+          question: asText(row.question) as QuestionId,
+          found: asText(row.found) as Id<string>,
+          how,
+          read: rests === null ? [] : idsRead(rests.of),
+          cut: how === null,
+          at: asText(row.at) as Instant,
+          aside: asideOf(row, why),
+        },
+      ];
+    });
+  };
+};
+
+/** What a run read once a proposal had gone out, its words can't tell of; of what the run is over they may, though no use
+ *  of a tool read it. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const proposalsRead: typeof C.proposalsRead = (assistant) => {
+  const state = State.of(assistant);
+  return (ctx, proposals) => {
+    const sent = new Map(
+      state
+        .rows(
+          sql`SELECT n, answer, held_id, at FROM ${PROPOSAL} WHERE state = 'held' AND held_as = 'proposal' AND held_id IN (SELECT value FROM json_each(${JSON.stringify(proposals)}))`,
+        )
+        .map((row) => [asText(row.held_id), row]),
+    );
+    return proposals.map((proposal) => {
+      const row = sent.get(proposal);
+      const run = row === undefined ? null : runAt(state, Number(row.n));
+      if (row === undefined || run === null) return { read: [], cut: true };
+      const sees = seeing(state, ctx, run);
+      const had = [...restsOf(state, run, Number(row.answer), "read").values()].filter(
+        ({ read }) => Date.parse(read) <= Date.parse(asText(row.at)),
+      );
+      return sees(undefined) && had.every((of) => sees(of) && isWorkOpen(ctx, of))
+        ? { read: [...new Set(had.flatMap(idsRead))], cut: had.some(({ old }) => old) }
+        : null;
+    });
+  };
+};

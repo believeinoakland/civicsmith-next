@@ -45,6 +45,9 @@ const INSIDE_SCREEN_WORDS = {
     en: "Nothing it answered is kept here. If it answered before it ended, that is on the device where you read it, if you kept it there.",
   },
   "screen.assistant.aside": { en: "Set aside by" },
+  "screen.assistant.aside-published": {
+    en: "The assistant judges that this speaks against the question's claim. If a case with this question is published, the case may name what you set aside, with your reason.",
+  },
   "screen.assistant.aside-why": { en: "Why you set it aside, if you want to say" },
   "screen.assistant.ask": { en: "Ask" },
   "screen.assistant.ask-else": { en: "Ask something else" },
@@ -3710,6 +3713,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.question.regrouped": { en: "The sets of reasons were made anew by" },
   "screen.question.reinstate": { en: "Reinstate" },
   "screen.question.reject-reading": { en: "Reject this reading" },
+  "screen.question.reject-published": {
+    en: "This suggestion says that something speaks against the claim. If a case with this question is published, the case may name what you set aside, with your reason.",
+  },
   "screen.question.reject-suggestion": { en: "Set this suggestion aside" },
   "screen.question.relies": { en: "What relies on this" },
   "screen.question.relies-means": {
@@ -8182,7 +8188,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.calculation.as-proposed": { en: "As proposed" },
   "screen.calculation.aside": { en: "Set it aside" },
   "screen.calculation.aside-help": {
-    en: "You can leave this out. It is kept with the proposal, which is never taken up after that.",
+    en: "You can leave this out. It is kept with the proposal, which can still be taken up later.",
   },
   "screen.calculation.aside-why": { en: "Why you set it aside" },
   "screen.calculation.ask": { en: "Ask how to work it out" },

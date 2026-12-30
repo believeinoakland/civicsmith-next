@@ -83,7 +83,7 @@ const asks = ({ subject }: Address, { words, turned }: Memory) => ({
         one: each(look(OPS.readTheme, { theme: subject, limit: SHOWN }), ({ members, hunches, takenOut }) =>
           [
             ...new Set(
-              [...members, ...hunches, ...takenOut.placements.map(({ placement }) => placement)].map(
+              [...members, ...hunches, ...stillOut(takenOut.placements).map(({ placement }) => placement)].map(
                 ({ target }) => target.document,
               ),
             ),
@@ -260,6 +260,9 @@ function placed(view: ThemesView, one: Placement, at: number, documents: Reads["
   });
 }
 
+/** What was taken out or rejected and that nobody has taken up since. */
+const stillOut = (placements: One["takenOut"]["placements"]) => placements.filter(({ taken }) => taken === undefined);
+
 /** What was taken out or rejected, by whom, when and why. */
 const takenOutRow = (
   { placement: { target }, ended, endedByHandle, endedAt, reason }: One["takenOut"]["placements"][number],
@@ -309,12 +312,12 @@ const oneTheme = (view: ThemesView): View =>
               ),
             ),
         truncated ? layout("small", said("screen.find.theme-cut")) : null,
-        takenOut.placements.length === 0
+        stillOut(takenOut.placements).length === 0
           ? null
           : section(
               "screen.themes.taken-out",
               together(
-                layout("sheet", ...takenOut.placements.map((one, at) => takenOutRow(one, at, documents))),
+                layout("sheet", ...stillOut(takenOut.placements).map((one, at) => takenOutRow(one, at, documents))),
                 takenOut.truncated ? layout("small", said("screen.themes.taken-out-cut")) : null,
               ),
               { means: "screen.themes.taken-out-means" },

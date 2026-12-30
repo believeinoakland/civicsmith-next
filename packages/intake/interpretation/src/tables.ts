@@ -167,7 +167,8 @@ export const READING_ASK = table(
   [(t) => [sql`ALTER TABLE ${t} ADD COLUMN part TEXT`, sql`ALTER TABLE ${t} ADD COLUMN seeks TEXT`]],
 );
 /** A proposal, all but what it holds: open, `taken` or `set_aside`. `for_question` and `for_project` are what parts are
- *  proposed for; `words` as a stated reading has it. */
+ *  proposed for; `words` as a stated reading has it; and `aside`, of one taken up after it was set aside, who had done
+ *  that, when and why, as JSON. */
 export const PROPOSAL = table(
   "proposal",
   (t) => [
@@ -176,6 +177,7 @@ export const PROPOSAL = table(
     sql`CREATE INDEX ${t}_by_request ON ${t} (request)`,
   ],
   { ...NEVER, key: ["proposal"] },
+  [(t) => [sql`ALTER TABLE ${t} ADD COLUMN aside TEXT`]],
 );
 export const PROPOSAL_TEXT = table(
   "proposal_text",

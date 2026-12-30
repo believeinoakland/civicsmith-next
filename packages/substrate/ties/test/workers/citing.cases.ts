@@ -422,7 +422,8 @@ export const Cases = casesObject({
     assert.equal(await hunch(), undefined);
   },
 
-  "a hunch rejected while its passage is read is not taken up": async (state) => {
+  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  "a hunch rejected while its passage is read is taken up all the same, with both acts kept": async (state) => {
     const w = await world(state);
     const { doc, theme, acts } = await citing(w);
     value(await (acts.proposeForTheme as () => Answered)());
@@ -433,8 +434,10 @@ export const Cases = casesObject({
       act(w, withdrawFromTheme, { theme, target: onPage(doc, 4), reason: "It is not." }),
     ]);
     assert.equal(rejected.ok, true);
-    refusedWith(taken, "proposal_unknown");
-    assert.deepEqual(value(await act(w, readTheme, { theme, limit: 10 })).members, []);
+    assert.equal(taken.ok, true);
+    const { members, takenOut } = value(await act(w, readTheme, { theme, limit: 10 }));
+    const [aside] = takenOut.placements;
+    assert.deepEqual([members.length, aside?.reason, aside?.taken?.byHandle], [1, "It is not.", "ann"]);
   },
 
   // canon:azfgsa — There is one extent grammar, with one checker and one test of coverage

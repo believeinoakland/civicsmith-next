@@ -14,6 +14,10 @@
 //                                       is named that none of the pair that ended was made for, or none has ended
 //      standing           -> taken      `answerSuggestion`; one more is counted as `taken` in `ANSWERED`
 //      standing           -> dismissed  `answerSuggestion`; one more is counted as `dismissed`
+//      dismissed          -> taken      `answerSuggestion`, with those of the pair dismissed that name nothing more; one
+//                                       more is counted as `taken`, and one fewer as `dismissed` for each act that
+//                                       dismissed them, once nothing it ended is dismissed still; who dismissed each
+//                                       stays kept
 //      standing           -> the same   another of the pair is answered, and nothing this one names is new beside
 //                                       that and those that ended before; not counted
 //      any                -> gone       the document is expunged; what was counted stays

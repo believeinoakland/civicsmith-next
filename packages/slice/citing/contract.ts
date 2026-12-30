@@ -15,7 +15,7 @@
 // learn of nothing at all, not even in a refusal.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
-import type { Extent } from "@civicsmith/found-passages";
+import type { ContentAddress, Extent } from "@civicsmith/found-passages";
 import type { Capturing } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { Interpreting } from "@civicsmith/intake-interpretation";
@@ -67,10 +67,11 @@ import type {
   Acceptance,
   DraftMark,
   OpenProposal,
-  OpenProposalsAsked,
   ProposalHeld,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
+  SetAside,
   SettingAside,
   Uptake,
   WorkHold,
@@ -149,6 +150,10 @@ import type {
 } from "@civicsmith/slice-question-reading";
 import type { Entities } from "@civicsmith/substrate-entities";
 import { acceptOwnVersion as acceptOwnVersionImpl } from "./src/accounts.ts";
+import {
+  suggestionsAgainst as suggestionsAgainstImpl,
+  undecidedAgainst as undecidedAgainstImpl,
+} from "./src/against.ts";
 import { judgeConclusionWords as judgeConclusionWordsImpl } from "./src/concluding.ts";
 import {
   acceptSuggestedForTeam as acceptSuggestedForTeamImpl,
@@ -177,6 +182,7 @@ import {
   restoreLeg as restoreLegImpl,
   setAsideSuggestedVersion as setAsideSuggestedVersionImpl,
   statementsBearing as statementsBearingImpl,
+  suggestedAgainst as suggestedAgainstImpl,
   suggestVersion as suggestVersionImpl,
   VERSION_WORK as VERSION_WORKImpl,
   VERSIONS_MAX as VERSIONS_MAXImpl,
@@ -204,8 +210,8 @@ export type { ChangedFirst, ExpungedPlace, NothingThere } from "@civicsmith/slic
 // ---- binding ----
 
 /** What this package declares to the store and to ops: its name, the meaning scope, its tables and its dependencies.
- *  It keeps the accounts the assistant suggested until a member takes one up, and those set aside, each with the
- *  project its run was over; the pairings of a leg and a newer copy, with what was answered; which citations are
+ *  It keeps the accounts the assistant suggested until a member takes one up, and those set aside, one taken up since
+ *  among them, each with the project its run was over; the pairings of a leg and a newer copy, with what was answered; which citations are
  *  still to be interpreted; and what was removed under a litigation hold. All of it leaves with a copy of either
  *  kind but what is still to be interpreted. A suggestion held to a project that the copy doesn't name is then told
  *  to nobody. None is a source's. */
@@ -221,8 +227,10 @@ export type Citing = Branded<object, "Citing">;
 
 /** What it is given at startup: its store handle; its holds on ops, the scheduler, work, bound with `VERSION_WORK`,
  *  and items, bound with `CITING_ITEMS`; the two handles of `slice/question-keeping`, and those of `slice/inquiry`
- *  and `slice/question-reading`; the handles by which a passage, a newer copy, a reading and a lens are read, and by
- *  which what is cited is interpreted; authority's readers, with whether a project is hidden; the kinds of lawful
+ *  and `slice/question-reading`; what exploring found against a question (`FindsAgainstReader`), and what an AI had
+ *  read as it proposed a version (`ProposalsReadReader`), which may be bound after the start and are asked of only by a
+ *  call; the handles by which a passage, a newer copy, a reading and a lens are read, and by which what is cited is
+ *  interpreted; authority's readers, with whether a project is hidden; the kinds of lawful
  *  demand; the place by whose language a member's words are read (`accusingUnlessGiven` of `found/rule-questions`); the
  *  clock and the randomness; and the scheduler's own context, admitted by the composition root once the
  *  whole Durable Object is started, under which nothing is written in a member's name and nothing read is shown to
@@ -248,6 +256,8 @@ export type CitingStart = {
   readonly contribute: ContributeReader;
   readonly position: PositionReader;
   readonly fence: ProjectFence;
+  readonly finds: FindsAgainstReader;
+  readonly proposalsRead: ProposalsReadReader;
   readonly hidden: HiddenReader;
   readonly activeMember: ActiveMemberReader;
   readonly demandKinds: DemandKindReader;
@@ -703,7 +713,7 @@ export type VersionUnmoved = "version_unmoved";
  *  `acceptSuggestedVersion` or `setAsideSuggestedVersion` decides. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export type VersionUndecided = "version_undecided";
-/** The version is a suggestion a member set aside, which is final. What it proposes may be proposed again. */
+/** The version is a suggestion a member set aside, which `acceptSuggestedVersion` alone takes up. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export type SuggestionSetAside = "suggestion_set_aside";
 
@@ -810,29 +820,32 @@ export const askForVersions: Op<
   "authored"
 > = askForVersionsImpl;
 
-/** Takes a question, or `null` for any, and what is asked of open proposals, and answers those of its suggested versions
- *  that no member has decided on and that name nothing the call may not see. */
+/** Takes a question, or `null` for any, and what is asked of proposals, and answers those of its suggested versions that
+ *  no member has decided on, or with `aside` those set aside, which name nothing the call may not see. One set aside is
+ *  left out once a document it names is expunged. `about` names projects that a run was over, and questions. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const openSuggestedVersions: Op<
-  OpenProposalsAsked & { readonly question: string | null },
+  ProposalsAsked & { readonly question: string | null },
   readonly OpenProposal<VersionProposal>[],
   ArgumentsMalformed | QuestionUnknown,
   "look"
 > = openSuggestedVersionsImpl;
 
-/** The suggestion is not held, was decided on already, was made in a run over a project whose thinking the call may
+/** The suggestion is not held, was taken up already or, for setting it aside, set aside already, was made in a run over a project whose thinking the call may
  *  not read, or names something the call may not see; all alike. */
 export type SuggestionUnknown = "suggestion_unknown";
 
-/** Takes a suggested version and how it is taken up, and writes it to the question at `accepted`: as proposed, the
- *  version stays its proposer's, the machine's marked so, accepted by this member; edited or in their own words, it is
+/** Takes a suggested version, one set aside too, and how it is taken up, and writes it to the question at `accepted`; of
+ *  one set aside, that it was, by whom, when and why, stays kept beside who took it up. As proposed, the version stays its proposer's, the machine's marked so, accepted by this member; edited or in their own words, it is
  *  a version of this member's. Every leg is judged again as it now stands, and one on what the question holds as a
  *  hunch, or withdrew as one never cleared, is written as a hunch. A document limited since it was suggested is cited
  *  knowingly only where the content taken marks it so. What the machine wrote of it, its notes and its account, is
  *  marked as its draft, and stays marked wherever a member carries it on. The record keeps how it was taken up, and
  *  the version is from then on seen by whoever sees the question, without the project its run was over. One held to a
  *  hidden project that fewer see than see the question is refused (`opens_to_team`), since taking it up would show it
- *  to the others for good. Rung: reversible. */
+ *  to the others for good. Taken up without something that it said cuts against, and that the question holds nowhere so,
+ *  the suggestion also stands as it stood, open or set aside, until that is decided on. Rung: reversible. */
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:ak61a3 — A version is suggested, considering, accepted or rejected, and only a member moves it
@@ -886,8 +899,8 @@ export const acceptSuggestedForTeam: Op<
   "authored"
 > = acceptSuggestedForTeamImpl;
 
-/** Takes a suggested version and why, or `null`, and sets it aside: it is listed at `rejected`, still its proposer's, and
- *  is never taken up. Rung: terminal. */
+/** Takes a suggested version and why, or `null`, and sets it aside: it is listed at `rejected`, still its proposer's,
+ *  until it is taken up. Rung: reversible. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const setAsideSuggestedVersion: Op<
   SettingAside,
@@ -895,6 +908,148 @@ export const setAsideSuggestedVersion: Op<
   ArgumentsMalformed | NotASession | CapabilityMissing | SuggestionUnknown | QuestionEarlier,
   "authored"
 > = setAsideSuggestedVersionImpl;
+
+// ---- what is suggested against a question's claim, and not connected to it ----
+
+// Rule: suggested against a claim. What counts is a suggested version with a leg that cuts against, or a find that does,
+// where the question doesn't hold the thing as cutting against already: in its live basis, withdrawn from it, or in a
+// version of it, since a member has connected that; a find on a document is held where such a leg is on any part of it. A
+// thing held as support alone is no answer to it, so it stays to be decided on. It is open while no member
+// has decided on it, and then taken up, which ends it here once the question holds each such leg of it, or set aside.
+// Of the open ones only an AI's are told, since a member's own holds nothing up. A question that the call may not see is
+// left out, and so, without a word or a number, is a suggestion that rests on anything the call may not see: a thing it
+// names, a hidden project that it was made for, or what its AI had read as it made it, or was at work on, of which its
+// words may tell though no leg names it; and so is one that rests on a document expunged since.
+
+/** What exploring found that cuts against a question, as its owner tells the call: the find; the question; the thing
+ *  found; how it was judged, or `null` where those words went; what the AI had read as it judged it, any of which those
+ *  words and the reason may quote; whether something of this is missing, since it went or was not kept; when; and who set
+ *  it aside, when and why, or `null`. One that rests on what the call may not see is not given at all. Given at the
+ *  start, since `slice/assistant`, which keeps finds, is above this package. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export type FindAgainst = {
+  readonly find: string;
+  readonly question: QuestionId;
+  readonly found: Id<string>;
+  readonly how: string | null;
+  readonly read: readonly Id<string>[];
+  readonly cut: boolean;
+  readonly at: Instant;
+  readonly aside: SetAside | null;
+};
+/** Answers the finds on these questions that cut against them. */
+export type FindsAgainstReader = (ctx: CallContext, questions: readonly QuestionId[]) => readonly FindAgainst[];
+
+/** Answers of each suggested version, by its proposal's id and in turn, all that its AI had read as it proposed it, any of
+ *  which its claim and notes may quote, with `cut` where that is not kept or some of it gave way since; or `null` where
+ *  the call may not see all of it, or what that AI was at work on. Given at the start, as `FindsAgainstReader` is. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export type ProposalsReadReader = (
+  ctx: CallContext,
+  proposals: readonly string[],
+) => readonly ({ readonly read: readonly Id<string>[]; readonly cut: boolean } | null)[];
+
+/** Which kind of suggestion it is: a suggested version, or a find. */
+export type AgainstFrom = "suggested_version" | "exploring";
+/** One thing that an AI suggested cuts against a question: from which kind of suggestion; the proposal's id or the
+ *  find's, the same for each such leg of one version; the thing its page opens by (for a passage its document, for a
+ *  derived connection the end it goes from) and the place in it, or `null`; the claim it was suggested against, `null`
+ *  for the question's own, since a version may claim otherwise; the note given with it, or `null`; when; and `cut`, as in
+ *  `WholeSuggestion`, which an owner is told. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export type SuggestionAgainst = {
+  readonly from: AgainstFrom;
+  readonly id: string;
+  readonly opens: Id<string>;
+  readonly place: ContentAddress | null;
+  readonly claim: string | null;
+  readonly note: string | null;
+  readonly at: Instant;
+  readonly cut: boolean;
+};
+/** Of a question: what an AI suggested against it and no member has decided on, oldest first, the first 200; whether
+ *  there is more; how many suggestions, an AI's or a member's, stand set aside, each counted once; and `others`, by the same
+ *  rules of sight, oldest first and the first 200, the versions an AI suggested that no member has decided on and that
+ *  aren't among those against it, as one whose evidence all supports a contrary claim. `others` counts toward nothing
+ *  here: neither in a number, nor in `suggestionsAgainst`, nor in `undecidedAgainst`. What an owner does about them
+ *  before signing is Bob's to decide (`qrpw1x5ws`). */
+export type SuggestedAgainst = {
+  readonly question: QuestionId;
+  readonly open: readonly SuggestionAgainst[];
+  readonly more: boolean;
+  readonly setAside: Readonly<Record<AgainstFrom, number>>;
+  readonly others: {
+    readonly items: readonly Pick<SuggestionAgainst, "id" | "claim" | "at" | "cut">[];
+    readonly more: boolean;
+  };
+};
+/** Takes 1 to 20 questions, and answers of each, in the order given, what is suggested against it, for an owner to decide
+ *  on before a case that rests on it is signed: by citing the thing or taking the version up, or by setting the
+ *  suggestion aside (rule: suggested against a claim). */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+// canon:m3nb22 — A count is a disclosure
+export const suggestedAgainst: Op<
+  { readonly questions: readonly string[] },
+  readonly SuggestedAgainst[],
+  ArgumentsMalformed,
+  "look"
+> = suggestedAgainstImpl;
+
+/** A suggestion against a question, whole: from which kind; its id; its claim, `null` for the question's own; whether an
+ *  AI made it, or a member; when; `aside`, when and why it was set aside, or `null` while it is open; every leg it has,
+ *  those that support the claim too, each with its side, its note and whether a member has connected the thing on that side;
+ *  `names`, the ids of what its legs name and of all that its AI had read, each document among them, any of which its
+ *  claim, a note or the reason may quote; and `cut`, whether something of it went or was not kept, so that this is not all it
+ *  said or rested on, and whether all of that is open to the caller can't be told. `cut` is for the owners alone, before
+ *  they sign, and never for a case's text, which says nothing of such a suggestion. */
+export type WholeSuggestion = {
+  readonly from: AgainstFrom;
+  readonly id: string;
+  readonly claim: string | null;
+  readonly machine: boolean;
+  readonly at: Instant;
+  readonly aside: Omit<SetAside, "by"> | null;
+  readonly legs: readonly {
+    readonly opens: Id<string>;
+    readonly place: ContentAddress | null;
+    readonly role: LegRole;
+    readonly note: string | null;
+    readonly connected: boolean;
+  }[];
+  readonly names: readonly Id<string>[];
+  readonly cut: boolean;
+};
+/** Of a question, every such suggestion that is an AI's and open, or that stands set aside, an AI's or a member's, oldest
+ *  first; and `mark`, one digest over them all, another once one is added, set aside, taken up, connected in any leg,
+ *  expunged or out of sight. It is made of ids, instants and what is missing, and of no words. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export type SuggestionsAgainst = {
+  readonly question: QuestionId;
+  readonly suggestions: readonly WholeSuggestion[];
+  readonly mark: Sha256Hex;
+};
+/** Takes the handle, a context and questions, and returns this of each the context sees (rule: suggested against a
+ *  claim): for `slice/case-checks`, which gives a context of the project's own sight, so that what a case names is the
+ *  same whoever signs, and one known to rest on anything not open to the whole project is never among them; of one that
+ *  is `cut` that can't be known. That there is such a one is told to nobody by this: `undecidedAgainst` tells it to an
+ *  owner who may see it. It says who set none aside. What of it may be published is for its caller to judge. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+// canon:2jr8tk — A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
+export const suggestionsAgainst: (
+  citing: Citing,
+  ctx: CallContext,
+  questions: readonly QuestionId[],
+) => readonly SuggestionsAgainst[] = suggestionsAgainstImpl;
+
+/** Takes the handle, the context of one owner, in a call of theirs or while they are away, and questions, and returns
+ *  whether an AI suggested something against one of them that this owner may see and no member has decided on (rule:
+ *  suggested against a claim): while it is so, that owner can't agree to the edition. The answer is that owner's alone.
+ *  Whoever tells anybody else says no more than that this owner's agreement is awaited. One that no owner may see is
+ *  answered to none of them, so it holds nothing up and nothing tells of it. */
+// canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+// canon:m3nb22 — A count is a disclosure
+export const undecidedAgainst: (citing: Citing, ctx: CallContext, questions: readonly QuestionId[]) => boolean =
+  undecidedAgainstImpl;
 
 // ---- narrowing, and a newer copy ----
 

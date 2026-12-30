@@ -1,5 +1,6 @@
 // How a proposal is decided, marked in the transaction of the act that decides it: taken up, so the act and the marking
-// commit together or not at all, or set aside. Each marks only a proposal neither has decided.
+// commit together or not at all, or set aside. One set aside may be taken up later, and its row keeps
+// both.
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
@@ -20,7 +21,7 @@ export type Taking = {
 };
 
 /** Marks the proposal taken up as what the act made, by the caller, now, in the act's own transaction; or refuses one
- *  already decided, and the refusal, returned from the transaction, undoes the act with it. */
+ *  already taken up, and the refusal, returned from the transaction, undoes the act with it. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export function takeUp(
   state: ProposalsState,
@@ -31,7 +32,7 @@ export function takeUp(
 ): Outcome<true, "proposal_unknown"> {
   const marked = runIn(
     tx,
-    sql`UPDATE ${PROPOSAL} SET taken_by = ${ctx.caller}, taken_at = ${state.nowOf(taking.behind ?? [])}, taken_reason = ${taking.reason}, made = ${made === null ? null : notedBy(state, made)} WHERE id = ${taking.id} AND taken_at IS NULL AND set_aside IS NULL RETURNING id`,
+    sql`UPDATE ${PROPOSAL} SET taken_by = ${ctx.caller}, taken_at = ${state.nowOf(taking.behind ?? [])}, taken_reason = ${taking.reason}, made = ${made === null ? null : notedBy(state, made)} WHERE id = ${taking.id} AND taken_at IS NULL RETURNING id`,
   );
   if (marked.length === 0) return refuse("proposal_unknown");
   hold(tx, heldAs.uptake(taking.id), taking.uptake);

@@ -6,6 +6,7 @@ import type {
   Acceptance,
   ArgumentsMalformed,
   OpenProposalsAsked,
+  ProposalsAsked,
   Proposed,
   SettingAside,
   WorkRequestId,
@@ -90,3 +91,17 @@ export const openProposalsShape: RecordShape = shapes.record("Which proposals.",
   after: shapes.orNull(shapes.text("The position the page before answered as `next`, or null for the first page.")),
   limit: shapes.whole("How many to answer at most.", { least: 1, most: OPEN_MAX }),
 });
+
+/** The most projects and questions one read is narrowed to. */
+const ABOUT_MAX = 200;
+
+export function parseProposalsAsked(input: unknown): Outcome<Required<ProposalsAsked>, ArgumentsMalformed> {
+  if (!isObject(input)) return refuse("arguments_malformed");
+  const { aside = false, about = null, ...open } = input;
+  const read = parseOpenProposalsAsked(open);
+  if (!read.ok) return read;
+  const isIds = (ids: unknown): ids is readonly string[] =>
+    Array.isArray(ids) && ids.length >= 1 && ids.length <= ABOUT_MAX && ids.every((id) => typeof id === "string");
+  if (typeof aside !== "boolean" || (about !== null && !isIds(about))) return refuse("arguments_malformed");
+  return accept({ ...read.value, aside, about });
+}

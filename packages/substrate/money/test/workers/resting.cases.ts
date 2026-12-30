@@ -35,6 +35,7 @@ import {
   readSet,
   recordFact,
   sayWhetherSame,
+  setAsideMoneyProposal,
   setFundType,
   standingFactsOn,
   standingsPlaced,
@@ -166,12 +167,13 @@ export const Cases = casesObject({
       const elsewhereSet = await trail(w, other);
       await propose({ inclusion: { set: elsewhereSet, fact: read, reason: "It names the same work." } });
       const decided = await propose(stated(gone, 8));
+      await wrote(w, setAsideMoneyProposal, { proposal: decided, reason: "It says $71 to Pat." });
       const taken = { uptake: "edited", content: stated(elsewhere, 9) };
       await wrote(w, acceptMoneyProposal, { proposal: decided, taken, reason: "It is so." });
       const row = await fromTable(w, "a", sheet, { figure: "$3,333.33" });
       const inRow = { standing: "final", words: "marked final", passage: null };
       await wrote(w, stateStanding, { fact: row, standing: inRow });
-      const texts = ["7,777.77", "7777.77", "H.C.", "as audited", "since settled", "same work"];
+      const texts = ["7,777.77", "7777.77", "H.C.", "as audited", "since settled", "same work", "$71 to Pat"];
       const inRead = [...texts, ...["page 33", "page 4", "page 5", "page 6", "page 7", "page 8"]];
       const inTable = ["3,333.33", "marked final", hex("a")];
       const standing = (of: readonly string[]) => of.filter((text) => heldIn(s, text).length > 0);
@@ -205,7 +207,8 @@ export const Cases = casesObject({
       assert.deepEqual((await looked(w, readSet, { set: trailed, at: null })).acts, []);
       assert.equal(heldIn(s, read).length > 1, true, "the act that names the fact still finds it");
       const open = { request: null, after: null, limit: 10 };
-      assert.deepEqual((await looked(w, openMoneyProposals, open)).items, []);
+      for (const aside of [false, true])
+        assert.deepEqual((await looked(w, openMoneyProposals, { ...open, aside })).items, []);
       refusedWith(await act(w, openMoneyProposals, { ...open, after: decided }), "position_malformed");
       assert.equal(standing(["page 9"]).length, 1, "what the member took up stands in another document");
 

@@ -15,10 +15,12 @@ import {
   eventOf,
   eventsFor,
   holdEvent,
+  openTimeProposals,
   proposeToTime,
   readEvent,
   seenOrGone,
   sequence,
+  setAsideTimeProposal,
   setStatus,
   splitEvent,
   TIME_PACKAGE,
@@ -284,18 +286,21 @@ export const Cases = casesObject({
       const dated = (on: string) => ({ datedFact: { passage: onPage(on, 4), kind: "meeting", value: "2026-11-07" } });
       const given = { request: requestId(1), proposal: dated(proposed) };
       const { proposal } = value(await act(w, proposeToTime, given, w.ctx.assistant));
+      await wrote(w, setAsideTimeProposal, { proposal, reason: "Not what page 4 says." });
       await wrote(w, acceptTimeProposal, { proposal, taken: { uptake: "edited", content: dated(content) } });
       return () =>
         s.storage.sql
           .exec(`SELECT * FROM "${standing(s, proposal).find((name) => name.endsWith("proposal"))}"`)
           .toArray()
           .filter(({ id }) => id === proposal)
-          .map((row) => [row.proposal, row.uptake].map((part) => String(part).includes("page 4")));
+          .map((row) => [row.proposal, row.uptake, row.aside_reason].map((part) => String(part).includes("page 4")));
     };
     const first = await taken(gone, stands);
     await expungeDocument(w, gone, { ground: "unlawful_to_hold" });
     await fireOnce(w);
-    assert.deepEqual(first(), [[false, true]]);
+    assert.deepEqual(first(), [[false, true, false]]);
+    const apart = { request: null, after: null, limit: 9, aside: true };
+    assert.deepEqual(value(await act(w, openTimeProposals, apart)).items, [], "nor is one emptied told of");
     assert.deepEqual(
       left(s).map(({ key }) => key.document),
       [gone],
@@ -306,7 +311,7 @@ export const Cases = casesObject({
     const second = await taken(stands, other);
     await expungeDocument(w, other, { ground: "unlawful_to_hold" });
     await fireOnce(w);
-    assert.deepEqual(second(), [[true, false]]);
+    assert.deepEqual(second(), [[true, false, true]]);
   },
 
   // canon:tnxf4b — The removal of cited material is never silent
