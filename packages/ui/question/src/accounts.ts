@@ -13,7 +13,6 @@ import {
   fold,
   form,
   type Given,
-  identifier,
   layout,
   list,
   type Missing,
@@ -389,12 +388,8 @@ function readingShown(view: QuestionView, question: Question, one: Listed, worth
           by.by === "machine"
             ? origin({
                 by: "machine",
-                facts: together(
-                  said("screen.question.reading-by-machine"),
-                  suggested?.run == null
-                    ? null
-                    : together(space, said("screen.question.run"), space, identifier(suggested.run)),
-                ),
+                // The run is told to nobody, as on the question itself (item 1274).
+                facts: said("screen.question.reading-by-machine"),
               })
             : together(said("screen.question.written-by"), space, byWhom(by.member, at)),
           waits ? said("screen.question.not-weighed") : null,

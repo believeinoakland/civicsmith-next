@@ -3775,7 +3775,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.question.reworded": { en: "in other words" },
   "screen.question.rule-card": { en: "A law, a policy, a standard or a decision. It opens on a page of its own." },
   "screen.question.rule-words-not-held": { en: "because your team doesn't hold the words of that part" },
-  "screen.question.run": { en: "run" },
   "screen.question.said-before": { en: "It said:" },
   "screen.question.said-beside": { en: "To be said beside it:" },
   "screen.question.said-not-against": { en: "Doesn't speak against the claim of “{version}”" },

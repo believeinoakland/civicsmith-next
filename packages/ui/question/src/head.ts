@@ -8,7 +8,6 @@ import {
   facts,
   fold,
   heading,
-  identifier,
   layout,
   list,
   moment,
@@ -88,22 +87,20 @@ function named(
   ]);
 }
 
-/** How the machine came to raise a question: from what, why, in which run; and who took it up. */
+/** How the machine came to raise a question: from what and why, and who took it up. The run is told to nobody: were it
+ *  left out only for whoever may not know of its project, its absence would tell of one (item 1274). */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-function raisedBy({ run, instances, more, why, takenUp }: Omit<Raised, "from">): View {
+function raisedBy({ instances, more, why, takenUp }: Omit<Raised, "from">): View {
   return layout(
     "stack",
     origin({ by: "machine", facts: said("screen.question.raised-by-machine") }),
     layout("small", together(said("screen.question.raised-why"), space, explained(why))),
     layout(
       "small",
-      line(
-        said({
-          key: more ? "screen.question.raised-from-more" : "screen.question.raised-from",
-          values: { count: instances.length },
-        }),
-        run === null ? null : together(said("screen.question.run"), space, identifier(run)),
-      ),
+      said({
+        key: more ? "screen.question.raised-from-more" : "screen.question.raised-from",
+        values: { count: instances.length },
+      }),
     ),
     layout(
       "small",
