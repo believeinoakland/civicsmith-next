@@ -350,7 +350,9 @@ export type DocumentCheck =
    *  outcome, nor rows, nor a reason of `WhyUntold`, of which nobody but the team's record can say that it is the right
    *  one; or a row is blank, or what was done there is shown by nothing. Or something is said to be left out though it
    *  points the other way (`RulesLeftOut`) than a determination that states no rule as followed or not followed, or than
-   *  one that states that very rule; or it is said twice, or with the rule left blank. */
+   *  one that states that very rule; or it is said twice, or with the rule left blank. Or
+   *  what is said of a rule's open words (`OpenWords`) is blank or said twice, a statement there is shown by nothing the
+   *  case has or by the team's own acts alone, or its day is after the case was prepared. */
   // canon:zx7qjw — A determination rests on published, held or accepted findings
   // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
   // canon:nh6ewp — The published form of an obligation-against-act finding
@@ -713,7 +715,7 @@ export type StatedCheck =
   // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
   | "determination_overstated"
   /** The rule's words are not those of the list, nor of a printing it gives (`sameRuleText`); or a passage said to hold
-   *  them doesn't; or a piece of a rule set beside what was done doesn't stand in its words. */
+   *  them doesn't; or a piece of a rule set beside what was done, or said to be open, doesn't stand in its words. */
   // canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
   | "rule_words_differ"
   /** Words given of a document are not in its text at that place; or the text holds a place that the answer doesn't give:
@@ -797,7 +799,8 @@ export type MarkedText = { readonly at: string; readonly as: MarkedAs; readonly 
  *  with no word by which one judges, wishes or proposes, which "we believe" is not, or in a question that asks nothing.
  *  And of a sentence of fact, the title, a finding's
  *  claim, a ground, or the members' words on a finding, a determination, an outcome, a contradiction, an exclusion or a person, that
- *  it judges or believes in its own words, or, a sentence, asks. */
+ *  it judges or believes in its own words, or, a sentence, asks; and of a statement on a rule's open words, that it tells
+ *  what somebody knew, wanted or hid (`cause_or_motive`), which it may only quote. */
 // canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
 export type SeemsWhy = "states" | "says_a_finding" | "cause_or_motive" | "reads_as_fact" | "reads_as_view";
 export type SeemsMismarked = MarkedText & { readonly why: readonly [SeemsWhy, ...SeemsWhy[]] };

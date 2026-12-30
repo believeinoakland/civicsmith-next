@@ -78,12 +78,12 @@ export function readStatedParts(document: CaseDocument, text: (path: string) => 
 
 const asJson = (value: unknown): string => canonicalJson(value as JsonValue);
 
-/** Whether a rule is stated, but for what an earlier edition read of it, as whoever prepares a case states it from the same: its questions and what is said of them,
+/** Whether a rule is stated, but for what an earlier edition read of it and what the team says of its open words, as whoever prepares a case states it from the same: its questions and what is said of them,
  *  how it stood and in what order, the ids and the order of what was laid, the outcome, and Civicsmith's sentences. */
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 function isStatedSo(
-  { rows: _, before: __, ...rule }: RuleWithOutcome,
+  { rows: _, before: __, open: ___, ...rule }: RuleWithOutcome,
   act: { readonly what: string; readonly office: string },
   list: RuleList,
   place: Jurisdiction,
@@ -210,7 +210,8 @@ export function checkStated(document: CaseDocument, parts: StatedParts): readonl
   for (const { of: rule, ...at } of rulesOf(document)) {
     const act = document.determinations[at.determination]?.act;
     const { words } = rule;
-    if (rule.rows.some(({ requires }) => words === null || !termStands(words, requires)))
+    const pieces = [...rule.rows.map(({ requires }) => requires), ...(rule.open?.words ?? [])];
+    if (pieces.some((one) => words === null || !termStands(words, one)))
       faults.push(statedFault("rule_words_differ", at));
     if (!hasOutcome(rule) || act === undefined) continue;
     // canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it

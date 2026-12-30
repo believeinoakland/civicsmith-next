@@ -1113,9 +1113,10 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
         .map(({ key }) => ({ finding: key })),
       ...doc.determinations.flatMap(({ act, norms: judged, rules = [], cause, effect = null }, determination) => {
         const isDone = rules.some(
-          ({ rows }, rule) =>
-            rows.some(({ did }) => saysViolation(ownWords(did?.says ?? ""))) &&
-            unfit(norms.judgedBy(determination, rule)),
+          ({ rows, open }, rule) =>
+            [...rows.map(({ did }) => did?.says ?? ""), ...(open?.says ?? []).map(({ says }) => says)]
+              .map(ownWords)
+              .some(saysViolation) && unfit(norms.judgedBy(determination, rule)),
         );
         const isCalled = judged.some(
           ({ asked, done }, norm) =>

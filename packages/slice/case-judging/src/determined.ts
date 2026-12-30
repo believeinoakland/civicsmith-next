@@ -74,6 +74,7 @@ const wordsOf = ({ act, rests, norms, rules = [] }: CaseDetermination): readonly
     // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
     ...(hasOutcome(rule) && rule.part !== null ? [rule.part.speaksOf, ...rule.part.notLookedAt] : []),
     ...rule.rows.map(({ requires }) => requires),
+    ...(rule.open?.words ?? []),
   ]),
   ...[...norms, ...rules].flatMap(({ title, citedAs, portion, inForce, binding }) => [
     title,
@@ -107,6 +108,22 @@ function isRuleTold(rule: CaseRule, resolves: Resolves): boolean {
     (rule.none !== "overridden" || rule.overriddenBy.length > 0) &&
     (Object.hasOwn(NO_ROWS, rule.none) || rule.words === null || rule.rows.length > 0) &&
     rule.rows.every(({ did }) => did === null || isStated(did, resolves))
+  );
+}
+
+/** Whether what the team says of a rule's open words is such as a case may hold: no piece and no statement twice, each
+ *  statement shown by something of the case that isn't the team's own act alone, and no day after the case was made. A day
+ *  is the team's own, which may be the next one already where the instant is told by UTC. */
+// canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+function isOpenTold({ open }: CaseRule, { preparedAt }: CaseDocument, resolves: Resolves): boolean {
+  if (open === undefined) return true;
+  const { words, says, unsettledOn } = open;
+  const last = new Date(Date.parse(preparedAt.slice(0, 10)) + 86_400_000).toISOString().slice(0, 10);
+  return (
+    repeated(words.map((one) => plain(one).toLowerCase())).size === 0 &&
+    repeated(says.map((one) => JSON.stringify([one.is, plain(one.says)]))).size === 0 &&
+    says.every((one) => isStated(one, resolves) && !isOwnActsAlone(one.shownBy)) &&
+    (unsettledOn === null || unsettledOn <= last)
   );
 }
 
@@ -251,7 +268,7 @@ export function unsupportedDeterminations(doc: CaseDocument, resolves: Resolves)
       norm.size === 0 &&
       !wordsOf(one).some(blank) &&
       norms.every(({ asked, done }) => isStated(asked, resolves) && (done === null || isStated(done, resolves))) &&
-      rules.every((rule) => isRuleTold(rule, resolves)) &&
+      rules.every((rule) => isRuleTold(rule, resolves) && isOpenTold(rule, doc, resolves)) &&
       (cause === "not_established" || isCaused(cause)) &&
       (effect === null || isCaused(effect));
     return sound ? [] : [place];
@@ -385,16 +402,18 @@ export function wordedIn({ determinations, outcomes }: CaseDocument): readonly W
   return [
     ...determinations.flatMap(({ norms, rules = [], cause, effect = null }, determination) =>
       [
-        ...rules.flatMap(({ rows, title, citedAs }) =>
-          rows.flatMap(({ did }) => (did === null ? [] : [{ one: did, beside: [title, citedAs], beyond: true }])),
-        ),
+        ...rules.flatMap(({ rows, title, citedAs, open }) => [
+          ...rows.flatMap(({ did }) => (did === null ? [] : [{ one: did, beside: [title, citedAs], beyond: true }])),
+          ...(open?.says ?? []).map((one) => ({ one, beside: [title, citedAs], beyond: false })),
+        ]),
         ...(effect === null ? [] : [{ one: effect, beside: [], beyond: false }]),
         ...norms.flatMap(({ asked, done, title, citedAs }) =>
           [asked, ...(done === null ? [] : [done])].map((one) => ({ one, beside: [title, citedAs], beyond: true })),
         ),
         ...(cause === "not_established" ? [] : [{ one: cause, beside: [], beyond: false }]),
       ].map(({ one, beside, beyond }) => ({
-        ...one,
+        says: one.says,
+        shownBy: one.shownBy,
         at: { determination },
         names: [...namesOf(determination), ...beside],
         beyond,

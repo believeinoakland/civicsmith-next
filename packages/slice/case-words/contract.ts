@@ -451,6 +451,12 @@ export type FixedWordKey =
   | "rule.words_not_given"
   | "rule.states"
   | "rule.requires"
+  // canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+  | "rule.open"
+  | `rule.open.${"can_be_read" | "did" | "office_reads" | "written_by" | "gained" | "bore"}`
+  | "rule.open.whose"
+  | "rule.open.no_reading"
+  | "rule.open.unsettled"
   | "rule.question"
   | "rule.quote"
   | "rule.open_way"

@@ -202,7 +202,7 @@ const passagesOf = (rule: OutcomeTold): readonly WordsRead<Sha256Hex>[] => [
  *  nothing. */
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 function ruleTexts(say: Say, rule: CaseRule): readonly (string | null)[] {
-  const { norm, title, citedAs, portion, words, inForce, binding, rows } = rule;
+  const { norm, title, citedAs, portion, words, inForce, binding, rows, open } = rule;
   return [
     norm,
     title,
@@ -212,6 +212,8 @@ function ruleTexts(say: Say, rule: CaseRule): readonly (string | null)[] {
     say(`force.${inForce.answer}`, { because: inForce.because }),
     say(`binding.${binding.answer}`, { body: binding.body, because: binding.because }),
     ...rows.flatMap(({ requires, did }) => [requires, did === null ? say("determination.done_not_shown") : did.says]),
+    // canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+    ...(open?.says.map((one) => one.says) ?? []),
     ...("none" in rule
       ? rule.none === "overridden"
         ? rule.overriddenBy
@@ -283,7 +285,15 @@ function determinationTexts(
     at,
   );
   const called = (rules ?? []).flatMap((rule) => ("none" in rule ? [] : CALLED[rule.worked.states.is]));
-  return { ...held, determined: rules === undefined ? norms.map(({ outcome }) => outcome) : called };
+  // That nothing the team holds settles a rule's words is the team's word alone, which no program finds in its record.
+  const unsettled = (rules ?? []).flatMap(({ open }) =>
+    open === undefined || open.unsettledOn === null ? [] : [say("rule.open.unsettled", { day: open.unsettledOn })],
+  );
+  return {
+    ...held,
+    determined: rules === undefined ? norms.map(({ outcome }) => outcome) : called,
+    ...(unsettled.length === 0 ? {} : { membersWords: unsettled }),
+  };
 }
 
 /** All that is stated of an outcome, and of a harm addressed or a cure, each act judged, the norm and what was found.

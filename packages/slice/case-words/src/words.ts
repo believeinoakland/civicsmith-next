@@ -404,6 +404,19 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
     "Leg {leg} of finding {finding} rests on a duty whose law or order ended. What shows that isn't in this case: {thing}.",
   "left_out.others_aside": "Something suggested against a claim of this case was set aside.",
   "rule.requires": "The rule says: {requires}",
+  // canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+  "rule.open": "The team says that these words of the rule leave open what they ask: {words}",
+  "rule.open.whose":
+    "What stands here on these words is stated by the team, with what shows each part of it. It is not Civicsmith's statement, and does not say whether the rule was followed.",
+  "rule.open.can_be_read": "A way in which they can be read: {says}",
+  "rule.open.written_by": "Who wrote the rule: {says}",
+  "rule.open.did": "What the office did under them: {says}",
+  "rule.open.office_reads": "How the office reads them: {says}",
+  "rule.open.gained": "Who gained by what was done: {says}",
+  "rule.open.bore": "Who bore the cost of it: {says}",
+  "rule.open.no_reading": "This case does not say how the office reads these words.",
+  "rule.open.unsettled":
+    "The team says that, on {day}, its record held no binding text or court decision that settles these words.",
   "rule.question": "Asked: {asks}",
   "rule.quote": "From the rule's words: {quoted}",
   "rule.open_way": "The list leaves this open: {way}",

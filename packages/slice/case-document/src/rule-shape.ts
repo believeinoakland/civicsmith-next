@@ -39,7 +39,17 @@ import {
   type WhyNoneStated,
   type WhyUntold,
 } from "@civicsmith/slice-case-facts";
-import type { CaseRule, JudgedRef, ReadBefore, RuleRow, RulesLeftOut, SaidAndShown } from "../contract.ts";
+import type {
+  CaseRule,
+  JudgedRef,
+  OpenTells,
+  OpenWords,
+  ReadBefore,
+  RuleRow,
+  RulesLeftOut,
+  SaidAndShown,
+  ShownHere,
+} from "../contract.ts";
 import {
   chosen,
   count,
@@ -277,13 +287,38 @@ const nothing: Shape<readonly RuleRow[]> = (value, at) =>
   !Array.isArray(value) ? at : value.length === 0 ? null : `${at}[0]`;
 
 const part: Shape<ListPart | null> = orNull(object<ListPart>({ key: text, speaksOf: text, notLookedAt }));
+/** One piece of the rule at least, since of no words nothing can be said. */
+const pieces: Shape<readonly string[]> = (value, at) =>
+  Array.isArray(value) && value.length === 0 ? at : list(text)(value, at);
+// canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+const openShape = (shownHere: Shape<ShownHere>): Shape<OpenWords> =>
+  object<OpenWords>({
+    words: pieces,
+    says: list(
+      object({
+        is: oneOf<OpenTells>({
+          can_be_read: true,
+          did: true,
+          office_reads: true,
+          written_by: true,
+          gained: true,
+          bore: true,
+        }),
+        says: text,
+        shownBy: list(shownHere),
+      }),
+    ),
+    unsettledOn: orNull(day),
+  });
 /** The shape of a rule, by those of the parts it shares with the rest of the document. */
 export function ruleShape(
   extent: Shape<Extent>,
   binding: Shape<StandardBinding>,
   saidAndShown: Shape<SaidAndShown>,
   at: Shape<JudgedRef>,
+  shownHere: Shape<ShownHere>,
 ): Shape<CaseRule> {
+  const open = openShape(shownHere);
   const read = wordsIn(extent);
   const by: Shape<RuleReadBy> = object<RuleReadBy>({
     corrected: days,
@@ -345,7 +380,15 @@ export function ruleShape(
     const { before, worked } = value as CaseRule & OutcomeTold;
     return before?.reads === worked.states.is ? `${at}.before.reads` : null;
   };
-  return (value, at) => {
+  /** What the team says of a rule's open words stands beside any of these forms, where the rule's words are given. */
+  const beside = (whole: Shape<unknown>): Shape<CaseRule> => {
+    return (value, at) => {
+      if (!isRow(value) || !has(value, "open")) return whole(value, at);
+      const { open: said, ...rule } = value;
+      return whole(rule, at) ?? open(said, `${at}.open`) ?? (value["words"] === null ? `${at}.open` : null);
+    };
+  };
+  return beside((value, at) => {
     if (!isRow(value)) return at;
     if (!has(value, "none")) return (has(value, "before") ? otherwise : stated)(value, at);
     const code = value["none"];
@@ -354,7 +397,7 @@ export function ruleShape(
     return (
       none[code as WhyNoneStated](value, at) ?? (value["words"] === null ? nothing(value["rows"], `${at}.rows`) : null)
     );
-  };
+  });
 }
 
 /** The rules left out though they point the other way. */

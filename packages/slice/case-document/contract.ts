@@ -10,7 +10,7 @@
 import type { Recipe, TableField } from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Extent } from "@civicsmith/found-passages";
-import type { ActNamed, ListPart, OutcomeKind } from "@civicsmith/found-rule-questions";
+import type { ActNamed, Day, ListPart, OutcomeKind } from "@civicsmith/found-rule-questions";
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { Id, JsonValue, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
 import type { Bar, ChainFacts, FrozenStrength, GradingVersion, LegRole, LegTarget } from "@civicsmith/slice-basis";
@@ -209,6 +209,24 @@ export type RuleRow = { readonly requires: string; readonly did: SaidAndShown | 
  *  rule, gave: which edition; the rule by its place there; and the outcome it stated. */
 // canon:kjhgd2 — Every edition after the first states what changed in it, and why
 export type ReadBefore = { readonly edition: number; readonly at: JudgedRef; readonly reads: OutcomeKind };
+/** What a statement on a rule's open words tells: a way in which somebody reads them or they can be read; what the office did under them;
+ *  how the office reads them, by what a document says of that; who wrote the rule; who gained by what was done; and who
+ *  bore its cost. */
+// canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+export type OpenTells = "can_be_read" | "did" | "office_reads" | "written_by" | "gained" | "bore";
+/** What shows such a statement: always something the case carries. */
+export type ShownHere = Extract<ShownBy, { readonly to: "finding" | "leg" | "material" | "calculation" | "timeline" }>;
+/** What the case says of words that a rule leaves open, all of it in the team's words and none of it Civicsmith's: the
+ *  words, one piece at least, each as it stands in the rule's own; statements of fact on them, each held to what shows it
+ *  as a sentence is; and the day on which, as the team says, its record held no binding text or court decision that settles
+ *  them, `null` where it says nothing of that. No program can work that out, and that none exists is never said. It has no
+ *  place for a reading of what the rule is for. */
+// canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+export type OpenWords = {
+  readonly words: readonly string[];
+  readonly says: readonly { readonly is: OpenTells; readonly says: string; readonly shownBy: readonly ShownHere[] }[];
+  readonly unsettledOn: Day | null;
+};
 /** What a determination states of one rule. `rows` is empty for a rule with an outcome; for one whose list gives none
  *  here (`WhyUntold`), since what was laid before a list's questions isn't shown where nothing is stated by it: the act's
  *  own words stand beside the rule's; and where the rule's words aren't given. A document with rows in any of these is
@@ -216,9 +234,15 @@ export type ReadBefore = { readonly edition: number; readonly at: JudgedRef; rea
  *  gives the words, or a passage that holds them. `before` is there only where this rule has an outcome and an earlier edition gave another, which the page
  *  then says; else it is left out, and nothing is said. A document with it beside a rule without an outcome is
  *  `case_malformed`, so that a rule of which nothing is stated never tells that something was; so is one where it gives
- *  the same outcome, or names an edition that isn't before the document's own. */
+ *  the same outcome, or names an edition that isn't before the document's own. `open` is there only where the owners say
+ *  something of the rule's open words, beside any outcome or none; a document with it that doesn't give the rule's words is
+ *  `case_malformed`. */
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
-export type CaseRule = RuleStated & { readonly rows: readonly RuleRow[]; readonly before?: ReadBefore };
+export type CaseRule = RuleStated & {
+  readonly rows: readonly RuleRow[];
+  readonly before?: ReadBefore;
+  readonly open?: OpenWords;
+};
 /** What Civicsmith states of an act of a case, that the case's owners left out though it points the other way than what is
  *  stated here. `named`: each rule, once for an act; `at`, the first determination here that states of the same act that a
  *  rule was followed where this one was not, or that one was not where this one was; and `part`, the part of the rule that

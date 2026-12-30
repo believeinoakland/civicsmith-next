@@ -111,6 +111,7 @@ import type {
   SaidAndShown,
   Sentence,
   ShownBy,
+  ShownHere,
   Stakes,
   StatementKind,
   StatementWriter,
@@ -673,6 +674,13 @@ const shownBy: Shape<readonly ShownBy[]> = list(
   ),
 );
 const saidAndShown: Shape<SaidAndShown> = object({ says: text, shownBy });
+const shownHere: Shape<ShownHere> = tagged<ShownHere, "to">("to", {
+  finding: showing.finding,
+  leg: showing.leg,
+  material: showing.material,
+  calculation: showing.calculation,
+  timeline: showing.timeline,
+});
 const cause: Shape<SaidAndShown | "not_established"> = (value, at) =>
   value === "not_established" ? null : saidAndShown(value, at);
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
@@ -745,7 +753,7 @@ const determination: Shape<CaseDetermination> = chosen<CaseDetermination>((row) 
     ? object({
         ...determinationFields,
         norms: noNorms,
-        rules: list(ruleShape(extent, binding, saidAndShown, judged)),
+        rules: list(ruleShape(extent, binding, saidAndShown, judged, shownHere)),
         effect: orNull(saidAndShown),
       })
     : object({ ...determinationFields, norms: list(normJudged) }),

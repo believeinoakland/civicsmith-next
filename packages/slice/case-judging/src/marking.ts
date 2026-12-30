@@ -42,11 +42,13 @@ export const textsMarked = (document: CaseDocument): readonly MarkedText[] =>
 // ---- the words ----
 
 const anyOf = (words: string): RegExp => new RegExp(`(?<!\\p{L})(?:${words})(?!\\p{L})`, "gu");
-/** Words that say why something happened, or what somebody knew, wanted or hid. What the team itself wants is no motive of
- *  another's. */
-const CAUSE_OR_MOTIVE = anyOf(
-  "because|led to|leads? to|in order to|so as to|due to|caus(?:e|es|ed|ing)|resulted in|as a result|thanks to|in (?:return|exchange) for|on purpose|deliberately|intentionally|secretly|motives?|knew|knows|known|(?:was|were|is|are) aware|intended|meant to|aimed to|hid|hides?|hiding|hidden|cover(?:s|ed|ing)? up|lied|lies|lying|pretend(?:s|ed|ing)?|to (?:please|favou?r|punish|reward)|(?<!(?<!\\p{L})(?:we|i)(?: \\p{L}+ly)? )(?:want(?:s|ed)?|tried|sought|hoped|planned) to",
-);
+/** Words that say why something happened; and those that say what somebody knew, wanted or hid. What the team itself wants
+ *  is no motive of another's. */
+const OF_CAUSE = "because|led to|leads? to|due to|caus(?:e|es|ed|ing)|resulted in|as a result|thanks to";
+const OF_MOTIVE =
+  "in order to|so as to|in (?:return|exchange) for|on purpose|deliberately|intentionally|secretly|motives?|knew|knows|known|(?:was|were|is|are) aware|intended|meant to|aimed to|hid|hides?|hiding|hidden|cover(?:s|ed|ing)? up|lied|lies|lying|pretend(?:s|ed|ing)?|to (?:please|favou?r|punish|reward)|(?<!(?<!\\p{L})(?:we|i)(?: \\p{L}+ly)? )(?:want(?:s|ed)?|tried|sought|hoped|planned) to";
+const CAUSE_OR_MOTIVE = anyOf(`${OF_CAUSE}|${OF_MOTIVE}`);
+const MOTIVE = anyOf(OF_MOTIVE);
 /** Words by which somebody judges, wishes or proposes, whatever they stand beside. "We believe", "in our view" and "it
  *  seems" aren't among them: they are how a claim is dressed up. */
 const JUDGES = anyOf(
@@ -113,6 +115,9 @@ const STATED_AS_FACT: ReadonlySet<string> = new Set([
   "outcomes[].says",
   "personFacts[].fact",
 ]);
+/** What the team says of a rule's open words: a fact that may give no motive but a document's, quoted. */
+// canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+const OF_OPEN_WORDS = "determinations[].rules[].open.says[].says";
 const SENTENCE = /^(?:account|statements\.[a-z_]+)\[\]\.text$/;
 
 // canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
@@ -128,9 +133,15 @@ export function seemsMismarked(document: CaseDocument): readonly SeemsMismarked[
     const own = ownOf(says);
     if (as === "fact") {
       const isSentence = SENTENCE.test(pattern);
-      if (!isSentence && !STATED_AS_FACT.has(pattern)) return [];
+      const isOfOpen = pattern === OF_OPEN_WORDS;
+      if (!isSentence && !isOfOpen && !STATED_AS_FACT.has(pattern)) return [];
       const isView = (one: string): boolean => judges(one.toLowerCase()) || has(BELIEVES, one.toLowerCase());
-      return sentencesOf(own).some((one) => isView(one) || (isSentence && isAsked(one))) ? ["reads_as_view"] : [];
+      return [
+        ...(isOfOpen && has(MOTIVE, own.toLowerCase()) ? (["cause_or_motive"] as const) : []),
+        ...(sentencesOf(own).some((one) => isView(one) || (isSentence && isAsked(one)))
+          ? (["reads_as_view"] as const)
+          : []),
+      ];
     }
     const { quotations, dates, figures } = statedIn(says);
     const isStating =

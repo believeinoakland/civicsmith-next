@@ -474,6 +474,8 @@ function* ownOf(document: CaseDocument): Generator<Own> {
   ] of document.determinations.entries()) {
     if (cause !== "not_established") yield { text: cause.says, on, at: { determination } };
     if (effect !== null) yield { text: effect.says, on, at: { determination } };
+    for (const { says } of rules.flatMap(({ open }) => open?.says ?? []))
+      yield { text: says, at: { determination }, hour: "draft_words" };
     for (const rule of rules)
       if ("leftOut" in rule) {
         for (const { says: text } of rule.leftOut) yield { text, on, at: { determination } };

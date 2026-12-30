@@ -247,6 +247,11 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "determinations[].rules[].leftOut[].question": "other",
   "determinations[].rules[].leftOut[].says": "reason",
   "determinations[].rules[].list.list": "other",
+  // What an open word of the rule comes to is told as fact, with what shows it, and the pieces are the rule's own.
+  // canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+  "determinations[].rules[].open.says[].says": "fact",
+  "determinations[].rules[].open.unsettledOn": "other",
+  "determinations[].rules[].open.words[]": "other",
   "determinations[].rules[].overriddenBy[]": "other",
   "determinations[].rules[].part.key": "other",
   "determinations[].rules[].part.notLookedAt[]": "other",
