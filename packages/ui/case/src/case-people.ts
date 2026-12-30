@@ -129,8 +129,11 @@ function naming(view: CaseView, draft: Draft, all: readonly Person[], writes: Ch
           const basis = given.chosen(`${of}-basis`) ?? one?.basis ?? null;
           if (name === null) return missing("screen.case.person-name-needed");
           if (basis === null) return missing("screen.case.person-basis-needed");
-          const is = (given.chosen(`${of}-told`) ?? one?.told.is ?? "by_name") as Person["told"]["is"];
+          const chosen = given.chosen(`${of}-told`);
+          const is = (chosen ?? one?.told.is ?? "by_name") as Person["told"]["is"];
           const title = orNull(given.typed(`${of}-title`));
+          // A title written with nothing chosen would be dropped, and the name told in its place.
+          if (chosen === null && is === "by_name" && title !== null) return missing("screen.case.person-told-needed");
           if (is !== "by_name" && title === null) return missing("screen.case.person-title-needed");
           const told: Person["told"] = is === "by_name" || title === null ? { is: "by_name" } : { is, title };
           const stands = at === null || now === undefined ? null : { at, cites: now.cites };

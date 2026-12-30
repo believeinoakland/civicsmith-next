@@ -12072,7 +12072,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.person-by-both": { en: "By name and title" },
   "screen.case.person-title": { en: "Their title or role" },
   "screen.case.person-title-help": {
-    en: "As readers should read it, such as the head of the building department, and without the name. If only the title is shown, the name stays inside your team. A document that the case carries may still give it.",
+    en: "As readers should read it, such as the head of the building department, and without the name. It has to be the one they had when they did what the case tells of. If only the title is shown, the name stays inside your team, though a document that the case carries may still give it. Only an owner can change that.",
+  },
+  "screen.case.person-told-needed": {
+    en: "You wrote a title. Choose whether readers are told the title only, or the name and the title.",
   },
   "screen.case.person-title-needed": { en: "Write the title first, or choose to tell of them by name." },
   "screen.case.person-told-title": { en: "Readers are told only the title:" },
