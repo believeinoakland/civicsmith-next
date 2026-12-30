@@ -375,8 +375,7 @@ export type CaseAct = {
  *  was not followed; and `by`, who set the act beside the rules, credited as they chose, and when, which is never whose
  *  outcome it is. It has no strength of its own, and no finding's strength rests on it; a finding it rests on carries
  *  what is stated here. One that reads undetermined because a finding fell, or whose place another took, is not stated.
- *  `rules` is left out only of the earlier form, and `norms` is then its rules; with `rules`, `norms` is empty and
- *  `effect` is there. */
+ *  `rules` is left out only of the earlier form, whose rules `norms` has; else `norms` is empty and `effect` there. */
 // canon:16nmcn — Determination
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
