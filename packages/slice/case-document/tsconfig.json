@@ -29,6 +29,9 @@
     },
     {
       "path": "../case-facts"
+    },
+    {
+      "path": "../case-words"
     }
   ]
 }

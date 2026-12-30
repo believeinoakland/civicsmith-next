@@ -57,6 +57,7 @@ import {
   type TimelineItem,
   thingsUnnamed,
 } from "@civicsmith/slice-case-facts";
+import { gradingMethodText, type Say } from "@civicsmith/slice-case-words";
 import type {
   CaseDetermination,
   CaseDocument,
@@ -80,10 +81,8 @@ import type {
 import { type Block, heading, type Item, item, list, listed, paragraph, quote } from "./blocks.ts";
 import { againstOfficeStated, cureStands, fellShort, statesNotFollowed } from "./determinations.ts";
 import { capturesOf, chainFacts, isUnnamed, listsOf, rowsOf, withheldAs } from "./facts.ts";
-import { gradingMethodText } from "./method-text.ts";
 import { isDayAlone, statesDay } from "./moments.ts";
 import { againstBlocks, calledBy, leftOutItem, partLine, type RuleTeller, ruleItem, sayInOneLine } from "./rules.ts";
-import type { Say } from "./words.ts";
 
 export type Section = { readonly section: EditionSection; readonly heading: string; readonly blocks: readonly Block[] };
 

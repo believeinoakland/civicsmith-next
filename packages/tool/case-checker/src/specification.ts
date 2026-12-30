@@ -3,7 +3,8 @@
 // format. Paths, digests and names of checks are written out here and not made from the code, so that a mistake in the
 // code cannot agree with itself.
 
-import { type CaseFormat, gradingMethodText } from "@civicsmith/slice-case-document";
+import { type CaseFormat } from "@civicsmith/slice-case-document";
+import { gradingMethodText } from "@civicsmith/slice-case-words";
 
 // canon:ndm7nh — The case file's format is published and versioned, under an open specification
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file

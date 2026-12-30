@@ -1,15 +1,10 @@
 // A public register's row in a case: what a reader is told of the extract, and of the file it stood in.
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { CitedPassage, RegisterExtract } from "@civicsmith/slice-case-facts";
-import {
-  CASE_FORMAT,
-  type CaseDocument,
-  caseEvidence,
-  fixedWords,
-  readCaseDocument,
-  writeCaseDocument,
-} from "../contract.ts";
+import { fixedWords } from "@civicsmith/slice-case-words";
+import { CASE_FORMAT, type CaseDocument, caseEvidence, readCaseDocument, writeCaseDocument } from "../contract.ts";
 import {
   caseOf,
   contentLeg,

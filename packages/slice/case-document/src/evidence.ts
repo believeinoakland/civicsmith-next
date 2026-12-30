@@ -14,6 +14,7 @@ import {
   officeTexts,
   thingsUnnamed,
 } from "@civicsmith/slice-case-facts";
+import { type Say, sayIn } from "@civicsmith/slice-case-words";
 import type {
   CaseDetermination,
   CaseDocument,
@@ -44,7 +45,6 @@ import {
 import { cureStands, fellShort, statesNotFollowed } from "./determinations.ts";
 import { capturesOf, listsOf, rowsOf } from "./facts.ts";
 import { partLine } from "./rules.ts";
-import { type Say, sayIn } from "./words.ts";
 
 const texts = (...all: readonly (string | null)[]): Evidence => ({
   texts: all.filter((one) => one !== null),

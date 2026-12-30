@@ -2,7 +2,7 @@
 // once a case is published in a format no word of that format changes: another wording is another format, with a table
 // of its own beside this one.
 
-import type { CaseFormat, FixedWordKey } from "../contract.ts";
+import type { FixedWordKey, Say, WordsFormat } from "../contract.ts";
 
 const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "section.what_changed": "What changed in this edition, and why",
@@ -954,19 +954,14 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
 };
 
 // canon:pmnrez — An older case document is read in the form it was signed in
-const FORMATS: Readonly<Record<CaseFormat, Readonly<Record<FixedWordKey, string>>>> = {
+const FORMATS: Readonly<Record<WordsFormat, Readonly<Record<FixedWordKey, string>>>> = {
   "civicsmith-case/1": Object.freeze(WORDS_1),
 };
 
-export const fixedWords = (format: CaseFormat): Readonly<Record<FixedWordKey, string>> => FORMATS[format];
-
-export type Fills = Readonly<Record<string, string | number>>;
-
-/** Says a fixed word, its places filled. What fills a place is never itself read for places. */
-export type Say = (key: FixedWordKey, fills?: Fills) => string;
+export const fixedWords = (format: WordsFormat): Readonly<Record<FixedWordKey, string>> => FORMATS[format];
 
 /** `spend` is told the length of everything said, for a reader who may say no more than so much. */
-export const sayIn = (format: CaseFormat, spend: (length: number) => void = () => undefined): Say => {
+export const sayIn = (format: WordsFormat, spend: (length: number) => void = () => undefined): Say => {
   const words = FORMATS[format];
   return (key, fills = {}) => {
     const said = words[key].replace(/\{([a-z_0-9]+)\}/g, (_, name: string) => {

@@ -1,8 +1,10 @@
 // What a case states of rules: read back whole, refused where a form would tell what stood in the way, shown on the page
 // with all that a reader needs, and stated against an office from nothing but itself.
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ActNamed, OutcomeKind } from "@civicsmith/found-rule-questions";
+import { fixedWords } from "@civicsmith/slice-case-words";
 import {
   againstOfficePlaces,
   againstOfficeStated,
@@ -11,7 +13,6 @@ import {
   type CaseDocument,
   type CaseRule,
   caseEvidence,
-  fixedWords,
   readBefore,
   readCaseDocument,
   writeCaseDocument,

@@ -1,8 +1,10 @@
 // The program a stranger runs: what it reads, what it says and how it ends.
+
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { fixedWords, writeCaseDocument } from "@civicsmith/slice-case-document";
+import { writeCaseDocument } from "@civicsmith/slice-case-document";
+import { fixedWords } from "@civicsmith/slice-case-words";
 import { writeOpening } from "@civicsmith/slice-seal-format";
 import { type CheckerWords, type ProgramHost, runProgram } from "../contract.ts";
 import { openingOf } from "./openings.ts";
