@@ -7,9 +7,9 @@ import { type Codes, vocabulary } from "../../bind.ts";
 type Met = Codes<Images.CoverCode | Images.CleanCode | Images.StripCode | Images.CleanFormat>;
 
 export const images = vocabulary<Met>()({
-  "not-a-coverable-format": "Civicsmith can't cover parts of a picture of this kind.",
-  "unsupported-jpeg-process": "This JPEG was made in a way Civicsmith can't cover.",
-  "png-interlaced": "This PNG was made in a way Civicsmith can't cover.",
+  "not-a-coverable-format": "Civicsmith can't make a copy for publishing of a picture of this kind.",
+  "unsupported-jpeg-process": "This JPEG was made in a way Civicsmith can't make a copy for publishing of.",
+  "png-interlaced": "This PNG was made in a way Civicsmith can't make a copy for publishing of.",
   "area-malformed": "An area can't be read.",
   "area-outside": "An area lies outside the photo.",
   "too-many-areas": "There are too many areas for one photo.",

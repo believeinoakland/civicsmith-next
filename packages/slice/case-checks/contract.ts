@@ -362,6 +362,8 @@ export type NotAskedAgain = "not_asked_again";
  *    waits for a day to end counts as asked, and so does an archive's copy nobody had asked for;
  *  - in a member's own matter, that nothing in the case as it was shown is about a private person the matter concerns.
  *
+ *  Or takes `personFacts`: that what was found (`PersonFactFound` of `slice/case-check-forms`) and the case's own words
+ *  give nobody's race, ethnicity, sex, age or the like but as the case calls it material and says why.
  *  It holds for this draft while the thing stands as it was shown, and ends when that moves. What came since by asking
  *  again ends no acknowledgment of a case already prepared, which states what it could show then. Acknowledged again,
  *  the later stands. It is no confirmation of anything, and nothing is acknowledged by default or all at once. Admitted
@@ -372,13 +374,16 @@ export type NotAskedAgain = "not_asked_again";
 // canon:0pr841 — Publish a document whose co-attestation failed, by an acknowledgment
 // canon:jcf09z — A named member's own capture may still carry a case, with a stated reason
 // canon:10edsg — A member's own matter with a public body is helped in a hidden project of their own, and nothing about the private person is ever published
+// canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+// canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
 export const acknowledgeForCase: Op<
   DraftNamed & {
     readonly shown: string;
     readonly of:
       | { readonly conflict: string; readonly finding: string }
       | { readonly selfAttested: string; readonly reason: string }
-      | { readonly ownMatter: true };
+      | { readonly ownMatter: true }
+      | { readonly personFacts: true };
   },
   Acknowledged,
   OwnerRefused | DraftPublished | DraftAside | ShownMoved | NotAskedAgain | TextMalformed,

@@ -183,6 +183,14 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
         ? []
         : [{ document: material, by: publicBy.by, where: publicBy.where }],
     ),
+  // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+  // canon:23w6jr — A person named for what they did is named without their race, ethnicity, sex, age or the like, unless it is material to the case and the words a finding rests on state it
+  person_facts: ({ document: { people, personFacts = [] } }) => [
+    {
+      facts: personFacts.map(({ fact }) => fact),
+      beside: people.flatMap(({ name, beside }) => (beside === undefined ? [] : [name])),
+    },
+  ],
   // canon:877fx6 — Consent is obtained for any source identity a case would reveal
   source_shown: (noticing) =>
     stated(noticing).flatMap(({ material, source }) => {
@@ -412,6 +420,7 @@ const NOTICE_OF: Readonly<Partial<Record<CaseNotice["notice"], EvidencePart>>> =
   method_note: "calculations",
   calculation_inputs_moved: "calculations",
   name_in_small_letters: "people",
+  person_facts: "people",
   bar_not_set: "bar",
   timeline_left_out: "timeline",
   machine_drafted: "chain",

@@ -28,6 +28,7 @@ import { findings } from "./case-findings.ts";
 import { leftOut } from "./case-left-out.ts";
 import { needs, toBias } from "./case-needs.ts";
 import { people } from "./case-people.ts";
+import { personFacts } from "./case-person-facts.ts";
 import { searched, timeline } from "./case-record.ts";
 import { rules } from "./case-rules.ts";
 import {
@@ -220,6 +221,7 @@ function oneDraft(view: CaseView, draft: Draft): View {
     documents(view, draft),
     credits(view, draft),
     people(view, draft),
+    personFacts(view, draft),
     statement(view, draft, "account", {
       help: "screen.case.account-help",
       over: suggested(view, draft, "account"),

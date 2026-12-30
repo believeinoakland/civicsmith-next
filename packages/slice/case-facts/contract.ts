@@ -751,6 +751,7 @@ export type LeftOutOfCopy =
   | "notes"
   | "links"
   | "tracked_changes"
+  | "whole_cells"
   | "chart_values"
   | "fonts"
   | "hidden_words";
@@ -766,7 +767,9 @@ export type LeftOutOfCopy =
  *  row a leg cites, and never whole, since the rest of it is nobody's evidence here; or, for a list of private persons by
  *  race, sex, age or the like that wasn't public, not at all: its sealed fingerprint is stated, nothing of it is quoted,
  *  and no finding rests on it alone. A photo's copy is verified by
- *  `pixels`, its `pixelsDigest`; `copy` is the digest of that file's bytes, and only informs. A cleaned copy says whether
+ *  `pixels`, its `pixelsDigest`; `copy` is the digest of that file's bytes, and only informs. `pixels` is `null` of a
+ *  copy with nothing covered whose coding Civicsmith doesn't read, as a GIF's, a WebP's or a progressive JPEG's: it is
+ *  verified by `copy`. A cleaned copy says whether
  *  the document held nothing to clean, and then, and only then, the copy is the document's own file, under its own
  *  digest. */
 // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
@@ -779,7 +782,12 @@ export type LeftOutOfCopy =
 // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 export type Travels =
   | { readonly as: "whole"; readonly container: Sha256Hex | null }
-  | { readonly as: "photo_copy"; readonly copy: Sha256Hex; readonly pixels: Sha256Hex; readonly covered: boolean }
+  | {
+      readonly as: "photo_copy";
+      readonly copy: Sha256Hex;
+      readonly pixels: Sha256Hex | null;
+      readonly covered: boolean;
+    }
   | { readonly as: "cleaned_copy"; readonly copy: Sha256Hex; readonly nothingToClean: boolean }
   | {
       readonly as: "covered_copy";

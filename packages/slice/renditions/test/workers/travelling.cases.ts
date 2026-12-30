@@ -31,7 +31,7 @@ const face = (box: MarkedArea["box"], more: Partial<MarkedArea> = {}): MarkedAre
   ...more,
 });
 const mark = (w: World, who: "ann" | "bo", document: string, areas: readonly MarkedArea[]): Promise<PhotoShown> =>
-  w.done(who, markPhoto, { document, areas });
+  w.done(who, markPhoto, { document, areas, lists: false, publicAt: null });
 const travels = (w: World, document: string, who: "ann" | "cy" = "ann"): Promise<Carried> =>
   w.done(who, howItTravels, { document });
 const all = { offset: 0, length: 1_000_000 };
@@ -97,13 +97,13 @@ export const Cases = casesObject({
     assert.deepEqual([clear.checked, madeOf(clear).covered], ["nothing_to_obscure", false]);
     assert.ok(!latin(await copyBytes(w, document, madeOf(clear).digest)).includes("Ada"));
   },
-  // canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
+  // canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
   // canon:v61dms — A wrong mark on a photo is withdrawn with a reason by any member who can see the photo, and never erased
   "a mark is refused by name, and a photo no cover is made of keeps its mark and says why": async (state, env) => {
     const w = await world(state, env);
     const document = await w.read(await photo(40, 20));
     const refused = (areas: readonly object[], of: string = document) =>
-      w.refused("ann", markPhoto, { document: of, areas } as never);
+      w.refused("ann", markPhoto, { document: of, areas, lists: false, publicAt: null } as never);
     assert.equal(await refused([face([0, 0, 0, 5])]), "area_malformed");
     assert.equal(await refused([face([0, 0, 1.5, 5])]), "area_malformed");
     assert.equal(await refused([face([40, 0, 50, 5])]), "area_malformed");
@@ -177,7 +177,7 @@ export const Cases = casesObject({
     });
     assert.equal(!range.ok && range.code, "range_malformed");
     const photoed = await w.fetched("ann", "chart.png", await photo(9, 9), "image/png");
-    assert.deepEqual(await travels(w, photoed), { as: "unchecked", is: "photo" });
+    assert.equal((await travels(w, photoed)).as, "photo_copy");
     const waiting = await w.bring("ann", "Not scanned.");
     assert.deepEqual(await travels(w, waiting), { as: "held", heldFrom: "awaiting_scan", passes: true });
     const seen = await w.done("ann", recordObservation, {
@@ -269,7 +269,7 @@ export const Cases = casesObject({
     w.clock.advance(16 * MINUTE);
     assert.equal(madeOf(await mark(w, "bo", document, [face([6, 6, 9, 9])])).covered, true);
   },
-  // canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
+  // canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
   // canon:fdjans — A published rendering that is an image is verified by its pixels
   "a phone's photo, larger than can be held and stored on its side, is covered where it was marked": async (
     state,

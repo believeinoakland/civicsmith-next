@@ -1,6 +1,7 @@
 // The contract of `found/images`: pure decoders of the image codings documents carry (JPEG, PNG, CCITT fax, JBIG2,
 // JPEG 2000); a painted page image or a picture file turned into upright PNG pixels; the crop of a cited page image;
-// a photo's marked areas covered in a fresh copy; an image's metadata stripped without re-encoding it; and a member's
+// a photo's marked areas covered in a fresh copy; an image's metadata stripped without re-encoding it, or all of it
+// but what the picture isn't shown rightly without; and a member's
 // document cleaned of its hidden details. Pure: no storage, no clock, no words. Every input is untrusted bytes, held
 // to a `found/runtime-limits` row before anything is sized for it; every refusal is a returned code, never a throw.
 //
@@ -17,7 +18,11 @@ import { decodeJpeg as decodeJpegImpl } from "./src/codecs/dct.ts";
 import { decodeJbig2 as decodeJbig2Impl } from "./src/codecs/jbig2.ts";
 import { decodeJpx as decodeJpxImpl } from "./src/codecs/jpx.ts";
 import { decodePng as decodePngImpl } from "./src/codecs/png.ts";
-import { coverAreas as coverAreasImpl, stripMetadata as stripMetadataImpl } from "./src/cover/cover.ts";
+import {
+  coverAreas as coverAreasImpl,
+  stripMetadata as stripMetadataImpl,
+  withoutDetails as withoutDetailsImpl,
+} from "./src/cover/cover.ts";
 import { cropImage as cropImageImpl } from "./src/pixels/crop.ts";
 import { imagePixels as imagePixelsImpl, pagePixels as pagePixelsImpl } from "./src/pixels/page.ts";
 import { picturePixels as picturePixelsImpl, uprightRows as uprightRowsImpl } from "./src/pixels/picture.ts";
@@ -623,6 +628,17 @@ export interface Stripped {
  */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 export const stripMetadata: (bytes: Uint8Array) => Stripped | StripRefusal = stripMetadataImpl;
+
+/**
+ * A copy of a JPEG, PNG, GIF or WebP to be shown as the picture is, without its hidden details and without decoding it,
+ * so of any process or depth: stripped as `stripMetadata` strips it, the coded data byte for byte, but keeping what the
+ * picture isn't shown rightly without. That is its colour profile, less its name, its maker, its device and its date (one
+ * that can't be read is left behind), and what a PNG says of its colours in numbers; and of a GIF or WebP that moves
+ * every frame, with its times and how often they are gone through. A PNG of several frames is `animated-image`, and any
+ * other format `not-a-strippable-format`.
+ */
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+export const withoutDetails: (bytes: Uint8Array) => Promise<Stripped | StripRefusal> = withoutDetailsImpl;
 
 // ---- cleaning a member's document ----
 

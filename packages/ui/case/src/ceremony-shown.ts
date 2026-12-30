@@ -167,6 +167,7 @@ export const computed = (view: CeremonyView): readonly View[] => [searched(view)
 /** Whom the case names, each with why it may. */
 export function named(view: CeremonyView, draft: Draft): View {
   const all = draft.parts.people.words ?? [];
+  const facts = draft.parts.person_facts.words ?? [];
   return section(
     codeWord("case-document", "people"),
     layout(
@@ -178,14 +179,23 @@ export function named(view: CeremonyView, draft: Draft): View {
           : null
         : layout(
             "sheet",
-            ...all.map(({ key, name, basis }) =>
+            ...all.map(({ key, name, basis, beside }) =>
               row({
                 key,
                 mark: withIcon("subject"),
                 words: strong(called(name)),
-                beneath: said(codeWord("case-document", basis)),
+                beneath: line(
+                  said(codeWord("case-document", basis)),
+                  beside === null ? null : sentences(said("screen.case.person-beside-is"), written(beside)),
+                ),
               }),
             ),
+          ),
+      facts.length === 0
+        ? null
+        : subsection(
+            codeWord("case-drafts", "person_facts"),
+            list(facts.map(({ fact, why }) => line(strong(called(fact)), written(why)))),
           ),
       toCase(view),
     ),

@@ -111,7 +111,8 @@ export const caseChecksCause = vocabulary<Codes<CheckForms.MovedCause>>()({
 export const caseChecksWant = vocabulary<Codes<At<CheckForms.CaseWant, "want">>>()({
   credit: "Somebody hasn't chosen yet how the case names them.",
   credit_asked: "Somebody has to be asked again how the case names them.",
-  photo_check: "A member has to look at this photo and mark what is to be covered.",
+  photo_check:
+    "A member has to look at this photo, mark what is to be covered, and say whether it lists private persons.",
   home_details_check: "A member has to look through this document for where a person lives or their telephone number.",
   sold_text_check:
     "Civicsmith can't read all that is in this file. A member has to open it, and what is attached to it, and say whether a standard that is sold is in it.",
@@ -125,6 +126,8 @@ export const caseChecksWant = vocabulary<Codes<At<CheckForms.CaseWant, "want">>>
   how_they_know: "The case leaves out who the source is, and nobody has said how they came to learn it.",
   knows_source: "Somebody who gave their word for this document hasn't said whether they know its source.",
   genuine_stated: "What shows this document to be genuine has to be stated again.",
+  person_facts_said:
+    "Something in the case may give somebody's race, sex, age or the like, and no owner has said that it doesn't.",
   own_matter_stated: "The owner hasn't said that nothing in the case is about a private person in their own matter.",
   acceptance_words: "Something is missing from another team's finding, and nobody has said what in words.",
   in_your_sight:
@@ -144,6 +147,7 @@ export const caseChecksWant = vocabulary<Codes<At<CheckForms.CaseWant, "want">>>
 export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "notice">>>()({
   republishes: "The case publishes these documents in full. Whether it may, copyright included, is yours to judge.",
   covered: "Something about a person is covered in this document.",
+  person_facts: "Read the case for words that tell somebody's race, sex, age or the like.",
   public_by_word: "This document goes with nothing covered, because a member said that anybody can get it.",
   source_shown: "The case tells this of a source, for good.",
   shown_genuine_by:

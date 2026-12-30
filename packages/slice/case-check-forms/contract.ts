@@ -78,7 +78,8 @@ export type Acknowledged = { readonly by: Actor; readonly at: Instant };
 /** Where a fault is, as `slice/case-judging` says it. */
 type FaultPlace = Omit<CheckFault, "check" | "hour">;
 /** One fault: the check, of either kind, and where; for a person named without a recorded basis, or a name that would
- *  tell of a source, that name; what tells the hour, for `hour_told`; and who may be told of it: whoever reads a review
+ *  tell of a source, that name, or the address or number that the case's own words hold (`home_detail_told`), `null`
+ *  where it is what a copy covers; what tells the hour, for `hour_told`; and who may be told of it: whoever reads a review
  *  copy, the members who have joined, or the owners alone, where why would tell of a person, a source or a tie. Of a
  *  withdrawal that waits, that one waits is all that is said, and never at which document, though the owner may see it.
  *
@@ -156,6 +157,15 @@ export type CaseFault = { readonly told: MissingToldTo; readonly unmade: boolean
 // canon:cg6zej — Publication ceremony
 export type ConflictStated = Exclude<ToDisclose["standing"], "unseen"> | "record_not_shown";
 
+/** What may give a person's race, ethnicity, sex, age or the like in a case, as the program found it by itself: a
+ *  calculation that goes by columns whose headings read as such a fact, which is a guess from a few words, where nothing
+ *  that the case calls material names that calculation; or a person named on another basis than their position, in a case
+ *  that calls such a fact material, with no reason for naming them beside one. */
+// canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+// canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
+export type PersonFactFound =
+  { readonly calculation: Id<"CALC">; readonly headings: readonly string[] } | { readonly name: string };
+
 /** What a case can need and not have yet. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type Wanted =
@@ -169,8 +179,9 @@ export type Wanted =
    *  no more, whether or not they answer. Whose it is is not said. */
   // canon:9xr2xx — Choose how I am named for my observation in a case
   | { readonly want: "credit_asked"; readonly for: Exclude<CreditedFor, "everything_else" | "publishing"> }
-  /** A photo, one that only supports a finding included, that no member has checked. */
-  // canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
+  /** A photo that wasn't public, one that only supports a finding included, that no member has checked, or of which none
+   *  has said whether it shows a list of private persons (`markPhoto` of `slice/renditions`). */
+  // canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
   | { readonly want: "photo_check"; readonly document: Id<string> }
   /** No member looked through the document for a person's home address or telephone number, as it stands, for this case
    *  (`checkHomeDetails` of `slice/case-evidence`). */
@@ -194,7 +205,7 @@ export type Wanted =
   | { readonly want: "copy"; readonly document: Id<string> }
   /** No copy can be made of a photo, whatever finding rests on it, or of a document a member supplied that a relied-on
    *  finding rests on, and why. A photo never travels as its fingerprint for want of a copy. */
-  // canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
+  // canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
   // canon:5xvd8y — Where relied-on material cannot travel whole, the team finds a presentable copy, stops relying on it, or moves the finding to supporting
   | { readonly want: "other_material"; readonly document: Id<string>; readonly why: CopyUnmade }
   /** A conflict in the record bears on a finding and no owner has acknowledged it; and what the case would say of it. Of
@@ -242,6 +253,12 @@ export type Wanted =
    *  about a private person the matter concerns, which no check can read in the words. */
   // canon:10edsg — A member's own matter with a public body is helped in a hidden project of their own, and nothing about the private person is ever published
   | { readonly want: "own_matter_stated"; readonly shown: AsShown }
+  /** What was `found` may give such a fact of a person, and no owner said, of it and of the case's words as they stand,
+   *  that it gives none. It is met too by saying in the draft why the fact is material, with the calculation; or why
+   *  the person is named beside it; or by doing without. One word of an owner is of all that was found. */
+  // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+  // canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
+  | { readonly want: "person_facts_said"; readonly found: readonly PersonFactFound[]; readonly shown: AsShown }
   /** Something missing from another team's finding, or not shown of it, has no words yet from whoever accepted it: one
    *  that a leg rests on, or, in `accepted`, one that a determination does. */
   // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
@@ -458,7 +475,8 @@ export const CHECKED: EachOnce<{
   readonly copy_outdated: CheckedLine<[], ["copy_lapsed"], ["pinned"]>;
   readonly home_details_unchecked: CheckedLine<["home_details_check", "cover"], ["copy_lapsed"], ["evidence"]>;
   readonly private_list_told: CheckedLine<[], ["check_fails"], ["pinned"]>;
-  readonly home_detail_told: CheckedLine<[], ["check_fails"], ["pinned"], "now", false>;
+  readonly home_detail_told: CheckedLine<[], ["check_fails"], ["pinned", "now"], "now", false>;
+  readonly person_fact_unsaid: CheckedLine<["person_facts_said"], ["check_fails"], ["acknowledged", "now"]>;
   readonly unpublished_reference: CheckedLine<[], ["check_fails"], ["published"]>;
   readonly independence_misstated: CheckedLine<[], ["check_fails"], ["questions", "sources", "pinned"], "now", false>;
   readonly edition_misstated: CheckedLine<[], ["edition_overtaken"], ["published"]>;
@@ -637,7 +655,7 @@ export type CaseNotice =
       readonly fingerprintPublic: boolean;
     }
   /** A member said where anybody can get this document, which the record doesn't show to have been public, so the case
-   *  carries it with nothing of a person covered but what a member marked: who said it, and where. */
+   *  carries it with nothing of a person covered but what a member marked, and in a photo nothing: who said it, and where. */
   // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
   | {
       readonly notice: "public_by_word";
@@ -645,6 +663,12 @@ export type CaseNotice =
       readonly by: Actor;
       readonly where: WhereToGet;
     }
+  /** The facts about people that the case calls material to it, none among them, and whom it names beside one. No program
+   *  tells whether a sentence, a caption or a quotation gives another: the owners read them for it. Every case has it. */
+  // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+  // canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
+  // canon:23w6jr — A person named for what they did is named without their race, ethnicity, sex, age or the like, unless it is material to the case and the words a finding rests on state it
+  | { readonly notice: "person_facts"; readonly facts: readonly string[]; readonly beside: readonly string[] }
   /** What the case would tell of a source, which is permanent once published, and why it may. */
   // canon:877fx6 — Consent is obtained for any source identity a case would reveal
   // canon:f5684r — A consent covers one entry for one audience
@@ -898,20 +922,27 @@ export type FindingWeighed = {
 
 /** One document of the case as its owners are shown it before signing: the grade of its capture, `null` for an
  *  observation; whether the case shows it co-attested, and what it could not show; which owner acknowledged that and
- *  why, `null` where none did; and the signed accounts of its capture, with whether the case shows each. The case says whose
+ *  why, `null` where none did; what holds of a photo, `null` of anything else; and the signed accounts of its capture, with whether the case shows each. The case says whose
  *  one is only of a member credited by name. */
 // canon:jnt858 — A co-attested Grade B is sufficient to publish
 // canon:cg6zej — Publication ceremony
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
+// canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
 export type DocumentShown = {
   readonly document: Id<string>;
   readonly grade: ReceivedLetter | null;
   readonly coAttested: boolean;
   readonly lacking: readonly Lacking[];
   readonly acknowledged: (Acknowledged & { readonly reason: string }) | null;
+  readonly photo: PhotoStands | null;
   readonly accounts: readonly { readonly words: string; readonly at: Instant; readonly inTheCase: boolean }[];
 };
+/** What holds of a photo of the case: it was public, by the record or as a member said (`public_by_word`), so it is shown
+ *  as it is and nobody is asked; it shows a list of private persons and wasn't public, so it is only named; a member
+ *  checked it; or none has, or it is out of use, so that it can't be told. */
+// canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
+export type PhotoStands = "public" | "private_list" | "looked_at" | "unchecked";
 
 /** Someone or some body the case concerns, an office whose act it sets beside a rule and a vendor its money facts name included,
  *  against whom an owner looks for a tie of their own before saying that they have none undeclared: which, by name;
