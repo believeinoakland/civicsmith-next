@@ -2,7 +2,7 @@
 // plan asks for can go on at all.
 import type { CheckLine, Plan, PlanOther, VersionOlder } from "../../contract.ts";
 import { namesBound } from "../account.ts";
-import { containersOf, isNamedFor, nameOf } from "../cloudflare/names.ts";
+import { containersOf, type Ending, isNamedFor, nameOf } from "../cloudflare/names.ts";
 import { goesOn, isBefore, markOf } from "../form.ts";
 import { putUp, type Release, saysFreePlan, storesOff, type There } from "./there.ts";
 
@@ -72,13 +72,15 @@ function applicationsThere({ workers, applications, spaces }: There) {
 export function kindsOf(there: There, release: Release, name: string): readonly Kind[] {
   const { workers, spaces, stores, gateways, copy } = there;
   const bound = boundIn(there);
-  const unmarked = (names: readonly string[]): readonly Thing[] | null =>
-    bound === null && names.some((one) => isNamedFor(name, one) && !copy.made.has(one))
-      ? null
-      : names.map((one) => ({
-          name: one,
-          isOwn: isNamedFor(name, one) && (copy.made.has(one) || bound?.has(one) === true),
-        }));
+  // By its exact name: the copy's programs are told the short name too, and a store may be called just that.
+  const unmarked = (names: readonly string[], ends: readonly Ending[]): readonly Thing[] | null => {
+    const needed = ends.map((end) => nameOf(name, end));
+    if (bound === null && names.some((one) => needed.includes(one) && !copy.made.has(one))) return null;
+    return names.map((one) => ({
+      name: one,
+      isOwn: needed.includes(one) && (copy.made.has(one) || bound?.has(one) === true),
+    }));
+  };
   const own = new Set(copy.marks.map(({ part }) => nameOf(name, part)));
   const ownSpaces = new Set(spaces.ok ? spaces.value.filter(({ worker }) => own.has(worker)).map(({ id }) => id) : []);
   const programs = putUp(release);
@@ -91,7 +93,7 @@ export function kindsOf(there: There, release: Release, name: string): readonly 
     {
       of: "stores",
       needed: [nameOf(name, "captured"), nameOf(name, "published")],
-      there: storesOff(stores) ? [] : stores.ok ? unmarked(stores.value) : null,
+      there: storesOff(stores) ? [] : stores.ok ? unmarked(stores.value, ["captured", "published"]) : null,
     },
     // Where leave for them was declined none is made, so none is in the way.
     ...(gateways === null
@@ -100,7 +102,7 @@ export function kindsOf(there: There, release: Release, name: string): readonly 
           {
             of: "gateways" as const,
             needed: [nameOf(name, "ai"), nameOf(name, "search")],
-            there: gateways.ok ? unmarked(gateways.value) : null,
+            there: gateways.ok ? unmarked(gateways.value, ["ai", "search"]) : null,
           },
         ]),
     {

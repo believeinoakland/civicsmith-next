@@ -47,8 +47,10 @@ test("a removal says what goes for good, and takes all of that and nothing else"
   // Another copy's things, and one of the team's own that is only called so.
   account.put("river", { finished: "a-digest" }, { SEARCH_GATEWAY: "river-search" });
   account.put("harbor-notes", null);
-  holds.stores.push("river-captured", "harbor-photos");
-  holds.gateways.push("river-search");
+  // The team may have called a store and a gateway just as the copy, whose programs are told that name too.
+  holds.stores.push("river-captured", "harbor-photos", "harbor");
+  holds.gateways.push("river-search", "harbor");
+  holds.files.set("harbor", ["the team's own"]);
   const images = [...IMAGES, "river-browser-browser"];
   holds.files.set(
     "harbor-captured",
@@ -74,7 +76,7 @@ test("a removal says what goes for good, and takes all of that and nothing else"
   assert.deepEqual(said.value.images, IMAGES);
   assert.deepEqual(
     [[...strange].sort(), stays],
-    [["harbor-notes", "harbor-photos"], { providers: ["Far AI"], gateways: [] }],
+    [["harbor", "harbor-notes", "harbor-photos"], { providers: ["Far AI"], gateways: [] }],
   );
 
   const from = cloud.asked.length;
@@ -98,7 +100,9 @@ test("a removal says what goes for good, and takes all of that and nothing else"
   assert.deepEqual(await removes(by), { gone: PROGRAMS, left: [] });
   assert.deepEqual(await removes(by), { gone: [], left: [] }, "as where the last answer was lost");
   assert.deepEqual([...workers.keys()].sort(), ["harbor-notes", "river"]);
-  assert.deepEqual([holds.stores, holds.gateways], [["river-captured", "harbor-photos"], ["river-search"]]);
+  assert.deepEqual(holds.stores, ["river-captured", "harbor-photos", "harbor"]);
+  assert.deepEqual(holds.gateways, ["river-search", "harbor"]);
+  assert.deepEqual(holds.files.get("harbor"), ["the team's own"]);
   assert.deepEqual([holds.containers, holds.files.get("river-captured")], [[], ["captured/theirs"]]);
   assert.deepEqual(images, ["river-browser-browser"]);
   assert.deepEqual(await removalOf(by, OF), { ok: false, code: "no_such_copy", step: null, made: false, detail: null });

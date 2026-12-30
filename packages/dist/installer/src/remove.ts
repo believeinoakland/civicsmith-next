@@ -243,7 +243,9 @@ async function shut(by: ByLeave, { account, name }: Of, { marks, begun }: There[
   const marked = await setAnew(permission, reach, account, name, {
     ...{ secrets: {}, without: [], tags: (tags) => finishedAs(tags, null) },
   });
-  return marked.ok ? null : { name, failed: marked };
+  if (!marked.ok) return { name, failed: marked };
+  // Where it isn't so, nothing goes.
+  return marked.value === null ? null : { name, failed: UNREAD };
 }
 
 /** Takes away what carries no mark of its own: gateways, containers, images and files, the last no more than one request
