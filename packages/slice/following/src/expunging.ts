@@ -1,6 +1,7 @@
 // The act by which words that may not be held are taken out, and the feed of those made while a litigation hold stood.
 // The words of a follow stand in the earlier versions of its document, in the reasons it was stopped for and in the
-// proposals it was taken up from; those of a proposal in its row. What the follow says now is untouched.
+// proposals it was taken up from; those of a proposal in its row. What the follow says now is untouched. Here too is what
+// removes an AI's words once something that its run had read is expunged.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHistory, expungeHistory, type VersionKey } from "@civicsmith/kernel-record";
@@ -15,22 +16,27 @@ import {
   type TableDeclaration,
   type Transaction,
 } from "@civicsmith/kernel-store";
+import type { WordsForgetter } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { recordOf } from "./bundle.ts";
-import { type HeldProposal, proposalSeen } from "./proposals.ts";
+import { isWordTold, leftOf, tellingTo } from "./free-words.ts";
+import { type HeldProposal, heldIn, proposalSeen } from "./proposals.ts";
 import { actRefused, enter, type KeptFollow, runIn, State, seenBy } from "./state.ts";
 import { DECIDED, OPEN, REASON, UNDER_HOLD } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
 
 const FEED_MAX = 500;
 
-type Expunging = {
+/** A removal in the name of a member (`by`). */
+type Removing = {
   readonly state: State;
   readonly tx: Transaction;
-  readonly ctx: CallContext;
+  readonly by: Actor;
   readonly ground: ExpungeGround;
   readonly hold: HoldAnswer;
 };
+/** The same by that member's own call. */
+type Expunging = Removing & { readonly ctx: CallContext };
 
 /** What an expunging of one kind of thing came to: whether anything was there, or why it is refused. */
 const cameTo = (done: { readonly ok: boolean; readonly code?: string }, what: string) => {
@@ -40,8 +46,8 @@ const cameTo = (done: { readonly ok: boolean; readonly code?: string }, what: st
   if (code === "hold_in_place" || code === "hold_unknown" || code === "ground_incomplete") return refuse(code);
   throw new TypeError(`following: the expunging of ${what} was refused (${code})`);
 };
-const rowsGone = ({ tx, ctx, ground, hold }: Expunging, table: TableDeclaration, key: Row) =>
-  cameTo(expunge(tx, table, key, ground, ctx.caller, hold), table.name);
+const rowsGone = ({ tx, by, ground, hold }: Removing, table: TableDeclaration, key: Row) =>
+  cameTo(expunge(tx, table, key, ground, by, hold), table.name);
 
 /** Takes out every version of a follow's document but the one that stands. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -66,11 +72,11 @@ function versionsGone({ state, tx, ctx, ground, hold }: Expunging, follow: Id<st
 /** Keeps that an act went ahead though a hold stood, or couldn't be asked. `over` is `null` where any hold in the team
  *  covers what was expunged. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-function noteHold({ state, tx, ctx, ground, hold }: Expunging, project: string | null, over: Id<string> | null): void {
+function noteHold({ state, tx, by, ground, hold }: Removing, project: string | null, over: Id<string> | null): void {
   if (hold.stands === false) return;
   runIn(
     tx,
-    sql`INSERT INTO ${UNDER_HOLD} (position, project, asked_over, ground, by_actor, at, hold) SELECT max(ifnull(max(position), 0) + 1, ${state.given.clock.now()}), ${project}, ${over}, ${ground.ground}, ${ctx.caller}, ${state.instant()}, ${hold.stands === null ? "unknown" : "in_place"} FROM ${UNDER_HOLD}`,
+    sql`INSERT INTO ${UNDER_HOLD} (position, project, asked_over, ground, by_actor, at, hold) SELECT max(ifnull(max(position), 0) + 1, ${state.given.clock.now()}), ${project}, ${over}, ${ground.ground}, ${by}, ${state.instant()}, ${hold.stands === null ? "unknown" : "in_place"} FROM ${UNDER_HOLD}`,
   );
 }
 
@@ -79,22 +85,29 @@ function noteHold({ state, tx, ctx, ground, hold }: Expunging, project: string |
 const heldBy = ({ id, project }: KeptFollow): Id<string> | null => (project === null ? null : id);
 function followGone(of: Expunging, kept: KeptFollow) {
   const { id, project } = kept;
+  const { state, tx, ctx, ground } = of;
   let isAny = false;
-  for (const gone of [
-    () => versionsGone(of, id),
-    () => rowsGone(of, REASON, { followed: id }),
-    () => rowsGone(of, DECIDED, { bundle: id }),
-  ]) {
+  for (const gone of [() => versionsGone(of, id), () => rowsGone(of, REASON, { followed: id })]) {
     const done = gone();
     if (!done.ok) return done;
     isAny ||= done.value;
   }
-  if (!isAny) return refuse("nothing_to_expunge");
-  const { state, tx, ctx, ground } = of;
+  // An AI's words that the caller isn't told go along with the follow's own, and are never all that there is to take.
+  if (!isAny && !isAnyTold(state, ctx, id)) return refuse("nothing_to_expunge");
+  const from = rowsGone(of, DECIDED, { bundle: id });
+  if (!from.ok) return from;
   enter(state, tx, id, "words_expunged", ctx.caller, { ground: ground.ground });
   noteHold(of, project, heldBy(kept));
   return accept({ expunged: true as const, remains: null });
 }
+/** Whether the call is told any word of what a follow was taken up from. */
+const isAnyTold = (state: State, ctx: CallContext, follow: Id<string>): boolean => {
+  const tells = tellingTo(state, ctx);
+  return state.rows(sql`SELECT * FROM ${DECIDED} WHERE bundle = ${follow}`).some((row) => {
+    const told = tells(heldIn(row, false));
+    return told !== null && isWordTold(told);
+  });
+};
 function proposalGone(of: Expunging, { id, isOpen, over, followed, proposal: { project } }: HeldProposal) {
   const done = rowsGone(of, isOpen ? OPEN : DECIDED, { proposal: id });
   if (!done.ok) return done;
@@ -109,8 +122,9 @@ function wordsAt(state: State, ctx: CallContext, item: C.FollowWordsItem) {
   const refused = actRefused(state, ctx);
   if (refused !== null) return refuse(refused);
   if ("proposal" in item) {
-    const held = proposalSeen(state, ctx, item.proposal);
-    if (held === null) return refuse("nothing_to_expunge");
+    const seen = proposalSeen(state, ctx, item.proposal);
+    if (seen === null || !isWordTold(seen.told)) return refuse("nothing_to_expunge");
+    const { held } = seen;
     return accept({ over: held.over, gone: (of: Expunging) => proposalGone(of, held) });
   }
   const kept = seenBy(state, ctx, item.follow);
@@ -141,7 +155,7 @@ export async function expungeRun(
           if (!now.ok) return now;
           // Taken up while the hold was asked, a proposal goes with its follow, of which the hold is to be asked anew.
           if (now.value.over !== over) return refuse("asked_of_another");
-          return now.value.gone({ state, tx, ctx, ground, hold });
+          return now.value.gone({ state, tx, ctx, by: ctx.caller, ground, hold });
         }),
     );
     if (done.ok) return done;
@@ -149,6 +163,57 @@ export async function expungeRun(
     if (code !== "asked_of_another") return { ...done, code };
   }
 }
+
+// ---- an AI's words, once something its run had read is gone ----
+
+/** Puts a proposal back with what is left of it, its place in the lists the same. */
+function putBack(tx: Transaction, row: Row, { aside, isOpen, proposal, taken }: HeldProposal): void {
+  const { n = null, request = null, project = null, by_actor = null, machine = null, at = null } = row;
+  const proposed = JSON.stringify(proposal);
+  if (isOpen) {
+    runIn(
+      tx,
+      sql`INSERT INTO ${OPEN} (n, proposal, request, project, proposed, by_actor, machine, at) VALUES (${n}, ${row.proposal ?? null}, ${request}, ${project}, ${proposed}, ${by_actor}, ${machine}, ${at})`,
+    );
+    return;
+  }
+  const { decided_by = null, decided_at = null, uptake = null, theirs = null, followed = null, bundle = null } = row;
+  const before = taken === null || aside === null ? null : JSON.stringify(aside);
+  runIn(
+    tx,
+    sql`INSERT INTO ${DECIDED} (n, proposal, request, project, proposed, by_actor, machine, at, decided_by, decided_at, uptake, theirs, reason, followed, bundle, aside) VALUES (${n}, ${row.proposal ?? null}, ${request}, ${project}, ${proposed}, ${by_actor}, ${machine}, ${at}, ${decided_by}, ${decided_at}, ${uptake}, ${theirs}, NULL, ${followed}, ${bundle}, ${before})`,
+  );
+}
+/** Removes for good the words of an AI's of all that one run proposed from an instant on, but for what a member made
+ *  theirs, and why each was set aside, by the hold's answer for the whole team, since what they rest on is another thing.
+ *  One that was those words goes whole; of any other, that it was proposed and decided, by whom and when stays, and what
+ *  is followed by it. */
+// canon:2fvj3r — Expunging
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const forgetProposedWords =
+  (state: State): WordsForgetter =>
+  ({ by: proposer, from }, { ground, by }) =>
+    askHold(state.given.store, { form: "whole" }, (hold) =>
+      state.transact(null, (tx) => {
+        const of: Removing = { state, tx, by, ground, hold };
+        let went = false;
+        for (const table of [OPEN, DECIDED])
+          for (const row of state.rows(
+            sql`SELECT * FROM ${table} WHERE machine = 1 AND by_actor = ${proposer} AND at >= ${from} ORDER BY n`,
+          )) {
+            const held = heldIn(row, table === OPEN);
+            const left = leftOf(held);
+            if (left === held) continue;
+            const gone = rowsGone(of, table, { proposal: held.id });
+            if (!gone.ok) return gone;
+            if (left !== null) putBack(tx, row, left);
+            went = true;
+          }
+        if (went) noteHold(of, null, null);
+        return accept(went);
+      }),
+    );
 
 export const followWordsExpungedUnderHold: typeof C.followWordsExpungedUnderHold = (following, after, limit) => {
   const state = State.of(following);
