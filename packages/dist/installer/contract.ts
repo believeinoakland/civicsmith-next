@@ -4,6 +4,12 @@
 // read from their account, and the permission they granted is in their browser until the work is done.
 //
 // Here are the program, the addresses its own page asks it at, and what they answer, in codes: the page binds the words.
+//
+// Rule: what it makes for itself. Two Workers of the installer's own stand in the account while it works, neither with
+// an address or a secret. One is of a fixed name, the same for every copy: the lock (`LOCK_SECONDS`). The other is
+// named by the copy, `<short name>-installing`: it holds the plan the work was begun with, and by Cloudflare's own ids
+// the version of each program that was read back, so that a later request compares ids and not bytes. It is made before
+// anything of the copy's, and taken away when the work is whole. Neither counts as something made of the copy's.
 
 import type { FileAbsent, FileAltered, MemberName, OpenRelease, ProgramName, ReadFile } from "@civicsmith/dist-bundler";
 import type { ProfileId } from "@civicsmith/found-jurisdictions";
@@ -81,7 +87,8 @@ export declare const releaseToEmbed: (
  *
  *  The rest take a `POST` of JSON from the installer's own page and answer `Told`. `begin` takes `Begun`, and answers
  *  the address of Cloudflare's page where the permission is asked. `look` takes nothing and answers `Looked`. `check`
- *  takes a `Plan` and answers `Checked`. `carry_on` takes a `Plan`, does the next step and answers `CarriedOn`.
+ *  takes a `Plan` and answers `Checked`. `name-address` takes an `AddressName` and answers `AddressNamed`. `carry-on`
+ *  takes a `Plan`, does the next step and answers `CarriedOn`.
  *  `removal` takes `{ account, name }` and answers `Removal`, having removed nothing; `remove` takes a `RemovalAgreed`
  *  and answers `Removed`. `end` gives the permission back. */
 export type InstallerPaths = {
@@ -91,6 +98,7 @@ export type InstallerPaths = {
   readonly begin: "/api/begin";
   readonly look: "/api/look";
   readonly check: "/api/check";
+  readonly nameAddress: "/api/name-address";
   readonly carryOn: "/api/carry-on";
   readonly removal: "/api/removal";
   readonly remove: "/api/remove";
@@ -123,16 +131,17 @@ export type PermissionAsked = {
 };
 /** `account`: name the accounts and read what one holds. `programs`: put up, bind and remove Workers. `files`: make the
  *  two file stores. `containers`: put up the containers and their images. `gateways`: make the two AI gateways,
- *  and tell the account's gateway of the listed AI providers it doesn't know by itself. `network`: bind a connection to
- *  the organization's own network. `logs`: read which logging jobs the account has. */
-export type PermissionReason = "account" | "programs" | "files" | "containers" | "gateways" | "network" | "logs";
+ *  and tell the account's gateway of the listed AI providers it doesn't know by itself. `logs`: read which logging jobs
+ *  the account has. The last two may be declined, and no other. Nothing is asked that no step here uses: not leave to
+ *  bind a connection to the organization's own network, nor to make a lasting key (`Unbound`). */
+export type PermissionReason = "account" | "programs" | "files" | "containers" | "gateways" | "logs";
 export declare const PERMISSIONS: readonly PermissionAsked[];
 
 /** What the permission is asked for: an install, an update, or a removal. The founder is never asked for a token or an
  *  account's id: they sign in at Cloudflare and choose there.
  *
- *  **Where it is held.** The permission is one of Cloudflare's own that lasts a short time and is asked for with a proof
- *  only this browser has. It comes to `callback`, and from there is a cookie that no script can read, sent to the
+ *  **Where it is held.** The permission is one of Cloudflare's own that lasts a short time and is asked for with a
+ *  proof only this browser has. It comes to `callback`, and from there is a cookie that no script can read, sent to the
  *  installer alone and gone when the browser is closed; the installer reads it from each request, uses it, and forgets
  *  it. `end`, and the last step, give it back to Cloudflare and take the cookie away. */
 // canon:zadfe4 — The installer never asks the founder for a token or an account id
@@ -143,23 +152,32 @@ export type Begun = { readonly for: "install" | "update" | "remove" };
 /** An account that the person who granted the permission may use. */
 export type Account = { readonly id: string; readonly name: string };
 
-/** Something read from a copy, or that it did not tell: it did not answer, or it is of a release that does not say. */
+/** Something read of a copy, or why it is not known: the copy did not answer (`silent`); it is of a release that does
+ *  not say (`older`); or it tells that to nobody without a credential, and none is presented to it (`untold`). */
 // canon:5xt21x — The installer presents no credential to a copy it did not make, and draws what that copy will not tell it as not known
 export type Known<T> =
-  { readonly known: true; readonly value: T } | { readonly known: false; readonly why: "silent" | "older" };
+  { readonly known: true; readonly value: T } | { readonly known: false; readonly why: "silent" | "older" | "untold" };
 
-/** A copy of Civicsmith that an account holds, under its short name: whether its last work was finished with nothing
- *  missing (`Finished.whole`); the release its programs are of; the plan that work was begun with, where it was not
- *  finished, and `null` where it was; its address, `null` where it has none; whether it was claimed; which members it has; and whether
- *  it still owes recording the team that makes its record, which an update tells of and never does.
+/** A copy of Civicsmith that an account holds, under its short name: its team's name, as the copy shows it to anybody,
+ *  `null` where the team gave none; whether its last work was finished with nothing missing (`Finished.whole`); the
+ *  release its programs are of; the plan that work was begun with, where it was not finished, and `null` where it was;
+ *  its address, `null` where it has none; whether it was claimed; which members it has; and whether it still owes
+ *  recording the team that makes its record, which an update tells of and never does.
  *
- *  `version` and `begun` are read from the account and not from the copy, so one that does not answer still has them: the
- *  installer writes the plan there with the first thing it makes, and the release with the main program as it puts it up.
- *  Neither holds a secret. So whoever comes back in another browser is offered to go on as it was begun. A copy whose
- *  plan can't be read can be removed, and nothing else. */
+ *  `finished`, `version` and `begun` are read from the account and not from the copy, so one that does not answer still
+ *  has them. The plan stands in the Worker that is there while the work goes on (rule: what it makes for itself). The
+ *  release is written beside the main program each time it is put up, since the program itself is bound to no version
+ *  of its own. None of them is a secret. So whoever comes back in another browser is offered to go on as it was begun.
+ *  A copy whose plan can't be read can be removed, and nothing else.
+ *
+ *  `claimed` is told by no copy to a stranger: it is known only while the work's own credential is in the copy
+ *  (`serving` of `StepName`), and is `untold` in every other answer. A copy records its team as it is claimed, so one
+ *  that has none recorded owes it only where it is known to be claimed: `owesTeam` is `untold` where that isn't. */
+// canon:3xrp5p — What the founder is told and offered when the account already holds a copy
 // canon:462r48 — Where an older copy still owes recording which team produces its record, an update says so and never performs the act
 export type Copy = {
   readonly name: string;
+  readonly team: Known<string | null>;
   readonly finished: boolean;
   readonly version: Known<string>;
   readonly begun: Known<Plan> | null;
@@ -180,6 +198,18 @@ export type Looked = {
 
 // ---- what the founder chooses ----
 
+/** Why a short name can't be a new copy's: it is not lower-case words of letters and digits joined by hyphens
+ *  (`malformed`); it is over `SHORT_NAME_MOST` characters (`over`); or its ending is one that the installer gives to a
+ *  part of a copy, as in `harbor-agent`, which would be the assistant's worker of `harbor` (`ending`). */
+export type ShortNameFault = "malformed" | "over" | "ending";
+/** The most characters of a short name: a name in an address has at most 63, and the longest ending is 15. */
+export declare const SHORT_NAME_MOST: 48;
+/** Takes what a founder typed, and answers why it can't be a new copy's short name, or `null` where it can. Whether it
+ *  is taken in the account is not asked here. The page asks this as it is typed; a plan to install under a name that
+ *  has a fault is refused as `request_malformed`. */
+// canon:hcz2z9 — No install overwrites another instance's fleet
+export declare const shortNameFault: (typed: string) => ShortNameFault | null;
+
 /** A service level. Each is offered with whether this release can be installed at it; one that can't be is shown as not
  *  yet available, and its figures as not yet measured. */
 // canon:ttm7rx — Service levels are defined by what a copy can do, each naming its design stage and hosting plan, and are called Team, Institution and Enterprise
@@ -193,13 +223,13 @@ export type Place = { readonly near: LocationHint } | { readonly kept_in: "eu" |
 
 /** What an install offers, none of it chosen beforehand.
  *
- *  `levels`, each with whether it can be installed. `near` is the hint for where the founder's request came from, `null`
- *  where that can't be read, and then none is guessed; `keptIn` is empty while the release's main program can place no
- *  record in a jurisdiction. `profiles` are the jurisdiction profiles held, by name and coverage. `aiPrograms` are the AI
- *  providers' own programs whose image can be made in the account, by the release's names for them; what each needs of
- *  the account's room for images is not known before it is made, and `Cost` says the most. `aiProgramsNotOffered` are
- *  those that their provider gives out only as a file (`ReleasedImage.supplied`): this installer takes no file, so none
- *  is ever installed by it, and the page says so of each by name. */
+ *  `levels`, each with whether it can be installed. `near` is the hint for where the founder's request came from,
+ *  `null` where that can't be read, and then none is guessed; `keptIn` is empty while the release's main program can
+ *  place no record in a jurisdiction. `profiles` are the jurisdiction profiles held, by name and coverage. `aiPrograms`
+ *  are the AI providers' own programs whose image can be made in the account, by the release's names for them; what
+ *  each needs of the account's room for images is not known before it is made, and `Cost` says the most.
+ *  `aiProgramsNotOffered` are those that their provider gives out only as a file (`ReleasedImage.supplied`): this
+ *  installer takes no file, so none is ever installed by it, and the page says so of each by name. */
 // canon:th776m — An absent member is stated, per member, at install and at update, never silently, with a named consequence
 // canon:zn6py3 — The install offers the jurisdiction profiles held, none preselected, and an update never changes the choice
 // canon:aw62az — A team chooses its level when it installs, and a copy can start at Institution, or at Enterprise once it is built, from day one
@@ -219,13 +249,13 @@ export type Offers = {
  *
  *  An install names the account, the short name, which is the copy's for good, the level, the place, and the profiles,
  *  where none is a choice too. `forCopy` says that a team's copy is to be put back into it, so that nothing that a
- *  record begins with is written there: no profile is then given, whatever was chosen. An update names the version
- *  chosen in the copy's own settings. Either may name AI providers' programs to add, each of those offered; one the copy
- *  has already stays.
+ *  record begins with is written there: no profile is then given, whatever was chosen, and all else is as in any new
+ *  copy. An update names the version chosen in the copy's own settings. Either may name AI providers' programs to add,
+ *  each of those offered; one the copy has already stays.
  *
- *  Work that was begun and not finished goes on only by the plan it was begun with (`Copy.begun`): another is stopped by
- *  `plan_other`, since what was made already can't be made otherwise, the place of the record above all. The one that
- *  differs only in the AI providers' programs is taken, and an update to a newer release than the one begun. */
+ *  Work that was begun and not finished goes on only by the plan it was begun with (`Copy.begun`): another is stopped
+ *  by `plan_other`, since what was made already can't be made otherwise, the place of the record above all. The one
+ *  that differs only in the AI providers' programs is taken, and an update to a newer release than the one begun. */
 // canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file
 // canon:hz5wpf — An update installs exactly the release an administrator chose in the instance's settings, and no other
 // canon:mynezt — The install offers AI providers' programs by name, none preselected, and an update offers them again
@@ -243,18 +273,19 @@ export type Plan = { readonly account: string; readonly name: TeamSlug; readonly
 // ---- check my account ----
 
 /** A thing the account needs, as `check` reports it. `sign_in`: the permission covers what is needed. `plan`: Workers
- *  Paid. `payment`: a payment method, which the file stores need. `containers`: containers can be used. `room`: what the
- *  copy adds fits the account's limits, `what` naming the limit in the way. `name`: the short name is free for an
- *  install, or is a copy's for an update. `address`: the account has a name of its own for Workers' addresses, or can be
- *  given one. `parts`: every file of the release that this work needs can be had, and its images. `held`: the settings
- *  of a copy to be updated can be read, its place above all. `alone`: nobody else installs in this account now. */
+ *  Paid. `payment`: a payment method, which the file stores need. `containers`: containers can be used. `room`: what
+ *  the copy adds fits the account's limits, `what` naming the limit in the way. `name`: the short name is free for an
+ *  install, or is a copy's for an update. `address`: the account has a name of its own for Workers' addresses, which
+ *  only `AddressName` gives it. `parts`: every file of the release that this work needs can be had, and its images.
+ *  `held`: the settings of a copy to be updated can be read, its place above all. `alone`: nobody else installs in this
+ *  account now. */
 // canon:qzd3j9 — Check my account: every check the install will make, run at once, creating nothing that stays
 export type CheckName =
   "sign_in" | "plan" | "payment" | "containers" | "room" | "name" | "address" | "parts" | "held" | "alone";
 
-/** One line: ready or not, or that it could not be told, which is not ready. `what` is a limit's name or a part's, where
- *  the line is about one; `at` is the exact page of Cloudflare's where it is put right, `null` where nothing there
- *  does. */
+/** One line: ready or not, or that it could not be told, which is not ready. `what` is a limit's name or a part's,
+ *  where the line is about one; `at` is the exact page of Cloudflare's where it is put right, `null` where nothing
+ *  there does. */
 // canon:r67dz0 — The installer handles every unready condition in its own interface
 // canon:tm90ze — Where a read-back cannot tell, the answer is "undetermined", never a match
 export type CheckLine = {
@@ -263,6 +294,16 @@ export type CheckLine = {
   readonly what: string | null;
   readonly at: string | null;
 };
+
+/** The name that the founder chose for the account in the addresses of its Workers, `<program>.<name>.workers.dev`. It
+ *  is the whole account's, and other Workers there have it too, so the page says that it is permanent. It is given by
+ *  this request alone, which has a button of its own: `check` only says that the account has none, and the work never
+ *  gives one, but stops at that line (`account_unready`). */
+// canon:7n78m9 — Create your Civicsmith team
+// canon:h2rg0v — An unready account is put right by walking the founder through the steps, or by provisioning it on their behalf with their permission
+export type AddressName = { readonly account: string; readonly name: string };
+/** The name the account now has. One it had already is answered as it is, and never changed. */
+export type AddressNamed = { readonly name: string };
 
 /** Something of the copy's that Cloudflare charges the team for: the paid plan; the record's storage; the files'; the
  *  containers; or the images of AI providers' programs, for a plan that names any. `each_month` is a fixed `dollars`;
@@ -280,26 +321,46 @@ export type Cost = {
 
 /** Every line, whether all are ready, what the copy will be without, each named with the part, and what of it costs the
  *  team, which the page shows before the founder agrees to anything. Nothing is made that stays: where only a trial
- *  tells, what was tried is taken away again, and named in `left` where it could not be. */
+ *  tells, what was tried is taken away again, and named in `left` where it could not be.
+ *
+ *  `strange` names what the account holds under this copy's name that the release does not know. It is left where it
+ *  is, and keeps no line from being ready. */
 // canon:z726fp — "Install now" is offered only when every line is ready; the install's own stops are the second line of defense
 // canon:th776m — An absent member is stated, per member, at install and at update, never silently, with a named consequence
 export type Checked = {
   readonly lines: readonly CheckLine[];
   readonly ready: boolean;
   readonly without: readonly Without[];
+  readonly unbound: readonly Unbound[];
   readonly costs: readonly Cost[];
   readonly left: readonly string[];
+  readonly strange: readonly string[];
 };
 
 /** A member the copy is without, and why. Two are as they should be: this release's main program does not call it yet
  *  (`not_called_yet`), and the founder declined what it needs (`declined`). Two are failures, over which no success is
- *  told: its image could not be made or pulled (`image`), and the account refused it (`refused`). A file of the release
- *  that is not as it was signed is neither: it stops the work (`file_altered`). What the team can't do without the member
- *  is the page's to say. */
+ *  told: its image could not be made or pulled (`image`), which for one that can't be pulled shows only once its
+ *  containers are put up, and the account refused it (`refused`). A file of the release that is not as it was signed is
+ *  neither: it stops the work (`file_altered`). What the team can't do without the member is the page's to say. */
 // canon:r5n5sz — A member whose upload fails is left unbound, never bound to nothing, and no success is reported over it
 export type Without = {
   readonly member: MemberName;
   readonly why: "not_called_yet" | "declined" | "image" | "refused";
+};
+
+/** What a program can be bound to and is not, though the program itself is put up, each by the name its code reads.
+ *  What the team can't do without it is the page's to say, and no failure is told over it.
+ *
+ *  - `network`: a connection to the organization's own network, which nothing here can name.
+ *  - `key_store`: where the keyholder keeps the AI keys that a team pastes, with the lasting key it needs for that. The
+ *    two go together, since the keyholder does nothing at all with only one of them. A new copy is given neither, and
+ *    the installer makes no such key. An update leaves both as the copy has them, and names them where it has none.
+ *  - `declined`: what the founder declined leave for: the two gateways. */
+// canon:th776m — An absent member is stated, per member, at install and at update, never silently, with a named consequence
+export type Unbound = {
+  readonly program: ProgramName;
+  readonly bindings: readonly string[];
+  readonly why: "network" | "key_store" | "declined";
 };
 
 // ---- the work ----
@@ -308,24 +369,30 @@ export type Without = {
  *
  *  1. `check`: every check again; every file of the release that the work needs held to its signature, so that none is
  *     found wanting once something is made; and the lock taken, so that one install runs at a time in an account.
- *  2. `file_stores`: the two file stores, at the place chosen.
- *  3. `gateways`: the two AI gateways, and what the account's gateway is told of each listed AI provider it doesn't know
- *     by itself (`GatewaySettings.providers`), before a key for one can be entered. A provider already told is passed
- *     over, so an update tells of those its release adds.
- *  4. `main_first`: the main program, bound to the members the copy already has; for a new copy, its secrets drawn as it
- *     is put up, each for its one binding. Its bytes are read back.
+ *  2. `file_stores`: the plan written down (rule: what it makes for itself), and the two file stores, at the place
+ *     chosen.
+ *  3. `gateways`: the two AI gateways, and what the account's gateway is told of each listed AI provider it doesn't
+ *     know by itself (`GatewaySettings.providers`), before a key for one can be entered. A provider already told is
+ *     passed over, so an update tells of those its release adds.
+ *  4. `main_first`: the main program, bound to the members the copy already has. Each drawn secret that the release
+ *     names and the copy lacks is drawn as its program is put up, for its one binding: all of them for a new copy, and
+ *     for an update those that its release adds. Its bytes are read back.
  *  5. `image`: one image made in the account, or found to be there; once for each.
  *  6. `member`: one member fetched, held to the release, put up with its containers and read back; once for each. The
  *     keyholder is before the members that are bound to it.
  *  7. `main_bound`: the main program again, bound to every member now there.
- *  8. `address`: the copy's address and the keyholder's, and what each program is told of them.
- *  9. `serving`: every part asked, through the copy itself, which release it serves, until each says this one. It asks
- *     with a credential of the work's own, good for that question alone, which `main_first` draws, for an update too.
- *     Between requests that lies where the permission does (`Begun`), and the copy has it as a secret apart from the
- *     founder's, which an update neither reads nor changes. Where the browser lost it, this step draws another.
+ *  8. `address`: the copy's address and the keyholder's, opened. What they will be is known before anything is made,
+ *     from the short name and the account's name in addresses, so every program was told of them as it was put up. A
+ *     copy that has a host of its own keeps it.
+ *  9. `serving`: every part asked, through the copy itself, which release it serves, until each says this one
+ *     (`instanceReport` of `kernel/instance`). It asks with a credential of the work's own, by which that and whether
+ *     the copy was claimed can be asked and nothing else, and which `main_first` draws, for an update too. Between
+ *     requests that lies where the permission does (`Begun`), and the copy has it as a secret apart from the founder's,
+ *     which an update neither reads nor changes. Where the browser lost it, this step draws another.
  *  10. `logging`: whether a logging job of the account's records who opens which file.
- *  11. `hand_over`: the work's own credential taken from the copy; for a new copy, the one-time password and the
- *      founder's credential drawn; the mark that the work was finished, where nothing is missing; the lock given up. */
+ *  11. `hand_over`: in one change to the copy, the work's own credential taken from it; for a new copy, the one-time
+ *      password and the founder's credential drawn; and the mark that the work was finished, where nothing is missing.
+ *      Then the plan is taken away, where the work is whole, and the lock given up. */
 // canon:s3kdm8 — Each install step is named and reported as it happens
 // canon:j89ef9 — The main program is bound to its members in three acts, in a forced order
 // canon:vxg0er — An update first binds the main program to all the members the copy already has
@@ -361,14 +428,15 @@ export type Working = {
   readonly most: number;
 };
 
-/** How long the lock on an account outlasts the last request of the work that holds it, in seconds: ten minutes. Each
- *  request of that work renews it, and nothing has to run for it to end. So a browser closed for good holds nobody up for
- *  longer, and whoever comes next may go on with the work or remove the copy. */
+/** The lock is a Worker of a fixed name, one for an account, whichever copy is worked on (rule: what it makes for
+ *  itself). How long the lock on an account outlasts the last request of the work that holds it, in seconds: ten
+ *  minutes. Each request of that work renews it, and nothing has to run for it to end. So a browser closed for good
+ *  holds nobody up for longer, and whoever comes next may go on with the work or remove the copy. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 export declare const LOCK_SECONDS: 600;
 
-/** What `carry_on` answers: the step it did, whether it took up work that was broken off, and what comes next; or, after
- *  the last, how it ended. The page asks again until then.
+/** What `carry_on` answers: the step it did, whether it took up work that was broken off, and what comes next; or,
+ *  after the last, how it ended. The page asks again until then.
  *
  *  Nothing says how far the work was but the account itself, read anew each time. So a browser that was closed, or a
  *  permission that ended, loses nothing: the same plan sent again goes on from what is there. */
@@ -381,15 +449,17 @@ export type PartServing = { readonly part: ProgramName | "store" | "interface"; 
 
 /** The work ended: said only once every part that was installed has answered, through the copy, that it serves this
  *  release. `whole` is false where a member failed (`Without`): the page then says that the work is not complete and
- *  names each, never that the install or the update succeeded; the copy runs with what it has, is not marked as finished,
- *  and the same plan sent again tries those members again. `without` names each member that was not installed, and `logging` what a logging job in the account would record,
+ *  names each, never that the install or the update succeeded; the copy runs with what it has, is not marked as
+ *  finished, and the same plan sent again tries those members again. `without` names each member that was not
+ *  installed, `unbound` what a program is not bound to, and `logging` what a logging job in the account would record,
  *  `undetermined` where the permission to look was declined.
  *
  *  `once` is of a new copy alone, and in this answer alone: the one-time password its founder claims it with, drawn in
- *  this step and never before, so that a connection lost earlier loses none; and the founder's own credential that may
- *  ask the copy which releases its parts serve, and nothing else, drawn with it. A connection lost here leaves a copy
- *  nobody can claim: the same plan sent again draws both anew, until the copy is claimed. An update draws neither: the
- *  founder's credential goes on working as it was. No other secret of the copy's is ever shown. */
+ *  this step and never before, so that a connection lost earlier loses none; and the founder's own credential, drawn
+ *  with it, which may ask the copy what the work's own may (`serving` of `StepName`), as a monitoring service would. A
+ *  connection lost here leaves a copy nobody can claim: the same plan sent again draws both anew, until the copy is
+ *  claimed. An update draws neither: the founder's credential goes on working as it was. No other secret of the copy's
+ *  is ever shown. */
 // canon:5msw7y — The installer says "done" only when it has read back that each part is serving the release
 // canon:r39y0h — The final panel shows the address, the one-time password and the probe credential, once, and no credential appears anywhere else
 // canon:memrfj — The installer checks that no logging job in the account records who opens which file
@@ -402,6 +472,7 @@ export type Finished = {
   readonly before: Known<string> | null;
   readonly parts: readonly PartServing[];
   readonly without: readonly Without[];
+  readonly unbound: readonly Unbound[];
   readonly logging: "none" | "records_readers" | "undetermined";
   readonly owesTeam: Known<boolean>;
   readonly once: { readonly password: string; readonly probe: string } | null;
@@ -409,10 +480,11 @@ export type Finished = {
 
 // ---- stops ----
 
-/** The work stopped. `step` is where; `made` says whether anything was made or changed in the account by this work, and
- *  a stop before `file_stores` has made nothing; `detail` is what Cloudflare said, with nothing secret in it, `null`
- *  where it said nothing. A copy being updated goes on running as it was wherever the step is before `main_first` has
- *  ended, and afterward runs the new release with what is bound so far. */
+/** The work stopped. `step` is where, and `null` where no work goes on; `made` says whether anything was made or
+ *  changed in the account by this work, and a stop before `file_stores` has made nothing (rule: what it makes for
+ *  itself); `detail` is what Cloudflare said, with nothing secret in it, `null` where it said nothing. A copy being
+ *  updated goes on running as it was wherever the step is before `main_first` has ended, and afterward runs the new
+ *  release with what is bound so far. */
 // canon:fk45kv — The installer refuses to half-install: what is missing is found before anything is created
 export type Stopped = Refused<
   StopCode,
@@ -424,9 +496,9 @@ export type AccountUnready = "account_unready";
 /** The version asked for is not the one this installer holds. Nothing was changed, and the copy runs as before. */
 // canon:hz5wpf — An update installs exactly the release an administrator chose in the instance's settings, and no other
 export type VersionOther = "version_other";
-/** The copy runs a newer release than the one this installer holds. Nothing was changed: a program refuses a record whose
- *  tables a newer one has moved on, so going back would leave the team with a copy that does not start. A copy whose
- *  release the account does not tell is stopped by `held_unreadable`, unless it is of a release too old to say. */
+/** The copy runs a newer release than the one this installer holds. Nothing was changed: a program refuses a record
+ *  whose tables a newer one has moved on, so going back would leave the team with a copy that does not start. A copy
+ *  whose release the account does not tell is stopped by `held_unreadable`, unless it is of a release too old to say. */
 // canon:t3j48v — An update goes through the same steps as an install, and changes neither the team's credentials nor its record
 export type VersionOlder = "version_older";
 /** The copy was begun by another plan and is not finished. Nothing was changed: `Copy.begun` is the plan it goes on by. */
@@ -438,11 +510,14 @@ export type PlanOther = "plan_other";
 // canon:hcz2z9 — No install overwrites another instance's fleet
 export type NameTaken = "name_taken";
 export type NoSuchCopy = "no_such_copy";
-/** Another install or update runs in this account now, or was left less than `LOCK_SECONDS` ago: `detail` is the seconds
- *  until it is held to be left, after which the same request is taken. */
+/** Cloudflare gave the account no such name in addresses: it is somebody else's, or none it allows. Nothing was
+ *  changed. */
+export type AddressNameRefused = "address_name_refused";
+/** Another install or update runs in this account now, or was left less than `LOCK_SECONDS` ago: `detail` is the
+ *  seconds until it is held to be left, after which the same request is taken. */
 export type OtherInstallRuns = "other_install_runs";
-/** What the copy's main program holds can't be read, where its record is placed and which release it is of among it, so it
- *  is not replaced. */
+/** What the copy's main program holds can't be read, where its record is placed and which release it is of among it, so
+ *  it is not replaced. */
 // canon:dcadhk — Every later upload of the main program restates the store's place and generation the held program carries, and never invents one
 export type HeldUnreadable = "held_unreadable";
 /** Cloudflare did not answer, or refused as too many were asked, for as long as the installer waits. */
@@ -465,6 +540,7 @@ export type StopCode =
   | PlanOther
   | NameTaken
   | NoSuchCopy
+  | AddressNameRefused
   | OtherInstallRuns
   | HeldUnreadable
   | CloudflareAway
@@ -476,14 +552,22 @@ export type StopCode =
 
 // ---- removing a copy ----
 
-/** What removing a copy deletes for good: every program, container and file store of its, with how many files each store
- *  holds, and nothing of any other copy's. Asked again as it is done, since it may have changed. */
+/** What removing a copy deletes for good: every program, container and file store of its, with how many files each
+ *  store holds, its AI gateways, and its images in the account's own registry; and nothing of any other copy's. Asked
+ *  again as it is done, since it may have changed.
+ *
+ *  `stays` names the AI providers that the account's gateway was told of (`GatewaySettings.providers`): they belong to
+ *  the whole account and may serve another copy, so they are left. */
+// canon:hcz2z9 — No install overwrites another instance's fleet
 // canon:3xrp5p — What the founder is told and offered when the account already holds a copy
 export type Removal = {
   readonly copy: Copy;
   readonly programs: readonly string[];
   readonly containers: readonly string[];
   readonly fileStores: readonly { readonly name: string; readonly files: Known<number> }[];
+  readonly gateways: readonly string[];
+  readonly images: readonly string[];
+  readonly stays: readonly string[];
 };
 /** Leave to remove it: the short name as the founder typed it. */
 export type RemovalAgreed = { readonly account: string; readonly name: string; readonly typed: string };
