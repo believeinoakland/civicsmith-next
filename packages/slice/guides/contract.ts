@@ -744,10 +744,11 @@ export type WordsExpunged = {
  *
  *  Any member who contributes may expunge what they may read, their own or another's: a guide, its reviews and its
  *  reasons, or a proposal, decided or not, in the call's sight and told it (rule: whose words an AI's are), for which
- *  `proposal_unknown` says that alone. While a
- *  litigation hold stands, or it cannot be told, the confidential ground is refused: a hold on the project for a
- *  proposal from a run over one, any hold in the team for the rest, which belong to no project. The other grounds
- *  proceed; a lawful demand only of a kind an active profile lists, though the profiles differ on what that kind
+ *  `proposal_unknown` says that alone. While a litigation hold stands, or it cannot be told, the confidential ground is
+ *  refused: a hold on the project for a proposal from a run over one that a member made or made theirs, any hold in the
+ *  team for the rest, since they belong to no project, or rest on what an AI's run had read, as why an AI's was set aside
+ *  may too. Where the caller isn't told why another set one aside, that alone stays by a hold elsewhere, and neither
+ *  whether it stands nor what keeps it is said. The other grounds proceed; a lawful demand only of a kind an active profile lists, though the profiles differ on what that kind
  *  covers. Admitted to a member's session. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
@@ -777,9 +778,9 @@ export type GuideWordsExpungedPosition = Branded<number, "GuideWordsExpungedPosi
 /** Takes the handle, a position to read after (`null` for the start) and a limit, of which at most 200 count, and
  *  returns the acts that expunged words here while a litigation hold covered them, or could not be asked, in order, each
  *  once however many texts it took, for the package that keeps the holds, which alone can tell the hold's placer and the
- *  administrators: the project of a proposal from a run over one, `null` for what belongs to none; what the hold was
- *  asked of (`over`: that project, or `null` for the whole store, where any hold in the team covers it), by which its
- *  placers are found; the same, with `null` for both, where an AI's words went once something it had read was expunged;
+ *  administrators: what the hold was asked of (`over`: the project of a proposal from a run over one, or `null` for the
+ *  whole store, where any hold in the team covers it, as an AI's own words), by which its placers are found, and the same
+ *  as `project`; and `null` for both where an AI's words went once something it had read was expunged;
  *  the ground, by whom and when; and never of which guide or proposal. `next` is the position to
  *  read after: the one given where nothing followed, so that the end is never read as the start. Internal: it applies
  *  no sight. */

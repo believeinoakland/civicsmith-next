@@ -16,7 +16,6 @@ import {
   sql,
   type TableDeclaration,
   type Transaction,
-  type WholeStore,
 } from "@civicsmith/kernel-store";
 import type { WordsForgetter, WorkProposalId } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
@@ -34,12 +33,12 @@ import type {
   WordsUnknown,
 } from "../contract.ts";
 import { move, record } from "./acts.ts";
-import { isTheAis } from "./free-words.ts";
+import { isTheAis, readsAllOf } from "./free-words.ts";
 import { find } from "./held.ts";
 import { PAGE_MAX } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
 import { proposalRow, rowTold } from "./proposals.ts";
-import { json, shows } from "./shapes.ts";
+import { json, shows, textOrNull } from "./shapes.ts";
 import { all, first, mayContribute, type Refusals } from "./standing.ts";
 import { add, GuidesState, runIn } from "./state.ts";
 import {
@@ -94,6 +93,12 @@ const heldIn = (state: GuidesState, item: GuideWordsItem): readonly Words[] =>
     return state.rows(held).length > 0;
   });
 
+/** Of these, those that the call is told of: not why another set a proposal aside, where that is kept from it. */
+function toldIn(state: GuidesState, ctx: CallContext, item: GuideWordsItem): readonly Words[] {
+  const row = "proposal" in item ? rowTold(state, ctx, item.proposal) : null;
+  return heldIn(state, item).filter(({ table }) => table !== ASIDE_REASON || textOrNull(row?.reason) !== null);
+}
+
 /** The refusal of an item that names nothing the call may expunge the words of. */
 function* itemRefusals(
   state: GuidesState,
@@ -131,7 +136,7 @@ function* refusals(state: GuidesState, ctx: CallContext, { item, ground }: Args,
   yield* mayContribute(state, ctx);
   const refused = first(itemRefusals(state, ctx, item));
   if (refused !== null) yield refused;
-  else if (heldIn(state, item).length === 0) yield "nothing_to_expunge";
+  else if (toldIn(state, ctx, item).length === 0) yield "nothing_to_expunge";
   if (!groundNamed(ground)) yield "ground_incomplete";
   else if (ground.ground === "lawful_demand" && !demandListed(state, ground.demandKind)) yield "demand_kind_unlisted";
   if (ground.ground === "confidential" && hold.stands !== false)
@@ -144,10 +149,40 @@ const projectOf = (state: GuidesState, ctx: CallContext, item: GuideWordsItem): 
   return project === null ? null : String(project);
 };
 
-/** What the litigation hold is asked of: that project, and the whole store for what belongs to none. */
-function covering(state: GuidesState, ctx: CallContext, item: GuideWordsItem): WholeStore | OneBundle {
+/** Whether a proposal holds words that rest on what an AI's run had read, its own that no member made theirs or why it was
+ *  set aside: `told` where the call may be told all of them, `beneath` where some are kept from it; else `null`. */
+function resting(state: GuidesState, ctx: CallContext, item: GuideWordsItem): "told" | "beneath" | null {
+  const row = "proposal" in item ? proposalRow(state, ctx, item.proposal) : null;
+  if (row === null || Number(row.machine) !== 1) return null;
+  const rests = heldIn(state, item).some(({ table }) => table === ASIDE_REASON || isTheAis(row));
+  return !rests ? null : readsAllOf(state, ctx, row) ? "told" : "beneath";
+}
+
+/** Asks the litigation hold of the project of a proposal's run, and of the whole store for what belongs to none, and for
+ *  words that rest on what an AI's run had read, which may be anything in the team. Where such words lie beneath what the
+ *  call is told, and a hold stands elsewhere, what is confidential goes by the project's hold without them, and nothing
+ *  says so. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+async function asked<T extends object>(
+  state: GuidesState,
+  ctx: CallContext,
+  { item, ground }: Args,
+  work: (hold: HoldAnswer, going: () => readonly Words[]) => T,
+): Promise<T> {
+  const { store } = state.given;
+  const whole = { form: "whole" } as const;
+  const every = () => heldIn(state, item);
   const project = projectOf(state, ctx, item);
-  return project === null ? { form: "whole" } : { form: "bundle", bundle: project as OneBundle["bundle"] };
+  const rests = project === null ? null : resting(state, ctx, item);
+  if (project !== null && rests === null)
+    return askHold(store, { form: "bundle", bundle: project as OneBundle["bundle"] }, (hold) => work(hold, every));
+  if (project === null || rests === "told" || ground.ground !== "confidential")
+    return askHold(store, whole, (hold) => work(hold, every));
+  const done = await askHold(store, whole, (hold) => (hold.stands === false ? work(hold, every) : null));
+  if (done !== null) return done;
+  return askHold(store, { form: "bundle", bundle: project as OneBundle["bundle"] }, (hold) =>
+    work(hold, () => toldIn(state, ctx, item)),
+  );
 }
 
 /** What an expunging would be refused for now. */
@@ -155,8 +190,7 @@ export const expungeForeseen = (
   state: GuidesState,
   ctx: CallContext,
   args: Args,
-): Promise<readonly WouldRefuse<Code>[]> =>
-  askHold(state.given.store, covering(state, ctx, args.item), (hold) => all(refusals(state, ctx, args, hold)));
+): Promise<readonly WouldRefuse<Code>[]> => asked(state, ctx, args, (hold) => all(refusals(state, ctx, args, hold)));
 
 /** What may still hold the words of an item now expunged: the proposal its guide was taken up from, or the guide its
  *  proposal became, whichever is held; of a proposal that the caller isn't told of, nothing. */
@@ -173,7 +207,7 @@ function remaining(state: GuidesState, ctx: CallContext, item: GuideWordsItem): 
     if (from !== null && "proposal" in from && rowTold(state, ctx, from.proposal) !== null)
       other = { proposal: from.proposal as WorkProposalId };
   }
-  return other !== null && heldIn(state, other).length > 0 ? other : null;
+  return other !== null && toldIn(state, ctx, other).length > 0 ? other : null;
 }
 
 /** Keeps that an act went on under a hold, once whatever it removed, for the feed below. */
@@ -210,14 +244,14 @@ export const expungeGuideWordsRun = (
   ctx: CallContext,
   args: Args,
 ): Promise<Outcome<WordsExpunged, Code>> =>
-  askHold(state.given.store, covering(state, ctx, args.item), (hold) =>
+  asked(state, ctx, args, (hold, going) =>
     state.act<WordsExpunged, Code>(ctx.caller, (tx) => {
       const refused = first(refusals(state, ctx, args, hold));
       if (refused !== null) return refuse(refused);
-      const { stands } = hold;
-      if (stands !== false)
-        noteHold(state, tx, { ...args, project: projectOf(state, ctx, args.item), by: ctx.caller, stands });
-      for (const { table, key } of heldIn(state, args.item)) {
+      const { stands, over } = hold;
+      const project = over.form === "whole" ? null : over.bundle;
+      if (stands !== false) noteHold(state, tx, { ...args, project, by: ctx.caller, stands });
+      for (const { table, key } of going()) {
         const done = expunge(tx, table, key, args.ground, ctx.caller, hold);
         if (!done.ok) throw new TypeError(`guides: an expunging judged allowed was refused (${done.code})`);
       }
@@ -276,7 +310,7 @@ export const guideWordsExpungedUnderHold: typeof C.guideWordsExpungedUnderHold =
       return {
         position: Number(row.position) as C.GuideWordsExpungedPosition,
         project,
-        // The hold was asked of the project, and of the whole store for what belongs to none (`covering`).
+        // The hold was asked of the project, and of the whole store for any other words (`asked`).
         over: project,
         ground: String(row.ground) as ExpungeGround["ground"],
         by: String(row.by) as Actor,

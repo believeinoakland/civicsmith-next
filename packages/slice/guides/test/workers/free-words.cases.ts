@@ -1,5 +1,5 @@
 // An AI's own words in a guide that it proposes: told to whoever may see all that its run had read, and gone for good
-// once something of that is. Bo, once blind, may not see all of it; Ann and Cy may. No proposal here is of a project's run.
+// once something of that is. Bo, once blind, may not see all of it; Ann and Cy may. A proposal is of a project's run only where a case says so.
 import assert from "node:assert/strict";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -144,5 +144,35 @@ export const Cases = casesObject({
       // Asked again, as after a stop, it finds nothing.
       assert.deepEqual(await forgotten("unlawful_to_hold"), { ok: true, value: false });
       assert.equal(told().expunged.length, 1);
+    },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+  "an AI's own words that a member removes as confidential are kept while a hold stands anywhere in the team, and a member's go":
+    async (state) => {
+      // The hold is on something else than the project that the run was over.
+      let isElsewhere = true;
+      const w = await world(state, { holds: async (over) => isElsewhere && over.form === "whole" });
+      const [ais, theirs, quoted] = [
+        await sent(w, SECRET, "annRun"),
+        await sent(w, "Look for who was present", "annRun"),
+        await sent(w, "Look for who was late", "annRun"),
+      ];
+      await act(w, "ann", setAsideGuideProposal, { proposal: quoted, reason: "The mayor was late." });
+      for (const proposal of [theirs, quoted])
+        await act(w, "ann", acceptGuideProposal, { proposal, taken: AS_PROPOSED });
+      const removal = (proposal: typeof ais) => ({ item: { proposal }, ground: { ground: "confidential" } }) as const;
+      for (const proposal of [ais, quoted])
+        await refuses(w, "ann", expungeGuideWords, removal(proposal), "hold_in_place");
+      await act(w, "ann", expungeGuideWords, removal(theirs));
+      // Where the AI's words are kept from her, what is hers goes, her own reason too.
+      w.blind.add(actor(w, "ann"));
+      await act(w, "ann", expungeGuideWords, removal(quoted));
+      assert.deepEqual([holdsText(w, "The mayor was late."), holdsText(w, SECRET)], [false, true]);
+      await refuses(w, "ann", expungeGuideWords, removal(ais), "proposal_unknown");
+      w.blind.clear();
+      isElsewhere = false;
+      await act(w, "ann", expungeGuideWords, removal(ais));
+      assert.equal(holdsText(w, SECRET), false);
     },
 });

@@ -68,3 +68,10 @@ export function tellingTo(state: GuidesState, ctx: CallContext): (row: Row) => R
 
 /** Whether what is held of a proposal is an AI's words that no member made theirs. */
 export const isTheAis = (row: Row): boolean => Number(row.machine) === 1 && howTaken(row)?.uptake !== "as_proposed";
+
+/** Whether a call may be told whatever words a machine's proposal holds, or held, by its row. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export function readsAllOf(state: GuidesState, ctx: CallContext, { proposer, machine, made_at }: Row): boolean {
+  const made = { by: String(proposer), machine: Number(machine) === 1, at: String(made_at) as Instant };
+  return proposalsTold(state.given.work, ctx, GUIDE_FREE_WORDS)(made, { proposal: GONE }) !== null;
+}
