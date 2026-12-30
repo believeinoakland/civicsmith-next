@@ -3001,6 +3001,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => datasetsHypotheses(datasets, isHypothesis),
     () => analysisHypotheses(analysis, isHypothesis),
     () => registerOverlapKinds(ties, [...overlapKinds(organisations), ...Object.values(eventKinds(time).roles)]),
+    // `substrate/obligations` asks to whom each line of this one kind is told (its src/lines.ts), so the two go together.
     () => registerGoverningLines(calendar, [lineKinds(organisations).lines.part_of]),
     () =>
       registerOfficeReader(calendar, (ctx, named) => {

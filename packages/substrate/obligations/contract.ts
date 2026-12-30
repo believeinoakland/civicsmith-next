@@ -1071,11 +1071,11 @@ export const matchOccurrence: Op<
  *  that day, in the order recorded. A position is what the last transition answered says of itself, and one naming none
  *  the call may see is refused as one never made. A transition is answered only to a call that may see all it rests on:
  *  the obligation, the occurrence's trigger (for an event, the event, the attestation that governed the when recorded,
- *  and its naming the trigger's entity), the governing match's event or money facts, with the attestations
- *  that dated it or say that its event is put off or canceled, and the measured evidence that counted; what rests on
- *  confidential material or a project's own thinking is withheld, never a public document because a hidden project
- *  captured it. Each caller is told what the occurrence comes to by the day, the status, the source, the amounts, the match and
- *  the evidence that they see, once each, and nothing of what others are told: a change that says what the last one told
+ *  and its naming the trigger's entity), the lines by which the calendar of its due date was found (one recorded before
+ *  they were kept: every line above its office), the governing match's event or money facts, with the attestations that
+ *  date it, and the measured evidence that counted; confidential material or a project's own thinking withholds it, never
+ *  a public document that a hidden project captured. Each caller is told what the occurrence comes to by the day, the
+ *  status, these lines, the source, the amounts, the match and the evidence that they see, once each, and nothing of what others are told: a change that says what the last one told
  *  them says is left out, and its cause is one that they see. Who is told a change is settled as it is
  *  recorded: no later correction of the source takes it from them, and whoever comes to be in other projects is told
  *  what those in them were, as is whoever comes to see a match or a calculation, neither of which may tell whom it is limited to. One that was told to some alone goes from each whose answer turned on a document purged since.

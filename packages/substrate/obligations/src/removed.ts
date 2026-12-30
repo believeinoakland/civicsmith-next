@@ -150,7 +150,7 @@ const occurrencesNoted = (obligation: unknown): NotePlace => ({
   field: "occurrences",
 });
 /** What a recorded change was read in, and what else it takes to see it, as `restsSeen` judges: what a match names and is
- *  dated by, the calculation that counted, what the in-force answer names and turned on, and the amounts, where only whoever sees these is told, and what set the occurrence running: an item
+ *  dated by, the lines by which its day was counted, the calculation that counted, what the in-force answer names and turned on, and the amounts, where only whoever sees these is told, and what set the occurrence running: an item
  *  of a trigger source, or an event, but where whoever sees the documents sees it by them, since it may have gone with
  *  the one that went (`eventBeside`). A document that is a text the obligation was adopted from takes nothing with it. Of
  *  what its source was read to say (`said`, its own row) the same, and all that this turned on, since whoever doesn't see
@@ -159,7 +159,16 @@ const occurrencesNoted = (obligation: unknown): NotePlace => ({
 function changeRead(row: Row, texts: ReadonlySet<string>, said?: Row): readonly ReadThen[] {
   const listed = (documents: unknown) => (documents === null ? [] : json<readonly string[]>(documents));
   const documents = listed((said ?? row).documents);
-  const { triggerSource, concerning = null, match, evidence, dated, amounts, ...rests } = json<Rests>(row.rests);
+  const {
+    triggerSource,
+    concerning = null,
+    match,
+    evidence,
+    dated,
+    amounts,
+    lines = [],
+    ...rests
+  } = json<Rests>(row.rests);
   const trigger = json<OccurrenceTrigger>(row.trigger);
   const { sourceInForce } = json<{ readonly sourceInForce?: unknown }>(said?.said ?? row.derivation);
   const force = forceOf(row);
@@ -174,6 +183,11 @@ function changeRead(row: Row, texts: ReadonlySet<string>, said?: Row): readonly 
     ...(match?.event == null ? [] : [match.event]),
     ...(match?.payment ?? []),
     ...(dated ?? []).map((one) => needed({ event: one.event, ...datedBeside(one) })),
+    // Whoever sees the documents, which are among these, sees by them any other event that bounds a line.
+    ...lines
+      .flatMap((one) => one.dated)
+      .filter(({ governing, putOffBy }) => governing === null || putOffBy !== null)
+      .map((one) => needed({ event: one.event, ...datedBeside(one) })),
     ...(evidence === null ? [] : [evidence.calculation]),
     ...(force === null || turnedOn !== null ? idsIn(sourceInForce) : []).filter((one) => !isApart(one)),
     ...(turnedOn?.by ?? []).filter((one) => !documents.includes(one) && !isApart(one)),
