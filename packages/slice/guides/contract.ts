@@ -4,6 +4,14 @@
 // same text. A guide's text never changes once written, so an id a run or another guide names always reads the same, or
 // says that the text was expunged; a profile's guide, which a release may change, is named with the digest of its text,
 // so a change shows.
+//
+// Rule: whose words an AI's are, and who is told them. All that an AI proposes a guide to say is its own words, which rest
+// on all that its run had read by then (rule: on what a machine's words rest, of `kernel/work`). So to a call that may not
+// see all of that there is no such proposal, in any list, act or refusal, whether its text stands or was expunged, but for
+// one that a member took up as it was, with every word left as it was: that is theirs. Why one was set aside is told as
+// the AI's words are, and always to whoever set it aside, wherever the proposal is told at all. Once something that the
+// run had read is expunged, the text goes for good, but for one that a member made theirs, and so does why it was set
+// aside, by a litigation hold on anything in the team. The guide that a member wrote of one stays.
 
 import type { Conflict, ProfileId, View } from "@civicsmith/found-jurisdictions";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
@@ -35,6 +43,7 @@ import type {
   Acceptance,
   DraftMark,
   DraftMarkMalformed,
+  FreeWords,
   OpenProposal,
   OwnWordsRequired,
   ProposalSetAside,
@@ -72,6 +81,7 @@ import {
   writeGuide as writeGuideImpl,
 } from "./src/declare.ts";
 import { guideWordsExpungedUnderHold as guideWordsExpungedUnderHoldImpl } from "./src/expunge.ts";
+import { GUIDE_FREE_WORDS as GUIDE_FREE_WORDSImpl } from "./src/free-words.ts";
 import { DOCUMENT_KINDS as DOCUMENT_KINDSImpl } from "./src/judge.ts";
 import { CIVICSMITH_GUIDES as CIVICSMITH_GUIDESImpl } from "./src/library.ts";
 import { GUIDE_LIMITS as GUIDE_LIMITSImpl } from "./src/limits.ts";
@@ -380,8 +390,8 @@ export type GuidesStart = {
   readonly randomness: Randomness;
 };
 
-/** Takes what guides is given, provides every op below, and returns the handle, or refuses as `provideOp` does. Called
- *  once, at startup. */
+/** Takes what guides is given, provides every op below, gives `kernel/work` what removes an AI's words for good
+ *  (`WordsForgetter`), and returns the handle, or refuses as `provideOp` does. Called once, at startup. */
 export const startGuides: (
   start: GuidesStart,
 ) => Outcome<Guides, OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch> = startGuidesImpl;
@@ -616,6 +626,10 @@ export const takeInGuide: Op<
 /** What the assistant proposes: what a guide would say, and what names the guide it is written from, or `null`. */
 // canon:cg7pwa — The assistant never approves a reading guide, and no guide can loosen its rules
 export type GuideProposal = { readonly body: GuideBody; readonly basedOn: string | ProfileGuideRef | null };
+/** Where a machine's own words stand in what it proposes (`FreeWords` of `kernel/work`): what the guide says is what is
+ *  proposed, so all of it is. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const GUIDE_FREE_WORDS: FreeWords = GUIDE_FREE_WORDSImpl;
 
 /** Guides' two kinds of work, each received by `proposeGuide`: a draft of a reading guide (`reading_guide_draft`), and
  *  of a procedure guide (`procedure_guide_draft`), whose routes and sources are a legal statement, so the member who
@@ -640,8 +654,8 @@ export const proposeGuide: Op<
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
  *  of the proposals not yet decided, or with `aside` of those set aside, oldest first; by `about`, those alone sent in
  *  runs over projects or questions named. One whose text is expunged is in neither. One sent in a run over a project
- *  is neither listed nor counted unless that project is in the call's sight; the assistant is answered only those sent
- *  in its own run. Admitted to a member's session and to the assistant's class. */
+ *  is neither listed nor counted unless that project is in the call's sight, nor is one that the call isn't told of
+ *  (rule: whose words an AI's are); the assistant is answered only those sent in its own run. Admitted to a member's session and to the assistant's class. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
@@ -653,7 +667,8 @@ export const openGuideProposals: Op<
 > = openGuideProposalsImpl;
 
 /** No proposal of that id is held; it is already taken up, or set aside where the act is to set it aside, or its text is
- *  expunged; or it came from a run over a project the caller does not see. */
+ *  expunged; or it came from a run over a project the caller does not see; or the caller isn't told of it (rule: whose
+ *  words an AI's are). */
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal, set aside or not, and writes the guide as the caller's own, exactly as `writeGuide` would, with
@@ -707,7 +722,8 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
 /** What an expunging answers: that the words are gone; and where the same words may still stand, as the item its own
  *  expunging would name, or `null` for nowhere: the proposal that a guide was taken up from, or the guide that a
  *  proposal became, while its text is held. It is named though the caller does not see the proposal's project, since
- *  the guide names that proposal to every member; one who sees the project may then expunge it. */
+ *  the guide names that proposal to every member; one who sees the project may then expunge it. Of a proposal whose
+ *  words are an AI's, and that the caller isn't told of for what its run had read, nothing is said. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 export type WordsExpunged = {
   readonly expunged: true;
@@ -726,7 +742,8 @@ export type WordsExpunged = {
  *  hold no team's words and are refused; a review of one is a member's.
  *
  *  Any member who contributes may expunge what they may read, their own or another's: a guide, its reviews and its
- *  reasons, or a proposal, decided or not, in the call's sight, for which `proposal_unknown` says that alone. While a
+ *  reasons, or a proposal, decided or not, in the call's sight and told it (rule: whose words an AI's are), for which
+ *  `proposal_unknown` says that alone. While a
  *  litigation hold stands, or it cannot be told, the confidential ground is refused: a hold on the project for a
  *  proposal from a run over one, any hold in the team for the rest, which belong to no project. The other grounds
  *  proceed; a lawful demand only of a kind an active profile lists, though the profiles differ on what that kind
@@ -761,7 +778,8 @@ export type GuideWordsExpungedPosition = Branded<number, "GuideWordsExpungedPosi
  *  once however many texts it took, for the package that keeps the holds, which alone can tell the hold's placer and the
  *  administrators: the project of a proposal from a run over one, `null` for what belongs to none; what the hold was
  *  asked of (`over`: that project, or `null` for the whole store, where any hold in the team covers it), by which its
- *  placers are found; the ground, by whom and when; and never of which guide or proposal. `next` is the position to
+ *  placers are found; the same, with `null` for both, where an AI's words went once something it had read was expunged;
+ *  the ground, by whom and when; and never of which guide or proposal. `next` is the position to
  *  read after: the one given where nothing followed, so that the end is never read as the start. Internal: it applies
  *  no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
