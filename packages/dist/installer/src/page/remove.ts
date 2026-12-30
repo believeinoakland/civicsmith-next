@@ -96,6 +96,7 @@ function staysSaid({ gateways, stays, strange }: Removal, going: Going | null): 
           says: lines(says("remove.stays-providers-says"), list(providers.map((name) => called(name)))),
         }),
     unseen === null ? null : row({ key: "unseen", words: says(unseen) }),
+    stays.containersUnseen ? row({ key: "containers", words: says("remove.stays-containers") }) : null,
     named("remove.stays-strange", strange, "remove.stays-strange-says"),
     row({ key: "keys", words: says("remove.stays-keys") }),
     row({ key: "account", words: says("remove.stays-account") }),

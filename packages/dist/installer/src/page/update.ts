@@ -21,7 +21,7 @@ import type { Fault } from "./asks.ts";
 import { noticeOf } from "./before.ts";
 import type { Flow, State } from "./flow.ts";
 import { button, faultSaid, line, lines, own, says } from "./parts.ts";
-import { checksSaid } from "./working.ts";
+import { checksSaid, leftSaid } from "./working.ts";
 
 /** Which release this page installs, and in which copy. */
 // canon:hmxbe5 — Update your team's Civicsmith
@@ -187,6 +187,7 @@ export function updated(flow: Flow, { kept, finished }: State): ViewPart {
     owedSaid(finished),
     line("update.kept"),
     section(own("done.checked"), checksSaid(finished)),
+    leftSaid(finished),
     missing.length === 0 ? null : section(own("done.missing"), layout("sheet", ...missing)),
     section(own("done.address"), toKeep({ text: address })),
     layout("acts", opens(address), whole ? null : again),

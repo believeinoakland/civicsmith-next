@@ -1,15 +1,16 @@
-// Asking what is neither Cloudflare's management nor its sign-in: a copy's own address, and the public registry of
-// images. No permission is within reach here, so none is ever sent.
+// Asking what is neither Cloudflare's management nor its sign-in: a copy's own address, the registries of images and the
+// maker of images. No permission is within reach here, so none is ever sent.
 import type { InstallerReach } from "../contract.ts";
 
 /** How long an address has to answer, in milliseconds, and the most characters of an answer that are read. */
 const ANSWER_WAITED = 8_000;
 const ANSWER_MOST = 1_000_000;
 
-export type Answer = { readonly status: number; readonly text: string };
+/** `link` is where the answer says that more of a list is, `null` where it doesn't. */
+export type Answer = { readonly status: number; readonly text: string; readonly link: string | null };
 
 export type How = {
-  readonly method?: "GET" | "HEAD" | "POST";
+  readonly method?: "GET" | "HEAD" | "POST" | "PUT" | "DELETE";
   readonly headers?: Readonly<Record<string, string>>;
   readonly body?: string;
   /** How long it has to answer, where that is longer. */
@@ -27,7 +28,8 @@ export async function askOutside(
   const asked = async (): Promise<Answer | null> => {
     try {
       const response = await reach.fetch(new Request(address, { ...how, redirect: "manual", signal: giving.signal }));
-      return { status: response.status, text: await textWithin(response, ANSWER_MOST) };
+      const { status, headers } = response;
+      return { status, text: await textWithin(response, ANSWER_MOST), link: headers.get("link") };
     } catch {
       return null;
     }

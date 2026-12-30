@@ -506,6 +506,9 @@ export const INSTALL_SCREEN_WORDS = {
   "screen.install.stop.made": {
     en: "What was already made stays in your account. It is used when you go on, and nothing is made twice.",
   },
+  "screen.install.stop.maker": {
+    en: "To build parts in your account, the installer puts up a program of its own there. It may be there now. It goes when you go on, or when a Civicsmith in the account is updated or removed. It is called: {name}",
+  },
   "screen.install.stop.go-on": { en: "Go on" },
   "screen.install.stop.go-on-means": { en: "Tries again from where it stopped." },
   "screen.install.stop.check": { en: "Look at the check again" },
@@ -592,6 +595,9 @@ export const INSTALL_SCREEN_WORDS = {
   "screen.install.done.probe-says": {
     en: "With it, a service can ask which release each part runs, and whether your team's Civicsmith was claimed, and nothing else. It is shown once.",
   },
+  "screen.install.done.left": {
+    en: "To build parts in your account, the installer put up a program of its own there, and Cloudflare refused to remove it. You may delete it at Cloudflare. It is called: {name}",
+  },
   "screen.install.done.go": { en: "Continue to your team's Civicsmith" },
   "screen.install.done.go-means": { en: "Opens it, with the one-time password already filled in." },
   "screen.install.done.go-claimed-means": { en: "Opens it, where you sign in." },
@@ -647,6 +653,9 @@ export const INSTALL_SCREEN_WORDS = {
   },
   "screen.install.remove.stays-unseen": {
     en: "The installer saw no AI gateway of its. If you declined leave for the way to AI, it didn't look for AI providers that the account was told of, and they stay.",
+  },
+  "screen.install.remove.stays-containers": {
+    en: "The account isn't on Workers Paid any more, so the installer can't see containers, or what was built for them. If this Civicsmith had any, they may still be there.",
   },
   "screen.install.remove.stays-strange": { en: "Things whose names begin like its own" },
   "screen.install.remove.stays-strange-says": {
