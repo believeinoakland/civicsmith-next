@@ -176,7 +176,7 @@ export const Cases = casesObject({
   "words that stand only within the evidence are said to be unshown while that is not drawn": async (state, env) => {
     const w = await world(state, env);
     const draft = await w.start();
-    const people = [{ key: null, name: "Ana Ruiz", basis: "act", cites: [] }];
+    const people = [{ key: null, name: "Ana Ruiz", basis: "act", beside: null, cites: [] }];
     const disclosures = [{ says: "It is open.", of: { calculation: "CALC-1" } }];
     await w.write(draft, { people, disclosures });
     assert.deepEqual((await w.copy(draft)).copy.unshown, []);

@@ -305,13 +305,14 @@ async function makeCover(
   file: Uint8Array | null,
   { held }: Usable,
   asked: readonly C.ToCover[],
-  byHand: readonly RemovalPlace[],
+  { byHand, together }: Pick<Standing, "byHand" | "together">,
   toClean: { readonly finder: ContactFinder; readonly letters: readonly string[] } | null,
 ): Promise<Made | Unmade> {
   const places = asked.map(({ place }) => place as Place);
   // What a member marked by eye may lie on a scan, whose words the page can hold again unseen.
   const bySight = asked.flatMap(({ place }, at) => (byHand.includes(place) ? [at] : []));
-  const made = file === null ? TOO_LARGE : await redactFile(file, places, { declaredType: held.mediaType, bySight });
+  const made =
+    file === null ? TOO_LARGE : await redactFile(file, places, { declaredType: held.mediaType, bySight, together });
   if (!made.ok)
     return {
       why: {
@@ -329,6 +330,8 @@ async function makeCover(
     leftOut,
     unsought: made.unsought.flatMap((at) => asked[at] ?? []),
     unread,
+    // Nearly every font sets all figures equally wide.
+    followed: made.followed.flatMap((at) => (asked[at]?.what === "home_address" ? [asked[at]] : [])),
   };
   if (toClean === null) return { ...copy, file: made.bytes };
   const cleaned = await cleanDocument(made.bytes, { openPdf, flavours: officeFlavours });
@@ -340,18 +343,24 @@ async function makeCover(
   return isTold ? { why: { by: "cleaning", code: "still_shown" } } : { ...copy, file: cleaned.bytes };
 }
 
-/** What stands at the places asked, by its letters; and the places at which nothing was found, which a member marked. */
-function standingAt(
-  details: ReadonlyMap<string, Detail>,
-  asked: readonly C.ToCover[],
-): { readonly letters: readonly string[]; readonly byHand: readonly RemovalPlace[] } {
-  const isAsked = new Set(asked.map(({ place }) => placeKey(place)));
+/** What stands at the places asked, by its letters; the places at which nothing was found, which a member marked; and
+ *  those that are the pieces of one thing, as a house number and its street in two cells are, by their indexes. */
+type Standing = {
+  readonly letters: readonly string[];
+  readonly byHand: readonly RemovalPlace[];
+  readonly together: readonly (readonly number[])[];
+};
+function standingAt(details: ReadonlyMap<string, Detail>, asked: readonly C.ToCover[]): Standing {
+  const askedAt = new Map([...asked.entries()].reverse().map(([at, { place }]) => [placeKey(place), at]));
+  const together: (readonly number[])[] = [];
   const taken = new Set<string>();
   const known = new Set<string>();
   for (const { words, stands } of details.values())
     for (const { places } of stands) {
       const named = places.map(placeKey);
-      if (!named.some((place) => isAsked.has(place))) continue;
+      if (!named.some((place) => askedAt.has(place))) continue;
+      const pieces = named.flatMap((place) => askedAt.get(place) ?? []);
+      if (pieces.length > 0 && pieces.length === named.length) together.push(pieces);
       taken.add(bare(words));
       for (const place of named) known.add(place);
     }
@@ -364,7 +373,9 @@ function standingAt(
   // A number that others are joined to is told by itself as well.
   for (const { what, words } of details.values())
     if (what === "phone_number" && taken.has(bare(words))) for (const one of numbersWithin(words)) taken.add(one);
-  return { letters: [...taken], byHand };
+  // What stands at one place is told by itself only where that is a piece of something else too.
+  const several = new Set(together.filter((all) => all.length > 1).flat());
+  return { letters: [...taken], byHand, together: together.filter((all) => all.length > 1 || several.has(all[0]!)) };
 }
 
 /** The page of a PDF that a place is on, `null` for a place on none. */
@@ -422,14 +433,15 @@ async function coverOnce(
   const finder = finderOf(state);
   const found = await looked(finder, file, usable.held.mediaType);
   if (!found.ok) return refuse("cover_refused", { why: refusedAs(found) });
-  const { letters, byHand } = standingAt(gathered(state, ctx, document, finder, found).details, asked);
+  const standing = standingAt(gathered(state, ctx, document, finder, found).details, asked);
   const isCleaned = isSupplied(state, document);
   const isChanged = (): boolean =>
     isRegisterFile(state, document) ||
     isSupplied(state, document) !== isCleaned ||
     placesKey(state, document, asked) !== of;
+  const { letters, byHand } = standing;
   const toClean = isCleaned ? { finder, letters } : null;
-  const made = await makeCover(file, usable, asked, byHand, toClean);
+  const made = await makeCover(file, usable, asked, standing, toClean);
   if (!inUse(state, ctx, document).ok || isChanged()) return null;
   if ("why" in made) return refuse("cover_refused", made);
   const text = await readBack(file, usable, made, asked, byHand);
@@ -444,7 +456,7 @@ async function coverOnce(
     if (!nameFile(state, tx, digest)) return;
     runIn(
       tx,
-      sql`INSERT OR REPLACE INTO ${COVERED} (document, of, digest, bytes, format, cleaned, covered, left_out, unsought, unread, letters) VALUES (${document}, ${of}, ${digest}, ${bytes.length}, ${said.format}, ${bit(isCleaned)}, ${written(said.covered)}, ${written(said.leftOut)}, ${written(said.unsought)}, ${written(said.unread)}, ${written(letters.map((one) => ({ letters: one })))})`,
+      sql`INSERT OR REPLACE INTO ${COVERED} (document, of, digest, bytes, format, cleaned, covered, left_out, unsought, unread, followed, letters) VALUES (${document}, ${of}, ${digest}, ${bytes.length}, ${said.format}, ${bit(isCleaned)}, ${written(said.covered)}, ${written(said.leftOut)}, ${written(said.unsought)}, ${written(said.unread)}, ${written(said.followed)}, ${written(letters.map((one) => ({ letters: one })))})`,
     );
     keepText(tx, document, digest, text);
   });

@@ -28,7 +28,7 @@ export async function redactFile(
     const asked = checkPlaces(places);
     const bytes = await bytesOf(source);
     const { format, mediaType, charset } = await formatOf(bytes, options.declaredType ?? null);
-    const passages = new Passages(options.mayStand);
+    const passages = new Passages(options.mayStand, options.together);
     const leftOut = new Set<LeftOut>();
     const allow = options.shownElsewhere === "allow";
     const { yieldNow } = options;
@@ -52,7 +52,7 @@ export async function redactFile(
       default:
         copy = await redactOffice(bytes, format, asked, passages, leftOut, allow, yieldNow);
     }
-    return { ok: true, ...copy, mediaType, format, leftOut: [...leftOut], unsought: passages.unsought };
+    return { ok: true, followed: [], ...copy, mediaType, format, leftOut: [...leftOut], unsought: passages.unsought };
   } catch (e) {
     if (e instanceof Refused) return e.refusal;
     // A defect here is no reason to give a copy, and says nothing of the file: the copy was not shown to be clean.

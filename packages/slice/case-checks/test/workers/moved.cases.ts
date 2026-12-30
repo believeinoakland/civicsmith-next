@@ -8,6 +8,7 @@ import { adoptBiasSet, createBiasSet, moveBiasSet } from "@civicsmith/slice-bias
 import type { MovedCause } from "@civicsmith/slice-case-check-forms";
 import { checkHomeDetails, chooseCredit, homeDetails } from "@civicsmith/slice-case-evidence";
 import { expungeFromQuestion } from "@civicsmith/slice-citing";
+import { recordObservation } from "@civicsmith/slice-content";
 import { concludeCandidate, takeUpCandidate } from "@civicsmith/slice-contradiction-acts";
 import { tieSubjects } from "@civicsmith/slice-inquiry";
 import { declareBar } from "@civicsmith/slice-project-stances";
@@ -469,6 +470,42 @@ export const Cases = casesObject({
       const third = moved(w, of, second.mark);
       assert.ok(third.causes.includes("register_changed"));
       assert.deepEqual([third.untold, third.expunged], [false, true]);
+    },
+
+  // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+  "a case is void once a fact it calls material, or an office's address in its words, is taken back in its draft":
+    async (state, env) => {
+      const w = world(state, env);
+      const { document, draft, question } = await prepared(w);
+      const cites = [{ to: "finding", question }];
+      const race = { key: null, fact: "Race", why: "The rule is of it.", cites };
+      const says = { offices: ["1221 Oak Street"], person_facts: [race] };
+      await written(w, draft, says);
+      const account = [{ text: "Its office is at 1221 Oak Street.", cites, as: "fact", framedBy: null }];
+      const of = kept(await composed(w, draft, {}, "ann", { ...worded(question), account }));
+      const voids = () => moved(w, of).causes;
+      assert.deepEqual(voids(), []);
+      await written(w, draft, { offices: null });
+      assert.deepEqual(voids(), ["check_fails"]);
+      await written(w, draft, { offices: says.offices, person_facts: null });
+      assert.deepEqual(voids(), ["check_fails"]);
+
+      const { observation } = await w.done("ann", recordObservation, {
+        words: "He went in at 1221 Oak Street.",
+        ...{ observedAt: "2026-12-01", where: null, basis: "I stood there.", relays: null, project: null, draft: null },
+      } as never);
+      const seen = await finding(w, [document, observation]);
+      const another = await drafted(w, [seen], [document]);
+      await written(w, another, { offices: says.offices });
+      // Whoever observed it chooses how the case names them.
+      const on = { project: TIPS, draft: another, for: { observation } } as const;
+      await w.done("ann", chooseCredit, { on, credit: { level: "team" }, reason });
+      await w.pass(SECOND);
+      const its = kept(await composed(w, another, {}, "ann", worded(seen)));
+      assert.deepEqual(moved(w, its).causes, []);
+      await written(w, another, { offices: null });
+      assert.deepEqual(moved(w, its).causes, ["check_fails"]);
     },
 
   // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing

@@ -8,7 +8,7 @@ import { restsOf, withdrawalsWaiting } from "@civicsmith/intake-sources";
 import type { GradeLetter, Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHeld, readBundle, wholeRestriction } from "@civicsmith/kernel-record";
-import { type Carried, carry, soldTextAskable, soldTextLooked, wasPublic } from "@civicsmith/slice-renditions";
+import { type Carried, carry, photoSaid, soldTextAskable, soldTextLooked } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
 import { publicOf } from "./beside.ts";
 import { type Held, holdsDocument, removedFrom, statedTo } from "./held.ts";
@@ -242,7 +242,7 @@ export function documentBars(
 }
 
 /** What a document that the team adds prints of anyone's home, as far as that bars it, and that it lists private persons:
- *  nothing of either where it was public. `covered` is taken for so of a
+ *  nothing of either where it was public, by the record or, of a photo, as a member said. `covered` is taken for so of a
  *  redacted copy, and of a photo in whose copy something is covered; of anything else it says that something isn't. */
 // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
@@ -252,7 +252,7 @@ export function printedBar(
   printed: C.HomeDetailsPrinted | null,
   copies: Copies,
 ): C.PlacingBar | null {
-  if (wasPublic(state.given.renditions, document)) return null;
+  if (photoSaid(state.given.renditions, document).publicBy !== null) return null;
   if (printed === null) return "home_not_looked_for";
   if (printed.is === "private_list") return "private_list";
   if (printed.is !== "covered") return printed.is === "none" ? null : "home_to_cover";

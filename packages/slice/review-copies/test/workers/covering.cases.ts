@@ -19,7 +19,7 @@ const texts = (sentences: readonly C.CopySentence[] | null | undefined) => sente
 const PAPER = id("INFO-2026-aaaaaaaaaaaaaaaa");
 
 export const Cases = casesObject({
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   "a telephone number or a street address in a draft's words is covered outside, unless a member wrote it down as an office's":
     async (state, env) => {
       const w = await world(state, env);

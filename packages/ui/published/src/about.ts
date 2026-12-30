@@ -97,13 +97,13 @@ export const timelineOf = (facts: Some & Cited): ViewPart =>
 /** Whom the case names, and why each of them matters to it. */
 export const peopleOf = (facts: Some & Cited): ViewPart =>
   part(facts, "people", (people) =>
-    people.length === 0
+    people.length + (facts.personFacts ?? []).length === 0
       ? null
       : article({
           key: "people",
           over: codeWord("case-document", "people"),
-          body: list(
-            people.map(({ name, basis, cites }) =>
+          body: list([
+            ...people.map(({ name, basis, beside, cites }) =>
               sentences(
                 strong(called(name)),
                 said(codeWord("case-document", basis)),
@@ -117,9 +117,26 @@ export const peopleOf = (facts: Some & Cited): ViewPart =>
                       ),
                       called(")"),
                     ),
+                beside == null ? null : sentences(said("screen.published.person-beside"), written(beside)),
               ),
             ),
-          ),
+            // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+            ...(facts.personFacts ?? []).map(({ fact, why, cites }) =>
+              sentences(
+                said("screen.published.person-fact"),
+                strong(written(fact)),
+                written(why),
+                together(
+                  called("("),
+                  joined(
+                    cites.map((cite) => citeCalled(facts, cite)),
+                    "; ",
+                  ),
+                  called(")"),
+                ),
+              ),
+            ),
+          ]),
         }),
   );
 

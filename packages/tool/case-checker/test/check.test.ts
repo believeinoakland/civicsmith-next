@@ -425,6 +425,19 @@ test("a photo written again with the same picture is no difference, and its byte
   assert.deepEqual(of(check, "dredging").beneath, [{ finding: "gate", result: "recreated", unconfirmed: true }]);
 });
 
+test("a photo whose pixels the case doesn't state is verified by its file", async () => {
+  const travels = { as: "photo_copy", copy: PHOTO_COPY, pixels: null, covered: false } as const;
+  const { materials } = several;
+  const its = await pack({
+    ...several,
+    materials: materials.map((one) => (one.sha256 === PHOTO ? ({ ...one, travels } as typeof one) : one)),
+  });
+  assert.deepEqual(results(await checked(its.parts)), ALL);
+  const again = await checked(tampered(its, { [COPY]: png(4, 3, GATE, "taken at the gate with a phone") }));
+  assert.deepEqual(of(again, "gate").differs, [{ code: "file_altered", path: COPY, wanted: PHOTO_COPY }]);
+  assert.deepEqual(codes(of(again, "gate").unconfirmed), []);
+});
+
 test("a photo of another picture, or that is no picture, differs; one of a kind not decoded here is only not checked", async () => {
   const why = async (bytes: Uint8Array | string) => {
     const { differs, missing } = of(await tamperedCheck({ [COPY]: bytes }), "gate");
@@ -514,7 +527,7 @@ test("a case with an unnamed source recreates, its file its own copy, and an ear
   assert.ok(!(await on("none")).unconfirmed.some(({ code }) => code === told.code));
 });
 
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 test("a document with something covered is held to its copy and that copy's own text, under a fingerprint that is sealed", async () => {
   const on = (over: object = {}) =>

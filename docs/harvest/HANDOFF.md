@@ -53,15 +53,14 @@ No case is published from a copy of the program, and no review link to a case wi
 
 | Hold | Why |
 |---|---|
-| **1266** (item 1204), and for photos and scans **`br-photos`** (1217) | a list that wasn't public can leave with a case |
-| **1224** | the black over an address in a PDF tells its width (`nam833n7m`); an end of a law that the owner can't see gives a wrong day (`njgrz556e`) |
-| **1226,** its part on formulas | a formula's kept result can tell a piece of a covered address |
-| **`br-material`** (items 1180, 1185) | the case's own words can give a person's race or the like though it isn't material |
 | **`act-named`,** the half in the case (item 1157) | a case can't say which of two like acts it speaks of |
 | **`nn6p5zymg`** (notices unit 12b) | a case doesn't say that a cited duty's law had ended |
 | **Notices unit 14a** (item [1090](rulings/1090.md)) | one owner can publish alone, though all must agree |
+| **`n29t204p9`** (`found/redaction`) and **`nv8y23w3r`** (`ui/case`), left from 1224 | in some PDF layouts the width of the black still tells a covered address, and no screen warns of the places that the copy lists |
 
 ## What is left, in order
+
+**Since 30 December Bob's item [1255](rulings/1255.md) sets the order:** `ui/action`, then `ui/wizards`; then the open notices, the lowest layer first and the case's by subject; then a first internal walk of everything but the case. What is below holds within that.
 
 The numbers 6 to 12 with a letter name units of the rebuild, and "notices unit" those of the plan for the open notices, `units/notices/plan-32.md`, each with its page `unit-<n>.md`: two different lists.
 

@@ -1237,6 +1237,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/case-check-forms": {
     names: ["CheckedLine", "CheckRow", "CheckTable", "MoveTold"],
+    shape: ["PhotoStands"],
   },
   "slice/case-checks": {
     starting: ["DeterminationsRegistered", "OutwardActsRegistered", "RegistrationRefused"],
@@ -1595,6 +1596,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "NotPictured",
       "PictureUnmade",
     ],
+    shape: ["PhotoPublic"],
   },
   "slice/restore": {
     starting: ["RebuildRegistered"],

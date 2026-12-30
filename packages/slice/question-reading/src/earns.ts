@@ -12,10 +12,11 @@ import type { Bound, BoundKind, LegTarget } from "@civicsmith/slice-basis";
 import { type Content, earnedBy, OBSERVATION_ID, portionEarns } from "@civicsmith/slice-content";
 import type { Subject } from "@civicsmith/slice-question-keeping";
 import { type CitedPassage, mentionsOf, type Page } from "@civicsmith/substrate-entities";
-import { type OccurrenceRead, occurrenceAt } from "@civicsmith/substrate-obligations";
+import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
+import { occurrenceAt } from "@civicsmith/substrate-obligations";
 import { type Connection, connectionsOf } from "@civicsmith/substrate-ties";
 import type * as C from "../contract.ts";
-import { type Now, nowOf, type OccurrenceNow } from "./now.ts";
+import { amountsOf, isRead, type Now, nowOf, type OccurrenceNow } from "./now.ts";
 import type { State } from "./state.ts";
 import { must, orNull } from "./values.ts";
 
@@ -41,6 +42,8 @@ export type Earns = {
   readonly through: readonly C.ConnectedThrough[];
   readonly rows: readonly Id<string>[];
   readonly startedBy: Id<string> | null;
+  /** Whether the document of every amount is known by which an occurrence is judged: a table's isn't. */
+  readonly amountsPlaced: boolean;
   /** Whether the whole team's reading of the document's connections tells that any went, `null` where they weren't read:
    *  where it tells of none, no call is told of any. */
   readonly connectionWent: boolean | null;
@@ -83,6 +86,7 @@ export async function earnsOf(look: Look, target: LegTarget, about: readonly Sub
     through: [],
     rows: [],
     startedBy: null,
+    amountsPlaced: true,
     connectionWent: null,
     mentionsWent: [],
   };
@@ -127,22 +131,30 @@ export async function earnsOf(look: Look, target: LegTarget, about: readonly Sub
             : earning(now.computed.grade.inputs.flatMap((input) => bound("input", input.grade))),
       };
     case "occurrence": {
-      if (occurrence === null || typeof occurrence === "string") return { ...base, capture: untold("held_text") };
+      if (!isRead(occurrence)) return { ...base, capture: untold("held_text") };
       const { source, trigger, occurrence: read } = occurrence;
       const startedBy = read.trigger.kind === "event" ? (read.trigger.ref as Id<string>) : null;
+      const amounts = amountsRead(state, now, occurrence);
+      const setOff = [
+        ...(trigger === null ? [] : textEarns(state, trigger.passages, "trigger", trigger.grade).bounds),
+        ...amounts.letters.map((letter): Bound => ({ kind: "trigger", letter })),
+      ];
       return {
         ...base,
         capture: earning([
           ...textEarns(state, source.passages, "held_text", source.grade).bounds,
-          ...(trigger === null ? [] : textEarns(state, trigger.passages, "trigger", trigger.grade).bounds),
+          // What sets it running is one bound: the record of the day, and of the amount where its duty states limits.
+          ...(setOff.length === 0 ? [] : [{ kind: "trigger", letter: earning(setOff).letter } as const]),
         ]),
         rows: [
           ...new Set([
             ...(startedBy === null ? [] : [startedBy]),
             ...documentsOf([...source.passages, ...(trigger?.passages ?? [])]),
+            ...amounts.documents,
           ]),
         ],
         startedBy,
+        amountsPlaced: amounts.placed,
       };
     }
     case "derived_connection": {
@@ -192,10 +204,50 @@ function passageEarns(state: State, { document, extent }: CitedPassage): readonl
   return [captured, chain === null ? null : derivationCap(chain, place).letter];
 }
 
+/** What an occurrence rests on besides, where its duty states limits: the amounts held of its event and the limits they
+ *  are compared with, by the letters that bound each, how its figure was read and its document's capture; the documents
+ *  they stand in, and whether those are all known. That it can't be told whether the event lies within the limits, or
+ *  which document an amount stands in, is a letter that can't be told. */
+// canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
+// canon:nvqmnn — Each step of derivation can only weaken a grade
+function amountsRead(
+  state: State,
+  now: Now,
+  occurrence: Extract<OccurrenceNow, { readonly occurrence: unknown }>,
+): {
+  readonly letters: readonly (GradeLetter | null)[];
+  readonly documents: readonly Id<string>[];
+  readonly placed: boolean;
+} {
+  const lies = occurrence.occurrence.derivation.heldAgainst?.lies;
+  if (lies === undefined) return { letters: [], documents: [], placed: true };
+  const { given, whole } = state;
+  const letters: (GradeLetter | null)[] = lies === "undetermined" ? [null] : [];
+  const documents = new Set<Id<string>>();
+  let placed = true;
+  // A fact read from another rests on that one, whose passage it is.
+  const facts = new Set<MoneyFactId>(amountsOf(state, now, occurrence));
+  for (const id of facts) {
+    const fact = orNull(factOf(given.money, whole, id));
+    letters.push(fact?.grade.reading.letter ?? null);
+    if (fact !== null && "fact" in fact.source) facts.add(fact.source.fact);
+    else if (fact !== null && "passage" in fact.source) {
+      const document = fact.source.passage.document as Id<string>;
+      documents.add(document);
+      letters.push(orNull(gradeOf(given.capturing, whole, document as Id<"INFO">))?.letter ?? null);
+    } else {
+      // A table's document isn't told here, and it may have come by a weaker way than the figure was read.
+      letters.push(null);
+      placed = false;
+    }
+  }
+  return { letters, documents: [...documents], placed };
+}
+
 async function occurrenceRead(
   look: Look,
   target: Extract<LegTarget, { readonly kind: "occurrence" }>,
-): Promise<OccurrenceRead | "unknown" | "unread"> {
+): Promise<NonNullable<OccurrenceNow>> {
   const { obligation, occurrence } = target;
   const read = await occurrenceAt(look.state.given.obligations, look.state.whole, {
     obligation,
@@ -204,7 +256,8 @@ async function occurrenceRead(
   });
   if (read.ok) return read.value;
   if (read.code === "date_malformed") throw new TypeError("question-reading: the present was refused as an instant");
-  return read.code === "occurrence_unread" ? "unread" : "unknown";
+  if (read.code === "occurrence_unread") return "unread";
+  return "outside" in read && read.outside !== undefined ? read.outside : "unknown";
 }
 
 // ---- a passage's connection to what the question is about ----

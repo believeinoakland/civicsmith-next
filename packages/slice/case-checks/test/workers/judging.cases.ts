@@ -5,6 +5,7 @@ import { sha256 } from "@civicsmith/kernel-grammar";
 import type { CaseFault } from "@civicsmith/slice-case-check-forms";
 import { nameDraft } from "@civicsmith/slice-case-drafts";
 import { readyEvidence } from "@civicsmith/slice-case-evidence";
+import { recordObservation } from "@civicsmith/slice-content";
 import { sayHowTheyDiffer } from "@civicsmith/slice-contradiction-acts";
 import { declareBar } from "@civicsmith/slice-project-stances";
 import { declareStake } from "@civicsmith/slice-public-read";
@@ -67,7 +68,12 @@ export const Cases = casesObject({
       const [shown] = first.documents;
       assert.deepEqual([shown?.coAttested, shown?.acknowledged?.at], [false, at]);
       const told = first.notices.map(({ notice }) => notice);
-      assert.deepEqual([...new Set(told)].sort(), ["bar_not_set", "credited_to_the_team", "republishes"]);
+      assert.deepEqual([...new Set(told)].sort(), [
+        "bar_not_set",
+        "credited_to_the_team",
+        "person_facts",
+        "republishes",
+      ]);
 
       const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
       const prepared = kept(await composed(w, draft, { as }, "ann", words));
@@ -173,7 +179,7 @@ export const Cases = casesObject({
       await w.pass(SECOND);
       const made = await composed(w, draft);
       assert.deepEqual([wants(made), (await judged(w, kept(made))).wants], [[], []]);
-      const people = [{ key: "a", name: "Dana Ruiz", basis: "private_party", cites: [] }];
+      const people = [{ key: "a", name: "Dana Ruiz", basis: "private_party", beside: null, cites: [] }];
       const named = await composed(w, draft, {}, "ann", { people });
       assert.deepEqual(wants(named), ["own_matter_stated"]);
       const { faults } = await judged(w, named);
@@ -181,6 +187,79 @@ export const Cases = casesObject({
         faults.flatMap(({ check, name, told }) => (check === "person_without_basis" ? [[name, told]] : [])),
         [["Dana Ruiz", "owners"]],
       );
+    },
+
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+  "an address in the case's own words holds it back, though a public document prints it, unless it is an office's":
+    async (state, env) => {
+      const w = world(state, env);
+      const minutes = "Item 7. Dana Ruiz of 1221 Oak Street spoke.";
+      const { document } = await capture(w, "https://port.example.gov/minutes", minutes);
+      const question = await finding(w, [{ document, place: paragraph(0) }]);
+      const draft = await drafted(w, [question], [document]);
+      const cites = [{ to: "finding", question }];
+      const account = [{ text: "She lives at 1221 Oak Street.", cites, as: "fact", framedBy: null }];
+      const told = async (words: object) => {
+        const { faults } = await judged(w, await composed(w, draft, {}, "ann", { ...words }));
+        return faults.flatMap(({ check, name, part, told: to }) =>
+          check === "home_detail_told" ? [[name, part, to]] : [],
+        );
+      };
+      assert.deepEqual(await told({}), []);
+      assert.deepEqual(await told({ account }), [["1221 Oak Street", "account", "owners"]]);
+      assert.deepEqual(await told({ account, offices: ["1221 Oak Street"] }), []);
+    },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+  "an address in what a member observed, which the case carries whole, holds it back too": async (state, env) => {
+    const w = world(state, env);
+    const { observation } = await w.done("ann", recordObservation, {
+      words: "He went in at 1221 Oak Street.\n\nNobody voted.",
+      ...{ observedAt: "2026-12-01", where: null, basis: "I stood there.", relays: null, project: null, draft: null },
+    } as never);
+    const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+    const draft = await drafted(w, [await finding(w, [document, observation])], [document]);
+    const told = async (words: object) => {
+      const made = await composed(w, draft, {}, "ann", { ...words });
+      const its = made.evidence.facts.materials?.find(({ is }) => is === "observation")?.sha256;
+      return (await judged(w, made)).faults.flatMap(({ check, name, material }) =>
+        check === "home_detail_told" ? [[name, material === its]] : [],
+      );
+    };
+    assert.deepEqual(await told({}), [["1221 Oak Street", true]]);
+    assert.deepEqual(await told({ offices: ["1221 Oak Street"] }), []);
+  },
+
+  // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+  // canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
+  "who is named in a case that gives a fact about people waits for an owner's word, which holds for its words as they stood":
+    async (state, env) => {
+      const w = world(state, env);
+      const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      const question = await finding(w, [document]);
+      const draft = await drafted(w, [question], [document]);
+      const cites = [{ to: "finding", question }];
+      const dana = { key: "a", name: "Dana Ruiz", basis: "act", beside: null, cites };
+      const race = [{ key: "f", fact: "Race", why: "The rule is of it.", cites }];
+      const made = (words: object) => composed(w, draft, {}, "ann", { ...words });
+      assert.deepEqual(wants(await made({ people: [dana] })), []);
+      assert.deepEqual(wants(await made({ people: [{ ...dana, basis: "position" }], person_facts: race })), []);
+      const why = { ...dana, beside: "She asked to be named." };
+      const said = await made({ people: [why], person_facts: race });
+      assert.deepEqual(wants(said), []);
+      assert.deepEqual(said.document?.personFacts?.[0]?.fact, "Race");
+      assert.deepEqual(said.document?.people[0]?.beside, why.beside);
+      await written(w, draft, { people: [{ ...dana, key: null }], person_facts: [{ ...race[0], key: null }] });
+      const [want] = (await made({})).wants;
+      if (want?.want !== "person_facts_said") assert.fail("it is not wanted");
+      assert.deepEqual(want.found, [{ name: "Dana Ruiz" }]);
+      const act = { project: TIPS, draft, shown: want.shown as string, of: { personFacts: true } } as const;
+      await w.done("ann", C.acknowledgeForCase, act);
+      await w.pass(SECOND);
+      const stands = await made({});
+      assert.deepEqual([wants(stands), (await judged(w, kept(stands))).wants], [[], []]);
+      const account = [{ text: "She is Black.", cites, as: "fact", framedBy: null }];
+      assert.deepEqual(wants(await made({ account })), ["person_facts_said"]);
     },
 
   // canon:10edsg — A member's own matter with a public body is helped in a hidden project of their own, and nothing about the private person is ever published
@@ -237,9 +316,11 @@ export const Cases = casesObject({
         );
       assert.deepEqual(await found(says), [
         ["person_without_basis", "Dana Ruiz", "owners"],
-        ["home_detail_told", null, "owners"],
+        ["home_detail_told", "123 Elm Street", "owners"],
       ]);
-      const people = [{ key: "a", name: "Dana Ruiz", basis: "act", cites: [{ to: "finding", question }] }];
+      const people = [
+        { key: "a", name: "Dana Ruiz", basis: "act", beside: null, cites: [{ to: "finding", question }] },
+      ];
       assert.deepEqual(await found({ ...says, title: "Dana Ruiz and the lease", people }), []);
 
       // What a standard says of a person is its own, as what any document says is where a leg quotes it.
@@ -425,7 +506,13 @@ export const Cases = casesObject({
       const question = await finding(w, [{ document, place: paragraph(0) }]);
       const draft = await drafted(w, [question], [document]);
       const named = async (title: string, names: readonly string[]) => {
-        const people = names.map((name) => ({ key: name, name, basis: "act", cites: [{ to: "finding", question }] }));
+        const people = names.map((name) => ({
+          key: name,
+          name,
+          basis: "act",
+          beside: null,
+          cites: [{ to: "finding", question }],
+        }));
         const made = await composed(w, draft, {}, "ann", { ...worded(question), title, people });
         return (await judged(w, made)).faults.flatMap((one) =>
           one.check === "person_without_basis" ? [one.name] : [],
