@@ -19,7 +19,7 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = world(state, env);
-    const { draft, bytes } = await ready(w);
+    const { draft, bytes, question } = await ready(w);
     const { preparation, as, sha256 } = await prepare(w, draft);
     const preparing = preparationOf(w);
     const ann = await w.as("ann");
@@ -65,7 +65,7 @@ export const Cases = casesObject({
     assert.deepEqual(await asked("bo"), ["prepared_by_another", "given"]);
     for (const who of ["cy", { away: "ann" }, aiIn(project)] as const)
       assert.deepEqual(await asked(who), ["preparation_unknown"]);
-    const withheld = { stands: { is: "held" }, unseen: false, withheld: [] };
+    const withheld = { stands: { is: "held" }, findings: [question], unseen: false, withheld: [] };
     assert.deepEqual(value(C.preparedWithheld(preparing, await w.as("bo"), project, preparation)), withheld);
 
     // Once its check is void, nothing goes out for it, and why is told to whoever signs.

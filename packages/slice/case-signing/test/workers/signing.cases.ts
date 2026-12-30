@@ -2,10 +2,11 @@
 import assert from "node:assert/strict";
 import { fileKey } from "@civicsmith/kernel-store";
 import { dayOf } from "@civicsmith/slice-case-facts";
+import { agreeToCase, withholdAgreement } from "@civicsmith/slice-case-preparation";
 import { listCases } from "@civicsmith/slice-public-read";
 import { dropCarried, publishedEdition } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { at, DAY, HOUR, member, TIPS, value, type Who } from "@civicsmith/world";
+import { at, DAY, HOUR, member, SECOND, TIPS, value, type Who } from "@civicsmith/world";
 import { revoke } from "@civicsmith/world/keys";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import * as C from "../../contract.ts";
@@ -199,6 +200,7 @@ export const Cases = casesObject({
     // Another owner's case of the same edition takes the place of one that is under way.
     w.here.projects.get(TIPS)?.owners.add("bo");
     const mine = await prepared(w, { word: "replaced" });
+    await w.done("bo", agreeToCase, named(mine));
     const old = await toSign(w, mine);
     atFile(w, 1, () => {
       hooksOf(w).judging = async () => {
@@ -217,6 +219,7 @@ export const Cases = casesObject({
     w.here.members.set("dee", member({ administers: true }));
     w.here.projects.get(TIPS)?.owners.add("cy");
     const its = await prepared(w);
+    await w.done("cy", agreeToCase, named(its));
     const signing = await toSign(w, its);
     storeStands(w, false);
     const { stamp } = await w.done("ann", C.signCase, signing);
@@ -235,6 +238,85 @@ export const Cases = casesObject({
     const unasked = { password: null };
     assert.equal(await w.refused("ann", C.signCase, signing, unasked), "password_required");
     assert.equal(await w.refused("ann", C.goOnPublishing, { ...named(its), stamp }, unasked), "password_required");
+  },
+
+  // canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+  // canon:rab5ae — A signed edition may be scheduled to publish at a time the owner chooses
+  "a case is signed and published only while every owner agrees, asked again right before it is public": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    w.here.members.set("dee", member());
+    const place = w.here.projects.get(TIPS) ?? assert.fail("it has no such project");
+    place.joined.add("dee");
+    const its = await prepared(w);
+    const on = named(its);
+    const agrees = async (who = "bo") => {
+      await w.pass(SECOND);
+      await w.done(who, agreeToCase, on);
+    };
+    const objects = () => w.done("bo", withholdAgreement, { ...on, objection: "It leaves out the rent." });
+    const all = async (who: Who = "ann") =>
+      (await w.items(who, C.CASE_SIGNING_PACKAGE)).map(({ detail, options }) => [
+        detail.code,
+        options.map(({ op }) => op.name),
+      ]);
+    const stopped = ({ stands }: C.SigningShown) =>
+      stands.is === "stopped" ? [stands.why, stands.changed, stands.failed] : stands.is;
+
+    // Bo came to be an owner once what is to be signed had been read: it can't be, and nothing is left.
+    const early = await toSign(w, its);
+    place.owners.add("bo");
+    const waits = await w.done("ann", C.whatToSign, on);
+    assert.ok(!waits.ready);
+    assert.deepEqual([waits.awaits, waits.faults, waits.wants], [["bo"], [], []]);
+    assert.equal(await w.refused("ann", C.signCase, early), "owners_not_agreed");
+    assert.equal(left(w), 0);
+    assert.deepEqual(await w.done("bo", C.openRequests, on), { requests: null });
+    assert.equal(await w.refused("dee", C.openRequests, on), "not_an_owner");
+    assert.equal(await w.refused("cy", C.openRequests, on), "preparation_unknown");
+
+    await agrees();
+    assert.deepEqual([await all(), await all("bo")], [[["all_agreed", ["sign_case"]]], []]);
+    const first = await toSign(w, its);
+    storeStands(w, false);
+    const { stamp } = await w.done("ann", C.signCase, first);
+    storeStands(w, true);
+    assert.deepEqual(await all(), []);
+    // Taken back while it is carried and given again: it takes a new signature all the same.
+    await objects();
+    await agrees();
+    const why = ["owners_not_agreed", [], []];
+    assert.deepEqual(stopped(await w.done("ann", C.goOnPublishing, { ...on, stamp })), why);
+    const { items } = await w.done("dee", C.signings, { project: TIPS, after: null, limit: 1 });
+    assert.deepEqual(items.map(stopped), [["owners_not_agreed", [], null]]);
+    assert.deepEqual((await all()).map(([code]) => code).sort(), ["all_agreed", "owners_not_agreed"]);
+    await w.settle();
+    assert.equal(left(w), 0);
+
+    // Another owner while it waits for its signer: the consumer stops it within the hour.
+    const second = await toSign(w, its);
+    storeStands(w, false);
+    assert.equal((await w.done("ann", C.signCase, second)).stands.is, "publishing");
+    storeStands(w, true);
+    place.owners.add("cy");
+    await w.pass(HOUR);
+    const { items: since } = await w.done("ann", C.signings, { project: TIPS, after: null, limit: 1 });
+    assert.deepEqual(since.map(stopped), [why]);
+    assert.deepEqual(await all(), [["owners_not_agreed", ["prepare_case"]]]);
+    await agrees("cy");
+
+    // Taken back once every file is carried, as the last thing is waited for.
+    const third = await toSign(w, its);
+    atFile(w, 4, objects);
+    assert.deepEqual(stopped(await w.done("ann", C.signCase, third)), why);
+    assert.equal(isOut(w, its), false);
+    await agrees();
+    assert.equal((await signed(w, its)).stands.is, "published");
+    const late = { ...on, objection: "It leaves out the rent." };
+    assert.equal(await w.refused("bo", withholdAgreement, late), "not_held");
+    assert.equal(await w.refused("bo", C.openRequests, on), "not_held");
   },
 
   // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
