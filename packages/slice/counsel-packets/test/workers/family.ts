@@ -54,6 +54,7 @@ import {
   successesOf,
 } from "@civicsmith/world-actions";
 import { publicReadOf } from "@civicsmith/world-drafts";
+import { likeCasesOf } from "@civicsmith/world-stances/like-cases";
 
 /** What every one of them is given alike. */
 const alikeOf = (w: World) => ({
@@ -186,6 +187,7 @@ export const filingsOf = starter("slice-filings", (w) => {
   lettersOf(w);
   return value(
     startFilings({
+      likeCases: likeCasesOf(w),
       ...ownOf(w, FILINGS_PACKAGE),
       ...alikeOf(w),
       ...{ record: own.record(FILINGS_TYPES), work: own.work([FILINGS_WORK]), items: own.items(FILINGS_ITEMS) },
