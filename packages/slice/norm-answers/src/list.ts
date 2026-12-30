@@ -234,6 +234,10 @@ export const eventDocuments = (state: State, event: string): readonly string[] =
   return [...new Set([...(read.ok ? documentsIn(read.value) : []), ...(cited.ok ? cited.value : [])])];
 };
 type Rule = Pick<Pair, "project" | "norm" | "portion" | "office">;
+/** The same; and, with no portion, whether the act is judged by the whole of it (`asRule`), so that what was done to a part
+ *  counts, or it is asked only whether that version stood. */
+type Judged = Rule & { readonly asRule?: boolean };
+const judged = (rule: Rule): Judged => ({ ...rule, asRule: rule.portion === null });
 /** The documents by which the facts are held that bound a norm in time, by the fact's id: of one that goes by an event,
  *  those of the event too. */
 function factsOf(state: State, norm: string): ReadonlyMap<string, readonly string[]> {
@@ -316,31 +320,39 @@ function cameHere(
     ? ended
     : "undetermined";
 }
-/** Each override of a portion on a day that counts here, isn't over and may displace the rule for the office: whether it is
- *  `on`, or `unsure`, since its end, its own force or whether the overriding norm binds the office isn't known. One by a
- *  norm that the office is outside of displaces nothing for it, whomever else it holds for. */
-// canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
-function displacing(state: State, within: CallContext | null, rule: Rule, date: string) {
-  const { project, norm, portion, office } = rule;
-  if (portion === null) return [];
-  const read = overridesHeld(state, { norm, path: portion as PortionPath, date });
+/** Each override on a day that counts here, isn't over by what counts here and reaches what is asked of a norm, or may;
+ *  whomever its own norm binds. `isUnsure`: its end or its own force isn't known, or whether it reaches all that is asked,
+ *  as one of a part of it doesn't, which its owner says by `own`. */
+function standingOver(state: State, within: CallContext | null, rule: Judged, date: string) {
+  const { project, norm, portion, office, asRule = false } = rule;
+  if (portion === null && !asRule) return [];
+  const read = overridesHeld(state, { norm, path: portion as PortionPath | null, date });
   return (read.ok ? read.value : [])
     .filter(({ override }) => answerCounts(state, within, rule, [override.by, override.cites]))
-    .flatMap(({ override: { by }, ends }) => {
+    .flatMap(({ override: { by }, own: told, ends }) => {
       const its = { project, norm: by.norm, portion: by.path, office };
       const own = aloneOn(state, within, its, date)?.answer ?? "undetermined";
       const over = normHeld(state, by.norm);
       const ended = ends.map((one) => cameHere(state, within, rule, one, over.ok ? over.value : null));
       if (own === "not_in_force" || ended.includes("yes")) return [];
-      const { reads } = bindsOn(state, within, { project, norm: by.norm, office }, date);
-      if (reads === "no") return [];
-      const isUnsure = own === "undetermined" || ended.includes("undetermined") || reads === "not_known";
-      return [{ by, is: isUnsure ? ("unsure" as const) : ("on" as const) }];
+      return [{ by, isUnsure: [told, own, ...ended].includes("undetermined") }];
     });
+}
+/** Each of these that may displace the rule for the office: whether it is `on`, or `unsure`, since that isn't known, or not
+ *  whether the overriding norm binds the office. One by a norm that the office is outside of displaces nothing for it,
+ *  whomever else it holds for. */
+// canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+function displacing(state: State, within: CallContext | null, rule: Judged, date: string) {
+  const { project, office } = rule;
+  return standingOver(state, within, rule, date).flatMap(({ by, isUnsure }) => {
+    const { reads } = bindsOn(state, within, { project, norm: by.norm, office }, date);
+    if (reads === "no") return [];
+    return [{ by, is: isUnsure || reads === "not_known" ? ("unsure" as const) : ("on" as const) }];
+  });
 }
 /** What displaces a portion on a day, of the overrides that count here alone; one of which that isn't known leaves it
  *  undetermined. */
-function displacedOn(state: State, within: CallContext | null, rule: Rule, date: string): InForceAnswer | null {
+function displacedOn(state: State, within: CallContext | null, rule: Judged, date: string): InForceAnswer | null {
   const standing = displacing(state, within, rule, date);
   const on = standing.find(({ is }) => is === "on") ?? standing.find(({ is }) => is === "unsure");
   if (on === undefined) return null;
@@ -352,40 +364,56 @@ function displacedOn(state: State, within: CallContext | null, rule: Rule, date:
 const NUMBERED_APART: readonly Norm["kind"][] = ["statute", "regulation", "ordinance"];
 /** What ended a version, or a portion of it, or moved it to another place, by the relations on the one, on the other and on
  *  each portion that holds it, that count here; and, `withEnd`, by the end stated for the whole too. What was done to a part
- *  of the portion, or to one of which the numbering doesn't say, or amended one that holds it, is among them as `isPart`;
- *  what was done to one beside it isn't. An event has no day here but by what counts. */
+ *  of the portion, or of the whole that an act is judged by, or to one of which the numbering doesn't say, or amended one
+ *  that holds it, is among them as `isPart`; what was done to one beside it isn't. An event has no day here but by what
+ *  counts. */
 // canon:xhmky6 — Portion, of an instrument
 function turnsOf(
   state: State,
   within: CallContext | null,
-  { project, norm, portion }: Omit<Rule, "office">,
+  { project, norm, portion, asRule = false }: Omit<Judged, "office">,
   withEnd: boolean,
 ): readonly Turn[] {
   const [held, read] = [normHeld(state, norm), boundsHeld(state, norm)];
   const counts = (documents: readonly string[]) => allCount(state, within, project, documents);
-  const daysOf = (event: string): Ends => {
+  const daysOf = (event: string): Pick<Turn, "first" | "last" | "isUndated"> => {
     const its = counts(eventDocuments(state, event)) ? eventHeld(state, event) : null;
     const when = its?.ok ? dateGiven(its.value) : null;
-    return when === null ? { first: null, last: null } : endsOf(when, when.zone);
+    return when === null ? { first: null, last: null, isUndated: its?.ok === true } : endsOf(when, when.zone);
   };
   const { renumbers, recodifies, amends } = roleKinds(state.given.norms);
   const isLaw = held.ok && NUMBERED_APART.includes(held.value.kind);
-  const all = (read.ok ? read.value : []).flatMap(({ id, kind, to, cites, effective }): readonly Turn[] => {
+  const acting = (read.ok ? read.value : []).flatMap(({ id, kind, to, cites, effective }) => {
     const isMove = kind === renumbers || kind === recodifies;
-    if (to.norm !== norm || (portion === null && to.path !== null)) return [];
-    const reach =
-      to.path === null || portion === null ? "same" : portionRelation(to.path, portion as PortionPath, isLaw);
+    if (to.norm !== norm || (portion === null && to.path !== null && !asRule)) return [];
+    const ofPortion =
+      portion === null ? "around" : (path: PortionPath) => portionRelation(path, portion as PortionPath, isLaw);
+    const reach = to.path === null ? "same" : ofPortion === "around" ? ofPortion : ofPortion(to.path);
     if (reach === "apart") return [];
     if (effective === null || !counts(documentsIn(cites))) return [];
     const on = "event" in effective ? daysOf(effective.event) : { first: effective.date, last: effective.date };
     const isPart = !(reach === "same" || (reach === "within" && kind !== amends));
-    return [{ id, isMove, isPart, ...on }];
+    return [{ at: to.path, turn: { id, isMove, isPart, ...on } }];
   });
+  /** Whether what held the portion may have been moved out of a section by the last day that this may be. */
+  const hasLeft = (at: PortionPath | null, { last }: Ends): boolean =>
+    at !== null &&
+    acting.some(
+      ({ at: from, turn: { isMove, isPart, ...move } }) =>
+        isMove &&
+        !isPart &&
+        from !== null &&
+        portionRelation(at, from, isLaw) === "within" &&
+        (move.first !== null || move.last !== null) &&
+        (move.first === null || last === null || move.first <= last),
+    );
+  const all = acting.map(({ at, turn }): Turn => (turn.isMove ? turn : { ...turn, hasLeft: hasLeft(at, turn) }));
   const end = withEnd && held.ok ? held.value.period.end : null;
   if (!end?.stated || ("cites" in end && !counts(documentsIn(end.cites)))) return all;
   // A stated end is the last day on which it stood.
-  const { first, last } = "event" in end ? daysOf(end.event) : endsOf(end.date, end.date.zone);
-  return [...all, { id: null, isMove: false, isPart: false, first, last: last === null ? null : dayBeside(last, 1) }];
+  const on = "event" in end ? daysOf(end.event) : endsOf(end.date, end.date.zone);
+  const last = on.last === null ? null : dayBeside(on.last, 1);
+  return [...all, { id: null, isMove: false, isPart: false, ...on, last }];
 }
 /** What a version, or the portion of it, answers on a day by what bounds it alone and counts here, `null` where that can't
  *  be told; no other version of it is asked, and no override. The one place where a version's own answer is taken from the
@@ -393,10 +421,10 @@ function turnsOf(
 function aloneOn(
   state: State,
   within: CallContext | null,
-  rule: Omit<Rule, "office">,
+  rule: Omit<Judged, "office">,
   date: string,
 ): InForceAnswer | null {
-  const alone = versionHeld(state, { norm: rule.norm, date });
+  const alone = versionHeld(state, { norm: rule.norm, path: null, date });
   if (!alone.ok) return null;
   const { answer: told, knownThrough } = alone.value;
   // Of several records by which it was known in force, one that counts here is named.
@@ -418,7 +446,7 @@ function aloneOn(
 }
 /** The same with the overrides of the portion, as far as they count here and hold for the office. */
 // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
-function versionOn(state: State, within: CallContext | null, rule: Rule, date: string): InForceAnswer | null {
+function versionOn(state: State, within: CallContext | null, rule: Judged, date: string): InForceAnswer | null {
   const alone = aloneOn(state, within, rule, date);
   return alone === null || alone.answer === "not_in_force" || "textNotHeld" in alone.reason
     ? alone
@@ -433,7 +461,7 @@ function versionsHere(state: State, within: CallContext | null, rule: Rule): rea
   const held = normHeld(state, norm);
   if (!held.ok || !("key" in held.value.instrument)) return [norm];
   const named = onceHeld(state, `versions ${norm}`, () => {
-    const turns = forceTurnsHeld(state, norm, null);
+    const turns = forceTurnsHeld(state, { norm, path: null });
     const [first, ...later] = turns.ok ? turns.value.days : [];
     const days = first === undefined ? [] : [dayBeside(first, -1), first, ...later];
     return [...idsIn([norm, days.map((date) => forceHeld(state, { norm, path: null, date }))], "STD")] as NormId[];
@@ -448,11 +476,11 @@ function versionsHere(state: State, within: CallContext | null, rule: Rule): rea
  *  that it holds. */
 // canon:9zvv73 — Two versions that both cover a date are answered undetermined, naming both, and the later is not preferred
 // canon:2mgj7s — "Undetermined" is answered whenever a needed bound, an event's date or a single deciding version is missing
-function amongHere(state: State, within: CallContext | null, rule: Rule, date: string): InForceAnswer | null {
+function amongHere(state: State, within: CallContext | null, rule: Judged, date: string): InForceAnswer | null {
   const { norm, portion } = rule;
   const each = versionsHere(state, within, rule).map((one) => {
     const holds = one === norm || portion === null || portionHeld(state, one, portion as PortionPath).ok;
-    const its = { ...rule, norm: one, portion: holds ? portion : null };
+    const its = { ...rule, norm: one, portion: holds ? portion : null, asRule: holds && rule.asRule === true };
     return { one, holds, answer: versionOn(state, within, its, date) };
   });
   const standing = each.filter(({ answer }) => answer?.answer !== "not_in_force");
@@ -478,9 +506,10 @@ const saysAlike = (one: InForceAnswer, other: InForceAnswer): boolean => {
 };
 /** How a norm, or a portion of it, stood on a day for the office, by what counts here: what is worked out of that alone, and
  *  the norm's own answer only where it says the same and names nothing else. `null` where the version's own can't be told. */
-export function forceOn(state: State, within: CallContext | null, rule: Rule, date: string): InForceAnswer | null {
-  const { norm, portion } = rule;
-  const read = forceHeld(state, { norm, path: portion as PortionPath | null, date });
+export function forceOn(state: State, within: CallContext | null, named: Rule, date: string): InForceAnswer | null {
+  const rule = judged(named);
+  const { norm, portion, asRule = false } = rule;
+  const read = forceHeld(state, { norm, path: portion as PortionPath | null, date, asRule });
   if (!read.ok) return null;
   const told = read.value;
   const own = aloneOn(state, within, rule, date);
@@ -526,6 +555,31 @@ function takenInBy(state: State, norm: NormId) {
     .filter(({ kind, to }) => kind === incorporates && to.norm === norm)
     .map(({ from, cites }) => ({ by: from.norm, documents: documentsIn(cites) }));
 }
+/** Whether what a law says of the norm by one of its sections, or an act that adopted it, is so on the day by what counts here
+ *  too: that it was in force, that it had ended, or that nothing is a sign of an end. What the whole record leaves open is
+ *  no firmer here. */
+// canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
+function saysHere(
+  state: State,
+  within: CallContext | null,
+  { project, office }: Pick<Rule, "project" | "office">,
+  { norm, path }: BindingTurnsOn["provisions"][number],
+  date: string,
+): boolean {
+  const its = { project, office, norm, portion: path, asRule: path === null };
+  const read = versionHeld(state, { norm, path, asRule: its.asRule, date });
+  if (!read.ok) return false;
+  const { answer, ended } = read.value;
+  if (ended === "not_known") return true;
+  const own = () => aloneOn(state, within, its, date)?.answer;
+  if (ended === "yes" || answer.answer === "not_in_force") return own() === "not_in_force";
+  if (answer.answer === "in_force" && own() !== "in_force") return false;
+  // By an event that no paper gives a day the owner knew of no end yet; by one whose day only a paper that doesn't count
+  // here gives, that isn't known here.
+  const turns = turnsOf(state, within, its, true).filter(({ isUndated }) => isUndated !== true);
+  const hasSign = endedOn(turns, date) !== null;
+  return !hasSign && standingOver(state, within, its, date).length === 0;
+}
 /** Whether an adoption that counts here itself starts at an event, or was made by one, of which only what doesn't count here
  *  tells, or a reliance is by such a decision: it is left out, and still may bind. */
 function isUndated(state: State, counts: (documents: readonly string[]) => boolean, lead: BindingTurnsOn): boolean {
@@ -544,9 +598,11 @@ function isUndated(state: State, counts: (documents: readonly string[]) => boole
 }
 /** What the norm's owner answers on a day of whether it binds the office, with nothing else in the record than what counts
  *  here; `null` where it answers nothing, or that can't be told. What doesn't count is left out: each fact and each line by
- *  the document it was read in, the events that these go by, and the laws that impose the norm and the norms that lead to
- *  it, by their own and by what shows that they do; and so is one of the norms, that one among them, which stood otherwise on the day by what counts here
- *  (`aloneOn`). What is left out may only make it bind the less. */
+ *  the document it was read in, the events that these go by, and the laws that impose the norm, the acts that adopted it
+ *  and the norms that lead to it, by their own and by what shows that they do; and so is one of the norms, that one among
+ *  them, which stood otherwise on the day by what counts here (`aloneOn`), or whose section that says so did (`saysHere`).
+ *  What is left out may only make it bind the less: so an act by which another edition was adopted later, which is but a
+ *  sign that this adoption may have ended, is left out by its own documents alone. */
 export function boundOn(
   state: State,
   within: CallContext | null,
@@ -556,10 +612,17 @@ export function boundOn(
   const leads = turnsOnHeld(state, norm, office);
   if (!leads.ok) return null;
   const counts = (documents: readonly string[]) => allCount(state, within, project, documents);
+  const saying = leads.value.flatMap(({ provisions }) => provisions);
   const isTold = (one: NormId): boolean => {
-    const read = versionHeld(state, { norm: one, date });
+    const its = saying.filter((provision) => provision.norm === one);
+    if (its.length === 0 && !leads.value.some((lead) => lead.norm === one)) return true;
+    const read = versionHeld(state, { norm: one, path: null, date });
     const own = aloneOn(state, within, { project, norm: one, portion: null }, date);
-    return read.ok && own?.answer === read.value.answer.answer;
+    return (
+      read.ok &&
+      own?.answer === read.value.answer.answer &&
+      its.every((provision) => saysHere(state, within, { project, office }, provision, date))
+    );
   };
   const taking = leads.value.flatMap((lead) => takenInBy(state, lead.norm));
   const isLeft = (one: NormId): boolean => {
@@ -616,7 +679,7 @@ function overridingOn(
   const answer = forceOn(state, within, rule, date);
   if (answer === null || answer.answer === "undetermined") return null;
   if (!("overriddenBy" in answer.reason)) return [];
-  const all = displacing(state, within, rule, date);
+  const all = displacing(state, within, judged(rule), date);
   const on = all.filter(({ is }) => is === "on").map(({ by }) => by);
   const { norms, whole } = state.given;
   const each = [answer.reason.overriddenBy, ...on].map((by) => {
@@ -678,10 +741,9 @@ function holdingLaw(
 }
 /** An override and a relation are listed by their owner whether or not they bear on the day asked. */
 const ANY_DAY = "2000-01-01";
-/** Each norm by which a portion is overridden, whenever that is. */
+/** Each norm by which a rule, or any portion of a whole one, is overridden, whenever that is. */
 function overriders(state: State, { norm, portion }: Pick<Rule, "norm" | "portion">): readonly NormId[] {
-  if (portion === null) return [];
-  const read = overridesHeld(state, { norm, path: portion as PortionPath, date: ANY_DAY });
+  const read = overridesHeld(state, { norm, path: portion as PortionPath | null, date: ANY_DAY });
   return [...new Set((read.ok ? read.value : []).map(({ override }) => override.by.norm))];
 }
 /** The days of an act on which it is asked how a rule stood for the office: whether it was in force, or overridden, may turn
@@ -693,7 +755,8 @@ function overriders(state: State, { norm, portion }: Pick<Rule, "norm" | "portio
 // canon:2fvj3r — Expunging
 export function daysInForce(state: State, rule: Omit<Rule, "project">, days: Days): readonly string[] {
   if (days.first === days.last) return [days.first];
-  const turns = forceTurnsHeld(state, rule.norm, rule.portion as PortionPath | null);
+  const { norm, portion } = rule;
+  const turns = forceTurnsHeld(state, { norm, path: portion as PortionPath | null, asRule: portion === null });
   const by = overriders(state, rule);
   const binding = by.flatMap((one) => {
     const leads = turnsOnHeld(state, one, rule.office);
@@ -804,19 +867,18 @@ function besideIt(state: State, norm: string, days: Days | null): readonly strin
   const { norms, whole } = state.given;
   const held = normHeld(state, norm as NormId);
   const { supersedes = null, supersededBy = null } = held.ok ? held.value : {};
-  const turns = forceTurnsHeld(state, norm as NormId, null);
+  const turns = forceTurnsHeld(state, { norm: norm as NormId, path: null });
   const answers = (days === null ? [] : daysToAsk(days, turns.ok ? [turns.value] : [])).flatMap((date) => [
-    versionHeld(state, { norm: norm as NormId, date }),
+    versionHeld(state, { norm: norm as NormId, path: null, date }),
     forceHeld(state, { norm: norm as NormId, path: null, date }),
   ]);
   return [...idsIn([supersedes, supersededBy, answers], "STD")];
 }
 
-/** The documents by which it is told whether a portion was overridden: of each override, of the norm that overrides, and of
- *  what may have ended that, an event or a later version. */
+/** The documents by which it is told whether a portion, or any of a whole norm, was overridden: of each override, of the norm
+ *  that overrides, and of what may have ended that, an event or a later version. */
 function overrideDocuments(state: State, { norm, portion }: Pick<Rule, "norm" | "portion">): readonly string[] {
-  if (portion === null) return [];
-  const read = overridesHeld(state, { norm, path: portion as PortionPath, date: ANY_DAY });
+  const read = overridesHeld(state, { norm, path: portion as PortionPath | null, date: ANY_DAY });
   return (read.ok ? read.value : []).flatMap(({ override: { by, cites, until }, ends }) => [
     ...documentsIn(cites),
     ...timeDocuments(state, by.norm),
@@ -828,13 +890,15 @@ function overrideDocuments(state: State, { norm, portion }: Pick<Rule, "norm" | 
 /** A rule, and the same portion of each other version that its own answers on an act's days name, or what they come to by
  *  what counts here. */
 function withNamed(state: State, within: CallContext | null, rule: Rule, days: Days): readonly Rule[] {
+  const { norm, portion } = rule;
+  const asked = { norm, path: portion as PortionPath | null, asRule: portion === null };
   const answers = daysInForce(state, rule, days).flatMap((date) => {
-    const read = forceHeld(state, { norm: rule.norm, path: rule.portion as PortionPath | null, date });
+    const read = forceHeld(state, { ...asked, date });
     const here = forceOn(state, within, rule, date);
     return [...(read.ok ? [read.value] : []), here].map((one) => [one?.reason, one?.version]);
   });
-  const named = new Set([rule.norm, ...idsIn(answers, "STD")]);
-  return [...named].map((norm) => ({ ...rule, norm: norm as NormId }));
+  const named = new Set([norm, ...idsIn(answers, "STD")]);
+  return [...named].map((one) => ({ ...rule, norm: one as NormId }));
 }
 
 /** The documents that count here and by which it is told how the rule stood: of its words, of what bounds it or
@@ -861,8 +925,11 @@ export function ruleDocuments(
     ...shownBy,
     ...withVersions([norm, ...laws.map((law) => law.norm)]),
     ...rules.flatMap((rule) => [...timeDocuments(state, rule.norm), ...overrideDocuments(state, rule)]),
-    ...leads.flatMap(({ norm: one, facts, lines, laws: imposing, events }) => [
+    ...leads.flatMap(({ norm: one, facts, lines, laws: imposing, provisions, events }) => [
+      // Of a law and of an act of adoption, what was done to any part of it is among these; and what displaces the section
+      // by which it says so.
       ...withVersions([one, ...imposing]),
+      ...provisions.flatMap(({ norm: by, path }) => overrideDocuments(state, { norm: by, portion: path })),
       ...takenInBy(state, one).flatMap(({ documents }) => documents),
       ...facts.map(({ document }) => document),
       ...lines.flatMap((line) => lineDocuments(state, line as LineId) ?? []),

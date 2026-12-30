@@ -170,8 +170,9 @@ export function normThen(
   }
   const acted = eventNow(state, event);
   if (day === "undated") return accept(askedNothing(acted));
-  const force = (date: string) =>
-    must(inForce(norms, ctx, { norm: norm as NormId, path: portion, date }), "whether a held norm was in force");
+  // Of a norm named by no portion the act is judged by the whole, so what was done to a part of it counts.
+  const asked = { norm: norm as NormId, path: portion, asRule: portion === null };
+  const force = (date: string) => must(inForce(norms, ctx, { ...asked, date }), "whether a held norm was in force");
   const body = officeNow(state, office);
   const binding = (date: string): BindingRead => {
     const answer = binds(bindings, ctx, { norm: norm as NormId, body, date });
@@ -179,9 +180,7 @@ export function normThen(
   };
   // Both may turn between the first day and the last too: what the call may not see gives no day.
   const isOneDay = day.first === day.last;
-  const turns = isOneDay
-    ? null
-    : must(inForceTurns(norms, ctx, { norm: norm as NormId, path: portion }), "when a held norm turns");
+  const turns = isOneDay ? null : must(inForceTurns(norms, ctx, asked), "when a held norm turns");
   const later = turns === null ? [] : daysToAsk(day, [turns]).slice(1);
   const between = isOneDay ? [] : daysBinding(state, ctx, norm as NormId, body, day).slice(1);
   return accept({
@@ -237,16 +236,16 @@ function restsOnKept(
   const isOfKept =
     read.inForce === null && at?.ok === true && textKept(state, ctx, norm).includes(at.value.passage.document);
   // By each day's own answer: what they come to together names no override that stood on some of them alone.
-  const asked = (named: string, path: PortionPath | null, on: ActDay): readonly string[] => {
+  const asked = (named: string, path: PortionPath | null, on: ActDay, asRule = false): readonly string[] => {
     if (on === "undated") return [];
-    const turns = forceTurnsHeld(state, named as NormId, path);
+    const turns = forceTurnsHeld(state, { norm: named as NormId, path, asRule });
     return daysToAsk(on, turns.ok ? [turns.value] : []);
   };
   const overriding = (date: string): readonly NormId[] => {
-    const told = forceHeld(state, { norm: norm as NormId, path: portion, date });
+    const told = forceHeld(state, { norm: norm as NormId, path: portion, date, asRule: portion === null });
     return told.ok && "overriddenBy" in told.value.reason ? [told.value.reason.overriddenBy.norm] : [];
   };
-  const isOverridden = [...new Set(asked(norm, portion, actual).flatMap(overriding))].some(
+  const isOverridden = [...new Set(asked(norm, portion, actual, portion === null).flatMap(overriding))].some(
     (by) => normOf(state.given.norms, ctx, by).ok && textKept(state, ctx, by).length > 0,
   );
   const lacks = (answer: Told[keyof Told]) =>

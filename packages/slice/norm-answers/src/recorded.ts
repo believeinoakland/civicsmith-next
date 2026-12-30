@@ -54,22 +54,25 @@ export const relatedHeld = (state: State, norm: NormId) =>
 export const knownHeld = (state: State, norm: NormId) =>
   onceHeld(state, named("known through", norm), () => knownThroughOf(state.given.norms, state.given.whole(), norm));
 
-type OnDay = { readonly norm: NormId; readonly path: PortionPath | null; readonly date: string };
-export const forceHeld = (state: State, { norm, path, date }: OnDay) =>
-  onceHeld(state, named("in force", [norm, path, date]), () =>
-    inForce(state.given.norms, state.given.whole(), { norm, path, date }),
+/** `asRule`: something is judged by the whole of it, so that what was done to a part of it counts (`InForceAsk`). */
+type Asked = { readonly norm: NormId; readonly path: PortionPath | null; readonly asRule?: boolean };
+type OnDay = Asked & { readonly date: string };
+export const forceHeld = (state: State, { norm, path, date, asRule = false }: OnDay) =>
+  onceHeld(state, named("in force", [norm, path, date, asRule]), () =>
+    inForce(state.given.norms, state.given.whole(), { norm, path, date, asRule }),
   );
 /** The days on which it may turn whether a norm, or a portion of it, was in force or overridden: asked for within a call
  *  alone, and never kept or told. */
-export const forceTurnsHeld = (state: State, norm: NormId, path: PortionPath | null) =>
-  onceHeld(state, named("in force turns", [norm, path]), () =>
-    inForceTurns(state.given.norms, state.given.whole(), { norm, path }),
+export const forceTurnsHeld = (state: State, { norm, path, asRule = false }: Asked) =>
+  onceHeld(state, named("in force turns", [norm, path, asRule]), () =>
+    inForceTurns(state.given.norms, state.given.whole(), { norm, path, asRule }),
   );
-export const versionHeld = (state: State, { norm, date }: Pick<OnDay, "norm" | "date">) =>
-  onceHeld(state, named("version in force", [norm, date]), () =>
-    versionInForce(state.given.norms, state.given.whole(), { norm, date }),
+export const versionHeld = (state: State, { norm, path, date, asRule = false }: OnDay) =>
+  onceHeld(state, named("version in force", [norm, path, date, asRule]), () =>
+    versionInForce(state.given.norms, state.given.whole(), { norm, path, date, asRule }),
   );
-export const overridesHeld = (state: State, { norm, path, date }: OnDay & { readonly path: PortionPath }) =>
+/** The overrides that reach a portion, or may; for `null`, those of every portion. */
+export const overridesHeld = (state: State, { norm, path, date }: Omit<OnDay, "asRule">) =>
   onceHeld(state, named("overrides", [norm, path, date]), () =>
     overridesAt(state.given.norms, state.given.whole(), { norm, path, date }),
   );
