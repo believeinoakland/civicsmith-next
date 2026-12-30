@@ -1,4 +1,9 @@
 # Unit 8b: what is left (29 December 2026)
+## State on 30 December 2026 (this first; it governs over what is below)
+Pushed at dd9214fd1; origin/main is merged in (one conflict, two words in sight.cases.ts). Port's nine findings: mends.md. 1, 2, 3, 6, 7, 8 are mended; 4, 5 and 9 are not.
+**None of the mends since 63c8b4161 has been seen to pass a test.** `pnpm check packages/substrate/norm-binding packages/slice/norm-answers packages/edge/words` was started once on dd9214fd1; its output is check-c.txt here, and it had not ended when this was written. Read that first; if it was cut off, `pnpm check` of the three takes the passes it kept. slice/determinations and slice/success-records can't be checked before case-checks compiles, so c51bc6448 and 6b97bbcb3 are only compiled.
+The two patches are new (the older ones in old/): with `boundOver` for the days of the acts and `groundsMaking` for `basisWords`. They applied and compiled before main was merged in. In step 3 below, `bindingStated` is to call `boundOver`. Once it compiles: a case with `partOf`, `reliance` and `outside` in success-records and in ui/matter.
+
 Branch claude/sm-b14-binds, stacked on claude/sm-b14-joint. **Not finished: `slice/case-checks` isn't in it,** so that package, and whatever is type-checked over it (slice/determinations' tests, slice/success-records, ui/*, app/plane), doesn't compile. It waits for claude/br-photos and material-trait: on 29 December neither was on origin/main (no branch of the second's name is on origin).
 
 ## Once both are on origin/main

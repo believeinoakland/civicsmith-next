@@ -16,3 +16,10 @@
 - 1244 DRAWN 5927a10da (p19/b15-contrary/unit.md); blind reader going; Port told that arguments change (project, {question, version}); Arch asked to confirm readings 3,4,9,12 + gap. After it: build on sm-b15-contrary
 - Arch CONFIRMED 1244's readings 3,4,9,12 and the gap (evidence of one said against and taken up counts against for the case's packages); passed to the reader
 - 1244 READ, ready; BUILDER going on sm-b15-contrary; signatures sent to Port; one point asked of Arch (an AI's other answer with a leg against ITSELF: ask about it too?)
+- Arch: ruling 14 of 1244 agreed (an AI's other answer with a leg against itself is asked about, not counted); passed to the builder. Arch #33 takes over soon
+- 8b mends of Port's findings on sm-b14-binds dd9214fd1 (1,2,3,6,7,8 done; 4 no notice yet; 5, 9 open); check in p19/b14-binds/check-c.txt. small (sm-b15-small bbad64f32) UNREAD, question-reading's new case fails (null for "C"): fresh worker reads + finishes it, then 8b's 5, 4, 9. small touches substrate/obligations: joins duties step 2's PR
+- 2b SOUND 7ec095ec4 (1394688d0, 5b9022061 tests only, read by me). Opens as its own PR (open14.sh aside-slices) AFTER 1278 merges, item 1243. Notice npp6kxhdv raised. BLIND READER of 1229 part 3 going
+- 1278 MERGED (its 4 notices no longer open). 1282 = 2b (item 1243), lander runs with ids.txt. Port+Arch told. Going: duties step 2 builder, 1244 builder, small+8b worker, screens reader. NEXT free slot: SORTER of new notices (folds of 1275/1278; citing nwmvpb3m4 nar7ty2rq, assistant's dozen, ui/subjects)
+- Arch #33 follows #32; numbers shared with Port: 1246 = duties step 2 (taken by us, Port told). Tell Arch #33: 1243 (1282), 1246, narrowing of 12mkqr
+- CORRECTED: 1246, 1247 are Port's; duties step 2 = 1248; next free 1249. Port's claude/small-p34-1 changes slice/question-reading + filings: sm-b15-small takes it in; its claude/br-14a adds maySeeCase to case-checks. Port writes 12a against the 1244 signatures
+- numbers SETTLED: 1246 small-p34-1, 1247 br-14a (Port), 1248 duties step 2. ny1hrh6fv is DONE by Port on small-p34-1: taken out of sm-b15-small (only nxx50srhd stays)

@@ -6,7 +6,7 @@
 
 The contract of `slice/contradiction` was shortened in its prose to stay within its bound; no rule of it was dropped, and four citations that stand on the item beside went.
 
-**Decided, as rulings (item ITEM)**
+**Decided, as rulings (item 1243)**
 1. `steps`: that a step proposed in a run over a hidden project was set aside is told in that project alone, once it is taken up too, though everybody then sees the step. *Why:* the act was done there while nobody else could know of it (`5cnh6y`). *Cost:* others see the step and not that somebody had doubted it.
 2. `understanding`: each setting aside and taking up is told to its own side. One set aside before all and taken up for a hidden project stands set aside, without `taken`, for everybody else, who may take it up too. *Cost:* two sides may each hold one made of the same proposal.
 3. `counsel-packets`: one set aside that a packet took since is told of only to whoever may know of the packet. *Why:* `taken`, or a refusal of one shown as untaken, would tell of the packet. *Cost:* for the others it leaves the list without a word, as an open one that is taken does already.
@@ -26,15 +26,15 @@ The contract of `slice/contradiction` was shortened in its prose to stay within 
 16. `contradiction-acts`: a respect taken from one set aside counts among those recommended and taken; one set aside and not taken is counted nowhere, as before.
 17. `contradiction`: a recommendation is about the project its run was over, and the questions and projects its two sides are of.
 
-**Read, by who didn't write them:** all fourteen packages, the first ten by one reader and the other four, with the words and the page, by another. Mended: `plan-replies` answered that the reason of an adopted option was removed where none had been given; it is `nothing_there` now. The test of the rungs of `slice/steps` counts setting aside among the reversible acts. Raised as a flaw notice on `slice/registers` `rowsMovedAfter`: a row's removal is told under one of the ids that name it, so what was said of a proposed match that names an older one is shown to nobody and yet stays in storage. No match can be proposed before the assisted part of the registers has come.
+**Read, by who didn't write them:** all fourteen packages, the first ten by one reader and the other four, with the words and the page, by another. Mended: `plan-replies` answered that the reason of an adopted option was removed where none had been given; it is `nothing_there` now. The test of the rungs of `slice/steps` counts setting aside among the reversible acts. Raised as flaw notice `npp6kxhdv` on `slice/registers` `rowsMovedAfter`: a row's removal is told under one of the ids that name it, so what was said of a proposed match that names an older one is shown to nobody and yet stays in storage. No match can be proposed before the assisted part of the registers has come.
 
 **Notices.** Met: those on `b386fv` of thirteen packages (ids.txt; `slice/contradiction` had none). Read, and asking nothing of the package:
 - `n3adeb2km` (`4v8k5m`, `slice/bias`): what is new, that an AI's new suggestion against a claim voids a held check, is `slice/case-checks`' by item 1239. `lensMovedAfter` still tells every act that may move a lens.
 - `ndfkdnpz8` (`hy2tqr`, `slice/counsel-packets`): what is new is of an action, a letter and a filing whose statement stands by another team's case. A packet's statement stands on the team's own determination and waits for no case (`statementOutside` of `slice/filings`), so there is no such case to name; another team's findings are named already.
 - `nsg7v3j3g` (`vkn739`, `slice/register-imports`): what is new is of a published case and a review copy; imports are as they were.
-- those on `72p2gr` (item 1231, on main since): only a search over the registers in the member's own words is the asker's alone, which `slice/register-imports` does already; nothing changes for the other nine.
+- those on `72p2gr` (item 1238, on main since): only a search over the registers in the member's own words is the asker's alone, which `slice/register-imports` does already; nothing changes for the other nine.
 
-**How tested.** TESTED
+**How tested.** `pnpm check` of the fourteen packages of `slice/` and of `edge/words`, each through the record, on the code where it last changed. The first runs found three wrong expectations, all in tests: the count of reversible acts in `slice/steps`; a case of three acts at once in `slice/register-imports`, in which one just set aside may now be taken up; and in `slice/understanding` two proposals of one instant, whose order goes by their ids. Whole type check, biome, package keys and `canon merged --dry-run`. What `slice/citing` and `edge/words` came to with main is `ci`'s to run.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
