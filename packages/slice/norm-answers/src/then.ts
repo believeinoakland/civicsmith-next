@@ -8,6 +8,7 @@ import { type BindingRead, bindingTurnsOn, binds, bodiesAbove, daysToAsk } from 
 import {
   type InForceAnswer,
   inForce,
+  inForceTurns,
   type NormId,
   type NormUnknown,
   normDocuments,
@@ -21,6 +22,7 @@ import type * as C from "../contract.ts";
 import { daysGiven } from "./act.ts";
 import { isSeen } from "./counts.ts";
 import { onceHeld } from "./once.ts";
+import { forceHeld, forceTurnsHeld } from "./recorded.ts";
 import { eventNow, officeNow } from "./spelling.ts";
 import type { State } from "./state.ts";
 import { accept, must, refuse } from "./values.ts";
@@ -69,22 +71,24 @@ function notesOf(...each: readonly (readonly RemovedNote[] | undefined)[]): read
 
 type InForce = Said["inForce"];
 type Binds = Said["binds"];
-/** What two days' answers come to: the one both give; and where they differ, undetermined, by the reason of the one that
- *  is so already, or else since the act has no exact day. Two versions in force are two answers. What went of either day's
- *  answer is told with the one. */
+type Several<T> = readonly [T, ...T[]];
+/** What the days' answers come to: the one that all give; and where they differ, undetermined, by the reason of the first
+ *  that is so already, or else since the act has no exact day. Two versions in force are two answers. What went of any
+ *  day's answer is told with the one. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:tnxf4b — The removal of cited material is never silent
-function forceOver(first: InForceAnswer, last: InForceAnswer, event: EventId): InForceAnswer {
-  return withNotes(forceOfBoth(first, last, event), notesOf(first.removed, last.removed));
-}
+const forceOver = (all: Several<InForceAnswer>, event: EventId): InForceAnswer =>
+  withNotes(forceOnAll(all, event), notesOf(...all.map(({ removed }) => removed)));
 const withNotes = (answer: InForceAnswer, removed: readonly RemovedNote[]): InForceAnswer =>
   removed.length === 0 ? answer : { ...answer, removed };
-function forceOfBoth(first: InForceAnswer, last: InForceAnswer, event: EventId): InForceAnswer {
-  if (first.answer === last.answer && first.version === last.version) return first;
-  if (first.answer === "undetermined") return first;
-  if (last.answer === "undetermined") return last;
-  const versions = [first.version, last.version].filter((one) => one !== null);
-  const reason = first.answer === last.answer ? { versionsCover: versions } : { eventUndated: event };
+function forceOnAll(all: Several<InForceAnswer>, event: EventId): InForceAnswer {
+  const unsure = all.find(({ answer }) => answer === "undetermined");
+  if (unsure !== undefined) return unsure;
+  const [first] = all;
+  const versions = [...new Set(all.map(({ version }) => version))];
+  const isAlike = all.every(({ answer }) => answer === first.answer);
+  if (isAlike && versions.length === 1) return first;
+  const reason = isAlike ? { versionsCover: versions.filter((one) => one !== null) } : { eventUndated: event };
   return { answer: "undetermined", reason, version: null };
 }
 const undated: BindingRead = Object.freeze({
@@ -93,11 +97,11 @@ const undated: BindingRead = Object.freeze({
   restsOn: [],
   removed: [],
 });
-const bindsOver = (all: readonly [BindingRead, ...BindingRead[]]): BindingRead => ({
+const bindsOver = (all: Several<BindingRead>): BindingRead => ({
   ...bindsOnAll(all),
   removed: notesOf(...all.map(({ removed }) => removed)),
 });
-function bindsOnAll(all: readonly [BindingRead, ...BindingRead[]]): BindingRead {
+function bindsOnAll(all: Several<BindingRead>): BindingRead {
   // That nothing is recorded for one day is no reason where something recorded binds on another.
   const unsure = all.find((one) => one.answer === "undetermined" && one.why !== "not_recorded");
   if (unsure !== undefined) return unsure;
@@ -173,11 +177,13 @@ export function normThen(
     const answer = binds(bindings, ctx, { norm: norm as NormId, body, date });
     return answer.ok ? answer.value : unanswered;
   };
+  // Both may turn between the first day and the last too: what the call may not see gives no day.
   const isOneDay = day.first === day.last;
-  const forceFirst = force(day.first);
+  const turns = isOneDay ? null : must(inForceTurns(norms, ctx, { norm: norm as NormId, path: portion }), "when a held norm turns");
+  const later = turns === null ? [] : daysToAsk(day, [turns]).slice(1);
   const between = isOneDay ? [] : daysBinding(state, ctx, norm as NormId, body, day).slice(1);
   return accept({
-    inForce: (isOneDay ? forceFirst : forceOver(forceFirst, force(day.last), acted)) as InForce,
+    inForce: forceOver([force(day.first), ...later.map(force)], acted) as InForce,
     binds: bindsOver([binding(day.first), ...between.map(binding)]) as Binds,
   });
 }
@@ -218,25 +224,33 @@ function lacksKnown(state: State, ctx: CallContext, norm: string, date: string):
   if (!read?.ok || !held?.ok || read.value.answer.answer !== "undetermined") return false;
   return held.value.knownThrough.some(({ source }) => isSeen(state, ctx, source.document));
 }
-/** Which answers to a call rest on a text kept from it: whether a portion of it was in force; or one of another norm
- *  that it overrides; and whatever is undetermined since nothing tells how long a version was in force. It is judged by what
+/** Which answers to a call rest on a text kept from it: whether a portion of it was in force; or one of another norm that
+ *  it overrides on any day of the act, `actual` to the whole record; and whatever is undetermined since nothing tells how long a version was in force. It is judged by what
  *  the call reads, so that nothing hidden from it for another reason bears on this. */
 function restsOnKept(
-  ...[state, ctx, one, , day, read, held]: [...Parameters<typeof normThen>, read: Told, held: Told]
+  ...[state, ctx, one, , day, read, actual]: [...Parameters<typeof normThen>, read: Told, actual: ActDay]
 ): Readonly<Record<keyof Told, boolean>> {
   const { norm, portion } = one;
   const at = portion === null ? null : portionOf(state.given.norms, state.given.whole(), norm as NormId, portion);
   const isOfKept =
     read.inForce === null && at?.ok === true && textKept(state, ctx, norm).includes(at.value.passage.document);
-  const over = held.inForce?.reason as { readonly overriddenBy?: { readonly norm: string } } | undefined;
-  const by = over?.overriddenBy?.norm;
-  const isOverridden =
-    by !== undefined && normOf(state.given.norms, ctx, by as NormId).ok && textKept(state, ctx, by).length > 0;
+  // By each day's own answer: what they come to together names no override that stood on some of them alone.
+  const asked = (named: string, path: PortionPath | null, on: ActDay): readonly string[] => {
+    if (on === "undated") return [];
+    const turns = forceTurnsHeld(state, named as NormId, path);
+    return daysToAsk(on, turns.ok ? [turns.value] : []);
+  };
+  const overriding = (date: string): readonly NormId[] => {
+    const told = forceHeld(state, { norm: norm as NormId, path: portion, date });
+    return told.ok && "overriddenBy" in told.value.reason ? [told.value.reason.overriddenBy.norm] : [];
+  };
+  const isOverridden = [...new Set(asked(norm, portion, actual).flatMap(overriding))].some(
+    (by) => normOf(state.given.norms, ctx, by).ok && textKept(state, ctx, by).length > 0,
+  );
   const lacks = (answer: Told[keyof Told]) =>
-    day !== "undated" &&
     answer?.answer === "undetermined" &&
     [norm, ...idsIn(answer, "STD")].some((named) =>
-      [day.first, day.last].some((date) => lacksKnown(state, ctx, named, date)),
+      asked(named, null, day).some((date) => lacksKnown(state, ctx, named, date)),
     );
   const { binds } = read;
   const isUnsure = binds?.answer === "undetermined" && binds.why === "in_force_undetermined";
@@ -258,8 +272,7 @@ export function normTold(state: State, ctx: CallContext, one: NormAt, act: ActAt
       answered(state, whole, one, act, on),
     );
   const read = ctx === whole ? heldOn(day) : answered(state, ctx, one, act, day);
-  const held = heldOn(actDay(state, act.event));
-  const isKept = restsOnKept(state, ctx, one, act, day, read, held);
+  const isKept = restsOnKept(state, ctx, one, act, day, read, actDay(state, act.event));
   // The norm is read once more only where one of its answers is lacking, which is seldom.
   const none = read.inForce === null || read.binds === null ? untold(state, ctx, one.norm as NormId) : null;
   return {

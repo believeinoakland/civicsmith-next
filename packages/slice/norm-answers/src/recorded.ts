@@ -9,6 +9,7 @@ import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { bindingTurnsOn, bindsWithout, bodiesAbove } from "@civicsmith/substrate-norm-binding";
 import {
   inForce,
+  inForceTurns,
   knownThroughOf,
   type NormId,
   normDocuments,
@@ -53,6 +54,12 @@ type OnDay = { readonly norm: NormId; readonly path: PortionPath | null; readonl
 export const forceHeld = (state: State, { norm, path, date }: OnDay) =>
   onceHeld(state, named("in force", [norm, path, date]), () =>
     inForce(state.given.norms, state.given.whole(), { norm, path, date }),
+  );
+/** The days on which it may turn whether a norm, or a portion of it, was in force or overridden: asked for within a call
+ *  alone, and never kept or told. */
+export const forceTurnsHeld = (state: State, norm: NormId, path: PortionPath | null) =>
+  onceHeld(state, named("in force turns", [norm, path]), () =>
+    inForceTurns(state.given.norms, state.given.whole(), { norm, path }),
   );
 export const versionHeld = (state: State, { norm, date }: Pick<OnDay, "norm" | "date">) =>
   onceHeld(state, named("version in force", [norm, date]), () =>

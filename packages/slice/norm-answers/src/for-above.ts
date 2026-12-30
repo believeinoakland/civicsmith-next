@@ -14,10 +14,11 @@ import { allCount, isGone, tellsProject } from "./counts.ts";
 import {
   boundOn,
   daysBinding,
+  daysInForce,
   forceOn,
   forceTold,
   listOf,
-  onBoth,
+  overDays,
   partOfDocuments,
   ruleDocuments,
   standsThen,
@@ -106,12 +107,11 @@ export const normNamed: typeof C.normNamed = (handle, ctx, of) => {
   const about = { items: [pair.norm] };
   if (!normCounts(state, pair)) return refuse("norm_unknown", about);
   const day = dayNamed(state, pair);
-  const on = day === "undated" ? [] : [...new Set([day.first, day.last])];
-  const told = on.map((date) => {
+  const told = overDays(day === "undated" ? [] : daysInForce(state, pair, day), (date) => {
     const force = forceOn(state, null, pair, date);
-    return force?.answer === "overridden" ? ({ reads: "no" } as const) : forceTold(force, pair.norm);
+    return force?.answer === "overridden" ? { reads: "no" } : forceTold(force, pair.norm);
   });
-  if (told.length > 0 && told.reduce(onBoth).reads === "no") return refuse("norm_not_in_force", about);
+  if (told.reads === "no") return refuse("norm_not_in_force", about);
   return accept(normTold(state, ctx, pair, pair));
 };
 export const daysOfAct: typeof C.daysOfAct = (handle, event) => {
@@ -236,13 +236,13 @@ export const stoodFor: typeof C.stoodFor = (handle, of, mayGo, within) => {
   const all = zone === null ? null : actHeld(state, within, pair, zone);
   const going = mayGo === null ? state : state.narrowed(mayGo);
   const days = mayGo === null || zone === null ? (all?.days ?? null) : actHeld(going, within, pair, zone).days;
-  const on = days === null ? [] : [...new Set([days.first, days.last])];
+  const asked = days === null ? [] : [...daysInForce(going, pair, days), ...daysBinding(going, pair, days)];
   const rests = ruleDocuments(state, within, pair, { list: { laws: [] }, shownBy: [] }, all?.days ?? null);
   const over = "none" in list ? null : standsThen(going, within, pair, list, days).overriding;
   return {
     ...stoodThen(going, within, pair, days),
-    by: (days === null ? [] : daysBinding(going, pair, days)).map((date) => ({
-      inForce: on.includes(date) ? (forceOn(going, within, pair, date) as C.NormThen["inForce"]) : null,
+    by: [...new Set(asked)].sort().map((date) => ({
+      inForce: forceOn(going, within, pair, date) as C.NormThen["inForce"],
       binds: boundOn(going, within, pair, date) as C.NormThen["binds"],
     })),
     overriddenBy: over?.flatMap(({ law, citation }) => (law === null ? [citation] : [])) ?? null,

@@ -2,7 +2,9 @@
 // told so closely that nothing counts by which the answer can't have been another for a while. A look pins what stood then,
 // since what was withdrawn or ended since is told of by no read; what stands now is read anew beside it.
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { daysToAsk } from "@civicsmith/substrate-norm-binding";
 import {
+  inForceTurns,
   knownThroughOf,
   type NormId,
   normOf,
@@ -32,6 +34,15 @@ export type Own = {
 type Later = { readonly norm: NormId; readonly events: readonly string[] };
 /** The dates an act is judged at: both ends of its day, each once. */
 const datesOf = (day: ActDay): readonly string[] => (day === "undated" ? [] : [...new Set([day.first, day.last])]);
+/** Whether an act is known only to several days, between which too it may turn whether a version was in force. */
+const isSeveral = (day: ActDay): boolean => day !== "undated" && day.first !== day.last;
+/** The dates it is judged at with those between on which that may turn. They are asked on alone, and never pinned, for a
+ *  place in a list that such days make moves with each record. */
+function turningDates({ given: { norms, whole } }: State, norm: NormId, path: Portion, day: ActDay): readonly string[] {
+  if (day === "undated" || !isSeveral(day)) return datesOf(day);
+  const turns = inForceTurns(norms, whole(), { norm, path: path as Parameters<typeof inForceTurns>[2]["path"] });
+  return daysToAsk(day, turns.ok ? [turns.value] : []);
+}
 /** The events by which a norm's own period begins and ends. */
 function periodEvents(state: State, norm: NormId, ctx: CallContext): readonly string[] {
   const held = normOf(state.given.norms, ctx, norm);
@@ -55,7 +66,7 @@ export function ownOf(state: State, norm: NormId, path: Portion, day: ActDay): O
     effective !== null && "event" in effective ? [effective.event] : [],
   );
   const later = new Map<NormId, Later>();
-  for (const date of datesOf(day)) {
+  for (const date of turningDates(state, norm, path, day)) {
     const own = versionInForce(norms, ctx, { norm, date });
     for (const { id } of own.ok ? own.value.laterVersions : [])
       later.set(id, { norm: id, events: periodEvents(state, id, ctx) });
@@ -84,7 +95,8 @@ export function changesSince(state: State, mark: Mark, day: ActDay, isActMoved: 
   const inDates = (events: readonly string[]): Places => dated.of(new Set(events)).map((at) => `dates ${at}`);
 
   /** Where it came to be known, or ceased to be, that a version was in force on a date by a member's records. One added
-   *  beside another that says so too changes nothing, nor does one of a version whose end is stated. */
+   *  beside another that says so too changes nothing, nor does one of a version whose end is stated. Of an act of several
+   *  days each record that reaches it counts by itself, since a day between may have been known by that one alone. */
   const knownMoved = (stood: Own | undefined, norm: NormId): Places => {
     const held = normOf(norms, whole(), norm);
     const records = knownThroughOf(norms, whole(), norm);
@@ -102,6 +114,10 @@ export function changesSince(state: State, mark: Mark, day: ActDay, isActMoved: 
       // One that stood at the look was told of since by its withdrawal alone, and one made since by its making first.
       return { ...one, at, isOld: at.length === (one.isWithdrawn ? 1 : 0) };
     });
+    if (isSeveral(day) || (isActMoved && (stood?.known.length ?? 0) > 1))
+      return each
+        .filter(({ through }) => isActMoved || through === null || day === "undated" || through >= day.first)
+        .flatMap(({ at }) => at.map((place) => `norms ${place}`));
     type Known = (typeof each)[number];
     /** Whether a record had it known at a date, `null` where nothing tells any more: so of one made since a look, of a day
      *  that the act has no more; and of one that came and went with its document. */
