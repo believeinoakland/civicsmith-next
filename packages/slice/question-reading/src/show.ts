@@ -88,7 +88,8 @@ export const isWithheld = (
   seen.includes(false) ||
   legs.some(
     (one) =>
-      isThroughWithheld(question, one) || amountsOf(one.earns.occurrence).some((fact) => !isToldOf(state, ctx, fact)),
+      isThroughWithheld(question, one) ||
+      amountsOf(state, one.earns.now, one.earns.occurrence).some((fact) => !isToldOf(state, ctx, fact)),
   );
 
 /** The conditions the call is told: one that would tell of a later norm, or an amount, it may not see is left out. */

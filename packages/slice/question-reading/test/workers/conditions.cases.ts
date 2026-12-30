@@ -394,6 +394,14 @@ export const Cases = casesObject({
           [[], [null], true],
         ],
       );
+      // Of a leg written while it stood so, that the amount went is told to nobody who couldn't see it.
+      const later = await t.asked("Was the award posted?");
+      const second = await t.cited(later.id, t.cites(target));
+      await t.done("ann", withdrawFact, { fact: less.fact, reason: "It was of another award." });
+      const told = async (who: "ann" | "bo") =>
+        (await t.shown(later.id, second, who)).conditions.map((one) => one.what);
+      assert.deepEqual([await told("ann"), await told("bo")], [["occurrence_moved"], []]);
+      await t.limit((await amount("$30,000", [award.id])).document, [DUES]);
       // By that one alone it lies outside, and there is no such occurrence.
       await t.done("ann", withdrawFact, { fact: larger.fact, reason: "It was misread." });
       assert.deepEqual((await read("ann"))[0], ["gone"]);

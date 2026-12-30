@@ -211,8 +211,8 @@ function passageEarns(state: State, { document, extent }: CitedPassage): readonl
 // canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
 // canon:nvqmnn — Each step of derivation can only weaken a grade
 function amountsRead(
-  { given, whole }: State,
-  { obligation }: Extract<Now, { readonly kind: "occurrence" }>,
+  state: State,
+  now: Now,
   occurrence: Extract<OccurrenceNow, { readonly occurrence: unknown }>,
 ): {
   readonly letters: readonly (GradeLetter | null)[];
@@ -221,14 +221,12 @@ function amountsRead(
 } {
   const lies = occurrence.occurrence.derivation.heldAgainst?.lies;
   if (lies === undefined) return { letters: [], documents: [], placed: true };
-  const trigger = obligation?.fields.trigger;
-  const { from = null, upTo = null } = (trigger?.kind === "event" && trigger.onlyWhere) || {};
-  const limits = [from, upTo].flatMap((one) => (one === null ? [] : [one.limit]));
+  const { given, whole } = state;
   const letters: (GradeLetter | null)[] = lies === "undetermined" ? [null] : [];
   const documents = new Set<Id<string>>();
   let placed = true;
   // A fact read from another rests on that one, whose passage it is.
-  const facts = new Set<MoneyFactId>([...amountsOf(occurrence), ...limits]);
+  const facts = new Set<MoneyFactId>(amountsOf(state, now, occurrence));
   for (const id of facts) {
     const fact = orNull(factOf(given.money, whole, id));
     letters.push(fact?.grade.reading.letter ?? null);

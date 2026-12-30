@@ -18,7 +18,7 @@ import {
 } from "@civicsmith/slice-question-keeping";
 import { gradeFactsOf, type StalePosition, staleSince } from "@civicsmith/substrate-analysis";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
-import type { MoneyFactId } from "@civicsmith/substrate-money";
+import { factOf, type MoneyFactId, statesOf } from "@civicsmith/substrate-money";
 import { type Norm, normOf, portionOf } from "@civicsmith/substrate-norms";
 import {
   type EventOutside,
@@ -206,7 +206,7 @@ export const weightOf = (kind: LegTarget["kind"], what: C.LegConditionCode): Wei
 export type Raised = C.LegCondition & { readonly tells: readonly (Id<"STD"> | MoneyFactId)[] };
 
 /** What a later reading is compared with, in `LegStood.compared`: each move known as the leg was written; and of what is
- *  told only by how it stood, that. Digests, numbers and codes alone. */
+ *  told only by how it stood, that. Digests, numbers, codes and ids alone. */
 type Compared = {
   readonly moves: readonly string[];
   /** The digest of the account a question's own conclusion stood on. */
@@ -214,6 +214,8 @@ type Compared = {
   /** The version an obligation was at, and how the occurrence stood. */
   readonly version?: number;
   readonly state?: string | null;
+  /** The amounts and limits it stood so by. */
+  readonly amounts?: readonly MoneyFactId[];
   /** The newest edition of the case. */
   readonly newest?: number;
 };
@@ -228,13 +230,21 @@ export const isRead = (occurrence: OccurrenceNow): occurrence is OccurrenceRead 
 /** Whether the record derives no such occurrence. */
 export const isNone = (occurrence: OccurrenceNow): boolean =>
   occurrence === "unknown" || (occurrence !== null && typeof occurrence === "object" && "heldAgainst" in occurrence);
-/** The amounts by which it is told whether an occurrence's event lies within the limits of its duty. */
-export const amountsOf = (occurrence: OccurrenceNow): readonly MoneyFactId[] =>
-  isRead(occurrence)
-    ? (occurrence.occurrence.derivation.heldAgainst?.facts ?? [])
+/** The amounts by which it is told whether an occurrence's event lies within the limits of its duty, and those limits,
+ *  each with every state of its figure; none where its duty states no limits. */
+export function amountsOf(state: State, now: Now, occurrence: OccurrenceNow): readonly MoneyFactId[] {
+  const facts = isRead(occurrence)
+    ? occurrence.occurrence.derivation.heldAgainst?.facts
     : occurrence !== null && typeof occurrence === "object"
       ? occurrence.heldAgainst
-      : [];
+      : undefined;
+  const trigger = now.kind === "occurrence" ? now.obligation?.fields.trigger : undefined;
+  if (facts === undefined || trigger?.kind !== "event") return [];
+  const { from = null, upTo = null } = trigger.onlyWhere ?? {};
+  const limits = [from, upTo].flatMap((one) => (one === null ? [] : [one.limit]));
+  const states = statesOf(state.given.money, state.whole, limits).held.flatMap((one) => one?.states ?? []);
+  return [...new Set([...facts, ...limits, ...states.map(({ fact }) => fact)])];
+}
 
 /** Every move its owner tells of the thing, against what it is compared with: `null` for how it stands to be compared
  *  with later. */
@@ -326,8 +336,11 @@ function movesOf(
     }
     case "occurrence": {
       const { obligation } = now;
+      // One that went or was withdrawn since would be told of by the move too. What is held no more tells nothing.
+      const stoodBy = (before?.amounts ?? []).filter((one) => factOf(state.given.money, state.whole, one).ok);
+      const amounts = [...stoodBy, ...amountsOf(state, now, occurrence)];
       if (obligation === null) gone(null);
-      else if (isNone(occurrence)) gone(null, amountsOf(occurrence));
+      else if (isNone(occurrence)) gone(null, amounts);
       if (obligation === null) return raised;
       if (obligation.withdrawn !== null)
         raise("obligation_withdrawn", obligation.withdrawn.at, obligation.withdrawn.at);
@@ -339,7 +352,7 @@ function movesOf(
         const { state: stands, transitions } = occurrence.occurrence;
         const last = transitions.at(-1);
         const at = last?.state === stands ? last.at : null;
-        if (stands !== before.state) raise("occurrence_moved", at, at ?? stands, amountsOf(occurrence));
+        if (stands !== before.state) raise("occurrence_moved", at, at ?? stands, amounts);
       }
       return raised;
     }
@@ -369,6 +382,7 @@ export function compare(
               moves,
               version: now.obligation?.version ?? 0,
               state: isRead(occurrence) ? occurrence.occurrence.state : (comparedOf(stood)?.state ?? null),
+              amounts: isRead(occurrence) ? amountsOf(state, now, occurrence) : (comparedOf(stood)?.amounts ?? []),
             }
           : { moves };
   return compared as unknown as JsonValue;
