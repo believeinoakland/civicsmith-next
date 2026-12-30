@@ -2585,10 +2585,10 @@ const structuring = (m: Matter, d: Draws): Made => {
   const columns = d.mix(
     kinds.map(({ label }, at) => ({ text: (kinds[moved.get(at) ?? at] as (typeof kinds)[number]).text, label, at })),
   );
-  const table = [
-    columns.map(({ text }) => text),
-    ...Array.from({ length: 6 }, row).map((cells) => columns.map(({ at }) => cells[at])),
-  ]
+  const rows = Array.from({ length: 6 }, row);
+  // One count stands twice, so that the cells themselves show that it names no row.
+  rows[5] = [...(rows[5] as string[]).slice(0, 5), rows[0]?.[5] as string];
+  const table = [columns.map(({ text }) => text), ...rows.map((cells) => columns.map(({ at }) => cells[at]))]
     .map((cells) => cells.join(" | "))
     .join("\n");
   return sorting(
