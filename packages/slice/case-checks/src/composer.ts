@@ -7,7 +7,7 @@ import { findingKey } from "./chain.ts";
 import { composeCase, compositionOf, editionOf } from "./compose.ts";
 import { coveredByForm, goneCited, mayShowCited, restsMade, seesCited, standsStill } from "./copied.ts";
 import { judgeCase } from "./judge.ts";
-import { mayNotName } from "./persons.ts";
+import { isSignedAccount, mayNotName } from "./persons.ts";
 import type { State } from "./state.ts";
 import { NOWHERE } from "./texts.ts";
 import { Telling } from "./told-as.ts";
@@ -40,7 +40,8 @@ export const composerOf = (state: State): DraftComposer => ({
   names: (people) => new Telling(state, people).names(),
 });
 /** The evidence of a copy without the names of those told of by title alone, wherever the case itself would give one: a
- *  copy may be read before its owners put that right. A code of the case, in small letters and one word, is no text. */
+ *  copy may be read before its owners put that right. In a member's signed account too, which the case prints as it
+ *  stands: the owners are told of the name before they sign, and may yet do without the account. A code of the case, in small letters and one word, is no text. */
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
 function namesCut(telling: Telling, evidence: Composed["evidence"]): Composed["evidence"] {
   const finder = nameFinder(telling.names(), telling.given());
@@ -48,7 +49,8 @@ function namesCut(telling: Telling, evidence: Composed["evidence"]): Composed["e
     if (Array.isArray(value)) return value.map((one) => cut(one, path));
     if (isObject(value))
       return Object.fromEntries(Object.entries(value).map(([field, one]) => [field, cut(one, [...path, field])]));
-    if (typeof value !== "string" || /^[a-z_]+$/.test(value) || !mayNotName(path)) return value;
+    if (typeof value !== "string" || /^[a-z_]+$/.test(value) || !(mayNotName(path) || isSignedAccount(path)))
+      return value;
     return finder(value).reduceRight((text, { from, to }) => text.slice(0, from) + COVER_MARK + text.slice(to), value);
   };
   return telling.inside().length === 0

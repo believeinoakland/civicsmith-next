@@ -16,6 +16,7 @@ import { editionAsSigned, removedFrom, whereStands } from "@civicsmith/slice-pub
 import type { EvidencePart } from "@civicsmith/slice-review-copies";
 import type { Composition } from "./compose.ts";
 import type { Stated } from "./making.ts";
+import { accountsOf, observedOf } from "./observed.ts";
 import { smallNames } from "./persons.ts";
 import { outcomesOf } from "./slots.ts";
 import { acknowledgedAct } from "./standing.ts";
@@ -260,7 +261,13 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
     ),
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
   name_in_small_letters: ({ document, now: { making } }) =>
-    smallNames(making.state, making.ctx, document, making.telling).map(({ name, at }) => ({ ...NOWHERE, ...at, name })),
+    smallNames(
+      making.state,
+      making.ctx,
+      document,
+      making.telling,
+      accountsOf(making.state, making.ctx, observedOf(document)),
+    ).map(({ name, at }) => ({ ...NOWHERE, ...at, name })),
   // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
   words_to_check: (noticing) => {
     const { document } = noticing;

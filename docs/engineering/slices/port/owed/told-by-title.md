@@ -12,7 +12,8 @@ Notices unit 10, part 4. Bob's item [1091](../../../../harvest/rulings/1091.md) 
 - **Two documents by one such person** are one source, whichever of their names each has (`wordOfOne`, `slice/case-judging`): said to be apart, they hold the case back, and only the owners are told why.
 - **What Civicsmith says a case leaves out** (`LeftOutOfCase`) has no word of a name kept inside, since no owner could write it otherwise: it says then only that something was left out or set aside.
 - **A reader outside** sees a mark in place of the name in the draft's words and in the evidence (`name_inside`). Where nobody can tell which names those are, they see none of the draft's words.
-- **What stays the documents':** their words, titles, authors and sources, a register's rows, and a member's signed account.
+- **What stays the documents':** their words, titles, authors and sources, and a register's rows.
+- **A member's account that the case carries as it stands**, a signed account of a document or an observation: no owner can write it otherwise. Whoever it names needs a recorded basis, as anywhere in the case (`277yj4`, `0pq0q9`), and without one the case is held back. Of somebody told of by title alone it stands, and each name of theirs in it is told to the owners before they sign: they tell of them by name, have the member write it anew, or do without it. In a review copy the name is covered in a signed account; an observation goes as a document does.
 
 ## Left
 

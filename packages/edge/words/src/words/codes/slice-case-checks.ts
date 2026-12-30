@@ -172,7 +172,7 @@ export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "noti
   words_to_check:
     "Nothing found in the case holds these words, and a program can't tell whether they are so: an amount rounded or worked out, an office by another name, or something the case doesn't have. Check that what the case shows bears them out, or change them.",
   name_in_small_letters:
-    "This may be the name of a person whom the case doesn't name. If it is, say why the case names them, or write it without the name.",
+    "This may be the name of a person whom the case doesn't name. If it is, say why the case names them, or write it without the name. What a member signed or observed only that member can write anew.",
   left_out: "This is left out, since it would tell the hour.",
   released_from_hold: "The safety check once held this file, and it was released.",
   not_included: "This is not included in the case, which gives its fingerprint alone.",

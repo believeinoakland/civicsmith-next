@@ -328,7 +328,7 @@ class Naming {
     return (
       checkStated(document, statedParts(document)).filter(({ check }) => check === "words_accuse").length +
       checkCaseDocument(document).filter(({ check }) => check === "hour_told").length +
-      namedWithoutBasis(state, this.#making.ctx, document, this.#making.telling).length +
+      namedWithoutBasis(state, this.#making.ctx, document, this.#making.telling, []).length +
       contactsTold(state.given.jurisdiction().view, document, offices).length
     );
   }

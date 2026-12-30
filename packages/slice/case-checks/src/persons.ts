@@ -4,8 +4,9 @@ import type { CaseDocument } from "@civicsmith/slice-case-document";
 import { nameFinder } from "@civicsmith/slice-case-drafts";
 import { isMembersText } from "@civicsmith/slice-case-judging";
 import { type Entity, entitiesNamed } from "@civicsmith/substrate-entities";
+import type { Account } from "./observed.ts";
 import type { State } from "./state.ts";
-import { textsOf, type Where } from "./texts.ts";
+import { type TextAt, textsOf, type Where } from "./texts.ts";
 import type { Telling } from "./told-as.ts";
 
 type Ctx = Parameters<typeof entitiesNamed>[1];
@@ -26,14 +27,17 @@ const NOT_ITS_WORDS: ReadonlySet<string> = new Set([
   "by",
   "acceptedBy",
 ]);
+/** By which fields a member's signed account of a document is reached. */
+const SIGNED_ACCOUNT = "attestations.signed.statement";
 /** What the team itself says of a document: why it relies on one that nothing confirms, how a source it withholds knows,
- *  what shows a document genuine, and why members released a file. The rest is the document's own, or the record's. */
+ *  what shows a document genuine, why members released a file, and what a member signed of its capture. The rest is the document's own, or the record's. */
 const SAID_OF_A_DOCUMENT: ReadonlySet<string> = new Set([
   "selfAttested.reason",
   "source.knows.words",
   "source.genuine.who",
   "source.genuine.how",
   "releases.reasons",
+  SIGNED_ACCOUNT,
 ]);
 /** Whether a text is the case's own words: not one of those fields, nor what a team is called, nor what is quoted of a
  *  standard. What the team has at stake it says itself. */
@@ -62,11 +66,14 @@ export const itsWords = (path: readonly string[]): boolean => {
   return !isOfRecord && isItsWords(path);
 };
 
+/** Whether a text is a member's signed account of a document: their own words, which no owner can write otherwise. */
+export const isSignedAccount = (path: readonly string[]): boolean => path.join(".") === `materials.${SIGNED_ACCOUNT}`;
+
 /** The words in which a case may not give the name of somebody it tells of by title alone: the case's own, and nothing that
- *  a document, a list or a rule says, whatever part of the case that stands in. */
+ *  a document, a list or a rule says, whatever part of the case that stands in, nor a member's signed account. */
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
 export const mayNotName = (path: readonly string[]): boolean =>
-  isMembersText(path) || (isItsWords(path) && itsWords(path));
+  !isSignedAccount(path) && (isMembersText(path) || (isItsWords(path) && itsWords(path)));
 
 // ---- how a name is written ----
 
@@ -183,12 +190,25 @@ function theirs(state: State, ctx: Ctx, page: readonly string[], id: string, nam
 }
 
 type Named = { readonly name: string; readonly at: Partial<Where> };
-/** Each person whom the case names in its own words, once, where first, and not among those it gives a basis for: those
+type Text = Pick<TextAt, "text" | "at">;
+const observedTexts = (accounts: readonly Account[]): readonly Text[] =>
+  accounts.flatMap(({ stated, words }) => (words === null ? [] : [{ text: words, at: { material: stated } }]));
+/** Each person whom the case names in its own words, or a member in an observation it carries (`accounts`), once, where first, and not among those it gives a basis for: those
  *  whose name is written as the registry writes it, and, with `small`, those of whom it is written in no place so. A name
  *  that may mean several people is borne out where one of them is; and one within a longer name of somebody's is a part
  *  of that. */
-function named(state: State, ctx: Ctx, document: CaseDocument, telling: Telling, small: boolean) {
-  const texts = textsOf(document).filter(({ path }) => isItsWords(path));
+function named(
+  state: State,
+  ctx: Ctx,
+  document: CaseDocument,
+  telling: Telling,
+  accounts: readonly Account[],
+  small: boolean,
+) {
+  const texts: readonly Text[] = [
+    ...textsOf(document).filter(({ path }) => isItsWords(path)),
+    ...observedTexts(accounts),
+  ];
   const known = namesKnown(state, ctx, eachRun(texts, small));
   const based = new Set(basedIn(state, ctx, document));
   // Whom the draft tells of by title alone is looked for by itself (`toldInside`), by more spellings than the registry's.
@@ -227,7 +247,9 @@ function basedIn(state: State, ctx: Ctx, { people }: CaseDocument): readonly str
   return pages.flatMap((page) => personsNamed(state, ctx, page).map(({ id }) => id));
 }
 
-/** Each person whom the case names in its own words and not among those it gives a basis for, once, where first. */
+/** Each person whom the case names in its own words, or a member in an account that it carries, and not among those it
+ *  gives a basis for, once, where first. Whoever is told of by title has one: an account that names them stands as it is,
+ *  since no owner can write it otherwise, and its name is told in a notice (`smallNames`). */
 // canon:0pq0q9 — The check covers every place a case names someone
 // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
@@ -236,8 +258,9 @@ export const namedWithoutBasis = (
   ctx: Ctx,
   document: CaseDocument,
   telling: Telling,
+  accounts: readonly Account[],
 ): readonly Named[] => [
-  ...named(state, ctx, document, telling, false).written.values(),
+  ...named(state, ctx, document, telling, accounts, false).written.values(),
   ...toldInside(document, telling),
 ];
 /** Whether one of these texts has a name, or a word of one by itself, of whom the draft tells of by title alone. */
@@ -268,18 +291,33 @@ function toldInside(document: CaseDocument, telling: Telling): readonly Named[] 
 /** Each person whom the case may name in words that don't count as their name, as in small letters, and whom it names
  *  nowhere else: whether it does, a reader judges. */
 // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
-export function smallNames(state: State, ctx: Ctx, document: CaseDocument, telling: Telling): readonly Named[] {
-  const { written, otherwise } = named(state, ctx, document, telling, true);
-  return [...[...otherwise].flatMap(([id, one]) => (written.has(id) ? [] : [one])), ...wordsAlone(document, telling)];
+export function smallNames(
+  state: State,
+  ctx: Ctx,
+  document: CaseDocument,
+  telling: Telling,
+  accounts: readonly Account[],
+): readonly Named[] {
+  const { written, otherwise } = named(state, ctx, document, telling, accounts, true);
+  return [
+    ...[...otherwise].flatMap(([id, one]) => (written.has(id) ? [] : [one])),
+    ...namesToJudge(document, telling, accounts),
+  ];
 }
 /** Each word by itself, of a name of whom the case tells of by title alone, in every text of the case's own that has it, the
- *  title among them: it may be theirs, another's or no name, which only its owners can tell. */
+ *  title among them: it may be theirs, another's or no name, which only its owners can tell. In a member's account, signed
+ *  or observed, the whole name too, which holds no case back there. */
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
-function wordsAlone(document: CaseDocument, telling: Telling): readonly Named[] {
+function namesToJudge(document: CaseDocument, telling: Telling, accounts: readonly Account[]): readonly Named[] {
   const finder = nameFinder(telling.names(), telling.given());
-  return textsOf(document).flatMap(({ text, at, path }) => {
-    if (!mayNotName(path)) return [];
-    const words = finder(text).flatMap(({ from, to, whole }) => (whole ? [] : [text.slice(from, to)]));
+  const namesIn = ({ text, at }: Text, isAccount: boolean): readonly Named[] => {
+    const words = finder(text).flatMap(({ from, to, whole }) => (whole && !isAccount ? [] : [text.slice(from, to)]));
     return [...new Set(words)].map((name) => ({ name, at }));
-  });
+  };
+  const texts = textsOf(document);
+  return [
+    ...texts.filter(({ path }) => mayNotName(path)).flatMap((one) => namesIn(one, false)),
+    ...texts.filter(({ path }) => isSignedAccount(path)).flatMap((one) => namesIn(one, true)),
+    ...observedTexts(accounts).flatMap((one) => namesIn(one, true)),
+  ];
 }

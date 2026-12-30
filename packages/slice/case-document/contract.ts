@@ -303,7 +303,8 @@ export type LeftOutThing =
  *  whether an AI or a member made it, its claim, `null` where it makes no other than the finding's, the things it names,
  *  each with what it says of that or `null`, and the reason given or `null`. `others`: that something more, of the first
  *  two, was left out that can't be told of, and which of them isn't said; `othersAside`: that a suggestion more was set
- *  aside. What has a word of the name of somebody told of by title alone can't be told of. */
+ *  aside. A document or a suggestion whose title or words have a word of the name of somebody told of by
+ *  title alone can't be told of. */
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 // canon:2jr8tk — A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
 export type LeftOutOfCase = {

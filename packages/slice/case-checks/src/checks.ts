@@ -19,6 +19,7 @@ import { type EvidencePart, type GrantId, saidExpunged } from "@civicsmith/slice
 import { tiesMark } from "@civicsmith/substrate-organisations";
 import { findingKey } from "./chain.ts";
 import type { Composition } from "./compose.ts";
+import { accountsOf, observedOf } from "./observed.ts";
 import { namedWithoutBasis } from "./persons.ts";
 import type { Pins } from "./pins.ts";
 import { acknowledgedAct, acknowledgedIn } from "./standing.ts";
@@ -186,7 +187,7 @@ const ofText = (check: keyof typeof OF_THE_TEXT, judging: Judging): readonly Fou
 /** The checks that go by the case's own text and what is published, and by nothing composed, so that the last look can
  *  ask them of a case prepared before. */
 export const OF_THE_TEXT = {
-  person_without_basis: ({ state, ctx, project, document, telling }) => {
+  person_without_basis: ({ state, ctx, project, document, telling }): readonly Found[] => {
     // canon:10edsg — A member's own matter with a public body is helped in a hidden project of their own, and nothing about the private person is ever published
     const isPrivate = state.given.ownMatter(project);
     const people = document.people.flatMap((person) => {
@@ -195,7 +196,12 @@ export const OF_THE_TEXT = {
       const isBarred = isPrivate && (basis === "private_party" || basis === "consent");
       return isBarred || (!isBorneOut && cites.length === 0) ? [{ name: calledIn(person) }] : [];
     });
-    return [...people, ...namedWithoutBasis(state, ctx, document, telling).map(({ name, at }) => ({ ...at, name }))];
+    const accounts = accountsOf(state, ctx, observedOf(document));
+    return [
+      ...people,
+      ...namedWithoutBasis(state, ctx, document, telling, accounts).map(({ name, at }) => ({ ...at, name })),
+      ...accounts.flatMap(({ stated, words }) => (words === null ? [{ material: stated, isUnmade: true }] : [])),
+    ];
   },
   statement_repeated: ({ state, document }) => {
     const { previous, case: of, statements } = document;

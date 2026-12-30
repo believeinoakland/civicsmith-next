@@ -105,8 +105,8 @@ type FaultPlace = Omit<CheckFault, "check" | "hour">;
  *  `unmade` says that the check could not be made and found nothing: then it has no place, and whether the case would pass
  *  it is undetermined; and `not_publishable` has no `why`.
  *
- *  A person is named by any name the record holds of them, wherever the team's own words stand, what it
- *  says of a document among them, compared without case, spacing and punctuation, but with its accents, so "Jose" isn't
+ *  A person is named by any name the record holds of them, wherever the team's own words stand, what it says of a
+ *  document, a member's signed account of one and an observation that the case carries whole among them, compared without case, spacing and punctuation, but with its accents, so "Jose" isn't
  *  found where the record holds "José" alone. It counts where it is written as the record writes it: each word that
  *  begins there with a capital does in the case too, or, of a name kept all in capitals, the last. In a script that has
  *  capitals, words with none among them never count, though the record writes the name so. One of two to twelve words
@@ -114,7 +114,9 @@ type FaultPlace = Omit<CheckFault, "check" | "hour">;
  *  in none. A name that may mean several people is borne out where the case has a basis for one.
  *
  *  Of whom the draft tells of by title alone, any name in the case's own words is one without a basis, and in a document's
- *  words is not. One word of a name by itself, which may be anybody's, is told in that notice in each text that has it, for
+ *  words is not. Nor is it in a member's signed account or observation, which no owner can write otherwise and which stands
+ *  as it is: each name of theirs there, whole or one word of it, is told in that notice, and the owners may tell of them by
+ *  name, have the member write it anew, or do without it. One word of a name by itself, which may be anybody's, is told in that notice in each text that has it, for
  *  the owners to judge before they sign (`nameFinder` of `slice/case-drafts`). Nor has a title a basis that the case says
  *  of two persons who have the one name: the draft then names whom it means by a name that only they have.
  *
@@ -761,7 +763,8 @@ export type CaseNotice =
   | { readonly notice: "names_in_a_row"; readonly document: Id<string>; readonly names: readonly string[] }
   /** Two to twelve words that may be the name of a person the record knows, and don't count as naming them (`CaseFault`),
    *  as "may grant" of May Grant, or any in small letters alone; where first. The case names them nowhere else, and gives
-   *  no basis for them; whether it means them is the owner's to judge. */
+   *  no basis for them; whether it means them is the owner's to judge. Or what `CaseFault` says is told here of somebody
+   *  told of by title alone. */
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
   | ({ readonly notice: "name_in_small_letters"; readonly name: string } & FaultPlace)
   /** A claim, the title, something left out, or words on a contradiction or a calculation say this, which nothing they are

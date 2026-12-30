@@ -1158,7 +1158,7 @@ export type ComposeRefused = "not_composed" | "composed_too_large";
  *    covered. It asks no caller and waits for nothing. `false` where it cannot tell, and so is a throw.
  *  - `names` takes the persons a draft tells of, and returns every name, the record's others too, of those whom it tells
  *    of by title alone, by which the draft's words are covered. The evidence that `compose` gives has none of them in
- *    what the case says itself. It asks no caller; where it throws, no reader outside is shown the draft's words. */
+ *    what the case says itself, nor in a member's signed account. It asks no caller; where it throws, no reader outside is shown the draft's words. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 // canon:fef1ad — The outside reviewer
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it

@@ -12431,6 +12431,12 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.contact-of-document": {
     en: "The team's own words on this document hold this, or a member's signed account of it. If it is where somebody lives or their own number, whoever wrote them writes them again without it. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers and addresses of offices.",
   },
+  "screen.case.person-observed": {
+    en: "A member's own account names this person, and the case carries that account whole. List them among the people of the case, by name or by title, with the reason. Or that member writes another account without the name, and the finding rests on that one.",
+  },
+  "screen.case.person-of-document": {
+    en: "The team's own words on this document name this person, or a member's signed account of it. List them among the people of the case, with the reason for naming them. Or whoever wrote the words writes them again without the name.",
+  },
   "screen.case.contact-told": {
     en: "Its own words hold this. If it is where somebody lives or their own number, write them again without it. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers and addresses of offices.",
   },

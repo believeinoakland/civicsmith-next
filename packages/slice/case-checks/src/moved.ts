@@ -27,6 +27,7 @@ import { foresee } from "./foreseen.ts";
 import { groundsMark } from "./grounds.ts";
 import { againstMarks, outReached, saidHeld } from "./left-out.ts";
 import { bearsOnMeasured, isTurned, measuredMark } from "./measured.ts";
+import { observedOf } from "./observed.ts";
 import { contactsObserved, contactsTold, factStood } from "./person-facts.ts";
 import { type Pins, pinsOf } from "./pins.ts";
 import { isLimited, maySeeAll, versionHeld } from "./seen.ts";
@@ -613,12 +614,9 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null, withi
       looking.move("person_without_basis", "check_fails", found);
     // One that a member takes off the list of offices is held to be somebody's own again.
     const offices = held.parts.offices.words ?? [];
-    const observed = document.materials.flatMap(({ is, document: id, sha256: stated, travels }) =>
-      is === "observation" && travels.as !== "fingerprint" ? [{ id, stated }] : [],
-    );
     const contacts = [
       ...looking.ask(() => contactsTold(given.jurisdiction().view, document, offices), []),
-      ...looking.ask(() => contactsObserved(state, given.whole(), observed, offices), []),
+      ...looking.ask(() => contactsObserved(state, given.whole(), observedOf(document), offices), []),
     ];
     for (const found of contacts) {
       // One that is gone is told of by the feed of observations.
@@ -629,8 +627,11 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null, withi
   // The names the record holds of a person may be kept since, and so may that this is a member's own matter.
   const telling = new Telling(state, held?.parts.people.words ?? null);
   const judging = { state, ctx: given.whole(), project, document, telling };
-  for (const found of looking.ask(() => OF_THE_TEXT.person_without_basis(judging), []))
-    looking.move("person_without_basis", "check_fails", found);
+  for (const found of looking.ask(() => OF_THE_TEXT.person_without_basis(judging), [])) {
+    // An observation that is gone is told of by its feed, as above.
+    if (found.isUnmade === true) looking.untold ||= !looking.expunged;
+    else looking.move("person_without_basis", "check_fails", found);
+  }
   const isSaid = pins.acknowledged.some((act) => acknowledgedAct(state, project, act)?.kind === "own_matter");
   if (!isSaid && looking.ask(() => given.ownMatter(project), false))
     looking.move("person_without_basis", "check_fails");
