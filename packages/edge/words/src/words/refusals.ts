@@ -585,6 +585,14 @@ export const REFUSALS = {
     "That suggestion is no longer open, or is not one you can see.",
     "Go back to the list of suggestions.",
   ],
+  not_another_answer: [
+    "There is nothing to say of this answer here: it claims the same, or something in it has to be connected or set aside instead, or was already.",
+    "Read again what is still to be decided on.",
+  ],
+  said_otherwise: [
+    "It was already said in this project that the opposite is so.",
+    "Look who said it, and when. Then say it again if yours is to hold instead.",
+  ],
   system_unknown: ["The places your team works in name no such records system.", "Choose one of the systems offered."],
   upload_incomplete: ["Part of the file has not arrived yet.", "Let the upload finish, then try again."],
   upload_unknown: [
