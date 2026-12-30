@@ -7998,7 +7998,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.person.outside-needed": { en: "Say what it is outside of: one rule, or the rules of a body." },
   "screen.person.outside-rule": { en: "One rule" },
   "screen.person.outside-says": {
-    en: "Each is recorded once, with the passage that shows it. By it, what is made or adopted for the body's parts doesn't bind this office.",
+    en: "Each is recorded once, with the passage that shows it. By it, what is made or adopted for the body's parts doesn't bind this office, unless it took it on itself.",
   },
   "screen.person.outside-what": { en: "What is it outside of?" },
   "screen.person.outside-which": { en: "The rule" },
