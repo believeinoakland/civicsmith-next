@@ -1,6 +1,6 @@
 # `set-aside`: a suggestion that was set aside stays visible in the project, apart, and can be taken up later
 
-Item 1229, of Bob's item [1228](../../../../harvest/rulings/1228.md) (`b386fv`, `q0306b`, `cg6zej`, `2jr8tk`). Built in the first pull request: `kernel/work`, `intake/interpretation`, `intake/review` and the eight of `substrate/`, with their words in `edge/words`. Built in the second (2a): `slice/citing`, `slice/question-keeping`, `slice/assistant`, with what `ui/ai` and `ui/question` need of them. Built of the third (2b): `slice/guides`, `slice/sweeps`, `slice/following`, `slice/bias`, `slice/steps`, `slice/understanding`, `slice/counsel-packets`, `slice/docket-inbox`, `slice/plan-replies`, `slice/wizard-scripts`, `slice/operations`, `slice/register-imports`, `slice/contradiction` and `slice/contradiction-acts`. The rest is a design: the screens and the project's list.
+Item 1229, of Bob's item [1228](../../../../harvest/rulings/1228.md) (`b386fv`, `q0306b`, `cg6zej`, `2jr8tk`). Built in the first pull request: `kernel/work`, `intake/interpretation`, `intake/review` and the eight of `substrate/`, with their words in `edge/words`. Built in the second (2a): `slice/citing`, `slice/question-keeping`, `slice/assistant`, with what `ui/ai` and `ui/question` need of them. Built of the third (2b): `slice/guides`, `slice/sweeps`, `slice/following`, `slice/bias`, `slice/steps`, `slice/understanding`, `slice/counsel-packets`, `slice/docket-inbox`, `slice/plan-replies`, `slice/wizard-scripts`, `slice/operations`, `slice/register-imports`, `slice/contradiction` and `slice/contradiction-acts`. Built of the third part (3a, 3b): the piece in `ui/shell`, and the screens of a question, a document, a conflict, declared bias and a theme. The rest is a design: the project's list, and what is missing beneath it.
 
 Bob has answered all six readings of 1228 (items [1232](../../../../harvest/rulings/1232.md) to [1237](../../../../harvest/rulings/1237.md), 29 December 2026), so nothing waits. Two of his answers overturned what was drawn first: a published case names the suggestions against its claims that were set aside (1235), and a placement in a theme is proposed again once the theme's test or the document has changed (1237).
 
@@ -130,7 +130,7 @@ Where all was read and nothing is there it says "Nothing that you can see was se
 - **What was proposed in a run over a question isn't found by it.** Sixteen packages find by the project of a run alone: the eight of `substrate/`, and `guides`, `wizard-scripts`, `following`, `sweeps`, `register-imports`, `bias`, `counsel-packets` and `contradiction` of `slice/`. No column is needed. Each run has a credential of its own (`kernel/credentials`), and each package keeps that as who proposed. So `kernel/credentials` tells what the run of a credential was over; `kernel/work` gets a reader of it from the composition root, which also judges whether the call may see the question, and offers one function by which each package's filter asks whether a proposal is about the ids given. What was proposed before is found too. Flaws: `nc23kf9ca`, `nzcs8ydz5`, `n2xz2zzgr`, `nkcdbyckc`, `naf0jaa38`, `n3ma5r8b9`, `nwjgjzsbz`.
 - **`substrate/ties` answers what was set aside by theme alone.** It gets a read in the shape of the others. Flaw: `n3h4ytmfa`.
 
-**A suggested reading can't be taken up on `ui/question` as it stands:** the page asks for it by its name, and `slice/citing` and `slice/question-reading` know a suggestion by its proposal's id alone. Part 3 mends it.
+**A suggested reading couldn't be taken up on `ui/question`:** the page asked for it by its name, and `slice/citing` and `slice/question-reading` know a suggestion by its proposal's id alone. Part 3a mended it.
 
 What was made in no run over a project and on no question, such as a reading of a document, is the whole team's: it stands on its own page, and in no project's list.
 
@@ -177,16 +177,16 @@ Goes in: `n2qxdsb3z` (this), `n5eqfrx7p` (`y3drm9`, the placement of 1237, which
 - `slice/citing` `CitingStart`, `openSuggestedVersions` -> `slice/case-checks`: names in a case the suggestions against its claims that were set aside, holds the edition back while an AI's is open, and lapses a prepared case, by `suggestionsAgainst` and its `mark` (items 1235, 1239).
 - `slice/citing` `CitingStart`, `openSuggestedVersions` -> `slice/case-preparation`: takes no owner's agreement, and lets none stand, while `undecidedAgainst` is true for that owner; tells the others no more than that it is awaited (item 1239).
 - `slice/citing` `CitingStart`, `openSuggestedVersions` -> `ui/case`: shows an owner before signing what `suggestedAgainst` answers, to connect or set aside, and how many were set aside, with the way to them (items 1234, 1239). Of its `others` it shows nothing before Bob has answered `qrpw1x5ws`.
-- `slice/citing` `openSuggestedVersions`, `acceptSuggestedVersion`, `setAsideSuggestedVersion` -> `ui/question`: shows those set aside in a place of their own, with the act that takes one up (item 1228, the third pull request of this unit).
+- `slice/citing` `openSuggestedVersions`, `acceptSuggestedVersion`, `setAsideSuggestedVersion` -> none: `ui/question` shows those set aside in a place of their own, with the act that takes one up, here.
 - `slice/citing` * -> none: the other items' comments say that one set aside may be taken up.
-- `slice/assistant` `finds`, `Find` -> `ui/question`: shows the finds set aside, with the reason, which is told now; they leave the panel of `ui/ai` (item 1228, the third pull request of this unit).
-- `slice/assistant` * -> none: `ui/ai` asks for those set aside apart already.
+- `slice/assistant` `finds`, `Find` -> none: `ui/question` shows the finds set aside, with the reason, here; they left the panel of `ui/ai`.
+- `slice/assistant` * -> none: `ui/ai` asks for the open ones alone.
 - `slice/question-keeping` * -> none: a comment says that one set aside may be taken up.
 - `slice/question-reading` * -> none: a comment says that one taken up after it was set aside is still answered, for its line in the history.
 - `slice/citing` `suggestedAgainst`, `SuggestedAgainst`, `sayWhetherAgainst`, `WhetherAgainst`, `NotAnotherAnswer`, `SaidOtherwise`, `FindingAsked` -> `ui/case`: asks by the project and its findings, and of each of `others` whether it speaks against the claim, with the act that says so, or what is left to connect or set aside; so the line above on `others` no longer holds (item 1244).
 - `slice/citing` `suggestionsAgainst`, `SuggestionsAgainst`, `WholeSuggestion`, `FindingAsked` -> `slice/case-checks`: asks by the project and its findings; names of those set aside only the ones `against`; holds the edition back too while one is not `against`; and counts what supports one `takenUp` as evidence against the claim (item 1244).
 - `slice/citing` `undecidedAgainst`, `FindingAsked` -> `slice/case-preparation`: asks by the project and its findings (item 1244).
-- `slice/citing` `VersionListed` -> `ui/question`: shows beside a reading that an AI suggested who said that it doesn't speak against a project's claim (item 1244, part 3 above).
+- `slice/citing` `VersionListed` -> none: `ui/question` shows beside a reading that an AI suggested who said that it doesn't speak against a project's claim, here.
 - `slice/citing` * -> none: of every other item only words were shortened, and refusals that several acts share are named once, with the same codes (item 1244).
 - `slice/guides` * -> none: the read answers those set aside where it is asked with `aside`, and the accepting act no longer refuses them. The screens that show them are part 3 above.
 - `slice/sweeps` * -> none: as those of `slice/guides`.
@@ -202,3 +202,4 @@ Goes in: `n2qxdsb3z` (this), `n5eqfrx7p` (`y3drm9`, the placement of 1237, which
 - `slice/register-imports` * -> none: as those of `slice/guides`; a search is told to its asker alone, and a match whose row was removed to nobody.
 - `slice/contradiction` * -> none: a candidate tells those set aside apart (`setAside`), and `slice/contradiction-acts` lets a respect be taken from one.
 - `slice/contradiction-acts` * -> none: as those of `slice/guides`; that one of a hidden project's run was set aside is told in that project alone.
+- `ui/shell` * -> none: `setAside` and `SetAsideShown` are new, for the screens that show what was set aside.
