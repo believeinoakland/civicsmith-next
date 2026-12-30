@@ -1958,6 +1958,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       record: recordOf(CONTRADICTION_PACKAGE),
       items: itemsOf(CONTRADICTION_PACKAGE, UNSEEN_ITEMS),
       dimension: dimensionOf(CONTRADICTION_PACKAGE),
+      work: workOf(CONTRADICTION_PACKAGE, []),
       inquiries,
       reading,
       citing,

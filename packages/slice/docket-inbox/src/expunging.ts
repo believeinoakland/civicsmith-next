@@ -15,16 +15,17 @@ import {
   sql,
   type Transaction,
 } from "@civicsmith/kernel-store";
+import type { WordsForgetter } from "@civicsmith/kernel-work";
 import { DOCKET_TEXT_MAX, type FilingExpunged } from "@civicsmith/slice-docket";
 import type * as C from "../contract.ts";
 import type { ArgsOf, Result } from "./declare.ts";
+import { leftOf } from "./free-words.ts";
 import { actRefused, add, caseOf, keepSession, projectOf, runIn, State } from "./state.ts";
-import { suggestionsSeen } from "./suggestions.ts";
+import { holdOpen, isWordTold, suggestedBy } from "./suggestions.ts";
 import {
-  BUT_REASON,
+  BUT_SOME,
   CLAIM_REASON,
   DECIDED,
-  DECIDED_OVER,
   DECIDED_WORDS,
   EXPUNGED,
   SUGGESTION,
@@ -35,8 +36,8 @@ import {
 import { accept, naming, refuse, textRefused, wrongField } from "./values.ts";
 
 /** Something whose words are held: its id; when it was suggested, for a suggestion; the bundle its rows go with, of which
- *  the hold is asked; the project of its case; the one table its words are in; and what of them a member wrote and stays,
- *  `null` where all go. */
+ *  the hold is asked; the project of its case; the one table its words are in; and what of them stays, as its row there, `null`
+ *  where all go. */
 type Held = {
   readonly what: "suggestion" | "claim";
   readonly thing: string;
@@ -44,7 +45,7 @@ type Held = {
   readonly bundle: Id<string>;
   readonly project: string;
   readonly words: typeof SUGGESTION;
-  readonly stays: string | null;
+  readonly stays: Row | null;
 };
 /** By what act words go. `session` is the one that delivered a member's act on them, `null` where they go with something
  *  else. */
@@ -66,7 +67,8 @@ const suggestionsHeld = (state: State, words: typeof SUGGESTION, rows: readonly 
     if (project === null) throw new TypeError("docket-inbox: a suggestion is of a case that isn't published");
     const bundle = String(row.document) as Id<string>;
     const suggested = String(row.at);
-    const stays = row.stays == null ? null : String(row.stays);
+    const { suggestion = null, document = null, stays: reason = null } = row;
+    const stays = reason === null ? null : { suggestion, document, from_name: WENT, why: WENT, summary: null, reason };
     return { what: "suggestion", thing: String(row.suggestion), suggested, bundle, project, words, stays };
   });
 /** A document; or, with `until`, a file of one that stays, which gave way at that instant. */
@@ -76,10 +78,10 @@ export type Suggested = { readonly document: Id<string>; readonly until: Instant
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const suggestedOf = (state: State, { document, until }: Suggested): readonly Held[] => {
   const goes = (row: Row) =>
-    until === null || (row.machine === 1 && row.why !== WENT && Date.parse(String(row.at)) <= Date.parse(until));
+    until === null || (row.machine === 1 && row.from_name !== WENT && Date.parse(String(row.at)) <= Date.parse(until));
   const open = state.rows(sql`SELECT * FROM ${SUGGESTION} WHERE document = ${document}`);
   const decided = state.rows(
-    sql`SELECT d.*, w.why, CASE WHEN ${until} IS NULL THEN NULL ELSE w.reason END AS stays FROM ${DECIDED} d JOIN ${DECIDED_WORDS} w ON w.suggestion = d.suggestion WHERE w.document = ${document}`,
+    sql`SELECT d.*, w.from_name, CASE WHEN ${until} IS NULL THEN NULL ELSE w.reason END AS stays FROM ${DECIDED} d JOIN ${DECIDED_WORDS} w ON w.suggestion = d.suggestion WHERE w.document = ${document}`,
   );
   return [
     ...suggestionsHeld(state, SUGGESTION, open.filter(goes)),
@@ -106,24 +108,10 @@ const heldAt = (state: State, ctx: CallContext | null, place: C.DocketInboxPlace
   const { suggestion } = place;
   const open = state.rows(sql`SELECT * FROM ${SUGGESTION} WHERE suggestion = ${suggestion}`);
   const decided = state.rows(
-    sql`SELECT d.*, o.project AS over FROM ${DECIDED} d JOIN ${DECIDED_WORDS} w ON w.suggestion = d.suggestion LEFT JOIN ${DECIDED_OVER} o ON o.suggestion = d.suggestion WHERE d.suggestion = ${suggestion}`,
+    sql`SELECT d.* FROM ${DECIDED} d JOIN ${DECIDED_WORDS} w ON w.suggestion = d.suggestion WHERE d.suggestion = ${suggestion}`,
   );
-  const seen = (rows: readonly Row[]) => {
-    if (ctx === null) return rows;
-    return suggestionsSeen(
-      state,
-      ctx,
-      rows.map((row) => ({
-        row,
-        document: String(row.document) as Id<string>,
-        over: row.over === null ? null : String(row.over),
-      })),
-    ).map(({ row }) => row);
-  };
-  const [one] = [
-    ...suggestionsHeld(state, SUGGESTION, seen(open)),
-    ...suggestionsHeld(state, DECIDED_WORDS, seen(decided)),
-  ];
+  if (ctx !== null && !isWordTold(state, ctx, suggestion)) return null;
+  const [one] = [...suggestionsHeld(state, SUGGESTION, open), ...suggestionsHeld(state, DECIDED_WORDS, decided)];
   return one ?? null;
 };
 const idAt = (place: C.DocketInboxPlace): string => (place.at === "claim" ? place.item : place.suggestion);
@@ -139,8 +127,13 @@ const tell = (
   over: string | null,
 ): void => {
   // What stays may go later by an act of its own, which has the row of the suggestion's id.
+  const but = `${thing}${BUT_SOME}`;
+  const [before] =
+    stays === null
+      ? []
+      : runIn(tx, sql`SELECT count(*) AS n FROM ${EXPUNGED} WHERE substr(thing, 1, ${but.length}) = ${but}`);
   add(tx, EXPUNGED, {
-    thing: stays === null ? thing : `${thing}${BUT_REASON}`,
+    thing: stays === null ? thing : `${but}${Number(before?.n)}`,
     what,
     suggested_at: suggested,
     project,
@@ -172,10 +165,8 @@ export function removeWords(tx: Transaction, all: readonly Held[], removal: Remo
         return refuse(code, { facts: [wrongField(GROUND_FIELD[ground])] });
       throw new TypeError(`docket-inbox: an expunging was refused (${code})`);
     }
-    if (one.stays !== null) {
-      const said = { from_name: WENT, why: WENT, summary: null, reason: one.stays };
-      add(tx, DECIDED_WORDS, { suggestion: one.thing, document: one.bundle, ...said });
-    }
+    if (one.stays !== null && one.words === SUGGESTION) holdOpen(tx, one.stays);
+    else if (one.stays !== null) add(tx, one.words, one.stays);
     // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
     const { over, stands } = hold;
     const stood = stands === null ? "unknown" : stands ? "in_place" : "none";
@@ -203,6 +194,39 @@ export const filingExpunged =
       tell(tx, one, { ground, reason: null, by, at, session: null }, "with_filing", null);
     }
   };
+
+/** Removes for good the words of an AI's of all that one run suggested from an instant on, but for what a member made
+ *  theirs, by the hold's answer for the whole team, since what they rest on is another thing than the document: of one
+ *  open all of it, or why; of one decided on what is left of it here, and why it was set aside. That it was decided, by
+ *  whom and when stays, and what a filing states. */
+// canon:2fvj3r — Expunging
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const forgetSuggestedWords =
+  (state: State): WordsForgetter =>
+  ({ by, from }, { ground, by: member }) =>
+    askHold(state.given.store, { form: "whole" }, (hold) =>
+      state.transact(null, (tx) => {
+        const { open, decided } = suggestedBy(state, by, from);
+        const going = [...open, ...decided].flatMap((one): readonly Held[] => {
+          const left = leftOf(one);
+          if (left === one.proposal && (one.aside?.reason ?? null) === null) return [];
+          const isOpen = one.aside === null && one.taken === null;
+          const words = isOpen ? SUGGESTION : DECIDED_WORDS;
+          const [row = {}] = state.rows(sql`SELECT * FROM ${words} WHERE suggestion = ${one.id}`);
+          const { write_order: _, ...kept } = row;
+          // Of one that had lost all else already nothing is left once why it was set aside goes.
+          const said =
+            left === null || left.from.name === WENT ? null : { ...kept, why: left.why, summary: left.summary };
+          const stays = said === null || isOpen ? said : { ...said, reason: null };
+          const its = { suggestion: one.id, case_id: one.proposal.case, document: one.document, at: one.at };
+          return suggestionsHeld(state, words, [its]).map((held) => ({ ...held, stays }));
+        });
+        const removal: Removal = { ground, reason: null, by: member, at: state.instant(), session: null };
+        const removed = removeWords(tx, going, removal, hold);
+        return removed.ok ? accept(going.length > 0) : removed;
+      }),
+    );
 
 // ---- a member's act ----
 
@@ -331,8 +355,7 @@ export const docketInboxExpungedUnderHold: typeof C.docketInboxExpungedUnderHold
     )
     .map((row) => ({
       position: Number(row.write_order),
-      what:
-        row.what === "claim" ? { claim: String(row.thing) } : { suggestion: String(row.thing).replace(BUT_REASON, "") },
+      what: row.what === "claim" ? { claim: String(row.thing) } : { suggestion: String(row.thing).replace(/ .*$/, "") },
       project: String(row.project),
       over: row.over === null ? null : String(row.over),
       ground: (JSON.parse(String(row.ground_json)) as ExpungeGround).ground,

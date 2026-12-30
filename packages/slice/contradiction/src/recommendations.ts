@@ -25,6 +25,7 @@ import {
   takes,
   textsOf,
 } from "./candidate.ts";
+import { mayGiveNone, tellingTo } from "./free-words.ts";
 import { documentsRead, readAt, wentOf } from "./given-way.ts";
 import { TEXT_MAX } from "./limits.ts";
 import { accept, type Judged, refuse, textRead } from "./outcome.ts";
@@ -79,16 +80,27 @@ const isUndecided = ({ aside, taken }: Became): boolean => aside === null && tak
 const isWordless = (state: ContradictionState, row: Row): boolean =>
   bit(row.machine) && wentOf(state, String(row.candidate), String(row.at), String(row.proposal));
 
+/** A recommendation, with what became of it, as the call is told the machine's words and why another set it aside. */
+type Tells = (held: Recommended, became: Became) => Recommended & { readonly became: Became };
+function tellsOf(eyes: Eyes): Tells {
+  const { recommended } = tellingTo(eyes);
+  return (held, became) => {
+    const { respects, aside } = recommended(held, held.respects, became.aside);
+    return { ...held, respects, became: { ...became, aside } };
+  };
+}
+
 /** The recommendations on a candidate that the call may see, in the order made, with what became of each. One whose
- *  words were expunged is gone. */
+ *  words were expunged by a member's act is gone. */
 function heldOn(eyes: Eyes, one: Candidate): readonly (Recommended & { readonly became: Became })[] {
   const rows = eyes.state.rows(
     sql`SELECT r.*, w.reasons FROM ${RECOMMENDATION} r JOIN ${REASONS} w ON w.proposal = r.proposal WHERE r.candidate = ${one.id} ORDER BY r.n`,
   );
   const acts = rows.length === 0 ? [] : actsSeen(eyes, one.id);
+  const tells = tellsOf(eyes);
   return rows
     .filter((row) => !isWordless(eyes.state, row) && seesRecommendation(eyes, row))
-    .map((row) => ({ ...recommendedRead(row), became: becameOf(eyes.state, acts, String(row.proposal)) }));
+    .map((row) => tells(recommendedRead(row), becameOf(eyes.state, acts, String(row.proposal))));
 }
 /** Those of them that no member has decided on. */
 export const recommendedOn = (eyes: Eyes, one: Candidate): readonly Recommended[] =>
@@ -133,7 +145,7 @@ export function holdRecommendation(
   if (one === null) return refuse("candidate_unknown");
   const reasons: { respect: C.Respect; reason: string }[] = [];
   for (const { respect, reason } of given) {
-    const read = textRead("reason", reason, TEXT_MAX.reason);
+    const read = mayGiveNone(eyes, reason) ? accept("") : textRead("reason", reason, TEXT_MAX.reason);
     if (!read.ok) return { ...read, facts: [respectTold(respect), ...(read.facts ?? [])] };
     reasons.push({ respect, reason: read.value });
   }
@@ -199,6 +211,7 @@ export function recommendationsOpen(
   const rows = state.rows(
     sql`SELECT r.*, w.reasons FROM ${RECOMMENDATION} r JOIN ${REASONS} w ON w.proposal = r.proposal WHERE r.n > ${Number(after?.n ?? 0)} AND (${args.request} IS NULL OR r.request = ${args.request}) ORDER BY r.n`,
   );
+  const tells = tellsOf(eyes);
   for (const row of rows) {
     if (found.length === most) break;
     const one = candidateSeen(eyes, row.candidate);
@@ -209,7 +222,9 @@ export function recommendationsOpen(
     const isAsked = taken === null && WAYS.recommendation_set_aside.from.includes(stands) && isUndecided(became);
     if (aside ? became.aside === null : !isAsked) continue;
     if (about !== null && !isAbout(eyes, work, one, row, about)) continue;
-    const { proposal: id, respects, request, by, machine, at } = recommendedRead(row);
+    const told = tells(recommendedRead(row), became);
+    const { proposal: id, respects, request, by, machine, at } = told;
+    const { aside: set, taken: since } = told.became;
     found.push({
       id,
       request,
@@ -217,8 +232,8 @@ export function recommendationsOpen(
       by,
       machine,
       at,
-      ...(became.aside === null ? {} : { aside: became.aside }),
-      ...(became.aside === null || became.taken === null ? {} : { taken: became.taken }),
+      ...(set === null ? {} : { aside: set }),
+      ...(set === null || since === null ? {} : { taken: since }),
     });
   }
   return found;

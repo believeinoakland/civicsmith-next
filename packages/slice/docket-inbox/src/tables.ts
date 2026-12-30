@@ -8,7 +8,8 @@ type Creating = Parameters<Parameters<typeof declareTable>[0]["migrations"][numb
 const table = (
   name: string,
   create: (table: Creating) => readonly Statement[],
-  more: Partial<Parameters<typeof declareTable>[0]> = {},
+  more: Partial<Omit<Parameters<typeof declareTable>[0], "migrations">> = {},
+  since: readonly ((table: Creating) => readonly Statement[])[] = [],
 ): TableDeclaration =>
   must(
     declareTable({
@@ -18,7 +19,7 @@ const table = (
       purge: "clear",
       exportClass: "exported",
       bundleColumn: null,
-      migrations: [{ step: 1, statements: create }],
+      migrations: [create, ...since].map((statements, i) => ({ step: i + 1, statements })),
       ...more,
     }),
     `the table ${name}`,
@@ -56,6 +57,9 @@ export const SUGGESTION = table(
   ],
   { mode: "mutable", key: ["suggestion"], bundleColumn: "document", exportClass: "never" },
 );
+/** Which of the words suggested whoever took one up left as they were (`theirsIn`), so that those are theirs. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+const THEIRS = [(t: Creating): readonly Statement[] => [sql`ALTER TABLE ${t} ADD COLUMN theirs TEXT`]] as const;
 /** What was first decided of one: taken up, how and as which filing, or set aside. */
 export const DECIDED = table(
   "suggestion_decided",
@@ -65,6 +69,7 @@ export const DECIDED = table(
     sql`CREATE INDEX ${t}_by_filing ON ${t} (filing)`,
   ],
   { key: ["suggestion"], bundleColumn: "document" },
+  THEIRS,
 );
 /** That one set aside was taken up later, how, as which filing, by whom and when; its row of `DECIDED` stays. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -75,11 +80,13 @@ export const TAKEN = table(
     sql`CREATE INDEX ${t}_by_filing ON ${t} (filing)`,
   ],
   { key: ["suggestion"], bundleColumn: "document" },
+  THEIRS,
 );
-/** What the name and the why of a suggestion are once they went and a member's reason stays; no suggestion has such. */
+/** What the name and the why of a suggestion are once they went and a member's reason stays. No suggestion has such a
+ *  name; an AI may give no reason. */
 export const WENT = "";
-/** What it said in words, and why it was set aside. An expunging alone takes a row; one that leaves the member's reason
- *  adds it again without the rest (`WENT`). */
+/** What it said in words, and why it was set aside. An expunging alone takes a row; one that leaves some of it adds it
+ *  again without the rest (`WENT`). */
 export const DECIDED_WORDS = table(
   "suggestion_words",
   (t) => [
@@ -107,11 +114,12 @@ export const ACT_SESSION = table(
   ],
   { key: ["act", "done_on"], exportClass: "administrators_only" },
 );
-/** What stands after a suggestion's id where all of its words went but why a member set it aside. */
-export const BUT_REASON = " but the reason";
+/** What stands after a suggestion's id where some of its words stay, with how many times that was so before. No id
+ *  holds a space; a row from before this says " but the reason". */
+export const BUT_SOME = " but some ";
 /** That the words of a suggestion or of a claim set aside were expunged: on what ground, why, by whom and when; and what
  *  the hold's check answered of it, and of what it was asked (`over`, null for the whole store), or that they went with
- *  a filing, of whose expunging the docket tells. Where a member's reason stayed, the id has `BUT_REASON` after it. When a suggestion was made is kept, so that a reader who had read as
+ *  a filing, of whose expunging the docket tells. Where some of the words stayed, the id has `BUT_SOME` after it. When a suggestion was made is kept, so that a reader who had read as
  *  far as it reads on from there. Nothing removes a row, a purge included. It is for administrators
  *  alone in a copy, since it names what was suggested over a hidden project, and what never travels while it is open. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
