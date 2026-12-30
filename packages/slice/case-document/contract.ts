@@ -126,9 +126,10 @@ export type Cite =
 
 /** One sentence of a case: its words, what it cites, and how its author states it: as fact, as opinion, as a
  *  question, or as the team's own reason, such as why it chose the subject. A reason is the team's to give and has
- *  no evidence but its word; it stands only among the case's statements about itself. All but a fact are shown to
- *  the reader as what they are. */
+ *  no evidence but its word; it stands only among the case's statements about itself. All but a fact stand behind
+ *  what they are, which the text says before their words, and only speak of what they cite. */
 // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
+// canon:c5ryvs — A published case holds two kinds of content, each marked as what it is: what is based on facts, and opinion
 export type Sentence = {
   readonly text: string;
   readonly cites: readonly Cite[];
@@ -141,7 +142,8 @@ export type Sentence = {
  *  compliant, noncompliant or unclear, and nothing by one that reads otherwise or of which no outcome is stated. A text
  *  that is one number and nothing else is read as a value whose unit is not stated, so an edition's number is given as
  *  `edition 2`. `membersWords`, where there are any, are what a member wrote there: they show only a sentence that says
- *  what the team says, sought or left out, and never one about what happened. */
+ *  what the team says, sought or left out, and never one about what happened. What a finding against an office recommends
+ *  is an opinion, and isn't among them. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 export type Evidence = {
   readonly texts: readonly string[];

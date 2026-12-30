@@ -299,7 +299,10 @@ class Teller {
     }
   }
 
-  cites(cites: readonly Cite[], how: "label.rests_on" | "label.matters_to" = "label.rests_on"): string {
+  cites(
+    cites: readonly Cite[],
+    how: "label.rests_on" | "label.speaks_of" | "label.matters_to" = "label.rests_on",
+  ): string {
     return this.say(how, { cites: cites.map((cite) => this.cite(cite)).join("; ") });
   }
 
@@ -310,14 +313,12 @@ class Teller {
     return this.inOneLine("shown.by", { shown: each.join("; ") || this.say("label.none") });
   }
 
-  /** A sentence, with how its author states it where that is not as fact, and what it cites. */
-  // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
-  sentence(sentence: Sentence): string {
-    const beside = [
-      ...(sentence.as === "fact" ? [] : [this.say(`sentence.${sentence.as}`)]),
-      ...(sentence.cites.length === 0 ? [] : [this.cites(sentence.cites)]),
-    ];
-    return beside.length === 0 ? sentence.text : `${sentence.text} [${beside.join("; ")}]`;
+  /** A sentence, behind how its author states it where that is not as fact, and with what it cites: what a fact rests on,
+   *  and what anything else only speaks of. */
+  // canon:c5ryvs — A published case holds two kinds of content, each marked as what it is: what is based on facts, and opinion
+  sentence({ text, cites, as }: Sentence): string {
+    const said = as === "fact" ? text : this.say(`sentence.${as}`, { text });
+    return cites.length === 0 ? said : `${said} [${this.cites(cites, as === "fact" ? undefined : "label.speaks_of")}]`;
   }
 
   sentences(sentences: readonly Sentence[]): readonly Block[] {
@@ -397,6 +398,14 @@ const editionBefore = (say: Say, before: PreviousEdition): readonly Block[] => [
       item(say("label.claim", { claim }), [list([inquiry, say(`role.${role}`), strengthWords(say, strength)])]),
     ),
   ),
+];
+
+/** The account, beneath what tells its two kinds of content apart and whose the opinions are. */
+// canon:c5ryvs — A published case holds two kinds of content, each marked as what it is: what is based on facts, and opinion
+const account = (teller: Teller): readonly Block[] => [
+  paragraph(teller.say("kinds.two")),
+  paragraph(teller.say("kinds.whose", { publisher: creditWords(teller.say, teller.doc.publisher) })),
+  ...teller.sentences(teller.doc.account),
 ];
 
 function claims({ doc, say, chain }: Teller): readonly Block[] {
@@ -2247,7 +2256,7 @@ const SECTIONS: Readonly<Record<EditionSection, (teller: Teller, keys: readonly 
   {
     what_changed: whatChanged,
     claims,
-    account: (teller) => teller.sentences(teller.doc.account),
+    account,
     about,
     stakes,
     left_out: leftOut,

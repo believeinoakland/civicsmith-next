@@ -398,7 +398,11 @@ function reading(document: CaseDocument) {
       ],
       claim: claimOf(finding),
       role: null,
-      membersWords: officeTexts(finding.againstOffice).filter((one) => one !== null),
+      // What is recommended is an opinion, and shows nothing.
+      // canon:c5ryvs — A published case holds two kinds of content, each marked as what it is: what is based on facts, and opinion
+      membersWords: officeTexts(
+        finding.againstOffice === null ? null : { ...finding.againstOffice, recommendation: null },
+      ).filter((one) => one !== null),
     };
     ofFindings.set(finding, made);
     return made;
