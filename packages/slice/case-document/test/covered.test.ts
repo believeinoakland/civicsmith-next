@@ -96,6 +96,7 @@ test("each thing a copy may leave out besides is read back, and told in words of
     notes: true,
     links: true,
     tracked_changes: true,
+    whole_cells: true,
     chart_values: true,
     fonts: true,
     hidden_words: true,

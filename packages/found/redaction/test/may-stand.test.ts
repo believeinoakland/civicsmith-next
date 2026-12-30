@@ -1,7 +1,7 @@
 // The places whose words may stand elsewhere where a reader sees them (`mayStand`), and nowhere else.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { redactFile } from "../contract.ts";
+import { type Place, redactFile } from "../contract.ts";
 import {
   area,
   cells,
@@ -22,6 +22,30 @@ import {
 const HIDDEN = "removal_unproven/still_hidden/null";
 const SHOWN = "removal_unproven/still_shown/null";
 const FIRST = { mayStand: [0] };
+
+// canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
+test("the pieces of one address are looked for together: a street's name alone may stand, the address may not", async () => {
+  const piece = (cell: string, to: number): Place => ({
+    at: "extent",
+    extent: { kind: "sheet-cell", ref: `csv!${cell}`, sheet: "csv", cell },
+    chars: [0, to],
+  });
+  const csv = (note: string) =>
+    utf8(`No,Street,Unit,Note\n1234,"Main, Oakland",Apt 4,x\n77,Main contractor,Apt 4,${note}\n`);
+  const pieces = [piece("A2", 4), piece("B2", 4), piece("C2", 5)];
+  const make = (note: string, together?: number[][]) =>
+    redactFile(csv(note), pieces, { declaredType: "text/csv", ...(together ? { together } : {}) });
+  assert.equal(refused(await make("x")), SHOWN);
+  const r = copied(await make("Main hall", [[0, 1, 2]]));
+  // What of it is a house number and its street is told by itself, though the unit isn't there.
+  assert.equal(refused(await make("at 1234 MAIN", [[0, 1, 2]])), SHOWN);
+  assert.equal(textOf(r.bytes).split("\n")[1], `${MARK},"${MARK}, Oakland",${MARK},x`);
+  assert.deepEqual(r.unsought, []);
+  // A piece that is a thing by itself too is looked for by itself, and so are those of which one says several things.
+  assert.equal(refused(await make("Main hall", [[0, 1, 2], [1]])), SHOWN);
+  const two = [piece("A2", 4), cells("csv", "B2:C2")];
+  assert.equal(refused(await redactFile(csv("x"), two, { declaredType: "text/csv", together: [[0, 1]] })), SHOWN);
+});
 
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 test("words that may stand stay where a reader sees them, and the same words taken out by another place may not", async () => {
