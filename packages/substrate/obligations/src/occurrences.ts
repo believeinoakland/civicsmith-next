@@ -54,6 +54,7 @@ import type {
   Transition,
   UndeterminedReason,
 } from "../contract.ts";
+import { type Came, evidenceAsOf, matchCame } from "./came.ts";
 import { heldAgainst, type Lies, liesOf } from "./condition-read.ts";
 import { type Days as Band, type ForceReader, forceReader } from "./force.ts";
 import { fieldsOf, type Held } from "./held.ts";
@@ -779,7 +780,9 @@ export function deriveOccurrence(
   };
   const { evidence, removed, read, unread } = evidenceFor(state, evidenceBy, ask);
   /** What the matches that a sight sees, or else the evidence given, make of it by its dates, those of what dates a match by
-   *  the reading's own (`own`). */
+   *  the reading's own (`own`). What a match names counts once it has surely happened by the instant (`matchCame`): until
+   *  then what is due stands as without it, evidence that meets it counting meanwhile; and once it is overdue and it can't
+   *  be told whether that happened, it isn't known whether it was met. */
   // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
   const datesBy = (own: CallContext, sight: MatchSight, evidence: readonly Measured[]) => {
     const governing = governingOf(rows, (one) => {
@@ -787,15 +790,17 @@ export function deriveOccurrence(
       return by !== null && matchSeen(state, by, one);
     });
     const { match } = governing;
-    const on = { governing, match: matchRests(match), evidence: null, dated: [], met: null };
+    const came: Came = match === null ? "no" : matchCame(state, own, match, asOf, sight(match) ?? own);
+    const isMet = match !== null && came === "yes";
+    const on = { governing, isMet, match: isMet ? matchRests(match) : null, evidence: null, dated: [], met: null };
     // canon:0sqc31 — Nothing is owed for a meeting that did not happen
     if ("nothingOwed" in due) return { ...on, match: null, state: "discharged", reason: null } as const;
     if (match !== null && match.exception !== null) return { ...on, state: "discharged", reason: null } as const;
-    const counted = match === null ? countedOf(evidence) : undefined;
+    const counted = isMet ? undefined : countedOf(evidenceAsOf(state, evidence, asOf));
     const measured = counted?.meets === true ? counted : undefined;
     const restOn = (one: Measured) => ({ source: one.source, calculation: one.calculation, ask });
     const read =
-      match !== null
+      isMet && match !== null
         ? matchDate(state, own, match, sight(match) ?? own)
         : measured === undefined
           ? null
@@ -817,6 +822,11 @@ export function deriveOccurrence(
     if (value === null) return { ...its, state: "undetermined", reason: dueReason ?? "due_not_computed" } as const;
     const over = overdueOn({ due: value, at: until, side: "body" });
     if (over === "not_overdue") return { ...its, state: "pending", reason: null } as const;
+    if (over === "overdue" && match !== null && came === "unsure" && measured === undefined) {
+      const { from } = matchDate(state, own, match, sight(match) ?? own);
+      const unsure = { ...on, match: matchRests(match, true), dated: from };
+      return { ...unsure, state: "undetermined", reason: "match_unsure" } as const;
+    }
     // Once it was due, and not before, a figure that isn't judged by the duty's own rule makes it undetermined: until then
     // it is pending with it or without it.
     if (over === "overdue" && counted !== undefined && measured === undefined) {
@@ -855,6 +865,7 @@ export function deriveOccurrence(
   const lies = liesOf(state, ctx, fields, trigger, resting);
   const { none, stands, reason, sourceEnded, inForce, holds } = by(force, lies, dates);
   const comesTo: OccurrenceState = none !== null || sourceEnded !== null ? "discharged" : stands;
+  const { isMet } = dates;
   const { match, takenBack, read: matches } = dates.governing;
   const dueAt = dueValue(due);
   const derivation: Derivation = {
@@ -874,8 +885,8 @@ export function deriveOccurrence(
       key,
       trigger,
       triggerRemoved: resting?.removed ?? [],
-      // Measured evidence counts only where no member's match governs.
-      matchRemoved: oneEach([...matchesRemoved(state, ctx, matches), ...(match === null ? removed : [])]),
+      // Measured evidence counts only where no member's match does.
+      matchRemoved: oneEach([...matchesRemoved(state, ctx, matches), ...(isMet ? [] : removed)]),
       due: due as unknown as DueRead,
       state: comesTo,
       reason: comesTo === "undetermined" ? reason : null,
