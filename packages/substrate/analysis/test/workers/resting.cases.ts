@@ -50,6 +50,7 @@ import {
   expungeDocument,
   fireOnce,
   givesWay,
+  heldDuty,
   heldUses,
   later,
   looked,
@@ -485,9 +486,9 @@ export const Cases = casesObject({
       const w = await world(s);
       const follows = captured(w);
       await expungeDocument(w, follows, { ground: "unlawful_to_hold" });
-      const { power } = await heldUses(w, ["waiver"]);
+      const { obligation } = await heldDuty(w);
       const letter = await held(w, 1);
-      const evidenceOf = [{ obligation: power, occurrence: await occurrenceOf(w, power) }];
+      const evidenceOf = [{ obligation, occurrence: await occurrenceOf(w, obligation) }];
       const made = await counted(w, { table: letter.key }, { evidenceOf });
       const fenced = await counted(w, { table: letter.key }, { evidenceOf, focus: PROJECT_A });
       // One that rests on its letter by a payment read there, and by nothing else.
@@ -502,7 +503,7 @@ export const Cases = casesObject({
       for (const calculation of all) await wrote(w, acceptCalculation, { calculation, reason: "It is so." });
       const told = async (ctx: CallContext) => {
         const days = { asOf: "2026-03-09T16:00:00Z", from: null, to: null };
-        const read = await looked(w, occurrencesOf, { obligation: power, ...days }, ctx);
+        const read = await looked(w, occurrencesOf, { obligation, ...days }, ctx);
         const [one] = read.occurrences;
         const listed = { input: null, after: null, limit: 10 };
         const { items, removed } = await looked(w, calculationsOf, { ...listed, focus: PROJECT_A }, ctx);
@@ -535,14 +536,14 @@ export const Cases = casesObject({
   // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
   "a calculation rests on its document where an obligation that stays is left without what measured it": async (s) => {
     const w = await world(s);
-    const { power } = await heldUses(w, ["waiver"]);
+    const { obligation } = await heldDuty(w);
     const one = await held(w, 1);
-    const evidenceOf = [{ obligation: power, occurrence: await occurrenceOf(w, power) }];
+    const evidenceOf = [{ obligation, occurrence: await occurrenceOf(w, obligation) }];
     const made = await counted(w, { table: one.key }, { evidenceOf });
     assert.deepEqual(resting(w, one.document), [made]);
     const going: OutsideReader = (asked) => {
       const how = stands(w)(asked);
-      return (id) => (id === power ? "goes" : how(id));
+      return (id) => (id === obligation ? "goes" : how(id));
     };
     assert.deepEqual(resting(w, one.document, PROJECT_A, going), [], "the obligation goes with it");
   },
@@ -667,8 +668,8 @@ export const Cases = casesObject({
       const paid = await payment(w, payer, payee, "$7,654.00", false, { source });
       const over = (refs: readonly unknown[], more: Record<string, unknown> = {}) =>
         count(w, refs, { kind: "total", recipe: null, ...more });
-      const { power } = await heldUses(w, ["waiver"]);
-      const evidenceOf = [{ obligation: power, occurrence: await occurrenceOf(w, power) }];
+      const { obligation } = await heldDuty(w);
+      const evidenceOf = [{ obligation, occurrence: await occurrenceOf(w, obligation) }];
       const sum = await over([{ moneyFacts: [paid] }], { evidenceOf });
       const other = await over([{ moneyFacts: [await payment(w, payer, payee, "$10.00")] }]);
       const less = await difference(w, sum, other);
