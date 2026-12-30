@@ -157,7 +157,10 @@ export const forgetFlagWords =
     for (const document of new Set(reasoned(null).map(({ row }) => String(row.document) as Document))) {
       const removed = await askHold(state.given.store, { form: "bundle", bundle: document }, (hold) =>
         state.transactAs(by, (tx) => {
-          for (const { row, removal } of reasoned(document)) {
+          // Asked again here: while the hold was asked, the document may have gone by an act of its own.
+          const flags = reasoned(document);
+          if (flags.length === 0) return accept(false);
+          for (const { row, removal } of flags) {
             const { candidate, by_actor, at, state: stands, ended_by = null, ended_at = null } = row;
             const left = expunge(tx, CANDIDATE, { document, candidate: Number(candidate) }, ground, by, hold);
             if (!left.ok) {
@@ -175,7 +178,7 @@ export const forgetFlagWords =
           return accept(true);
         }),
       );
-      if (removed.ok) went = true;
+      if (removed.ok) went ||= removed.value;
       else kept = removed;
     }
     return kept ?? accept(went);
