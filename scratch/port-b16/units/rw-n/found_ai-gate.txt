@@ -1,7 +1,0 @@
-nzrmj2ar5  flaw  34rhd4  (open)
-  from: report by vm:19074 2026-12-30T03:06:24.647Z
-      A day that no page gives can pass as grounded. `src/text.ts` takes numbers and a month that stand apart on a page for one day: "Page 3 ... March 17" is read as holding March 3, so an invented "March 3, 2024" passed in three questions of `hard_history@3` when its confirmer tried wrong answers (30 December 2026). It goes against what the grounding check promises: a day in an answer stands in what the AI was shown.
-      
-      To mend: a day counts as shown only where its number and month stand together as a day is written. Stricter only: nothing that failed may now pass, and days as the papers write them still count. The stored answers are then scored again, which asks no AI. Look too whether `slice/answer-check` reads days the same way, since it holds members' answers to much the same.
-      
-      To be made together with the answer to `q2p7brf62`, so that the package's tests run once.
