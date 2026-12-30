@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { action as screen } from "../src/action.ts";
-import { CARRIED, clock, drawn, judged, OWN, page, STATED, whole, words, yes } from "./drawn.ts";
+import { CARRIED, clock, drawn, judged, OWN, page, STATED, UNREAD, whole, words, yes } from "./drawn.ts";
 
 const DAY = { value: "2026-10-02", precision: "day", zone: "America/Los_Angeles" };
 const letter = (more: object) => ({
@@ -128,6 +128,23 @@ test("a proposal is shown whole and as nobody's decision, and only this action's
   assert.ok(acts.includes("accept_for_action"));
   const other = { ...held, proposal: { ...proposal, action: "ACTN-9" } };
   assert.ok(!shown({ readings: { proposals: proposing(other) } }).says("screen.action.proposal-not-yet"));
+});
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+test("a proposal set aside stands apart with its reason and can still be taken up, and one taken up since can't", () => {
+  const at = "2026-10-04T16:12:00.000Z";
+  const proposal = { action: "ACTN-1", propose: "tier", tier: "file_freely", why: "It is routine." };
+  const held = { id: "P1", request: null, proposal, by: "assistant", machine: true, at };
+  const aside = { by: "mai", at, reason: "Ask counsel first." };
+  const showing = (reading: object) => shown({ readings: { whole: whole({}, { aside: reading }) } });
+  const apart = showing(proposing({ ...held, aside }));
+  assert.ok(apart.says("screen.shell.aside-count") && apart.says("screen.shell.aside-by"));
+  assert.ok(apart.acts.includes("accept_for_action") && !apart.acts.includes("set_action_proposal_aside"));
+  assert.ok(!apart.says("screen.action.proposal-not-yet"));
+  const taken = showing(proposing({ ...held, aside, taken: { by: "ana", at } }));
+  assert.ok(taken.says("screen.shell.aside-taken") && !taken.acts.includes("accept_for_action"));
+  assert.ok(showing(UNREAD).says("screen.action.aside-unread"));
 });
 
 test("whoever takes no part in its project reads it and is offered nothing", () => {

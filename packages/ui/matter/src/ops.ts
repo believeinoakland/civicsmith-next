@@ -51,7 +51,7 @@ type Owned = Pick<typeof review, "heldDocument"> &
   Pick<typeof answers, "askForMissing" | "lay" | "leaveOut" | "readBeforeLaying" | "readNormAnswers" | "sayOfSums"> &
   Pick<typeof inquiry, "personsNamed"> &
   Pick<typeof actions, "actionKinds" | "correspondence"> &
-  Pick<typeof actionDates, "actions"> &
+  Pick<typeof actionDates, "actions" | "readAction"> &
   Pick<
     typeof breaches,
     "consequencesOf" | "endCure" | "linkCure" | "recordConsequence" | "reviseConsequence" | "stateAddressed"
@@ -145,6 +145,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   personsNamed: opRef("persons_named"),
   preparedCases: opRef("prepared_cases"),
   questions: opRef("questions"),
+  readAction: opRef("read_action"),
   readBeforeLaying: opRef("read_before_laying"),
   readCase: opRef("read_case"),
   readContent: opRef("read_content"),

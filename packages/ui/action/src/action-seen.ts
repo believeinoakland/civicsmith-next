@@ -24,7 +24,7 @@ import {
 } from "./choosing.ts";
 import { askPersons, type Naming } from "./naming.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { type Bundle, bundled, labelledEach, mayAct, pageAt, type Turned } from "./parts.ts";
+import { type Bundle, bundled, labelledEach, mayAct, maybe, pageAt, type Turned, valueOf } from "./parts.ts";
 import { subjectsOf } from "./shown.ts";
 import { determinationsOf, type Rest, type Whom } from "./start-seen.ts";
 import { askStated, type Carried, type StatedReads } from "./stating.ts";
@@ -35,12 +35,15 @@ export type Clock = Answer<"clocks">["items"][number];
 export type Proposal = Answer<"openActionProposals">[number];
 
 type Labels = Answer<"labelsOf">;
+type Proposed = Bundle<Answer<"openActionProposals">, { readonly labels?: Labels }>;
 /** What an action names, each under the thing's own id with what kind it is. */
 export type Around = {
   readonly labels?: Labels;
   readonly kinds: Answer<"actionKinds">;
   readonly evidence?: Answer<"whereEvidenceStands">;
   readonly plan?: Answer<"readActionPlan">;
+  /** What was proposed for the actions of its project and set aside. */
+  readonly aside?: Proposed;
   readonly [action: `action:${string}`]: Answer<"readAction">;
   readonly [question: `question:${string}`]: Answer<"readQuestion">;
   readonly [document: `document:${string}`]: Answer<"heldDocument">;
@@ -64,7 +67,7 @@ export type Reads = {
   readonly letters: Letters;
   readonly clocks: Answer<"clocks">;
   readonly proposed: Answer<"clocksProposed">;
-  readonly proposals: Bundle<Answer<"openActionProposals">, { readonly labels?: Labels }>;
+  readonly proposals: Proposed;
   readonly holds: Answer<"litigationHolds">;
   readonly invited: Invited;
   /** The work that members asked for about it. */
@@ -174,6 +177,10 @@ export type Lettered = {
   readonly readings: Pick<ActionView["readings"], "letters">;
 };
 
+/** What was set aside, once that is read with its action. */
+export const asideOf = ({ readings }: Seen): Reading<Proposed> | undefined =>
+  maybe(valueOf(readings.whole)?.more.aside);
+
 /** Whether the reader may act on this action, as far as can be told. */
 export const mayHere = (
   { me, readings }: { readonly me: ActionView["me"]; readonly readings: Pick<ActionView["readings"], "own"> },
@@ -207,6 +214,20 @@ const labelled = (ids: readonly string[]) => {
   const all = [...new Set(ids)];
   return all.length === 0 ? {} : { labels: look(OPS.labelsOf, { ids: all }) };
 };
+/** What is proposed, or with `aside` was set aside, with what a records request among it would seek of whom. */
+const askProposed = (
+  action: string,
+  which: { readonly aside?: true; readonly about?: readonly string[] | null },
+): Ask<Proposed> =>
+  bundled(
+    look(OPS.openActionProposals, { request: null, after: null, limit: PROPOSALS_ASKED, ...which }),
+    (all): { labels?: Ask<Labels> } =>
+      labelled(
+        all.flatMap(({ proposal }) =>
+          proposal.action === action && proposal.propose === "seeks" ? proposal.seeks.map(({ of }) => of) : [],
+        ),
+      ),
+  );
 const documentAsk = (id: string) => ({ [`document:${id}`]: look(OPS.heldDocument, { document: id }) });
 
 /** Everything an action names, so that each is called what the record calls it. */
@@ -297,7 +318,13 @@ export function asks(
   const held = HELD.map(([name, lanes]) => askHeld(looking, name, lanes)).find((one) => one !== null);
   const office = whom === "office" ? to : null;
   return {
-    whole: bundled(refreshed(look(OPS.readAction, { action })), around),
+    whole: bundled(refreshed(look(OPS.readAction, { action })), (read) => ({
+      ...around(read),
+      aside: askProposed(action, {
+        aside: true,
+        about: read.action.project === null ? null : [String(read.action.project)],
+      }),
+    })),
     own: look(OPS.ownProjects, {}),
     court: look(OPS.courtNotice, {}),
     zone: look(OPS.teamZone, {}),
@@ -309,15 +336,7 @@ export function asks(
       look(OPS.clocks, { project: null, action, owedBy: null, stands: null, after: null, limit: PAGE }),
     ),
     proposed: look(OPS.clocksProposed, { action }),
-    proposals: bundled(
-      look(OPS.openActionProposals, { request: null, after: null, limit: PROPOSALS_ASKED }),
-      (all): { labels?: Ask<Labels> } =>
-        labelled(
-          all.flatMap(({ proposal }) =>
-            proposal.action === action && proposal.propose === "seeks" ? proposal.seeks.map(({ of }) => of) : [],
-          ),
-        ),
-    ),
+    proposals: askProposed(action, {}),
     holds: look(OPS.litigationHolds, { on: { action }, released: false, after: null, limit: PAGE }),
     invited: askInvited(),
     askedWork: askAsked({ kind: "action", id: action }, memory.askedWork),

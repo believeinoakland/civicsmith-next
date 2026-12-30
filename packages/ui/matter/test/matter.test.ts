@@ -32,7 +32,14 @@ import { misnamed } from "@civicsmith/ui-shell";
 import { inItsPlace } from "../src/again.ts";
 import { daysOf } from "../src/dates.ts";
 import type { Open } from "../src/laying-seen.ts";
-import { emptyRow, type Making, NOTHING_YET, namedByEvents, namedByRules } from "../src/making-seen.ts";
+import {
+  emptyRow,
+  type Making,
+  NOTHING_YET,
+  namedByComparisons,
+  namedByEvents,
+  namedByRules,
+} from "../src/making-seen.ts";
 import { matter } from "../src/matter.ts";
 import { alsoKnown, keepingOpened, type Memory, namedByHarm, namedByJudged } from "../src/matter-seen.ts";
 import { OPS } from "../src/ops.ts";
@@ -840,6 +847,20 @@ test("that there is no finding to rest on is said only once every list was read"
   assert.ok(!unread.says("screen.matter.no-finding") && unread.says("screen.project.choices-unread"));
 });
 
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+test("a comparison set aside stands apart, still to be begun from, and those that name something gone can be removed", () => {
+  const proposal = {
+    ...{ project: "PROJ-1", event: "EVT-1", office: "ENT-1", norms: [], unanswered: [], removed: [], withheld: false },
+  };
+  const one = { id: "WORK-1", request: null, machine: true, by: "agent", at: AT, proposal };
+  const aside = { by: "dev", at: AT, reason: "Another meeting." };
+  const apart = making({}, { comparisonsAside: whole([{ ...one, aside }], namedByComparisons) });
+  assert.ok(apart.says("screen.shell.aside-count") && apart.says("screen.matter.begin-from"));
+  assert.ok(!apart.acts.includes("set_comparison_aside") && !apart.says("screen.matter.compared-already"));
+  assert.ok(apart.says("screen.matter.remove-gone-says") && apart.acts.includes("expunge_from_determinations"));
+});
+
 // canon:6skcb0 — Each team's administrator chooses whether members are told that a court order can still require material to be shown
 test("a member's first determination is told what a court can reach", () => {
   const { says, acts } = making({}, {});
@@ -870,6 +891,7 @@ const pursuit = (
     history = [],
     back = NO,
     beside = [],
+    actions = [],
   }: {
     readonly refusedFor?: readonly string[];
     readonly stands?: string;
@@ -878,6 +900,8 @@ const pursuit = (
     readonly back?: object;
     /** What the stage it stands at asks for besides. */
     readonly beside?: readonly object[];
+    /** The actions attached to it, as each is read. */
+    readonly actions?: readonly object[];
   } = {},
 ) => ({
   whether: yes({ stands, declines }),
@@ -893,11 +917,25 @@ const pursuit = (
             yes({ of: "left", is: { given: null, each: [] } }),
             yes({ of: "back", is: { given: null, each: [back] } }),
             yes({ of: "beside", is: { given: null, each: beside } }),
+            yes({ of: "actions", is: { given: null, each: actions } }),
           ],
   }),
 });
 const readingOf = (reading: unknown): unknown => (reading as { readonly value: unknown }).value;
 const FOLLOWED = codeWord("rule-questions", "followed");
+
+test("an action attached to an escalation goes by its name and its kind", () => {
+  const attached = {
+    ...{ action: "ACTN-9", stage: "notification", by: "dev", at: AT, purpose: null, norms: [], office: null },
+    ...{ why: { act: "ACT-1", words: "It asks for the vote.", gone: null }, states: [], dates: [] },
+  };
+  const on = (...actions: readonly object[]) =>
+    matterOn({}, OWN, {}, HARM, pursuit(escalation({ attached: [attached] }), { actions }));
+  const read = { action: "ACTN-9", name: { words: "Letter to the clerk" }, kind: "cure", label: "Cure demand" };
+  const { text, says } = on(yes({ action: read }));
+  assert.ok(text.includes("Letter to the clerk") && text.includes("Cure demand") && !says("screen.matter.an-action"));
+  assert.ok(on(NO("failed")).says("screen.matter.an-action"));
+});
 
 // canon:jytemd — A member attaches a breach action to its escalation with a reason, only at stage 2, 5 or 7, and once
 // canon:8fq4m4 — At stage 7 each attachment states one of five purposes and a pursued norm, and requests to the wrong office are refused

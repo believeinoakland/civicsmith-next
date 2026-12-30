@@ -23,7 +23,7 @@ import { entriesOf, entryInLine } from "./action-letters.ts";
 import { type Action, type ActionView, mayHere } from "./action-seen.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { asked, byAndWhen, line, note, small, space, turning, wordsOf } from "./parts.ts";
-import { removes } from "./removing.ts";
+import { removes, removingOne } from "./removing.ts";
 import { kindSaid } from "./shown.ts";
 
 // ---- how this kind goes ----
@@ -240,6 +240,7 @@ export function past(view: ActionView, action: Action): View {
                   ? note(said("screen.action.history-none"))
                   : layout("sheet", ...items.map((one) => row(deed(view, one)))),
               turning("acts", historyOn, next, (to) => remember({ historyOn: to })),
+              may ? removingOne(view, "gone", { proposalsOfGone: String(action.action) }) : null,
             ),
           ),
     ),

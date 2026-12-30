@@ -32,7 +32,13 @@ type OfEscalation =
   | { readonly of: "history"; readonly is: Answer<"escalationHistory"> }
   | { readonly of: "left"; readonly is: LeftOut }
   | { readonly of: "back"; readonly is: { readonly each: readonly Reading<Back>[] } }
-  | { readonly of: "beside"; readonly is: BesideRead };
+  | { readonly of: "beside"; readonly is: BesideRead }
+  | { readonly of: "actions"; readonly is: ActionsRead };
+/** The actions attached to an escalation, and those kept beside it. */
+type ActionsRead = {
+  readonly given: Answer<"readEscalation">;
+  readonly each: readonly Reading<Answer<"readAction">>[];
+};
 /** Those of the determination, the newest first; and of the newest, all that is read. */
 export type Escalations = {
   readonly given: Answer<"escalations">;
@@ -108,6 +114,14 @@ export const askEscalation = (escalation: string): readonly Ask<OfEscalation>[] 
     (is): OfEscalation => ({ of: "back", is }),
   ),
   taken(askBeside(escalation), (is): OfEscalation => ({ of: "beside", is })),
+  taken(
+    each(look(OPS.readEscalation, { escalation }), ({ escalation: { attached, context } }) =>
+      [...new Set([...attached.map(({ action }) => action), ...context].map(String))].map((action) =>
+        look(OPS.readAction, { action }),
+      ),
+    ),
+    (is): OfEscalation => ({ of: "actions", is }),
+  ),
 ];
 const listOf = (determination: string): Ask<Answer<"escalations">> =>
   look(OPS.escalations, { project: null, determination, stage: null, state: null, after: null, limit: LISTED });

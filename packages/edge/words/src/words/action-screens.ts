@@ -320,6 +320,8 @@ export const ACTION_SCREEN_WORDS = {
   "screen.action.promises": { en: "What your team promised" },
   "screen.action.promises-none": { en: "No promise is recorded." },
   "screen.action.proposal-not-yet": { en: "Proposed. It isn't on the action until a member takes it up." },
+  "screen.action.aside-more": { en: "More was set aside than could be read here." },
+  "screen.action.aside-unread": { en: "Whether something was set aside could not be read just now." },
   "screen.action.proposals-more": { en: "There are more proposals than could be read here." },
   "screen.action.proposals-unread": { en: "What is proposed for this action could not be read just now." },
   "screen.action.proposed-machine": { en: "Proposed by the assistant" },
@@ -359,6 +361,10 @@ export const ACTION_SCREEN_WORDS = {
   "screen.action.remind-says": { en: "Only you see your reminder.", protected: true },
   "screen.action.reminder-came": { en: "You asked to be reminded, and the day came:" },
   "screen.action.reminder-set": { en: "You asked to be reminded on" },
+  "screen.action.remove-gone-says": {
+    en: "A suggestion that names something removed since is shown to nobody, so this page can't say whether there are any. All of them for this action go for good, those set aside or taken up too. If what one of them names comes back, the suggestion doesn't.",
+    protected: true,
+  },
   "screen.action.remove-entry": {
     en: "What this letter quotes and names goes, with its notes. That it was sent or came, and when, stays. A document that holds it is removed on its own page.",
     protected: true,
@@ -1748,15 +1754,9 @@ export const ACTION_SCREEN_WORDS = {
   "screen.start-action.state-off-means": {
     en: "Nothing prepared from this action has the statement then. The action still rests on the determination.",
   },
-  "screen.start-action.statement-ways": {
-    en: "What Civicsmith states can't go on it as things stand. Send what happened, what the rule says and what you ask for, without the statement; or first see to what is missing. A statement that a rule was not followed needs a case that states the same, also where a deadline comes sooner.",
-  },
-  "screen.start-action.statement-leave": { en: "Leave the statements out" },
-  "screen.start-action.statement-leave-means": {
-    en: "Takes every statement of Civicsmith's off. The action still rests on what it rests on, and can still ask and seek records.",
-  },
+  "screen.start-action.statement-documents": { en: "In the way of it:" },
+  "screen.start-action.statement-matter": { en: "Open the determination, to see what it lacks" },
   "screen.start-action.statement-case": { en: "Open the project's case, to have it state this" },
-  "screen.start-action.way-statement": { en: "See below what you can do." },
   "screen.request.carries-nothing": {
     en: "A request asks for records and says nothing of whether a rule was followed. Once it is started, what Civicsmith states can be put on it on the action's page.",
   },

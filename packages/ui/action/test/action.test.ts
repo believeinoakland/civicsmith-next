@@ -216,12 +216,12 @@ test("that the record names no office for something stands with what went of it"
 
 // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
 test("a statement of Civicsmith's is put on it whole or not at all, and one that can't go is told beforehand with every way on", () => {
-  const starting = (reads: object, refusedFor: readonly string[] = []) =>
+  const starting = (reads: object, refusedFor: readonly object[] = []) =>
     drawn(startAction, {
       subject: OWN.project,
       readings: {
         ...READINGS,
-        ...{ judged: yes({ given: { ...JUDGED, refusedFor }, each: [] }) },
+        ...{ judged: yes({ given: { ...JUDGED, refusedFor }, more: { "document:INFO-1": yes({ name: "Agenda" }) } }) },
         "stated:DET-1": yes({ determination: judged(reads) }),
       },
       memory: { kind: "other", rests: [{ id: "DET-1", kind: "determination", name: "", as: "rests_on" }] },
@@ -229,9 +229,22 @@ test("a statement of Civicsmith's is put on it whole or not at all, and one that
   const offered = starting({});
   assert.ok(offered.says("screen.matter.states") && offered.says("screen.start-action.state-on"));
   assert.ok(!starting({ says: null }).says("screen.start-action.state-on"));
-  const refused = starting({}, ["no_statement"]);
-  assert.ok(refused.says("screen.start-action.statement-leave") && refused.says("screen.start-action.statement-case"));
+  const none = (reason: string, ...documents: readonly string[]) => ({
+    code: "no_statement",
+    items: ["DET-1", "NORM-1", ...documents],
+    facts: [
+      { name: "field", code: "states" },
+      { name: "reason", code: reason },
+    ],
+  });
+  const refused = starting({}, [none("no_case")]);
+  assert.equal(refused.keys.filter((key) => key === "screen.matter.states").length, 2);
+  assert.ok(refused.says("action.no_case") && refused.says("screen.start-action.statement-case"));
+  assert.ok(refused.says("screen.start-action.statement-matter"));
   assert.ok(!refused.says("screen.start-action.judged-nothing"));
+  const limited = starting({}, [none("not_publishable", "INFO-1")]);
+  assert.ok(limited.says("action.not_publishable") && limited.says("screen.start-action.statement-documents"));
+  assert.ok(!limited.says("screen.start-action.statement-case"));
 });
 
 // canon:x7ct7b — A clock entry computed from a profile is a proposal kept apart, and a member states every entry

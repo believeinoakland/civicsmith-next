@@ -1,5 +1,5 @@
 // Action: what is proposed for it and not decided on, each shown whole and labeled by who proposed it, to be taken up or set
-// aside; and asking for a look at something, which the assistant can be given.
+// aside; what was set aside, apart, to be taken up still; and asking for a look at something, which the assistant can be given.
 
 import { codeWord } from "@civicsmith/edge-words";
 import {
@@ -12,10 +12,12 @@ import {
   layout,
   list,
   machineWork,
+  origin,
   type Phrase,
   paragraph,
   said,
   section,
+  setAside,
   strong,
   together,
   type View,
@@ -23,7 +25,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { entriesOf, entryInLine, questionNamed } from "./action-letters.ts";
 import { asksForRecords } from "./action-recording.ts";
-import { type Action, type ActionView, mayHere, PROPOSALS_ASKED, type Proposal } from "./action-seen.ts";
+import { type Action, type ActionView, asideOf, mayHere, PROPOSALS_ASKED, type Proposal } from "./action-seen.ts";
 import { soughtSaid, takingChanged } from "./action-taking.ts";
 import { dayTold, startSaid } from "./due.ts";
 import { OPS } from "./ops.ts";
@@ -131,57 +133,65 @@ function whole(view: ActionView, action: Action, given: Proposal["proposal"]): V
   }
 }
 
-/** One proposal, with taking it up as it stands or with changes, and setting it aside. */
-// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-function proposal(view: ActionView, action: Action, one: Proposal): View {
-  const { proposal: given, id, by, machine, at } = one;
+/** Taking a proposal up, as it stands or with changes, and removing its words for good, set aside or not; and, of one that
+ *  is open, setting it aside. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function deciding(view: ActionView, action: Action, one: Proposal): View | null {
+  const { proposal: given, id, aside } = one;
   const key = String(id);
   const { court } = view.readings;
-  const taking = courtBefore(court, OPS.acceptForAction.name);
+  if (!mayHere(view, action)) return null;
   const needsReason = given.propose === "laws" || given.propose === "tier";
+  return form(
+    aside === undefined ? courtBeforeAny(court, OPS.acceptForAction.name, OPS.setActionProposalAside.name) : null,
+    layout(
+      "acts",
+      act(OPS.acceptForAction, {
+        key,
+        reason: needsReason ? "asked" : "none",
+        args: ({ reason }) => ({
+          ...{ proposal: key, taken: { uptake: "as_proposed" as const }, seen: action.seen },
+          reason: needsReason ? worded(reason) : null,
+        }),
+        ...courtBefore(court, OPS.acceptForAction.name).after,
+      }),
+    ),
+    fold(`changed-${key}`, "screen.action.taking", takingChanged(view, action, one, needsReason)),
+    aside !== undefined
+      ? null
+      : fold(
+          `aside-${key}`,
+          "screen.action.set-aside",
+          form(
+            field({
+              name: `aside-${key}`,
+              label: "screen.action.set-aside-why",
+              help: "screen.action.blank-none",
+              takes: "lines",
+              most: 2_000,
+              ownWords: true,
+            }),
+            act(OPS.setActionProposalAside, {
+              key,
+              reason: "none",
+              args: ({ typed }) => ({ proposal: key, reason: typed(`aside-${key}`).trim() || null }),
+              ...courtBefore(court, OPS.setActionProposalAside.name).after,
+            }),
+          ),
+        ),
+    removingOne(view, `proposal-${key}`, { proposal: key }),
+  );
+}
+
+/** One proposal that waits for a member, whole. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+function proposal(view: ActionView, action: Action, one: Proposal): View {
+  const { proposal: given, by, machine, at } = one;
   const body = together(
     strong(said(codeWord("action-dates", given.propose))),
     whole(view, action, given),
     small(said("screen.action.proposal-not-yet")),
-    !mayHere(view, action)
-      ? null
-      : form(
-          courtBeforeAny(court, OPS.acceptForAction.name, OPS.setActionProposalAside.name),
-          layout(
-            "acts",
-            act(OPS.acceptForAction, {
-              key,
-              reason: needsReason ? "asked" : "none",
-              args: ({ reason }) => ({
-                ...{ proposal: key, taken: { uptake: "as_proposed" as const }, seen: action.seen },
-                reason: needsReason ? worded(reason) : null,
-              }),
-              ...taking.after,
-            }),
-          ),
-          fold(`changed-${key}`, "screen.action.taking", takingChanged(view, action, one, needsReason)),
-          fold(
-            `aside-${key}`,
-            "screen.action.set-aside",
-            form(
-              field({
-                name: `aside-${key}`,
-                label: "screen.action.set-aside-why",
-                help: "screen.action.blank-none",
-                takes: "lines",
-                most: 2_000,
-                ownWords: true,
-              }),
-              act(OPS.setActionProposalAside, {
-                key,
-                reason: "none",
-                args: ({ typed }) => ({ proposal: key, reason: typed(`aside-${key}`).trim() || null }),
-                ...courtBefore(court, OPS.setActionProposalAside.name).after,
-              }),
-            ),
-          ),
-          removingOne(view, `proposal-${key}`, { proposal: key }),
-        ),
+    deciding(view, action, one),
   );
   const who = byAndWhen({ by: machine ? null : String(by), at });
   return machine
@@ -189,21 +199,76 @@ function proposal(view: ActionView, action: Action, one: Proposal): View {
     : layout("box", small(line(said("screen.action.proposed-member"), who)), body);
 }
 
-const proposalsOf = ({ readings }: ActionView, action: Action): readonly Proposal[] =>
-  (valueOf(readings.proposals)?.given ?? []).filter(({ proposal: given }) => given.action === String(action.action));
-/** The proposals of some kinds, beside the part of the page they would change. */
-export function proposed(view: ActionView, action: Action, ...kinds: readonly Proposes[]): View | null {
-  const all = proposalsOf(view, action).filter(({ proposal: given }) => kinds.includes(given.propose));
-  return all.length === 0 ? null : layout("stack", ...all.map((one) => layout("stack", proposal(view, action, one))));
+type Read = NonNullable<ReturnType<typeof asideOf>>;
+const isCut = (read: Read | undefined): boolean => (valueOf(read)?.given.length ?? 0) >= PROPOSALS_ASKED;
+/** The proposals of an action that were read, of some kinds. */
+const ofKinds = (read: Read | undefined, { action }: Action, kinds: readonly Proposes[]): readonly Proposal[] =>
+  (valueOf(read)?.given ?? []).filter(
+    ({ proposal: given }) => given.action === String(action) && kinds.includes(given.propose),
+  );
+/** Those that members set aside, apart, each still to be taken up, whose words can go for good even once it was. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function setAsideHere(view: ActionView, action: Action, kinds: readonly Proposes[]): View | null {
+  const read = asideOf(view);
+  const all = ofKinds(read, action, kinds);
+  if (all.length === 0) return null;
+  return setAside(
+    kinds.join("-"),
+    all.map((one) => {
+      const { id, proposal: given, machine, by, at, aside, taken } = one;
+      const key = String(id);
+      return {
+        key,
+        ...(machine && { mark: origin({ by: "machine" }) }),
+        words: strong(said(codeWord("action-dates", given.propose))),
+        by: aside === undefined ? null : { who: called(String(aside.by)), at: aside.at },
+        reason: aside?.reason ?? null,
+        says: together(
+          whole(view, action, given),
+          small(
+            line(
+              said(machine ? "screen.action.proposed-machine" : "screen.action.proposed-member"),
+              byAndWhen({ by: machine ? null : String(by), at }),
+            ),
+          ),
+          taken === undefined || !mayHere(view, action)
+            ? null
+            : removingOne(view, `proposal-${key}`, { proposal: key }),
+        ),
+        ...(taken !== undefined && { taken: { by: called(String(taken.by)), at: taken.at } }),
+        act: deciding(view, action, one),
+      };
+    }),
+    { rest: isCut(read) ? small(said("screen.shell.aside-more")) : null },
+  );
 }
-/** That the proposals couldn't be read, or that there may be more than were. */
+
+/** The proposals of some kinds, beside the part of the page they would change, and at their foot those set aside. */
+export function proposed(view: ActionView, action: Action, ...kinds: readonly Proposes[]): View | null {
+  const all = ofKinds(view.readings.proposals, action, kinds);
+  const aside = setAsideHere(view, action, kinds);
+  return all.length === 0 && aside === null
+    ? null
+    : layout("stack", ...all.map((one) => layout("stack", proposal(view, action, one))), aside);
+}
+/** That the proposals couldn't be read, or those set aside, or that there may be more than were. */
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
-export const proposalsUntold = ({ readings }: ActionView): View | null =>
-  isUnread(readings.proposals)
-    ? small(said("screen.action.proposals-unread"))
-    : (valueOf(readings.proposals)?.given.length ?? 0) >= PROPOSALS_ASKED
-      ? small(said("screen.action.proposals-more"))
-      : null;
+export function proposalsUntold(view: ActionView): View | null {
+  const { proposals } = view.readings;
+  const aside = asideOf(view);
+  return together(
+    isUnread(proposals)
+      ? small(said("screen.action.proposals-unread"))
+      : isCut(proposals)
+        ? small(said("screen.action.proposals-more"))
+        : null,
+    isUnread(aside)
+      ? small(said("screen.action.aside-unread"))
+      : isCut(aside)
+        ? small(said("screen.action.aside-more"))
+        : null,
+  );
+}
 
 /** What can be looked at, and what asking for it says. */
 const ABOUT = {

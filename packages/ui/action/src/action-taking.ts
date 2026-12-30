@@ -18,7 +18,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { levelAndCite, levelOf } from "./action-changing.ts";
 import { BEARINGS, questionNamed } from "./action-letters.ts";
-import type { Action, ActionView, Proposal } from "./action-seen.ts";
+import { type Action, type ActionView, asideOf, type Proposal } from "./action-seen.ts";
 import { OPS, type Taken } from "./ops.ts";
 import { courtBefore, line, maybe, small, subjectNamed, valueOf, whenDay, worded, wordsOf } from "./parts.ts";
 import { TIERS, tierSaid } from "./shown.ts";
@@ -51,14 +51,16 @@ const why = (name: string, stands: string): View =>
   field({ name, label: "screen.action.taking-why", takes: "lines", most: 2_000, ownWords: true, starts: stands });
 
 /** What a records request would seek: of what, how far along it is asked for, and whose. */
-export const soughtSaid = (
+export function soughtSaid(
   { readings }: Pick<ActionView, "readings">,
   { progression, of, stage }: Of<"seeks">["seeks"][number],
-): View =>
-  together(
+): View {
+  const labels = [readings.proposals, asideOf({ readings })].map((one) => maybe(valueOf(one)?.more.labels));
+  return together(
     called(`${progression.replaceAll("_", " ")}, ${stage.replaceAll("_", " ")}: `),
-    subjectNamed(maybe(valueOf(readings.proposals)?.more.labels), of),
+    subjectNamed(labels.find((one) => valueOf(one)?.some(({ id }) => String(id) === of)) ?? labels[0] ?? labels[1], of),
   );
+}
 
 const OWED = ["them", "us", "undetermined"] as const;
 /** The day that a proposed date states or is counted from, put in place of the one proposed. */

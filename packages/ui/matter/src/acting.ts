@@ -36,6 +36,7 @@ import {
   choosingAtOnce,
   courtBefore,
   joined,
+  kindSaid,
   line,
   small,
   space,
@@ -205,11 +206,7 @@ function toolsShown(reading: Reading<Answer<"actionKinds">>): View {
           .filter((one) => one.tier === tier)
           .map(({ kind, label }) =>
             line(
-              label !== null
-                ? called(label)
-                : kind === "other"
-                  ? said("screen.action.kind-other")
-                  : called(String(kind).replaceAll("_", " ")),
+              kindSaid({ kind: String(kind), label }),
               tier === "undetermined"
                 ? undetermined(said("screen.action.tier-profile"))
                 : said(codeWord("case-facts", tier)),

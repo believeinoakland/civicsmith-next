@@ -1,6 +1,6 @@
 // What Start an action reads and remembers, and what the action states so far, as it would be started.
 
-import { type Ask, each, type Given, look, type Reading, refreshed, type ScreenView } from "@civicsmith/ui-shell";
+import { type Ask, type Given, look, type Reading, refreshed, type ScreenView } from "@civicsmith/ui-shell";
 import {
   askHeld,
   askHolder,
@@ -11,7 +11,7 @@ import {
   type Passage,
 } from "./choosing.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
-import { labelledEach, worded } from "./parts.ts";
+import { type Bundle, bundled, labelledEach, worded } from "./parts.ts";
 import { subjectsOf } from "./shown.ts";
 import { askStated, type Carried, type StatedReads } from "./stating.ts";
 
@@ -27,7 +27,13 @@ type Standings = {
   readonly given: Answer<"determinations">;
   readonly each: readonly Reading<Answer<"labelsOf">>[];
 };
-type Judged = { readonly given: Answer<"beforeStarting">; readonly each: readonly Reading<Answer<"actions">>[] };
+export type Judged = Bundle<
+  Answer<"beforeStarting">,
+  {
+    readonly open?: Answer<"actions">;
+    readonly [document: `document:${string}`]: Answer<"heldDocument">;
+  }
+>;
 type Started = { readonly given: Answer<"readAction">; readonly each: readonly Reading<Answer<"labelsOf">>[] };
 
 export type Reads = {
@@ -189,6 +195,23 @@ export function statesOf(
   };
 }
 
+export type Refused = Answer<"beforeStarting">["refusedFor"][number];
+/** Which of Civicsmith's statements it is that can't go on the action, with why and the documents in its way, as a refusal
+ *  names them; `null` for a refusal of anything else. */
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+export function statementOf({ code, items = [], facts = [] }: Refused) {
+  const [determination, norm, ...documents] = items.map(String);
+  if ((code !== "no_statement" && code !== "statement_unknown") || determination === undefined || norm === undefined)
+    return null;
+  const fact = (name: string) => facts.find((one) => one.name === name);
+  const portion = fact("portion")?.value ?? null;
+  return {
+    is: { determination, norm, portion: portion === null ? null : String(portion) } satisfies Carried,
+    why: fact("reason")?.code ?? null,
+    documents,
+  };
+}
+
 const PAGE = 200;
 
 export function asks(
@@ -258,15 +281,22 @@ export function asks(
       successes: look(OPS.successRecords, { project, about: null, after: null, limit: PAGE }),
     }),
     ...(states !== null && {
-      judged: each(look(OPS.beforeStarting, { states, countedFrom: memory.from }), ({ openWithOffice }) =>
-        openWithOffice.length === 0 || speaksTo === null
-          ? []
-          : [
-              look(OPS.actions, {
+      judged: bundled(
+        look(OPS.beforeStarting, { states, countedFrom: memory.from }),
+        ({ openWithOffice, refusedFor }) => ({
+          ...(openWithOffice.length > 0 &&
+            speaksTo !== null && {
+              open: look(OPS.actions, {
                 ...{ project: null, kind: null, state: null, move: null, to: speaksTo, restsOn: null },
                 ...{ basisMoved: false, after: null, limit: PAGE },
               }),
-            ],
+            }),
+          ...Object.fromEntries(
+            refusedFor
+              .flatMap((one) => statementOf(one)?.documents ?? [])
+              .map((document) => [`document:${document}`, look(OPS.heldDocument, { document })]),
+          ),
+        }),
       ),
     }),
   };

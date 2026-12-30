@@ -19,7 +19,7 @@ import {
 } from "@civicsmith/ui-shell";
 import type { ActionView, Memory } from "./action-seen.ts";
 import { OPS, type Taken } from "./ops.ts";
-import { small } from "./parts.ts";
+import { note, small } from "./parts.ts";
 
 const GROUNDS = ["unlawful_to_hold", "confidential", "court_order", "lawful_demand"] as const;
 type Grounded = {
@@ -102,24 +102,29 @@ export const removes = (
     }),
   );
 
-/** Removing all that one letter quotes and names, or a proposal, behind a press. */
+/** Removing all that one letter quotes and names, a proposal, or whatever was proposed for the action and names something
+ *  since gone, which nobody is shown, behind a press. */
 export const removingOne = (
   view: ActionView,
   of: string,
-  what: { readonly entry: string } | { readonly proposal: string },
+  what: { readonly entry: string } | { readonly proposal: string } | { readonly proposalsOfGone: string },
 ) =>
   !view.offers(OPS.expungeFromAction)
     ? null
     : view.memory.removing !== of
       ? press({
           key: `remove-${of}`,
-          label: "screen.project.remove-words",
+          label: "proposalsOfGone" in what ? "screen.project.remove-gone" : "screen.project.remove-words",
           means: "screen.project.remove-words-means",
           tone: "quiet",
           does: () => view.remember({ removing: of, ground: null }),
         })
       : form(
-          "entry" in what ? small(said("screen.action.remove-entry")) : null,
+          "entry" in what
+            ? small(said("screen.action.remove-entry"))
+            : "proposalsOfGone" in what
+              ? note(said("screen.action.remove-gone-says"))
+              : null,
           removes(view, of, () => [what]),
           layout(
             "acts",

@@ -24,11 +24,12 @@ import {
 } from "@civicsmith/ui-shell";
 import { proposedSaid, wantedBy } from "./dating.ts";
 import { startSaid } from "./due.ts";
+import { documentNamed } from "./holding.ts";
 import { OPS } from "./ops.ts";
 import { asked, maybe, note, small, space, valueOf, whenDay, wordsOf } from "./parts.ts";
 import { actionNamed, kindSaid } from "./shown.ts";
-import { type Memory, projectOf, type StartView } from "./start-seen.ts";
-import { caseOfTeam } from "./stating.ts";
+import { type Judged, type Memory, projectOf, type Refused, type StartView, statementOf } from "./start-seen.ts";
+import { carriedKey, caseOfTeam, statedIn, statementSaid } from "./stating.ts";
 
 /** What stands on every text prepared from the action, as it would be started. */
 export const discloses = (one: Disclosure): View =>
@@ -62,37 +63,66 @@ const START = {
 } as unknown as NonNullable<RefusalShown["op"]>;
 const WAYS = {
   breach_needs_office: "screen.start-action.way-office",
-  statement_unknown: "screen.start-action.way-statement",
-  no_statement: "screen.start-action.way-statement",
   addressee_refused: "screen.start-action.way-addressee",
   kind_unknown: "screen.start-action.way-kind",
 } as const;
 
-/** The ways on where a statement of Civicsmith's can't go on it: the facts and what is asked for without it; or a case that
- *  states it, or whatever else it lacks, first. */
+type StatementRefused = NonNullable<ReturnType<typeof statementOf>>;
+
+/** One thing it would be refused for, with why, what it is about by the name it has here, and the way on. */
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+function refused({ memory: { rests, to } }: StartView, { items = [], ...one }: Refused): View {
+  const way = WAYS[one.code as keyof typeof WAYS] ?? null;
+  const nameOf = (id: string): string =>
+    [...rests, ...(to === null ? [] : [to])].find((held) => held.id === id)?.name ?? "";
+  return refusal({
+    refusal: { ...one, items: items.filter((id) => nameOf(id) !== "") },
+    op: START,
+    names: (id) => called(nameOf(id)),
+    ...(way !== null && { also: together(space, said(way)) }),
+  });
+}
+
+/** A statement of Civicsmith's that can't go on it, whole, with why and the documents in its way; and the ways on from that:
+ *  the facts and what is asked for without it, or first what it lacks. */
 // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
-function statementWays(view: StartView): View {
+function statementRefused(view: StartView, more: Judged["more"], one: Refused, of: StatementRefused): View {
+  const { items: _, ...refusedFor } = one;
+  const { is, why, documents } = of;
   const project = projectOf(view);
+  const key = carriedKey(is);
   return layout(
     "box",
-    said("screen.start-action.statement-ways"),
+    statementSaid(statedIn(view.readings, is.determination), is),
+    refusal({ refusal: refusedFor, op: START }),
+    documents.length === 0
+      ? null
+      : together(
+          small(said("screen.start-action.statement-documents")),
+          list(documents.map((id) => documentNamed(id, more[`document:${id}`]))),
+        ),
     layout(
       "acts",
       press({
-        label: "screen.start-action.statement-leave",
-        means: "screen.start-action.statement-leave-means",
-        does: () => view.remember({ states: [] }),
+        key: `state-leave-${key}`,
+        label: "screen.start-action.state-off",
+        means: "screen.start-action.state-off-means",
+        does: () => view.remember({ states: view.memory.states.filter((held) => carriedKey(held) !== key) }),
       }),
     ),
-    project === null
-      ? null
-      : layout(
-          "links",
-          link(
+    layout(
+      "links",
+      link(
+        `/app/matter/${encodeURIComponent(is.determination)}`,
+        withIcon("next", said("screen.start-action.statement-matter")),
+      ),
+      why !== "no_case" || project === null
+        ? null
+        : link(
             `/app/case/${encodeURIComponent(project)}`,
             withIcon("next", said("screen.start-action.statement-case")),
           ),
-        ),
+    ),
   );
 }
 
@@ -103,9 +133,9 @@ export function judged(view: StartView): View {
     "screen.start-action.judged",
     reading === undefined
       ? note(said("screen.start-action.judged-later"))
-      : state(reading, ({ given, each }) => {
+      : state(reading, ({ given, more }) => {
           const { refusedFor, discloses: all, openWithOffice } = given;
-          const listed = each[0];
+          const listed = more.open;
           const names = valueOf(listed)?.items ?? [];
           return layout(
             "stack",
@@ -113,18 +143,11 @@ export function judged(view: StartView): View {
               ? note(said("screen.start-action.judged-nothing"))
               : together(
                   said("screen.start-action.judged-refused"),
-                  ...refusedFor.map((code) => {
-                    const way = WAYS[code as keyof typeof WAYS] ?? null;
-                    return refusal({
-                      refusal: { code },
-                      op: START,
-                      ...(way !== null && { also: together(space, said(way)) }),
-                    });
+                  ...refusedFor.map((one) => {
+                    const of = statementOf(one);
+                    return of === null ? refused(view, one) : statementRefused(view, more, one, of);
                   }),
                 ),
-            refusedFor.some((code) => code === "no_statement" || code === "statement_unknown")
-              ? statementWays(view)
-              : null,
             all.length === 0 ? null : together(said("screen.start-action.discloses"), list(all.map(discloses))),
             openWithOffice.length === 0
               ? null
@@ -168,7 +191,7 @@ export function datesBefore(view: StartView): View {
             if (dates.length === 0)
               return small(
                 said(
-                  refusedFor.includes("kind_unknown")
+                  refusedFor.some(({ code }) => code === "kind_unknown")
                     ? "screen.start-action.dates-untold"
                     : "screen.start-action.dates-none",
                 ),

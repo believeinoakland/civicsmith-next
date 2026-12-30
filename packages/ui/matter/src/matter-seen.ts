@@ -330,12 +330,15 @@ export function pursuitOn(view: MatterView): {
   readonly back: Reading<Back> | undefined;
   /** The letters and the kinds of action that its stage asks for. */
   readonly beside: Beside;
+  /** The actions attached to it and those beside it, as far as they are read. */
+  readonly actions: readonly Answer<"readAction">["action"][];
 } {
   const all = readOf(view, "escalations");
-  const [it, history, left, back, besides] = valueIn(all)?.each ?? [];
+  const [it, history, left, back, besides, named] = valueIn(all)?.each ?? [];
   const before = valueIn(back);
   const leftOut = valueIn(left);
   const beside = valueIn(besides);
+  const actions = valueIn(named);
   const whole = valueIn(it);
   const isThere = all.is === "read" && all.value.each.length > 0;
   const shown = whole?.of === "it" ? whole.is : null;
@@ -351,6 +354,7 @@ export function pursuitOn(view: MatterView): {
       escalation === null
         ? { letters: null, kinds: null }
         : besideIn(beside?.of === "beside" ? beside.is : null, escalation),
+    actions: actions?.of !== "actions" ? [] : actions.is.each.flatMap((one) => valueIn(one)?.action ?? []),
     back: before?.of === "back" ? before.is.each[0] : undefined,
     left:
       leftOut?.of !== "left"

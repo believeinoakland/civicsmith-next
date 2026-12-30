@@ -45,6 +45,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.assistant.answer-untold": {
     en: "Nothing it answered is kept here. If it answered before it ended, that is on the device where you read it, if you kept it there.",
   },
+  "screen.assistant.aside": { en: "Set aside by" },
   "screen.assistant.aside-published": {
     en: "The assistant judges that this speaks against the question's claim. If a case with this question is published, the case may name what you set aside, with your reason.",
   },
@@ -7521,6 +7522,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.project.remind-not": { en: "Don't remind me" },
   "screen.project.remind-set": { en: "Your reminder" },
   "screen.project.remove-member": { en: "Remove from the project" },
+  "screen.project.remove-gone": { en: "Remove suggestions that name something gone" },
   "screen.project.remove-not": { en: "Leave these words" },
   "screen.project.remove-not-means": { en: "Closes this without removing anything." },
   "screen.project.remove-weigh": { en: "Remove from the project…" },
@@ -12207,6 +12209,12 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.strength-not-drawn": { en: "because the evidence isn't drawn into the draft" },
   "screen.case.strength-unread": { en: "because the evidence couldn't be read just now" },
   "screen.case.suggested-by-member": { en: "Suggested by a member" },
+  "screen.case.remove-gone-says": {
+    en: "A suggestion that names something removed since is shown to nobody, so this page can't say whether there are any. All of them for this draft go for good, those set aside or taken up too. If what one of them names comes back, the suggestion doesn't.",
+    protected: true,
+  },
+  "screen.case.aside-more": { en: "More was set aside than could be read here." },
+  "screen.case.aside-unread": { en: "Whether something was set aside couldn't be read just now." },
   "screen.case.suggested-more": { en: "There may be more suggestions than are shown here." },
   "screen.case.suggested-unread": { en: "Whether something was suggested couldn't be read just now." },
   "screen.case.take-out": { en: "Take out" },
@@ -14018,6 +14026,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.matter.side-asks": { en: "The one shown first, which states the rule" },
   "screen.matter.side-other": { en: "The other one, shown as what was done" },
   "screen.matter.side-undated": { en: "because the record holds no date for it" },
+  "screen.matter.remove-gone-says": {
+    en: "A comparison that names something removed since is shown to nobody, so this page can't say whether there are any. All of them in this project go for good, those set aside or begun from too. If what one of them names comes back, the comparison doesn't.",
+    protected: true,
+  },
   "screen.matter.compared-already": { en: "Compared already" },
   "screen.matter.compared-already-says": {
     en: "What each rule asks, beside what was done. It says no outcome, and nothing in it counts until a member brings it to a question.",
