@@ -161,9 +161,16 @@ function versionRests(
   ]);
 }
 /** The same, with each override of the portion that may have displaced it then: one that was over on each day, or itself
- *  out of force, leaves the answer as it would be without it. */
+ *  out of force, leaves the answer as it would be without it, unless a paper that doesn't count in the project is among
+ *  what says so: by what counts there it may have displaced it. */
 // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
-function stoodRests(state: State, norm: NormId, portion: NormShown["portion"], span: Span): readonly RestedOn[] | null {
+function stoodRests(
+  state: State,
+  project: Id<string>,
+  norm: NormId,
+  portion: NormShown["portion"],
+  span: Span,
+): readonly RestedOn[] | null {
   const { norms, whole } = state.given;
   const over =
     portion === null
@@ -171,22 +178,33 @@ function stoodRests(state: State, norm: NormId, portion: NormShown["portion"], s
       : daysAt(state, norm, portion, span).map((date) => overridesAt(norms, whole(), { norm, path: portion, date }));
   const bearing = over
     .flatMap((all) => (all.ok ? all.value : []))
-    .filter(({ own, ends }) => own !== "not_in_force" && !ends.some(({ ended }) => ended === "yes"));
+    .map(({ override, own, ends }) => {
+      const counts = (all: readonly RestedOn[] | null) => countingIn(state, project, all)?.length === all?.length;
+      const rests = together([
+        papers(override.cites),
+        versionRests(state, override.by.norm, override.by.path, span),
+        ...ends.map(({ by }) =>
+          "event" in override.until ? eventRests(state, by) : versionRests(state, by as NormId, null, span),
+        ),
+      ]);
+      const isOver = own === "not_in_force" || ends.some(({ ended }) => ended === "yes");
+      // One that is itself told by a paper of another project is as none there.
+      return isOver && (counts(rests) || !counts(papers(override.cites))) ? [] : rests;
+    });
   return together([
     ...(over.some(({ ok }) => !ok) ? [null] : []),
     versionRests(state, norm, portion, span),
-    ...bearing.flatMap(({ override, ends }) => [
-      papers(override.cites),
-      versionRests(state, override.by.norm, override.by.path, span),
-      ...ends.map(({ by }) =>
-        "event" in override.until ? eventRests(state, by) : versionRests(state, by as NormId, null, span),
-      ),
-    ]),
+    ...bearing,
   ]);
 }
 /** The same of a norm as a determination names it, and of every other version of it that the answer names, by the
  *  portion too where that one holds it. */
-function forceRests(state: State, { norm, portion, inForce }: NormShown, span: Span): readonly RestedOn[] | null {
+function forceRests(
+  state: State,
+  project: Id<string>,
+  { norm, portion, inForce }: NormShown,
+  span: Span,
+): readonly RestedOn[] | null {
   if (inForce === null) return null;
   const { norms, whole } = state.given;
   const { reason } = inForce;
@@ -194,8 +212,10 @@ function forceRests(state: State, { norm, portion, inForce }: NormShown, span: S
     "versionsCover" in reason ? reason.versionsCover : "noVersionDecides" in reason ? reason.noVersionDecides : [];
   const isIn = (one: NormId): boolean => portion !== null && portionOf(norms, whole(), one, portion).ok;
   return together([
-    stoodRests(state, norm, portion, span),
-    ...named.filter((one) => one !== norm).map((one) => stoodRests(state, one, isIn(one) ? portion : null, span)),
+    stoodRests(state, project, norm, portion, span),
+    ...named
+      .filter((one) => one !== norm)
+      .map((one) => stoodRests(state, project, one, isIn(one) ? portion : null, span)),
   ]);
 }
 
@@ -319,7 +339,7 @@ export function determinationRests(
     ...rests.map(findingRests),
     ...norms.flatMap((norm) => [
       answersRests(state, read, norm),
-      inProject(forceRests(state, norm, spanOf(state, read, norm))),
+      inProject(forceRests(state, own.project, norm, spanOf(state, read, norm))),
       inProject(bindingRests(state, act.office, norm, spanOf(state, read, norm))),
       norm.questions.map((inquiry) => ({ kind: "inquiry", inquiry }) as const),
       norm.rows.flatMap(({ requires, did }): readonly RestedOn[] => [
