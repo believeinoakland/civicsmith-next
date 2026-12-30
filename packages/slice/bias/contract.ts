@@ -1667,7 +1667,7 @@ export const askForPolicyReading: Op<
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
  *  of the proposals neither taken up nor set aside, or with `aside` of those set aside, oldest first, each labeled with
  *  who proposed it and whether it is machine work; one for a project the call may not see is neither listed nor
- *  counted. By `about`, those alone for projects named. */
+ *  counted. By `about`, those alone for projects, or of runs over questions, named. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const openStatementProposals: Op<
   ProposalsAsked,

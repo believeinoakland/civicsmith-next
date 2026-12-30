@@ -1,6 +1,6 @@
 // An obligation's fields as given from outside, read into their shape, and what is said of them by their text alone.
 // Pure: whether what they name is held, seen or in force is asked of the record by whoever holds the obligation.
-import type { Lead } from "@civicsmith/found-civil-time";
+import type { Lead, OwnDays } from "@civicsmith/found-civil-time";
 import { type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
 import type { Id, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type { OffendingItems } from "@civicsmith/kernel-ops";
@@ -295,10 +295,30 @@ function trigger(value: unknown): Trigger | Misshapen {
   return notListed("trigger_kind");
 }
 
-/** A stated day from outside: the date, or `null` for the trigger's, and the passage that states it. */
+/** How many days after its trigger something is due, at the most ten years' worth. */
+const DAYS_MAX = 3650;
+
+function ownDays(value: unknown): OwnDays | "arguments_malformed" {
+  if (!isObject(value) || !keysAre(value, ["days", "count"])) return "arguments_malformed";
+  const { days, count } = value;
+  if (typeof days !== "number" || !Number.isSafeInteger(days) || days < 1 || days > DAYS_MAX)
+    return "arguments_malformed";
+  return count === "calendar" || count === "business" ? { days, count } : "arguments_malformed";
+}
+
+/** Whether a stated due date has these keys, its passage, and either its day or how many days, never both. */
+const statedKeysAre = (value: Readonly<Record<string, unknown>>, keys: readonly string[]): boolean =>
+  keysAre(value, [...keys, "cites", "after" in value ? "after" : "date"]);
+
+/** A stated day from outside: the date, or `null` for the trigger's, or how many days after it, and the passage that
+ *  states it. */
 function stated(value: Readonly<Record<string, unknown>>) {
   const cites = passage(value.cites);
   if (cites === null) return "arguments_malformed";
+  if ("after" in value) {
+    const after = ownDays(value.after);
+    return isBad(after) ? after : { after, cites };
+  }
   const date = value.date === null ? null : when(value.date);
   return isBad(date) ? date : { date, cites };
 }
@@ -309,8 +329,7 @@ function due(value: unknown): DueBasis | Misshapen {
     case "rule": {
       if ("statedBy" in value) {
         const { statedBy } = value;
-        if (!keysAre(value, ["basis", "statedBy", "norm", "date", "cites"]) || statedBy !== "law")
-          return "arguments_malformed";
+        if (!statedKeysAre(value, ["basis", "statedBy", "norm"]) || statedBy !== "law") return "arguments_malformed";
         const norm = idOrNull(value.norm);
         if (isBad(norm)) return norm;
         const read = stated(value);
@@ -325,7 +344,7 @@ function due(value: unknown): DueBasis | Misshapen {
     case "commitment": {
       const { statedBy } = value;
       const another = statedBy === "report" || statedBy === "contract";
-      if (!keysAre(value, ["basis", "date", "cites", ...(another ? ["statedBy"] : [])])) return "arguments_malformed";
+      if (!statedKeysAre(value, ["basis", ...(another ? ["statedBy"] : [])])) return "arguments_malformed";
       const read = stated(value);
       if (isBad(read)) return read;
       return another ? { basis: "commitment", statedBy, ...read } : { basis: "commitment", ...read };

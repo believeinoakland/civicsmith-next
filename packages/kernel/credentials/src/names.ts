@@ -26,9 +26,10 @@ const AI_PREFIX = "ai:";
 // canon:b9vgvb — Minting a credential for the assistant is a member's act, never an AI's
 export const aiCaller = (credential: string): Actor => named(`${AI_PREFIX}${credential}`);
 
+/** The AI credential that acts under a name, or `null` where the name is a member's or another machine's. */
+export const aiCredentialNamed = (caller: string): AiCredentialId | null =>
+  caller.startsWith(AI_PREFIX) ? (caller.slice(AI_PREFIX.length) as AiCredentialId) : null;
+
 /** The AI credential a call's context was resolved from, or `null` when it was resolved from none. */
-export function aiCredentialOf(ctx: CallContext): AiCredentialId | null {
-  return ctx.class === "assistant" && ctx.caller.startsWith(AI_PREFIX)
-    ? (ctx.caller.slice(AI_PREFIX.length) as AiCredentialId)
-    : null;
-}
+export const aiCredentialOf = (ctx: CallContext): AiCredentialId | null =>
+  ctx.class === "assistant" ? aiCredentialNamed(ctx.caller) : null;

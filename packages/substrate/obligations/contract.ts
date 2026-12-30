@@ -69,6 +69,7 @@ import type {
   EventOutside,
   InForceRead,
   Match,
+  MatchTakenBack,
   Matter,
   MeasuredEvidence,
   Modality,
@@ -160,6 +161,7 @@ export type {
   EventOutside,
   InForceRead,
   Match,
+  MatchTakenBack,
   Matter,
   MeasuredEvidence,
   Modality,
@@ -438,8 +440,8 @@ export const bindingReader: (obligations: Obligations) => BindingReader = bindin
 export const commitmentsReader: (obligations: Obligations) => CommitmentsReader = commitmentsReaderImpl;
 
 /** Takes the handle, and answers the source `substrate/calendar`'s `registerLiveDeadlines` is filled with, under the
- *  name `obligations`: each occurrence of an adopted obligation the call may see whose last recorded transition leaves
- *  it pending, overdue or undetermined, keyed by its occurrence's key, with what its due date is counted from (the
+ *  name `obligations`: each occurrence of an adopted obligation the call may see whose last recorded transition that it
+ *  sees leaves it pending, overdue or undetermined, keyed by its occurrence's key, with what its due date is counted from (the
  *  obligation's basis applied to the occurrence's trigger as it stands now, as its derivation asks calendar's
  *  `dueDate`). One that can come before its trigger is listed as far ahead as `startObligations` says. An occurrence
  *  whose basis has nothing to count from (no date stated and a trigger placed nowhere) is no live deadline, nor is one
@@ -703,7 +705,8 @@ export const reviseObligation: Op<
 > = reviseObligationImpl;
 
 /** Takes an obligation and a reason, and withdraws it, as the caller's act: it stays, shown withdrawn with who, when
- *  and why, and derives no occurrence triggered after its withdrawal, but one whose due date had come by then. */
+ *  and why, and derives no occurrence triggered after its withdrawal, but one whose due date had come by then. One
+ *  triggered before and not yet due then never comes overdue (`Occurrence`). */
 export const withdrawObligation: Op<
   { readonly obligation: string; readonly reason: string },
   { readonly obligation: ObligationId; readonly withdrawn: Withdrawal },
@@ -1022,12 +1025,15 @@ export const dutiesEnded: (
 export type ExceptionUnknown = "exception_unknown";
 /** Money facts are matched to an occurrence of an obligation whose performance cites none. */
 export type NotAPayObligation = "not_a_pay_obligation";
+/** No match governs that the call sees, so there is none to take back. */
+export type NothingMatched = "nothing_matched";
 
 /** Takes an obligation, an occurrence's key, one of an event, a held exception of the current version (by its index)
  *  or the money facts that pay it, and a reason, and records the caller's match with the current version; a later
- *  match governs, the earlier kept. The occurrence is found as `occurrenceAt` finds it at the present, and refused as
- *  it refuses it: one not found while something went unread is `occurrence_unread`, and what went unread is
- *  `occurrenceAt`'s to say. Only a member matches; the machine proposes no match. */
+ *  match governs, the earlier kept. With none of the three it takes back the one that the caller sees govern, answers
+ *  `MatchTakenBack`, and is `nothing_matched` where they see none, whatever others see. The occurrence is found as
+ *  `occurrenceAt` finds it at the present, and refused as it refuses it: one not found while something went unread is
+ *  `occurrence_unread`, and what went unread is `occurrenceAt`'s to say. Only a member matches; the machine proposes no match. */
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
 // canon:y4pe10 — From a clause to a question
 export const matchOccurrence: Op<
@@ -1039,7 +1045,7 @@ export const matchOccurrence: Op<
     readonly payment: readonly string[] | null;
     readonly reason: string;
   },
-  Match,
+  Match | MatchTakenBack,
   | ArgumentsMalformed
   | TextMalformed
   | NotAMember
@@ -1050,6 +1056,7 @@ export const matchOccurrence: Op<
   | ExceptionUnknown
   | FactUnknown
   | NotAPayObligation
+  | NothingMatched
   | HypothesisCited
   | HypothesesUnreadable,
   "authored"
@@ -1515,7 +1522,7 @@ export const proposeToObligations: Op<
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
  *  of the proposals not yet decided, or with `aside` of those set aside, oldest first, each labeled with who proposed
  *  it and whether it is machine work; one that names anything the call may not see is neither listed nor counted. By
- *  `about`, those alone of runs over projects named. */
+ *  `about`, those alone of runs over ids named. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them

@@ -81,7 +81,8 @@ function causeOf(
 ): TransitionCause {
   if (last === undefined) return "first_derived";
   if (last.rests.amounts?.lies !== rests.amounts?.lies) return "source_changed";
-  if (rests.match !== null && !sameMatch(rests.match, last.rests.match)) return "matched";
+  if (rests.match !== null && rests.match.isTakenBack !== true && !sameMatch(rests.match, last.rests.match))
+    return "matched";
   if (rests.evidence !== null && (now === "met" || now === "met_late")) return "evidence_read";
   if (last.state === "pending" && now === "overdue") return "due_passed";
   return "source_changed";
@@ -263,7 +264,18 @@ async function recordPart(
     .flatMap((one) => ("unread" in one ? [] : [one]))
     .sort((a, b) => byDay(a.trigger, b.trigger))
     .map(({ trigger, resting }) => {
-      const one = deriveOccurrence(state, ctx, id, Number(held.row.version), fields, trigger, asOf, force, resting);
+      const one = deriveOccurrence(
+        state,
+        ctx,
+        id,
+        Number(held.row.version),
+        fields,
+        trigger,
+        asOf,
+        force,
+        resting,
+        null,
+      );
       // Each event's own alone, since only so many projects are told apart.
       const limitedTo = limitsOfFacts(state, ctx, one.lies?.by ?? []);
       return { ...one, resting, amounts: limitedTo };
@@ -278,7 +290,9 @@ async function recordPart(
     if (refused !== undefined) markUnread(tx, id, refused, asOf);
     if (next === null) runIn(tx, sql`DELETE FROM ${EVENTS_UNREAD} WHERE obligation = ${id} AND why = 'truncated'`);
     else markUnread(tx, id, { why: "truncated", code: null }, asOf);
-    for (const { occurrence, by: standsBy, rests: read, resting, amounts } of isStale ? [] : derived) {
+    for (const { occurrence, by: standsBy, rests: read, takenBack: matchBack, resting, amounts } of isStale
+      ? []
+      : derived) {
       const { key, trigger } = occurrence;
       // What an exception had excused already is changed by no end, so none is recorded of it.
       const { sourceEnded: _, heldAgainst: __, ...own } = occurrence.derivation;
@@ -318,11 +332,22 @@ async function recordPart(
         // What of it a match or evidence has no part in, and what alone keeps it open where they do.
         const byAmount = none === "outside" || (back === null && its.byAmount);
         const isOpenByMet = byAmount && its.openByMet;
-        return { set, by, holds: its.holds, stands, back, byAmount, isOpenByMet, lies, last, derivation } as const;
+        const isByMatch = !byAmount || isOpenByMet;
+        // What the taking back of a match makes is told to those alone who may know of the match: the change it makes,
+        // and, while another governs for whoever sees only that, every one after it. What changes later is told to all.
+        // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+        const lastMatch = last === undefined ? null : json<Rests>(last.rests).match;
+        const isMade = isByMatch && matchBack !== null && lastMatch !== null && lastMatch.isTakenBack !== true;
+        const on = matchBack?.isOver === true && matchBack.match !== null ? matchBack.match : isMade ? lastMatch : null;
+        const match = !isByMatch ? null : on === null ? others.match : { ...on, isTakenBack: true as const };
+        const shared = { set, by, holds: its.holds, stands, back, byAmount, isOpenByMet, lies, last, derivation };
+        return { ...shared, match, isMade } as const;
       });
       type Reading = (typeof readings)[number];
       const withEnd = readings.some(({ back }) => back === "ended");
-      const isLacking = ({ back, last, stands }: Reading): boolean => {
+      const isLacking = ({ back, last, stands, isMade }: Reading): boolean => {
+        // Recorded though the state is the same, or the change after it would be taken for the one it makes.
+        if (isMade) return true;
         const was = last === undefined ? null : takenBack(last);
         if (back === "outside") return last !== undefined && text(last.state) !== "discharged";
         if (back === "back") return last !== undefined && (text(last.state) !== "discharged" || was === "ended");
@@ -330,7 +355,7 @@ async function recordPart(
       };
       let isTold = false;
       const record = (told: readonly [Reading, ...Reading[]]): void => {
-        const [{ back, last, stands, byAmount, isOpenByMet }] = told;
+        const [{ back, last, stands, byAmount, isOpenByMet, match }] = told;
         const isGone = back !== null;
         const reached = isGone ? "discharged" : stands;
         // One of this very instant has the key, one that stands no more and that a hold keeps, or other readings': the
@@ -353,7 +378,8 @@ async function recordPart(
         const condition = conditionOf(fields);
         const rests: Rests = {
           ...others,
-          ...(byAmount && !isOpenByMet ? { match: null, dated: [], evidence: null } : {}),
+          ...(byAmount && !isOpenByMet ? { dated: [], evidence: null } : {}),
+          match,
           force: force && {
             ...force,
             holds,
@@ -401,8 +427,14 @@ async function recordPart(
           ({ byAmount, isOpenByMet }: Reading) => byAmount && !isOpenByMet,
           ({ isOpenByMet }: Reading) => isOpenByMet,
         ]) {
-          const [first, ...more] = its.filter(is);
-          if (first !== undefined) record([first, ...more]);
+          // One row rests on one match, so those that the taking back of one made are apart from the others.
+          const byMatch = new Map<string, [Reading, ...Reading[]]>();
+          for (const one of its.filter(is)) {
+            const those = byMatch.get(canonical(one.match));
+            if (those === undefined) byMatch.set(canonical(one.match), [one]);
+            else those.push(one);
+          }
+          for (const those of byMatch.values()) record(those);
         }
       }
     }
@@ -705,7 +737,7 @@ export function overdueNoticedRead(
 const LIVE: ReadonlySet<string> = new Set(["pending", "overdue", "undetermined"]);
 
 /** The live deadlines time reads under the name `obligations`: each occurrence of a standing obligation whose last
- *  recorded transition leaves it pending, overdue or undetermined, where the call may see that transition and the
+ *  recorded transition that the call sees leaves it pending, overdue or undetermined, where the
  *  obligation is not a person's under a law that is a benchmark for them today and still gives what started it, with
  *  what its due date is counted from as that stands now. Which they are is read from the recorded transitions alone: the
  *  last of each occurrence that is told to the call (`Rests.told`), picked in storage. */
@@ -726,12 +758,13 @@ export function liveDeadlinesRead(
     if (!byObligation.has(obligation)) byObligation.set(obligation, seenHeld(state, ctx, obligation));
     const held = byObligation.get(obligation) ?? null;
     if (held === null) continue;
-    // The last may be one that stands no more, which a hold keeps, or one told to others alone: it counts for nothing, and
-    // the one before it for all.
-    const isOne = (one: Row) => isTheirs(state, ctx, one, held.gone(text(one.recorded_at) as Instant));
+    // The last may be one that stands no more, which a hold keeps, one told to others alone, or one that rests on what the
+    // call doesn't see, as a match: it counts for nothing, and the one before it for all.
+    const isOne = (one: Row) =>
+      isTheirs(state, ctx, one, held.gone(text(one.recorded_at) as Instant)) && seen(one) !== null;
     const stands = daysStand(state, latest, held.gone(text(latest.recorded_at) as Instant)) && isOne(latest);
     const row = stands ? latest : recordedOf(state, held, text(latest.occurrence)).find(isOne);
-    if (row === undefined || !LIVE.has(text(row.state)) || benchmarked(obligation) || seen(row) === null) continue;
+    if (row === undefined || !LIVE.has(text(row.state)) || benchmarked(obligation)) continue;
     const { triggerSource } = json<Rests>(row.rests);
     const trigger = givenNow(state, ctx, held, json<OccurrenceTrigger>(row.trigger), triggerSource);
     const ask = trigger === null ? null : dueAsked(fieldsOf(held), trigger);

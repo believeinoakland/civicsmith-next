@@ -342,6 +342,12 @@ export type NoteCode =
   | "anchor_twice"
   /** Whether the extension counts from the last day before or after its roll is open, so both readings are kept. */
   | "extension_start_open"
+  /** The last of one's own days (`OwnDays`) is a closed one, and whether the text lets it move to the next open one isn't
+   *  known, so both days are kept (`from`, `to`). */
+  | "last_day_closed"
+  /** The last of one's own days is `from`, and the closed days aren't known: were it one, and did the text let it move, it
+   *  would be due on the next open day, `to` or any later one. */
+  | "last_day_unknown"
   /** The rule's text changes while the time runs (`from`), and which text governs is open, so both readings are kept. */
   | "rule_amended_open"
   /** The venue's cutoff or receipt rule moves the day of receipt (`from`, `to`), and whether it holds for the office
@@ -586,18 +592,20 @@ export interface RuleQuery {
 /** A due date's basis kind. */
 export type BasisKind = "rule" | "commitment" | "dependency" | "window";
 
-/** Whose a stated date is, one that nothing was counted for: a law's or an order's (`law`); a report's, which recommends
- *  it (`report`); a contract's, which binds its parties to it (`contract`); the body's own (`body`); or the team's own
- *  (`team`). */
+/** Whose a stated date is, one that no jurisdiction's rule was counted for: a law's or an order's (`law`); a report's,
+ *  which recommends it (`report`); a contract's, which binds its parties to it (`contract`); the body's own (`body`); or
+ *  the team's own (`team`). All but the team may state how many days after another it is (`OwnDays`) in its place. */
 // canon:f1g411 — Every due date carries its basis kind from the start
 // canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
 export type StatedBy = "law" | "report" | "contract" | "body" | "team";
 
 /**
  * What sets a due date, told of every answer about one, a refused, an undetermined and a canceled one too: its basis
- * kind; whether law sets it, which only a rule does; and, where the date is stated and not counted, whose it is. A date
+ * kind; whether law sets it, which only a rule does; and, where the date is stated, whose it is. A date
  * a law or an order states is of the kind `rule`; one a report recommends or a contract states is told as the report's
- * or the contract's, under `commitment`, and no law sets it. `statedBy` is absent from what is counted.
+ * or the contract's, under `commitment`, and no law sets it. So with a date that comes so many days after another, as one
+ * of these says itself (`OwnDays`): an answer with a due date tells the two apart by its trace, any other doesn't, so what
+ * is said of `statedBy` must be true of both. `statedBy` is absent from what a jurisdiction's rule or a lead counts.
  */
 // canon:f1g411 — Every due date carries its basis kind from the start
 // canon:fgdedr — Only a rule may be called a deadline the law sets
@@ -619,11 +627,33 @@ export type Lead =
       readonly closures?: string;
     };
 
+/** How many days after another a law, an order, a report, a contract or the body itself says that something is due, in its
+ *  own text: a whole number from 1 to 3,650, every day counted (`calendar`) or those alone that the office is open
+ *  (`business`). None after it is that day itself, which is a stated date. */
+// canon:f1g411 — Every due date carries its basis kind from the start
+export type OwnDays = { readonly days: number; readonly count: "calendar" | "business" };
+
+/** What one's own number of days is counted from and on: the date, the jurisdiction, and the office whose closed days
+ *  count, `null` for none. */
+export type OwnDaysFrom = {
+  readonly after: OwnDays;
+  readonly from: When;
+  readonly citation: JsonValue;
+  readonly jurisdiction: Jurisdiction;
+  readonly office: Office | null;
+  readonly factOf?: FactOf | null;
+};
+
 /**
  * What `due` derives: a rule's count; a date that a law or an order states itself, that a report recommends or that a
  * contract states, each with its citation; the body's stated date with its citation; the team's own date; or a lead
- * before the event it must precede, with why. That the citation is of a law, an order, a report or a contract is the
- * caller's to know.
+ * before the event it must precede, with why; or so many days after a date, as one of these four itself says, the day
+ * counted from never being one of them. Nothing here knows whether the text lets a last day that is closed move.
+ * So where, every day counted, it is a closed one, the due date is uncertain between that day and the next open one
+ * (`last_day_closed`); and where the closed days aren't known, between that day and a later one that has no end, an open
+ * interval of EDTF (`last_day_unknown`), so that nothing is told as overdue by it. Business days whose closed days aren't
+ * known are undetermined, as a rule's are.
+ * That the citation is of a law, an order, a report or a contract is the caller's to know.
  */
 // canon:f1g411 — Every due date carries its basis kind from the start
 export type DueQuery =
@@ -636,6 +666,8 @@ export type DueQuery =
       readonly date: When;
       readonly citation: JsonValue;
     }
+  | ({ readonly basis: "rule"; readonly statedBy: "law" } & OwnDaysFrom)
+  | ({ readonly basis: "commitment"; readonly statedBy?: "report" | "contract" } & OwnDaysFrom)
   | { readonly basis: "window"; readonly date: When }
   | {
       readonly basis: "dependency";
@@ -665,11 +697,22 @@ export interface DependencyTrace extends RuleTrace {
   readonly why: JsonValue;
 }
 
-/** A due date with what sets it (`DueSetBy`). One of the kind `rule` was counted by a rule where it has no `statedBy`,
- *  and else is the day that a law or an order states, with the trace of a stated date. */
+/** How one's own number of days was counted (`OwnDays`): as a rule's, with whose it is; its `rule` is `null`, its
+ *  `citation` the passage that says how many, and its `roll` empty, since a note (`last_day_closed`, `last_day_unknown`)
+ *  tells of a last day that may move. */
+export interface OwnDaysTrace extends RuleTrace {
+  readonly basisKind: "rule" | "commitment";
+  readonly statedBy: "law" | "report" | "contract" | "body";
+}
+
+/** A due date with what sets it (`DueSetBy`). One of the kind `rule` was counted by a jurisdiction's rule where it has no
+ *  `statedBy`, and else by what a law or an order states: the day, or how many days, as its trace tells apart. */
 export type DueAnswer =
   | (RuleAnswer & { readonly basisKind: "rule"; readonly lawSet: true })
-  | ({ readonly due: Due; readonly trace: StatedTrace } & Extract<DueSetBy, { readonly statedBy: StatedBy }>)
+  | ({ readonly due: Due; readonly trace: StatedTrace | OwnDaysTrace } & Extract<
+      DueSetBy,
+      { readonly statedBy: StatedBy }
+    >)
   | { readonly due: Due; readonly basisKind: "dependency"; readonly lawSet: false; readonly trace: DependencyTrace }
   | ((Undetermined | Refusal<"date_invalid" | "zone_invalid" | "edtf_unsupported">) & DueSetBy);
 
@@ -991,7 +1034,8 @@ export const due: (query: DueQuery) => DueAnswer = dueImpl;
 /**
  * Whether a due date has passed at the caller's instant, on that instant's local day in the due's zone. For an
  * uncertain due, the team's side reads the earliest candidate and the body's only the latest; between them it is
- * possibly overdue. Answered bare, since the due it reads already carries its trace; a caller that stores it records
+ * possibly overdue. Where the latest has no end, it is undetermined once the earliest has passed, and not overdue before
+ * that. Answered bare, since the due it reads already carries its trace; a caller that stores it records
  * `runtimeVersions()` beside it.
  */
 // canon:h2szh7 — Every answer counted on a rule or read from a profile carries a trace, down to the time-zone data's version

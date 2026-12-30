@@ -21,8 +21,10 @@ import {
   type Acceptance,
   declareWorkKind,
   type ProposalSetAside,
+  type ProposalsAsked,
   type Proposed,
   parseAcceptance,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
   type SettingAside,
@@ -46,6 +48,7 @@ import type {
   NotAMember,
   NotTheAuthor,
   NotThePlacer,
+  OpenThemeProposal,
   Overlap,
   PassageUnknown,
   Placement,
@@ -454,6 +457,14 @@ export const withdrawFromTheme: Op<
   ArgumentsMalformed | NotAMember | ThemeUnknown | PlacementAbsent | NotThePlacer | TextMalformed,
   "authored"
 > = authoredOp("withdraw_from_theme", parseWithdrawPlacement);
+
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+export const openThemeProposals: Op<
+  ProposalsAsked,
+  Page<OpenThemeProposal>,
+  ArgumentsMalformed | PositionMalformed,
+  "look"
+> = lookOp("open_theme_proposals", parseProposalsAsked);
 
 export const themes: Op<ThemesArgs, Page<Theme>, ArgumentsMalformed | PositionMalformed, "look"> = lookOp(
   "themes",
