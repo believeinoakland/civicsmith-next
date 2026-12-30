@@ -18,3 +18,4 @@ The last step of the flaw notice `nh6e832yy`, and the whole of `n6hv17szk`.
 - `substrate/norms` * -> none: the other items' comments are shorter and promise the same.
 - `substrate/obligation-forms` `Occurrence` -> none: a duty that another rule displaces stands where that rule isn't shown to bind who owes it, which every read of an occurrence tells as before.
 - `substrate/obligations` `powersOf` -> none: the same of a power; the pages show what is undetermined apart already.
+- `slice/norm-answers` * -> none: the comment alone says that a norm named whole is what the act is judged by.
