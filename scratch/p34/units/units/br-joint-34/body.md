@@ -1,6 +1,4 @@
-Three finished units in one, so that the packages they share are checked once: the black over an address in a PDF and a duty's hidden day (item 1224), photos that were public (item 1217), and facts about people in a case's own words (unit `material-trait`, to Bob's items 1180 and 1185). All stand on item 1204, which is on main.
-
-<!-- ITEM 1226 (br-cells): its part goes here once it is merged; until then a cell with a covered address goes whole. -->
+Four finished units in one, so that the packages they share are checked once: the black over an address in a PDF and a duty's hidden day (item 1224), a covered cell of a table (item 1226), photos that were public (item 1217), and facts about people in a case's own words (unit `material-trait`, to Bob's items 1180 and 1185). All stand on item 1204, which is on main.
 
 ## Item 1224: a duty's hidden day, the black over words in a PDF, an old title
 
@@ -19,6 +17,36 @@ Three finished units in one, so that the packages they share are checked once: t
 3. **An entry cited by its old title** (notice `n0x0z867a`): both places in `slice/publication`, and the renamed entries in what this pull request changes otherwise.
 
 **Must act:** `ui/case` shows `followed`, which stands on no screen yet (docs/engineering/slices/port/owed/br-after-x.md).
+
+## Item 1226: a covered cell of a table (notice `nam833n7m`, `vdyj3p`)
+
+In a sheet, a table of separated values or a table of an office file, only the house number and street, or the telephone number, are taken out of a cell. The town, the ZIP code and whatever else the cell says stay, in the copy's file and in the text that goes with it. Before, the whole cell went.
+
+1. One mark of fixed length stands for what went. Of an address over several cells of a row, each cell loses only what of the address it holds.
+2. A workbook's cell goes whole, as before, where it holds a number, a date, a formula or what one gave, a heading its table names its column by, or words the format writes by codes. Where more went that way than was to be covered, the copy says so: a new reason, "whole cells of a sheet, and results of its formulas, that could tell what is covered", on the case's page and on the screens.
+3. The copy is still proved by reading it back: each cut cell must say exactly what it said with marks in the gaps, and what was covered is looked for by itself in every other cell and hidden part. A copy in which another cell holds the same address is refused and says where.
+4. A house number and a street that stand in two cells are looked for as one address: a street called Main refuses no copy that says "Main contractor". `redactFile` takes this as a new option, `together`.
+5. **What a formula gave goes too, where it could tell of a covered cell.** Before, `=LEFT(A2,6)` kept a piece of the street and `=LEN(A2)` its length. A mark stands for the result and the formula stays, so a program works it out again. The rule lists what may stay: a result stays only where every sign of the formula is understood, each of its functions is on a list of those known to read nothing but what they are given, and nothing it names leads to a covered cell, directly or through names, ranges and other formulas.
+6. With them go a filter's values, the row heights and column widths that a program had fitted to such cells, a chart's figures and names, a map's places, the words of a drawing and the setting of a form's control that show such a cell, a scenario's value for it, and the items of a list made of such cells.
+7. Of an Excel workbook's parts only those of a known kind are carried once a cell is covered; any other stays behind, and so does a sheet that the workbook doesn't name.
+8. Covered copies of workbooks (XLSX, ODS) made before are made anew, and a prepared case that stated one lapses, as with PDFs.
+
+**Limit: which workbooks now give no copy once a cell in them is covered.** The member is told that the file can't be copied, and may give another, such as the sheet saved without that part.
+- An Excel workbook with a pivot table, whatever is covered (as before), an ActiveX control or a sheet of old macros (Excel 4).
+- An OpenDocument workbook whose pivot table is made of a covered cell, or of one that lost its result.
+- One with a linked ("camera") picture of such a cell; or in which such a cell is itself a picture placed in the cell, a picture fetched by a formula, a linked data type, or an error that Excel keeps details of.
+
+A workbook in which nothing is covered is copied as before.
+
+**Limit: which formulas lose their results though they may tell nothing.**
+- Every total, count and look-up over a range with a covered cell in it, and whatever is worked out from it.
+- Any that can't be followed for certain, whatever it reads: `INDIRECT`, `OFFSET`, `CELL`, `GETPIVOTDATA`, a table's column by its name (`Table1[Payee]`), another workbook, several sheets at once (`Jan:Mar!A2`), a spilled range (`A1#`), a table of trial values, a range whose end is worked out (`A1:INDEX(...)`), an add-in's function, and any function that isn't on the list, trigonometry among them.
+- In a workbook with macros all but the plainest (`SUM`, `COUNT`, `IF` and their like).
+- `SUMIF`, `AVERAGEIF` and `LOOKUP` are taken to read as far beside each cell they name as their longest range is long.
+
+**Limit: what is looked for, but not taken out by itself.** A formula's result that somebody pasted as a value, and the cells of another workbook that this one keeps, are searched for the covered words, whole and by four words together. A short piece of an address there stays, as in any other cell of plain words. A row that a filter hid stays hidden; what the filter asked for is gone.
+
+A cut cell is written as plain words in the cell's own look: a bold word within it is no longer bold.
 
 ## Item 1217: photos
 
@@ -95,18 +123,20 @@ Somebody named in a member's signed account isn't held to a recorded basis (`277
 - `2d7jtz`: that an owner may say instead that nobody is told of so (3).
 - `vkn739` and `vdyj3p`: a telephone number or a street address in the case's own words holds the case back (5); so does one in an observation, which isn't covered, and no entry says that in so many words.
 
-*Item 1224:* nothing. It cites `xpbt1b`, `vdyj3p` and `vkn739` as they are.
+*Items 1224 and 1226:* nothing. They cite `xpbt1b`, `vdyj3p` and `vkn739` as they are.
 
 ## Readings
 
 - Item 1224: three blind readings, the last of its mends by the porting session.
+- Item 1226: four, the last of its mends by the porting session.
 - Item 1217: three, the last a short one.
 - `material-trait`: three, and the last one's mends by the porting session.
-- What was settled by hand in the join: (to be filled in by whoever reads it).
+- What was settled by hand in the join: read by another session than the one that settled it; no fault found.
 
 ## Notices
 
-- Item 1224: `njgrz556e`, `nam833n7m` (the width of the black; that a cell goes whole is met by item 1226), `n0x0z867a`.
+- Item 1224: `njgrz556e`, `nam833n7m` (the width of the black), `n0x0z867a`.
+- Item 1226: `nam833n7m`, its other report (that a cell went whole). With both met, it closes.
 - Item 1217: the 21 on its entries, those on `wzpvt6` but for a public photo in HEIC, TIFF, AVIF or BMP, which still waits for another file.
 - `material-trait`: `nr9s9jwkg`, `nfvs6zsw7`, `nqek36sne`, `njed4bs98`, `npwxkjqzq`, `ncb3ntjbn`, `neya5d1wd`, `nhr7t5crd`. Open stay `njtb640mn`, `nsqz7c64f` and `nb8dm1wjw` (`23w6jr`), and `ny98cshqq`.
 

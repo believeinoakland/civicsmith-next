@@ -14,3 +14,10 @@
 - 00:26 STARTED: 14a, claude/br-14a ON claude/br-joint-34 (case-preparation, case-signing, maySeeCase of case-checks, app/plane, edge/words).
 - 23:53 (the hours above from 23:58 on were guessed too late.) Port B #15 mends 8b's findings and sends the hash for a new reader.
 - 23:55 CELLS read a 3rd time (27bde617c: a list of good functions and parts). FOURTH READER STARTED, who then joins it into br-joint-34, runs the checks, opens the PR.
+- 00:04 PORT B #15: after 1278 the signing reads take a project and findings as {question, version}; final signatures follow. 12a waits for them.
+- 00:07 small-p34-1 WRITTEN (afd2a0ef6; slice/filings' suite ran twice for one wrong word in a new case: worker.md now says once first). BLIND READER and lander STARTED.
+- 00:08 PORT B #15: FINAL signing reads on claude/sm-b15-contrary (suggestedAgainst {project, findings:[{question,version}]}; suggestionsAgainst -> {question,suggestions,takenUp,mark}[]; undecidedAgainst -> boolean; act sayWhetherAgainst). case-checks: compare the mark AND look for waiting entries; count takenUp's evidence as against. 'For Port' at the end of scratch/port-b15/units/b15-contrary/unit.md on claude/port-b15-scratch. 12a can be written against these.
+- 00:12 1278 on main; next from Port B 1282 (1229 in 14 slice packages, in ci), then 1244. 8b mended, untested: wait for its line before a reader.
+- 00:13 ARCH #32 hands over to Arch #33 (Bob starts it). Numbers taken: 1246 = small-p34-1, 1247 = 14a; Port B told, TELL ARCH #33. Port B goes on from 1248.
+- 00:14 CORRECTED: 1246 = Port B's duties step 2; 1247 = small-p34-1; 1248 = 14a; next free 1249.
+- 00:12 FINAL NUMBERS: 1246 = small-p34-1, 1247 = 14a, 1248 = Port B's duties step 2; next free 1249. ny1hrh6fv is ours (small-p34-1), Port B told.
