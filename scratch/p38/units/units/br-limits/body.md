@@ -12,7 +12,7 @@ Civicsmith could say that an office didn't meet a target though another rule had
 
 It is judged where a duty's rule is judged (`substrate/obligations`, new read `ruleStands`), and nowhere anew.
 
-**A calculation made before** such a rule, the end of an adoption or a correction was recorded is marked stale by the hourly pass, naming the target, to whoever sees what changed it (`nveefq1r3`). It keeps its words, as every stale one does. A duty that it measured isn't told as overdue by that: once it was due it is undetermined, "because what was worked out for it doesn't say whether it is enough".
+**A calculation made before** such a rule, the end of an adoption or a correction was recorded is marked stale by the hourly pass, naming the target, to whoever sees what changed it (`nveefq1r3`). It keeps its words, as every stale one does. A duty that it had met isn't told as overdue by that: once it was due it is undetermined, "because what was worked out for it doesn't say whether it is enough". One that it hadn't met stays overdue.
 
 **Who is told.** A calculation is absent to whoever may not see all that its reading rests on, the other rule and a paper that puts a body outside it among them. Whoever can't see the other rule reads what they read before, and nothing says that there is one.
 
@@ -23,7 +23,8 @@ It is judged where a duty's rule is judged (`substrate/obligations`, new read `r
 4. *The whole period is asked, and not its last day alone.* Cost: a yearly target adopted in March is "not met" only for the time since, which a member has to choose as the period.
 5. *A doubt that only changes its reason makes nothing stale.* Cost: the older reason stays on the page.
 6. *Calculations kept before this are asked too.* Cost: those whose rule didn't stand all through the period are marked stale at the first pass after the update, and a duty that such a one met then reads as undetermined until it is measured anew.
-7. *A calculation stale only by its target's rule still counts for the duty as a figure that says nothing of the rule,* while one whose figures changed counts for nothing, as before. Cost: a duty stays undetermined, and nobody is noticed of it, until somebody measures anew.
+7. *A calculation that met a duty and is stale only by its target's rule still counts for it, as a figure that says nothing of the rule.* One whose figures changed too counts for nothing, as before, and the duty then reads as overdue. Cost: a duty stays undetermined, and nobody is noticed of it, until somebody measures anew. One that takes such a calculation as an input is told the same way, though its own rule may stand.
+8. *A doubt about the rule takes a "met" away, and never an "overdue".* A calculation by which the rule wasn't met leaves the duty as without it (`kqg8pf`), stale or not. Cost: whoever measures such a duty anew while the doubt lasts makes it undetermined, by item 1265's fourth reading, though the figure is the same.
 
 **Still open:** a calculation of another kind than a target may still set a figure beside a rule's number: it tells higher or lower and never "met", and says nothing of the rule's force. A flaw found beneath, in what must be seen to be told that a duty's source was in force, stands as a notice on `standsOn` of `substrate/obligations`.
 
@@ -31,7 +32,7 @@ It is judged where a duty's rule is judged (`substrate/obligations`, new read `r
 - `7knp8b`: so it is where the target's norm binds the body, but it isn't known whether it stood as the body's limit all through the period: it came into force, or came to bind the body, only within it; another rule displaced a part of it for that body, or may have; a part of it was amended, repealed or moved; or another was declared in its place that didn't surely begin later, or that corrects it.
 - `m8xvcm`: met or not met only where the target binds the body measured and is known to have stood for it all through the period.
 - `r2pxqg`, in its list of inputs that change: or what tells whether its target's norm binds the body and stands for it.
-- `kqg8pf`: one that is stale only since that rule may not have stood for the body all through what it measured says nothing of the rule any more, so the duty is then undetermined, and never overdue by that.
+- `kqg8pf`: one that met the duty and is stale only since that rule may not have stood for the body all through what it measured says nothing of the rule any more, so the duty is then undetermined, and never overdue by that. One by which the rule wasn't met leaves the duty as it is without it all the same: a doubt about the rule takes no "overdue" away.
 
 **Must act:** nobody. **To undo it:** the binding alone is asked again, with the flaw. Nothing stored is migrated.
 

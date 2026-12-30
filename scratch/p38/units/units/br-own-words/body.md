@@ -11,7 +11,7 @@ The part of `substrate/obligations` of harvest map §6 item 1292. None of this i
 
 **Once something the AI had read is expunged,** its words go for good: a proposal still open whole, of one set aside all but by whom and when, of one taken up what the member changed. The duty that a member adopted stays, in their words. On the ground of confidentiality they are kept, hidden, while any litigation hold stands.
 
-**That a duty's source was in force** may have been told firmly where another version of the law, or a later change of a part of it, had its day from a paper kept to one project. Whoever saw that version and not the paper would have read that it can't be told. Now they are told so, by what was recorded too; and a table of a duty's acts names that paper among what must be seen.
+**That a duty's source was in force** may have been told firmly where another version of the law, or a later change of a part of it, had its day from a paper kept to one project. Whoever saw that version and not the paper would have read that it can't be told. Now they are told so, by what was recorded too; and a table of a duty's acts names that paper among what must be seen. It names too the letter that says a line by which the due date was counted.
 
 # Must act
 docs/engineering/slices/port/owed/br-own-words.md: nobody.
@@ -29,7 +29,7 @@ docs/engineering/slices/port/owed/br-own-words.md: nobody.
 3. **Changes recorded before go from whoever can't see some line above the office,** and come once more as their own. *Tradeoff:* here and there a notice told a second time.
 4. **Nobody is told that an AI's reason went** when the document it cites is expunged, since whoever hadn't been told it would learn that there was one. *Tradeoff:* whoever had read it isn't told that it went.
 5. **What an AI read in the second in which it proposed something counts as read before.** *Tradeoff:* very rarely hidden for nothing.
-6. **A table of a duty's acts asks for the paper that dates another version of its law also of whoever doesn't see that version.** *Tradeoff:* a row may be kept from them for nothing.
+6. **A table of a duty's acts asks for a limited paper that dates a later change of the law also of whoever sees neither.** *Tradeoff:* where the change itself is limited too, a row may be kept from them for nothing. A change that gives its own day keeps nothing from anybody.
 
 # Not built
 A line between offices of which it isn't known whether it still holds counts as holding, and the day is told as certain: the second part of `nsb2171rz`, raised anew as that notice closes.

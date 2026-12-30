@@ -12,7 +12,7 @@
 **Callers looked at, unchanged:** law `provision` (limited), analysis `compute` (refuses only "not in force"), calendar's resolver (undetermined), case-checks `ended` and obligations `endReader` (only a firm end counts), counsel-packets, determinations (pins the events by the lead; the answers are compared), norms' `normsIn` and search (such a norm isn't listed as in force).
 **Made-up answers of older tests:** none holds a relation `reverses` or `amends` beside a norm but norm-binding's `ends` and `open`, followed line by line: the same answers. Every world that starts through `tools/world` has the real reader now; the others none.
 
-**Its like, not mended:** what *ended* a rule stays firm after that vote was taken back. It needs norm-answers' and obligations' own reckoning of an end too: raised, `ntrxtgnhc` on `inForce`.
+**Its like, mended since (590741e1e7):** what *ended* a rule or an override, once taken back (`ntrxtgnhc`); see findings.md.
 
 # nxy87nzpv (a provision can't be withdrawn): left, more than a day
 1. In norms alone it is small: `withdrawFact` takes a portion, and `portionRow` and the lists pass over one withdrawn, as over one whose file gave way.

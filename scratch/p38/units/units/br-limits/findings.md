@@ -25,3 +25,18 @@ Mended:
 Read and found right: a period open at an end, or of unknown bounds (undetermined, or a comparison only); a rule that begins on the period's first day; a rule replaced within the period by its next version, with a key or without (`binds` asks that version alone, so neither stands throughout); adoptions that begin or end within; the days asked; the papers of a mark; the hourly pass, bounded by readings as before, with no mark made twice; the three packages' new cases, line by line.
 
 Left as it is: for a body outside the rule on the last day, the first day alone is asked besides, not those between. It then reads "a comparison only", never "not met".
+
+# What the third reader found in aa1dc1c7e7 (30 December 2026). No test was run.
+
+Mended:
+
+1. **A duty truly overdue became undetermined by a mere doubt.** A calculation by which the rule was *not* met got `meets: null` as well once its rule came into doubt, so the recorded and noticed "overdue" was followed by "undetermined", and would have been noticed a second time once the doubt went. `kqg8pf`: such a one leaves the duty as without it. Now only one that met the duty, or said nothing of its rule, is read so; `meets` of a staling is never `false` (its type says so), and `entriesOf` leaves one with `false` out again.
+2. The new case in limits.cases.ts asserted that very fault (its one calculation was `not_met`). It now has one that met the rule and one that didn't. No case had shown a met one on analysis' side.
+
+Read and found right:
+- **Who reads `meets` of a staling:** `entriesOf` alone. `whom.ts` asks `by`, the answered occurrence leaves `stalings` out, no validator or list names its fields, `app/plane` only hands the source over. Nothing kept holds a staling of obligations' form: `Told.ask` keeps what was asked and asks it anew, `Rests.evidence` the id and `bare`. Marks kept in analysis before this name a figure or an input, never `threshold` (a name no input may have), so they stay marks of figures.
+- **Both reasons at once:** the figures come first (`readOtherwise`), so the one mark is of a figure and the calculation counts for nothing, as before. First the one and then the other: the old mark lapses and the new one is made in one pass, stale without a break, nobody told twice. A table superseded beside a doubt: not `isLimitAlone`, counts for nothing to whoever sees that. Where limits can't be told (`alone`), a mark stands on by whichever reason, which is safe: lapsing it would turn it into "met".
+- **Each by their own sight:** a member by `causeSeen`; the pass by each reading's keys; one doubt for all has no key; two marks that only together reach everybody leave each reading its own.
+- `limitStanding` with `isUnread`, `target.body` in `limitsUnder`, `doubted.cases.ts` line by line against `seen.cases.ts` and the fakes.
+
+Left as it is: a calculation that takes a doubted one as an input takes its mark, and so reads as undetermined for a duty that it met by its own rule, which may stand. It was falsely overdue before; "met" would need a stale calculation to count in full (body.md, reading 7).
