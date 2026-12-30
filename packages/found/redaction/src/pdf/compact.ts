@@ -30,11 +30,14 @@ const KIND = 1206;
 /** What each half of a byte of a number with a point stands for. */
 const IN_REAL = [..."0123456789.", "e", "e-", "", "-", ""];
 
+/** The most bytes read of one dictionary: a font's own has some hundred. */
+const DICTIONARY_MOST = 65_536;
+
 /** Those that `d` states from one place to another, as far as both lie in it. */
 function entriesIn(d: Uint8Array, first: number, last: number): Entry[] {
   const out: Entry[] = [];
   let args: number[] = [];
-  const [from, to] = [Math.max(0, first), Math.min(last, d.length)];
+  const [from, to] = [Math.max(0, first), Math.min(last, d.length, first + DICTIONARY_MOST)];
   let begun = from;
   for (let i = from; i < to; ) {
     const b = d[i++]!;
@@ -65,8 +68,11 @@ function entriesIn(d: Uint8Array, first: number, last: number): Entry[] {
   return out;
 }
 /** Those that say how outlines are drawn, once each and with no more numbers than that takes: any beside are of nothing. */
-const drawnBy = (says: readonly Entry[]): readonly Entry[] =>
-  says.filter(({ op, args }, i) => HOW_DRAWN.get(op) === args.length && says.findIndex((one) => one.op === op) === i);
+function drawnBy(says: readonly Entry[]): readonly Entry[] {
+  const first = new Map<number, Entry>();
+  for (const one of says) if (HOW_DRAWN.has(one.op) && !first.has(one.op)) first.set(one.op, one);
+  return [...first.values()].filter(({ op, args }) => HOW_DRAWN.get(op) === args.length);
+}
 /** Entries written again, those that `instead` has numbers for with these, each in five bytes whatever it is. */
 const writeEntries = (entries: readonly Entry[], instead: ReadonlyMap<number, readonly number[]>): Uint8Array =>
   concat(
@@ -82,19 +88,26 @@ function writeIndex(items: readonly Uint8Array[]): Uint8Array {
   return concat([Uint8Array.from([...bytes16(items.length), 4, ...starts.flatMap(bytes32)]), ...items]);
 }
 
+/** The items of a list, each found when it is asked for: a program may state many lists, long ones, and call few of them. */
+interface Items {
+  readonly length: number;
+  readonly item: (i: number) => Uint8Array | undefined;
+}
 /** A list of a compact program that begins at `at`: its items, and where it ends. */
-function indexAt(d: Uint8Array, at: number): { readonly items: Uint8Array[]; readonly end: number } {
+function indexAt(d: Uint8Array, at: number): { readonly items: Items; readonly end: number } {
   const n = u16(d, at);
-  if (n === 0) return { items: [], end: at + 2 };
+  if (n === 0) return { items: NONE, end: at + 2 };
   const size = d[at + 2]!;
   const offset = (i: number): number => {
     let v = 0;
     for (let k = 0; k < size; k++) v = v * 256 + (d[at + 3 + i * size + k] ?? 0);
     return v + at + 2 + (n + 1) * size;
   };
-  const items = Array.from({ length: n }, (_, i) => d.subarray(offset(i), offset(i + 1)));
-  return { items, end: offset(n) };
+  const item = (i: number) =>
+    Number.isInteger(i) && i >= 0 && i < n ? d.subarray(offset(i), offset(i + 1)) : undefined;
+  return { items: { length: n, item }, end: offset(n) };
 }
+const NONE: Items = { length: 0, item: () => undefined };
 /** The code, or the name's number, of each glyph of a compact program. */
 function codesAt(d: Uint8Array, at: number, count: number): number[] {
   const codes = [0];
@@ -118,23 +131,25 @@ const operand = (value: number): Operand => ({
     Number.isInteger(value) && Math.abs(value) < 32_768 ? [28, ...bytes16(value)] : [255, ...bytes32(value * 65_536)],
 });
 /** By how much the number that calls a part is less than the part's own, by how many there are. */
-const pastOf = (parts: readonly Uint8Array[]): number =>
-  parts.length < 1240 ? 107 : parts.length < 33_900 ? 1131 : 32_768;
+const pastOf = (parts: Items): number => (parts.length < 1240 ? 107 : parts.length < 33_900 ? 1131 : 32_768);
 
 /** What a glyph's outline is read by: the parts that all the program's glyphs may call and those of its own font alone,
- *  and how wide one is that doesn't say so, and what is added where it does. */
+ *  and how wide one is that doesn't say so, and what is added where it does; and the steps taken so far for all of them. */
 interface Within {
-  readonly shared: readonly Uint8Array[];
-  readonly own: readonly Uint8Array[];
+  readonly shared: Items;
+  readonly own: Items;
   readonly usual: number;
   readonly nominal: number;
+  readonly taken: { steps: number };
 }
 
-/** The most steps of one glyph: parts that call others again and again would else have no end that a reader sees. */
+/** The most steps of one glyph, and of all of a program: parts that call others again and again would else have no end that
+ *  a reader sees. A real letter takes some hundred, and a program has at most 65,535. */
 const STEPS = 200_000;
+const STEPS_OF_ALL = 30_000_000;
 
 /** A glyph's outline with every part that it calls written out and its width stated; null where it isn't understood. */
-function writtenOut(glyph: Uint8Array, { shared, own, usual, nominal }: Within): Uint8Array | null {
+function writtenOut(glyph: Uint8Array, { shared, own, usual, nominal, taken }: Within): Uint8Array | null {
   const out: number[] = [];
   let stack: Operand[] = [];
   let [hints, steps, isBegun, isOver] = [0, 0, false, false];
@@ -149,9 +164,14 @@ function writtenOut(glyph: Uint8Array, { shared, own, usual, nominal }: Within):
     out.push(...by);
     stack = [];
   };
+  const mayStep = (by: number): boolean => {
+    steps += by;
+    taken.steps += by;
+    return steps <= STEPS && taken.steps <= STEPS_OF_ALL;
+  };
   const run = (d: Uint8Array, depth: number): boolean => {
     for (let i = 0; i < d.length && !isOver; ) {
-      if (++steps > STEPS) return false;
+      if (!mayStep(1)) return false;
       const from = i;
       const b = d[i++]!;
       if (b === 28 || b >= 32) {
@@ -173,7 +193,7 @@ function writtenOut(glyph: Uint8Array, { shared, own, usual, nominal }: Within):
         case 10:
         case 29: {
           const parts = b === 10 ? own : shared;
-          const part = parts[(stack.pop()?.value ?? Number.NaN) + pastOf(parts)];
+          const part = parts.item((stack.pop()?.value ?? Number.NaN) + pastOf(parts));
           if (!part || depth > 10 || !run(part, depth + 1)) return false;
           break;
         }
@@ -197,6 +217,7 @@ function writtenOut(glyph: Uint8Array, { shared, own, usual, nominal }: Within):
           hints += stack.length >> 1;
           const mask = d.subarray(i, i + Math.ceil(hints / 8));
           i += mask.length;
+          if (!mayStep(mask.length)) return false;
           end([b, ...mask]);
           break;
         }
@@ -253,8 +274,8 @@ interface Opened {
   readonly d: Uint8Array;
   readonly top: readonly Entry[];
   readonly stated: (op: number) => number;
-  readonly texts: readonly Uint8Array[];
-  readonly glyphs: readonly Uint8Array[];
+  readonly texts: Items;
+  readonly glyphs: Items;
   readonly partOf: (says: readonly Entry[]) => Part;
 }
 
@@ -266,20 +287,21 @@ function opened(file: Uint8Array): Opened | null {
   const tops = indexAt(d, names.end);
   const texts = indexAt(d, tops.end);
   const shared = indexAt(d, texts.end).items;
-  const own = tops.items[0];
+  const own = tops.items.item(0);
   if (tops.items.length !== 1 || !own) return null;
   const top = entriesIn(own, 0, own.length);
   const stated = (op: number): number => top.find((e) => e.op === op)?.args[0] ?? 0;
-  const glyphs = stated(STRINGS) > 0 ? indexAt(d, stated(STRINGS)).items : [];
+  const glyphs = stated(STRINGS) > 0 ? indexAt(d, stated(STRINGS)).items : NONE;
   if (glyphs.length === 0 || (top.some((e) => e.op === KIND) && stated(KIND) !== 2)) return null;
+  const taken = { steps: 0 };
   const partOf = (says: readonly Entry[]): Part => {
     const [size = 0, from = 0] = says.find((e) => e.op === PRIVATE)?.args ?? [];
     const inner = entriesIn(d, from, from + size);
     const first = (op: number): number => inner.find((e) => e.op === op)?.args[0] ?? 0;
     return {
       says: drawnBy(says),
-      ...{ shared, own: first(SUBRS) > 0 ? indexAt(d, from + first(SUBRS)).items : [] },
-      ...{ usual: first(USUAL), nominal: first(NOMINAL) },
+      ...{ shared, own: first(SUBRS) > 0 ? indexAt(d, from + first(SUBRS)).items : NONE },
+      ...{ usual: first(USUAL), nominal: first(NOMINAL), taken },
     };
   };
   return { d, top, stated, texts: texts.items, glyphs, partOf };
@@ -312,7 +334,7 @@ export function packCompactGlyphs(
   const { d, top, stated, glyphs, partOf } = program;
   const isByCodes = top[0]?.op === COLLECTION;
   let places: (code: number) => number | undefined = (code) => (code < glyphs.length ? code : undefined);
-  let fontOf: readonly number[] = glyphs.map(() => 0);
+  let fontOf: readonly number[] = [];
   let parts: readonly Part[] = [];
   if (isByCodes) {
     const of = stated(FONT_OF) > 0 ? fontsOf(d.subarray(stated(FONT_OF)), glyphs.length) : null;
@@ -320,7 +342,11 @@ export function packCompactGlyphs(
     const by = new Map(codesAt(d, stated(CHARSET), glyphs.length).map((code, g) => [code, g]));
     places = (code) => by.get(code);
     fontOf = of;
-    parts = indexAt(d, stated(FONTS)).items.map((font) => partOf(entriesIn(font, 0, font.length)));
+    const fonts = indexAt(d, stated(FONTS)).items;
+    // A glyph names its font in one byte.
+    parts = Array.from({ length: Math.min(fonts.length, 256) }, (_, i) => fonts.item(i)!).map((font) =>
+      partOf(entriesIn(font, 0, font.length)),
+    );
   } else parts = [{ ...partOf(top), says: [] }];
 
   const left = kept.flatMap(({ from, to }) => {
@@ -334,7 +360,7 @@ export function packCompactGlyphs(
   const outlines: Uint8Array[] = [];
   for (const g of order) {
     const part = parts[fontOf[g] ?? 0];
-    const outline = part ? writtenOut(glyphs[g]!, part) : null;
+    const outline = part ? writtenOut(glyphs.item(g)!, part) : null;
     if (!outline) return null;
     outlines.push(outline);
   }
@@ -407,7 +433,7 @@ const ALSO: Readonly<Record<string, string>> = { nbspace: "space", sfthyphen: "h
 function namesOf({ d, top, stated, glyphs }: Opened): readonly number[] | null {
   const at = stated(CHARSET);
   if (top[0]?.op === COLLECTION || at === 1 || at === 2) return null;
-  return at === 0 ? glyphs.map((_, g) => g) : codesAt(d, at, glyphs.length);
+  return at === 0 ? Array.from({ length: glyphs.length }, (_, g) => g) : codesAt(d, at, glyphs.length);
 }
 /** The glyphs of the codes by the program's own encoding: the standard one, or one that it states; `named` are its glyphs
  *  by their names, and `numbers` the names' own. */
@@ -446,18 +472,18 @@ export function packNamedGlyphs(file: Uint8Array, kept: readonly NamedGlyph[], b
   const { top, texts, glyphs, partOf } = program;
   const byName = new Map<string, number>();
   numbered.forEach((n, g) => {
-    const own = texts[n - OWN_TEXTS];
+    const own = texts.item(n - OWN_TEXTS);
     const name = STANDARD_NAMES[n] ?? (own && own.length <= NAME_MOST ? latin1(own) : null);
     if (name !== null && !byName.has(name)) byName.set(name, g);
   });
   const byCode = glyphsByCode(program, byName, numbered);
   const part = partOf(top);
   const left: { readonly to: number; readonly name: string }[] = [];
-  const outlines = [writtenOut(glyphs[0]!, part)];
+  const outlines = [writtenOut(glyphs.item(0)!, part)];
   for (const { from, called, to, name, isBlank } of [...kept].sort((a, b) => a.to - b.to)) {
     const g = called === null ? byCode(from) : (byName.get(called) ?? byName.get(ALSO[called] ?? ""));
     if (g === undefined && isBlank) continue;
-    const glyph = g === undefined ? undefined : glyphs[g];
+    const glyph = g === undefined ? undefined : glyphs.item(g);
     if (!glyph) return null;
     left.push({ to, name });
     outlines.push(writtenOut(glyph, part));
