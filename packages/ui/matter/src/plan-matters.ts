@@ -101,14 +101,16 @@ function offersOf(
             ? said(one.cured === "undone" ? "screen.plan.cured-undone" : "screen.plan.cured-followed")
             : null,
         ),
-        end: !mayAct
-          ? null
-          : press({
-              key: `take-${one.offer}`,
-              label: "screen.plan.write-from-offer",
-              means: "screen.plan.write-from-offer-means",
-              does: () => beginOption(view, { serves: [String(matter)], takesUp: one.offer }),
-            }),
+        // Not while a form is open, whose place it would take, with what was typed.
+        end:
+          !mayAct || view.memory.writing !== null
+            ? null
+            : press({
+                key: `take-${one.offer}`,
+                label: "screen.plan.write-from-offer",
+                means: "screen.plan.write-from-offer-means",
+                does: () => beginOption(view, { serves: [String(matter)], takesUp: one.offer }),
+              }),
       }),
     ),
   );
@@ -333,7 +335,7 @@ function adding(view: PlanView, known: Known): View {
         does: () => remember({ choosing: { for: "add", value: "" }, project: projectOf(known) }),
       }),
     );
-  const { shown, about } = choosingAbout(view, "add");
+  const { shown, about } = choosingAbout(view, "add", { without: known.plan.about.map((one) => one.about) });
   return layout(
     "box",
     form(

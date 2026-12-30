@@ -22,7 +22,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { chosenRow, offeredRows } from "./choosing.ts";
 import { OPS, type Taken } from "./ops.ts";
-import { asked, choosingAtOnce, courtBefore, small, valueIn, wordsOf } from "./parts.ts";
+import { asked, choosingAtOnce, courtBefore, line, small, space, valueIn, whenOf, wordsOf } from "./parts.ts";
 import { lookedFor } from "./plan-looking.ts";
 import { matterPlain } from "./plan-matters.ts";
 import { missing, someWithheld, staleSaid, worded } from "./plan-parts.ts";
@@ -206,14 +206,20 @@ function dutyChosen(
               does: () => remake({ choosing: phase.nth }),
             }),
           )
-        : state(asked(readings.times), ({ occurrences, unread }) =>
+        : state(asked(readings.times), ({ occurrences, undated, unread }) =>
             together(
               which(
-                occurrences
-                  .filter(({ key }) => String(key) !== String(time))
-                  .map(({ key, derivation: { dueDate } }) => ({
+                [...occurrences, ...undated]
+                  // A phase that waited for one that is owed no more would never start.
+                  .filter(({ key, state: stands }) => String(key) !== String(time) && stands !== "discharged")
+                  .map(({ key, state: stands, trigger: { when }, derivation: { dueDate } }) => ({
                     value: String(key),
-                    words: dueDate === null ? said("screen.plan.duty-time-undated") : day(dueDate.value.slice(0, 10)),
+                    // Two may fall due on one day, and one begun already may be over.
+                    words: line(
+                      dueDate === null ? said("screen.plan.duty-time-undated") : day(dueDate.value.slice(0, 10)),
+                      when === null ? null : together(said("screen.action.counted-from"), space, whenOf(when)),
+                      said(codeWord("obligations", stands)),
+                    ),
                   })),
               ),
               unread.length === 0 ? null : small(said("screen.plan.duty-times-unread")),

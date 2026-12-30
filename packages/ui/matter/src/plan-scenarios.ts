@@ -166,7 +166,7 @@ function phaseRow(view: PlanView, known: Known, of: Scenario, phase: Phase, nth:
     mark: strong(said({ key: "screen.plan.phase-nth", values: { nth: nth + 1 } })),
     words: strong(wordsOf(name)),
     end: answersHostile ? tag("screen.plan.answers-hostile", { as: "plain" }) : null,
-    beneath: line(startsSaid(view, known, of.phases, phase.starts), startedSaid(phase)),
+    beneath: line(startsSaid(view, known, of.phases, phase.starts, known.things), startedSaid(phase)),
     says: layout(
       "stack",
       options.length === 0
@@ -220,11 +220,14 @@ function scenarioShown(view: PlanView, known: Known, one: Scenario, mayAct: bool
       ? null
       : layout(
           "acts",
-          press({
-            ...{ key: `lay-${one.scenario}`, label: "screen.plan.scenario-again", tone: "quiet" },
-            means: "screen.plan.scenario-again-means",
-            does: () => beginLaying(view, one),
-          }),
+          // Not while a form is open, whose place it would take, with what was typed.
+          view.memory.laying !== null
+            ? null
+            : press({
+                ...{ key: `lay-${one.scenario}`, label: "screen.plan.scenario-again", tone: "quiet" },
+                means: "screen.plan.scenario-again-means",
+                does: () => beginLaying(view, one),
+              }),
           asideAct(view, known, one),
         ),
   );

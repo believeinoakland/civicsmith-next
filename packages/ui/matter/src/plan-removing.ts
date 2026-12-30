@@ -41,8 +41,8 @@ function putBy(put: Answer<"planHistory">["items"][number]["put"]): readonly (Te
 function textsOf({ readings }: PlanView, { plan }: Known): ReadonlyMap<string, readonly Text[]> {
   const { closed, paused } = plan;
   const history = [
-    ...(valueIn(readings.history)?.items ?? []),
-    ...(valueIn(readings.since)?.each ?? []).flatMap((one) => valueIn(one)?.items ?? []),
+    ...(valueIn(readings.history)?.given.items ?? []),
+    ...(valueIn(readings.since)?.each ?? []).flatMap((one) => valueIn(one)?.given.items ?? []),
   ];
   const all: readonly (Text | null)[] = [
     plan.title,

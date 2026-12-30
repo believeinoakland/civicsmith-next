@@ -306,7 +306,8 @@ function whole(view: PlanView, known: Known, one: Option, mayAct: boolean): View
         ),
     someWithheld(withheld),
     prepared(view, known, one, mayAct),
-    !mayAct || action !== null ? null : rewriteOption(view, known, one),
+    // While a form is open it isn't opened for another, which would take the place of what was typed.
+    !mayAct || action !== null || view.memory.writing !== null ? null : rewriteOption(view, known, one),
   );
 }
 

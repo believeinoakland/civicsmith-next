@@ -72,7 +72,7 @@ const dayOf = (at: string | Parameters<typeof whenOf>[0]): View =>
   typeof at === "string" ? dateShown(at.slice(0, 10)) : whenOf(at);
 /** Why a proposed date would be due, and the day it states or is counted from. */
 // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
-function basisSaid(basis: Basis): View {
+export function basisSaid(basis: Basis): View {
   switch (basis.basis) {
     case "dependency":
       return together(
@@ -165,7 +165,7 @@ function reasonsLeft(key: string, { states: { to, dates } }: Proposal) {
     !isNobody
       ? null
       : together(
-          small(said("screen.plan.whom"), called(": "), said("screen.start-action.whom-not-yet")),
+          small(together(said("screen.plan.whom"), called(": "), said("screen.start-action.whom-not-yet"))),
           field({ name: nobody, label: "screen.start-action.whom-why", takes: "lines", most: 2_000, ownWords: true }),
         ),
     ...dates.flatMap(({ says }, nth) =>

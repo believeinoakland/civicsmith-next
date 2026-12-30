@@ -24,7 +24,8 @@ import { asked, byWhom, courtBefore, line, small, space, wordsOf } from "./parts
 import { deedRow, optionNamed, RHYTHMS, rhythmSaid, scenarioNamed } from "./plan-going.ts";
 import { matterById, matterPlain } from "./plan-matters.ts";
 import { changing, isMe, missing, oneOf, someWithheld, turning, whyField, withWhom, worded } from "./plan-parts.ts";
-import type { Known, Note, PlanView } from "./plan-seen.ts";
+import { type Known, type Note, namedByHistory, type PlanView } from "./plan-seen.ts";
+import { thingsOf } from "./things.ts";
 
 // ---- reviews ----
 
@@ -108,18 +109,20 @@ function looking(view: PlanView, known: Known): View {
         last === undefined
           ? small(said("screen.plan.review-first"))
           : small(said("screen.plan.review-since"), byWhom(String(last.by), last.at)),
-        state(asked(each[0]), ({ items, next, withheld }) =>
-          layout(
+        state(asked(each[0]), (read) => {
+          const { items, next, withheld } = read.given;
+          const things = thingsOf(read, namedByHistory);
+          return layout(
             "stack",
             items.length === 0
               ? withheld
                 ? null
                 : small(said("screen.plan.review-nothing"))
-              : layout("sheet", ...items.map((one) => deedRow(view, known, one))),
+              : layout("sheet", ...items.map((one) => deedRow(view, known, things, one))),
             someWithheld(withheld),
             turning("since", since, next, (to) => remember({ since: to })),
-          ),
-        ),
+          );
+        }),
       );
     }),
     form(
