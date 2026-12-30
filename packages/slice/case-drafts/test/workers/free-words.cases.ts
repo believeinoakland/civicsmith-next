@@ -75,9 +75,16 @@ export const Cases = casesObject({
       assert.equal((await setAside(w, "ann", flagged, "Zanzibar did sign.")).ok, true);
       assert.deepEqual(await told(w, "ann", { aside: true }), [[flagged, "Zanzibar signed it.", "Zanzibar did sign."]]);
       assert.deepEqual(await told(w, "bo", { aside: true }), [[flagged, "", null]]);
+      // Nor can he remove words that he isn't told; that the AI gave none is told from that by nothing.
+      for (const proposal of [flagged, silent])
+        assert.deepEqual(await w.takeOut(draft, [{ at: "proposal", proposal }]), nothing);
       // His own he reads, though the words it is about are kept from him.
       assert.equal((await setAside(w, "bo", silent, "It says nothing.")).ok, true);
       assert.deepEqual((await told(w, "bo", { aside: true }))[1], [silent, "", "It says nothing."]);
+      assert.equal(await w.takeOut(draft, [{ at: "proposal", proposal: silent }]), "gone");
+      assert.deepEqual(await told(w, "bo", { aside: true }), [[flagged, "", null]]);
+      assert.equal(await w.takeOut(draft, [{ at: "proposal", proposal: flagged }], "unlawful_to_hold", "ann"), "gone");
+      assert.deepEqual(await told(w, "bo", { aside: true }), []);
     },
 
   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -86,8 +93,8 @@ export const Cases = casesObject({
       const w = await world(state, env);
       const draft = await w.start();
       const reason = "Not yet.";
-      const held = async (text: string) => {
-        const proposal = await sent(w, "run", account(draft, text));
+      const held = async (text: string, cites: readonly object[] = []) => {
+        const proposal = await sent(w, "run", account(draft, text, cites));
         assert.equal((await setAside(w, "ann", proposal, reason)).ok, true);
         return proposal;
       };
@@ -116,6 +123,13 @@ export const Cases = casesObject({
       ]);
       // What she wrote is hers, and stands in the draft for everybody who sees it.
       assert.equal((await w.shown(draft)).parts.account.words?.[0]?.text, "Somebody signed.");
+      // Once it names something gone, Bo can't remove it, since he isn't told why Ann had set it aside.
+      const lost = await held("It was added up.", [{ to: "calculation", calculation: "CALC-GONE" }]);
+      assert.equal(await take(w, "dee", draft, lost, AS_PROPOSED), "taken");
+      w.copies.gone.add("CALC-GONE");
+      const sweep = (who: CallerName) => w.takeOut(draft, [{ at: "proposals_of_gone" }], "unlawful_to_hold", who);
+      assert.deepEqual(await sweep("bo"), { code: "nothing_there", place: 0 });
+      assert.equal(await sweep("ann"), "gone");
     },
 
   // canon:2fvj3r — Expunging

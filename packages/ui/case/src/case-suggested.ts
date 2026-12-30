@@ -189,7 +189,10 @@ function asideHere(view: CaseView, draft: Draft, part: OfPart): View | null {
     all.map((one) => {
       const proposal = proposalOf(one);
       const { aside, taken } = one;
-      const removes = removingHere(view, { at: "proposal", proposal: one.id });
+      // Of a sentence flagged with no word that the reader is told, there is none to remove.
+      const hasWords =
+        proposal.is !== "flags" || proposal.flags.some(({ why }) => why !== "") || (aside?.reason ?? "") !== "";
+      const removes = hasWords ? removingHere(view, { at: "proposal", proposal: one.id }) : null;
       const act =
         proposal.is === "flags" || taken !== undefined || !mayWrite(view, draft)
           ? null
