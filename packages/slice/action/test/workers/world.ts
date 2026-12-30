@@ -48,6 +48,7 @@ import {
 export const acceptedOf = starter("accepted-cases", (): { states: ReturnType<CasesAccepted> } => ({ states: [] }));
 
 const kept = starter("slice-action-keeping", (w) => {
+  const accepted = acceptedOf(w);
   const own = w.holds(ACTION_KEEPING_PACKAGE);
   const { authority } = w;
   const successes = successesOf(w);
@@ -64,7 +65,7 @@ const kept = starter("slice-action-keeping", (w) => {
       organisations: organisationsOf(w),
       sources: sourcesOf(w),
       cases: casesOf(w),
-      accepted: () => acceptedOf(w).states,
+      accepted: () => accepted.states,
       stances: stancesOf(w),
       joined: authority.joined,
       owners: authority.owners,
