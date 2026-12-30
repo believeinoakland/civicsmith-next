@@ -6,6 +6,13 @@
 - Their letters are **not** counted among those that the font still shows, nor drawn by us from it, as the notice proposed: a font mostly holds only the letters its file used, so whether it could show "Zebra" would tell whether the covered name had a Z. What decides is the value and what is left on the pages, so two originals that differ in the covered words alone give the same copy. A case holds it.
 - A value in letters or signs that no such font surely shows (Greek; a check box's sign whose font went) refuses the copy (`font_tells`), but not where nobody sees the field. The sentence a member reads says that cause too: "The letters the file brings along would tell what was covered, or a form's field or a note can't be shown without them."
 - A font that shares its program or its map with one that was cut is cut too. It was left whole where nothing was covered in it, and so still held the letters that went in the other.
+- Of what else tells the letters that went, found by the second reader and mended, each with a case of two originals that differ in the covered word alone:
+  - Fonts that share the list of their letters' names or widths, as pdfTeX writes one for all fonts of an encoding: the font that lost nothing still named the letters that went in the other. It keeps there only its own. One that shares a cut font's glyphs, widths by glyph or map to glyphs is cut with it.
+  - The six letters before a cut font's name are written anew: some programs reckon them from the letters that the font had, so a guess at the covered word could be tried by them.
+  - A covered field or note was not counted in its fonts: a letter shown only there stayed in the font. Now it counts as any covered text, also where a program draws it.
+  - A composite font's own map from codes to glyphs is cut to the codes left; the copy is refused where that map rests on another, or where a cut font set from top to bottom states heights by letter.
+- A font written where it is used, whose every letter was covered, is left out and no longer refuses the copy.
+- A caption or a value in Wingdings and its like counts as signs: it refuses the copy instead of showing letters in their place.
 - The notice's other part, the sentence on cells of other workbooks, already says XLSX alone.
 - After a `Q` within a text, where the format has none, the copy states where the pen stands, since programs differ on whether it goes back.
 
@@ -24,4 +31,4 @@ One old case of `test/pdf.test.ts` names another font for its form: its field no
 
 Tests: `test/saved-state.test.ts` and `test/written-fonts.test.ts` (new, each by itself), then the packages formats-pdf, reading and redaction once each. The other users of the reader run in ci.
 
-For `found/redaction`: `test/pdf-fields.test.ts` (new, by itself first), then the packages redaction and edge/words once each. `app/plane` and `slice/renditions`, which use `redactFile`, run in ci: none of their files has a form or a note drawn by a program.
+For `found/redaction`: `test/pdf-fields.test.ts` and `test/pdf-shared-fonts.test.ts` (new, each by itself first), then the packages redaction and edge/words once each. `app/plane` and `slice/renditions`, which use `redactFile`, run in ci: none of their files has a form or a note drawn by a program.

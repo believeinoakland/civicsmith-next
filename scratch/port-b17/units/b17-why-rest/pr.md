@@ -18,23 +18,24 @@ Beneath them: `kernel/work` judges a proposal that was taken up by how it was (`
 
 ## Rulings (a session's, none Bob's words)
 
-1. **What a member took as proposed, or left as it was in an edit, is theirs** and is told as any member's; at a place that they changed, the AI's own text is still judged. *Cost:* where an edit's text went with its document, or is kept elsewhere, all of the AI's text counts as changed.
+1. **What a member took as proposed, or left as it was in an edit, is theirs** and is told as any member's; at a place that they changed, the AI's own text is still judged. *Cost:* where an edit's text went with its document, or is kept elsewhere, all of the AI's text counts as changed. Words that a member **wasn't told** don't become theirs when they take the rest as proposed: that is kept as an edit with what they were told (`uptakeKept` of `kernel/work`), so the AI's words go on being judged, and go with what they rest on. *Cost:* the record then says "edited" of one that was taken by the button for as proposed.
 2. **A text is the AI's own unless the package itself holds it to the document cited.** So a proposed norm's citation, a person's name, a cleaned text and the like are the proposal, and whoever may not see all the run read isn't told that there is one. *Cost:* outside a project with limited material, most proposals of these kinds vanish.
-3. **What stands for a code, a figure, a date or an id is one.** From a machine `substrate/money` now refuses a fact whose figure, axes or period don't read, and `substrate/norm-binding` a body that the call doesn't see and a day that is none (`arguments_malformed`): free text there would be told as if it were no word of the AI's.
+3. **What stands for a code, a figure, a date or an id is one.** From a machine `substrate/money` now refuses a fact whose figure, axes or period don't read, and `substrate/norm-binding` a body that the call doesn't see, a portion that isn't held and a day that is none (`arguments_malformed`): free text there would be told as if it were no word of the AI's. Money says which of them it was. *Cost:* an AI can't propose the force of a portion before a member has recorded that portion; as proposed it couldn't have been taken up either.
 4. **Removing words asks the hold of the whole store,** since what went was another document than the one the proposal cites. *Cost:* on the ground of confidentiality they stay stored while any litigation hold stands, hidden all the while, and are tried again each day.
 5. **A placement whose note a member wasn't told is placed with none** when they take it up as proposed.
 6. **No search finds a proposed placement by a note that the call isn't told.**
 7. **Of two suggestions for one capture, the later is left out only where the earlier one's reason is told;** else a member would lose a reason they may see.
 8. **Once a suggestion's words went, the same may be suggested again,** since what connected the two is no longer known. *Cost:* members may have to dismiss it twice.
 9. **A run may still be refused a suggestion because another run's, dismissed, named the same things,** though it couldn't see all that one read: the refusal spares members, and says no word of the other.
+10. **Why a machine suggested a capture goes with what its run had read also where a member took the suggestion up.** Unlike the others, taking one up takes no text of it: the member's act is on the document.
 
 ## For the canon
 
-Nothing beyond the entries that pull request 1298 names (`b386fv`, `3c03sk`, `2tmbhk`, `3b8zze`). Ruling 1 belongs in `b386fv`'s sentence on what was taken up.
+The entries that pull request 1298 names (`b386fv`, `3c03sk`, `2tmbhk`, `3b8zze`), and one for ruling 4: `5qbxm3` lists what counts as covered while any hold stands, and an AI's words that rest on more than the document they are about aren't in that list. Ruling 1 belongs in `b386fv`'s sentence on what was taken up.
 
 ## Tests
 
-New, each in a file of its own that ran first: `words.test.ts` in the seven packages, `kernel/work/test/taken.test.ts`, `kernel/passages/test/forgotten.test.ts`. One old case changed with its rule: in `norm-binding` a machine may now leave `why` empty, so that case gives a blank one. The tests' worlds say that every call may see all that a run had read, unless a case says otherwise.
+New, each in a file of its own that ran first: `words.test.ts` in the seven packages, `kernel/work/test/taken.test.ts`, `kernel/passages/test/forgotten.test.ts`. The cases of the words not told are in `kernel/work/test/taken.test.ts` and the `words` files of money, norm-binding and ties. One old case changed with its rule: in `norm-binding` a machine may now leave `why` empty, so that case gives a blank one. `tools/world-capture` takes a hold on work for each package of its family (`workOf`, before for withholding alone). The worlds of these packages' own tests say that every call may see all that a run had read, unless a case says otherwise.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

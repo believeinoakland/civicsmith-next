@@ -255,3 +255,11 @@ test at ../../../tools/workers-test/suite.ts:124:17
     [cause]: undefined
   }
 FAILED: packages/substrate/obligations/test/workers.test.ts
+FAILED: 202 tasks in 2.2 minutes
+  121 had passed before (1 from the shared cache, 120 from this machine's)
+  81 ran, 0 failed
+  slowest: @civicsmith/edge-words#test 52 s, @civicsmith/slice-watches#typecheck 21 s, @civicsmith/slice-export#typecheck 18 s, @civicsmith/substrate-like-cases#typecheck 15 s, @civicsmith/intake-file-tools#typecheck 14 s, @civicsmith/slice-projects#typecheck 12 s, @civicsmith/slice-case-checks#typecheck 12 s, @civicsmith/slice-answer-check#typecheck 11 s
+  89 new passes kept for everyone, by Cloudflare's API
+  failed, file by file (above): @civicsmith/substrate-obligations#test
+  the whole output: .turbo/check-1798611109238.log
+ ELIFECYCLE  Command failed with exit code 1.
