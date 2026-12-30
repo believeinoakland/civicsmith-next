@@ -152,7 +152,8 @@ export const INSTALL_SCREEN_WORDS = {
     en: "Choose another ending. The installer uses this one to name a part of a team's Civicsmith.",
   },
   "screen.install.choices.name-needed": { en: "Type your team's short name first." },
-  "screen.install.choices.places": { en: "The places whose rules apply" },
+  "screen.install.choices.places": { en: "Your team's places" },
+  "screen.install.choices.places-label": { en: "The places whose rules apply" },
   "screen.install.choices.places-help": {
     en: "Each brings its deadlines, holidays, offices and records laws. You can change this later in Settings.",
   },
@@ -170,7 +171,7 @@ export const INSTALL_SCREEN_WORDS = {
   },
   "screen.install.choices.region": { en: "Kept in one region only" },
   "screen.install.choices.region-says": {
-    en: "Not yet available. If a law or an agreement says where your team's record must be kept, wait for it: a record can't be moved.",
+    en: "If a law or an agreement says where your team's record must be kept, wait for it: a record can't be moved.",
   },
   "screen.install.choices.not-yet": { en: "Not yet available" },
   "screen.install.choices.chosen": { en: "Chosen" },
@@ -178,7 +179,8 @@ export const INSTALL_SCREEN_WORDS = {
   "screen.install.choices.level-team": { en: "Team" },
   "screen.install.choices.level-institution": { en: "Institution" },
   "screen.install.choices.level-enterprise": { en: "Enterprise" },
-  "screen.install.choices.ai": { en: "AI providers' own programs" },
+  "screen.install.choices.ai": { en: "AI, if your team wants it" },
+  "screen.install.choices.ai-label": { en: "AI providers' own programs" },
   "screen.install.choices.ai-help": {
     en: "Optional. A program lets a member use an AI by their own account at that provider. Each takes up to 2 GB in your team's account. An update can add one later.",
   },

@@ -26,6 +26,10 @@ export const own = (word: Own, values?: Values): Phrase =>
 export const says = (word: Own, values?: Values): View => said(own(word, values));
 export const line = (word: Own, values?: Values): View => paragraph(says(word, values));
 
+/** Several sentences or names, a line for each. */
+export const lines = (...given: readonly ViewPart[]): View =>
+  layout("stack", ...given.map((one) => (one === null ? null : paragraph(one))));
+
 type Button = { readonly tone?: "primary" | "quiet"; readonly values?: Values; readonly key?: string };
 /** A button: its word, the word that explains it, and what it does. */
 export const button = (
@@ -75,9 +79,10 @@ export function faultSaid(fault: Fault | null): ViewPart {
   const tells = detail === null ? undefined : TELLS[code];
   return layout(
     "stack",
-    turnedAway(sentence, tells === "name" && detail !== null ? identifier(detail) : null),
+    turnedAway(sentence),
+    tells === "name" && detail !== null ? paragraph(identifier(detail)) : null,
     // What Cloudflare said is another's, and shown as text alone.
-    tells === "said" && detail !== null ? layout("note", says("cloudflare-said"), written(detail)) : null,
+    tells === "said" && detail !== null ? layout("note", lines(says("cloudflare-said"), written(detail))) : null,
     layout("note", says(made ? "stop.made" : "nothing-made")),
   );
 }

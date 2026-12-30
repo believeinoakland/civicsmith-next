@@ -5,7 +5,6 @@ import {
   heading,
   identifier,
   layout,
-  paragraph,
   row,
   section,
   strong,
@@ -18,7 +17,7 @@ import type { Finished, StepName, StepTold } from "../../contract.ts";
 import { missingSaid } from "./account.ts";
 import type { Fault } from "./asks.ts";
 import type { Flow, State } from "./flow.ts";
-import { button, faultSaid, line, type Own, own, says } from "./parts.ts";
+import { button, faultSaid, line, lines, type Own, own, says } from "./parts.ts";
 
 const STEPS: readonly StepName[] = [
   ...(["check", "file_stores", "gateways", "main_first", "image", "member"] as const),
@@ -58,7 +57,7 @@ function stepSaid(step: StepName, told: readonly StepTold[], next: StepName, isS
       working?.is === "working"
         ? says("work.waited", { minutes: minutes(working.progress.seconds), most: minutes(working.progress.most) })
         : null,
-      ...left.map(({ of, why }) => paragraph(says("work.left-out"), partSaid(of), says(`why.${why}`))),
+      ...left.map(({ of, why }) => lines(says("work.left-out"), strong(partSaid(of)), says(`why.${why}`))),
     ],
   });
 }

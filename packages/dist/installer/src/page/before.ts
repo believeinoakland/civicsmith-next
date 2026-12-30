@@ -1,6 +1,7 @@
 // The pages before Cloudflare: what is needed, the four steps for somebody without an account, the choices, the short
 // name once more, and the permission.
 import {
+  called,
   checked,
   field,
   fold,
@@ -16,12 +17,11 @@ import {
   tag,
   type View,
   type ViewPart,
-  written,
 } from "@civicsmith/ui-shell";
 import { SHORT_NAME_MOST, shortNameFault } from "../cloudflare/names.ts";
 import { PERMISSIONS } from "../permission.ts";
 import type { AskedFor, Flow, State } from "./flow.ts";
-import { back, button, line, type Own, own, says, wordOf } from "./parts.ts";
+import { back, button, line, lines, type Own, own, says, wordOf } from "./parts.ts";
 
 const STEPS = 4;
 
@@ -67,7 +67,7 @@ export function guide(flow: Flow, { kept }: State): ViewPart {
     heading(own("purpose"), own(`guide.${step}.heading`), says(`guide.${step}.why`)),
     line(`guide.${step}.do`),
     page === null ? null : layout("acts", linkBeside(page, says("guide.open"), { as: "button" })),
-    layout("note", strong(says("guide.cost")), says(`guide.${step}.cost`)),
+    layout("note", lines(strong(says("guide.cost")), says(`guide.${step}.cost`))),
     layout(
       "acts",
       button(step < STEPS ? "guide.next" : "guide.choices", "guide.next-means", next, { tone: "primary" }),
@@ -146,9 +146,9 @@ export function choices(
           : [
               field({
                 name: "profiles",
-                label: own("choices.places"),
+                label: own("choices.places-label"),
                 help: [own("choices.places-help"), own("choices.places-none")],
-                takes: { any: profiles.map(({ id, name }) => ({ value: id, words: written(name) })) },
+                takes: { any: profiles.map(({ id, name }) => ({ value: id, words: called(name) })) },
                 choices: "plain",
                 held: kept.profiles,
               }),
@@ -178,9 +178,9 @@ export function choices(
           ? line("choices.ai-none")
           : field({
               name: "aiPrograms",
-              label: own("choices.ai"),
+              label: own("choices.ai-label"),
               help: own("choices.ai-help"),
-              takes: { any: aiPrograms.map((name) => ({ value: name, words: written(name) })) },
+              takes: { any: aiPrograms.map((name) => ({ value: name, words: called(name) })) },
               choices: "plain",
               held: kept.aiPrograms,
             }),
@@ -227,7 +227,7 @@ export function choices(
 
 export const sure = (flow: Flow, { kept: { name } }: State): ViewPart => [
   heading(own("purpose"), own("sure.heading", { name }), says("sure.says")),
-  layout("note", says("sure.address"), identifier(`https://${name}.`)),
+  layout("note", lines(says("sure.address"), identifier(`https://${name}.`))),
   layout(
     "acts",
     button("sure.yes", "sure.yes-means", () => flow.goes("allow"), { tone: "primary", values: { name } }),
@@ -254,7 +254,7 @@ export const allow = (flow: Flow, { askedFor, kept }: State): ViewPart => [
     list(
       PERMISSIONS.map(({ why }) =>
         why === "gateways" || why === "logs"
-          ? [says(`allow.${why}`), says(`allow.${why}-declined`)]
+          ? lines(says(`allow.${why}`), says(`allow.${why}-declined`))
           : says(`allow.${why}`),
       ),
     ),

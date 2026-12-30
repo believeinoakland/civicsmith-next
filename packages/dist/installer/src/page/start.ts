@@ -34,7 +34,11 @@ export async function startInstaller(browser: Browser): Promise<Interface> {
     locks: window.navigator.locks ?? null,
     wait: (ms) => new Promise((resolve) => window.setTimeout(resolve, ms)),
     leaves: (address) => window.location.assign(address),
-    toHead: () => window.scrollTo(0, 0),
+    toHead: () => {
+      const main = window.document.querySelector("main");
+      main?.scrollTo(0, 0);
+      main?.focus({ preventScroll: true });
+    },
   });
   const missed = missedIn(window);
   // Every sentence here is among those that a page is brought once it asks.

@@ -29,7 +29,7 @@ import type {
 import { shortNameFault } from "../cloudflare/names.ts";
 import { PERMISSIONS } from "../permission.ts";
 import type { Flow, State } from "./flow.ts";
-import { back, button, faultSaid, line, type Own, own, says } from "./parts.ts";
+import { back, button, faultSaid, line, lines, type Own, own, says } from "./parts.ts";
 
 const leaves = (flow: Flow): View => button("leave", "leave-means", () => flow.leaves(), { tone: "quiet" });
 
@@ -133,11 +133,11 @@ function notReady({ check, what }: CheckLine): ViewPart {
   if (check === "room") return says(isLimit(what) ? ROOM[what] : "check.room-workers");
   if (check === "sign_in") {
     const why = reasonOf(what);
-    return [says("check.sign_in-not"), why === null ? null : says(`allow.${why}`)];
+    return lines(says("check.sign_in-not"), why === null ? null : says(`allow.${why}`));
   }
-  if (check === "name" && what !== null) return [says("check.name-taken"), identifier(what)];
-  if (check === "alone" && what !== null) return [says("check.alone-foreign"), identifier(what)];
-  return [says(`check.${check}-not`), check === "parts" && what !== null ? identifier(what) : null];
+  if (check === "name" && what !== null) return lines(says("check.name-taken"), identifier(what));
+  if (check === "alone" && what !== null) return lines(says("check.alone-foreign"), identifier(what));
+  return lines(says(`check.${check}-not`), check === "parts" && what !== null ? identifier(what) : null);
 }
 
 /** A short name like the one given that is free, as far as the account's copies tell, or `null`. */
@@ -207,21 +207,23 @@ function lineSaid(flow: Flow, state: State, one: CheckLine): View {
     key: `${check} ${what ?? ""}`,
     words: strong(says(TITLES[check])),
     end: tag(own(word), { as }),
-    says: [
+    says: layout(
+      "stack",
       isNot ? notReady(one) : says(is === "ready" ? `check.${check}-ready` : "check.unknown-says"),
-      isNot && at !== null ? linkBeside(at, says("check.open")) : null,
+      isNot && at !== null ? layout("acts", linkBeside(at, says("check.open"), { as: "button" })) : null,
       isNot ? mendOf(flow, state, one) : null,
-    ],
+    ),
   });
 }
 
-const costSaid = ({ of, dollars, gigabytes, at }: Cost): ViewPart => [
-  says(`check.cost-${of}`, {
-    ...(dollars === null ? {} : { dollars }),
-    ...(gigabytes === null ? {} : { gigabytes }),
-  }),
-  linkBeside(at, says("check.cost-price")),
-];
+const costSaid = ({ of, dollars, gigabytes, at }: Cost): View =>
+  lines(
+    says(`check.cost-${of}`, {
+      ...(dollars === null ? {} : { dollars }),
+      ...(gigabytes === null ? {} : { gigabytes }),
+    }),
+    linkBeside(at, says("check.cost-price")),
+  );
 
 /** What a copy is without, each with what the team then can't do. */
 // canon:th776m — An absent member is stated, per member, at install and at update, never silently, with a named consequence
@@ -232,7 +234,7 @@ export const missingSaid = ({ without, unbound }: Pick<Finished, "without" | "un
           row({
             key: member,
             words: strong(says(`part.${member}`)),
-            says: [says(`lacks.${member}`), says(`why.${why}`)],
+            says: lines(says(`lacks.${member}`), says(`why.${why}`)),
           }),
         ]
       : [],
