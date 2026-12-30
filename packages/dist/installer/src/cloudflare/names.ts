@@ -1,7 +1,16 @@
 // What the things of a copy are called in an account, and the marks by which the account tells whose a Worker is.
-import { type MemberName, PROGRAM_NAMES, type ProgramName } from "@civicsmith/dist-bundler";
+import type { MemberName, ProgramName } from "@civicsmith/dist-bundler";
 import { parseTeamSlug } from "@civicsmith/kernel-grammar";
 import type { ShortNameFault } from "../../contract.ts";
+
+/** Every program of a release, the main program first. They are named here again since the installer's page needs them, and
+ *  `PROGRAM_NAMES` of `dist/bundler` would bring its whole program to the browser; the type holds the two together. */
+export const PROGRAMS = Object.freeze(
+  Object.keys({
+    ...{ main: true, agent: true, "ai-tester": true, "archive-worker": true, browser: true, "file-scanner": true },
+    ...{ keyholder: true, "ocr-worker": true, "pdf-worker": true, "sheet-worker": true },
+  } satisfies Readonly<Record<ProgramName, true>>),
+) as readonly ProgramName[];
 
 /** What stands after a copy's short name in the name of each thing of its, but for the main program, which has the short
  *  name alone. */
@@ -9,7 +18,7 @@ import type { ShortNameFault } from "../../contract.ts";
 // canon:ye16js — No instance shares another's file stores
 export type Ending = MemberName | "captured" | "published" | "ai" | "search" | "installing";
 
-const MEMBERS: readonly MemberName[] = PROGRAM_NAMES.filter((name) => name !== "main");
+const MEMBERS: readonly MemberName[] = PROGRAMS.filter((name) => name !== "main");
 const ENDINGS: readonly Ending[] = [...MEMBERS, "captured", "published", "ai", "search", "installing"];
 
 /** The name of the main program, or of the thing with the ending given. */
@@ -72,7 +81,7 @@ export const finishedAs = (tags: readonly string[], finished: string | null): re
 export const othersTags = (tags: readonly unknown[]): readonly string[] =>
   tags.filter((tag) => typeof tag === "string" && !tag.startsWith(HEAD)) as readonly string[];
 
-const PARTS: readonly Marks["part"][] = [...PROGRAM_NAMES, "installing"];
+const PARTS: readonly Marks["part"][] = [...PROGRAMS, "installing"];
 
 /** Takes a Worker's name and its tags, and returns what it says of itself, or `null` where it is no copy's: it has no
  *  such marks, or they are not those of a Worker of this name. */

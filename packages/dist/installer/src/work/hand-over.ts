@@ -1,11 +1,11 @@
 // The end of the work: the copy handed over, in one change to it, and what the page is told.
-import { type MemberName, PROGRAM_NAMES, type ProgramName } from "@civicsmith/dist-bundler";
+import type { MemberName, ProgramName } from "@civicsmith/dist-bundler";
 import type { Finished, Known, PartServing, Without } from "../../contract.ts";
 import { bindingsIn, shownBy } from "../account.ts";
 import { unboundIn, withoutFrom } from "../check/costs.ts";
 import { type CopyThere, handedBy } from "../check/there.ts";
 import type { Said } from "../cloudflare/call.ts";
-import { finishedAs, nameOf } from "../cloudflare/names.ts";
+import { finishedAs, nameOf, PROGRAMS } from "../cloudflare/names.ts";
 import { takeAway } from "../cloudflare/small.ts";
 import { markOf } from "../form.ts";
 import { giveUpLock, holderOf } from "../lock.ts";
@@ -35,7 +35,7 @@ function failedIn({ state }: Work): { readonly members: readonly Without[]; read
     const end = state.done[key];
     return end === "without:image" ? "image" : end === "without:refused" ? "refused" : null;
   };
-  const members = PROGRAM_NAMES.flatMap((program): Without[] => {
+  const members = PROGRAMS.flatMap((program): Without[] => {
     const failed = why(`member:${program}`);
     return failed === null || program === "main" ? [] : [{ member: program satisfies MemberName, why: failed }];
   });
@@ -43,7 +43,7 @@ function failedIn({ state }: Work): { readonly members: readonly Without[]; read
 }
 
 const partsIn = ({ state }: Work): readonly PartServing[] =>
-  (["store", "interface", ...PROGRAM_NAMES] as const).flatMap((part) => {
+  (["store", "interface", ...PROGRAMS] as const).flatMap((part) => {
     const version = state.parts[part];
     return version === undefined ? [] : [{ part, version }];
   });

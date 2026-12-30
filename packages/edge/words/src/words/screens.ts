@@ -6,6 +6,7 @@
 // canon:gy6n52 — A sentence that carries a screen's data is keyed when the screen is built, as screen.<id>.<part>, with placeholders
 
 import { ACTION_SCREEN_WORDS } from "./action-screens.ts";
+import { INSTALL_SCREEN_WORDS } from "./install-screens.ts";
 import { OUTSIDE_SCREEN_WORDS, type ScreenWord } from "./outside/screens.ts";
 
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
@@ -15121,13 +15122,20 @@ const INSIDE_SCREEN_WORDS = {
   "screen.matter.waits-no-more": { en: "No case can state this as things stand now." },
   "screen.matter.waits-unread": { en: "Whether it waits for a case can't be told:" },
 } as const satisfies Record<string, ScreenWord> & {
-  readonly [K in keyof typeof ACTION_SCREEN_WORDS | keyof typeof OUTSIDE_SCREEN_WORDS]?: never;
+  readonly [K in
+    | keyof typeof ACTION_SCREEN_WORDS
+    | keyof typeof INSTALL_SCREEN_WORDS
+    | keyof typeof OUTSIDE_SCREEN_WORDS]?: never;
 };
 
-/** Every sentence of a screen. Its type names the three lists apart, since one type that spells out all the words is longer
+/** Every sentence of a screen. Its type names the four lists apart, since one type that spells out all the words is longer
  *  than the compiler writes down. */
-export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS & typeof ACTION_SCREEN_WORDS & typeof OUTSIDE_SCREEN_WORDS = {
+export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
+  typeof ACTION_SCREEN_WORDS &
+  typeof INSTALL_SCREEN_WORDS &
+  typeof OUTSIDE_SCREEN_WORDS = {
   ...INSIDE_SCREEN_WORDS,
   ...ACTION_SCREEN_WORDS,
+  ...INSTALL_SCREEN_WORDS,
   ...OUTSIDE_SCREEN_WORDS,
 };

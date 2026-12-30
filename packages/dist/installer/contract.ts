@@ -104,7 +104,8 @@ export declare const releaseToEmbed: (
  *  where the permission was asked for an update and else to `install`, with nothing where the permission was given, and
  *  with `?permission=` and a `PermissionMissed` where it was not.
  *
- *  The rest take a `POST` of JSON from the installer's own page and answer `Told`. `begin` takes `Begun`, and answers
+ *  The rest take a `POST` of JSON from the installer's own page and answer `Told`. `offers` takes nothing, needs no
+ *  permission and answers `Offered`. `begin` takes `Begun`, and answers
  *  the address of Cloudflare's page where the permission is asked. `look` takes nothing and answers `Looked`. `check`
  *  takes a `Plan` and answers `Checked`. `name-address` takes an `AddressName` and answers `AddressNamed`. `carry-on`
  *  takes a `Plan`, does the next step and answers `CarriedOn`.
@@ -114,6 +115,7 @@ export type InstallerPaths = {
   readonly install: "/";
   readonly update: "/update";
   readonly callback: "/callback";
+  readonly offers: "/api/offers";
   readonly begin: "/api/begin";
   readonly look: "/api/look";
   readonly check: "/api/check";
@@ -281,6 +283,11 @@ export type Offers = {
   readonly aiPrograms: readonly string[];
   readonly aiProgramsNotOffered: readonly string[];
 };
+
+/** The release that this installer holds and what an install of it is offered, for whoever has given no permission yet:
+ *  a founder chooses before Cloudflare is asked. */
+// canon:7n78m9 — Create your Civicsmith team
+export type Offered = Pick<Looked, "release" | "offers">;
 
 /** What is to be done, whole, as the page sends it with every request: the browser keeps it, and the installer never.
  *
