@@ -30,24 +30,22 @@
 // aside, which may quote them. So a package tells them to a call that may see all of that, and to no other:
 //
 //   the words are                 a call that may not see all of it
-//   beside what is proposed       is told the proposal with a text of nothing in their place, as where the AI gave none
+//   beside what is proposed       is told the proposal with a text of nothing in their place
 //   the proposal itself           is told nothing: to it there is none, in a list, a count or an act
 //
-// Nothing says that words are left out. `proposalsTold` alone judges it, by what the package that keeps the runs says
+// Nothing beside says that words were left out. `proposalsTold` alone judges it, by what the package that keeps the runs says
 // (`registerRunReads`). What a member took up is theirs and stays, and only somebody who was told the words could take
 // them up; of the proposal kept beside it, the words that they changed are still the AI's. Once a document is expunged,
 // or a file of it gives way, the free words go for good that any run which had read it proposed (`WordsForgetter`).
 //
-// A package that receives proposals does five things for it:
+// A package that receives proposals does four things for it:
 //   1. it exports one constant, `FreeWords`, beside the op that proposes: one for each such op;
 //   2. every read that tells a proposal, the list and each other, asks `proposalsTold` with that constant for one answer
 //      alone, after its own judging of what the proposal names; a position to read on from is judged likewise, or it
 //      would tell that something stands there; so are the acts that take one up and set one aside: what is taken up is
 //      what was told, a text of nothing among it, and one that is `null` is refused as one not held;
-//   3. it takes a text of nothing from a machine wherever its words stand beside, and its op tells the machine that it may
-//      give none; or an empty one would tell what the row above keeps silent;
-//   4. it gives its `WordsForgetter` as it starts;
-//   5. the composition root gives the constant with the op as a tool (`free` of `ToolGiven`, `slice/run-kinds`), by which
+//   3. it gives its `WordsForgetter` as it starts;
+//   4. the composition root gives the constant with the op as a tool (`free` of `ToolGiven`, `slice/run-kinds`), by which
 //      proposals are counted.
 // One whose tools give no `free` doesn't do so yet: it still tells such words by what the proposal names alone, and removes
 // them only with that.
