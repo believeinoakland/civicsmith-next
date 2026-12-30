@@ -432,8 +432,11 @@ export const actsBehind: (
  *  occurrences stand; `people`, each column that it reads of a table of acts which says of people their race, ethnicity,
  *  sex, age or the like, or whose words may, by its table and name; `measured`, whether it is one of the measures made
  *  here, by which alone the acts behind its numbers can be told; and `ofActs`, whether it, or a calculation it takes in,
- *  has a frozen table of acts among its inputs or what a workbook's cells are tied to, whichever columns it reads. A
- *  table that can't be read counts as one. */
+ *  has a frozen table of acts among its inputs or what a workbook's cells are tied to, whichever columns it reads, or a
+ *  frozen set that holds an event or a part taken in one, which a member picked, or a random draw from either, whose
+ *  visits are members' own yes or no on what an office did. A table, a set or a draw that can't be read counts as one.
+ *  A set of anything else, as of documents, money facts or duties, doesn't. */
+// canon:g8fs3a — No member picks the acts by which the use of a policy is counted, and what a count leaves out is said with it
 export type ToldBy = {
   readonly states: boolean;
   readonly people: readonly { readonly table: TableKey; readonly column: string }[];

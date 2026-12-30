@@ -64,6 +64,11 @@ export function sightOf(state: ActsState, ctx: CallContext): Sight {
   };
 }
 
+/** Whether any of a document's text is kept inside the team, whoever asks: which part it is isn't told. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const keepsSome = (state: ActsState, ctx: CallContext, document: string): boolean =>
+  (state.kept?.(ctx) ?? (() => () => true))(document) !== null;
+
 /** Every row said of some acts, for each act its own, oldest first, whoever may see it: one that emptied by a removal
  *  included. It is one read of storage however many acts. */
 export function rowsOf(state: ActsState, acts: readonly Act[]): (act: Act) => readonly Row[] {

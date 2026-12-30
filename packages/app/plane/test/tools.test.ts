@@ -125,6 +125,7 @@ test("work in analysis is handed over only by a member whose suggestions are on,
     // Whether what was chosen is still there is asked in the run's sight, of what is kept from AI too.
     async ({ sight }, project, ask) => ask === "there" && project === PROJECT && sight.keptAway?.[0] === OTHER,
     () => null,
+    async () => false,
   );
   for (const { kind, only } of kinds) {
     const over = (caller: string, ask = "there") =>
@@ -169,12 +170,47 @@ test("options are looked for only in a run asked for them, for a plan not closed
     nothing,
     nothing,
     (_ctx, plan) => (plans[plan] ?? null) as never,
+    nothing,
   );
   const over = (plan: string) => judge(nothing, { kind: work.kind.name, ask: { plan, reply: null } } as never, null);
   assert.deepEqual(
     [await over("open"), await over("paused"), await over("closed"), await over("theirs"), await over("unseen")],
     [true, true, false, false, false],
   );
+});
+
+// canon:25zm7h — Extraction of facts is targeted, never a sweep of every reading
+test("what a document says of acts is proposed for those that were asked about alone", async () => {
+  const [work, ...more] = WORK_TAKEN.filter(({ kind }) => kind.receiver.name === "propose_to_office_acts");
+  assert.ok(work !== undefined && more.length === 0);
+  const { parts, proposes } = tool("propose_to_office_acts");
+  assert.deepEqual(parts, []);
+  const acts = [
+    { power: "OBL-1", event: "EVT-1" },
+    { obligation: "OBL-2", occurrence: "OCC-1" },
+  ];
+  const cites = { document: HELD, extent: { kind: "document", ref: "document" } };
+  const sent = (act: object, from: object = cites) => ({ request: null, proposal: { act, cites: from, why: "So." } });
+  const kept = (what: ReturnType<typeof sent>) => proposes?.ofAsk?.(what as never, { document: HELD, acts } as never);
+  // The order of an act's fields is the AI's own.
+  for (const act of [{ event: "EVT-1", power: "OBL-1" }, acts[1] as object])
+    assert.deepEqual(kept(sent(act)), sent(act));
+  const [asked, other] = [sent(acts[0] as object), sent({ power: "OBL-1", event: "EVT-2" })];
+  assert.deepEqual(kept(other), { ...other, proposal: { ...other.proposal, act: null } });
+  assert.deepEqual(kept(sent(acts[0] as object, { ...cites, document: GONE })), {
+    ...asked,
+    proposal: { ...asked.proposal, cites: null },
+  });
+  const only = (work.only ?? []).map(nameOf);
+  assert.ok(only.includes("read_office_acts") && only.every((name) => tool(name).use === "read"));
+  assert.ok(!["search", "find_in_this", "uses_of_power", "subjects_named"].some((name) => only.includes(name)));
+  const nothing = null as never;
+  const judge = handOverJudge(
+    ...([nothing, nothing, () => ({ projects: [OTHER as Id<string>] }) as never, nothing, nothing, nothing] as const),
+    async ({ sight }, project, ask) => ask === "there" && project === PROJECT && sight.keptAway?.[0] === OTHER,
+  );
+  const over = (ask: string) => judge({ sight: {} } as never, { kind: work.kind.name, ask } as never, PROJECT as never);
+  assert.deepEqual([await over("there"), await over("gone")], [true, false]);
 });
 
 // canon:1jm62j — The assistant never accepts; every write it makes is a proposal

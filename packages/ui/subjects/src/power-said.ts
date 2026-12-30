@@ -2,7 +2,7 @@
 // found to state none, or that nobody has looked yet. It is of any act, a use of a power or one time a duty fell due.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { ActPart, ActRead, NoneStated, PartRead, Statement } from "@civicsmith/substrate-office-acts";
+import type { ActPart, ActRead, NoneStated, PartRead, StatedPart, Statement } from "@civicsmith/substrate-office-acts";
 import {
   act,
   called,
@@ -52,8 +52,8 @@ const isStatement = (one: Statement | NoneStated): one is Statement => "said" in
 const documentOf = (one: Statement | NoneStated): string =>
   isStatement(one) && one.cites !== null ? one.cites.document : (one as { readonly document: string }).document;
 
-/** What a statement says beside its words: which decision it is, or the day a waiver ends. */
-const saidIn = (one: Statement): ViewPart =>
+/** What is said of a part beside the words: which decision it is, or the day a waiver ends. */
+export const saidIn = (one: StatedPart): ViewPart =>
   one.part === "decision"
     ? strong(said(codeWord("office-acts", one.decided)))
     : one.part === "expiry"

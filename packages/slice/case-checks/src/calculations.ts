@@ -62,7 +62,8 @@ async function calculationStated(
   const read = calculationIn(making.state, { of: making.ctx }, id);
   const graded = calculationGraded(making.state, { of: making.ctx }, id);
   if (!read.ok || graded === null) return null;
-  // The table itself would travel, with acts and people that no rule here lets a case tell of yet.
+  // A table of acts would travel itself, with acts and people that no rule here lets a case tell of yet; and events that
+  // somebody picked say nothing of how an office acts.
   // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
   // canon:75fk2q — A figure over how a duty's occurrences stand stays inside the team
   const goesBy = whatItTells(likeCases, making.ctx, id);
