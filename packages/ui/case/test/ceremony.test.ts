@@ -44,7 +44,16 @@ const statements = {
   findings: [{ finding: "one", statement: "a finding" }],
   evidence: [{ material: "m", statement: "a document" }],
 };
-const toSign = { ready: true, signing: "s", statements, as, keys: [KEY], hourToldUntil: null, requests: [] };
+const toSign = {
+  ready: true,
+  signing: "s",
+  statements,
+  as,
+  keys: [KEY],
+  hourToldUntil: null,
+  requests: [],
+  awaits: [],
+};
 const holding = (one: object, ...more: readonly object[]) => beside(page([one]), [one, ...more]);
 const signing = (stands: object, more: object = {}) =>
   yes(

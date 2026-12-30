@@ -414,17 +414,18 @@ test("a rule out of the reader's sight stays as it was, and only an owner is tol
 });
 
 // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
-test("a fault names its rule only where the check speaks of the very rules that are drawn", () => {
+test("a fault names its act and its rule by themselves, whatever the draft's rules are since", () => {
   const facts = evidence({ determinations: determined({ none: "held_back" }) });
   const of = { determination: 0, rule: 0, question: null, material: null, at: null, words: null };
-  const named = (notices: readonly object[]) =>
+  const named = (about: object | null) =>
     at({
       ...{ draft: yes(draft({ rules: RULES })), copy: copy({ copy: { evidence: { facts, undrawn: [] } } }) },
       standing: standing("owner"),
-      check: beside(checked({ ready: false, faults: [fault("determination_misstated", { of })], notices })),
+      check: beside(checked({ ready: false, faults: [fault("determination_misstated", { of, about })] })),
     }).says("screen.published.no-date");
-  assert.ok(named([]));
-  assert.ok(!named([{ notice: "rule_not_given", why: "replaced", ...CHOSEN }]));
+  assert.ok(named(CHOSEN));
+  // Its place alone, which may be another act's since, names none.
+  assert.ok(!named(null));
 });
 
 // canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing

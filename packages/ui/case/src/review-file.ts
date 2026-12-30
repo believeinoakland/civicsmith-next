@@ -2,7 +2,7 @@
 // every page it prints to, and at its end the very text that the stamp is over, so that anybody can check it.
 
 import { codeWord, say, type WordKey } from "@civicsmith/edge-words";
-import type { CaseRule, StatementKind } from "@civicsmith/slice-case-document";
+import type { CaseRule, LeftOutThing, StatementKind } from "@civicsmith/slice-case-document";
 import { thingsUnnamed } from "@civicsmith/slice-case-facts";
 import { type Evidence, factsOf } from "./case-seen.ts";
 import type { Answer } from "./ops.ts";
@@ -133,7 +133,7 @@ function findingsIn(facts: Evidence | null): string {
 // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 function actsIn(facts: Evidence | null): string {
   if (facts === null || facts.determinations == null) return para(word("screen.published.rule-not-drawn"));
-  const { rules: named = [], others = false } = facts.leftOut ?? {};
+  const { rules: named = [] } = facts.leftOut ?? {};
   const portionOf = (portion: string | null): readonly string[] =>
     portion === null ? [] : [word("screen.published.against-portion", { portion })];
   const said = (rule: CaseRule): string =>
@@ -185,7 +185,55 @@ function actsIn(facts: Evidence | null): string {
             ),
         ]),
   );
-  return acts.join("") + (others ? para(word("screen.published.rule-left_out_others")) : "");
+  return acts.join("");
+}
+
+/** What a thing that the case doesn't hold is called. */
+function thingNamed(thing: LeftOutThing): string {
+  if (thing.is === "published_finding")
+    return word("screen.published.left_out-published", { case: thing.case, edition: thing.edition });
+  if (thing.is === "document")
+    return [safe(thing.title), ...(thing.place === null ? [] : [safe(thing.place.ref)])].join(" · ");
+  const { citedAs, portion } = thing;
+  return [safe(citedAs), ...(portion === null ? [] : [word("screen.published.left_out-portion", { portion })])].join(
+    " · ",
+  );
+}
+/** What Civicsmith states was left out, or was suggested and set aside, beneath the author's own statement; what it
+ *  states of a rule stands with the act. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+function besideIt(facts: Evidence | null): string {
+  const left = facts?.leftOut ?? null;
+  if (left === null) return "";
+  const against = (finding: string): string =>
+    `${word("screen.published.left_out-against")} ${findingNamed(facts, finding)}`;
+  const all = [
+    ...left.evidence.map(({ finding, thing }) =>
+      [against(finding), thingNamed(thing), word("screen.published.left_out-evidence")].join("<br>"),
+    ),
+    ...(left.others ? [word("screen.published.rule-left_out_others")] : []),
+    ...left.suggestions.map(({ finding, by, claim, things, reason }) =>
+      [
+        against(finding),
+        word(`screen.published.left_out-by_${by}`),
+        ...(claim === null ? [] : [`${word("screen.published.left_out-claims")} ${safe(claim)}`]),
+        ...things.map(({ thing, says }) =>
+          [
+            `${thingNamed(thing)}.`,
+            ...(says === null ? [] : [`${word("screen.published.left_out-says")} ${safe(says)}`]),
+          ].join(" "),
+        ),
+        reason === null
+          ? word("screen.published.left_out-no_reason")
+          : `${word("screen.published.left_out-reason")} ${safe(reason)}`,
+      ].join("<br>"),
+    ),
+    ...(left.othersAside ? [word("screen.published.left_out-others_aside")] : []),
+  ];
+  return all.length === 0
+    ? ""
+    : `<h3>${word("screen.published.left_out-title")}</h3>${para(small(word("screen.published.left_out-whose")))}${listed(all)}`;
 }
 
 const STYLE =
@@ -219,10 +267,10 @@ export function fileOf(given: Exported): { readonly name: string; readonly text:
     `<p>${word("screen.review-copy.marking")}</p>`,
     part(
       heading("left_out"),
-      statement === null
+      (statement === null
         ? para(word(copy.removed.includes("left_out") ? "screen.shell.expunged" : "screen.case.left-out-none"))
         : saidIn(statement.sentences) +
-            listed(statement.exclusions.map(({ what, why }) => `${safe(what)}: ${safe(why)}`)),
+          listed(statement.exclusions.map(({ what, why }) => `${safe(what)}: ${safe(why)}`))) + besideIt(facts),
     ),
     part(
       word("screen.review-copy.missing"),

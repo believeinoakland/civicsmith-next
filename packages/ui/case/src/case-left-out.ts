@@ -20,9 +20,21 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { type CaseView, type Draft, draftOf, isOpenTo, mayWrite, projectOf } from "./case-seen.ts";
+import {
+  type CaseView,
+  type Draft,
+  draftOf,
+  type Evidence,
+  evidenceOf,
+  findingHere,
+  isOpenTo,
+  mayWrite,
+  projectOf,
+  questionByKey,
+} from "./case-seen.ts";
 import { adding, SENTENCE_MAX, sentencesOf } from "./case-statements.ts";
 import { type Changed, changedIn, opening, overtaken, saving, sentencesBack, writtenBy } from "./case-writing.ts";
+import { leftOutStated } from "./left-out-stated.ts";
 import { OPS } from "./ops.ts";
 import {
   asked,
@@ -180,6 +192,17 @@ export function readers(view: CaseView, draft: Draft): View {
   );
 }
 
+/** What Civicsmith states beside it: by the evidence of the draft's copy, or by the facts given, as of a prepared text. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+export const besideIt = (
+  view: CaseView,
+  facts: Pick<Evidence, "leftOut" | "determinations"> | null = evidenceOf(view),
+) =>
+  leftOutStated(facts, (key) => {
+    const question = questionByKey(view, key);
+    return question === null ? said("screen.case.a-finding") : findingHere(view, question);
+  });
+
 // canon:23zjx3 — A case cannot be signed before its statement of what was left out is authored, and confirmed anew for each edition
 // canon:ac84h9 — The statement's writer and the case's publisher are two acts and two names
 export function leftOut(view: CaseView, draft: Draft): View {
@@ -240,6 +263,7 @@ export function leftOut(view: CaseView, draft: Draft): View {
           : fold("exclusion-more", "screen.case.exclusion-more", naming(view, draft, now, null)),
       may ? layout("note", said("screen.case.left-out-silence")) : null,
       readers(view, draft),
+      besideIt(view),
     ),
     { means: "screen.case.left-out-means" },
   );

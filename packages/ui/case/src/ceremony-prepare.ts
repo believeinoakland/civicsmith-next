@@ -22,6 +22,7 @@ import {
 import { checkingAgain } from "./case-mending.ts";
 import type { Draft } from "./case-seen.ts";
 import { findingHere, isOpenTo } from "./case-seen.ts";
+import { isDecided } from "./ceremony-against.ts";
 import {
   type CeremonyView,
   type Checked,
@@ -82,6 +83,7 @@ const preparing = (view: CeremonyView, checked: Checked, of: string): View =>
   form(
     opening(view),
     checked.replaces === null ? null : note("screen.publish.prepare-replaces"),
+    isDecided(view) === false ? note("screen.publish.prepare-undecided") : null,
     courtOver(view, OPS.prepareCase),
     field({
       name: of,

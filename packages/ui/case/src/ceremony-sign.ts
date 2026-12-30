@@ -287,6 +287,19 @@ function signing(view: CeremonyView, preparation: string, ready: Ready): View {
   );
 }
 
+/** Whose agreement is still awaited: the reader's own, who has something to decide on first; and others', of whom no more
+ *  is said, since nothing tells why, and what might explain it isn't the reader's to know. */
+// canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+function awaited(view: CeremonyView, all: ToSign["awaits"]): View {
+  const others = all.map(String).filter((one) => one !== view.me?.member);
+  return layout(
+    "stack",
+    others.length < all.length ? note("screen.publish.sign-decide-first") : null,
+    others.length === 0 ? null : note("screen.publish.sign-awaits"),
+    others.length === 0 ? null : list(others.map(member)),
+  );
+}
+
 /** Signing, once the case is prepared and held by the reader; and what keeps them from it before. */
 export function sign(view: CeremonyView, draft: Draft): View | null {
   if (!isOwner(view) || !isOpenTo(view, draft)) return null;
@@ -310,7 +323,9 @@ export function sign(view: CeremonyView, draft: Draft): View | null {
               : toSign.is === "refused"
                 ? together(unreadSaid(toSign), note("screen.publish.sign-again"))
                 : toSign.value.ready
-                  ? signing(view, prepared.preparation, toSign.value)
+                  ? toSign.value.awaits.length > 0
+                    ? awaited(view, toSign.value.awaits)
+                    : signing(view, prepared.preparation, toSign.value)
                   : refusedNow(view, draft, toSign.value),
         // Apart from the signing itself, beside which no other act stands.
         isHeld

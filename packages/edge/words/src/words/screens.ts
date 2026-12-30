@@ -12050,6 +12050,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.left-out-help": {
     en: "A case that is silent about its limits claims to cover everything. Say what it doesn't cover.",
   },
+  "screen.case.contradicted-where": {
+    en: "The conflict stands there, or on the page of a question that this finding rests on.",
+  },
   "screen.case.left-out-means": { en: "What this case doesn't cover, so that readers know its limits." },
   "screen.case.left-out-none": {
     en: "Nobody has said yet what this case leaves out. It can't be signed before that is written.",
@@ -12377,6 +12380,12 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.home-cannot": { en: "No copy can be made in which all of this is covered." },
   "screen.case.home-copy": { en: "A copy goes along, in which this is covered:" },
   "screen.case.home-copy-left-out": { en: "The copy also leaves out:" },
+  "screen.case.home-copy-followed": {
+    en: "The copy still shows how wide these addresses were, so somebody who knows it to be one of a few could tell which:",
+  },
+  "screen.case.home-copy-followed-do": {
+    en: "To hide that, mark a larger area there by hand, which covers the words after it too.",
+  },
   "screen.case.home-copy-unread": { en: "Look at these places in it, whose words nobody could read:" },
   "screen.case.sold-open": { en: "Open this document first, and everything attached to it." },
   "screen.case.sold-what": { en: "What of a standard that is sold is in it?" },
@@ -12774,6 +12783,58 @@ const INSIDE_SCREEN_WORDS = {
   "screen.publish.nothing": { en: "Nothing can be published yet: this project has no open draft of a case." },
   "screen.publish.nothing-here": { en: "None of the drafts read here can be published. There may be more." },
   "screen.publish.notices": { en: "Good to know before you sign" },
+  "screen.publish.against": { en: "Suggested against the case" },
+  "screen.publish.against-means": {
+    en: "What an AI suggested against something that this case claims, and that nobody has decided on yet.",
+  },
+  "screen.publish.against-say": {
+    en: "Decide on each before you prepare the case. The case can't be signed until then, and one owner's decision is enough.",
+  },
+  "screen.publish.against-none": { en: "Nothing waits for your decision." },
+  "screen.publish.against-not-known": {
+    en: "This can be told once the evidence of the draft has been drawn. Draw it on the page of the case.",
+  },
+  "screen.publish.against-again": {
+    en: "Preparing the case again brings in what you decide after it was prepared.",
+  },
+  "screen.publish.against-connected": {
+    en: "What you connect stands on the question as evidence against the claim. The case says that it leaves it out until the question is concluded again with it.",
+  },
+  "screen.publish.against-claim": { en: "The case claims:" },
+  "screen.publish.against-connect": { en: "Connect as evidence against" },
+  "screen.publish.against-connect-there": { en: "Connect it on the question's page" },
+  "screen.publish.against-reason": {
+    en: "If you set it aside, the published case may name it as set aside, with the reason you give.",
+  },
+  "screen.publish.against-cut": { en: "Something that this suggestion rested on is missing now." },
+  "screen.publish.against-case": { en: "A published case" },
+  "screen.publish.against-thing": { en: "Something in the record" },
+  "screen.publish.against-answers": { en: "Another answer to this question:" },
+  "screen.publish.against-no-claim": { en: "Another answer to this question, which makes no claim" },
+  "screen.publish.against-whole": { en: "See it whole on the question's page" },
+  "screen.publish.against-asks": { en: "Does this speak against the claim?" },
+  "screen.publish.against-no": { en: "No" },
+  "screen.publish.against-yes": { en: "Yes" },
+  "screen.publish.against-said-yes": {
+    en: "An owner said that it speaks against the claim. Set it aside, or connect what it rests on as evidence against the claim, on the question's page.",
+  },
+  "screen.publish.against-aside-already": { en: "Set aside already" },
+  "screen.publish.against-more": { en: "There are more. They show once you have decided on these." },
+  "screen.publish.against-aside": { en: "Suggestions against the case's claims that were set aside: {count}" },
+  "screen.publish.against-aside-of": { en: "Set aside: {count}" },
+  "screen.publish.against-aside-way": { en: "To the question" },
+  "screen.publish.left-owners": { en: "What you, as an owner, should know of what is left out" },
+  "screen.publish.left-named": { en: "The case names it." },
+  "screen.publish.left-unnamed": {
+    en: "The case doesn't name it. It says only that something was left out.",
+  },
+  "screen.publish.left-way": { en: "Connect it again on the question's page, and conclude again" },
+  "screen.publish.left-from-basis": { en: "On the question, but not in the version that this case states" },
+  "screen.publish.left-from-version": { en: "In another version of the answer" },
+  "screen.publish.left-from-withdrawn": { en: "Withdrawn since" },
+  "screen.publish.left-from-held-without": { en: "Cleared, since the claim holds without it" },
+  "screen.publish.support-left": { en: "Once connected in support of a claim, and left out: {count}" },
+  "screen.publish.support-not-named": { en: "A case may not name it, so don't name it in what you left out." },
   "screen.publish.notices-means": { en: "None of this stops you. You decide whether it matters." },
   "screen.publish.open-public": { en: "Open the public page" },
   "screen.publish.opens": { en: "What opens of the rest of your project's thinking" },
@@ -12815,6 +12876,9 @@ const INSIDE_SCREEN_WORDS = {
     en: "Preparing publishes nothing. The case is held, checked and unsigned, until you sign it or end it.",
   },
   "screen.publish.prepare-not-yet": { en: "The case can be prepared once nothing stands in the way any more." },
+  "screen.publish.prepare-undecided": {
+    en: "Something suggested against the case still waits for your decision. If you decide after preparing, you may have to prepare the case again.",
+  },
   "screen.publish.prepare-replaces": {
     en: "A case was prepared for this edition before. Preparing it again takes its place, and what was prepared before is gone.",
   },
@@ -12906,6 +12970,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.publish.sign-files": {
     en: "A case with very many or very large files needs several steps. Then keep Civicsmith open, or come back within 24 hours.",
   },
+  "screen.publish.sign-decide-first": {
+    en: 'Something suggested against the case waits for your decision before you can sign. It stands above, under "Suggested against the case".',
+  },
+  "screen.publish.sign-awaits": { en: "The agreement of these owners is still awaited before anybody can sign:" },
   "screen.publish.sign-first": { en: "You can sign once you have prepared the case and it is held." },
   "screen.publish.sign-hour": {
     en: "An unnamed source's material last came in on a day that isn't over. Published before that day ends, the case shows that the material was in by then. To avoid that, sign later than",

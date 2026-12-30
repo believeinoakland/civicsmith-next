@@ -20,6 +20,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { calculationNamed, placeSaid } from "./case-needs.ts";
 import { evidenceOf, findingHere, questionByKey } from "./case-seen.ts";
+import { isOfLeftOut } from "./ceremony-left-out.ts";
 import { type CeremonyView, checkedIn, materialNamed, noticesIn } from "./ceremony-seen.ts";
 import {
   asked,
@@ -292,7 +293,7 @@ export function ofSources(view: CeremonyView): View {
   );
 }
 
-/** Everything else the owner is told and nothing waits for: neither what stands with the rules, nor what only their
+/** Everything else the owner is told and nothing waits for: neither what stands with the rules or with what the case leaves out, nor what only their
  *  statements bring where that is counted among what the case republishes. */
 export function otherNotices(view: CeremonyView): View | null {
   const all = noticesIn(view) ?? [];
@@ -301,6 +302,7 @@ export function otherNotices(view: CeremonyView): View | null {
     (one) =>
       !isAmong([...OF_SOURCES, ...ELSEWHERE], one) &&
       !isOfRules(one) &&
+      !isOfLeftOut(one) &&
       !(isCounted && one.notice === "brought_by_rules"),
   );
   return others.length === 0

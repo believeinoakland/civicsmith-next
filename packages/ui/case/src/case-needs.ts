@@ -37,8 +37,8 @@ import {
 } from "./case-seen.ts";
 import { OPS } from "./ops.ts";
 import { asked, biasOf, courtOver, documentAmong, line, small, unreadSaid, valueIn, way } from "./parts.ts";
-import { isOfDrawn } from "./rules-seen.ts";
-import { actInCase, ruleCalled } from "./rules-stated.ts";
+import { rulesHere } from "./rules-seen.ts";
+import { actInCase, actNamed, ruleCalled, ruleNamed } from "./rules-stated.ts";
 
 /** Under which heading of this page each thing is mended that is mended here. */
 const HERE: Readonly<Partial<Record<Fault["check"], Phrase>>> = {
@@ -50,6 +50,7 @@ const HERE: Readonly<Partial<Record<Fault["check"], Phrase>>> = {
   contradiction_undisclosed: "screen.case.tensions",
   calculation_not_borne_out: "screen.case.findings",
   claim_not_shown: "screen.case.findings",
+  conclusion_contradicted: "screen.case.tensions",
   metadata_missing: "screen.case.details",
   framing_carried: "screen.case.each-sentence",
   not_factual: "screen.case.each-sentence",
@@ -96,40 +97,55 @@ export function placeSaid(fault: Place, facts: Evidence | null, named: (finding:
   );
 }
 
-/** The facts that a fault's places are of, and whether they hold for its rules too. */
-type PlacesOf = { readonly facts: Evidence | null; readonly areRulesSame: boolean };
-/** Those of a check of the draft are taken in the evidence of its copy: none while that isn't drawn or a finding of it
- *  moved since, and no rule where the check speaks of others. */
-function placesDrawn(view: CaseView): PlacesOf {
-  const copy = valueIn(view.readings.copy)?.copy;
-  const isSame = copy?.drawn.drawn === true && copy.drawn.moved.length === 0;
-  const facts = isSame ? evidenceOf(view) : null;
-  const notices = valueIn(view.readings.check)?.given.notices ?? null;
-  return { facts, areRulesSame: isOfDrawn(valueIn(view.readings.draft), facts?.determinations ?? null, notices) };
+/** The facts that the places of a fault of a draft's check are of: those of its copy, `null` while that isn't drawn or a
+ *  finding of it moved since. */
+function factsDrawn(view: CaseView): Evidence | null {
+  const drawn = valueIn(view.readings.copy)?.copy.drawn;
+  return drawn?.drawn === true && drawn.moved.length === 0 ? evidenceOf(view) : null;
 }
-/** Of a fault in what the case states of a rule, or of words that accuse: the rule, which leads to its act, and the
- *  question, the document or the finding whose claim it is, by the facts that its places are of. */
-function statedPlace(
-  view: CaseView,
-  { of }: Extract<Fault, { readonly of: unknown }>,
-  { facts, areRulesSame }: PlacesOf,
-): View | null {
-  if (facts === null) return null;
-  const one = of.determination === null || !areRulesSame ? undefined : facts.determinations?.[of.determination];
-  const rule = of.rule === null ? undefined : one?.rules?.[of.rule];
+/** The act and the rule that a fault names by themselves, whatever the draft's rules are since; `null` for any other. The
+ *  words for them are those of the case, where it has them, and else the record's. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+function aboutSaid(view: CaseView, fault: Fault, facts: Evidence | null) {
+  const about = "about" in fault ? fault.about : null;
+  if (about === null) return null;
+  const id = String(about.determination);
+  const one = facts?.determinations?.find(({ determination }) => String(determination) === id);
+  const draft = valueIn(view.readings.draft);
+  const act = draft === null ? null : valueIn(rulesHere(view, draft).acts.get(id));
+  const norm = about.norm === null ? null : String(about.norm);
+  const rule = one?.rules?.find((each) => String(each.norm) === norm && each.portion === about.portion);
+  return {
+    rule,
+    says: line(
+      norm === null
+        ? null
+        : rule === undefined
+          ? ruleNamed(act, { norm, portion: about.portion })
+          : ruleCalled(rule.citedAs, rule.portion),
+      one === undefined ? actNamed(id, act) : actInCase(one),
+    ),
+  };
+}
+/** Of a fault in what the case states of a rule, or of words that accuse: the finding whose claim it is, the rule, which
+ *  leads to its act, and the question or the document. */
+function statedPlace(view: CaseView, fault: Fault, facts: Evidence | null): View | null {
+  const about = aboutSaid(view, fault, facts);
+  const of = "of" in fault ? fault.of : null;
+  const { rule } = about ?? {};
   const asks =
-    rule === undefined || "none" in rule
+    of === null || rule === undefined || "none" in rule
       ? null
       : (rule.questions.find((each) => each.question === of.question)?.asks ?? null);
-  const title = facts.materials?.find(({ sha256 }) => sha256 === of.material)?.title ?? null;
-  const claim = claimAt(facts, of.at);
-  if (claim === null && one === undefined && of.material === null) return null;
+  const material = of?.material ?? null;
+  const title = facts?.materials?.find(({ sha256 }) => sha256 === material)?.title ?? null;
+  const claim = facts === null ? null : claimAt(facts, of?.at ?? null);
+  if (claim === null && about === null && material === null) return null;
   return line(
     claim === null ? null : findingHere(view, claim),
-    rule === undefined ? null : ruleCalled(rule.citedAs, rule.portion),
-    one === undefined ? null : actInCase(one),
+    about?.says ?? null,
     asks === null ? null : called(asks),
-    of.material === null ? null : title === null ? said("screen.document.a-document") : called(title),
+    material === null ? null : title === null ? said("screen.document.a-document") : called(title),
   );
 }
 /** The question whose claim holds words that accuse, by the path the check gives; `null` for any other place. */
@@ -157,8 +173,7 @@ export function faultRow(
   });
   // What such a fault is of has places of its own, and nothing of these but the words that accuse.
   const isPlaced = !("of" in fault) || fault.of.words !== null;
-  const places = prepared === undefined ? placesDrawn(view) : { facts: prepared, areRulesSame: true };
-  const stated = "of" in fault ? statedPlace(view, fault, places) : null;
+  const stated = statedPlace(view, fault, prepared === undefined ? factsDrawn(view) : prepared);
   return row({
     key: `fault-${nth}`,
     mark: withIcon("clock"),
@@ -171,7 +186,12 @@ export function faultRow(
 /** Where on Case a fault is mended, and what is done about it there. */
 function faultHere(view: CaseView, draft: Draft, fault: Fault): View {
   const here = fault.part !== null ? PARTS[fault.part] : (HERE[fault.check] ?? null);
-  return layout("stack", here === null ? null : small(under(here)), faultMended(view, draft, fault));
+  return layout(
+    "stack",
+    here === null ? null : small(under(here)),
+    fault.check === "conclusion_contradicted" ? small(said("screen.case.contradicted-where")) : null,
+    faultMended(view, draft, fault),
+  );
 }
 
 /** Something wanted; `says` is what is done about it. */

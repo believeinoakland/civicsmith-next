@@ -8,6 +8,7 @@ import * as authority from "@civicsmith/kernel-authority";
 import * as credentials from "@civicsmith/kernel-credentials";
 import * as instance from "@civicsmith/kernel-instance";
 import * as actions from "@civicsmith/slice-action-keeping";
+import * as assistant from "@civicsmith/slice-assistant";
 import * as bias from "@civicsmith/slice-bias";
 import * as checks from "@civicsmith/slice-case-checks";
 import * as caseDrafts from "@civicsmith/slice-case-drafts";
@@ -43,7 +44,7 @@ import { OPS } from "../src/ops.ts";
 test("every op these screens ask for is the one its owner has under that name", () => {
   assert.deepEqual(
     misnamed(OPS, {
-      ...{ ...review, ...authority, ...instance, ...actions, ...bias, ...checks, ...caseDrafts },
+      ...{ ...assistant, ...review, ...authority, ...instance, ...actions, ...bias, ...checks, ...caseDrafts },
       ...{ ...preparation, ...citing, ...contradiction, ...determining, ...stancesOf, ...projects },
       ...{ ...publicRead, ...looks, ...reading, ...copies, ...success, ...time, ...entities, ...norms },
       ...{ ...inbox, ...text, ...evidence, ...renditions, ...credentials, ...signing, ...journal },

@@ -149,13 +149,13 @@ export const partSaid = (part: ListPart): View =>
   );
 
 /** Every act that a case or a draft of it states, whole, for whoever reads the copy: each rule, and what the case says
- *  was left out of it. `null` where the case sets no act beside a rule. */
+ *  was left out of it (what else was, `left-out-stated.ts` draws). `null` where the case sets no act beside a rule. */
 // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 export function actsStated(facts: Judged): View | null {
   const all = (facts.determinations ?? []).filter(({ rules }) => rules !== undefined);
   const left = facts.leftOut ?? null;
-  if (all.length === 0 && left === null) return null;
+  if (all.length === 0) return null;
   return layout(
     "stack",
     ...(facts.determinations ?? []).map((one, at) =>
@@ -178,7 +178,6 @@ export function actsStated(facts: Judged): View | null {
               ),
           ),
     ),
-    left?.others === true ? small(said("screen.published.rule-left_out_others")) : null,
   );
 }
 

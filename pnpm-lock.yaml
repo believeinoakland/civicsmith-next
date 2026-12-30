@@ -17999,6 +17999,9 @@ importers:
       '@civicsmith/slice-action-keeping':
         specifier: workspace:*
         version: link:../../slice/action-keeping
+      '@civicsmith/slice-assistant':
+        specifier: workspace:*
+        version: link:../../slice/assistant
       '@civicsmith/slice-basis':
         specifier: workspace:*
         version: link:../../slice/basis

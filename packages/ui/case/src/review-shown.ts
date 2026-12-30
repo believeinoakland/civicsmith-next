@@ -30,6 +30,7 @@ import {
 import { placeSaid } from "./case-needs.ts";
 import { type Evidence, factsOf } from "./case-seen.ts";
 import { SENTENCE_MAX } from "./case-statements.ts";
+import { leftOutStated } from "./left-out-stated.ts";
 import { type Answer, OPS } from "./ops.ts";
 import {
   at,
@@ -157,6 +158,7 @@ function readings(view: ReviewView, { readings: { writer, read }, copy }: Read, 
 // canon:zds795 — The statement of what was left out leads the review copy
 export function leftOut(view: ReviewView, read: Read, draft: Draft | null): View {
   const { statement, removed } = read.copy;
+  const facts = factsOf(read.copy);
   return section(
     codeWord("case-document", "left_out"),
     layout(
@@ -179,6 +181,7 @@ export function leftOut(view: ReviewView, read: Read, draft: Draft | null): View
               }),
             ),
           ),
+      leftOutStated(facts, (key) => findingNamed(facts, key)),
     ),
     { means: "screen.case.left-out-means" },
   );

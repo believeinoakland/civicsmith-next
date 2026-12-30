@@ -22,6 +22,7 @@ import {
   state,
   strong,
   subsection,
+  together,
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
@@ -64,7 +65,7 @@ const AREA: Readonly<Record<(typeof SIDES)[number], Phrase>> = {
 const pageSaid = (page: number): View => said({ key: "screen.document.page", values: { page: page + 1 } });
 const placed = (extent: unknown): Placed => extent as Placed;
 /** Where something stands: its page, or what the document calls the place. */
-function placedAt(extent: unknown): View {
+export function placedAt(extent: unknown): View {
   const { page, ref } = placed(extent);
   return typeof page === "number" ? pageSaid(page) : ref === undefined ? said("screen.document.whole") : called(ref);
 }
@@ -291,6 +292,15 @@ function copySaid({ copy, cannot }: Shown): View | null {
           said("screen.document.copy-unsought"),
           space,
           joined(copy.unsought.map(({ place }) => markedAt(place as Place))),
+        ),
+    copy.followed.length === 0
+      ? null
+      : small(
+          said("screen.case.home-copy-followed"),
+          space,
+          together(joined(copy.followed.map(({ place }) => markedAt(place as Place))), called(".")),
+          space,
+          said("screen.case.home-copy-followed-do"),
         ),
     copy.unread.length === 0
       ? null
