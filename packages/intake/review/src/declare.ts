@@ -31,10 +31,12 @@ export const REVIEW_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
       "kernel-authority",
       "kernel-credentials",
       "kernel-ops",
+      "kernel-passages",
       "kernel-provenance",
       "kernel-record",
       "kernel-scheduler",
       "kernel-store",
+      "kernel-work",
       "intake-captured-files",
       "intake-capture",
       "intake-gathering",
@@ -314,6 +316,11 @@ export const dismissedSuggestions: typeof C.dismissedSuggestions = look(
   "dismissed_suggestions",
   PARSE.dismissedSuggestions,
 );
+/** Where a machine's own words stand in a suggestion: why it is made, and what it names as connecting the two. */
+export const SUGGESTION_FREE_WORDS: typeof C.SUGGESTION_FREE_WORDS = Object.freeze({
+  whole: [],
+  beside: ["reason", "connects.*"],
+});
 /** Nothing in the record changes by it: linking the document stays open to every member. */
 export const answerSuggestion: typeof C.answerSuggestion = act("answer_suggestion", PARSE.answerSuggestion, {
   rung: "reversible",

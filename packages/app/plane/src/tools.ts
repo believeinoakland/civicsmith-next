@@ -11,8 +11,9 @@ import {
   contentOf,
   openReadingProposals,
   proposeReading,
+  READING_FREE_WORDS,
 } from "@civicsmith/intake-interpretation";
-import { heldDocument, linksOf, suggestHeldCapture } from "@civicsmith/intake-review";
+import { heldDocument, linksOf, SUGGESTION_FREE_WORDS, suggestHeldCapture } from "@civicsmith/intake-review";
 import { besideText, readText, unreadOf } from "@civicsmith/intake-text";
 import { FLAG_FREE_WORDS, flagForRedaction } from "@civicsmith/intake-withholding";
 import { type Id, type Instant, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
@@ -531,7 +532,7 @@ const PROPOSALS: readonly Proposal[] = [
     },
   ],
   [proposeForTheme, "propose_connection", null, { free: THEME_FREE_WORDS }],
-  [suggestHeldCapture, "propose_connection", null, { made: heldSuggested }],
+  [suggestHeldCapture, "propose_connection", null, { made: heldSuggested, free: SUGGESTION_FREE_WORDS }],
   // It names a published case and its edition.
   [suggestResponse, "propose_connection", listed(openSuggestedResponses), { parts: ["extract"], named: ["from.name"] }],
   [
@@ -541,6 +542,7 @@ const PROPOSALS: readonly Proposal[] = [
     {
       ...{ parts: [], ofProject: madeFor("proposes", "for", "project"), quotes: ["quote"], cells: ["cells.text"] },
       named: ["names.key", "names.label", "of.name"],
+      free: READING_FREE_WORDS,
       byAi: (sent, by) => put(sent, ["proposal", "machine"], { ...by }),
       worded: `${AS_NAMED} Give every cell of each row of a table, its figures too. As \`machine\` give anything: it is put in.`,
     },

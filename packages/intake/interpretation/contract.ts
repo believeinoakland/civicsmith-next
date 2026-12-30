@@ -89,6 +89,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { despiteHold } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -105,6 +106,7 @@ import type {
 } from "@civicsmith/kernel-store";
 import type {
   Acceptance,
+  FreeWords,
   OpenProposal,
   ProposalHeld,
   ProposalSetAside,
@@ -133,6 +135,7 @@ import {
   TABLE_CELLS_MAX as TABLE_CELLS_MAXImpl,
   WHAT_IS_READ as WHAT_IS_READImpl,
 } from "./src/declare.ts";
+import { readingWordsExpungedUnderHold as readingWordsExpungedUnderHoldImpl } from "./src/forgetting.ts";
 import { judgeKind as judgeKindImpl, kindReadersNewer as kindReadersNewerImpl } from "./src/judging.ts";
 import {
   followPicture as followPictureImpl,
@@ -154,6 +157,7 @@ import {
   openReadingProposals as openReadingProposalsImpl,
   proposedParts as proposedPartsImpl,
   proposeReading as proposeReadingImpl,
+  READING_FREE_WORDS as READING_FREE_WORDSImpl,
   READING_WORK as READING_WORKImpl,
   statedReadings as statedReadingsImpl,
   stateReading as stateReadingImpl,
@@ -189,7 +193,7 @@ import { kindsTold as kindsToldImpl } from "./src/told.ts";
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const INTERPRETATION_PACKAGE: PackageDeclaration<CorpusScope> = INTERPRETATION_PACKAGEImpl;
 
-/** What this package's exported rows say to whoever checks an export: that they name nothing a check follows. */
+/** What this package's exported rows tell a check of an export: that they name nothing it follows. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const INTERPRETATION_READINGS: OwnerReadings = INTERPRETATION_READINGSImpl;
 
@@ -198,26 +202,22 @@ export const INTERPRETATION_READINGS: OwnerReadings = INTERPRETATION_READINGSImp
 export type Interpreting = Branded<object, "Interpreting">;
 
 /** Takes the handle, and returns what this package does over its own tables once a team's copy is put back, after
- *  `textRebuild` of `intake/text`: it makes again the words that names are found by, and the rows that the same data
- *  is found by. A request to interpret, a proposal,
- *  and which parts were interpreted never leave a copy, so none of those comes back. A stated reading does, and the
- *  names of one not withdrawn are given to `substrate/entities` once more when its document is in use, which adds nothing
- *  where they were resolved before. A part is interpreted anew once somebody opens it, which draws no dates, or cites it
- *  or asks for it; whoever keeps citations hands them over again (`interpretCited`), or dates still owed as the copy was
- *  made are never drawn. */
+ *  `textRebuild` of `intake/text`: it makes again the words that names, and the rows that the same data, are found by.
+ *  Requests to interpret, proposals and which parts were interpreted never leave, so none comes back. A stated reading
+ *  does, and the names of one not withdrawn are given to `substrate/entities` once more when its document is in use,
+ *  which adds nothing where they were resolved before. A part is interpreted anew once somebody opens it, which draws no
+ *  dates, or cites or asks for it; whoever keeps citations hands them over again (`interpretCited`), or dates still owed
+ *  as the copy was made are never drawn. */
 export const interpretationRebuild: (interpreting: Interpreting) => OwnerRebuild = interpretationRebuildImpl;
 
-/** Answers the view of the team's active jurisdiction profiles at the moment asked, which with none chosen is that of
- *  every profile held, the test ones excepted. Never kept between calls. */
+/** Answers the view of the team's active jurisdiction profiles at the moment asked, with none chosen that of every
+ *  profile held but the test ones. Never kept between calls. */
 // canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
 // canon:rzcxsc — With no jurisdiction profile set, a copy recognizes local documents through every profile it holds
 export type ViewReader = () => View;
 
-/** What this package is given at startup: its store handle; the handles of capture, of what is held and withheld of a
- *  document, of file safety, of text and of the log of looks; its holds on ops, the record, the scheduler and the work
- *  kernel, the last bound with `READING_WORK`; the readers of the active profiles and of the contribute capability; the
- *  clock and the randomness. It reaches entities, ties and time through ops alone, but for what `registerDimensions`
- *  gives. */
+/** What this package is given at startup, its hold on work bound with `READING_WORK`. It reaches entities, ties and time
+ *  through ops alone, but for what `registerDimensions` gives. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type InterpretationStart = {
   readonly store: PackageStore;
@@ -241,29 +241,25 @@ export type InterpretationStart = {
  *  looks its frontier's channels `held` and `mention` at the meaning level; gives `intake/withholding` what forgets a
  *  document that is removed (`registerDocumentForgetter`), which leaves a tombstone for each table: what it names,
  *  proposals and stated readings with their quotes, and what was interpreted; provides every op below; and returns the
- *  handle, with the hold by which `intake/acquisition` lands what was found, or refuses. Called once by the composition
- *  root, at startup, after `startText` of `intake/text`; the root gives the hold to `startAcquisition` of
- *  `intake/acquisition` and to nobody else.
+ *  handle, with the hold by which `intake/acquisition` lands what was found, or refuses. Called once, at startup, after
+ *  `startText` of `intake/text`; the root gives the hold to `startAcquisition` alone.
  *
  *  `part-asked` interprets the parts that wait because somebody opened, cited or asked for them, as the table below
  *  says, one part at a time of what one member asked for, so that a long request holds up no other. `part-again`
- *  interprets those that wait again by themselves, so that such a backlog holds up nobody; and it follows
+ *  interprets those that wait again by themselves; and it follows
  *  `useChangesAfter` of `intake/file-safety`: as a document comes into use, the interpreted agendas with a link to one
  *  of its addresses wait again. A part that somebody then opens, cites or asks for is `part-asked`'s. Each takes a
- *  claim, which expires by itself, before it begins; lands each kind of a part in a transaction of its own; and writes
- *  what completes it last. Where more is due than a batch, each takes first what serves an objective's open gap, then
+ *  claim before it begins, lands each kind of a part in a transaction of its own, and writes what completes it last. Where more is due than a batch, each takes first what serves an objective's open gap, then
  *  an aspiration in force (`registerAbove`), then what has waited longest; what has waited longer than a day goes
- *  before all three. One with nothing to do wants no wake. No order holds between a part and a reading again that wait
- *  together: a part interpreted from the earlier reading waits again as the later one lands (`landKind`), so either
- *  order ends the same.
+ *  before all three. No order holds between a part and a reading again that wait together: a part interpreted from the
+ *  earlier reading waits again as the later one lands (`landKind`).
  *
  *  Each run of a kind's reader is given to the log of looks in the transaction that lands what it found, under an
  *  `extraction`, at the meaning level, saying how the text stands (`TextLookStands` of `intake/text`), with the
  *  condition `no_reader` where the kind of document has none; and each attempt to resolve a name, once
  *  `substrate/entities` answered it, under a `derivation`, one that matched nothing too. All are the system's own
  *  looks, made in the consumers' calls and none in a member's. A look at a name tells whoever sees the document that
- *  the part naming it was interpreted, and when. It names no act, member, run or project, and is the same whether a
- *  member opened the part, cited it or asked. */
+ *  the part naming it was interpreted, and when, and names no act, member, run or project. */
 // canon:wcnrqy — The frontier is the list of the next repairs
 // canon:arfq6z — What each level's looks record
 // canon:6wqsfr — "No reader exists" is recorded as a condition of its own, and never as a look that found nothing
@@ -298,7 +294,7 @@ export type AboveInterpretation = {
   readonly measured: (engine: string, version: string) => boolean;
   readonly serves: (document: Id<string>) => "objective_gap" | "aspiration" | null;
 };
-/** Those answers are already registered. */
+/** They are registered already. */
 export type AboveRegistered = "above_registered";
 /** Takes the hold and those answers, which `startAcquisition` of `intake/acquisition` gives, and registers them; there is
  *  one. Until it is, a proposed table is refused (`table_engine_unmeasured`), and what has waited longest goes first. */
@@ -409,9 +405,8 @@ export const kindsTold: (
  *  after no total and no word of another thing's, "Permit 1354679". On a page only a line of headings names them
  *  (`telephoneHeadings`, `found/jurisdictions`), and no word in a name. A line of a budget keeps its figures.
  *
- *  No word left out is kept here, not to find the thing by either. A name is found by the words left of it, and a thing
- *  in its document by its `places`, which its reader gave over the whole text before anything was left out: whatever
- *  here looks for it there goes by them and never by its label. The document's text keeps the words, where a search
+ *  No word left out is kept here. A name is found by the words left of it, and a thing in its document by its
+ *  `places`, which its reader gave over the whole text, and never by its label. The document's text keeps the words, where a search
  *  finds them. A street is told only by the words of the active profiles' language. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 // canon:mjz0md — An entity in a reading carries a key stable across fetches, a kind, a label and named facts
@@ -445,9 +440,8 @@ export type ContentUnread = "no_reader" | "reader_failed" | "words_lacking" | "t
  *
  *  Until the document's first reading has ended it refuses `text_waiting`, since the reader runs over the whole text;
  *  and so it does while pages of it are read again, from the first of their words until that reading ends.
- *  The reader is given the document's own text, and never the words an engine read in a picture beside it: so reading
- *  such a picture changes nothing here, `ofPart` says nothing of one, and what its words name is found by a search and
- *  read at the picture's place. The facts of the document whole, which have no place, are kept wherever any of its text
+ *  The reader is given the document's own text, and never the words an engine read in a picture beside it: `ofPart`
+ *  says nothing of one, and what its words name is found by a search and read at the picture's place. The facts of the document whole, which have no place, are kept wherever any of its text
  *  is; so is each thing found, since its places are where its number stands and not where its reader took all that is
  *  said of it, but for an item of an agenda, which is kept where any of the text is from the number before it to its own
  *  (rule: what is kept inside the team). Admitted to a member's session and to the assistant. */
@@ -579,9 +573,8 @@ export const documentsNaming: Op<
 // What was drawn stays where it is held through each of these but the last; as a part is done once more, what the new
 // reading no longer gives is marked so (`InterpretedPart`).
 
-/** The id of a member's request to interpret a part: prefix `PART`, opaque. It is registered with the record as a row
- *  kind, so that what is drawn for the request can name it, and resolves for a call that sees the document and all the
- *  request was for. A copy put back holds no request, so an id made before resolves for nobody there. */
+/** The id of a member's request to interpret a part: prefix `PART`, opaque. What is drawn for the request names it, and
+ *  it resolves for a call that sees the document and all the request was for; in a copy put back for nobody. */
 // canon:dcw5xt — An id carries no count and is never issued again
 export const PART_ASK_ID: IdKind<"PART"> = PART_ASK_IDImpl;
 
@@ -638,9 +631,8 @@ export type InterpretedFor =
  *  That a part is interpreted is told to whoever sees the document, and with it that somebody opened it, cited it or
  *  asked for it. Who, and for what, is told by a visible reason alone. A part a member only opened, and one interpreted
  *  for a question, a project or a finding the call may not see, both give no reason. Dates are never drawn for an
- *  opening, so where `dates` is among the kinds somebody cited the part or asked for it, and that much is told. This
- *  package answers no date: each is given to `substrate/time` with every request and finding it was drawn for, and who
- *  sees it is said there.
+ *  opening, so where `dates` is among the kinds somebody cited the part or asked for it, and that much is told. Each
+ *  date is given to `substrate/time` with every request and finding it was drawn for, and who sees it is said there.
  *
  *  Names, dates and an agenda's files are each tied to a passage, and none can be cited before the document's first
  *  reading has ended (`citedFacts` of `intake/text`); so until then these kinds wait, and `cells` alone does not. When
@@ -742,15 +734,15 @@ export type PartProposed = {
   readonly interpreted: boolean;
 };
 
-/** Answers the words a question or a project states itself in, for a call that may see it, or `null` where the call
- *  may not or they cannot be read. */
+/** Answers the words a question or a project states itself in, or `null` where the call may not see it or they cannot be
+ *  read. */
 export type PurposeWordsReader = (ctx: CallContext, purpose: Purpose) => readonly string[] | null;
 
-/** A reader of those words is already registered. */
+/** It is registered already. */
 export type PurposeWordsRegistered = "purpose_words_registered";
 
-/** Takes the handle and the reader the package that keeps questions and projects offers, and registers it; there is
- *  one. Until it is, `proposedParts` refuses. */
+/** Registers the reader of the package that keeps questions and projects; there is one. Until then `proposedParts`
+ *  refuses. */
 export const registerPurposeWords: (
   interpreting: Interpreting,
   reader: PurposeWordsReader,
@@ -982,6 +974,11 @@ export const CLEANED_MAX: 20_000 = CLEANED_MAXImpl;
 /** The most parts one proposal names for interpreting. */
 export const PARTS_MAX: 50 = PARTS_MAXImpl;
 
+/** Where a machine's own words stand in what it proposes (`FreeWords` of `kernel/work`): a cleaned text, a name's kind,
+ *  label and facts, and what data measures and of whom are the proposal itself; all else is held to the document. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const READING_FREE_WORDS: FreeWords = READING_FREE_WORDSImpl;
+
 /** Why names proposed or stated are refused. */
 export type NamesRefused =
   /** It names nothing, or more than `NAMES_MAX`; or one thing in it has neither a key nor a label, or a text that is
@@ -1090,7 +1087,8 @@ export type ReadingProposed = Omit<OpenProposal<ReadingProposal>, "by"> & {
 /** Takes a request and a document, each `null` for any, a position and a limit, and answers the proposals not yet
  *  decided, or with `aside` those set aside, whose document the call may see and use, newest first; by `about`, those
  *  of parts for a question or project named alone. Parts proposed for one are left out, unsaid, for a call that does
- *  not see all they are for. What the call's own run proposed is given to it, wherever it stands (rule: what is kept
+ *  not see all they are for, and a machine's own words for one that may not see all that its run had read. What the
+ *  call's own run proposed is given to it, wherever it stands (rule: what is kept
  *  inside the team). Admitted to a member's session and to the assistant. */
 // canon:hptb16 — A machine-proposed reading is labeled as machine work and never counted as extraction coverage
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
@@ -1100,6 +1098,17 @@ export const openReadingProposals: Op<
   ArgumentsMalformed | DocumentUnknown | PositionMalformed | NotASession,
   "look"
 > = openReadingProposalsImpl;
+
+/** A position in what the next tells. */
+export type ReadingWordsUnderHold = Branded<number, "ReadingWordsUnderHold">;
+/** A machine's proposals whose words went under a hold (`despiteHold` of `kernel/passages`), once something its run had
+ *  read was expunged. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const readingWordsExpungedUnderHold: (
+  interpreting: Interpreting,
+  after: ReadingWordsUnderHold | null,
+  limit: number,
+) => ReturnType<typeof despiteHold<ReadingWordsUnderHold>> = readingWordsExpungedUnderHoldImpl;
 
 /** How a member took a proposal up. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -1340,8 +1349,7 @@ export type StatesOfData = {
 
 /** Takes the handle, a context, and a document held, data described or a title, and returns, for each thing it
  *  measures, which other documents that the call may see hold the same data: the same thing measured (`DataMeasured`), of a period of
- *  the same days. Data whose measure or period isn't told is left out. It is worked out at each call, kept nowhere, and
- *  is the link between two states of the same data. More documents than one are asked of together, by `statesOfDocuments`.
+ *  the same days. Data whose measure or period isn't told is left out. It is worked out at each call and kept nowhere. More documents than one are asked of together, by `statesOfDocuments`.
  *  The context is that of the member who asked, or who stands behind a
  *  request, away or not; one that sees every project speaks for no member, so it is a defect and throws. A document that
  *  they may not see is dropped before its text is read, it is counted or its date is asked, and nothing says that there is
@@ -1353,10 +1361,9 @@ export type StatesOfData = {
  *  the document that holds the data words it. How settled the new data is they say by one of a short list of words, as
  *  "unofficial" or "certified"; with none of these, or two that differ, it is `undetermined`. One that may tell a kind of
  *  what is counted, as in "provisional ballots", says it only before a word for the figures, as "results", before a mark
- *  or at the end. They name nothing where they say anything more, as "by mail", "percentage of", "never", "fiscal year"
- *  or another body's name; only "the", "of", "in", a "for" or "on" before the period, and a few words for a document, as
- *  "report", may stand beside. More than 88 words name nothing either. No AI is asked. So mostly nothing is returned,
- *  which says nothing. */
+ *  or at the end. They name nothing where they say anything more, as "by mail", "never", "fiscal year" or
+ *  another body's name; only "the", "of", "in", a "for" or "on" before the period, and a few words for a document, as
+ *  "report", may stand beside. More than 88 words name nothing either. No AI is asked. Nothing returned says nothing. */
 // canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
 // canon:kjh8hf — A newer version in a project the caller cannot see is not in the history that caller reads
@@ -1443,8 +1450,8 @@ export type AddressesDiffer = "addresses_differ";
 
 /** Takes two documents of one address, the earlier first, and answers what changed between them, worked out now and
  *  kept nowhere. Where nothing is certain it reports the difference rather than say there is none. Both must be in use.
- *  The same bytes need no reading. Of different bytes, one whose reading was refused whole, as a kind with no reader,
- *  is compared by its bytes alone, and the difference is told as one nobody could read; one being read again is
+ *  The same bytes need no reading. One whose reading was refused whole, as a kind with no reader, is compared by its
+ *  bytes alone, and the difference is told as one nobody could read; one being read again is
  *  compared by the reading held; and one never read to its end is refused until it is. Where either is a list read in
  *  part (`KindTold`'s `in_part`), the two are compared by their substance alone, so that no entry is told as gone that
  *  was only not read. Two texts that read alike are told as unchanged only where neither has text missing (`textLost`);

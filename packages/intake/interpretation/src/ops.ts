@@ -338,3 +338,14 @@ export const READING_WORK: typeof C.READING_WORK = must(
   declareWorkKind<C.ReadingWork, C.ReadingProposal>("reading", proposeReading, false),
   "the kind of work that brings a reading",
 );
+/** Where a machine's own words stand in what it proposes: a cleaned text, what a name is called and what is said of it, and
+ *  what data measures and of whom. A quotation, a name's key, a cell and the words of a part are the document's own, and are
+ *  held to it; a table is so told by what it names, as is a period or a standing with the words that state it. */
+export const READING_FREE_WORDS: typeof C.READING_FREE_WORDS = Object.freeze({
+  whole: [
+    "proposes.text",
+    ...["kind", "label", "facts.*"].map((field) => `proposes.names.*.${field}`),
+    ...["what", "of.*.name"].map((field) => `proposes.data.*.measures.${field}`),
+  ],
+  beside: [],
+});
