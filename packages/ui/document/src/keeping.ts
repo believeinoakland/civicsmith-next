@@ -568,7 +568,7 @@ const coverRow = (
   mark: withIcon("withheld"),
   words: coverPlace({ place }),
   beneath: said(codeWord("capture", kind)),
-  says: written(reason),
+  says: reason === "" ? said("screen.document.no-explanation") : written(reason),
 });
 
 /** The names of the fields for the next place to cover. Each place added has its own, so that nothing said of one stands
@@ -661,7 +661,8 @@ function covering(view: DocumentView): View {
   );
 }
 
-/** Places somebody flagged, which a member takes into the copy or passes over. */
+/** Places somebody flagged, which a member takes into the copy or passes over. One of which no reason is shown they take
+ *  for the reason they type themselves, since readers of the copy are told it. */
 // canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
 function flagged(
   { memory, remember }: DocumentView,
@@ -669,6 +670,15 @@ function flagged(
   all: Reads["redactions"]["candidates"],
 ): View | null {
   if (all.length === 0) return null;
+  const takes = ({ place, class: kind, reason }: (typeof all)[number], { typed }: Given): void => {
+    const own = reason === "" ? typed(coverFields(memory).why).trim() : null;
+    if (own === "") return remember({ coverMissing: "screen.document.flag-needs-why" });
+    remember({
+      covers: [...memory.covers, { place: place as Cover["place"], class: kind, reason: own ?? reason }],
+      coversAdded: memory.coversAdded + (own === null ? 0 : 1),
+      coverMissing: null,
+    });
+  };
   return layout(
     "sheet",
     ...all.map((one) => {
@@ -684,13 +694,7 @@ function flagged(
                 key: `take-${one.candidate}`,
                 label: "screen.document.cover-take",
                 means: "screen.document.cover-add-means",
-                does: () =>
-                  remember({
-                    covers: [
-                      ...memory.covers,
-                      { place: place as Cover["place"], class: one.class, reason: one.reason },
-                    ],
-                  }),
+                does: (given) => takes(one, given),
               }),
           act(OPS.passOverCandidates, {
             on: document,

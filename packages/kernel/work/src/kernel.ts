@@ -12,6 +12,10 @@ import type {
   RunNotMembers,
   RunQuestions,
   RunQuestionsRegistered,
+  RunReads,
+  RunReadsRegistered,
+  WordsForgetter,
+  WordsForgetterRegistered,
   WorkHold,
   WorkKernel,
   WorkKind,
@@ -42,6 +46,8 @@ export class Kernel {
   #member: MemberRouteOffered | null = null;
   #assistant: AssistantRouteOffered | null = null;
   #questions: RunQuestions | null = null;
+  #reads: RunReads | null = null;
+  readonly #forgetters: Map<Owner, WordsForgetter> = new Map();
   // Set at the first request, id drawn or hand-over, whatever its outcome: from then on the packages and routes are
   // fixed for the kernel's life. After a restart a hand-over or a proposal may well come before any request.
   #closed = false;
@@ -82,7 +88,7 @@ export class Kernel {
     }
     this.#packages.add(owner);
     for (const [name, kind] of own) this.#kinds.set(name, kind);
-    return accept(new Hold(this, own));
+    return accept(new Hold(this, owner, own));
   }
 
   // The hand-over is given at registration and never with a request, since the member's route keeps its requests
@@ -117,6 +123,29 @@ export class Kernel {
     if (this.#questions !== null) return refuse("run_questions_registered");
     this.#questions = questions;
     return accept(true);
+  }
+
+  registerReads(reads: RunReads): Outcome<true, RunReadsRegistered> {
+    this.#assertOpen();
+    if (this.#reads !== null) return refuse("run_reads_registered");
+    this.#reads = reads;
+    return accept(true);
+  }
+
+  registerForgetter(owner: Owner, forget: WordsForgetter): Outcome<true, WordsForgetterRegistered> {
+    this.#assertOpen();
+    if (this.#forgetters.has(owner)) return refuse("words_forgetter_registered");
+    this.#forgetters.set(owner, forget);
+    return accept(true);
+  }
+
+  forgetters(): readonly { readonly owner: Owner; readonly forget: WordsForgetter }[] {
+    return [...this.#forgetters].map(([owner, forget]) => ({ owner, forget }));
+  }
+
+  /** What a call may see of what runs read: nothing, while nobody says. */
+  readsSeen(ctx: CallContext): ReturnType<RunReads["seen"]> {
+    return this.#reads?.seen(ctx) ?? (() => false);
   }
 
   // The call's sight is asked last, of a question it named itself, so it learns of no other.
@@ -220,10 +249,12 @@ function assertNoPromise(answered: unknown): void {
 /** A package's hold at run time: the kernel and the package's kinds by name, both private. */
 export class Hold {
   readonly #kernel: Kernel;
+  readonly #owner: Owner;
   readonly #kinds: ReadonlyMap<WorkKindName, DeclaredKind>;
 
-  constructor(kernel: Kernel, kinds: ReadonlyMap<WorkKindName, DeclaredKind>) {
+  constructor(kernel: Kernel, owner: Owner, kinds: ReadonlyMap<WorkKindName, DeclaredKind>) {
     this.#kernel = kernel;
+    this.#owner = owner;
     this.#kinds = kinds;
     Object.freeze(this);
   }
@@ -244,6 +275,14 @@ export class Hold {
 
   isMadeAbout(ctx: CallContext, made: Made, about: readonly string[] | null): boolean {
     return this.#kernel.isMadeAbout(ctx, made, about);
+  }
+
+  readsSeen(ctx: CallContext): ReturnType<RunReads["seen"]> {
+    return this.#kernel.readsSeen(ctx);
+  }
+
+  registerForgetter(forget: WordsForgetter): Outcome<true, WordsForgetterRegistered> {
+    return this.#kernel.registerForgetter(this.#owner, forget);
   }
 
   // The kernel closes at the first request, even one refused: startup ends when asking begins.
@@ -297,6 +336,19 @@ export function registerRoute(work: WorkKernel, route: Route): Outcome<true, Rou
 export function registerRunQuestions(work: WorkKernel, questions: RunQuestions): Outcome<true, RunQuestionsRegistered> {
   return Kernel.of(work).registerQuestions(questions);
 }
+
+export function registerRunReads(work: WorkKernel, reads: RunReads): Outcome<true, RunReadsRegistered> {
+  return Kernel.of(work).registerReads(reads);
+}
+
+export function registerWordsForgetter(
+  hold: WorkHold,
+  forget: WordsForgetter,
+): Outcome<true, WordsForgetterRegistered> {
+  return Hold.of(hold).registerForgetter(forget);
+}
+
+export const wordsForgetters = (work: WorkKernel): ReturnType<Kernel["forgetters"]> => Kernel.of(work).forgetters();
 
 export function isMadeAbout(hold: WorkHold, ctx: CallContext, made: Made, about: readonly string[] | null): boolean {
   return Hold.of(hold).isMadeAbout(ctx, made, about);
