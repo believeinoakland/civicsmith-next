@@ -117,7 +117,7 @@ export function limitsUnder(state: AnalysisState, whole: CallContext, calculatio
     const target = one.target === null ? null : json<TargetReading>(one.target);
     return [
       ...[...binding, norm, ...(targetCites(state, whole, norm) ?? []).map(({ document }) => document)],
-      ...(target === null ? [] : limitTurnsOn(state, whole, target, json(one.period))),
+      ...(target === null ? [] : [target.body, ...limitTurnsOn(state, whole, target, json(one.period))]),
     ];
   };
   const seenBy: { readonly [Prefix in Kind]: SeenBy } = {

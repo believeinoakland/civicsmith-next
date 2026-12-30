@@ -20,7 +20,8 @@ function targetOtherwise(state: AnalysisState, ctx: CallContext, row: Row): Read
   if (row.target === null) return null;
   const target = json<TargetReading>(row.target);
   const period = json<AsJson<DateTime>>(row.period);
-  const { stands } = limitStanding(state, ctx, target, period);
+  const { stands, isUnread } = limitStanding(state, ctx, target, period);
+  if (isUnread === true) return null;
   const now = stands === "binds" ? true : stands === "benchmark" ? false : "undetermined";
   if (now === target.reading.binds) return null;
   const papers = (): readonly string[] => {

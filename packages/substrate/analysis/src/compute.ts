@@ -544,6 +544,8 @@ function isWithin(figure: Figure, range: Figure): "met" | "not_met" | "undetermi
 type LimitStanding = {
   readonly stands: "binds" | "benchmark" | Extract<TargetReading["reading"], { readonly binds: "undetermined" }>["why"];
   readonly bound: BoundBy;
+  /** The call may not see the norm or the body, so nothing was asked. */
+  readonly isUnread?: true;
 };
 // canon:7knp8b — Where it is undetermined whether a target binds the body, the result is the comparison with the reason
 // canon:v1158f — No result says nonconforming, violated, breach or not met against a norm that does not bind the body measured
@@ -566,13 +568,15 @@ export function limitStanding(
     stands,
     bound: { norm, on: last, restsOn, limit: [], ...more },
   });
-  if (answer === null || last === null) return said("date_undetermined");
+  if (last === null) return said("date_undetermined");
+  if (answer === null) return { ...said("date_undetermined"), isUnread: true };
   if (answer.answer === "undetermined") return said(answer.why);
   if (answer.answer === "benchmark") {
     const before = first !== null && first < last ? boundOn(first) : null;
-    return before?.answer === "binds"
-      ? said("not_throughout", { restsOn: [...restsOn, ...before.restsOn] })
-      : said("benchmark");
+    if (first === null || before?.answer !== "binds") return said("benchmark");
+    // What ended its binding is told by no ground of either day.
+    const { on = [] } = ruleStands(state.obligations, ctx, { norm, body, first, last, wide: true }) ?? {};
+    return said("not_throughout", { restsOn: [...restsOn, ...before.restsOn], limit: on });
   }
   if (first === null) return said("date_undetermined");
   const limit = ruleStands(state.obligations, ctx, { norm, body, first, last });

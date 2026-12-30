@@ -4,9 +4,10 @@ import assert from "node:assert/strict";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { recordOutside } from "@civicsmith/substrate-norm-binding";
 import { holdPortion, type Norm } from "@civicsmith/substrate-norms";
+import { type EvidenceAsk, type ObligationId, occurrencesOf } from "@civicsmith/substrate-obligations";
 import { recordOverride } from "@civicsmith/substrate-policies";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { acceptCalculation, createCalculation, readCalculation } from "../../contract.ts";
+import { acceptCalculation, createCalculation, occurrenceEvidence, readCalculation } from "../../contract.ts";
 import {
   act,
   captured,
@@ -15,6 +16,7 @@ import {
   entity,
   event,
   fireOnce,
+  heldDuty,
   later,
   looked,
   page,
@@ -51,14 +53,14 @@ async function measuring(w: World) {
   const columns = [column("office")];
   const part = value(await table(w, "office\r\nClerk\r\n", columns)).written.key;
   const all = value(await table(w, "office\r\nClerk\r\nClerk\r\nPorts\r\nPorts\r\n", columns)).written.key;
-  type Over = { ctx?: CallContext; path?: string | null; period?: object };
-  return (norm: Norm, { ctx = w.ctx.ann, path = null, period = YEAR }: Over = {}) =>
+  type Over = { ctx?: CallContext; path?: string | null; period?: object; evidenceOf?: readonly object[] };
+  return (norm: Norm, { ctx = w.ctx.ann, path = null, period = YEAR, evidenceOf = [] }: Over = {}) =>
     wrote(
       w,
       createCalculation,
       {
         question: "What share was answered?",
-        terms: { counts: "answers", population: "requests", definition: "answered", measuresOn: null },
+        terms: { counts: "answers", population: "requests", definition: "answered", measuresOn: day("2025-12-31") },
         ...{ period, kind: "target", threshold: { norm: norm.id, path } },
         inputs: [
           { name: "part", ref: { table: part } },
@@ -77,10 +79,15 @@ async function measuring(w: World) {
           ],
           output: "share",
         },
-        ...{ methodNote: null, evidenceOf: [], focus: null },
+        ...{ methodNote: null, evidenceOf, focus: null },
       },
       ctx,
     );
+}
+/** An hour on, with the pass that marks calculations stale. */
+async function pass(w: World): Promise<void> {
+  later(w, 61);
+  await fireOnce(w);
 }
 const NOT_MET = { binds: true, met: "not_met" };
 const DISPLACED = { binds: "undetermined", comparison: "below", why: "displacement_undetermined" };
@@ -147,20 +154,44 @@ export const Cases = casesObject({
     const pledge = await pledged(w, harbour, "Harbour Pledge 8");
     const { id: calculation } = await (await measuring(w))(pledge);
     const status = async (ctx = w.ctx.ann) => (await looked(w, readCalculation, { calculation }, ctx)).status;
-    const pass = async () => {
-      later(w, 61);
-      await fireOnce(w);
-    };
-    await pass();
+    await pass(w);
     assert.equal(await status(), "unchecked");
     await displaces(w, await pledged(w, harbour, "Harbour Order 9", true), pledge);
-    await pass();
+    await pass(w);
     assert.deepEqual([await status(), await status(w.ctx.bo)], ["stale", "unchecked"]);
     await displaces(w, await pledged(w, harbour, "Harbour Order 10"), pledge);
-    await pass();
+    await pass(w);
     assert.deepEqual([await status(), await status(w.ctx.bo)], ["stale", "stale"]);
     assert.deepEqual((await looked(w, readCalculation, { calculation })).target?.reading, NOT_MET);
   },
+
+  // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "one that measured a duty says no more whether its rule was met once that may not have stood, to whoever sees why":
+    async (s) => {
+      const w = await world(s);
+      const harbour = await entity(w, "body", "Harbour Board");
+      const { obligation } = await heldDuty(w);
+      const at = { asOf: "2026-03-09T16:00:00Z", from: null, to: null };
+      const [one] = (await looked(w, occurrencesOf, { obligation, ...at })).occurrences;
+      if (one === undefined) assert.fail("the duty derives one occurrence");
+      const { key: occurrence, trigger, due } = one;
+      const pledge = await pledged(w, harbour, "Harbour Pledge 12");
+      const { id: calculation } = await (await measuring(w))(pledge, { evidenceOf: [{ obligation, occurrence }] });
+      await wrote(w, acceptCalculation, { calculation, reason: "It is so." });
+      const rule = { norm: pledge.id, path: null, body: harbour };
+      const of: EvidenceAsk = { obligation: obligation as ObligationId, version: 1, occurrence, trigger, due, rule };
+      const says = (ctx: CallContext) =>
+        value(occurrenceEvidence(w.analysis)(ctx, of)).evidence.map(({ current, meets }) => [current, meets]);
+      assert.deepEqual([says(w.ctx.ann), says(w.ctx.bo)], [[[true, false]], [[true, false]]]);
+
+      await displaces(w, await pledged(w, harbour, "Harbour Order 13", true), pledge);
+      await pass(w);
+      assert.deepEqual([says(w.ctx.ann), says(w.ctx.bo)], [[[true, null]], [[true, false]]]);
+      const [whole] = value(occurrenceEvidence(w.analysis)(w.ctx.scheduler, of)).evidence;
+      const causes = whole?.stalings?.map(({ by, stands, meets }) => [by === null, stands, meets]);
+      assert.deepEqual(causes, [[false, true, false]]);
+    },
 
   // canon:yb0qf8 — A norm not in force for the calculation's period is refused as a threshold, or stated undetermined with the reason
   // canon:v1158f — No result says nonconforming, violated, breach or not met against a norm that does not bind the body measured
