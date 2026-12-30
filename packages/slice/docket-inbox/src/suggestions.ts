@@ -136,9 +136,19 @@ const decidedOf = (state: State, ids: readonly string[]): readonly Held[] =>
     .map(readDecided);
 /** Whether a call may be told of the suggestion of an id: it sees what that names, and what an AI's own words in it rest
  *  on. One of which no word is held any more is known by nothing but its id, and tells nothing. */
-export function isTold(state: State, ctx: CallContext, suggestion: string): boolean {
+export const isTold = (state: State, ctx: CallContext, suggestion: string): boolean =>
+  toldOf(state, ctx, suggestion) !== null;
+/** Whether any word that is held of it is told the call. Of one of which only why it was set aside is held still, that is
+ *  the one. */
+export function isWordTold(state: State, ctx: CallContext, suggestion: string): boolean {
+  const told = toldOf(state, ctx, suggestion);
+  return told != null && (told.proposal.from.name !== WENT || (told.aside?.reason ?? null) !== null);
+}
+/** The suggestion of an id as the call is told it; `null` where it isn't, `undefined` where no word of it is held. */
+function toldOf(state: State, ctx: CallContext, suggestion: string): Held | null | undefined {
   const [one] = [...openAs(state, suggestion), ...decidedOf(state, [suggestion])];
-  return one === undefined || (suggestionsSeen(state, ctx, [one]).length > 0 && tellingTo(state, ctx)(one) !== null);
+  if (one === undefined) return undefined;
+  return suggestionsSeen(state, ctx, [one]).length === 0 ? null : tellingTo(state, ctx)(one);
 }
 /** What one run suggested from an instant on and is held still, whoever may see it. */
 export function suggestedBy(state: State, by: string, from: Instant) {

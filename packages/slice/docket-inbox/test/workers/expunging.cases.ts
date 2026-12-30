@@ -222,7 +222,11 @@ export const Cases = casesObject({
       assert.equal(await w.refused("dee", takeUpResponse, { ...up, proposal: aside }), "suggestion_unknown");
       // The reason goes by an act of its own.
       const places = [at.suggestion(aside)];
-      await w.done("bo", expungeFromDocketInbox, { places, ground: UNLAWFUL, reason: REASON });
+      const going = { places, ground: UNLAWFUL, reason: REASON };
+      w.here.blind.add("bo");
+      assert.equal(await w.refused("bo", expungeFromDocketInbox, going), "nothing_there", "he isn't told it");
+      w.here.blind.delete("bo");
+      await w.done("bo", expungeFromDocketInbox, going);
       assert.ok(!says().includes("It is our own letter."));
       assert.equal(underHold(w).length, 4);
     },

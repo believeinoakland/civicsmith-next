@@ -21,7 +21,7 @@ import type * as C from "../contract.ts";
 import type { ArgsOf, Result } from "./declare.ts";
 import { leftOf } from "./free-words.ts";
 import { actRefused, add, caseOf, keepSession, projectOf, runIn, State } from "./state.ts";
-import { holdOpen, isTold, suggestedBy } from "./suggestions.ts";
+import { holdOpen, isWordTold, suggestedBy } from "./suggestions.ts";
 import {
   BUT_SOME,
   CLAIM_REASON,
@@ -110,7 +110,7 @@ const heldAt = (state: State, ctx: CallContext | null, place: C.DocketInboxPlace
   const decided = state.rows(
     sql`SELECT d.* FROM ${DECIDED} d JOIN ${DECIDED_WORDS} w ON w.suggestion = d.suggestion WHERE d.suggestion = ${suggestion}`,
   );
-  if (ctx !== null && !isTold(state, ctx, suggestion)) return null;
+  if (ctx !== null && !isWordTold(state, ctx, suggestion)) return null;
   const [one] = [...suggestionsHeld(state, SUGGESTION, open), ...suggestionsHeld(state, DECIDED_WORDS, decided)];
   return one ?? null;
 };
@@ -215,7 +215,9 @@ export const forgetSuggestedWords =
           const words = isOpen ? SUGGESTION : DECIDED_WORDS;
           const [row = {}] = state.rows(sql`SELECT * FROM ${words} WHERE suggestion = ${one.id}`);
           const { write_order: _, ...kept } = row;
-          const said = left === null ? null : { ...kept, why: left.why, summary: left.summary };
+          // Of one that had lost all else already nothing is left once why it was set aside goes.
+          const said =
+            left === null || left.from.name === WENT ? null : { ...kept, why: left.why, summary: left.summary };
           const stays = said === null || isOpen ? said : { ...said, reason: null };
           const its = { suggestion: one.id, case_id: one.proposal.case, document: one.document, at: one.at };
           return suggestionsHeld(state, words, [its]).map((held) => ({ ...held, stays }));
