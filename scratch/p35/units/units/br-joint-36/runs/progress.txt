@@ -1,1 +1,8 @@
 05:01:36 slice/case-document begins
+05:01:55 slice/case-document once rules passed
+05:02:06 slice/case-document once evidence FAILED 1
+05:04:31 slice/case-document begins
+05:04:33 slice/case-document once rules passed
+05:04:41 slice/case-document once evidence passed
+05:08:40 slice/case-document check passed
+05:08:40 slice/case-judging begins

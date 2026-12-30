@@ -65,3 +65,5 @@
 04:58:37 slice/filings once passed
 04:59:01 slice/case-signing check FAILED 1
 04:59:01 nothing new begins
+05:03:38 slice/filings check FAILED 1
+05:03:38 ended: 19 of 31 passed; failed slice/case-signing slice/filings

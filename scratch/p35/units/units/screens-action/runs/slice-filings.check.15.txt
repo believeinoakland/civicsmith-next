@@ -4,3 +4,6 @@
 > civicsmith@ check /home/user/ui-action
 > node --no-warnings tools/build-cache/src/cli.ts check packages/slice/filings
 
+STOPPED before anything ran: main has changed what these rest on, so they would run again: @civicsmith/slice-filings#test
+Take main in first: git merge origin/main. To test what stands here all the same: --behind-main
+ ELIFECYCLE  Command failed with exit code 1.
