@@ -17,3 +17,5 @@
 **Cases:** three, one at each place: a count over a table of acts, and one over another table.
 
 Contracts: determinations 98,063 bytes, filings 97,736 of 100,000. No notice is asked for: the owed page (`like-cases-screens.md`) states who acts.
+
+A sample drawn from such a table (`draw`) counts as one only with c50efa0ba of claude/sm-b15-comparison (`nccjezva9`).

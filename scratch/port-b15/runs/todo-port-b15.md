@@ -65,3 +65,9 @@
 - 1254 = 5e; next free 1255. **Arch #33 (01:51): Bob weighs whether notices come before new features; nothing decided. Finish what is in hand; ASK ARCH before any unit after 5e** (rules, 9b, duties step 4, 10a...). Identity match not worth an AI: reason + tradeoff + canon entry into 5e's PR, for Arch to fold and tell Bob
 - took Port's change of kit/aside.ts (claude/ui-action 80f3e9165) into joint-ui. 1288 is in its last ci
 - 1288 (with 1284) MERGED. 1287: main taken in, pushed, lander on. Then joint-ui PR. 8b hash -> Port, who merges it onto claude/ui-action and runs all once after 1287
+- 5c SOUND after two readers c50efa0ba (read by me). Merges after the gate is on main (Port's joint). 5e's branch merges it in. Flaw raised: a count over hand-picked events passes the gate (substrate/like-cases, g8fs3a): small mend, a notice, may be done
+- Arch #33 01:58: begin no new unit; land what's ready; hand over by 50% via NEXT-SESSION-PROMPT.md; tell Arch when the prompt is ready. HANDOVER on claude/sm-b15-handover
+- BOB'S NEW ORDER, item 1255 (PR 1289): finish in hand (1287, 1249, 1240, 1252, 1253, 1254); then Port B's next session = open notices bottom up, flaws first; like cases' rest after the first internal walk. Next free 1256. Show Arch the prompt before Bob
+- 8b+gate SOUND 2a9b66115 (57c889060 read by me): handed to Port, who joins + lands (1240). nzaxfgg19 raised. 1255's page not on main yet
+- Arch, for #16's prompt: open 304 requirement, 49 flaw, 22 contract notices (129 closed by Arch's worker). ~29 more look like paperwork (folds c5qs5pfj4 c3xr1tdrv c05k27r28 c1zsjq979 csafdxazd): check and close first by the PR that did the work. Then lowest layers; n29t204p9 (found/redaction, a covered address told by its width in PDFs) FIRST among flaws: it holds up publishing
+- picked-events flaw ng0zj11r1 MENDED b868a6e76 on sm-b15-comparison (read by me). Handover draft 4bc3453e1 on claude/sm-b15-handover; shown to Arch
