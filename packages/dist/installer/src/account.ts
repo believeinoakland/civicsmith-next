@@ -2,11 +2,12 @@
 import type { MemberName, ReleasedImage } from "@civicsmith/dist-bundler";
 import type { PageHead } from "@civicsmith/slice-public-read";
 import type { Account, Copy, InstallerReach, Known, Looked, Plan, Told } from "../contract.ts";
-import { at, type Failed, type Permission, type Said } from "./cloudflare/call.ts";
+import { at, type Failed, type Permission, type Said, UNREAD } from "./cloudflare/call.ts";
 import { refusalOf } from "./cloudflare/codes.ts";
 import { type Marks, marksOf, nameOf, PLAN } from "./cloudflare/names.ts";
 import { isAccountId, readPlan } from "./form.ts";
 import { offersOf } from "./offers.ts";
+import { askOutside } from "./outside.ts";
 import { type Fields, isFields, jsonIn, listIn, textIn } from "./read.ts";
 
 // ---- the accounts, and the Workers of one ----
@@ -20,43 +21,60 @@ async function accounts(permission: Permission, reach: InstallerReach): Promise<
   return { ok: true, value };
 }
 
-/** The Workers of an account that are a copy's, by the marks each carries, in the order Cloudflare gives them. */
-// canon:hcz2z9 — No install overwrites another instance's fleet
-// canon:nepd3v — The check that nothing already exists probes the instance's file stores and fleet members, not only its main program
-export async function markedIn(
+/** A Worker as the account lists it: what it says of itself, `null` where it is no copy's; its tags; and whether it runs
+ *  at set times, `null` where the list doesn't say. */
+export type Worker = {
+  readonly name: string;
+  readonly marks: Marks | null;
+  readonly tags: readonly string[];
+  readonly isScheduled: boolean | null;
+};
+
+/** Every Worker of an account, in the order Cloudflare gives them. */
+export async function workersIn(
   permission: Permission,
   reach: InstallerReach,
   account: string,
-): Promise<Said<readonly Marks[]>> {
+): Promise<Said<readonly Worker[]>> {
   const said = await permission.ask(reach, at`/accounts/${account}/workers/scripts`);
   if (!said.ok) return said;
   // No list is no account without Workers: nothing is known of what is there.
-  if (!Array.isArray(said.value)) return { ok: false, why: "refused", status: null, code: null, said: null };
-  const value = said.value.filter(isFields).flatMap(({ id, tags }) => {
-    const marks = marksOf(
-      textIn(id) ?? "",
-      listIn(tags).filter((tag) => typeof tag === "string"),
-    );
-    return marks === null ? [] : [marks];
+  if (!Array.isArray(said.value)) return UNREAD;
+  const value = said.value.filter(isFields).flatMap(({ id: name, tags: told, handlers }): Worker[] => {
+    if (typeof name !== "string") return [];
+    const tags = listIn(told).filter((tag) => typeof tag === "string");
+    const isScheduled = Array.isArray(handlers) ? handlers.includes("scheduled") : null;
+    return [{ name, marks: marksOf(name, tags), tags, isScheduled }];
   });
   return { ok: true, value };
 }
 
-/** What a Worker is told in plain text, by the names of its settings. A secret's value is shown to nobody. */
-export async function toldTo(
+/** Those of them that are a copy's, by the marks each carries. */
+// canon:hcz2z9 — No install overwrites another instance's fleet
+// canon:nepd3v — The check that nothing already exists probes the instance's file stores and fleet members, not only its main program
+const markedAmong = (workers: readonly Worker[]): readonly Marks[] =>
+  workers.flatMap(({ marks }) => (marks === null ? [] : [marks]));
+
+/** What a Worker is bound to, as the account shows it: a secret by its name and never its value. */
+export async function bindingsOf(
   permission: Permission,
   reach: InstallerReach,
   account: string,
   worker: string,
-): Promise<Said<ReadonlyMap<string, string>>> {
+): Promise<Said<readonly Fields[]>> {
   const said = await permission.ask(reach, at`/accounts/${account}/workers/scripts/${worker}/settings`);
   if (!said.ok) return said;
-  const bindings = listIn(isFields(said.value) ? said.value["bindings"] : null).filter(isFields);
-  const plain = bindings.flatMap(({ type, name, text }): [string, string][] =>
-    type === "plain_text" && typeof name === "string" && typeof text === "string" ? [[name, text]] : [],
-  );
-  return { ok: true, value: new Map(plain) };
+  const bindings = isFields(said.value) ? said.value["bindings"] : undefined;
+  return Array.isArray(bindings) ? { ok: true, value: bindings.filter(isFields) } : UNREAD;
 }
+
+/** What a Worker is told in plain text, by the names of its settings. */
+export const plainIn = (bindings: readonly Fields[]): ReadonlyMap<string, string> =>
+  new Map(
+    bindings.flatMap(({ type, name, text }): [string, string][] =>
+      type === "plain_text" && typeof name === "string" && typeof text === "string" ? [[name, text]] : [],
+    ),
+  );
 
 // ---- one copy ----
 
@@ -64,15 +82,15 @@ const known = <T>(value: T): Known<T> => ({ known: true, value });
 const unknown = (why: "silent" | "older" | "untold"): Known<never> => ({ known: false, why });
 
 /** The plan that a copy's work was begun with, as it stands in the account. */
-async function begunWith(
+export async function begunWith(
   permission: Permission,
   reach: InstallerReach,
   account: string,
   copy: string,
 ): Promise<Known<Plan> | Failed> {
-  const told = await toldTo(permission, reach, account, nameOf(copy, "installing"));
+  const told = await bindingsOf(permission, reach, account, nameOf(copy, "installing"));
   if (!told.ok) return told.why === "permission" ? told : unknown("silent");
-  const plan = readPlan(jsonIn(told.value.get(PLAN) ?? ""));
+  const plan = readPlan(jsonIn(plainIn(told.value).get(PLAN) ?? ""));
   return plan?.account === account && plan.name === copy ? known(plan) : unknown("older");
 }
 
@@ -85,9 +103,9 @@ async function addressOf(
   copy: string,
   isFinished: boolean,
 ): Promise<string | null | Failed> {
-  const told = await toldTo(permission, reach, account, copy);
+  const told = await bindingsOf(permission, reach, account, copy);
   if (!told.ok) return told.why === "permission" ? told : null;
-  const said = told.value.get("ADDRESS") ?? "";
+  const said = plainIn(told.value).get("ADDRESS") ?? "";
   const address = URL.parse(said);
   if (address?.protocol !== "https:" || address.origin !== said) return null;
   if (isFinished || !address.hostname.endsWith(".workers.dev")) return said;
@@ -127,9 +145,6 @@ async function copyOf(
  *  the format of that page). */
 export const TEAM_PAGE = "/?as=data";
 const FORMAT: PageHead["format"] = "civicsmith-public/1";
-/** How long a copy has to answer, in milliseconds, and the most characters of its answer that are read. */
-const ANSWER_WAITED = 8_000;
-const ANSWER_MOST = 1_000_000;
 
 /** Asks a copy for its team's page as a stranger would, with no credential of any kind. */
 // canon:5xt21x — The installer presents no credential to a copy it did not make, and draws what that copy will not tell it as not known
@@ -148,31 +163,9 @@ async function shownBy(reach: InstallerReach, address: string | null): Promise<P
 
 /** The page of JSON at an address, or `null` where none came in time. */
 async function pageOf(reach: InstallerReach, address: string): Promise<Fields | null> {
-  const giving = new AbortController();
-  const asked = async (): Promise<Fields | null> => {
-    try {
-      const request = new Request(address, { redirect: "manual", signal: giving.signal });
-      const response = await reach.fetch(request);
-      const page = response.ok ? jsonIn(await textWithin(response, ANSWER_MOST)) : null;
-      return isFields(page) ? page : null;
-    } catch {
-      return null;
-    }
-  };
-  const page = await Promise.race([asked(), reach.wait(ANSWER_WAITED).then(() => null)]);
-  giving.abort();
-  return page;
-}
-
-/** An answer's text, or none of it where it is longer than `most`. */
-async function textWithin(response: Response, most: number): Promise<string> {
-  let text = "";
-  const decoder = new TextDecoder();
-  for await (const piece of response.body ?? []) {
-    text += decoder.decode(piece, { stream: true });
-    if (text.length > most) return "";
-  }
-  return text + decoder.decode();
+  const answer = await askOutside(reach, address);
+  const page = answer?.status === 200 ? jsonIn(answer.text) : null;
+  return isFields(page) ? page : null;
 }
 
 // ---- everything ----
@@ -193,15 +186,16 @@ export async function look(
   if (!all.ok) return refusalOf(all, null, false);
   const seen: Looked["accounts"][number][] = [];
   for (const account of all.value) {
-    const marked = await markedIn(permission, reach, account.id);
-    if (!marked.ok && marked.why !== "refused") return refusalOf(marked, null, false);
-    if (!marked.ok) {
+    const there = await workersIn(permission, reach, account.id);
+    if (!there.ok && there.why !== "refused") return refusalOf(there, null, false);
+    if (!there.ok) {
       seen.push({ account, copies: null });
       continue;
     }
+    const marked = markedAmong(there.value);
     const copies: Copy[] = [];
-    for (const name of new Set(marked.value.map(({ copy }) => copy))) {
-      const workers = marked.value.filter(({ copy }) => copy === name);
+    for (const name of new Set(marked.map(({ copy }) => copy))) {
+      const workers = marked.filter(({ copy }) => copy === name);
       const copy = await copyOf(permission, reach, account.id, name, workers);
       if ("ok" in copy) return refusalOf(copy, null, false);
       copies.push(copy);

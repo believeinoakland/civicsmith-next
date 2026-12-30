@@ -22,6 +22,17 @@ export const CODES = Object.freeze({
   no_such_worker: 10007,
 });
 
+/** The pages of Cloudflare's where an account is put right, by the addresses that its own answers give. */
+export const pagesOf = (account: string) => {
+  const home = `https://dash.cloudflare.com/${account}`;
+  return {
+    plans: `${home}/workers/plans`,
+    workers: `${home}/workers/workers-and-pages`,
+    files: `${home}/r2/overview`,
+    gateways: `${home}/ai/ai-gateway`,
+  } as const;
+};
+
 /** Takes what Cloudflare didn't do, the step it was asked in and whether anything was made by then, and answers what the
  *  page is told. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception

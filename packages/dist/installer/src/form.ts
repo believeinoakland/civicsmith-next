@@ -2,9 +2,9 @@
 import { type ProfileId, profileId } from "@civicsmith/found-jurisdictions";
 import { parseTeamSlug } from "@civicsmith/kernel-grammar";
 import { LOCATION_HINTS } from "@civicsmith/kernel-store";
-import type { Begun, Level, Place, Plan } from "../contract.ts";
+import type { AddressName, Begun, Level, Place, Plan } from "../contract.ts";
 import { shortNameFault } from "./cloudflare/names.ts";
-import { isFields, textIn } from "./read.ts";
+import { digestOf, isFields, textIn } from "./read.ts";
 
 const LEVELS: readonly Level[] = ["team", "institution", "enterprise"];
 
@@ -52,6 +52,52 @@ export function readPlan(value: unknown): Plan | null {
   if (value["do"] !== "install" || shortNameFault(name.value) !== null) return null;
   if (level === undefined || place === undefined || profiles === null || typeof forCopy !== "boolean") return null;
   return { ...either, do: "install", level, place, profiles, forCopy };
+}
+
+// ---- one plan and another ----
+
+/** The three numbers of a version, or `null` where it is none. */
+const numbersOf = (version: string): readonly number[] | null =>
+  /^\d+\.\d+\.\d+$/.test(version) ? version.split(".").map(Number) : null;
+
+/** Whether the first version came before the second, or `null` where one of them is no version. */
+export function isBefore(first: string, second: string): boolean | null {
+  const [a, b] = [numbersOf(first), numbersOf(second)];
+  if (a === null || b === null) return null;
+  const at = a.findIndex((number, place) => number !== b[place]);
+  return at !== -1 && (a[at] ?? 0) < (b[at] ?? 0);
+}
+
+const placeOf = (place: Place | null): string =>
+  place === null ? "" : "near" in place ? `near ${place.near}` : `kept in ${place.kept_in}`;
+
+/** Whether work begun by one plan goes on by another. */
+// canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
+export function goesOn(begun: Plan, plan: Plan): boolean {
+  if (begun.account !== plan.account || begun.name !== plan.name) return false;
+  if (begun.do === "update") return plan.do === "update" && isBefore(plan.version, begun.version) === false;
+  return (
+    plan.do === "install" &&
+    begun.level === plan.level &&
+    begun.forCopy === plan.forCopy &&
+    placeOf(begun.place) === placeOf(plan.place) &&
+    [...begun.profiles].sort().join() === [...plan.profiles].sort().join()
+  );
+}
+
+/** What the mark "finished" says of a plan (`Marks`): the digest of all that it chose, in whatever order. */
+export function markOf(plan: Plan): Promise<string> {
+  const { account, name } = plan;
+  const programs = [...plan.aiPrograms].sort();
+  const chosen =
+    plan.do === "update" ? [plan.version] : [plan.level, placeOf(plan.place), [...plan.profiles].sort(), plan.forCopy];
+  return digestOf(JSON.stringify([plan.do, account, name, programs, chosen]));
+}
+
+export function readAddressName(value: unknown): AddressName | null {
+  if (!isFields(value)) return null;
+  const { account, name } = value;
+  return isAccountId(account) && typeof name === "string" ? { account, name } : null;
 }
 
 export function readBegun(value: unknown): Begun | null {

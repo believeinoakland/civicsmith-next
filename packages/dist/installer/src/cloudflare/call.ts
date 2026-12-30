@@ -19,6 +19,9 @@ export type Failed = {
 };
 export type Said<T> = { readonly ok: true; readonly value: T } | Failed;
 
+/** An answer of success that isn't of the form it should have: nothing is known by it. */
+export const UNREAD: Failed = Object.freeze({ ok: false, why: "refused", status: null, code: null, said: null });
+
 export type Asking = {
   readonly method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   readonly body?: JsonValue | FormData;

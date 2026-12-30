@@ -15,8 +15,23 @@ const ENDINGS: readonly Ending[] = [...MEMBERS, "captured", "published", "ai", "
 /** The name of the main program, or of the thing with the ending given. */
 export const nameOf = (copy: string, of: "main" | Ending): string => (of === "main" ? copy : `${copy}-${of}`);
 
-/** The lock's Worker. No short name has an underscore, so no copy can be called this. */
+/** What the containers of one class of a program are called: the program's own name and the class's. */
+export const containersOf = (copy: string, program: ProgramName, className: string): string =>
+  `${nameOf(copy, program)}-${className.toLowerCase()}`;
+
+/** Whether a name is one that something of this copy's has. */
+export const isNamedFor = (copy: string, name: string): boolean =>
+  name === copy ||
+  ENDINGS.some((ending) => name === nameOf(copy, ending)) ||
+  MEMBERS.some((member) => name.startsWith(`${nameOf(copy, member)}-`));
+
+/** The lock's Worker, and the one by which the account's plan is tried. No short name has an underscore, so no copy can
+ *  be called either. */
 export const LOCK = "civicsmith_install_lock";
+export const LOCK_SECONDS = 600;
+export const TRIAL = "civicsmith_plan_trial";
+/** The tag by which a trial left behind is known to be the installer's. */
+export const TRIAL_TAG = "civicsmith:trial=plan";
 
 /** The setting of a copy's `installing` Worker that holds the plan, as JSON. */
 export const PLAN = "PLAN";

@@ -5,7 +5,7 @@
  *  - `signing_in`: the proof by which a permission that was asked for is had, and what it was asked for. It is taken
  *    away as Cloudflare sends the browser back, or after `SIGNING_IN_SECONDS`.
  *  - `permission`: the permission, until it is given back or the browser is closed.
- *  - `work`: the credential of the work's own (`serving` of `StepName`). */
+ *  - `work`: the credential of the work's own (`serving` of `StepName`), by whose digest the lock knows this browser. */
 // canon:dcq61x — The installer works under a scoped, short-lived permission the founder grants on the provider's own page, and keeps nothing
 export type Cookie = "signing_in" | "permission" | "work";
 

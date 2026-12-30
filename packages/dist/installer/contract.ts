@@ -24,6 +24,7 @@ import type { ProfileId } from "@civicsmith/found-jurisdictions";
 import type { Refused, TeamSlug } from "@civicsmith/kernel-grammar";
 import type { LocationHint } from "@civicsmith/kernel-store";
 import {
+  LOCK_SECONDS as LOCK_SECONDSImpl,
   SHORT_NAME_MOST as SHORT_NAME_MOSTImpl,
   shortNameFault as shortNameFaultImpl,
 } from "./src/cloudflare/names.ts";
@@ -190,8 +191,8 @@ export type Known<T> =
 /** A copy of Civicsmith that an account holds, under its short name: its team's name, as the copy shows it to anybody,
  *  `null` where the team gave none; whether its last work was finished with nothing missing (`Finished.whole`); the
  *  release its programs are of; the plan that work was begun with, where it was not finished, and `null` where it was;
- *  its address, `null` where it has none or the account did not tell it; whether it was claimed; which members it has; and whether it still owes
- *  recording the team that makes its record, which an update tells of and never does.
+ *  its address, `null` where it has none or the account did not tell it; whether it was claimed; which members it has;
+ *  and whether it still owes recording the team that makes its record, which an update tells of and never does.
  *
  *  `finished`, `version` and `begun` are read from the account and not from the copy, so one that does not answer still
  *  has them. The plan stands in the Worker that is there while the work goes on (rule: what it makes for itself). The
@@ -311,15 +312,20 @@ export type Plan = { readonly account: string; readonly name: TeamSlug; readonly
  *  the copy adds fits the account's limits, `what` naming the limit in the way. `name`: the short name is free for an
  *  install, or is a copy's for an update. `address`: the account has a name of its own for Workers' addresses, which
  *  only `AddressName` gives it. `parts`: every file of the release that this work needs can be had, and its images.
- *  `held`: the settings of a copy to be updated can be read, its place above all. `alone`: nobody else installs in this
- *  account now. */
+ *  `held`, for an update alone: the settings of a copy to be updated can be read, its place above all, and the release
+ *  it is of. `alone`: nobody else installs in this account now. */
 // canon:qzd3j9 — Check my account: every check the install will make, run at once, creating nothing that stays
 export type CheckName =
   "sign_in" | "plan" | "payment" | "containers" | "room" | "name" | "address" | "parts" | "held" | "alone";
 
-/** One line: ready or not, or that it could not be told, which is not ready. `what` is a limit's name or a part's,
- *  where the line is about one; `at` is the exact page of Cloudflare's where it is put right, `null` where nothing
- *  there does. */
+/** What an account has only so many of, for all that is in it: Workers, classes of objects, set times at which Workers
+ *  run, and AI gateways. */
+export type LimitName = "workers" | "classes" | "schedules" | "gateways";
+
+/** One line: ready or not, or that it could not be told, which is not ready. `what` names what the line is about, where
+ *  that is one thing: a permission that is lacking (`PermissionReason`), a limit (`LimitName`), a name that is taken, a
+ *  file or an image that can't be had. A check that finds several things in the way has a line for each. `at` is the
+ *  exact page of Cloudflare's where it is put right, `null` where nothing there does. */
 // canon:r67dz0 — The installer handles every unready condition in its own interface
 // canon:tm90ze — Where a read-back cannot tell, the answer is "undetermined", never a match
 export type CheckLine = {
@@ -358,7 +364,11 @@ export type Cost = {
  *  tells, what was tried is taken away again, and named in `left` where it could not be.
  *
  *  `strange` names what the account holds under a name that begins with this copy's, and that is neither this copy's nor
- *  another's (rule: what is a copy's). It is left where it is, and keeps no line from being ready. */
+ *  another's (rule: what is a copy's). It is left where it is, and keeps no line from being ready; what has the very name
+ *  that something of this copy's needs is in the line `name` instead.
+ *
+ *  What nothing in the account could mend is no line but a refusal, and then nothing was tried: `version_other`,
+ *  `version_older` and `plan_other`. A plan that names something not offered is `request_malformed`. */
 // canon:z726fp — "Install now" is offered only when every line is ready; the install's own stops are the second line of defense
 // canon:th776m — An absent member is stated, per member, at install and at update, never silently, with a named consequence
 export type Checked = {
@@ -402,7 +412,8 @@ export type Unbound = {
 /** The steps, in order. A step that has nothing to do is passed over and said to be done already.
  *
  *  1. `check`: every check again; every file of the release that the work needs held to its signature, so that none is
- *     found wanting once something is made; and the lock taken, so that one install runs at a time in an account.
+ *     found wanting once something is made; and the lock taken, so that one install runs at a time in an account. With
+ *     it the work's own credential is drawn (`serving`), by whose digest the lock knows the browser that holds it.
  *  2. `file_stores`: the plan written down (rule: what it makes for itself), and the two file stores, at the place
  *     chosen.
  *  3. `gateways`: the two AI gateways, and what the account's gateway is told of each listed AI provider it doesn't
@@ -420,9 +431,9 @@ export type Unbound = {
  *     copy that has a host of its own keeps it.
  *  9. `serving`: every part asked, through the copy itself, which release it serves, until each says this one
  *     (`instanceReport` of `kernel/instance`). It asks with a credential of the work's own, by which that and whether
- *     the copy was claimed can be asked and nothing else, and which `main_first` draws, for an update too. Between
- *     requests that lies where the permission does (`Begun`), and the copy has it as a secret apart from the founder's,
- *     which an update neither reads nor changes. Where the browser lost it, this step draws another.
+ *     the copy was claimed can be asked and nothing else, and which `main_first` gives the copy, for an update too.
+ *     Between requests that lies where the permission does (`Begun`), and the copy has it as a secret apart from the
+ *     founder's, which an update neither reads nor changes. Where the browser lost it, another is drawn.
  *  10. `logging`: whether a logging job of the account's records who opens which file.
  *  11. `hand_over`: in one change to the copy, the work's own credential taken from it; for a new copy, the one-time
  *      password and the founder's credential drawn; and the mark that the work was finished and by which plan, where
@@ -465,10 +476,11 @@ export type Working = {
 /** The lock is a Worker of a fixed name, one for an account, whichever copy is worked on (rule: what it makes for
  *  itself). How long the lock on an account outlasts the last request of the work that holds it, in seconds: ten
  *  minutes. Each request of that work renews it, and nothing has to run for it to end. So a browser closed for good
- *  holds nobody up for longer, and whoever comes next may go on with the work or remove the copy. A removal takes the
- *  lock too, so that nothing is removed under work that goes on. */
+ *  holds nobody up for longer, and whoever comes next may go on with the work or remove the copy. It says whose it is by
+ *  the digest of a credential that one browser alone has (`check` of `StepName`), so another waits, even with the same
+ *  plan. A removal takes the lock too, so that nothing is removed under work that goes on. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-export declare const LOCK_SECONDS: 600;
+export const LOCK_SECONDS: 600 = LOCK_SECONDSImpl;
 
 /** What `carry_on` answers: the step it did, whether it took up work that was broken off, and what comes next; or,
  *  after the last, how it ended. The page asks again until then.
