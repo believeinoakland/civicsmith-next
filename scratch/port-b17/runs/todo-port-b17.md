@@ -74,3 +74,4 @@
 - Arch: 1277 = n10egwgh5 (only the part that a law takes in binds; unknown part = undetermined, never "not followed"), BEFORE THE WALK, by #18 after 1276. Next free 1278. A vote taken back by a later vote must raise the doubt (passed to the ends builder; else a notice with the reason, told to Arch). Send 1308's folds with its merge
 - 1308 MERGED (358fb4b6a, 07:35), 11 notices closed, Arch + Port told. Handover next
 - Numbers: 1280 = stale calculations each on their own day; 1281 = covered PDF fonts from one list; next free 1282
+- ends BUILT (f30c67544), unread. HANDOVER PR opened (claude/sm-b17-handover). #17 STOPS: #18 begins with a reader of ends (and of portions' last mends)
