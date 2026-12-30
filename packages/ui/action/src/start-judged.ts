@@ -87,14 +87,17 @@ function refused({ memory: { rests, to } }: StartView, { items = [], ...one }: R
  *  the facts and what is asked for without it, or first what it lacks. */
 // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
 function statementRefused(view: StartView, more: Judged["more"], one: Refused, of: StatementRefused): View {
-  const { items: _, ...refusedFor } = one;
   const { is, why, documents } = of;
   const project = projectOf(view);
   const key = carriedKey(is);
   return layout(
     "box",
     statementSaid(statedIn(view.readings, is.determination), is),
-    refusal({ refusal: refusedFor, op: START }),
+    refusal({
+      // The statement itself stands above, so that no fact has to say that it is of one.
+      refusal: { code: one.code, facts: (one.facts ?? []).filter(({ name }) => name !== "field") },
+      op: START,
+    }),
     documents.length === 0
       ? null
       : together(

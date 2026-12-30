@@ -185,6 +185,11 @@ function asideHere(view: CaseView, draft: Draft, part: OfPart): View | null {
     all.map((one) => {
       const proposal = proposalOf(one);
       const { aside, taken } = one;
+      const removes = removingHere(view, { at: "proposal", proposal: one.id });
+      const act =
+        proposal.is === "flags" || taken !== undefined || !mayWrite(view, draft)
+          ? null
+          : layout("stack", deciding(view, draft, one, proposal), removes);
       return {
         key: one.id,
         ...(one.machine && { mark: origin({ by: "machine" }) }),
@@ -194,10 +199,10 @@ function asideHere(view: CaseView, draft: Draft, part: OfPart): View | null {
         says: together(
           proposal.is === "flags" ? flagsSaid(draft, proposal) : sentencesSaid(view, draft, proposal),
           one.machine ? null : small(said("screen.case.suggested-by-member"), space, byAndWhen(String(one.by), one.at)),
-          removingHere(view, { at: "proposal", proposal: one.id }),
+          act === null ? removes : null,
         ),
         ...(taken !== undefined && { taken: { by: member(String(taken.by)), at: taken.at } }),
-        ...(proposal.is !== "flags" && mayWrite(view, draft) && { act: deciding(view, draft, one, proposal) }),
+        act,
       };
     }),
     { rest: isCut ? small(said("screen.shell.aside-more")) : null },
@@ -225,9 +230,10 @@ export function suggested(view: CaseView, draft: Draft, part: OfPart): View | nu
     : (valueIn(apart)?.length ?? 0) >= MOST
       ? small(said("screen.case.aside-more"))
       : null;
+  const aside = asideHere(view, draft, part);
   return layout(
     "stack",
-    may && all.length > 0 ? courtOver(view, OPS.takeUpDrafting, OPS.setDraftingAside) : null,
+    may && (all.length > 0 || aside !== null) ? courtOver(view, OPS.takeUpDrafting, OPS.setDraftingAside) : null,
     ...all.map(({ one, proposal }) => {
       const body = [
         sentencesSaid(view, draft, proposal),
@@ -239,7 +245,7 @@ export function suggested(view: CaseView, draft: Draft, part: OfPart): View | nu
         : layout("box", small(said("screen.case.suggested-by-member"), byAndWhen(null, one.at)), ...body);
     }),
     unread,
-    asideHere(view, draft, part),
+    aside,
     part === "account" ? together(asideUnread, removingGone(view)) : null,
   );
 }

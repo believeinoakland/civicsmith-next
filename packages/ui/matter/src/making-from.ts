@@ -196,8 +196,8 @@ function comparisonsAside(view: MatterView, making: Making, takesPart: boolean):
           by: aside === undefined ? null : { who: called(String(aside.by)), at: aside.at },
           reason: aside?.reason ?? null,
           says: together(
-            comparedWhole(view, making, things, one),
             machine ? null : small(said("screen.question.suggested-by"), space, byWhom(String(by), at)),
+            comparedWhole(view, making, things, one),
           ),
           ...(taken !== undefined && { taken: { by: called(String(taken.by)), at: taken.at } }),
           ...(takesPart && { act: layout("acts", beginning(view, making, things, one)) }),

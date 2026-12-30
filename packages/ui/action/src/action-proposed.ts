@@ -143,7 +143,9 @@ function deciding(view: ActionView, action: Action, one: Proposal): View | null 
   if (!mayHere(view, action)) return null;
   const needsReason = given.propose === "laws" || given.propose === "tier";
   return form(
-    aside === undefined ? courtBeforeAny(court, OPS.acceptForAction.name, OPS.setActionProposalAside.name) : null,
+    aside === undefined
+      ? courtBeforeAny(court, OPS.acceptForAction.name, OPS.setActionProposalAside.name)
+      : courtBefore(court, OPS.acceptForAction.name).note,
     layout(
       "acts",
       act(OPS.acceptForAction, {

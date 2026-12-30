@@ -10,8 +10,8 @@ const byWhom = (word: Phrase, who: View, at: string): View =>
 const asideRow = ({ key, words, mark, by, reason, says, taken, act }: SetAsideShown): View =>
   row({
     key: `aside-${key}`,
-    ...(mark !== undefined && { mark }),
-    words,
+    // Before the words and not in a column of its own, which on a phone would take half of what is told.
+    words: mark === undefined ? words : together(mark, called(" "), together(words)),
     beneath: [
       by === null ? null : byWhom("screen.shell.aside-by", by.who, by.at),
       reason === null ? said("screen.shell.aside-no-reason") : written(`“${reason}”`),
