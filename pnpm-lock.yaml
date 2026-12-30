@@ -26,6 +26,31 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/app/browser-tool:
+    dependencies:
+      '@civicsmith/edge-words':
+        specifier: workspace:*
+        version: link:../../edge/words
+      '@civicsmith/intake-addresses':
+        specifier: workspace:*
+        version: link:../../intake/addresses
+      '@civicsmith/tool-browser-capture':
+        specifier: workspace:*
+        version: link:../../tool/browser-capture
+      '@civicsmith/ui-assets':
+        specifier: workspace:*
+        version: link:../../ui/assets
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/app/plane:
     dependencies:
       '@civicsmith/dist-ai-list':

@@ -527,6 +527,9 @@
       "path": "packages/slice/plan-replies/test"
     },
     {
+      "path": "packages/app/browser-tool/test"
+    },
+    {
       "path": "packages/app/plane/test"
     },
     {
