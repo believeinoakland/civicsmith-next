@@ -4252,6 +4252,9 @@ const INSIDE_SCREEN_WORDS = {
     en: "These are covered, but the page may still show how long the words were. Someone who suspects a few addresses could check which one fits. To hide that, cover the whole table or page:",
   },
   "screen.document.copy-left-out": { en: "The copy also leaves out:" },
+  "screen.document.copy-line-ends": {
+    en: "In running text, where a line ends can still show roughly how long the covered words were. To hide that, cover the whole passage or the page.",
+  },
   "screen.document.copy-look": { en: "Look at the copy" },
   "screen.document.copy-look-first": {
     en: "Look at the copy before you approve it, and check that everything is covered. Once you approve it, it gets a page of its own.",
