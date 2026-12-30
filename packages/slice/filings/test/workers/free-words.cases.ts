@@ -12,6 +12,7 @@ import {
   proposeForFilings,
 } from "../../contract.ts";
 import { mark, readBy, stating } from "./cited.ts";
+import { versionOf } from "./kept.ts";
 import { forgets, runsOf } from "./runs.ts";
 import { filingsOf, opened, words, world } from "./world.ts";
 
@@ -117,5 +118,36 @@ export const Cases = casesObject({
       assert.deepEqual(w.keeps(FILINGS_PACKAGE, "zanzibar"), []);
       // Gone, it answers him as it did, and she may repeat the act.
       assert.deepEqual([await removes("bo", byAi), await removes("ann", byAi)], ["nothing_there", "accepted"]);
+    },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "why an AI pointed a sentence out is kept from an expunging as confidential while a hold stands anywhere in the team":
+    async (state, env) => {
+      const w = world(state, env);
+      const text = await stating(w, await opened(w, await entity(w, "office", "Harbour Master")), TEXT);
+      const propose = async (who: Who, sentence: string, why: string) =>
+        (
+          await w.done(who, proposeForFilings, {
+            request: null,
+            proposal: { text, version: 1, sentences: [{ sentence, for: "asserts_breach", why }] },
+          })
+        ).proposal ?? assert.fail("it is held");
+      const byAi = await propose(aiIn(TIPS), FIRST, "The minutes say zanzibar.");
+      const own = await propose("bo", SECOND, "It reads as a charge.");
+      runsOf(w).seesAll = (caller) => caller === "ann";
+      w.here.hold = "elsewhere";
+      const removes = (what: { readonly act: string } | { readonly proposal: string }) =>
+        w.refused("ann", expungeFromFilings, {
+          ...{ what: [what], ground: { ground: "confidential" }, reason: "It is secret." },
+        });
+      const kept = (...says: readonly string[]) => says.map((one) => w.keeps(FILINGS_PACKAGE, one).length > 0);
+      assert.equal(await removes({ proposal: byAi }), "hold_in_place");
+      assert.equal(await removes({ proposal: own }), "accepted");
+      // The version goes, and beneath it nothing says that the AI's words stay.
+      assert.equal(await removes({ act: versionOf(w, text, 1).act }), "accepted");
+      assert.deepEqual(kept(FIRST, "It reads as a charge.", "zanzibar"), [false, false, true]);
+      w.here.hold = false;
+      assert.equal(await removes({ proposal: byAi }), "accepted");
+      assert.deepEqual(kept("zanzibar"), [false]);
     },
 });

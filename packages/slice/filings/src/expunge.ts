@@ -45,6 +45,7 @@ import {
   fillsKept,
   markKey,
   marksHeld,
+  type ProposalKept,
   passageWords,
   proposalHeld,
   proposalsHeld,
@@ -111,27 +112,42 @@ const isHeld = (state: State, { act, slot }: Slot): boolean =>
   state.rows(sql`SELECT 1 FROM ${WORDS} WHERE act = ${act} AND slot = ${slot}`).length > 0;
 const proposalStands = (state: State, proposal: string): boolean =>
   state.rows(sql`SELECT 1 FROM ${PROPOSED} WHERE proposal = ${proposal}`).length > 0;
+/** Whether a proposal says in words of a machine's own why a sentence should be pointed out. They rest on all that its run
+ *  had read, which may be anything in the team. */
+const isResting = ({ machine, says }: ProposalKept): boolean =>
+  machine && (says?.sentences.some(({ why }) => why !== "") ?? false);
+/** Whether such words are named, or go with a version named. */
+function rests(state: State, { from, slots, proposals }: Removal): boolean {
+  const named = proposals.flatMap((proposal) => proposalHeld(state, proposal) ?? []);
+  if (from === null || named.some(isResting)) return from !== null;
+  const acts = new Set(slots().map(({ act }) => act));
+  const versions = new Set(versionsHeld(state, from).flatMap((one) => (acts.has(one.act) ? [one.version] : [])));
+  return proposalsHeld(state, from).some((one) => versions.has(one.version) && isResting(one));
+}
 /** Whether anything of it is still held: what is gone already is passed over, and no hold is asked of it. */
 const anythingLeft = (state: State, one: Removal): boolean =>
   one.slots().some((slot) => isHeld(state, slot)) ||
   one.proposals.some((proposal) => proposalStands(state, proposal)) ||
   (one.wrote ?? []).some((act) => templateWrote(state.given.templates, act)?.stands === true);
 
-/** Takes one row out for good. What a hold or an incomplete ground refuses is judged before anything is written. */
+/** Takes one row out for good, and answers whether it was there. What a hold or an incomplete ground refuses is judged before anything is written. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 function take(
   tx: Transaction,
   table: TableDeclaration,
   key: Parameters<typeof expunge>[2],
   why: { readonly ground: ExpungeGround; readonly by: Actor; readonly hold: HoldAnswer },
-): void {
+): boolean {
   const gone = expunge(tx, table, key, why.ground, why.by, why.hold);
   if (!gone.ok && gone.code !== "nothing_to_expunge")
     throw new TypeError(`filings: an expunging was refused (${gone.code})`);
+  return gone.ok;
 }
 
 /** Removes what each names, one text or template after another, each in one commit; `judge` is asked again in each. While
- *  a hold covers one, or can't be asked, the confidential ground takes nothing of any. */
+ *  a hold covers one, or can't be asked, the confidential ground takes nothing of any; and so where a proposal in a
+ *  machine's own words is named, while any hold stands in the team. Beside a version named, such words are kept then, and
+ *  nothing says so. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 async function removeAll<K extends string>(
   state: State,
@@ -141,33 +157,48 @@ async function removeAll<K extends string>(
 ): Promise<Outcome<true, K | HoldInPlace | HoldUnknown, OffendingItems>> {
   const { store } = state.given;
   const { ground, reason } = asked;
-  const over = (from: Removal["from"]) =>
-    from === null ? ({ form: "whole" } as const) : ({ form: "bundle", bundle: from } as const);
+  const whole = { form: "whole" } as const;
+  const over = (from: Removal["from"]) => (from === null ? whole : ({ form: "bundle", bundle: from } as const));
   /** Why nothing goes from one under what its hold answered; which, as far as the caller may know of it. */
-  const kept = (from: Removal["from"], hold: HoldAnswer): Held => {
-    if (ground.ground !== "confidential" || hold.stands === false) return accept(true);
+  const kept = (from: Removal["from"], stands: HoldAnswer["stands"]): Held => {
+    if (ground.ground !== "confidential" || stands === false) return accept(true);
     const told = from !== null && (textHeld(state, from) === null || textSeen(state, ctx, from) !== null);
-    return refuse(hold.stands === null ? "hold_unknown" : "hold_in_place", told ? { items: [from] } : {});
+    return refuse(stands === null ? "hold_unknown" : "hold_in_place", told ? { items: [from] } : {});
   };
   const left = asked.removals.filter((one) => anythingLeft(state, one));
   for (const { from } of left) {
-    const held = await askHold(store, over(from), (hold) => kept(from, hold));
+    const held = await askHold(store, over(from), ({ stands }) => kept(from, stands));
     if (!held.ok) return held;
   }
+  const namesResting = ({ proposals }: Removal) =>
+    proposals.some((proposal) => {
+      const one = proposalHeld(state, proposal);
+      return one !== null && isResting(one);
+    });
+  for (const one of left.filter(namesResting)) {
+    const held = await askHold(store, whole, ({ stands }) => kept(one.from, stands));
+    if (!held.ok) return held;
+  }
+  type Done = Outcome<true, K | HoldInPlace | HoldUnknown, OffendingItems>;
   for (const one of left) {
-    const done = await askHold(store, over(one.from), (hold) =>
-      state.transact(ctx, (tx): Outcome<true, K | HoldInPlace | HoldUnknown, OffendingItems> => {
+    const remove = (stays: boolean) => (hold: HoldAnswer) =>
+      state.transact(ctx, (tx): Done => {
         const judged = judge();
         if (!judged.ok) return judged;
-        const held = kept(one.from, hold);
+        const held = kept(one.from, stays && namesResting(one) ? null : hold.stands);
         if (!held.ok) return held;
         if (!anythingLeft(state, one)) return accept(true);
         const why = { ground, by: ctx.caller, reason, hold };
         if (one.wrote !== undefined) removeWrote(state, tx, ctx, { from: one.from, wrote: one.wrote }, why);
-        else if (removeOne(state, tx, one, why)) followRemoved(state, tx, ctx, one.from, ground, hold);
+        else if (removeOne(state, tx, one, why, stays)) followRemoved(state, tx, ctx, one.from, ground, hold);
         return accept(true);
-      }),
-    );
+      });
+    // An answer for the whole team covers the text too. Where it lets what is confidential go, all does.
+    const isAll = rests(state, one);
+    let done: Done | null = null;
+    if (isAll)
+      done = await askHold(store, whole, (hold) => (kept(one.from, hold.stands).ok ? remove(false)(hold) : null));
+    done ??= await askHold(store, over(one.from), remove(ground.ground === "confidential"));
     if (!done.ok) return done;
   }
   return accept(true);
@@ -189,7 +220,7 @@ function removeWrote(
 ): void {
   const refused = removeTemplateWords(state.given.templates, tx, ctx, wrote, why);
   if (refused !== null) throw new TypeError(`filings: an expunging was refused (${refused})`);
-  keepRemoval(state, tx, from, why);
+  keepRemoval(state, tx, from, why).tell();
 }
 /** Removes one of a text, and answers whether words of a version went, which its bundle may hold too. */
 function removeOne(
@@ -197,56 +228,62 @@ function removeOne(
   tx: Transaction,
   { from, slots, proposals, passages = undefined }: Removal,
   { ground, by, reason, hold }: Why,
+  stays = false,
 ): boolean {
   const why = { ground, by, hold };
   const going = slots().filter((slot) => isHeld(state, slot));
   const rests = new Map(passages === true ? going.flatMap((one) => restOf(state, one, going)) : []);
-  const stays = passages === true && from !== null ? going.flatMap((one) => staysOf(state, from, one)) : [];
+  const apart = passages === true && from !== null ? going.flatMap((one) => staysOf(state, from, one)) : [];
   for (const { act, slot } of going) {
     take(tx, WORDS, { act, slot, ...(from === null ? {} : { bundle: from }) }, why);
     const rest = rests.get(act);
     if (slot === "file" && rest !== undefined)
       runIn(tx, sql`INSERT INTO ${WORDS} (act, slot, bundle, words) VALUES (${act}, ${slot}, ${from}, ${rest})`);
   }
-  for (const { act, slot, words } of stays) {
+  for (const { act, slot, words } of apart) {
     add(tx, SAID, { act, slot, bundle: from, drafted: null });
     runIn(tx, sql`INSERT INTO ${WORDS} (act, slot, bundle, words) VALUES (${act}, ${slot}, ${from}, ${words})`);
   }
-  for (const proposal of proposals) take(tx, PROPOSED, { proposal, outgoing: from }, why);
+  let isProposedGone = false;
+  for (const proposal of proposals)
+    isProposedGone = take(tx, PROPOSED, { proposal, outgoing: from }, why) || isProposedGone;
 
-  const removal = keepRemoval(state, tx, from, { ground, by, reason, hold });
+  const { removal, tell } = keepRemoval(state, tx, from, { ground, by, reason, hold });
   if (passages === true)
     for (const { act, slot } of going) if (slot !== "file") add(tx, EMPTIED, { outgoing: from, act, slot, removal });
   if (from !== null && textHeld(state, from) !== null) {
     const acts = new Set(going.map(({ act }) => act));
     for (const version of versionsHeld(state, from))
-      if (acts.has(version.act)) forgetSentences(state, tx, version, why);
+      if (acts.has(version.act)) isProposedGone = forgetSentences(state, tx, version, why, stays) || isProposedGone;
     forgetDigests(state, tx, from, why);
     derive(state, tx, from);
   }
+  // Of a proposal's words that went by the answer for the whole team the feed tells from what they left.
+  if (hold.over.form === "bundle" || from === null || !isProposedGone) tell();
   return going.some(({ act }) => actHeld(state, act)?.did === "text_written");
 }
-/** Keeps that something was removed, and, where a hold stood or could not be asked, gives it the next position of the
- *  feed that tells of it. */
+/** Keeps that something was removed; and answers what gives it the next position of the feed that tells of it, where a hold
+ *  stood or could not be asked. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 function keepRemoval(
   state: State,
   tx: Transaction,
   from: Id<string> | null,
   { ground, by, reason, hold }: Why,
-): string {
+): { readonly removal: string; readonly tell: () => void } {
   const removal = state.drawn();
   const answered = hold.stands === false ? null : hold.stands === null ? "unknown" : "in_place";
   add(tx, REMOVAL, {
     ...{ removal, removed_from: from, project: from === null ? null : (textHeld(state, from)?.project ?? null) },
     ...{ ground: JSON.stringify(ground), reason, by_actor: by, at: state.instant(), hold: answered },
   });
-  if (answered !== null) {
+  const tell = (): void => {
+    if (answered === null) return;
     const position = lastPosition(state) + 1;
     runIn(tx, sql`INSERT INTO ${FEED} (position, removal) VALUES (${position}, ${removal})`);
     keep(tx, POSITION, position);
-  }
-  return removal;
+  };
+  return { removal, tell };
 }
 /** The passages of a blank that is emptied for another's sake, of a version that was approved: their words are kept
  *  apart, shown to nobody, until their own document is expunged, since they stand in the letter as it was sent, which
@@ -285,9 +322,16 @@ function restOf(
 }
 /** Takes out what was said of the sentences of a version that held words now removed: the key of each, a digest by which
  *  a short one could be guessed; why it was pointed out; and what a proposal says of it. What a member wrote of one, how
- *  they stated it and what it cites stay. */
+ *  they stated it and what it cites stay; and, with `stays`, why a machine would point a sentence out, though not of which.
+ *  Answers whether anything of a proposal went. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-function forgetSentences(state: State, tx: Transaction, of: VersionHeld, why: Omit<Why, "reason">): void {
+function forgetSentences(
+  state: State,
+  tx: Transaction,
+  of: VersionHeld,
+  why: Omit<Why, "reason">,
+  stays: boolean,
+): boolean {
   const { act, text: outgoing, version } = of;
   const left = new Set(sentencesOf(state, wordsWritten(state, of) ?? "", of.language).map(sentenceKey));
   for (const { mark, sentence, as, resolved, covered } of marksHeld(state, of)) {
@@ -297,17 +341,23 @@ function forgetSentences(state: State, tx: Transaction, of: VersionHeld, why: Om
     for (const reason of covered.keys())
       take(tx, WORDS, { act, slot: reasonSlot(mark, reason), bundle: outgoing }, why);
   }
-  for (const { proposal, says, version: read } of proposalsHeld(state, outgoing)) {
-    if (says === null || read !== version) continue;
-    const sentences = says.sentences.filter((one) => left.has(one.sentence));
-    if (sentences.length === says.sentences.length) continue;
-    take(tx, PROPOSED, { proposal, outgoing }, why);
+  let isGone = false;
+  for (const one of proposalsHeld(state, outgoing)) {
+    const { proposal, says } = one;
+    if (says === null || one.version !== version) continue;
+    const isKept = stays && isResting(one);
+    const sentences = says.sentences.flatMap((said, at) =>
+      left.has(said.sentence) ? [said] : isKept ? [{ ...said, sentence: `expunged.${at}` }] : [],
+    );
+    if (JSON.stringify(sentences) === JSON.stringify(says.sentences)) continue;
+    isGone = take(tx, PROPOSED, { proposal, outgoing }, why) || isGone;
     if (sentences.length > 0)
       runIn(
         tx,
         sql`INSERT INTO ${PROPOSED} (proposal, outgoing, says) VALUES (${proposal}, ${outgoing}, ${JSON.stringify({ ...says, sentences })})`,
       );
   }
+  return isGone;
 }
 /** Whether an approved file is held with all that was in it. */
 function isFileWhole(state: State, { approval }: Pick<ApprovalHeld, "approval">): boolean {
@@ -619,7 +669,7 @@ export function filingsExpunged(state: State): ConsumerSpec {
     remove: (tx, _ctx, went) => {
       if (went.went === "document") leave(state, tx, { source: went.document });
       else if (went.hold.stands !== false && !isToldOf(state, went))
-        keepRemoval(state, tx, went.document, { ...went, reason: "" });
+        keepRemoval(state, tx, went.document, { ...went, reason: "" }).tell();
     },
     under: [],
     stays: () => [],
