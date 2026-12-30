@@ -1,10 +1,10 @@
 # `b16-why`: an AI's own words rest on all that its run had read
 
-Step 1 of item 1261: the judge and the remover in `kernel/work`, what fills them in `slice/assistant`, and both put together in `app/plane`. No package that receives proposals asks them yet.
+Step 1 of item 1261: the judge and the remover in `kernel/work`, what fills them in `slice/assistant`, and both put together in `app/plane`; and the first package that asks them, `intake/withholding`, for the places flagged for redaction.
 
 ## Owes
 
-- `substrate/office-acts`, `substrate/money`, `substrate/obligations`, `substrate/norm-binding`, `substrate/ties`, `substrate/analysis-proposals`, `substrate/organisations`, `intake/interpretation`, `intake/withholding`, `intake/review`: the five things of the rule "on what a machine's words rest" of `kernel/work`, `intake/withholding` first.
+- `substrate/office-acts`, `substrate/money`, `substrate/obligations`, `substrate/norm-binding`, `substrate/ties`, `substrate/analysis-proposals`, `substrate/organisations`, `intake/interpretation`, `intake/review`: the five things of the rule "on what a machine's words rest" of `kernel/work`.
 - `slice/citing`, `slice/steps`, `slice/docket-inbox`, `slice/question-keeping`, then `slice/understanding`, `slice/plan-replies` with `slice/plans`, `slice/counsel-packets`, `slice/following`, `slice/sweeps`, `slice/guides`, `slice/register-imports`, `slice/contradiction` with `slice/contradiction-acts`, `slice/wizard-scripts`: the same.
 - `slice/determinations`, `slice/action-dates`, `slice/filings`, `slice/case-drafts` (the main chain's): the same.
 - `substrate/time`, `slice/bias`: a constant that states no free words.
@@ -14,4 +14,6 @@ Step 1 of item 1261: the judge and the remover in `kernel/work`, what fills them
 
 - `kernel/work` * -> none: what is new is taken up package by package, as `Owes` lists; the other items promise what they did.
 - `slice/run-kinds` `ToolGiven` -> none: `free` may be left out.
+- `intake/withholding` `WithholdingStart` -> none: `work` is given by `app/plane` and `tools/world-capture` here.
+- `intake/withholding` * -> none: a machine's reason may be empty, which `ui/document` says here; the other items promise what they did.
 - `slice/assistant` * -> none: `AssistantStart` and `runReads` are given and filled by `app/plane` here; the other items promise what they did.

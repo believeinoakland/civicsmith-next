@@ -171,8 +171,8 @@ export type WithholdingActs = Branded<object, "WithholdingActs">;
 export type KnownDemand = (kind: string) => boolean;
 
 /** What this package is given at startup: its store handle; its holds on ops, the record (of no bundle type, to read
- *  by), the scheduler and the catalog of what is put before members, bound with `WITHHOLDING_ITEMS`; the handles of
- *  provenance, attestations and the log of looks; the hold on the captured files (`fileHold` of
+ *  by), the scheduler and the catalog of what is put before members, bound with `WITHHOLDING_ITEMS`; its hold
+ *  on work, bound with no kind; the handles of provenance, attestations and the log of looks; the hold on the captured files (`fileHold` of
  *  `intake/captured-files`), capture's handle with its hold (`captureHold` of `intake/capture`), and the handles of
  *  gathering and review; the readers of the contribute capability, of active members, of whether a member has joined a
  *  project, of every project, and of which demands are lawful; the maker of redacted copies, `null` where the runtime
