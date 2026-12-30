@@ -12,3 +12,10 @@
 - NUMBERS: 1272 = override only where its norm binds the obligor; 1273 = what met a duty counts once its day has come; next free 1274. Arch #33 has STOPPED (05:44); Arch #34 will ask which numbers we took
 - Arch #34 = session_012hdw2Sf52Lvkce4sF4GqML; told of 1272, 1273 and what is in hand
 - low-flaws: 218305d88 built (nq48rw1h9), READER going (read.md; paper-field-read.md). NEXT SLOT: blind reader of paper-calendar.md (nsb2171rz) and paper-analysis.md (nxec5g4wx), both decide who learns of what; judge also slice/question-reading staleAt now.ts:430
+- duties paper READY as amended (paper-read.md governs); BUILDER of parts 1,3,4 going on claude/sm-b17-obligations; part 2 (1272) waits for Port's joint. Then a new reader. Its 1261 share comes after
+- why-screens BUILT 7f378a677 (1261 step 2 + high-words); READER going -> b17-why-screens/read.md. To raise: Port's notice (places in ui/action, ui/case, ui/matter: b17-why-screens/places.md, left.md). At the merge after Port's joint: ui/case/test/case.test.ts:193 asserts the removed key. One needless run told to Arch
+- 1261 step 4: understanding's hunches' `contributes` is AI free text too, missing from paper.md's table
+- 1298 is ON MAIN (4e4eacbbf, 05:51 UTC), Port and Arch told by #16. Page's A.1 done.
+- PLAN: one joint, claude/sm-b17-joint, of low-flaws + obligations + why-rest + why-screens, once each is read; lands after Port's joint if that is near, else before
+- low-flaws read SOUND; reader's 30314c21c read by me; field paper READY with 10 points (paper-field-read.md governs) -> builder next; calendar+analysis blind reader going
+- 30314c21c sound (read by me). NEXT SLOT: field BUILDER on claude/sm-b17-low-flaws (paper-field.md + paper-field-read.md governs), with read.md finding 4: Q within BT..ET sets isMoved in found/redaction content.ts, so a copy states the place
