@@ -51,17 +51,19 @@ type Unread = { readonly unread: readonly RelationshipId[] };
 
 /** Whose calendar may govern: `null` stands for the jurisdiction's own.
  *  - `nearest`: that of the office nearest by all the lines, those not known to hold among them; more than one where some
- *    are equally near, and not all of them by lines known to hold.
- *  - `others`: those that would govern if some of these lines don't hold.
+ *    are equally near, and none of them by lines known to hold.
+ *  - `others`: those that would govern if some of these lines don't hold, and one as near as the nearest by such a line,
+ *    where the nearest is so by lines known to hold.
  *  - `alike`: offices equally near, each by lines known to hold, between which nothing settles it.
  *  - `unread`: what the office is part of couldn't be read whole.
- *  And the lines by which all these were found. */
+ *  And the lines by which all these were found, every way that settles it among them. */
 export type Governing = { readonly lines: readonly RelationshipId[] } & (
   | { readonly nearest: readonly [Loose | null, ...(Loose | null)[]]; readonly others: readonly (Loose | null)[] }
   | { readonly alike: readonly Office[] }
   | { readonly unread: true }
 );
 
+const doubtsIn = (way: readonly Up[]): number => way.filter(({ isSure }) => !isSure).length;
 const linesIn = (ways: Iterable<readonly Up[]>): readonly RelationshipId[] => [
   ...new Set([...ways].flatMap((way) => way.map(({ id }) => id))),
 ];
@@ -85,7 +87,8 @@ export function governingOffices(state: CalendarState, ctx: CallContext, office:
   if (own !== null || kinds === null || kinds.length === 0) return { nearest: [own], others: [], lines: [] };
   const from = readAs(state, ctx, office).office as Id<string>;
   const read = new Map<Id<string>, readonly Up[] | null>();
-  /** The lines up from a body, those known to hold first; `null` where they couldn't be read whole. */
+  /** The lines up from a body, one to each body above, known to hold where any is: several papers that say one thing are
+   *  no several ways. `null` where they couldn't be read whole. */
   const upFrom = (body: Id<string>): readonly Up[] | null => {
     const known = read.get(body);
     if (known !== undefined) return known;
@@ -97,28 +100,44 @@ export function governingOffices(state: CalendarState, ctx: CallContext, office:
           .flatMap(({ hops }) => hops)
           .filter(({ forward }) => forward)
           .map((hop): Up => ({ id: hop.id, to: hop.reaches, isSure: !hop.undetermined }));
-    const ups = all && [...all.filter(({ isSure }) => isSure), ...all.filter(({ isSure }) => !isSure)];
+    const ups =
+      all &&
+      [...all.filter(({ isSure }) => isSure), ...all.filter(({ isSure }) => !isSure)].filter(
+        ({ to }, at, those) => those.findIndex((one) => one.to === to) === at,
+      );
     read.set(body, ups);
     return ups;
   };
+  const entries = new Map<Id<string>, Loose | null>();
+  const entryFor = (body: Id<string>): Loose | null => {
+    const known = entries.get(body);
+    if (known !== undefined) return known;
+    const entry = entryOf(state, ctx, body);
+    entries.set(body, entry);
+    return entry;
+  };
   const climb = (goesBy: (line: Up) => boolean): Climb | Unread => {
-    /** Each body reached, with the lines by which it was first. */
+    /** Each body reached, with the lines by which it was first; of several as short, one with the fewest not known to hold,
+     *  since the others decide nothing. */
     const ways = new Map<Id<string>, readonly Up[]>([[from, []]]);
     let level: readonly Id<string>[] = [from];
     for (let steps = 1; steps <= DEPTH_DEFAULT && level.length > 0; steps++) {
-      const above: Id<string>[] = [];
+      const reached: (readonly [Id<string>, readonly Up[]])[] = [];
       for (const body of level) {
         const ups = upFrom(body);
         if (ups === null) return { unread: linesIn(ways.values()) };
-        for (const line of ups) {
-          if (!goesBy(line) || ways.has(line.to)) continue;
-          ways.set(line.to, [...(ways.get(body) ?? []), line]);
-          above.push(line.to);
-        }
+        for (const line of ups)
+          if (goesBy(line) && !ways.has(line.to)) reached.push([line.to, [...(ways.get(body) ?? []), line]]);
+      }
+      const above: Id<string>[] = [];
+      for (const [to, way] of reached.sort(([, a], [, b]) => doubtsIn(a) - doubtsIn(b))) {
+        if (ways.has(to)) continue;
+        ways.set(to, way);
+        above.push(to);
       }
       const found = new Map<string, Found>();
       for (const body of above) {
-        const entry = entryOf(state, ctx, body);
+        const entry = entryFor(body);
         const key = entry === null ? null : canonicalJson([entry.role, entry.body] as JsonValue);
         if (entry !== null && key !== null && !found.has(key)) found.set(key, { entry, way: ways.get(body) ?? [] });
       }
@@ -133,17 +152,17 @@ export function governingOffices(state: CalendarState, ctx: CallContext, office:
   const [first, ...alike] = all.found.values();
   // Where none is found by all the lines, none is by some of them.
   if (first === undefined) return { nearest: [null], others: [], lines: [] };
-  const nearest = [first, ...alike] as const;
   const isDoubted = [...read.values()].some((ups) => ups?.some(({ isSure }) => !isSure) === true);
   const sure = isDoubted ? climb(({ isSure }) => isSure) : all;
   if ("unread" in sure) return { unread: true, lines: [...new Set([...linesIn(all.ways.values()), ...sure.unread])] };
-  const lines = linesIn(nearest.map(({ way }) => way));
-  if (sure.found.size > 1 && sure.steps === all.steps)
-    return { alike: namesOf(nearest.map(({ entry }) => entry)), lines };
+  const surest = sure.steps === all.steps ? [...sure.found.values()] : [];
+  if (surest.length > 1)
+    return { alike: namesOf(surest.map(({ entry }) => entry)), lines: linesIn(surest.map(({ way }) => way)) };
 
   // Whichever is nearest by some of the lines not known to hold is so by those of its own way alone, since fewer lines
   // bring no other nearer. So they are taken up as each way goes on, and not in every set that there is.
   const others = new Map<string, Found>();
+  const lines = new Set(linesIn([...all.found.values()].map(({ way }) => way)));
   const sets: (readonly RelationshipId[])[] = isDoubted ? [[]] : [];
   const asked = new Set<string>([""]);
   // An array is gone through to those added meanwhile.
@@ -153,11 +172,15 @@ export function governingOffices(state: CalendarState, ctx: CallContext, office:
       const seen = "unread" in by ? by.unread : linesIn(by.ways.values());
       return { unread: true, lines: [...new Set([...linesIn(all.ways.values()), ...seen])] };
     }
-    for (const [key, one] of by.found) if (!all.found.has(key) && !others.has(key)) others.set(key, one);
+    for (const [key, one] of by.found) {
+      if (!all.found.has(key) && !others.has(key)) others.set(key, one);
+      // One that is found by other lines too is so whether the nearer way holds or not, and that rests on these.
+      for (const id of linesIn([one.way])) lines.add(id);
+    }
     for (const [body, way] of by.ways) {
       // From the bodies as far up as the nearest office nobody goes on, and another set has those that don't take all of this.
       if (by.found.size > 0 && way.length >= by.steps) continue;
-      if (way.filter(({ isSure }) => !isSure).length !== held.length) continue;
+      if (doubtsIn(way) !== held.length) continue;
       for (const { id, to, isSure } of upFrom(body) ?? []) {
         const reached = by.ways.get(to);
         if (isSure || held.includes(id) || (reached !== undefined && reached.length <= way.length + 1)) continue;
@@ -169,9 +192,12 @@ export function governingOffices(state: CalendarState, ctx: CallContext, office:
     }
   }
   const isPlaces = isDoubted && sure.found.size === 0;
+  const asNear = alike.map(({ entry }) => entry);
+  // The first is found by the fewest lines not known to hold: by none, where any is.
+  const [nearer, rest] = surest.length > 0 ? [[], asNear] : [asNear, []];
   return {
-    nearest: [first.entry, ...alike.map(({ entry }) => entry)],
-    others: [...[...others.values()].map(({ entry }) => entry), ...(isPlaces ? [null] : [])],
-    lines: [...new Set([...lines, ...linesIn([...others.values()].map(({ way }) => way))])],
+    nearest: [first.entry, ...nearer],
+    others: [...rest, ...[...others.values()].map(({ entry }) => entry), ...(isPlaces ? [null] : [])],
+    lines: [...lines],
   };
 }
