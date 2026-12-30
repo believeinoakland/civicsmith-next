@@ -28,6 +28,7 @@ import { OPS } from "./ops.ts";
 import { asked, maybe, note, small, space, valueOf, whenDay, wordsOf } from "./parts.ts";
 import { actionNamed, kindSaid } from "./shown.ts";
 import { type Memory, projectOf, type StartView } from "./start-seen.ts";
+import { caseOfTeam } from "./stating.ts";
 
 /** What stands on every text prepared from the action, as it would be started. */
 export const discloses = (one: Disclosure): View =>
@@ -42,7 +43,7 @@ export const discloses = (one: Disclosure): View =>
     : one.discloses === "checked_not_published"
       ? together(said("screen.action.discloses-unpublished"), space, moment(one.checkedAt))
       : one.discloses === "another_teams_case"
-        ? together(said("screen.action.discloses-another-case"), space, called(one.team))
+        ? together(said("screen.action.discloses-another-case"), space, caseOfTeam(one))
         : said("screen.action.discloses-another-team");
 
 /** A screen that keeps what stands in its fields as the typing pauses. */

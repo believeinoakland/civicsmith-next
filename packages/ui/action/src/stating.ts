@@ -3,6 +3,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { StatementStands } from "@civicsmith/slice-action";
+import type { AcceptedCase } from "@civicsmith/slice-action-keeping";
 import {
   type Ask,
   called,
@@ -23,9 +24,10 @@ import {
   together,
   turnedAway,
   type View,
+  written,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS, type Taken } from "./ops.ts";
-import { isUnread, joined, note, small, valueOf } from "./parts.ts";
+import { isUnread, joined, note, small, space, valueOf } from "./parts.ts";
 
 type Judged = Answer<"readDetermination">["determination"];
 type Rule = Judged["norms"][number];
@@ -117,6 +119,18 @@ export function carriedSaid(
 }
 
 type Placed = Answer<"readOutgoing">["text"]["statements"][number];
+/** Another team's case by whose it is, which it is and its edition, with what that team says it has at stake. */
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+export const caseOfTeam = ({ team, case: id, edition, stake }: AcceptedCase): View =>
+  together(
+    called(`${team}, `),
+    said({ key: "screen.action.case-edition", values: { case: String(id), edition } }),
+    called(". "),
+    typeof stake === "object"
+      ? together(said("screen.letter.their-stake"), space, written(stake.says))
+      : said(stake === "none_declared" ? "screen.letter.their-no-stake" : "screen.letter.no-stake-read"),
+  );
+
 /** One of Civicsmith's statements as a letter has it, how it stands, and what it was worked out from; beside it, where that is otherwise, what Civicsmith
  *  states now, of a letter that was sent too; and the case that states it. */
 // canon:eaw7h9 — Where Civicsmith's statement in a letter already sent has changed since, the letter's page shows both, and nobody has to write again
@@ -132,7 +146,7 @@ export function placedSaid(one: Placed, documents: (id: string) => View): View {
       ? null
       : small(
           "accepted" in statedBy
-            ? together(said("screen.send.stated-by-team"), called(" "), called(statedBy.accepted.team))
+            ? together(said("screen.send.stated-by-team"), called(" "), caseOfTeam(statedBy.accepted))
             : said("screen.send.stated-by-own"),
         ),
     withheld

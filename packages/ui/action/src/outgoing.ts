@@ -96,7 +96,7 @@ function disclosed(what: Disclosed): Printed {
   return [
     word("screen.letter.another-team"),
     { name: String(work.team) },
-    word({ key: "screen.letter.edition", values: { edition: Number(work.edition) } }),
+    word({ key: "screen.letter.edition", values: { case: String(work.case), edition: Number(work.edition) } }),
     word("screen.letter.accepted"),
     { at: String(work.acceptedAt) },
     { name: "·" },
@@ -223,6 +223,16 @@ export function fileText(approval: Approval, named: Named, isRequest = false): s
   ];
   return inParts(parts);
 }
+/** The documents that such a file names. */
+export const documentsNamed = ({ file }: Pick<Approval, "file">): readonly string[] =>
+  file === null
+    ? []
+    : [
+        ...file.exhibits.map(({ piece }) => String(piece.document)),
+        ...file.lines.flatMap((one) =>
+          one.line === "contestable" ? one.exhibits.map(({ document }) => String(document)) : [],
+        ),
+      ];
 /** The parts of a file, each with its lines, those with none left out. */
 export const inParts = (parts: readonly (readonly string[])[]): string =>
   parts

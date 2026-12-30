@@ -6,6 +6,7 @@ import {
   called,
   day,
   expunged,
+  gap,
   layout,
   link,
   type Phrase,
@@ -56,7 +57,7 @@ function nextSaid(view: Parameters<typeof wentFrom>[0], { next }: Listed): View 
     line(
       nameSaid(says),
       stands === "pending" ? null : said(codeWord("action-dates", stands)),
-      isDay ? day(value.slice(0, 10)) : said("screen.project.action-day-untold"),
+      isDay ? day(value.slice(0, 10)) : due === null ? gap("withheld") : said("screen.project.action-day-untold"),
     ),
     wentFrom(view, removed),
   );

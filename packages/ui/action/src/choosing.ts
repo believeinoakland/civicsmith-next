@@ -8,6 +8,7 @@ import {
   act,
   called,
   field,
+  fold,
   foundIn,
   layout,
   look,
@@ -67,7 +68,7 @@ function looking<T>(given: {
   readonly found: Reading<T> | undefined;
   /** Each thing found, as its row, and whether that is all there is as far as is known. */
   readonly shown: (found: T) => { readonly rows: readonly View[]; readonly whole: boolean };
-  /** What is offered where nothing was found, all of it having been looked through. */
+  /** What is offered where nothing was found, or where what was found isn't what is meant. */
   readonly none?: (words: string) => View | null;
 }): View {
   const { name, label } = given;
@@ -89,13 +90,18 @@ function looking<T>(given: {
       ? null
       : state(asked(given.found), (found) => {
           const { rows, whole } = given.shown(found as T);
+          const other = given.none?.(words) ?? null;
           return rows.length > 0
-            ? together(layout("sheet", ...rows), whole ? null : small(said("screen.find.look-more")))
+            ? together(
+                layout("sheet", ...rows),
+                whole ? null : small(said("screen.find.look-more")),
+                other === null ? null : fold(`other-${name}`, "screen.action.enter-other", other),
+              )
             : together(
                 small(
                   said({ key: whole ? "screen.find.look-none" : "screen.find.look-none-so-far", values: { words } }),
                 ),
-                given.none?.(words) ?? null,
+                other,
               );
         }),
   );

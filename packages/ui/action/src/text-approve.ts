@@ -36,7 +36,7 @@ import type { Action } from "./action-seen.ts";
 import { creditField, creditGiven } from "./credit.ts";
 import { heldGiven, heldSaid, holdingFields } from "./holding.ts";
 import { OPS } from "./ops.ts";
-import { creditSaid, fileText, lineShown, printed, stamped } from "./outgoing.ts";
+import { creditSaid, documentsNamed, fileText, lineShown, printed, stamped } from "./outgoing.ts";
 import {
   AT,
   asked,
@@ -52,7 +52,7 @@ import {
   wordsOf,
 } from "./parts.ts";
 import { statingTier } from "./started.ts";
-import { blankSaid, documentWords, prose } from "./text-parts.ts";
+import { blankSaid, documentWords, nameToCome, prose } from "./text-parts.ts";
 import { type Approval, shownText, type Text, type TextView, TURNED } from "./text-seen.ts";
 
 const missing = (key: Phrase): Missing => ({ missing: key });
@@ -177,6 +177,7 @@ function approvalShown(view: TextView, text: Text, one: Approval, { isRequest, i
   const isMine = String(one.by) === me?.member;
   const stands = !one.replaced && one.takenBack === null;
   const file = fileText(one, documentWords(view), isRequest);
+  const toCome = nameToCome(view, documentsNamed(one));
   const before = courtBefore(readings.court, OPS.takeBackApproval.name);
   return row({
     key: String(one.approval),
@@ -215,7 +216,9 @@ function approvalShown(view: TextView, text: Text, one: Approval, { isRequest, i
             layout(
               "stack",
               note(said("screen.send.file-says")),
-              toKeep({ text: file, file: `letter-${one.version}.txt` }),
+              toCome !== undefined
+                ? state(toCome, () => null)
+                : toKeep({ text: file, file: `letter-${one.version}.txt` }),
             ),
           ),
       !isMine || !stands || text.sent !== null

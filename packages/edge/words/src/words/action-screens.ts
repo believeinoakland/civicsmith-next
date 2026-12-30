@@ -66,10 +66,11 @@ export const ACTION_SCREEN_WORDS = {
   "screen.action.comes-them": { en: "due from them" },
   "screen.action.comes-us": { en: "due from your team" },
   "screen.action.confidential-off": { en: "Stop keeping it inside the team" },
-  "screen.action.confidential-off-says": { en: "From then on it can be in what your team publishes." },
+  "screen.action.confidential-off-says": { en: "From then on it can be in what your team publishes.", protected: true },
   "screen.action.confidential-on": { en: "Keep it inside the team" },
   "screen.action.confidential-says": {
     en: "From then on it is in nothing your team publishes. What was published already stays published.",
+    protected: true,
   },
   "screen.action.contact": { en: "The team's contact" },
   "screen.action.contact-help": { en: "Who answers for this action. It gives them nothing else to do or see." },
@@ -102,7 +103,7 @@ export const ACTION_SCREEN_WORDS = {
   },
   "screen.action.enter": { en: "Enter “{name}” in the record" },
   "screen.action.enter-says": {
-    en: "Nobody types a name into an action: whoever it goes to is entered in your team's record first, by their own name, and then chosen. Check the spelling. Nothing else is said of them.",
+    en: "Nobody types a name in here: whoever is meant is entered in your team's record first, by their own name, and then chosen. Check the spelling. Nothing else is said of them.",
   },
   "screen.action.event-needed": { en: "Choose the event first." },
   "screen.action.events-none": { en: "Your team's record holds no event of whoever this action goes to." },
@@ -153,7 +154,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.action.holder-untold": { en: "because what your team's record says of who holds it today doesn't settle it" },
   "screen.action.if-theirs": { en: "If the rule is for this office, the date is the one shown." },
   "screen.action.inside": { en: "Kept inside the team" },
-  "screen.action.is-confidential": { en: "Kept inside the team: in nothing your team publishes" },
+  "screen.action.is-confidential": { en: "Kept inside the team: in nothing your team publishes", protected: true },
   "screen.action.join-says": {
     en: "You were invited to this project and have not joined it yet, so you see only this much. Join it to read the rest.",
   },
@@ -312,6 +313,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.action.promise-kind-needed": { en: "Choose what was promised first." },
   "screen.action.promise-says": {
     en: "What your team promised a person because of this action. Don't write who an unnamed source is.",
+    protected: true,
   },
   "screen.action.promise-words": { en: "The promise, in words" },
   "screen.action.promise-words-needed": { en: "Write what was promised first." },
@@ -354,11 +356,12 @@ export const ACTION_SCREEN_WORDS = {
   "screen.action.remind-again": { en: "Remind me again on that day" },
   "screen.action.remind-no-more": { en: "Don't remind me of it again" },
   "screen.action.remind-on": { en: "The day you want to be reminded" },
-  "screen.action.remind-says": { en: "Only you see your reminder." },
+  "screen.action.remind-says": { en: "Only you see your reminder.", protected: true },
   "screen.action.reminder-came": { en: "You asked to be reminded, and the day came:" },
   "screen.action.reminder-set": { en: "You asked to be reminded on" },
   "screen.action.remove-entry": {
     en: "What this letter quotes and names goes, with its notes. That it was sent or came, and when, stays. A document that holds it is removed on its own page.",
+    protected: true,
   },
   "screen.action.remove-hold": {
     en: "While a litigation hold covers this action, nothing is removed on the ground that it is confidential.",
@@ -366,10 +369,11 @@ export const ACTION_SCREEN_WORDS = {
   "screen.action.remove-needed": { en: "Tick the acts whose words have to go first." },
   "screen.action.remove-says": {
     en: "Tick the acts whose words your team may not hold. That each was done, by whom and when, stays.",
+    protected: true,
   },
   "screen.action.reply-needed": { en: "Choose the reply that states the day first." },
   "screen.action.reply-owed-unsaid": { en: "because nobody has said whether they owe your team a reply" },
-  "screen.action.reporter-inside": { en: "(their name stays inside your team)" },
+  "screen.action.reporter-inside": { en: "(their name stays inside your team)", protected: true },
   "screen.action.resolution": { en: "How it ended" },
   "screen.action.resolution-help": {
     en: "The one closest to what happened. It says how the action ended, and nothing of what changed in the world.",
@@ -424,6 +428,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.action.sent-day": { en: "The day it was sent" },
   "screen.action.sent-says": {
     en: "Civicsmith sends nothing. Send it yourself first, and then record here that you did.",
+    protected: true,
   },
   "screen.action.sent-stage": { en: "What it was" },
   "screen.action.sent-other": { en: "Something else" },
@@ -554,7 +559,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.actions.column-next": { en: "Next" },
   "screen.actions.column-to": { en: "To" },
   "screen.actions.confidential": { en: "Kept inside the team" },
-  "screen.actions.confidential-means": { en: "It is in nothing your team publishes from now on." },
+  "screen.actions.confidential-means": { en: "It is in nothing your team publishes from now on.", protected: true },
   "screen.actions.every": { en: "Every action" },
   "screen.actions.every-means": {
     en: "Every action you can see, with whose move it is, and its next date as a sentence that says where the date comes from.",
@@ -672,6 +677,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.start-action.not-sent-while": { en: "It can't be sent while who it goes to is undetermined." },
   "screen.start-action.nothing-sent": {
     en: "It is planned, and nothing was sent. Civicsmith never sends anything: a member sends it, and records that they did.",
+    protected: true,
   },
   "screen.start-action.of-project": { en: "Determinations and success records of this project" },
   "screen.start-action.office-help": {
@@ -685,8 +691,8 @@ export const ACTION_SCREEN_WORDS = {
   "screen.start-action.project-closed": {
     en: "This project is closed. Open it again on its page to start an action in it.",
   },
-  "screen.start-action.project-help": { en: "Those you take part in. The project's members see it." },
-  "screen.start-action.project-none": { en: "None: every member of your team sees it" },
+  "screen.start-action.project-help": { en: "Those you take part in. The project's members see it.", protected: true },
+  "screen.start-action.project-none": { en: "None: every member of your team sees it", protected: true },
   "screen.start-action.purpose": { en: "Start something your team does toward an office or anybody else outside." },
   "screen.start-action.records-own": {
     en: "A records request has its own steps, which work out the law and the date for you.",
@@ -700,6 +706,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.start-action.reply-owed-yes": { en: "Yes" },
   "screen.start-action.reporter-help": {
     en: "You can leave it empty. It stays inside your team, and Civicsmith never publishes it.",
+    protected: true,
   },
   "screen.start-action.request-records": { en: "Request records" },
   "screen.start-action.refused-now": { en: "See above what stands in its way first." },
@@ -761,7 +768,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.letter.bar": { en: "The minimum strength this project asks of its findings:" },
   "screen.letter.digest": { en: "Fingerprint of the stamped text (SHA-256), with its size in bytes:" },
   "screen.letter.digest-gone": { en: "not told any more, since words of it were removed for good" },
-  "screen.letter.edition": { en: "edition {edition}," },
+  "screen.letter.edition": { en: "case {case}, edition {edition}," },
   "screen.letter.exhibits": { en: "What this rests on:" },
   "screen.letter.from": { en: "From" },
   "screen.letter.grade": { en: "graded" },
@@ -810,6 +817,7 @@ export const ACTION_SCREEN_WORDS = {
   },
   "screen.send.approve-says": {
     en: "Whoever sends a letter approves it first. Read it once more as it stands. Approving sends nothing, and nobody else has to approve.",
+    protected: true,
   },
   "screen.send.approve-too": {
     en: "Another member has approved this version. If you will send it yourself, approve it too.",
@@ -900,7 +908,10 @@ export const ACTION_SCREEN_WORDS = {
     en: "At this risk your team's lawyer writes and files. No template is offered here, and no text.",
   },
   "screen.send.credit": { en: "How the letter names you" },
-  "screen.send.credit-help": { en: "This stands in the stamp of the letter, for whoever gets it to read." },
+  "screen.send.credit-help": {
+    en: "This stands in the stamp of the letter, for whoever gets it to read.",
+    protected: true,
+  },
   "screen.send.credit-needed": { en: "Choose how the letter names you first." },
   "screen.send.credited": { en: "Named in the letter:" },
   "screen.send.drafted-record": { en: "Put together from your team's record, with no AI" },
@@ -913,6 +924,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.file-gone": { en: "Words of this file were removed for good." },
   "screen.send.file-says": {
     en: "Copy it or save it, and send it yourself in the way they take it. The stamp at its foot lets anybody check that the words are the ones approved.",
+    protected: true,
   },
   "screen.send.file-withheld": { en: "This file holds something you can't see, so it isn't shown to you." },
   "screen.send.finding-accepted": { en: "Another team's finding, which your team accepted:" },
@@ -928,7 +940,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.for-action": { en: "What this action sends" },
   "screen.send.for-action-means": { en: "The letter, request or comment itself." },
   "screen.send.for-chance-to-fix-means": {
-    en: "Tells whoever broke a rule what putting it right would look like, and by when.",
+    en: "Tells whoever it goes to what putting something right would look like, and by when.",
   },
   "screen.send.found": { en: "What the review came to" },
   "screen.send.found-needed": { en: "Choose what the review came to first." },
@@ -1043,7 +1055,6 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.put-on": { en: "Put this on the sentence" },
   "screen.send.put-on-means": { en: "Holds it for the next version. Nothing is recorded until you keep that." },
   "screen.send.recorded-by": { en: "recorded by {member}" },
-  "screen.send.resolve": { en: "What becomes of what was pointed out" },
   "screen.send.resolved-anew": { en: "Something else was pointed out since. Look at it again." },
   "screen.send.resolved-stands": { en: "A member said why it stays:" },
   "screen.send.responsible": { en: "The official responsible, by your team's record:" },
@@ -1069,6 +1080,7 @@ export const ACTION_SCREEN_WORDS = {
   },
   "screen.send.sends-nothing": {
     en: "Civicsmith sends nothing. You prepare the letter here, send it yourself in the way they take it, and record that you did.",
+    protected: true,
   },
   "screen.send.sent": { en: "Record that you sent it" },
   "screen.send.sent-by-approver": { en: "Only a member who approved this version can record that they sent it." },
@@ -1077,6 +1089,7 @@ export const ACTION_SCREEN_WORDS = {
   },
   "screen.send.sent-says": {
     en: "Send it first, in the way they take it, such as their web form, by mail or in person. Then say here that you did.",
+    protected: true,
   },
   "screen.send.sent-stays": {
     en: "This letter stays as it was sent. If it was recorded by mistake, say so on the action's page, beside the letter.",
@@ -1184,6 +1197,7 @@ export const ACTION_SCREEN_WORDS = {
   // Request records (`ui/action`), beside the words of Start an action and of Start and send, whose parts it uses.
   "screen.request.becomes-public": {
     en: "Sending this tells the office what your team is looking at, and what you ask may be shown to anybody. Describe the records, and leave out why you want them.",
+    protected: true,
   },
   "screen.request.by-when": { en: "How long they have" },
   "screen.request.capture-go": { en: "Capture a public record instead" },
@@ -1309,7 +1323,10 @@ export const ACTION_SCREEN_WORDS = {
   "screen.brief-counsel.counsel-of": { en: "Lawyer's organization" },
   "screen.brief-counsel.counted-from": { en: "Counted from the act of" },
   "screen.brief-counsel.credit": { en: "How the file names you" },
-  "screen.brief-counsel.credit-help": { en: "This stands in the stamp of the file, for whoever gets it to read." },
+  "screen.brief-counsel.credit-help": {
+    en: "This stands in the stamp of the file, for whoever gets it to read.",
+    protected: true,
+  },
   "screen.brief-counsel.credit-needed": { en: "Choose how the file names you first." },
   "screen.brief-counsel.day-untold": { en: "because the day it runs from isn't known here" },
   "screen.brief-counsel.deadlines": { en: "Deadlines" },
@@ -1340,6 +1357,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.brief-counsel.file-reading": { en: "Reading what the packet names." },
   "screen.brief-counsel.file-says": {
     en: "Copy it or save it, and give it to the lawyer yourself. The words of the rules aren't in it: it names the documents that hold them.",
+    protected: true,
   },
   "screen.brief-counsel.file-title": { en: "Packet for a lawyer" },
   "screen.brief-counsel.file-withheld": {
@@ -1534,13 +1552,18 @@ export const ACTION_SCREEN_WORDS = {
   "screen.hold.for-this-means": {
     en: "Chooses it below, as what the hold is for. Nothing is placed until you say on what, and why.",
   },
-  "screen.hold.frees": { en: "Unless another hold keeps it, this can be removed again once the hold is released:" },
-  "screen.hold.frees-inbox": { en: "Discarded items in the inbox can be cleared again too." },
+  "screen.hold.frees": {
+    en: "Unless another hold keeps it, this can be removed again once the hold is released:",
+    protected: true,
+  },
+  "screen.hold.frees-inbox": { en: "Discarded items in the inbox can be cleared again too.", protected: true },
   "screen.hold.frees-none": {
     en: "Every hold you can see on the same things would still keep all that this one keeps.",
+    protected: true,
   },
   "screen.hold.frees-unseen": {
     en: "A hold you can't see may still keep some of it. Whether one does isn't told here.",
+    protected: true,
   },
   "screen.hold.go-place": { en: "All holds and pressure on" },
   "screen.hold.gone": { en: "No such hold is known here, or it is on something you can't see." },
@@ -1620,7 +1643,10 @@ export const ACTION_SCREEN_WORDS = {
   "screen.hold.threats-none-here": { en: "None waits on this page of the list." },
   "screen.hold.title": { en: "Litigation hold" },
   "screen.hold.to-notice": { en: "Prepare the hold notice" },
-  "screen.hold.unseen": { en: "There may be a hold that you can't see, on something that isn't yours to see." },
+  "screen.hold.unseen": {
+    en: "There may be a hold that you can't see, on something that isn't yours to see.",
+    protected: true,
+  },
   "screen.hold.unseen-by": { en: "Holds stand on things you can't see. Ask whoever placed them:" },
   "screen.hold.was-none": { en: "No pressure" },
   "screen.hold.while": {
@@ -1630,11 +1656,15 @@ export const ACTION_SCREEN_WORDS = {
   "screen.hold.why": { en: "Why:" },
   "screen.hold.why-released": { en: "Why it was released:" },
   "screen.hold-notice.credit": { en: "How the notice names you" },
-  "screen.hold-notice.credit-help": { en: "This stands in the stamp of the notice, for whoever gets it to read." },
+  "screen.hold-notice.credit-help": {
+    en: "This stands in the stamp of the notice, for whoever gets it to read.",
+    protected: true,
+  },
   "screen.hold-notice.credit-needed": { en: "Choose how the notice names you first." },
   "screen.hold-notice.draft": { en: "Put together from your team's record, with no AI" },
   "screen.hold-notice.file-says": {
     en: "Copy it or save it, and send it yourself: by email, in a message or on paper. It isn't kept here, so take it before you leave this page.",
+    protected: true,
   },
   "screen.hold-notice.for": { en: "This notice is for the hold on" },
   "screen.hold-notice.go-hold": { en: "See the hold" },
@@ -1683,12 +1713,15 @@ export const ACTION_SCREEN_WORDS = {
   "screen.hold-notice.words-needed": { en: "Keep these words or write your own first." },
   "screen.hold-notice.words-reason": {
     en: "The reason given for the hold is among them. Take it out if members shouldn't read it outside Civicsmith.",
+    protected: true,
   },
   "screen.hold-notice.words-since": { en: "The hold was placed on {day}." },
   "screen.hold-notice.words-title": { en: "Hold notice: please keep what you have" },
   "screen.hold-notice.words-why": { en: "Why: {why}" },
 
   // Beside the litigation holds on a plan, an empty list too, to every member alike (`WhereItStands` of `slice/plans`).
+  "screen.action.enter-other": { en: "None of these is the one I mean" },
+  "screen.action.case-edition": { en: "case {case}, edition {edition}" },
   "screen.action.discloses-another-case": {
     en: "That another team's case, which your team accepted, states what it carries: the case is of",
   },
@@ -1696,7 +1729,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.start-action.of-rules": { en: "Rules it stands beside: {count}" },
   "screen.start-action.states": { en: "What Civicsmith states in it" },
   "screen.start-action.states-means": {
-    en: "The evidence decides whether a rule was followed, and Civicsmith states what it shows. What it goes to is told that in Civicsmith's own words, whole, or not at all: your own words tell what happened and what you ask for.",
+    en: "The evidence decides whether a rule was followed, and Civicsmith states what it shows. Whoever this goes to is told that in Civicsmith's own words, whole, or not at all: your own words tell what happened and what you ask for.",
   },
   "screen.start-action.states-none": {
     en: "It rests on no determination, so there is nothing that Civicsmith could state in it. It can still tell what happened, ask, and seek records.",
@@ -1713,7 +1746,7 @@ export const ACTION_SCREEN_WORDS = {
     en: "Nothing prepared from this action has the statement then. The action still rests on the determination.",
   },
   "screen.start-action.statement-ways": {
-    en: "What Civicsmith states can't go on it as things stand. Send what happened, what the rule says and what you ask for, without the statement; or see first to what it lacks. Where it says that a rule was not followed, that is a case that states it. A deadline that comes sooner changes nothing of this.",
+    en: "What Civicsmith states can't go on it as things stand. Send what happened, what the rule says and what you ask for, without the statement; or first see to what is missing. A statement that a rule was not followed needs a case that states the same, also where a deadline comes sooner.",
   },
   "screen.start-action.statement-leave": { en: "Leave the statements out" },
   "screen.start-action.statement-leave-means": {

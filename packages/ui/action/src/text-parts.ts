@@ -1,7 +1,7 @@
 // What a text is made of, as its page shows it: what is shown once as it is prepared; its blanks, each with what filled it
 // or why nothing did; the exhibits beside the standard of where it goes; what is printed with it; and how it is named.
 
-import { codeWord } from "@civicsmith/edge-words";
+import { codeWord, say } from "@civicsmith/edge-words";
 import {
   called,
   fold,
@@ -56,8 +56,17 @@ export const documentWords =
   (view: Seen) =>
   (id: string): string => {
     const held = valueOf(aroundOf(view)[`document:${id}`]);
-    return held?.name?.trim() || held?.address || held?.uncaptured || id;
+    return held?.name?.trim() || held?.address || held?.uncaptured || say({ key: "screen.document.a-document" });
   };
+/** The first of some documents whose name is still to come, or can't be had just now, so that no file is given without it;
+ *  `undefined` where none is. One that is refused for good is called a document. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+export const nameToCome = (view: Seen, documents: readonly string[]): Reading<unknown> | undefined => {
+  const around = aroundOf(view);
+  return documents
+    .map((id): Reading<unknown> => around[`document:${id}`] ?? { is: "waiting" })
+    .find(({ is }) => is === "waiting" || is === "unreached");
+};
 
 /** Words of several paragraphs, as a letter has them. */
 export const prose = (words: string): readonly View[] => paragraphs(words).map((one) => paragraph(written(one)));

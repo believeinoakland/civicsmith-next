@@ -27,6 +27,7 @@ import {
 } from "./action-seen.ts";
 import { askHeld, type Looking, type Passage } from "./choosing.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
+import { documentsNamed } from "./outgoing.ts";
 import { type Bundle, bundled, type Labels, maybe, valueOf } from "./parts.ts";
 
 export type Text = Answer<"readOutgoing">["text"];
@@ -188,6 +189,7 @@ function askShown(action: string, text: string, { version, comparing, askedWork 
       one.blanks,
       [
         ...one.exhibits.map(({ piece }) => String(piece.document)),
+        ...one.approvals.flatMap(documentsNamed),
         ...one.passageElsewhere.map(String),
         ...one.statements.flatMap(({ from }) => from.map(String)),
         ...one.signatories.flatMap(({ held }) =>

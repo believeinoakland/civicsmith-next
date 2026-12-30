@@ -13925,7 +13925,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.matter.note": { en: "Note:" },
   "screen.matter.published-form": { en: "As a case would publish it" },
   "screen.matter.published-form-says": {
-    en: "Whether a case can state this depends on which of these documents may be published. The case says so as it is prepared.",
+    en: 'Whether a case can state this depends on which of these documents may be published. The case says so as it is prepared. A person whom the act concerned is told there as "a person", with no name.',
   },
   "screen.matter.criteria": { en: "What the office had to do" },
   "screen.matter.condition": { en: "What was done" },
