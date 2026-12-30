@@ -859,6 +859,9 @@ test("a comparison set aside stands apart, still to be begun from, and those tha
   assert.ok(apart.says("screen.shell.aside-count") && apart.says("screen.matter.begin-from"));
   assert.ok(!apart.acts.includes("set_comparison_aside") && apart.says("screen.matter.compared-already"));
   assert.ok(!making({}, {}).says("screen.matter.compared-already"));
+  // What couldn't be read, of the open ones or of those set aside, is told under the heading.
+  for (const list of ["comparisons", "comparisonsAside"])
+    assert.ok(making({}, { [list]: NO("arguments_malformed") }).says("screen.matter.compared-already"), list);
   assert.ok(apart.says("screen.matter.remove-gone-says") && apart.acts.includes("expunge_from_determinations"));
 });
 

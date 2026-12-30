@@ -297,7 +297,9 @@ export function asks(address: Address, memory: Memory): Asks {
         ruled: askRules(project, draft),
         lens: look(OPS.readLens, { project, after: null, limit: MOST }),
         suggested: refreshed(look(OPS.openDraftings, { project, request: null, after: null, limit: MOST })),
-        suggestedAside: look(OPS.openDraftings, { project, request: null, after: null, limit: MOST, aside: true }),
+        suggestedAside: refreshed(
+          look(OPS.openDraftings, { project, request: null, after: null, limit: MOST, aside: true }),
+        ),
         credits: refreshed(look(OPS.credits, { project, draft, after: null, limit: MOST })),
         ...(memory.looking !== null && {
           home: look(OPS.homeDetails, { project, draft, document: memory.looking.document }),

@@ -247,17 +247,22 @@ export function waitingComparisons(view: MatterView, making: Making, project: st
   if (reading === undefined) return null;
   const foot = together(comparisonsAside(view, making, takesPart), takesPart ? removingGone(view, project) : null);
   const open = asked(reading);
+  const apart = asked(view.readings.comparisonsAside);
+  const isUnread = [open, apart].some(({ is }) => is === "refused" || is === "unreached");
+  // What stands apart, and what couldn't be read, is told under the heading too, or nothing says what it is of.
+  const isHeaded = isUnread || (valueIn(apart)?.given.length ?? 0) > 0;
   // Those set aside aren't lost with the open ones where those can't be read.
-  if (open.is !== "read")
-    return layout(
+  if (open.is !== "read") {
+    const rest = layout(
       "stack",
       state(open, () => null),
       foot,
     );
+    return isHeaded ? section("screen.matter.compared-already", rest) : rest;
+  }
   const things = thingsOf(open.value, namedByComparisons);
   const { given } = open.value;
-  const isAside = (valueIn(view.readings.comparisonsAside)?.given.length ?? 0) > 0;
-  if (given.length === 0 && !isAside) return layout("stack", foot);
+  if (given.length === 0 && !isHeaded) return layout("stack", foot);
   return section(
     "screen.matter.compared-already",
     layout(

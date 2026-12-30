@@ -196,6 +196,13 @@ test("a draft that was set aside stands apart and can still be taken up, and wha
   assert.ok(at({ suggestedAside: refused("failed") }).says("screen.case.aside-unread"));
 });
 
+test("what was suggested for a draft is asked again as time passes, those set aside too", () => {
+  const address = { subject: given.PROJECT, within: given.DRAFT, secret: null };
+  const asks = theCase.asks(address, theCase.memory, null, null, () => Date.parse(AT));
+  const isLive = (ask: unknown): boolean => (ask as { readonly live: boolean }).live;
+  assert.deepEqual([asks.suggested, asks.suggestedAside].map(isLive), [true, true]);
+});
+
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 test("every suggestion that names something gone can be removed at once, and that nobody is shown one is said", () => {
   const removing = JSON.stringify({ at: "proposals_of_gone" });
