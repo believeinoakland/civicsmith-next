@@ -114,6 +114,13 @@ export const Cases = casesObject({
     assert.deepEqual(told(w, policy, "2020-02-01"), ["undetermined", later.id]);
     await stated(w, later.id, "canceled");
     assert.deepEqual(told(w, policy, "2024-06-01"), HELD);
+    // It is told of still, for whoever keeps the answer: one who doesn't see that it was canceled reads otherwise.
+    assert.deepEqual(
+      takenBack(w.norms, w.ctx.ann, policy.id).map(({ event: by, from, isCanceled }) => [by, from, isCanceled]),
+      [[later.id, null, true]],
+    );
+    const theirs = { uncounted: new Set([later.id]) };
+    assert.deepEqual(told(w, policy, "2024-06-01", theirs)[0], "undetermined", "what tells of that counts for nothing");
   },
 
   // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
@@ -214,6 +221,60 @@ export const Cases = casesObject({
         assert.deepEqual(takenBack(w.norms, w.ctx.ann, one.id), [undoing], one.citation);
         if (one === byVote) assert.ok(takenBack(w.norms, w.ctx.ann, repeal).some(({ event: by }) => by === later.id));
       }
+    },
+
+  // canon:3nfd2b — Norms that share an instrument key are its versions
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a norm that had ended is over still where the vote that took its end back enacted a later version of it, from when that one tells; the next version of the law that repealed it tells nothing":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const between = (start: string, end: object) => ({ period: { start: on(start, page(doc, 0)), end } });
+      const at = ({ id }: { readonly id: string }) => ({ stated: true, event: id });
+      const by = ({ id }: { readonly id: string }) => ({ basis: { enactment: { event: id } } });
+      const late = on("2030-12-31", page(doc, 0));
+      const GONE = ["not_in_force", null];
+
+      // The vote on the second version is amended by the one that enacted the third: the second stood until then.
+      const [second, third] = [await event(w, "2023-12-01", "vote"), await event(w, "2025-12-01", "vote")];
+      const { policy: one } = await enacted(w, "HSO 1/20", between("2020-01-01", at(second)));
+      const { policy: two } = await enacted(w, "HSO 1/23", {
+        ...between("2023-12-01", late),
+        ...by(second),
+        supersedes: one.id,
+      });
+      await relates(w, third.id, second.id, "amends");
+      assert.deepEqual(told(w, one, "2025-12-01"), ["undetermined", third.id]);
+      await enacted(w, "HSO 1/25", { ...between("2026-03-01", late), ...by(third), supersedes: two.id });
+      assert.deepEqual(told(w, one, "2025-12-01"), GONE);
+
+      // The vote by which it ended is reversed by the one that enacted it anew, from a later day.
+      const [ending, back] = [await event(w, "2024-06-01", "vote"), await event(w, "2025-01-01", "vote")];
+      const { policy: old } = await enacted(w, "HSO 2/20", between("2020-01-01", at(ending)));
+      await relates(w, back.id, ending.id);
+      await enacted(w, "HSO 2/25", { ...between("2025-03-01", late), ...by(back), supersedes: old.id });
+      assert.deepEqual(
+        ["2024-12-31", "2025-01-01", "2025-02-28", "2025-03-01"].map((date) => told(w, old, date)),
+        [GONE, ["undetermined", back.id], ["undetermined", back.id], GONE],
+      );
+
+      const { vote, policy: repealing } = await enacted(w, "Harbour notice 6", { kind: "ordinance" });
+      const { policy: law } = await enacted(w, "Harbour notice 7", { kind: "ordinance" });
+      value(
+        await writeRelation(w.layers.law, w.ctx.ann, {
+          kind: roleKinds(w.norms).repeals ?? assert.fail("the laws have the role"),
+          ...{ from: { norm: repealing.id, path: null }, to: { norm: law.id, path: null } },
+          cites: (repealing.held.state === "text" ? repealing.held.text[0] : undefined) ?? assert.fail("it holds text"),
+          ...{ effective: { date: "2024-06-01" }, detail: null, reason: "It says so.", proposal: null },
+        }),
+      );
+      const over = { kind: "ordinance", supersedes: repealing.id };
+      const { vote: anew } = await enacted(w, "Harbour notice 8", over, "2025-01-01");
+      await relates(w, anew.id, vote.id);
+      assert.deepEqual(
+        ["2024-12-31", "2025-01-01"].map((date) => told(w, law, date)),
+        [GONE, ["undetermined", anew.id]],
+      );
     },
 
   // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion

@@ -1,5 +1,6 @@
 // What the record says reversed or amended an event: that a vote was taken back. Judged here alone, of the enactment of a
 // norm, of what ended one, and of any events that a package above asks of, as of those by which a standard was adopted.
+import type { DateTime } from "@civicsmith/found-civil-time";
 import {
   type DimensionsReader,
   NEIGHBOURS_PAGE_MAX,
@@ -8,13 +9,15 @@ import {
   neighbours,
 } from "@civicsmith/kernel-dimension";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { Row } from "@civicsmith/kernel-store";
+import { type Row, sql } from "@civicsmith/kernel-store";
+import type { AsJson } from "@civicsmith/substrate-entities";
 import { type EventId, eventKinds, eventOf, TIME_PACKAGE, type Time } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { basisSeen, boundSeen, type PeriodHeld, successorOf } from "./norms.ts";
 import type { Asked } from "./portions.ts";
 import { dayBand, json, text } from "./shapes.ts";
 import { madeAt, type NormsState } from "./state.ts";
+import { NORM } from "./tables.ts";
 
 /** The standing relations by which an event reversed or amended another, read through the dimensions' one read: those to
  *  the one given, as the call sees them. */
@@ -38,7 +41,8 @@ export const takenBackBy =
     return found;
   };
 
-/** What the record says reversed or amended any of these events, but by one that was canceled. How much of what was decided
+/** What the record says reversed or amended any of these events, one that was canceled marked so: it took nothing back, but
+ *  whoever doesn't see what says that it was canceled reads otherwise, so whoever keeps an answer has to name it. How much of what was decided
  *  one takes back, and from when, isn't said by that, so none ends anything for certain. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export function ofEvents(state: NormsState, ctx: CallContext, events: readonly EventId[]): readonly C.Undoing[] {
@@ -49,9 +53,10 @@ export function ofEvents(state: NormsState, ctx: CallContext, events: readonly E
   });
   return all.flatMap((one) => {
     const by = eventOf(time, ctx, one.event);
-    if (!by.ok || by.value.status === "canceled") return [];
+    if (!by.ok) return [];
     const when = state.whenOf(ctx, one.event);
-    return [{ ...one, next: null, from: when === null ? null : dayBand(when).earliest }];
+    const from = when === null ? null : dayBand(when).earliest;
+    return [{ ...one, next: null, from, ...(by.value.status === "canceled" ? { isCanceled: true } : {}) }];
   });
 }
 
@@ -66,8 +71,9 @@ function enactedAt(state: NormsState, ctx: CallContext, row: Row): readonly Even
   ];
 }
 
-/** What took back an event that a norm began, changed or ended by, with its next version beside one that enacted that. */
-function ofNorm(state: NormsState, ctx: CallContext, row: Row, events: readonly EventId[]): readonly C.Undoing[] {
+/** What took back the vote that enacted a norm or at which it starts, with its next version beside one that enacted that. */
+export function enactmentTakenBack(state: NormsState, ctx: CallContext, row: Row): readonly C.Undoing[] {
+  const events = enactedAt(state, ctx, row);
   const all = events.length === 0 ? [] : ofEvents(state, ctx, events);
   if (all.length === 0) return [];
   const next = successorOf(state, ctx, text(row.id));
@@ -76,12 +82,36 @@ function ofNorm(state: NormsState, ctx: CallContext, row: Row, events: readonly 
   return all.map((one) => (byNext.includes(one.event) ? { ...one, next } : one));
 }
 
-/** The same of the vote that enacted a norm or at which it starts. */
-export const enactmentTakenBack = (state: NormsState, ctx: CallContext, row: Row): readonly C.Undoing[] =>
-  ofNorm(state, ctx, row, enactedAt(state, ctx, row));
+/** The other versions of a norm that the call may see: what supersedes it, step after step, and those of its instrument. */
+// canon:3nfd2b — Norms that share an instrument key are its versions
+function othersOf(state: NormsState, ctx: CallContext, row: Row): readonly Row[] {
+  const found = new Map<string, Row>();
+  const take = (id: string): boolean => {
+    const one = found.has(id) || id === row.id ? null : state.normRow(ctx, id);
+    if (one !== null) found.set(id, one);
+    return one !== null;
+  };
+  for (let id = successorOf(state, ctx, text(row.id)); id !== null && take(id); ) id = successorOf(state, ctx, id);
+  if (row.instrument !== null)
+    for (const { id } of state.rows(sql`SELECT id FROM ${NORM} WHERE instrument = ${text(row.instrument)}`))
+      take(text(id));
+  return [...found.values()];
+}
 
-/** The same of what ends a norm: the event at which it ends, if at one, and the enactment of the norm that ends it, if one
- *  does. */
+/** The first day by which a norm has surely started, `null` where its period gives none. */
+function startedBy(state: NormsState, ctx: CallContext, row: Row): string | null {
+  const start = boundSeen(state, ctx, json<PeriodHeld>(row.period).start, madeAt(row));
+  if (!start.stated) return null;
+  const when = "event" in start ? state.whenOf(ctx, start.event) : (start.date as AsJson<DateTime>);
+  return when === null ? null : dayBand(when).latest;
+}
+
+/** What took back what ends a norm: the event at which it ends, if at one, and the enactment of the norm that ends it, if
+ *  one does. Where a later version of the norm ended it, and the vote that took that one's enactment back enacted the next
+ *  after it, that next one tells: this one is over still. Where such a vote enacted any other version of the norm, that
+ *  tells once it has started, and until then nothing does. The next version of another law that ended it tells nothing: it
+ *  may repeal the norm no more. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 export function endTakenBack(
   state: NormsState,
   ctx: CallContext,
@@ -89,22 +119,39 @@ export function endTakenBack(
   { event, by }: { readonly event: string | null; readonly by: string | null },
 ): readonly C.Undoing[] {
   const acting = by === null ? null : state.normRow(ctx, by);
-  return [
-    ...(event === null ? [] : ofNorm(state, ctx, row, [event as EventId])),
-    ...(acting === null ? [] : enactmentTakenBack(state, ctx, acting)),
+  const events = [
+    ...(event === null ? [] : [event as EventId]),
+    ...(acting === null ? [] : enactedAt(state, ctx, acting)),
   ];
+  const all = events.length === 0 ? [] : ofEvents(state, ctx, events);
+  if (all.length === 0) return [];
+  const others = othersOf(state, ctx, row).map((one) => ({ one, made: enactedAt(state, ctx, one) }));
+  const inChain = others
+    .filter(({ made }) => made.some((at) => events.includes(at)))
+    .flatMap(({ one }) => enactmentTakenBack(state, ctx, one))
+    .filter(({ next }) => next !== null);
+  return all.map((undoing) => {
+    const told = inChain.find(({ relation }) => relation === undoing.relation);
+    if (told !== undefined) return told;
+    const later = others.find(({ made }) => made.includes(undoing.event))?.one;
+    const until = later === undefined ? null : startedBy(state, ctx, later);
+    return later === undefined || until === null ? undoing : { ...undoing, next: text(later.id) as C.NormId, until };
+  });
 }
 
 const NONE: ReadonlySet<string> = new Set();
 /** Whether one is a sign on a day. The letter that says that one event took another back tells of it by itself: where the
  *  later event counts for nothing, no day is known from which it may have. One that enacted the norm's next version is
- *  none, since what it did, and from when, that version tells; but where that counts for nothing, nothing does. */
+ *  none, since what it did, and from when, that version tells; but where that counts for nothing, nothing does, nor, of
+ *  what ended the norm, before that version has started (`until`). One that was canceled is none either, but where what
+ *  tells of that event counts for nothing: the letter says still that it took the other back. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 const isSign =
   (date: string, uncounted: ReadonlySet<string>) =>
-  ({ relation, event, next, from }: C.Undoing): boolean =>
+  ({ relation, event, next, from, until, isCanceled }: C.Undoing): boolean =>
     !uncounted.has(relation) &&
-    (next === null || uncounted.has(next)) &&
+    (isCanceled !== true || uncounted.has(event)) &&
+    (next === null || uncounted.has(next) || (until !== undefined && date < until)) &&
     (from === null || uncounted.has(event) || date >= from);
 
 export const isTakenBack: typeof C.isTakenBack = (all, date, uncounted) => all.some(isSign(date, uncounted));

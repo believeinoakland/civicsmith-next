@@ -405,10 +405,8 @@ function turnsOf(
     return when === null ? { first: null, last: null, isUndated: its?.ok === true } : endsOf(when, when.zone);
   };
   const uncounted = uncountedOf(state, within, project, [norm]);
-  const undoneBy = (of: Parameters<typeof undoneHeld>[1]) => {
-    const all = undoneHeld(state, of);
-    return all.length === 0 ? {} : { isUndone: (date: string) => isTakenBack(all, date, uncounted) };
-  };
+  const undoneBy = (all: ReturnType<typeof undoneHeld>) =>
+    all.length === 0 ? {} : { isUndone: (date: string) => isTakenBack(all, date, uncounted) };
   const { renumbers, recodifies, amends } = roleKinds(state.given.norms);
   const isLaw = held.ok && NUMBERED_APART.includes(held.value.kind);
   const acting = (read.ok ? read.value : []).flatMap(({ id, kind, to, cites, effective }) => {
@@ -421,7 +419,7 @@ function turnsOf(
     if (effective === null || !counts(documentsIn(cites))) return [];
     const on = "event" in effective ? daysOf(effective.event) : { first: effective.date, last: effective.date };
     const isPart = !(reach === "same" || (reach === "within" && kind !== amends));
-    return [{ at: to.path, turn: { id, isMove, isPart, ...on, ...(isMove ? {} : undoneBy(id)) } }];
+    return [{ at: to.path, turn: { id, isMove, isPart, ...on, ...(isMove ? {} : undoneBy(undoneHeld(state, id))) } }];
   });
   /** Whether what held the portion may have been moved out of a section by the last day that this may be. */
   const hasLeft = (at: PortionPath | null, { last }: Ends): boolean =>
@@ -441,8 +439,14 @@ function turnsOf(
   // A stated end is the last day on which it stood.
   const on = "event" in end ? daysOf(end.event) : endsOf(end.date, end.date.zone);
   const last = on.last === null ? null : dayBeside(on.last, 1);
-  const undone = "event" in end ? undoneBy([end.event]) : {};
-  return [...all, { id: null, isMove: false, isPart: false, ...on, last, ...undone }];
+  return [...all, { id: null, isMove: false, isPart: false, ...on, last, ...undoneBy(endUndone(state, norm, end)) }];
+}
+/** What took back the event of a norm's stated end, as the norm's owner has it: with the later version that tells of it,
+ *  which the event asked of by itself doesn't name. */
+function endUndone(state: State, norm: NormId, end: Norm["period"]["end"]): ReturnType<typeof undoneHeld> {
+  const all = end.stated && "event" in end ? undoneHeld(state, [end.event]) : [];
+  const its = all.length === 0 ? [] : undoneHeld(state, norm);
+  return all.map((one) => its.find(({ relation, next }) => relation === one.relation && next !== null) ?? one);
 }
 /** Whether an event took back one by which a norm was enacted or at which it starts, and not one that ended it. */
 function isOfEnactment(state: State, norm: NormId, by: string): boolean {
@@ -484,8 +488,10 @@ function aloneOn(
   if (!isCounted) return null;
   if (answer.answer === "not_in_force") return answer;
   // What was taken back may be an end that only a paper which doesn't count here tells of.
-  if (undone !== null && !isOfEnactment(state, rule.norm, undone))
-    return endedOn(turnsOf(state, within, rule, true), date) === null ? null : answer;
+  if (undone !== null && !isOfEnactment(state, rule.norm, undone)) {
+    const ended = endedOn(turnsOf(state, within, rule, true), date);
+    return ended === null || ended.answer === "not_in_force" ? ended : answer;
+  }
   // That it is in force names no relation, of which a paper that doesn't count here may give the day.
   const ended = endedOn(turnsOf(state, within, rule, false), date);
   return ended?.answer === "not_in_force" || answer.answer === "in_force" ? (ended ?? answer) : answer;

@@ -113,6 +113,8 @@ class Stated {
       if (one.effective !== null && "event" in one.effective) this.happened(one.effective.event);
     }
     for (const one of takenBack(this.#state.norms, this.#ctx, id)) {
+      // One that was canceled took nothing back, which whoever doesn't see what says so reads otherwise.
+      if (one.isCanceled === true) this.happened(one.event);
       if (!isTakenBack([{ ...one, next: null }], date, NOTHING)) continue;
       for (const document of one.documents) this.by(document);
       this.happened(one.event);

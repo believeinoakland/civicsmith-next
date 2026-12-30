@@ -10,6 +10,7 @@ import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
+import { wholeRestriction } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import type { EventId } from "@civicsmith/substrate-time";
@@ -224,15 +225,24 @@ function endingOf(state: NormsState, ctx: Asker, row: Row, asked: Asked, date: s
 const isOver = ({ last }: Ending, date: string): boolean => last !== null && date > last;
 
 /** Whether the end of the version, the whole of it, has come by the date, with no sight; `false` where its text is not
- *  held. What took that end back is read by the context over the whole record (`TextsRead`), once one is given. */
+ *  held. That an end was taken back counts only where everybody who sees the norm sees that, read by the context over the
+ *  whole record (`TextsRead`) with their sight, once one is given: what is shown by this, as that a policy is watched
+ *  again, would tell the others of a paper that they may not see. */
 // canon:zdjt3n — "Not in force" is answered only when a stated bound excludes the date
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function endedBy(state: NormsState, row: Row, date: string): boolean {
   if (json<C.Held>(row.held).state !== "text") return false;
-  const ending = endingOf(state, NO_SIGHT, row, WHOLE, date);
+  if (!isOver(endingOf(state, NO_SIGHT, row, WHOLE, date), date)) return false;
   const whole = state.texts?.whole();
-  if (!isOver(ending, date) || whole === undefined) return isOver(ending, date);
-  const seen = endingOf(state, whole, row, WHOLE, date);
-  return seen.undone === null || isOver(seen, date);
+  if (whole === undefined) return true;
+  const seenBy = wholeRestriction(state.record, text(row.id) as Id<string>);
+  const sights = seenBy === null ? [[]] : seenBy.map((project) => [project]);
+  const isBack = (projects: readonly Id<string>[]): boolean => {
+    const sight = { projects, skeleton: [], administers: false };
+    const seen = endingOf(state, { ...whole, sight } as unknown as CallContext, row, WHOLE, date);
+    return seen.undone !== null && !isOver(seen, date);
+  };
+  return sights.length === 0 || !sights.every(isBack);
 }
 
 /** The standing known-through records of the version the call may see, by `knownSeen`, the latest date first. */
@@ -530,7 +540,7 @@ function turns(state: NormsState, ctx: CallContext, row: Row, asked: Asked): rea
     ...("days" in start ? [start.days.earliest, start.days.latest] : []),
     captured?.through ?? null,
     ...[...relations, ...doubts].flatMap((one) => ("undated" in one ? startOfActing(state, ctx, one) : [])),
-    ...undoingsOf(state, ctx, row).map(({ from }) => from),
+    ...undoingsOf(state, ctx, row).flatMap(({ from, until = null }) => [from, until]),
   ];
   const lasts = [
     captured?.after ?? null,

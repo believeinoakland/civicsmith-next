@@ -30,6 +30,7 @@ async function taken(
   } as never);
   const attestation = { datedFact: fact.id, passage: null };
   await w.done("ann", relateEvents, { from: later, to: vote, kind: "reverses", attestation });
+  return later;
 }
 
 export const Cases = casesObject({
@@ -75,17 +76,24 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = world(state, env);
       const { of: act } = await begun(w);
-      const over = async (name: string, on: string, isTheirs: boolean) => {
+      const over = async (name: string, on: string, isTheirs: boolean, isAnew = false) => {
         const { document } = await bring(w, `${name}: a port posts its tolls at the gate.`);
         const { document: minutes } = await bring(w, `Minutes of 1 February 2026: ${name} is withdrawn.`);
         const vote = await eventOn(w, minutes, "2026-02-01");
         const end = { stated: true, event: vote };
         const norm = await declared(w, document, "2019-05-01", undefined, name, undefined, { end });
-        await taken(w, vote, name, on, { letter: isTheirs, day: false });
+        const later = await taken(w, vote, name, on, { letter: isTheirs, day: false });
+        if (isAnew) {
+          const { document: anew } = await bring(w, `${name}, anew: a port posts its tolls at the quay.`);
+          const start = { stated: true, event: later };
+          await declared(w, anew, on, undefined, `${name}, anew`, undefined, { start, supersedes: norm });
+        }
         return stoodFor(answersOf(w), { ...act, norm, portion: null } as never, null, null)?.inForce;
       };
       assert.deepEqual(await over("Harbour rules 14", "2026-02-15", false), { reads: "not_known", why: "takenBackBy" });
       assert.deepEqual(await over("Harbour rules 15", "2026-03-20", false), { reads: "no" });
       assert.deepEqual(await over("Harbour rules 16", "2026-02-15", true), { reads: "no" });
+      // Enacted anew by the very vote that took its end back, the new version stood on that day, and the old one didn't.
+      assert.deepEqual(await over("Harbour rules 17", "2026-02-15", false, true), { reads: "no" });
     },
 });

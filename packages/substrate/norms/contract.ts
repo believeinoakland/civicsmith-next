@@ -88,8 +88,8 @@ import * as taken from "./src/taken-back.ts";
 
 // ---- ids ----
 
-/** A norm's id kind: prefix `STD`, opaque, so that neither an id nor a gap tells of a policy that the call may not see.
- *  The old record's form, a sequence and a slug, is read and never written. An id orders nothing. */
+/** A norm's id kind: prefix `STD`, opaque, so that no id or gap tells of a policy that the call may not see. The old
+ *  record's form, a sequence and a slug, is read, never written. An id orders nothing. */
 // canon:dcw5xt — An id carries no count and is never issued again
 // canon:a7ncz0 — The id grammar
 // canon:2g8cqe — A norm is a record object of its own type, with history, audit and export
@@ -98,7 +98,7 @@ export const NORM_ID: IdKind<"STD"> = core.NORM_ID;
 /** A norm's id: the record's id of its bundle. Each norm is one version of its instrument. */
 export type NormId = Id<"STD">;
 
-/** A proposal's id, in `kernel/work`'s form. A proposal is a row of `substrate/norm-binding`, never a bundle. */
+/** A proposal's id, in `kernel/work`'s form: a row of `substrate/norm-binding`, never a bundle. */
 // canon:8qs4rb — A proposed norm is stored apart, labeled with its proposer, and never read as a norm
 export type ProposalId = WorkProposalId;
 
@@ -110,7 +110,7 @@ export type FactId = Id<"NRF">;
 
 // ---- binding ----
 
-/** What the core declares to the store, to ops and, with `NORM_BUNDLE`, to the record. */
+/** What the core declares to the store and to ops. */
 // canon:j3f7kz — A norm is team-wide, and public law is shared by every project
 export const NORMS_PACKAGE: PackageDeclaration<MeaningScope> = core.NORMS_PACKAGE;
 
@@ -126,7 +126,7 @@ export const NORMS_READINGS: OwnerReadings = readings.NORMS_READINGS;
 // canon:2g8cqe — A norm is a record object of its own type, with history, audit and export
 export const NORM_BUNDLE: BundleType = core.NORM_BUNDLE;
 
-/** The core's handle, for the four layers, which register their kinds through it, and for whatever reads norms. */
+/** The core's handle, for the four layers and for what reads norms. */
 export type Norms = Branded<object, "Norms">;
 
 /** That a later event reversed or amended another: the standing relation that says so, the later event, and the documents
@@ -165,7 +165,7 @@ export type RegistrationRefused = "registration_refused";
  *  its norms and its passage's document, a restriction included), what the file `norm.json` names (given only to a call
  *  that sees all of that), and the reader of the projects a hold on which covers a norm (those whose confidential
  *  material it was captured from, released since or not); provides every op below; and returns the handle, open for the
- *  layers' kinds. Called once, at startup, before the layers and `substrate/norm-binding` start. */
+ *  layers' kinds. Called once, before the layers and `substrate/norm-binding` start. */
 // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
 // canon:w039b7 — A norm is superseded by at most one norm
 // canon:3ztqd4 — Each fact has one owner, and the one-owner rule is a check at the record's gate
@@ -196,7 +196,7 @@ export const normsFollowExpunged: (
 /** A position in what `normsExpungedUnderHold` tells. */
 export type NormsUnderHold = Branded<number, "NormsUnderHold">;
 
-/** What so went though a hold stood, for the package that keeps the holds: `despiteHold` of `kernel/passages`. */
+/** What so went though a hold stood, for whoever keeps the holds: `despiteHold` of `kernel/passages`. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const normsExpungedUnderHold: (
   norms: Norms,
@@ -214,9 +214,9 @@ export type NormKind = StandardSourceKind;
 
 /** One kind a layer registers: whether a norm of it may impose a norm on a body (a law's), whether one may keep the
  *  sight of the confidential material its text was captured from (a policy's), and, for a kind whose text may be
- *  kept inside the team, the layer's test of a norm's detail that says so (a standard's reading-room or paywalled
- *  access): such a text is answered to no caller but a member, signed in or away. The test answers `null` where the
- *  detail says that nobody knows: that text is read like any other, but opens nothing kept before it (`keptTexts`). */
+ *  kept inside the team, the layer's test of a detail that says so (a standard's reading-room or paywalled access):
+ *  such a text is answered to members alone, signed in or away. The test answers `null` where the detail says that
+ *  nobody knows: that text is read like any other, but opens nothing kept before it (`keptTexts`). */
 // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
 // canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -245,7 +245,7 @@ export type ReferentialRole = "refers_to" | "defines" | "excepts" | "implements"
  *  record's names: a kind's name is held by one owner, and time's event relations use the same words (`amends`). */
 export type RelationRole = TemporalRole | ReferentialRole;
 
-/** Every role, the temporal set first, in the order above. */
+/** Every role, in the order above. */
 export const RELATION_ROLES: readonly RelationRole[] = core.RELATION_ROLES;
 
 /** A role a layer claims. `from` and `to` are the kinds its two ends may be (`null` for any registered kind). */
@@ -319,8 +319,8 @@ export type DetailPart = {
 // canon:x1q2wf — A relation is answered only to a viewer who may see both of its ends
 export type NamedDetail = Branded<{ readonly detail: JsonValue; readonly names: readonly DetailPart[] }, "NamedDetail">;
 
-/** Answers a detail, with the parts of it that name passages or events, as a validator answers a named detail. A part
- *  whose path is empty or leads to nothing in the detail is the layer's defect, and the core throws on it. */
+/** Answers a detail with those parts, as a validator answers it. A part whose path is empty or leads to nothing in the
+ *  detail is the layer's defect, and the core throws on it. */
 export const namedDetail: (detail: JsonValue, names: readonly DetailPart[]) => NamedDetail = named.namedDetail;
 
 /** What a validator is shown of an adoption: the adopted norm's kind and detail (as the call may read it:
@@ -376,7 +376,7 @@ export type LayerRegistration = {
 /** A layer's hold on the core, by which it writes what only it may, and reads its own detail. Held by that layer alone. */
 export type LayerHold = Branded<object, "LayerHold">;
 
-/** The core is open no longer: `openNorms` has run. */
+/** `openNorms` has run. */
 export type KindsClosed = "kinds_closed";
 
 /** The layer, a kind, a role or an own kind's name is registered already; the detail names it. */
@@ -401,7 +401,7 @@ export const registerLayer: (
 /** Registers the one norms dimension with `kernel/dimension` (the norm bundle type, every claimed
  *  role as `law_<role>` with a hub bound of 1,000, every layer's own kinds, all graded on the connection scale, the one
  *  `neighbours` read, and the one answer to a search, below); closes registration; and returns the kinds' names.
- *  Called once, at startup, after every layer has started. A role no layer claimed can't be written.
+ *  Called once, after every layer has started. A role no layer claimed can't be written.
  *
  *  * What a search may ask, of the norms of every layer at once: `kind` (the kinds registered), `held` and `copy`
  *  (their words, a copy declared undetermined being so), `citation` and `issuer` (its name as written, or its entity's
@@ -1201,7 +1201,7 @@ export const knownThroughOf: (
 
 /** Why an in-force answer is what it is: for in force, the period that covers the date or the known-through record;
  *  for not in force, the stated bound that excludes the date; for overridden, the overriding norm and portion; for
- *  undetermined, the bound not stated, the bounding event with no date (one put off, until its new day is known, or
+ *  undetermined, the bound not stated, the bounding event with no date (put off, until its new day is known, or
  *  canceled), the relation by which the law asked of was renumbered or moved by then, or may have been (it goes on at
  *  the relation's `from`, so neither that nor an end that comes with it makes it "not in force"), the relation that by
  *  then changed a part of what was asked of, or may have (`partChanged`), the later event by which the enactment, or
@@ -1253,11 +1253,17 @@ export type InForceAsk = ({ readonly norm: NormId } | { readonly instrument: Ins
   readonly uncounted?: ReadonlySet<string>;
 };
 
-/** What took a vote back: `from`, the first day on which that may have been, `null` where it may be any; and `next`, the
- *  norm's next version where that event enacted it, which then tells of this one. */
-export type Undoing = TakenBack & { readonly from: string | null; readonly next: NormId | null };
+/** What took a vote back: `from`, the first day on which that may have been, `null` where it may be any; `next`, the
+ *  norm's next version where that event enacted it, or a later one of a norm that had ended, which then tells of this one,
+ *  from `until` on where given; `isCanceled`: it took nothing back, as whoever sees that it was canceled reads. */
+export type Undoing = TakenBack & {
+  readonly from: string | null;
+  readonly next: NormId | null;
+  readonly until?: string;
+  readonly isCanceled?: true;
+};
 
-/** Answers what reversed or amended, by an event not canceled, as the call sees it: of a norm, an event that enacted it,
+/** Answers what reversed or amended, as the call sees it: of a norm, an event that enacted it,
  *  at which it starts, or that ended it, a part of it or an override of it, itself or by enacting the norm that did; of
  *  a relation, those by which it ends its `to`; or the events given. How much it took back isn't said, so it neither
  *  ends nor restores anything for certain. */
@@ -1268,9 +1274,9 @@ export const takenBack: (
   of: NormId | FactId | readonly EventId[],
 ) => readonly Undoing[] = inforce.takenBack;
 
-/** Whether one of these leaves it open on a day whether what was decided still stood: from its first day on, but where the
- *  next version tells. Of what `uncounted` names, a relation is as not recorded, an event gives no day, so that its
- *  letter leaves any day open, and a next version tells nothing. */
+/** Whether one of these leaves it open on a day whether what was decided still stood: from its first day on, but where
+ *  `next` tells or it was canceled. Of what `uncounted` names, a relation is as not recorded, an event gives no day and
+ *  isn't canceled, so that its letter leaves any day open, and a next version tells nothing. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const isTakenBack: (all: readonly Undoing[], date: string, uncounted: ReadonlySet<string>) => boolean =
   taken.isTakenBack;
@@ -1500,7 +1506,7 @@ export const registerTextsRead: (norms: Norms, texts: TextsRead) => Outcome<true
  *  supersedes it. `ended` is whether the latest day on which its stated end, or an amendment or repeal of the whole
  *  of it (none that comes with a move), may leave it in force is before the date, given also where the start
  *  excludes the date. It is `false` where no end is stated, or only by a document no longer held; where the event
- *  it ends by gives no date; within an end known only as a band; once that end may have been taken back; and where its text isn't held. */
+ *  it ends by gives no date; within an end known only as a band; once everybody who sees the norm sees that end taken back; and where its text isn't held. */
 // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
 // canon:zdjt3n — "Not in force" is answered only when a stated bound excludes the date
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member

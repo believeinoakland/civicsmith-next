@@ -213,11 +213,13 @@ export function forceBehind(
     }
   };
   /** What took back a vote that enacted a norm, or that ended it or an override of it, where the answer turns on that; and always the next version that such a
-   *  vote enacted, without which it would. */
+   *  vote enacted, without which it would. One that was canceled is named whatever is answered: it took nothing back, and
+   *  whoever doesn't see what says so reads that this isn't known. */
   const takeUndoing = (id: NormId, isTurning: boolean): void => {
     for (const one of takenBack(state.norms, ctx, id)) {
       if (one.next !== null) beside.push(one.next);
-      if (!isTurning) continue;
+      if (one.isCanceled === true) events.add(one.event);
+      if (!isTurning || one.isCanceled === true) continue;
       documents.push(...one.documents);
       events.add(one.event);
     }
