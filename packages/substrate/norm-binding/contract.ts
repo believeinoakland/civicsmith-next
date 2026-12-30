@@ -45,11 +45,13 @@
 // Rule: by which section, and until when. A law imposes a norm, a norm takes another in, and a held norm adopts one, by
 // the section that says so: the portion named, or, where none is, each portion held whose passage covers the one cited,
 // the innermost, or each of two entered with one passage, though one lies within the other, and where these stand
-// differently that isn't known; and where none does, by the whole, so that whatever was done to any part of it since bears. What a law
-// imposes or a norm takes in holds by its section while that is in force, and not once it was repealed, though the law
-// stands; once it was amended, displaced, or followed by a later version, or where that can't be told otherwise, neither
-// can whether it holds: the new text may say the same still.
-// An adoption ends with the act that made it: from the day on which that norm, or the section of it that adopts, was
+// differently that isn't known; and where none does, by the whole, so that whatever was done to any part of it since
+// bears. What a law imposes or a norm takes in holds by its section while that is in force, and not once it was repealed,
+// though the law stands; once it was amended, displaced, or followed by a later version, or where that can't be told otherwise, neither
+// can whether it holds: the new text may say the same still. Where the fact or the relation names no portion, one that
+// nobody entered may stand in the passage cited too, and be what says so: that each found by the passage is over then
+// leaves it open, of an adoption as well, and only the end of the whole norm ends it.
+// An adoption ends with the act that made it: from the day on which that norm, or the section named that adopts, was
 // repealed, or after its last day; what was done before is held to what was adopted. It can't be told whether it still
 // holds (`adoption_undetermined`) from the first day on which its act may have ended, or been amended, moved, displaced or
 // followed by a later version; nor from that on which the same body may have begun another edition by a later adoption
@@ -940,7 +942,7 @@ export type BindingFact = {
  *  between two of them the answer turns by none of these, and what an adoption
  *  begun meanwhile makes of it shows on the later (`daysToAsk`); `laws`, each that imposes it so, and each act by which an
  *  adoption named was made, on whose own force that rests; `provisions`, of each imposition, each adoption by a norm and
- *  each relation that takes the norm in, the portion by which it does (rule: by which section), `null` where none held is
+ *  each relation that takes the norm in, the portion by which it does, or may (rule: by which section), `null` where none held is
  *  known to, so that what was done to any part of that norm bears: ask of it `asRule`; `events`, each at which such an
  *  adoption starts or by which it was made, that is the decision of such a reliance, or by which one of `reversals` was
  *  done that has no `next`; and `reversals`, each relation by which a later event reversed or amended one by which such an

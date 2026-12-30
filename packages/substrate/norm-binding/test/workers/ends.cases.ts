@@ -1,5 +1,5 @@
 // By which section a law imposes a norm, a norm takes another in, and an act adopts one, and until when: that none is read
-// as binding once that section was repealed, nor firmly after a sign that it may have ended or been changed.
+// as binding once that section was repealed, nor firmly, or as surely over, after a sign that it may have ended.
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CitedPassage, EntityId } from "@civicsmith/substrate-entities";
@@ -100,11 +100,11 @@ async function harbour(s: Parameters<typeof world>[0]) {
         ...{ effective: effective as never, detail: null, reason, proposal: null },
       }),
     );
-  const takesIn = async (by: Norm, to: Norm, cites: CitedPassage) =>
+  const takesIn = async (by: Norm, to: Norm, cites: CitedPassage, path: string | null) =>
     value(
       await writeRelation(w.layers.standards, w.ctx.ann, {
         kind: roleKinds(w.norms).incorporates ?? assert.fail("the standards have the role"),
-        from: { norm: by.id, path: null },
+        from: { norm: by.id, path: path as never },
         to: { norm: to.id, path: null },
         ...{ cites, effective: null, detail: { edition: "2018" }, reason, proposal: null },
       }),
@@ -169,7 +169,7 @@ function isAsked(w: World, its: Norm, body: EntityId, of: string) {
 export const Cases = casesObject({
   // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
   // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
-  "a law imposes by its section, found by the passage cited, until that was repealed; where it was amended, or no one section is known to hold the passage, that can't be told after a change":
+  "a law imposes by the section named until that was repealed; where it was amended, or the passage alone tells which section it is, that can't be told after a change until the whole law ends":
     async (s) => {
       const { w, board, made, code, done, holds } = await harbour(s);
       const imposing = async (sections: Parameters<typeof holds>[1], at: number | null, path: string | null = null) => {
@@ -208,7 +208,8 @@ export const Cases = casesObject({
         ["6", 5],
       ] as const;
       for (const [of, sections, at, path, acts, after] of [
-        ["its section", five, 4, null, [["repeals", "5"]], NOTHING],
+        ["the one section entered with the page", five, 4, null, [["repeals", "5"]], FORCE],
+        ["the whole law, by a page cited", five, 4, null, [["repeals", null]], NOTHING],
         ["its section, named", five, 4, "5", [["repeals", "5"]], NOTHING],
         ["its section, amended", five, 4, null, [["amends", "5"]], FORCE],
         ["another section", apart, 4, null, [["repeals", "6"]], BINDS],
@@ -216,10 +217,12 @@ export const Cases = casesObject({
         ["the same, of which nothing changed", five, 5, null, [], BINDS],
         ["a passage over two sections", apart, null, null, [["repeals", "6"]], FORCE],
         ["beside the item cited", nested, 4, null, [["repeals", "5(b)"]], BINDS],
-        ["the item cited", nested, 4, null, [["repeals", "5(a)"]], NOTHING],
-        ["what holds the item cited", nested, 4, null, [["repeals", "5"]], NOTHING],
+        ["the item cited", nested, 4, null, [["repeals", "5(a)"]], FORCE],
+        ["the item named", nested, 4, "5(a)", [["repeals", "5(a)"]], NOTHING],
+        ["what holds the item cited", nested, 4, null, [["repeals", "5"]], FORCE],
+        ["what holds the item named", nested, 4, "5(a)", [["repeals", "5"]], NOTHING],
         ["the item, entered with the passage of what holds it", alike, 4, null, [["repeals", "5(a)"]], FORCE],
-        ["what holds it, entered with its passage", alike, 4, null, [["repeals", "5"]], NOTHING],
+        ["what holds it, entered with its passage", alike, 4, null, [["repeals", "5"]], FORCE],
         ["two entered with one passage, of which nothing changed", alike, 4, null, [], BINDS],
         ["one of two that hold the page", twice, 4, null, [["repeals", "6"]], FORCE],
         [
@@ -231,7 +234,7 @@ export const Cases = casesObject({
             ["repeals", "5"],
             ["repeals", "6"],
           ],
-          NOTHING,
+          FORCE,
         ],
       ] as const) {
         const { law, its } = await imposing(sections, at, path);
@@ -242,7 +245,7 @@ export const Cases = casesObject({
 
       // Of an office outside the norm, that a law binds it no more shows it not to be bound, and a doubt doesn't.
       const outside = async (role: TemporalRole) => {
-        const { law, its } = await imposing(five, 4);
+        const { law, its } = await imposing(five, 4, "5");
         const from = { from: null, to: null, reason };
         const doc = captured(w);
         await wrote(w, recordOutside, { of: { norm: its.id }, body: board, cites: whole(doc), ...from });
@@ -259,27 +262,30 @@ export const Cases = casesObject({
 
   // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
   // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
-  "a norm takes another in by its section until that was repealed, an amended one leaves it open, and another norm that does so still is what the answer ends with":
+  "a norm takes another in by the section named until that was repealed, one amended, or not named, leaves it open, and another norm that does so still is what the answer ends with":
     async (s) => {
       const { w, board, made, code, done, takesIn, holds } = await harbour(s);
-      const taking = async (its: Norm) => {
+      const taking = async (its: Norm, by: string | null = "1") => {
         const bylaw = await made("ordinance", "2019-01-01", "2030-12-31", { issuer: { entity: board } });
         await holds(bylaw, [
           ["1", 0],
           ["2", 1],
         ]);
-        return { bylaw: bylaw.norm, relation: await takesIn(bylaw.norm, its, page(bylaw.doc, 0)) };
+        return { bylaw: bylaw.norm, relation: await takesIn(bylaw.norm, its, page(bylaw.doc, 0), by) };
       };
-      for (const [role, path, after] of [
-        ["repeals", "1", NOTHING],
-        ["amends", "1", ADOPTION],
-        ["repeals", "2", BINDS],
+      for (const [by, role, path, after] of [
+        ["1", "repeals", "1", NOTHING],
+        ["1", "amends", "1", ADOPTION],
+        ["1", "repeals", "2", BINDS],
+        [null, "repeals", "1", ADOPTION],
+        [null, "repeals", "2", BINDS],
       ] as const) {
-        const its = await code(`${role} ${path}`);
-        const { bylaw } = await taking(its);
+        const of = `${by === null ? "by a page" : "by 1"}, ${role} ${path}`;
+        const its = await code(of);
+        const { bylaw } = await taking(its, by);
         await done(role, bylaw, path);
-        assert.deepEqual(over(w, its, board), [BINDS, after, after], `${role} ${path}`);
-        isAsked(w, its, board, `${role} ${path}`);
+        assert.deepEqual(over(w, its, board), [BINDS, after, after], of);
+        isAsked(w, its, board, of);
         assert.equal(told(w, bylaw, board, DAY), BINDS, "the bylaw itself binds on");
       }
 

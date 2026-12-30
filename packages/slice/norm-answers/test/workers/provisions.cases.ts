@@ -103,7 +103,7 @@ export const Cases = casesObject({
         takes: { whole: true },
         norm,
         body: act.office,
-        by: { norm: law, path: null },
+        by: { norm: law, path: "4" },
         cites: first(document),
         reason,
       };

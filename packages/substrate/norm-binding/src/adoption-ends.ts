@@ -68,7 +68,7 @@ export function laterEditions(
 // ---- whether it holds ----
 
 /** Whether an adoption still held on the day, whenever it started: no more once the act that made it, or the section of
- *  it that adopts, had ended; and not known from any sign on that doesn't settle it. */
+ *  it named as adopting, had ended; and not known from any sign on that doesn't settle it. */
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
 export function stillHolds(state: BindingState, ctx: CallContext, row: Row, { date, without, force }: Asked): Says {

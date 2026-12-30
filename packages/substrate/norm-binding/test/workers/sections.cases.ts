@@ -11,7 +11,7 @@ import {
   writeRelation,
 } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { binds, readNorm, recordAdoption, withdrawBinding } from "../../contract.ts";
+import { binds, readNorm, recordAdoption } from "../../contract.ts";
 import {
   act,
   captured,
@@ -44,9 +44,10 @@ export const Cases = casesObject({
       const period = { start: on("2010-01-01", page(doc, 0)), end: on("2030-12-31", page(doc, 0)) };
       return { doc, norm: await norm(w, { kind, period, ...over }, doc) };
     };
-    const [code, other, bylaw, repealing] = [
+    const [code, other, third, bylaw, repealing] = [
       await made("standard"),
       await made("standard", { citation: "Harbor code 2" }),
+      await made("standard", { citation: "Harbor code 3" }),
       await made("ordinance", { citation: "By-law 4", issuer: { entity: board } }),
       await made("ordinance", { citation: "By-law 9" }),
     ];
@@ -64,9 +65,8 @@ export const Cases = casesObject({
     refusedWith(await act(w, recordAdoption, adoption("7")), "portion_unknown");
     refusedWith(await act(w, recordAdoption, adoption("6")), "adopting_act_refused");
     refusedWith(await act(w, recordAdoption, adoption("")), "arguments_malformed");
-    const unnamed = await wrote(w, recordAdoption, adoption(null));
+    const unnamed = await wrote(w, recordAdoption, adoption(null, third));
     assert.deepEqual(unnamed.act, { norm: bylaw.norm.id });
-    await wrote(w, withdrawBinding, { fact: unnamed.id, reason: "It names no section." });
     const named = await wrote(w, recordAdoption, adoption("5"));
     assert.deepEqual(named.act, { norm: bylaw.norm.id, path: "5" });
     await wrote(w, recordAdoption, adoption("5(a)", other));
@@ -91,6 +91,11 @@ export const Cases = casesObject({
     assert.deepEqual([answerOn("2024-02-29", other), answerOn("2024-03-01", other)], ["binds", "not_recorded"]);
     await repealed("5", "2025-03-01");
     assert.equal(answerOn("2025-03-01"), "not_recorded");
+    // One that names none may be by a section on that page that nobody entered.
+    assert.deepEqual(
+      [answerOn("2024-02-29", third), answerOn("2025-03-01", third)],
+      ["binds", "adoption_undetermined"],
+    );
   },
 
   // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion

@@ -10491,7 +10491,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "Enter the provision that is its new place first, above, under “What each provision requires”.",
   },
   "screen.standard.part-none": {
-    en: "That rule's page lists no provision, so which one says so isn't recorded. If any part of that rule is later changed or repealed, it then can't be told whether this still holds. Enter the provision on that rule's page first to avoid this.",
+    en: "That rule's page lists no provision, so which one says so isn't recorded. If a part of that rule is later changed or repealed, it may not be possible to tell whether this still holds. Enter the provision on that rule's page first to avoid this.",
   },
   "screen.standard.part-other": { en: "What of the other rule does it do this to?" },
   "screen.standard.part-other-policy": { en: "What of the other rule does it carry out?" },
@@ -10507,7 +10507,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.standard.part-unknown": { en: "Only a part, which isn't listed here or can't be told" },
   "screen.standard.part-unlisted": { en: "None listed here, or it can't be told which" },
   "screen.standard.part-unlisted-says": {
-    en: "The page will say that the provision isn't recorded. If any part of that rule is later changed or repealed, it then can't be told whether this still holds.",
+    en: "The page will say that the provision isn't recorded. If a part of that rule is later changed or repealed, it may not be possible to tell whether this still holds.",
   },
   "screen.standard.part-unsaid": { en: "which provision of it says so isn't recorded" },
   "screen.standard.party-none": { en: "who it commits isn't recorded" },
