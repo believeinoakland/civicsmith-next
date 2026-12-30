@@ -498,6 +498,10 @@ export const Cases = casesObject({
       const seen = await finding(w, [document, observation]);
       const another = await drafted(w, [seen], [document]);
       await written(w, another, { offices: says.offices });
+      // Whoever observed it chooses how the case names them.
+      const on = { project: TIPS, draft: another, for: { observation } } as const;
+      await w.done("ann", chooseCredit, { on, credit: { level: "team" }, reason });
+      await w.pass(SECOND);
       const its = kept(await composed(w, another, {}, "ann", worded(seen)));
       assert.deepEqual(moved(w, its).causes, []);
       await written(w, another, { offices: null });
