@@ -9,9 +9,11 @@ import {
   type OpNotOwned,
   provideOp,
 } from "@civicsmith/kernel-ops";
+import { registerWordsForgetter } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { askForRun } from "./asking.ts";
 import * as D from "./declare.ts";
+import { forgetOfficeActsWords } from "./expunged.ts";
 import { accept, refuse } from "./outcome.ts";
 import { acceptRun, openRun, proposeRun, setAsideRun } from "./proposals.ts";
 import { readRun } from "./reading.ts";
@@ -63,6 +65,8 @@ export function startOfficeActs(
       throw new TypeError("office-acts: an op's provision does not match its declaration (standing_check_mismatch)");
     return refuse(provided.code);
   }
+  const forgets = registerWordsForgetter(start.work, forgetOfficeActsWords(state));
+  if (!forgets.ok) return refuse("registration_refused", { kernel: "kernel/work", kernelCode: forgets.code });
   const held: object = state;
   return accept(held as C.OfficeActs);
 }

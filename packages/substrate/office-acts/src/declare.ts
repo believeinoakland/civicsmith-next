@@ -17,6 +17,7 @@ import {
 } from "@civicsmith/kernel-store";
 import {
   declareWorkKind,
+  freeWordsOf,
   type ProposalsAsked,
   type Proposed,
   parseAcceptance,
@@ -188,6 +189,25 @@ export const proposeToOfficeActs: typeof C.proposeToOfficeActs = must(
   }),
   "the op propose_to_office_acts",
 );
+
+/** Where a machine's own words stand in what it proposes: the source's words are held to their document (`cited`), an act
+ *  is looked up, and the rest is of a closed list or of a form. */
+// canon:3c03sk — Proposal
+export const OFFICE_ACTS_FREE_WORDS: typeof C.OFFICE_ACTS_FREE_WORDS = freeWordsOf<C.StatementProposal>({
+  "act.power": null,
+  "act.event": null,
+  "act.obligation": null,
+  "act.occurrence": null,
+  "says.part": null,
+  "says.decided": null,
+  "says.on.value": null,
+  "says.on.precision": null,
+  "says.on.zone": null,
+  said: null,
+  words: null,
+  cites: null,
+  why: "beside",
+});
 
 /** What a read of proposals is sent, with the power or the obligation on whose acts they are to be, or `null`. */
 export function parseOpen(
