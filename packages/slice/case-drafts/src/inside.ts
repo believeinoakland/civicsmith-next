@@ -50,7 +50,9 @@ function readOf(text: string): Read {
       parted.add(letters.length);
       return;
     }
-    const of = /^[\p{L}\p{M}]/u.test(sign) ? "letter" : /^\p{N}/u.test(sign) ? "digit" : null;
+    // An apostrophe that Unicode calls a letter is a sign as any other.
+    const isLetter = /^[\p{L}\p{M}]/u.test(sign) && plain(sign) !== "'";
+    const of = isLetter ? "letter" : /^\p{N}/u.test(sign) ? "digit" : null;
     const place = { ...stands, of, isCapital: /^[\p{Lu}\p{Lt}]/u.test(sign), isIn } as const;
     const its = plain(sign);
     letters += its;

@@ -23,7 +23,7 @@ Notices unit 10, part 4. Bob's item [1091](../../../../harvest/rulings/1091.md) 
 ## Must act
 
 - `slice/case-document` NamedPerson, CaseDocument, CaseAct -> none: `slice/case-judging`, `slice/docket`, `slice/review-copies`, `ui/case` and `ui/published` take it here.
-- `slice/case-drafts` DraftPerson, DraftWords, DraftWordsAsked, TextMalformed, writeDraft -> none: `told` is given by `ui/case`; no other package writes the part.
+- `slice/case-drafts` DraftPerson, DraftWords, DraftWordsAsked, TextMalformed, writeDraft, nameFinder -> none: `told` is given by `ui/case`; no other package writes the part.
 - `slice/case-checks` CarriedInCase, StatedInCase, DeterminationsForCases -> none: `slice/success-records` asks `toldAs` here.
 - `slice/review-copies` DraftComposer, WordsCovered, ReviewCopy -> none: `slice/case-checks` gives `names`, and `ui/case` says the new reason.
 - `slice/case-check-forms` CaseFault, CaseNotice -> none: only what a name without a basis may be is said more fully.
