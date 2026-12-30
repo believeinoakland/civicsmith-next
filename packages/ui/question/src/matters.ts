@@ -23,19 +23,32 @@ export type Matter =
 const onPiece = ({ document, address }: Extract<Matter, { piece: unknown }>["piece"]): Target =>
   ({ kind: "content", document, address }) as unknown as Target;
 
+/** A rule, a duty or a calculation as a leg would rest on it, by which it is asked for and named; `null` for others. */
+function heldAs(record: string): Target | null {
+  const as = record.startsWith("STD-")
+    ? { kind: "standard", norm: record, portion: null }
+    : record.startsWith("DUT-")
+      ? { kind: "occurrence", obligation: record }
+      : record.startsWith("CALC-")
+        ? { kind: "calculation", calculation: record }
+        : null;
+  return as as unknown as Target | null;
+}
+
 /** What is asked to say what these are called, nothing twice. */
 export const mattersWanted = (matters: readonly Matter[]): readonly Wanted[] => [
   ...new Map(
     matters
-      .flatMap((one) =>
-        "piece" in one
-          ? wantedOnly([onPiece(one.piece)])
-          : one.record.startsWith("INQ-")
-            ? [questionAsk(one.record)]
-            : one.record.startsWith("INFO-") || isObservation(one.record)
-              ? [documentAsk(one.record)]
-              : [labelsAsk([one.record])],
-      )
+      .flatMap((one) => {
+        const target = "piece" in one ? onPiece(one.piece) : heldAs(one.record);
+        if (target !== null) return wantedOnly([target]);
+        if ("piece" in one) return [];
+        return one.record.startsWith("INQ-")
+          ? [questionAsk(one.record)]
+          : one.record.startsWith("INFO-") || isObservation(one.record)
+            ? [documentAsk(one.record)]
+            : [labelsAsk([one.record])];
+      })
       .map((one) => [one.key, one]),
   ).values(),
 ];
@@ -44,6 +57,8 @@ export const mattersWanted = (matters: readonly Matter[]): readonly Wanted[] => 
 export function matterNamed(matter: Matter, known: Known, question: string): View {
   if ("piece" in matter) return nameOf(onPiece(matter.piece), known, question);
   const { record } = matter;
+  const target = heldAs(record);
+  if (target !== null) return nameOf(target, known, question);
   const asked = toldOf(known, record, "question")?.question;
   if (asked !== undefined) return written(asked.words);
   const held = toldOf(known, record, "document")?.held;

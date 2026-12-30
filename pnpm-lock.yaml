@@ -18972,6 +18972,9 @@ importers:
       '@civicsmith/kernel-instance':
         specifier: workspace:*
         version: link:../../kernel/instance
+      '@civicsmith/slice-assistant':
+        specifier: workspace:*
+        version: link:../../slice/assistant
       '@civicsmith/slice-citing':
         specifier: workspace:*
         version: link:../../slice/citing

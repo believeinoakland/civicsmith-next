@@ -23,6 +23,9 @@
       "path": "../../kernel/instance"
     },
     {
+      "path": "../../slice/assistant"
+    },
+    {
       "path": "../../slice/citing"
     },
     {

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { codeWord } from "@civicsmith/edge-words";
 import type { Reading } from "@civicsmith/ui-shell";
+import { question } from "../src/question.ts";
 import {
   AT,
   asked,
@@ -70,6 +71,82 @@ test("a reading is decided on by where it stands, and a suggested one is taken u
   const accepted = of(listed({ state: "accepted" }));
   assert.ok(accepted.says("screen.question.undo-decision") && accepted.says("screen.question.its-strength"));
   assert.ok(of(listed({ state: "rejected" })).says("screen.question.weigh-again"));
+});
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:12mkqr — What a member set aside stays reachable in the project
+test("what was set aside stands in its own place with the act of its kind, and once taken up since without it", () => {
+  const ASIDE = { by: "dev", at: AT, reason: "Not the bridge we meant." };
+  const kept = { request: null, by: "agent", machine: true, at: AT, aside: ASIDE };
+  const hunch = { question: "INQ-1", kind: "other", statement: "s", joins: null, about: [], how: "h", from: [] };
+  const step = { propose: "step", work: "Ask the crews.", place: { on: "questions", questions: ["INQ-1"] }, why: "w" };
+  const held = { suggestion: "SUG-1", document: "INFO-3", question: "INQ-1", reason: "It counts repairs.", at: AT };
+  const signal = { bears: "cuts_against", how: "h", falseAlarms: { met: 1, of: 9 } };
+  const find = { find: "FIND-1", question: "INQ-1", found: "INFO-4", heldLater: null, signal, at: AT, setAside: ASIDE };
+  const taken = { by: "mai", at: "2026-10-05T08:00:00.000Z" };
+  const later = leg("4", { role: "cuts_against", at: taken.at });
+  const kinds = [
+    ["offeredAside", (over: object) => yes([{ ...PROPOSAL, ...kept, ...over }]), "accept_suggested_version"],
+    [
+      "proposedAside",
+      (over: object) => naming([{ id: "P-2", ...kept, keptTo: null, proposal: hunch, ...over }]),
+      "take_up_hypothesis",
+    ],
+    ["stepsAside", (over: object) => naming([{ id: "P-3", ...kept, proposal: step, ...over }]), "accept_step"],
+    ["dismissed", (over: object) => naming([{ ...held, dismissed: ASIDE, ...over }], [WAITING]), "answer_suggestion"],
+    ["findsAside", () => naming({ items: [find], next: null }, [WAITING]), null],
+  ] as const;
+  const again = naming({ ...SUGGESTED, state: "rejected", basis: { legs: [leg("1")], grounds: [], withheld: false } });
+  for (const [name, of, op] of kinds) {
+    const open = drawn({ readings: { ...read(), again, [name]: of({}) }, memory: { again: "P-1" } });
+    assert.ok(open.says("screen.shell.aside-count") && open.says("screen.shell.aside-by"), name);
+    assert.equal(open.says("screen.shell.aside-no-reason"), name === "dismissed", name);
+    assert.ok(op === null ? open.says("screen.question.aside-cite") : open.acts.includes(op), name);
+    assert.ok(!open.acts.some((act) => act.startsWith("set_") && act.endsWith("_aside") && act.includes("hyp")), name);
+    const since = drawn({
+      readings: { ...read({}, name === "findsAside" ? [later] : undefined), again, [name]: of({ taken }) },
+    });
+    assert.ok(since.says("screen.shell.aside-taken") && !since.says("screen.shell.aside-count"), name);
+    assert.ok(op === null ? !since.says("screen.question.aside-cite") : !since.acts.includes(op), name);
+  }
+  // What it rests on, and with it the act, is there once a member looks at it again.
+  const unread = drawn({ readings: { ...read(), offeredAside: kinds[0][1]({}) } });
+  assert.ok(unread.says("screen.question.aside-look") && !unread.acts.includes("accept_suggested_version"));
+  // canon:ak61a3 — A version is suggested, considering, accepted or rejected, and only a member moves it
+  const beside = (one: object) =>
+    drawn({ readings: { ...read(), ...versions(one) }, memory: { compare: { first: null, second: null } } }).says;
+  const words = ["screen.question.readings-left", "screen.question.reading-shown", "screen.question.compare"];
+  const [aside, rejected] = [listed({ ...SUGGESTED, state: "rejected" }), listed({ state: "rejected" })];
+  assert.deepEqual(
+    [aside, rejected].map((one) => words.filter(beside(one)).length),
+    [0, 3],
+  );
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  const mayBeNamed = (machine: boolean) =>
+    drawn({ readings: { ...read(), ...versions(SUGGESTED), offered: yes([{ ...PROPOSAL, machine }]) } }).says(
+      "screen.question.reject-published",
+    );
+  assert.deepEqual([mayBeNamed(true), mayBeNamed(false)], [true, false]);
+});
+
+// canon:ak61a3 — A version is suggested, considering, accepted or rejected, and only a member moves it
+test("a suggested reading is asked for by its proposal's id, and a version of the same name by its name", () => {
+  const { versions: all, suggestedVersions } = question.asks(
+    { subject: "INQ-1", within: null, secret: null },
+    question.memory,
+    null,
+    null,
+    () => 0,
+  ) as unknown as Record<string, { readonly each: { readonly then: (answer: object) => readonly object[] } }>;
+  const answer = { items: [SUGGESTED, listed({ state: "accepted" })], next: null };
+  const asked = (one: typeof all) =>
+    one?.each
+      .then(answer)
+      .map(
+        (ask) => (ask as { readonly request: { readonly args: { readonly version: string } } }).request.args.version,
+      );
+  assert.deepEqual(asked(all), ["P-1", "The audit alone"]);
+  assert.deepEqual(asked(suggestedVersions), ["P-1"]);
 });
 
 // canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
