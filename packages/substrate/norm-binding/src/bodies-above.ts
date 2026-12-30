@@ -1,4 +1,4 @@
-// The bodies that a body is part of, at any found: the one walk of the lines `part_of`, from a body upward.
+// The bodies that a body is part of, at any remove: the one walk of the lines `part_of`, from a body upward.
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
@@ -6,7 +6,7 @@ import type { EntityId } from "@civicsmith/substrate-entities";
 import type { DateMalformed, EntityUnknown } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
-import { partOn } from "./part-on.ts";
+import { partOn, turnsOf } from "./part-on.ts";
 import { oneEach } from "./removed.ts";
 import { calendarDate } from "./shapes.ts";
 import { BindingState } from "./state.ts";
@@ -23,7 +23,7 @@ type Step = {
 
 /** What a body leads up to: itself as it is read today; each step there but those that don't hold on the day, none back
  *  to it; each body above with the fewest steps to it; and what went of the lines at any of them. */
-type Walked = {
+export type Walked = {
   readonly start: EntityId;
   readonly steps: readonly Step[];
   readonly above: ReadonlyMap<EntityId, number>;
@@ -42,7 +42,13 @@ function grouped<T>(all: readonly T[], bodyOf: (one: T) => EntityId): ReadonlyMa
 }
 
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
-function walked(state: BindingState, ctx: CallContext, body: EntityId, date: string | null): Walked {
+export function walked(
+  state: BindingState,
+  ctx: CallContext,
+  body: EntityId,
+  date: string | null,
+  without: ReadonlySet<string> = new Set(),
+): Walked {
   const { partsOf, readAs } = state.given;
   const start = readAs(body);
   const steps: Step[] = [];
@@ -52,7 +58,10 @@ function walked(state: BindingState, ctx: CallContext, body: EntityId, date: str
   for (const [from, away] of found) {
     const parts = partsOf(ctx, from);
     removed.push(...parts.removed);
-    const between = grouped(parts.lines, (line) => readAs(line.of));
+    const between = grouped(
+      parts.lines.filter(({ line }) => !without.has(line)),
+      (line) => readAs(line.of),
+    );
     for (const [to, lines] of between) {
       if (to === from || to === start) continue;
       const { part, by } = date === null ? { part: "not_known" as const, by: [] } : partOn(lines, date);
@@ -81,6 +90,29 @@ function stepsTo(steps: readonly Step[], start: EntityId, body: EntityId): reado
   return before.filter(({ from, to }) => below.has(from) && leading.has(to));
 }
 
+/** Whether a body is part of another by some way that leads on from none of the bodies `closed`, the start among them; with
+ *  the lines that show it, or, where that can't be told, every line on such a way. Itself, by no line. */
+export function wayTo(
+  { start, steps }: Walked,
+  to: EntityId,
+  closed: ReadonlySet<EntityId> = new Set(),
+): { readonly part: "yes" | "not_known" | "no"; readonly lines: readonly PartLineId[] } {
+  if (to === start) return { part: "yes", lines: [] };
+  const open = steps.filter(({ from }) => !closed.has(from));
+  const known = open.filter(({ part }) => part === "yes");
+  const named = (lines: readonly C.PartLine[]) => [...new Set(lines.map(({ line }) => line))];
+  if (reached(known, start, "up").has(to))
+    return { part: "yes", lines: named(stepsTo(known, start, to).flatMap(({ by }) => by)) };
+  if (reached(open, start, "up").has(to))
+    return { part: "not_known", lines: named(stepsTo(open, start, to).flatMap(({ lines }) => lines)) };
+  return { part: "no", lines: [] };
+}
+type PartLineId = C.PartLine["line"];
+
+/** Whether some way from the start to the body `to` leads through the body `by`, the start itself among these. */
+export const leadsThrough = ({ start, steps }: Walked, by: EntityId, to: EntityId): boolean =>
+  by !== to && reached(steps, start, "up").has(by) && reached(steps, by, "up").has(to);
+
 // canon:bze10j — That an office is part of a body on a day is shown by the record, on that day or on both sides of it
 // canon:nyrt0k — A policy holds for the whole of the body that issued it, its departments included
 export function bodiesAbove(
@@ -88,24 +120,28 @@ export function bodiesAbove(
   ctx: CallContext,
   ask: { readonly body: EntityId; readonly date: string | null },
 ): Outcome<
-  { readonly above: readonly C.BodyAbove[]; readonly removed: readonly RemovedNote[] },
+  {
+    readonly above: readonly (C.BodyAbove & { readonly days: readonly string[] })[];
+    readonly removed: readonly RemovedNote[];
+  },
   EntityUnknown | DateMalformed
 > {
   const state = BindingState.of(bindings).serve();
   const asked = state.body(ctx, ask.body);
   if (asked === null) return refuse("entity_unknown");
   if (ask.date !== null && !calendarDate(ask.date)) return refuse("date_malformed");
-  const { start, steps, above, removed } = walked(state, ctx, asked, ask.date);
-  const known = steps.filter(({ part }) => part === "yes");
-  const certain = reached(known, start, "up");
-  const told = [...above].map(([body, away]) => {
-    const part = certain.has(body) ? ("yes" as const) : ("not_known" as const);
-    const showing =
-      part === "yes"
-        ? stepsTo(known, start, body).flatMap(({ by }) => by)
-        : stepsTo(steps, start, body).flatMap(({ lines }) => lines);
-    return { away, one: { body, lines: [...new Set(showing.map(({ line }) => line))], part } };
+  const walk = walked(state, ctx, asked, ask.date);
+  const turning = new Map(walk.steps.flatMap(({ lines }) => lines.map((line) => [line.line, turnsOf(line)] as const)));
+  const told = [...walk.above].map(([body, away]) => {
+    const { part, lines } = wayTo(walk, body);
+    return {
+      away,
+      one: {
+        ...{ body, lines, part: part === "yes" ? part : ("not_known" as const) },
+        days: [...new Set(lines.flatMap((line) => turning.get(line) ?? []))].sort(),
+      },
+    };
   });
   told.sort((a, b) => a.away - b.away || (a.one.body < b.one.body ? -1 : 1));
-  return accept({ above: told.map(({ one }) => one), removed });
+  return accept({ above: told.map(({ one }) => one), removed: walk.removed });
 }

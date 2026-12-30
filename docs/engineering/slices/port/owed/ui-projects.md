@@ -23,11 +23,10 @@
 ## Owes
 
 - Themes: "Taken out", once `substrate/ties` answers it.
-- Project: "Plan what to do", each plan's title, matters and next checkpoint, and the way to the action plan (`slice/plans`, then `ui/matter`); records requests, matters and actions (`ui/action`, `ui/matter`).
+- Project: "Plan what to do", each plan's title, matters and next checkpoint, and the way to the action plan (`slice/plans`, then `ui/matter`); matters (`ui/matter`).
 - Project: "Help me write this" beside its stake (`slice/assistant`, `ui/ai`); "Show me how" (`ui/wizards`).
 - Project: "Preview the notice" and "Sign and publish the notice" (`7wf9m2`): `slice/network` implements it and has no op for it yet.
 - Project: a member's own words with their check (`rdj7v6`, `keepOwnWords`): refused, `own_words_unchecked`, until `slice/filings` fills `registerOwnWordsChecker`.
-- The dashboard: whose move an action is and by when (`ui/action`).
 - Objective: "Help me write this" (`slice/assistant`, `ui/ai`).
 
 ## What an op offers that the canon gives to no screen

@@ -85,6 +85,8 @@ export type MakingReads = {
   readonly imported?: Cases<Answer<"importedCases">, Answer<"importedFindings">>;
   readonly calculations?: Answer<"calculationsOf">;
   readonly comparisons?: With<Answer<"openComparisons">>;
+  /** Those of the project that members set aside. */
+  readonly comparisonsAside?: With<Answer<"openComparisons">>;
 };
 
 /** How many cases are opened for their findings. */
@@ -159,6 +161,9 @@ export const projectIn = (address: Address, making: Making | null): string | nul
     ? address.within
     : (making?.project ?? null);
 
+const askComparisons = (which: { readonly about: readonly string[]; readonly aside?: true }) =>
+  withThings(look(OPS.openComparisons, { request: null, after: null, limit: LISTED, ...which }), namedByComparisons);
+
 /** What is asked while a determination is being made, and no more than is needed yet. */
 export function askMaking(address: Address, making: Making | null): object {
   const question =
@@ -173,12 +178,11 @@ export function askMaking(address: Address, making: Making | null): object {
       from: look(OPS.readQuestion, { question }),
       sides: look(OPS.comparisonFrom, { question, standard: made.side ?? "a" }),
     }),
-    ...(address.subject === NEW && {
-      comparisons: withThings(
-        look(OPS.openComparisons, { request: null, after: null, limit: LISTED }),
-        namedByComparisons,
-      ),
-    }),
+    ...(address.subject === NEW &&
+      project !== null && {
+        comparisons: askComparisons({ about: [project] }),
+        comparisonsAside: askComparisons({ about: [project], aside: true }),
+      }),
     ...(looking?.slot === "office" &&
       words !== "" && {
         bodies: look(OPS.subjectsNamed, { words, kinds: OFFICES, after: null, limit: LISTED }),

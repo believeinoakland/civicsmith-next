@@ -29,6 +29,12 @@
       "path": "../../kernel/store"
     },
     {
+      "path": "../../slice/action"
+    },
+    {
+      "path": "../../slice/action-dates"
+    },
+    {
       "path": "../../slice/breach-effects"
     },
     {

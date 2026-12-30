@@ -34,15 +34,15 @@ What each publication check says and how a grade is worked out are `slice/case-j
 
 ## The code
 
-| In `src/`                                                                      | Holds                                                    |
-| ------------------------------------------------------------------------------ | -------------------------------------------------------- |
-| `open.ts`, `sources.ts`, `platform.ts`                                         | the parts, the copies of a file, bytes read by ranges    |
-| `check.ts`, `progress.ts`                                                      | the steps of a check, and where a paused one stands      |
-| `pictures.ts`, `timestamps.ts`, `signatures.ts`, `calculations.ts`, `cells.ts` | how each kind of file is judged                          |
-| `answer.ts`, `whose.ts`, `strengths.ts`                                        | the answer: what each thing found is of, and each result |
-| `rules.ts`                                                                     | each rule worked out again, and how its list stands      |
-| `reweigh.ts`, `reader-lens.ts`, `seals.ts`, `keys.ts`                          | the lens, the opened seals, the published keys           |
-| `specification.ts`, `program.ts`                                               | the published words of the format; the program           |
+| In `src/`                                                                      | Holds                                                                                                             |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `open.ts`, `sources.ts`, `platform.ts`                                         | the parts, the copies of a file, bytes read by ranges                                                             |
+| `check.ts`, `progress.ts`                                                      | the steps of a check, and where a paused one stands                                                               |
+| `pictures.ts`, `timestamps.ts`, `signatures.ts`, `calculations.ts`, `cells.ts` | how each kind of file is judged                                                                                   |
+| `answer.ts`, `whose.ts`, `strengths.ts`                                        | the answer: what each thing found is of, and each result                                                          |
+| `rules.ts`, `acts.ts`                                                          | each rule worked out again, and how its list stands; what each act is called, and which acts of two cases are one |
+| `reweigh.ts`, `reader-lens.ts`, `seals.ts`, `keys.ts`                          | the lens, the opened seals, the published keys                                                                    |
+| `specification.ts`, `program.ts`                                               | the published words of the format; the program                                                                    |
 
 What a hostile case could make endless is bounded where it is done: the cells a recipe makes and a workbook compares (`calculations.ts`), the legs tried under a lens (`reweigh.ts`), and the reading for passages (`slice/case-judging`). Past a bound the answer says that something was not checked, never that it differs.
 

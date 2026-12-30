@@ -5,27 +5,31 @@
 // may hear it.
 import { canonicalJson, type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type BindingPosition, bindingChangesSeen } from "@civicsmith/substrate-norm-binding";
+import { type BindingPosition, bindingChangesSeen, outsideAll } from "@civicsmith/substrate-norm-binding";
 import { type NormsPosition, normChangesSeen } from "@civicsmith/substrate-norms";
 import { eventMovesSeen } from "@civicsmith/substrate-time";
-import { bodiesOf, readSince, unsteadyBodies } from "./bodies.ts";
+import { heardOf, hearsLine as hearsLineOf, type Upward, upwardOf } from "./above.ts";
+import { bodiesOf, isAnySince, readSince, turnedSince, unsteadyBodies } from "./bodies.ts";
 import type { Eyes } from "./eyes.ts";
 import type { NormChanges } from "./forms.ts";
 import { goneFacts, isNews } from "./gone.ts";
-import { type Ground, type Grounds, groundsOf, openTo } from "./grounds.ts";
+import { type Ground, type Grounds, groundsOf, holdersOf, openTo } from "./grounds.ts";
 import { type DeterminationKept, type NormKept, type Pinned, stoodOf } from "./kept.ts";
-import { type Entry, EVER, type Feed, known, type Mark, type Since, since } from "./moves.ts";
-import { eventNow, isOffice, normKey, sameNorm } from "./spelling.ts";
+import { carried, type Entry, EVER, type Feed, known, lastOf, type Mark, type Since, since } from "./moves.ts";
+import { eventNow, isOffice, normKey, officeNow, sameNorm } from "./spelling.ts";
 import { type NormPin, pinIn, pinOf } from "./standing.ts";
 import type { State } from "./state.ts";
 import { readAs } from "./values.ts";
 
-/** One change: the feed that tells it, what it is about there, its place and when it was. That the office came to be read
+/** One change: the feed that tells it, what it is about there, its place and when it was. That a line by which the office is
+ *  part of a body was recorded, withdrawn or shown on another day is told by no feed: it is about the line, and has no
+ *  place. That the office came to be read
  *  as another, or a body that the norm was recorded for did, is told by no feed: its place is that of the act, and of
- *  such a body it is about the norm with it. */
+ *  such a body it is about the norm with it, and with the body that the two were compared for: one above the office, or,
+ *  with the record that says so after it, one all of whose norms the office or one above it is outside of. */
 type Change = Entry & { readonly feed: ChangeFeed };
 const FEEDS = ["norms", "incorporations", "bindings", "benchmarks", "dates"] as const satisfies readonly Feed[];
-type ChangeFeed = (typeof FEEDS)[number] | "offices" | "bodies" | "gone";
+type ChangeFeed = (typeof FEEDS)[number] | "offices" | "bodies" | "gone" | "lines";
 
 const changeName = ({ place }: NormKept, { feed, thing, position, at }: Change): string =>
   canonicalJson([place, feed, thing, position, at]);
@@ -43,8 +47,16 @@ const sincesOf = (state: State, mark: Mark | typeof EVER): Sinces =>
 /** What a ground of a norm is changed by. An adoption or an imposition that went with a document is `gone` until the feed
  *  tells of it. */
 type Turning = { readonly find: (feeds: Sinces) => readonly Change[]; readonly has: (change: Change) => boolean };
-function turning(state: State, kept: DeterminationKept, grounds: readonly Ground[], late: readonly string[]): Turning {
+function turning(
+  state: State,
+  kept: DeterminationKept,
+  { grounds, upward }: Pick<Grounds, "grounds" | "upward">,
+  late: readonly string[],
+): Turning {
   const isOurs = isOffice(state, kept.office);
+  const above = new Set(upward.lines.map(({ to }) => to));
+  const isAbove = (body: string): boolean => above.has(officeNow(state, body)) && !isOurs(body);
+  const lines = new Set(grounds.flatMap(({ through }) => through?.line ?? []));
   const act = eventNow(state, kept.event);
   const all = (part: "things" | "known" | "events") => new Set(grounds.flatMap((one) => one[part]));
   const [things, knowing] = [all("things"), all("known")];
@@ -56,15 +68,24 @@ function turning(state: State, kept: DeterminationKept, grounds: readonly Ground
     const [lead = "", body = ""] = thing.split(" ");
     return leads.has(lead) && isOurs(body);
   };
+  const further = new Set([...leads].map(carried));
+  const isFurther = (thing: string): boolean =>
+    facts.has(thing) || (further.has(thing.slice(0, thing.lastIndexOf(" "))) && isAbove(lastOf(thing)));
   const has: Readonly<Record<ChangeFeed, (thing: string) => boolean>> = {
     norms: (thing) => things.has(thing) || [...knowing].some((one) => thing.startsWith(`${known(one)} `)),
     incorporations: (thing) => leads.has(thing),
-    bindings: isLead,
+    bindings: (thing) => isLead(thing) || isFurther(thing),
     benchmarks: isLead,
     dates: (thing) => events.has(thing),
     offices: () => true,
-    bodies: (thing) => leads.has(thing.split(" ")[0] ?? ""),
+    bodies: (thing) => {
+      const [lead = "", , body, fact] = thing.split(" ");
+      return (
+        leads.has(lead) && (body === undefined || fact !== undefined || upward.lines.some(({ to }) => to === body))
+      );
+    },
     gone: (thing) => facts.has(thing),
+    lines: (thing) => lines.has(thing),
   };
   return {
     has: ({ feed, thing }) => has[feed](thing),
@@ -73,9 +94,11 @@ function turning(state: State, kept: DeterminationKept, grounds: readonly Ground
         norms: [...feeds.norms.entries(things), ...[...knowing].flatMap((one) => feeds.norms.within(known(one)))],
         incorporations: feeds.incorporations.entries(leads),
         // One that was gone by the look, and is told of after it, is no change since.
-        bindings: feeds.bindings
-          .entries(leads, isOurs)
-          .filter(({ position }) => isNews(feeds.bindings, late)(position)),
+        bindings: [
+          ...feeds.bindings.entries(leads, isOurs),
+          ...feeds.bindings.entries(further, isAbove),
+          ...feeds.bindings.entries(facts),
+        ].filter(({ position }) => isNews(feeds.bindings, late)(position)),
         benchmarks: feeds.benchmarks.entries(leads, isOurs),
         dates: feeds.dates.entries(events),
       };
@@ -105,7 +128,8 @@ function hearing(state: State, ctx: CallContext, ever: () => Sinces): (fact: str
         .slice(0, 1)
         .map((one) => ({ ...one, feed })),
     );
-    const hears = heard(state, ctx, recorded.slice(0, 1)).length > 0;
+    const nothing = { hears: () => false, hearsLine: () => false };
+    const hears = heard(state, ctx, recorded.slice(0, 1), nothing).length > 0;
     known.set(fact, hears);
     return hears;
   };
@@ -116,7 +140,12 @@ function hearing(state: State, ctx: CallContext, ever: () => Sinces): (fact: str
  *  that it was. */
 // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
 // canon:m3nb22 — A count is a disclosure
-function heard(state: State, ctx: CallContext, changes: readonly Change[]): readonly Change[] {
+function heard(
+  state: State,
+  ctx: CallContext,
+  changes: readonly Change[],
+  { hears, hearsLine }: Readonly<Record<"hears" | "hearsLine", (thing: string) => boolean>>,
+): readonly Change[] {
   const { norms, bindings, time } = state.given;
   const among = (feeds: readonly ChangeFeed[]) => changes.filter(({ feed }) => feeds.includes(feed));
   const [ofNorms, ofBindings, dates] = [
@@ -157,10 +186,13 @@ function heard(state: State, ctx: CallContext, changes: readonly Change[]): read
             dates.map(({ thing, at }) => ({ source: thing as Id<string>, at: at as Instant })),
           ),
     ),
+    ...among(["lines"]).filter(({ thing }) => hearsLine(thing)),
     ...among(["offices"]),
     ...among(["bodies"]).filter(({ thing }) => {
-      const [norm = "", body = ""] = thing.split(" ");
-      return bodiesOf(state, ctx, norm).some((one) => one.body === body);
+      const [norm = "", body = "", compared, fact] = thing.split(" ");
+      return compared === undefined
+        ? bodiesOf(state, ctx, norm).some((one) => one.body === body)
+        : (fact === undefined || hears(fact)) && holdersOf(state, ctx, norm).some((one) => one.body === body);
     }),
   ];
 }
@@ -190,8 +222,10 @@ function bearing(eyes: Eyes, kept: DeterminationKept): ReadonlyMap<number, reado
     return all;
   };
   const isStill = FEEDS.every((feed) => !feeds[feed].any);
+  const upward = upwardOf(state, state.given.whole(), kept.office);
   const hears = hearing(state, ctx, ever);
   const sees = (thing: string): boolean => eyes.sees(thing);
+  const open = { hears, sees, hearsLine: hearsLineOf({ state, ctx, sees }) };
   for (const { norm, pin } of stood) {
     if (!eyes.sees(norm.norm)) continue;
     const left = pins
@@ -206,20 +240,39 @@ function bearing(eyes: Eyes, kept: DeterminationKept): ReadonlyMap<number, reado
       ),
     ];
     const gone = goneOf(state, kept, pin.grounds);
-    if (isStill && left.length === 0 && read.length === 0 && gone.length === 0) continue;
+    const isSameUpward = canonicalJson(pin.grounds.upward) === canonicalJson(upward);
+    // The one that made the norm may have been corrected to a body above, or to one that something here is outside all of.
+    const isRead =
+      isAnySince(state, pin.offices.act) &&
+      (pin.grounds.upward.lines.length > 0 || outsideAll(state.given.bindings, ctx).length > 0);
+    if (isStill && isSameUpward && !isRead && left.length === 0 && read.length === 0 && gone.length === 0) continue;
     const now = groundsOf(state, ctx, norm, kept.office);
-    const by = joined(now, { ...pin.grounds, grounds: openTo(pin.grounds, norm.norm, hears, sees) });
-    const turns = turning(state, kept, by.grounds, pin.gone);
-    const found = [...turns.find(feeds), ...read, ...gone.filter(turns.has)].map((change) => ({ change, by }));
+    const then = opened(pin.grounds, norm.norm, open);
+    const by = joined(now, then);
+    const turns = turning(state, kept, by, pin.gone);
+    const lines = isSameUpward && isStill ? [] : linesMoved(pin.grounds.upward, then, now);
+    const above = new Set(then.upward.lines.map(({ to }) => to));
+    const holders = () => holdersOf(state, ctx, norm.norm);
+    const turned = turnedSince(eyes, kept.office, above, holders, pin.offices.act).flatMap((one) =>
+      one.acts.map((act): Change => {
+        const thing = [norm.norm, one.body, one.with, ...(one.fact === null ? [] : [one.fact])].join(" ");
+        return { feed: "bodies", thing, position: act, at: "" };
+      }),
+    );
+    const found = [...turns.find(feeds), ...read, ...turned, ...lines, ...gone.filter(turns.has)].map((change) => ({
+      change,
+      by,
+    }));
     const again = left.flatMap(({ change, was }) => {
-      const more = joined(by, { ...was, grounds: openTo(was, norm.norm, hears, sees) });
-      return turning(state, kept, more.grounds, []).has(change) ? [{ change, by: more }] : [];
+      const more = joined(by, opened(was, norm.norm, open));
+      return turning(state, kept, more, []).has(change) ? [{ change, by: more }] : [];
     });
     const may = new Set(
       heard(
         state,
         ctx,
         [...again, ...found].map(({ change }) => change),
+        open,
       ),
     );
     const bears = new Map(
@@ -237,8 +290,37 @@ const joined = (one: Grounds, other: Grounds): Grounds => {
   const each = <T>(all: readonly T[]): readonly T[] => [
     ...new Map(all.map((its) => [canonicalJson(its as JsonValue), its])).values(),
   ];
-  return { grounds: each([...one.grounds, ...other.grounds]), steps: each([...one.steps, ...other.steps]) };
+  const { office } = one.upward;
+  return {
+    grounds: each([...one.grounds, ...other.grounds]),
+    steps: each([...one.steps, ...other.steps]),
+    upward: { office, lines: each([...one.upward.lines, ...other.upward.lines]) },
+  };
 };
+/** What a look pinned, as far as a call may be told by it. */
+const opened = (was: Grounds, norm: string, open: Parameters<typeof openTo>[2]): Grounds => {
+  const heard = heardOf(was.upward, open.hearsLine);
+  const lines = was.upward.lines.filter(({ line, to }) => open.hearsLine(line) && heard.has(to));
+  return { ...was, grounds: openTo(was, norm, open), upward: { ...was.upward, lines } };
+};
+/** The lines by which the norm bears on the office for a call that differ since a look: one that led to a body then and does
+ *  no more, one that does and wasn't there at all, and one shown on another day. Each is judged by what this call hears
+ *  of, then and now, so that a line it may not see neither tells of one that it may, nor is told. A line that was recorded
+ *  and withdrawn again between two looks is in neither, and nothing says whom that could be told to. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function linesMoved(pinned: Upward, then: Grounds, now: Grounds): readonly Change[] {
+  const by = ({ grounds, upward: { lines } }: Grounds) => {
+    const on = new Set(grounds.flatMap(({ through }) => through?.line ?? []));
+    return new Map(lines.filter(({ line }) => on.has(line)).map(({ line, day }) => [line, day]));
+  };
+  const [was, is] = [by(then), by(now)];
+  const all = new Set(pinned.lines.map(({ line }) => line));
+  const moved = [
+    ...[...was].filter(([line, day]) => is.get(line) !== day).map(([line]) => line),
+    ...[...is.keys()].filter((line) => !all.has(line)),
+  ];
+  return moved.map((line) => ({ feed: "lines", thing: line, position: 0, at: is.get(line) ?? "" }));
+}
 
 export const normChanges: NormChanges = (eyes, kept) =>
   new Map(
@@ -267,8 +349,9 @@ export function leftByLook(
     if (was === undefined || now === undefined) return [];
     return bears
       .filter(({ change }) => !shown.has(changeName(was, change)))
-      .map(({ change, by: { grounds, steps } }) => {
-        const by = { grounds: grounds.filter((one) => turning(state, kept, [one], []).has(change)), steps };
+      .map(({ change, by: { grounds, steps, upward } }) => {
+        const bears = (one: Ground) => turning(state, kept, { grounds: [one], upward }, []).has(change);
+        const by = { grounds: grounds.filter(bears), steps, upward };
         return { what: "left" as const, name: changeName(now, change), pin: canonicalJson(by) };
       });
   });

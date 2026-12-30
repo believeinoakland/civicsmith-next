@@ -11,7 +11,7 @@
 // alone, and none says who a source or an unnamed member is, why a timestamp may not be shown, or that a member has left.
 // `slice/case-checks`, which alone finds them, keeps to it.
 
-import type { ListPart, OutcomeKind } from "@civicsmith/found-rule-questions";
+import type { ActDetail, ListPart, OutcomeKind } from "@civicsmith/found-rule-questions";
 import type { ReceivedLetter } from "@civicsmith/intake-capture";
 import type { AsData, HoldRelease } from "@civicsmith/intake-file-safety";
 import type { Shown } from "@civicsmith/intake-sources";
@@ -166,6 +166,18 @@ export type ConflictStated = Exclude<ToDisclose["standing"], "unseen"> | "record
 export type PersonFactFound =
   { readonly calculation: Id<"CALC">; readonly headings: readonly string[] } | { readonly name: string };
 
+/** That what the case may say of an act would fit another act too: the act, by its determination; each detail that the case
+ *  doesn't tell of it, which reads the same whether the record lacks it or it may not be published; the other acts that the
+ *  project sees and that hold all that is told, of those the owner may see, twenty at most; and `mayBeMore`, that others may
+ *  be, not all of that day having been looked through, or one being out of the owner's sight. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+export type ActFits = {
+  readonly determination: Id<string>;
+  readonly lacks: readonly ActDetail[];
+  readonly alike: readonly Id<string>[];
+  readonly mayBeMore: boolean;
+};
+
 /** What a case can need and not have yet. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type Wanted =
@@ -259,6 +271,11 @@ export type Wanted =
   // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
   // canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
   | { readonly want: "person_facts_said"; readonly found: readonly PersonFactFound[]; readonly shown: AsShown }
+  /** The case states an outcome of an act, and what it may say of that act would fit another too. It is met by a document in
+   *  the case that gives a detail by which they differ, by merging two events that are one, or by taking the act out. */
+  // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+  // canon:cg6zej — Publication ceremony
+  | ({ readonly want: "act_told_apart" } & ActFits)
   /** Something missing from another team's finding, or not shown of it, has no words yet from whoever accepted it: one
    *  that a leg rests on, or, in `accepted`, one that a determination does. */
   // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
@@ -279,13 +296,14 @@ export type Wanted =
    *  now, or does without. */
   | { readonly want: "cited_again"; readonly finding: QuestionId; readonly leg: number }
   /** A calculation can't be stated until a member acts: nobody has had its workbook recomputed, or its file couldn't be
-   *  read then; the workbook can't travel whole; no cell of it gives a result; or it comes to something else now, what it
-   *  came to is kept only in part, and it is made again. */
+   *  read then; the workbook can't travel whole; no cell of it gives a result; it comes to something else now, what it
+   *  came to is kept only in part, and it is made again; or a frozen table of what an office did lies beneath it, or that
+   *  can't be told, by which it goes into no case yet: the finding rests on something else. */
   // canon:fp4kz9 — What the case file holds
   | {
       readonly want: "calculation_stated";
       readonly calculation: Id<"CALC">;
-      readonly why: "not_recomputed" | "not_whole" | "no_result" | "kept_in_part";
+      readonly why: "not_recomputed" | "not_whole" | "no_result" | "kept_in_part" | "acts_table";
     }
   /** A part of the case could not be read from the record, so it cannot be stated, nor stated to be empty. It stands
    *  beside what else is wanted of a part that isn't stated. */
@@ -302,7 +320,8 @@ export type Wanted =
 /** Something the case needs and does not have yet, for want of which part of it cannot be stated; and who may be told
  *  that it is wanted. To the owners alone: a word for a document, which tells that it came off the record; how a source
  *  the case withholds knows, who knows them and what shows their document genuine, which tell that somebody unnamed gave
- *  it; a conflict; a part out of the owner's sight; a document nothing confirms; a member's own matter. To the members
+ *  it; a conflict; a part out of the owner's sight; a document nothing confirms; a member's own matter; and
+ *  which acts of the record what is said of one fits. To the members
  *  who have joined at most: an observation with no level chosen, or whose member is to be asked again; a file to be
  *  opened for a text that is sold. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
@@ -487,7 +506,7 @@ export const CHECKED: EachOnce<{
   readonly calculation_misstated: CheckedLine<["calculation_stated"], ["calculation_changed"], ["pinned"]>;
   readonly actions_misstated: CheckedLine<[], ["actions_changed"], ["outward_acts"]>;
   readonly determination_misstated: CheckedLine<
-    [],
+    ["act_told_apart"],
     ["determination_changed"],
     ["determinations", "file_use", "removals", "now"]
   >;
@@ -797,6 +816,9 @@ export type CaseNotice =
    *  again first if it is to stand there. */
   // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   | { readonly notice: "determination_left_out"; readonly determination: Id<string> }
+  /** What the case may say of an act of which it states no outcome would fit another act too. It stops nothing. */
+  // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+  | ({ readonly notice: "act_fits_another" } & ActFits)
   /** An outcome that a member carried to this case is left out, by the act that carried it: it holds no more (`over`),
    *  until whoever carried it withdraws it or it holds again; or the case doesn't state that the rule was not followed, or,
    *  of a cure, that the later act followed it on every part that was broken (`breach_not_stated`), and it stays carried: so it is too where the owners

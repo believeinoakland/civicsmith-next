@@ -54,7 +54,8 @@ export const determinations = vocabulary<Met | Told>()({
   aligns: "What was done meets what is required.",
   diverges: "What was done departs from what is required.",
   open: "It isn't settled yet how the two sit.",
-  below_benchmark: "What was done differs from a rule that a member declared a benchmark for the office.",
+  below_benchmark:
+    "What was done differs from a rule that the office is recorded as outside of, or that a member declared a benchmark for it.",
 
   live: "Stands",
   superseded: "A later determination took its place",

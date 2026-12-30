@@ -131,6 +131,10 @@ export const ITEMS = {
     name: "You are asked to sign a case",
     says: { asked_to_sign: "{by} asks an owner to prepare this draft's case and sign it." },
   },
+  case_agreed: {
+    name: "Every owner agrees to a case you prepared",
+    says: { all_agreed: "Every owner of the project agrees to edition {edition} of this case. You can sign it." },
+  },
   hold_unsaid: {
     name: "A legal threat",
     says: {
@@ -179,11 +183,24 @@ export const ITEMS = {
       register_changed: "A row of a public register that this case states has changed.",
       actions_changed: "What your team did toward others has changed since this case was prepared.",
       determination_changed:
-        "Something that Civicsmith's statement of a rule was worked out from has changed since this case was prepared, or an outcome carried to it has, or a release corrected its list of questions or its calendar. Prepare the case again.",
+        "Something that Civicsmith's statement of a rule was worked out from has changed since this case was prepared, or an outcome carried to it has, or which acts of the record fit what it says of an act has, or a release corrected its list of questions or its calendar. Prepare the case again.",
       edition_overtaken: "Another edition was published since this case was prepared.",
       material_deleted: "Something this case brings was deleted because it is unlawful to hold.",
       check_fails: "A check that this case passed now fails. Run the checks to see which.",
       put_back: "Your team's copy was put back, so the prepared text is gone. Prepare the case again.",
+    },
+  },
+  agreement_asked: {
+    name: "You are asked to agree to a case",
+    says: {
+      agreement_asked:
+        "{by} prepared edition {edition} of a case. It can't be signed until every owner agrees. Read it, then agree, or say what you object to.",
+    },
+  },
+  owner_objects: {
+    name: "An owner doesn't agree to a case",
+    says: {
+      owner_objects: "{by} doesn't agree to edition {edition} of this case, so it can't be signed as it is.",
     },
   },
   method_note_travels: {

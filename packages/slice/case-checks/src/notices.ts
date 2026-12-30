@@ -15,6 +15,7 @@ import type { EvidencePart } from "@civicsmith/slice-review-copies";
 import type { Composition } from "./compose.ts";
 import type { Stated } from "./making.ts";
 import { smallNames } from "./persons.ts";
+import { outcomesOf } from "./slots.ts";
 import { acknowledgedAct } from "./standing.ts";
 import { NOWHERE } from "./texts.ts";
 import { orElse } from "./values.ts";
@@ -315,6 +316,14 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
   // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   determination_left_out: ({ now: { pins } }) =>
     pins.leftOut.undetermined.map((determination) => ({ determination: determination as Id<string> })),
+  // Of an act with an outcome it is wanted, and stops the case (`slots.ts`).
+  // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+  act_fits_another: ({ now: { ofRules } }) => {
+    const stated = outcomesOf(ofRules?.determinations ?? []);
+    return (ofRules?.acts ?? []).flatMap(({ determination, fits }) =>
+      fits === null || stated.has(determination) ? [] : [fits],
+    );
+  },
   outcome_left_out: ({ now: { pins, ofRules } }) => [
     ...pins.leftOut.ended.map((carried) => ({ carried, why: "over" }) as const),
     ...(ofRules?.unbroken ?? []).map((carried) => ({ carried, why: "breach_not_stated" }) as const),
@@ -406,6 +415,7 @@ const NOTICE_OF: Readonly<Partial<Record<CaseNotice["notice"], EvidencePart>>> =
   bias_debt: "lens",
   rests_on_another_team: "chain",
   determination_left_out: "determinations",
+  act_fits_another: "determinations",
   waits_for_publication: "determinations",
   outcome_left_out: "outcomes",
   rule_not_stated: "determinations",

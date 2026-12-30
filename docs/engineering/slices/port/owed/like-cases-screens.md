@@ -18,13 +18,13 @@ Drawn by Port B #14, 29 December 2026, for [`like-cases.md`](like-cases.md), on 
 
 No member is asked whether a rule was followed, and none words a breach. What an office *decided* (granted, denied) is asked, in its document's words; how a duty stands is only shown.
 
-**Built:** 5a and 5b (points 1 and 2 below, and of 6 the tables' own columns and codes). 5c to 5e aren't, and no page freezes a table of acts before the gate of 5c stands.
+**Built:** 5a and 5b (points 1 and 2 below, and of 6 the tables' own columns and codes). Of 5c the gate alone, without which no page freezes a table of acts; the rest of 5c, 5d and 5e aren't.
 
 ## Missing beneath
 
 1. **A power is treated as something that falls due** (`substrate/obligations`, `npdj8k7mc`): each one entered would be raised as overdue. What is recorded comes by another door than what is listed, so each of five is shut, and not `triggersOf` alone. Before 5b.
 2. **No page can tell what a calculation goes by** (`substrate/like-cases`): `whatItTells` is for packages alone, and doesn't say of a harmless figure that it is over a table of acts, nor of one worked out from such a figure. It gains `ofActs`, and a look. With 5a.
-3. **Nothing stops a figure for the team alone from leaving** (`slice/case-checks`, `slice/determinations`, `slice/filings`): none reads `whatItTells`, and a case even carries the table, with each person's class in it. On `main` nothing falls through it: a table there has no state, class or reason, and no page makes one. It matters from the first page that freezes a table. So the gate is in 5c, or before it: until unit 6, what is `ofActs` is stated in no case, figure or letter.
+3. **Nothing stops a figure for the team alone from leaving** (`slice/case-checks`, `slice/determinations`, `slice/filings`): none reads `whatItTells`, and a case even carries the table, with each person's class in it. On `main` nothing falls through it: a table there has no state, class or reason, and no page makes one. It matters from the first page that freezes a table. So the gate is in 5c, or before it: until unit 6, what is `ofActs` is stated in no case, figure or letter. **Built,** at these three places; unit 6 replaces it with what may go.
 4. **A rule's own number of days can't be held** (`substrate/obligation-forms`, `nzsa10zvv`), and **no page lets a member say what met a duty, or withdraw one** (`ui/subjects`, `n6fm377m1`). Without both, a table of a duty's acts would read nearly all overdue. Before or with 5d.
 5. **Nobody can ask the assistant for what an office said** (`substrate/office-acts`): with 5e. Nine other kinds can't be asked for either: `nn913fa1k`, on `app/plane`, not this unit's.
 6. **Words:** the tables' columns and the codes in them (`nk11dd1v5`, which closes with 5d).
@@ -52,5 +52,9 @@ No member is asked whether a rule was followed, and none words a breach. What an
 - `substrate/obligations` `PowerRead` -> none: a power gives no occurrence any more, and every reader of occurrences goes by what is given.
 - `substrate/obligations` `everyDutyMet`, `overdueNoticed` -> none: a power, which owes nothing, no longer keeps the duties beside it from being all met (`slice/plans` asks that), and a duty that became a power leaves the feed.
 - `substrate/like-cases` `ToldBy`, `whatItTells`, `whatCalculationTells`, `startLikeCases` -> none: nothing reads them before 5c, which builds the gate by `ofActs` and the look.
+- `slice/determinations` `CalculationForTeam`, `FigureRefused` -> none: `slice/breach-effects` and `slice/success-records` pass the code on by the type, and `edge/words` words it in the same pull request.
+- `slice/determinations` `startDeterminations`, `slice/case-checks` `startCaseChecks` -> none: each takes `likeCases`, given by `app/plane` and every test's world in the same pull request.
+- `slice/filings` `startFilings`, `FilingsStart` -> none: it takes `likeCases`, given by `app/plane` and every test's world in the same pull request.
+- `slice/case-check-forms` `CaseWant` -> none: `acts_table` is worded in `edge/words` in the same pull request.
 - `edge/words` * -> none: words added, and three acts told so that they are true of a power too.
 - `ui/subjects` `power`, `person` -> none: `ui/interface` and `app/plane` have the new screen in this pull request.

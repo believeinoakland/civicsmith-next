@@ -645,8 +645,8 @@ export type PrepareRefused =
  *  - `supplied`: someone brought the file and it goes as they brought it, so that it may hold hidden details, such as
  *    who wrote it or where a photo was taken;
  *  - `cleaned`: which copy goes in place of the file, `null` where the file itself does;
- *  - `publicBy`: who said that anybody can get the photo that goes, and where, so that nothing in it is covered; `null`
- *    for anything else;
+ *  - `publicBy`: who said that anybody can get what goes, and where, so that nothing it tells of people keeps it back,
+ *    of the owner's own the owner who signs; `null` where the record shows that it was public, or nobody said so;
  *  - `printed`: what it prints of anyone's home, for a document of the team's own; `null` for a response and a
  *    statement, of which the filing says it (`HomeDetails`). */
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
@@ -777,8 +777,8 @@ export type Signed<Asked extends EntryAsked> = {
 
 /** The text is not what is prepared for what was asked, on its own day, which is none before the day of the docket's
  *  last entry and none to come: what it rests on has changed, as the day a response was withdrawn may, or it was
- *  altered, or another copy of the document it carries would go now than was signed. It is prepared and signed again.
- *  */
+ *  altered, or another copy of the document it carries would go now than was signed; or what goes would go by another
+ *  word that anybody can get it than its signer was told of. It is prepared and signed again. */
 export type EntryDiffers = "entry_differs";
 
 /** Why a signed entry is not placed. */
@@ -805,7 +805,9 @@ export type Placed = { readonly placing: PlacingId; readonly case: Id<"CASE">; r
 /** What an act that never waits answers (rule: what never waits). */
 export type PlacedAtOnce = Extract<Placed, { readonly state: "placed" }>;
 
-/** Takes a listing an owner signed, and places it on the case's public docket, answering it. The signer is the caller,
+/** Takes a listing an owner signed, with whose word they were told of that anybody can get what goes (`publicBy` of
+ *  `CarriedCopyTold`), which is left out or `null` where they were told of none: no text says it, so where another holds
+ *  by now the listing is refused (`EntryDiffers`). It places it on the case's public docket, answering it. The signer is the caller,
  *  and the record keeps both who signed and the session that delivered it; the public docket says only the key. A
  *  filing placed says so, as one being placed does and one whose entry stopped. The same signed entry sent again is
  *  answered as its placing stands; where that one stopped, it is signed anew, judged whole and with a placing of its
@@ -817,8 +819,9 @@ export type PlacedAtOnce = Extract<Placed, { readonly state: "placed" }>;
 // canon:5x14zt — The case changes only through evidence, and a member's act puts a relevant reply on the docket at once
 // canon:13rwhh — After publication the world responds without changing the case, on a docket that grows beside it
 // canon:1952m5 — An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 export const placeEntry: Op<
-  Signed<ListingAsked>,
+  Signed<ListingAsked> & { readonly publicBy?: PublicBySaid | null },
   Placed,
   ArgumentsMalformed | NotASession | NotAnOwner | PlaceRefused,
   "authored"
@@ -845,7 +848,8 @@ export const withdrawEditions: Op<
  *  it is prepared and signed again. For a deletion, `destroyed` is when the last of what it removes was gone from the
  *  team's store, `null` until it is. `drafted` is the mark of what the owner said of a disclosure, where it began as a
  *  machine's draft, and `null` for anything else; a filing keeps its own. `printed` is what the owner said that the
- *  document of their own disclosure prints of anyone's home, and `null` for anything else, and for one that stopped.
+ *  document of their own disclosure prints of anyone's home, or `public`, that anybody can get it, where being told
+ *  before they sign and not kept; and `null` for anything else, and for one that stopped.
  *  `filing` is `null` too where the caller may not see it. `letIn` is, for a deletion of what was unlawful to hold,
  *  that an owner has since let it in again (`letMaterialIn`): why, `null` once that was expunged, who and when; it is
  *  `null` where none has, and for anything else. */
@@ -860,7 +864,7 @@ export type PlacingShown = {
   readonly place: EntryAsked["place"];
   readonly filing: FilingId | null;
   readonly drafted: DraftMark | null;
-  readonly printed: { readonly is: "none" | "covered" } | null;
+  readonly printed: { readonly is: HomeDetailsPrinted["is"] } | null;
   readonly letIn: { readonly reason: string | null; readonly by: Actor; readonly at: Instant } | null;
   readonly by: Actor;
   readonly signedAt: Instant;

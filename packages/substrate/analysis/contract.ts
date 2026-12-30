@@ -124,7 +124,6 @@ import type {
   OccurrenceKey,
   PassageUndetermined,
 } from "@civicsmith/substrate-obligations";
-import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { Policies } from "@civicsmith/substrate-policies";
 import type { Time } from "@civicsmith/substrate-time";
 import * as above from "./src/above.ts";
@@ -213,7 +212,8 @@ export type Analysis = Branded<object, "Analysis">;
 
 /** What analysis is given at startup: its store handle; its holds on ops, the dimension registry, the record and the
  *  scheduler; the handles of datasets, time, money, obligations, the norms core, the package of whom a norm
- *  binds, policies, and organisations; the jurisdiction reader; the reader of a caller's position in a project, which alone says who
+ *  binds, and policies; what a line by which one body is part of another is seen by, which the composition root binds to
+ *  `lineSeenBy` of `substrate/organisations`; the jurisdiction reader; the reader of a caller's position in a project, which alone says who
  *  has joined one; the fence, which says whether what was made in a project may be shown to a caller; the capture
  *  reader; what tells which words are kept inside the team; the spreadsheet worker, or `null`; and the clock. What names a project as its focus is answered, listed,
  *  counted and used as an input only for a caller to whom the fence holds that project open; to any other it is absent.
@@ -231,8 +231,10 @@ export type AnalysisStart = {
   readonly obligations: Obligations;
   readonly norms: Norms;
   readonly bindings: NormBindings;
+  readonly lineSeenBy: (
+    line: Id<string>,
+  ) => { readonly documents: readonly Id<string>[]; readonly events: readonly Id<string>[] } | null;
   readonly policies: Policies;
-  readonly organisations: Organisations;
   readonly jurisdiction: JurisdictionReader;
   readonly position: PositionReader;
   readonly fence: ProjectFence;
@@ -568,7 +570,8 @@ export type Results = {
 
 /** Whether a target was met, for a calculation of kind target: where the target binds the body measured, met, not met
  *  or undetermined; where it is a benchmark, only the comparison, labeled "not binding on" the body; where its binding
- *  is undetermined, the comparison with the norms core's reason. Whether the measure's definition differs from the
+ *  is undetermined, the comparison with the norms core's reason. It is seen only by who sees each document by which the
+ *  body is bound, or isn't, or by which that can't be told: a reliance's, a line's, and one of an office as outside. Whether the measure's definition differs from the
  *  target's own is said beside it, never judged equal. */
 // canon:m8xvcm — Whether a target was met is a calculation: met or not met where it binds, a labeled comparison where it is a benchmark
 // canon:7knp8b — Where it is undetermined whether a target binds the body, the result is the comparison with the reason

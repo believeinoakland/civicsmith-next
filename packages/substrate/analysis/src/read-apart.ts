@@ -8,7 +8,6 @@ import type { Row } from "@civicsmith/kernel-store";
 import { papersOfTable } from "@civicsmith/substrate-datasets";
 import { documentUnder, factOf, standingsPlaced, statesOf } from "@civicsmith/substrate-money";
 import { APART_MAX, projectsIn, readingAmong, setsOf } from "@civicsmith/substrate-obligation-forms";
-import { lineSeenBy } from "@civicsmith/substrate-organisations";
 import { eventOf, type LimitedTo, limitedTo } from "@civicsmith/substrate-time";
 import { Beneath } from "./behind.ts";
 import { calculationRow, inputsHeld } from "./inputs.ts";
@@ -74,7 +73,7 @@ function limitsOf(state: AnalysisState, ctx: CallContext, ids: Iterable<string>)
   for (const id of all) {
     if (id.startsWith("EVT-")) limits.push(...limitsOfEvent(state, ctx, id));
     else if (id.startsWith("LIN-")) {
-      const line = lineSeenBy(state.organisations, id as Id<string>);
+      const line = state.lineSeenBy(id as Id<string>);
       for (const one of [...(line?.documents ?? []), ...(line?.events ?? [])]) all.add(one);
     } else limits.push(...limitedTo(state.time, id as Id<string>));
   }

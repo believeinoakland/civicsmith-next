@@ -5,7 +5,8 @@
   "exports": {
     ".": "./src/stances.ts",
     "./reevaluating": "./src/reevaluating.ts",
-    "./cases": "./src/cases.ts"
+    "./cases": "./src/cases.ts",
+    "./like-cases": "./src/like-cases.ts"
   },
   "scripts": {
     "typecheck": "tsc -b"
@@ -22,6 +23,9 @@
     "@civicsmith/slice-reevaluation": "workspace:*",
     "@civicsmith/slice-renditions": "workspace:*",
     "@civicsmith/slice-steps": "workspace:*",
+    "@civicsmith/substrate-analysis": "workspace:*",
+    "@civicsmith/substrate-datasets": "workspace:*",
+    "@civicsmith/substrate-like-cases": "workspace:*",
     "@civicsmith/world": "workspace:*"
   },
   "devDependencies": {

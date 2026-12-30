@@ -1,5 +1,5 @@
-// The consumer `case-publishing`. It publishes nothing: it stops each signing whose check is void or whose hours are
-// over, does what follows for each whose edition is out, and drops the files of one that was stopped. What it finds is
+// The consumer `case-publishing`. It publishes nothing: it stops each signing whose check is void, whose hours are over
+// or whose owners don't all agree, does what follows for each whose edition is out, and drops the files of one that was stopped. What it finds is
 // each signing's row of `owing`; it may be stopped at any instant, and run beside a member's call.
 import { compareInstants, type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
@@ -8,7 +8,7 @@ import { heldStateOf } from "@civicsmith/slice-case-preparation";
 import { claim } from "./acts.ts";
 import { dropFiles, isDropped } from "./carrying.ts";
 import { follow, tryLater } from "./following.ts";
-import { asItIs, GAVE_UP, isOver, owe, type Reason, type Signing, settled, standsOf, stop } from "./signings.ts";
+import { asItIs, owe, type Reason, type Signing, settled, standsOf, stop, whyOver } from "./signings.ts";
 import { ITSELF, type State } from "./state.ts";
 import { OWING } from "./tables.ts";
 import { accept, must } from "./values.ts";
@@ -30,11 +30,11 @@ function owed(state: State): readonly Owed[] {
 }
 /** Why a signing that is still `publishing` is to be stopped now, or `null`. */
 function reasonToStop(state: State, signing: Signing, until: Instant): Reason | null {
-  if (isOver(state, until)) return GAVE_UP;
   const held = heldStateOf(state.given.preparing, signing.project, signing.preparation);
-  return held?.is === "void" ? { why: "not_held", changed: held.why, failed: [] } : null;
+  if (held?.is === "void") return { why: "not_held", changed: held.why, failed: [] };
+  return whyOver(state, signing, until);
 }
-/** From when a signing is to be looked at: at once where its check is void, and at the end of its hours at the latest. */
+/** From when a signing is to be looked at: at once where it is to be stopped, and at the end of its hours at the latest. */
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
 function wakeOf(state: State, { signing, again }: Owed, now: Instant): Instant {
   const stands = standsOf(state, signing);

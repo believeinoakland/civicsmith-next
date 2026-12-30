@@ -7,14 +7,15 @@ import { coversPart, type ListPart } from "@civicsmith/found-rule-questions";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { consequenceOf, cureOf, outcomeStands } from "@civicsmith/slice-breach-effects";
-import type { RuleOf } from "@civicsmith/slice-case-check-forms";
+import type { ActFits, RuleOf } from "@civicsmith/slice-case-check-forms";
 import type { DeterminationsForCases, RulesAsked, RulesHad, StatedInCase } from "@civicsmith/slice-case-checks";
 import type { CaseOutcome, JudgedRef, MachineDraft } from "@civicsmith/slice-case-document";
 import type { RuleEvidence } from "@civicsmith/slice-case-evidence";
 import type { DeterminationHeld, Evidence } from "@civicsmith/slice-determinations";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
+import { eventListed } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import { actShownBy } from "./act-told.ts";
+import { type ActApart, actedOn, actShownBy } from "./act-told.ts";
 import { actKey, Editions, statedKey } from "./earlier.ts";
 import { readsProject, Showing, thingOf } from "./eyes.ts";
 import { countsIn, isKeptFrom } from "./held.ts";
@@ -269,6 +270,7 @@ class Answering {
   readonly #unstated: Read["unstated"][number][] = [];
   readonly #unmentioned: Read["unmentioned"][number][] = [];
   readonly #unbroken: string[] = [];
+  readonly #acts: Read["acts"][number][] = [];
   readonly #causeless: Id<string>[] = [];
   readonly #shownNoMore: Read["shownNoMore"][number][] = [];
   /** Each determination of which the owner is told by another notice why it isn't in the case. */
@@ -335,6 +337,8 @@ class Answering {
     if (its.cause === "stated") this.#began("determinations", held.cause?.says.drafted);
     if (its.cause === "gone") this.#shownNoMore.push({ determination: id, what: "cause" });
     if (its.cause === "not_shown") this.#causeless.push(id);
+    const { from, zone } = made.apart;
+    this.#acts.push({ determination: id, from, zone, fits: this.#fitsAnother(id, made.apart) });
     const own = heldSeen(state, ctx, id);
     for (const one of rules) this.#tells(held, own, one);
     return (
@@ -343,6 +347,14 @@ class Answering {
         made: { ...its.made, rules: this.#withBefore(held, rules, its.made) },
       }) - 1
     );
+  }
+  /** What of an act would fit another too; one that is out of the call's sight is told as that there may be more. */
+  // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  #fitsAnother(determination: Id<string>, { lacks, alike, mayBeMore }: ActApart): ActFits | null {
+    if (alike.length === 0 && !mayBeMore) return null;
+    const seen = alike.filter((event) => eventListed(this.state.given.time, this.ctx, event) !== null);
+    return { determination, lacks, alike: seen, mayBeMore: mayBeMore || seen.length < alike.length };
   }
   /** Says that nothing held shows the act of a determination any more, if the call may see that there is one. */
   // canon:tnxf4b — The removal of cited material is never silent
@@ -650,6 +662,7 @@ class Answering {
       against: this.#against,
       unmentioned: this.#unmentioned,
       unbroken: this.#unbroken,
+      acts: this.#acts,
       causeless: this.#causeless,
       shownNoMore: this.#shownNoMore,
     };
@@ -696,7 +709,8 @@ const officesIn =
       if (norms.length === 0 || isPartKept(state, ctx, held, [])) return [];
       const { determination, act, rests } = held;
       const isHere: IsStated = (question, sha256) => states(question, sha256) !== null;
-      return [{ determination, office: act.office, findings: [...new Set(restsHere(state, isHere, of, rests))] }];
+      const findings = [...new Set(restsHere(state, isHere, of, rests))];
+      return [{ determination, office: act.office, findings, acted: actedOn(state, held) }];
     });
   };
 

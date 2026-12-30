@@ -335,6 +335,20 @@ const whoseAccount = (addressed: Item["addressed"]): string => {
   return first?.to === "administrators" ? "team" : first?.to === "owners" ? first.project : "mine";
 };
 
+/** The page of the action an item is about or rests on; or of what that action sends, where `screen` says so. */
+const onAction =
+  (screen: "action" | "start-and-send" = "action") =>
+  ({ subject, options, basis }: Item): string | null => {
+    const action = [subject, ...options.map(({ on }) => on), ...basis.rests].find((one) => one?.kind === "action");
+    return action == null ? null : page(screen, action.id);
+  };
+/** The page of the hold an item is about; or, of a legal threat, that of its project, or of every hold where it has none:
+ *  the threats that wait for an answer stand on each, wherever they came. */
+const onHold = (item: Item): string =>
+  item.subject.kind === "litigation_hold"
+    ? page("litigation-hold", item.subject.id)
+    : page("litigation-hold", projectOf(item));
+
 /** The page where an act is taken that asks more than an item holds, by the op's name: a screen that stands, by the
  *  address its contract gives. An op in neither table is taken on the page of what the item is about, which the item
  *  leads to by its name once a screen opens it. */
@@ -342,14 +356,17 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   accept_ai_warning: onAi,
   answer_ai_exploring: onAi,
   ask_for_check: onQuestion(),
+  ask_from_action: onAction(),
   ask_to_resolve: onIt("contradiction"),
   before_deletion: onIt("docket"),
   capture_address: at("add"),
+  change_action: onAction(),
   change_password: at("account"),
   // An escalation is paused, resumed, stopped and reopened on Matter, where it stands with all it is about.
   change_pursuit: onIt("matter"),
   change_standing: onIt("ask"),
   check_case: onDraft("case"),
+  change_with_reason: onAction(),
   check_domain: at("team"),
   choose_profiles: at("places"),
   claim_domain: at("team"),
@@ -381,12 +398,15 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   imported_edition: onIt("imported-case"),
   judge_step_outcome: onQuestion(),
   keep_acceptance: onIt("imported-case"),
+  litigation_holds: onHold,
   lock_my_part: at("team"),
   looked_again: onQuestion("project"),
   looks_for: onIt("watched"),
+  move_action: onAction(),
   open_question: onProject("project"),
   place_entry: onIt("docket"),
   prepare_case: onDraft("publish"),
+  place_hold: onHold,
   read_again: onDocument("document"),
   read_calculation: onIt("calculation"),
   read_prepared: onIt("publish"),
@@ -394,7 +414,10 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   read_standing: onIt("ask"),
   reconnect_ai_account: ({ addressed }, on) =>
     `${page("connect-ai", on)}/${encodeURIComponent(whoseAccount(addressed))}`,
+  record_no_response: onAction(),
+  record_received: onAction(),
   record_reevaluation: onQuestion("project"),
+  record_text_sent: onAction("start-and-send"),
   reevaluate_determination: onIt("matter"),
   release_hold: onDocument("file"),
   remove_security_tool: at("security"),
@@ -404,6 +427,7 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   retry_capture_request: ({ summary }) => (summary.code === "needs_login" ? page("add") : null),
   save_own_ai: onIt("test-ai"),
   say_how_they_differ: onIt("contradiction"),
+  say_no_hold_needed: onHold,
   say_one_is_wrong: onIt("contradiction"),
   search_registers: at("registers"),
   set_capabilities: onMember,
@@ -424,6 +448,7 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   stop_standing: onIt("ask"),
   supersede_determination: onIt("matter"),
   sweep_runs: onIt("watched"),
+  take_back_approval: onAction("start-and-send"),
   take_off_milestone: onProject("project"),
   take_up_candidate: onIt("contradiction"),
   take_up_for_team: onQuestion(),
@@ -444,6 +469,11 @@ const IN_PANEL = ["answer_run_wait", "attend_run", "direct_run_login", "open_run
 const inPanel = ({ kind, detail, homes }: Item, names: readonly string[]): View | null => {
   const isWith = kind === "work_asked" && ["run_estimate", "run_waits"].includes(detail.code);
   return isWith || names.some((name) => IN_PANEL.includes(name)) ? openAssistant(homes.cases[0] ?? null) : null;
+};
+
+/** The same for a kind of item that names no act, though one is waited for: a text somebody approved and did not send. */
+const NAMELESS: Readonly<Record<string, (item: Item) => string | null>> = {
+  approved_unsent: onAction("start-and-send"),
 };
 
 // ---- an item's acts ----
@@ -490,7 +520,10 @@ export function actsOf(view: ActsView, reader: Reader, item: Item): ViewPart {
   // Several acts may be taken on one page, which is led to once.
   const names = all.map(({ name }) => name);
   const panel = inPanel(item, names);
-  const pages = new Set(all.flatMap(({ name, on }) => ELSEWHERE[name]?.(item, on) ?? []));
+  const pages = new Set([
+    ...all.flatMap(({ name, on }) => ELSEWHERE[name]?.(item, on) ?? []),
+    ...[NAMELESS[item.kind]?.(item) ?? []].flat(),
+  ]);
   return [
     ...drawn,
     panel === null ? null : layout("acts", panel),

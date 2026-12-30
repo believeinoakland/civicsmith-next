@@ -113,7 +113,7 @@ export const UNDER_HOLD = table(
   (t) => [sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, act TEXT NOT NULL, over TEXT NOT NULL)`],
   { exportClass: "never", bundleColumn: "over" },
 );
-/** The secret that the positions of a page are sealed under. */
+/** The secret that the positions of a page, and what a case is told by of an act, are sealed under. */
 export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], {
   exportClass: "never",
 });

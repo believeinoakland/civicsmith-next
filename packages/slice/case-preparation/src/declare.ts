@@ -27,6 +27,7 @@ export const CASE_PREPARATION_PACKAGE: PackageDeclaration<ProjectScope> = Object
 }) as PackageDeclaration<ProjectScope>;
 
 export type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
+export type AnswerOf<O> = O extends Op<infer _A, infer T, infer _C, infer _N> ? T : never;
 type Parser<A> = (input: unknown) => Outcome<A, "arguments_malformed">;
 const base = { owner: PACKAGE_NAME, applies: "one", target: null, dryRun: false } as const;
 
@@ -78,6 +79,8 @@ export const PARSE = {
   preparedCases: parser<ArgsOf<typeof C.preparedCases>>({ project: text, after: orNull(text), limit: number }),
   readPrepared: parser<ArgsOf<typeof C.readPrepared>>(named),
   settlePrepared: parser<ArgsOf<typeof C.settlePrepared>>(named),
+  agreeToCase: parser<ArgsOf<typeof C.agreeToCase>>(named),
+  withholdAgreement: parser<ArgsOf<typeof C.withholdAgreement>>({ ...named, objection: text }),
   endHold: parser<ArgsOf<typeof C.endHold>>({ ...named, reason: text }),
   expungeFromPreparation: parser<ArgsOf<typeof C.expungeFromPreparation>>({
     project: text,
@@ -92,6 +95,12 @@ export const prepareCase: typeof C.prepareCase = act("prepare_case", PARSE.prepa
 export const preparedCases: typeof C.preparedCases = look("prepared_cases", PARSE.preparedCases);
 export const readPrepared: typeof C.readPrepared = look("read_prepared", PARSE.readPrepared);
 export const settlePrepared: typeof C.settlePrepared = act("settle_prepared", PARSE.settlePrepared, "reversible");
+export const agreeToCase: typeof C.agreeToCase = act("agree_to_case", PARSE.agreeToCase, "reversible");
+export const withholdAgreement: typeof C.withholdAgreement = act(
+  "withhold_agreement",
+  PARSE.withholdAgreement,
+  "reasoned",
+);
 export const endHold: typeof C.endHold = act("end_hold", PARSE.endHold, "reasoned");
 export const expungeFromPreparation: typeof C.expungeFromPreparation = act(
   "expunge_from_preparation",

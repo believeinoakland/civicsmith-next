@@ -51,12 +51,17 @@ export function asCarried(
   if (carried === null && at !== null) making.want({ want: "cited_again", finding: at.question as never, leg: at.leg });
   return carried;
 }
-/** The address of a document as the case may give it: of one of which something is left out, and that wasn't public, a
- *  link that opens it to whoever is given it is named by its site alone, since the case would else hand out the whole. */
+/** The address of a document as the case may give it: of one of which something is left out, and that the record doesn't
+ *  show to have been public, a link that opens it to whoever is given it is named by its site alone, since the case would
+ *  else hand out the whole. That a member says where else anybody can get it opens no such link, but the one they name. */
 // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
 export function addressGiven({ sealed, covers }: Stated, address: string): string {
-  return sealed && covers.publicBy === null ? withoutLink(address) : address;
+  const { publicBy } = covers;
+  const isOpen =
+    publicBy !== null &&
+    (!("where" in publicBy) || ("address" in publicBy.where && publicBy.where.address === address));
+  return sealed && !isOpen ? withoutLink(address) : address;
 }
 /** The same of an address that leads to nothing the case shows whole, so far as is known: any private link is cut. */
 export function withoutLink(address: string): string {

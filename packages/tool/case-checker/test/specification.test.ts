@@ -50,10 +50,19 @@ const SHOWN = { says: "a", shownBy: [{ notCarried: true }] } as const;
 const REF = { determination: 0, norm: 0 } as const;
 const CARRIED = { on: "2026-09-01", ...SHOWN, carriedBy: { level: "team" }, carriedAt: instant() } as const;
 /** What a determination and each kind of outcome state. */
+const THING = { name: "b", numbers: [{ scheme: "s", value: "1" }] };
 const JUDGED: readonly (CaseDetermination | CaseOutcome)[] = [
   {
     determination: "DETR-2026-7h3k9m2x5q8d4w6r" as Id<"DETR">,
-    act: { what: "a", office: "b", when: null, actedBy: ["c"] },
+    act: {
+      what: "a",
+      named: {
+        ...{ kind: "vote", days: { first: "2026-01-01", last: "2026-01-02" } },
+        ...{ office: THING, concerned: [THING], parties: [THING], rows: THING.numbers, settles: true },
+        within: { kind: "meeting", days: null, rows: THING.numbers },
+      },
+      ...{ office: "b", when: null, actedBy: ["c"] },
+    },
     rests: [
       { from: "this_case", finding: "lease" },
       {

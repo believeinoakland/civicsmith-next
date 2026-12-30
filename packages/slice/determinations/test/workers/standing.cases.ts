@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import type { HeldFinding, HeldState } from "@civicsmith/slice-case-preparation";
-import { recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
+import { recordAdoption, recordOutside, withdrawBinding } from "@civicsmith/substrate-norm-binding";
 import {
   declareNorm,
   holdPortion,
@@ -11,7 +11,7 @@ import {
   normsFollowExpunged,
   recordKnownThrough,
 } from "@civicsmith/substrate-norms";
-import { confirmOffices, correctOffice } from "@civicsmith/substrate-organisations";
+import { confirmOffices, correctOffice, recordLine, withdrawLine } from "@civicsmith/substrate-organisations";
 import { recordImplements, recordOverride } from "@civicsmith/substrate-policies";
 import { attest, holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -23,8 +23,10 @@ import { normsOf } from "@civicsmith/world/substrate-policies";
 import {
   beginDetermination,
   breachStands,
+  DETERMINATIONS_PACKAGE,
   type DeterminationHeld,
   determinationOf,
+  determinationsMark,
   type FindingAsked,
   type FindingRefused,
   judgeFinding,
@@ -241,6 +243,98 @@ export const Cases = casesObject({
     assert.equal((await held(w, byThem)).norms[0]?.binds?.answer, "binds");
     assert.deepEqual(await stirred(byThem), ["norm_reads_otherwise"]);
   },
+
+  // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "that a line to the city was recorded or withdrawn, or that the office is outside all of the city, is marked beside the city's policy for whoever may see it":
+    async (state, env) => {
+      const w = world(state, env);
+      const { office, act, found } = await begun(w);
+      const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
+      const city = await entity(w, "body", "Port Ellery");
+      const theirs = await norm(w, "LP 303", undefined, city);
+      const id = await determined(w, { event: act, office, findings: [asked], norms: [{ ...theirs }] });
+      const line = async (limits: object = {}, to = city) => {
+        const { document } = await bring(w, `Offices of ${to}: the board. ${JSON.stringify(limits)}`, limits);
+        const its = await w.done("ann", recordLine, {
+          ...{ kind: "part_of", from: office, to, role: null, capacity: null, title: null },
+          valid: { valid: { from: "2010-01-01", to: "2030-12-31", precision: "day", zone: "America/Halifax" } },
+          basis: { passage: { document, extent: paragraph(0) } },
+        } as never);
+        return its.line;
+      };
+      /** Whether it is marked, for ann and for bo; and then ann looks. */
+      const marked = async (of = id) => {
+        await w.pass(SECOND);
+        const all = [await seenBy(w, of), await seenBy(w, of, "bo")].map(({ norms }) => norms[0]?.changed);
+        assert.equal((await looked(w, of)).ok, true);
+        await w.pass(SECOND);
+        return all;
+      };
+      const answer = async () => (await held(w, id)).norms[0]?.binds?.answer;
+      assert.deepEqual([await answer(), await marked()], ["undetermined", [false, false]]);
+      const open = await line();
+      assert.deepEqual([await answer(), await marked()], ["binds", [true, true]]);
+      await line({ limitedTo: [DUES] });
+      const hidden = [await seenBy(w, id), await seenBy(w, id, "bo")].map(({ norms }) => norms[0]?.changed);
+      assert.deepEqual(hidden, [true, false]);
+      assert.equal((await looked(w, id)).ok, true);
+      const charter = await bring(w, "The board is outside the city's rules.");
+      const outside = await w.done("ann", recordOutside, {
+        ...{ of: { allOf: city, kinds: null }, body: office, from: null, to: null, reason: "It says so." },
+        cites: { document: charter.document, extent: paragraph(0) },
+      } as never);
+      assert.deepEqual([await answer(), await marked()], ["benchmark", [true, true]]);
+      await w.done("ann", withdrawLine, { line: open, reason: "It was read wrong." });
+      assert.deepEqual(await marked(), [true, true]);
+      // That the city adopted another's policy is told by a paper that bo can't see, and by the record of the office neither.
+      const [league, by] = [await norm(w, "LP 404"), await norm(w, "Resolution 9", undefined, city, DUES)];
+      await w.done("ann", recordAdoption, {
+        ...{ norm: league.norm, body: null, act: { norm: by.norm }, from: { date: "2020-01-01" }, detail: null },
+        ...{ cites: { document: by.document, extent: paragraph(0) }, reason: "The city adopted it." },
+      } as never);
+      const other = await determined(w, { event: act, office, findings: [asked], norms: [{ ...league }] });
+      assert.deepEqual(await marked(other), [false, false]);
+      await w.done("ann", withdrawBinding, { fact: outside.id, reason: "It was read wrong." });
+      assert.deepEqual(await marked(other), [true, false]);
+      // By a line that bo can't see alone, he is told neither that it leads to the body that made the policy, once that one is
+      // read as the body it goes to, nor that it was withdrawn.
+      const [county, shire] = [await entity(w, "office", "Port County"), await entity(w, "office", "The County")];
+      const ruled = await norm(w, "LP 505", undefined, shire);
+      const third = await determined(w, { event: act, office, findings: [asked], norms: [{ ...ruled }] });
+      const alone = await line({ limitedTo: [DUES] }, county);
+      assert.deepEqual(await marked(third), [false, false]);
+      await w.done("ann", correctOffice, { office: shire, to: county });
+      assert.equal((await held(w, third)).norms[0]?.binds?.answer, "binds");
+      assert.deepEqual(await marked(third), [true, false]);
+      await w.done("ann", withdrawLine, { line: alone, reason: "It was read wrong." });
+      assert.deepEqual(await marked(third), [true, false]);
+      // Nor, by a record that he can't see, that the office is outside all of a body which came to be read as the one that
+      // made the policy.
+      const [quay, pier] = [await entity(w, "office", "Port Quay"), await entity(w, "office", "The Pier")];
+      const last = await norm(w, "LP 606", undefined, quay);
+      await line({}, quay);
+      const letter = await bring(w, "The board is outside the pier's rules.", { limitedTo: [DUES] });
+      await w.done("ann", recordOutside, {
+        ...{ of: { allOf: pier, kinds: ["policy"] }, body: office, from: null, to: null, reason: "It says so." },
+        cites: { document: letter.document, extent: paragraph(0) },
+      } as never);
+      const fourth = await determined(w, { event: act, office, findings: [asked], norms: [{ ...last }] });
+      const binds = async () => (await held(w, fourth)).norms[0]?.binds?.answer;
+      assert.deepEqual([await binds(), await marked(fourth)], ["binds", [false, false]]);
+      const corrects = () => w.done("ann", correctOffice, { office: pier, to: quay });
+      await corrects();
+      assert.deepEqual([await binds(), await marked(fourth)], ["benchmark", [true, false]]);
+      // canon:4v8k5m — A held check is void as soon as anything it covered changes
+      const mark = () => determinationsMark(determinationsOf(w), [fourth as never]);
+      const before = mark();
+      await w.done("ann", confirmOffices, { offices: [pier] });
+      await corrects();
+      assert.equal(await binds(), "benchmark");
+      assert.notDeepEqual(mark(), before, "it bound the office for a while");
+      // canon:2fvj3r — Expunging
+      assert.deepEqual(w.keeps(DETERMINATIONS_PACKAGE, "2010-01-01"), [], "no look keeps a day that a paper states");
+    },
 
   // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
@@ -519,13 +613,23 @@ export const Cases = casesObject({
     };
     const paper = async (words: string) => (await bring(w, words)).document as string;
     // The day of the board's meeting, by which it adopted one; what an adoption of another cites; and both ends of a third.
-    const [met, cited, both] = [
+    const [met, sat, cited, both] = [
       await paper("The board met."),
+      await paper("The city's council met."),
       await paper("LP 303."),
       await paper("From 2020 to 2030."),
     ];
     const [byEvent, byPaper] = [await norm(w, "LP 202"), await norm(w, "LP 303")];
     await adopts(w, byEvent, office, { event: (await eventOn(w, met, "2020-06-05")).id });
+    // And the day by which a body that the office is part of adopted one.
+    const [city, byCity] = [await entity(w, "body", "Port Ellery"), await norm(w, "LP 606")];
+    const list = { document: await paper("Offices of the city: the board."), extent: paragraph(0) };
+    await w.done("ann", recordLine, {
+      ...{ kind: "part_of", from: office, to: city, role: null, capacity: null, title: null },
+      valid: { valid: { from: "2010-01-01", to: "2030-12-31", precision: "day", zone: "America/Halifax" } },
+      basis: { passage: list },
+    } as never);
+    await adopts(w, byCity, city, { event: (await eventOn(w, sat, "2020-06-05")).id });
     const held = await eventOn(w, cited, "2020-06-05");
     await w.done("ann", attest, {
       event: held.id,
@@ -538,6 +642,7 @@ export const Cases = casesObject({
     const bounded = await begins(w, "LP 404", (await eventOn(w, both, "2020-06-05")).id, both);
     for (const [one, document, was, now] of [
       [byEvent, met, ["in_force", "binds"], ["in_force", "undetermined"]],
+      [byCity, sat, ["in_force", "binds"], ["in_force", "undetermined"]],
       [byPaper, cited, ["in_force", "binds"], ["in_force", "undetermined"]],
       [bounded, both, ["in_force", "undetermined"], ["undetermined", "undetermined"]],
     ] as const) {

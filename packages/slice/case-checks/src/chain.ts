@@ -26,7 +26,7 @@ import { stanceOf } from "@civicsmith/slice-project-stances";
 import { editionsOfFinding, findingEdition } from "@civicsmith/slice-publication";
 import { type FindingResolved, originsMark, readQuestion } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
-import { bindingStated } from "./cited.ts";
+import { type Acts, bindingStated } from "./cited.ts";
 import type { OfCase } from "./feeds.ts";
 import { legRests, type Unmeasured } from "./legs.ts";
 import type { Making } from "./making.ts";
@@ -186,22 +186,22 @@ async function findingStated(
   };
 }
 
-/** Whose acts the case's determinations are of: the office of each, as it is read, and the questions it rests on here;
- *  `null` where that can't be told, when what was determined is unread. */
+/** Whose acts the case's determinations are of: the office of each, as it is read, when it acted, and the questions it
+ *  rests on here; `null` where that can't be told, when what was determined is unread. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 function officesOf(making: Making, of: OfCase, states: C.FindingStatedAs) {
   return making.part("determinations", () => {
     const { determinations } = making.state;
     const given = determinations?.offices(making.ctx, making.project, of, states);
-    return given?.map(({ office, findings }) => ({ office: making.readAs(office), findings })) ?? null;
+    return given?.map((one) => ({ ...one, office: making.readAs(one.office) })) ?? null;
   });
 }
 /** A finding with each standard that it rests on measured against the body it is for (`bindingStated`), or `null` where
  *  that can't be read of one. */
-function measuredBy(making: Making, finding: FindingUnmeasured, offices: readonly string[]): ChainFinding | null {
+function measuredBy(making: Making, finding: FindingUnmeasured, acts: Acts): ChainFinding | null {
   const legs = finding.legs.flatMap((one, leg): CaseLeg[] => {
     if (!("standard" in one)) return [one];
-    const binding = bindingStated(making, one.target.norm, { question: finding.inquiry, leg }, offices);
+    const binding = bindingStated(making, one.target.norm, { question: finding.inquiry, leg }, acts);
     return binding === null ? [] : [{ ...one, standard: { ...one.standard, binding } }];
   });
   return legs.length < finding.legs.length ? null : { ...finding, legs };
@@ -270,14 +270,21 @@ export async function chainStated(
     return chosen.has(question) ? "chosen" : "beneath";
   };
   const acts = await officesOf(making, of, states);
-  const pins = resting.map((pin): FindingPin => {
-    const on = acts?.filter((act) => (act.findings as readonly string[]).includes(pin.question)) ?? [];
-    return { ...pin, offices: [...new Set(on.map(({ office }) => office))] };
-  });
+  const actsOn = new Map(
+    resting.map(({ question }): [string, Acts] => {
+      const on = acts?.filter((act) => (act.findings as readonly string[]).includes(question)) ?? [];
+      const acted = on.flatMap((one) => one.acted ?? []);
+      return [
+        question,
+        { offices: [...new Set(on.map(({ office }) => office))], acted: acted.length < on.length ? null : acted },
+      ];
+    }),
+  );
+  const pins = resting.map((pin): FindingPin => ({ ...pin, offices: actsOn.get(pin.question)?.offices ?? [] }));
   const stated = new Map<string, ChainFinding>();
-  for (const { question, offices } of pins) {
+  for (const [question, on] of actsOn) {
     const one = unmeasured.get(question);
-    const finding = one === undefined ? null : measuredBy(making, one, offices);
+    const finding = one === undefined ? null : measuredBy(making, one, on);
     if (finding === null) isWhole = false;
     else stated.set(question, finding);
   }

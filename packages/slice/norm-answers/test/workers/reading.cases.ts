@@ -2,12 +2,14 @@
 // which project, and what a call is told that may not see all of it.
 import assert from "node:assert/strict";
 import { limitToProjects, registerRestingReader } from "@civicsmith/intake-withholding";
-import { recordAdoption } from "@civicsmith/substrate-norm-binding";
+import { recordAdoption, recordOutside } from "@civicsmith/substrate-norm-binding";
+import { recordLine } from "@civicsmith/substrate-organisations";
 import { holdEvent, markDatedFactsStale, readEvent, setStatus, splitEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, DUES, MINE, TIPS } from "@civicsmith/world";
 import { bring, capture, limit, withholdingOf } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
+import { entity } from "@civicsmith/world/substrate-entities";
 import { aboveOf } from "@civicsmith/world-stances";
 import {
   actsHere,
@@ -484,6 +486,91 @@ export const Cases = casesObject({
         questionOf(owns, "over_limit")?.laid.map(({ is }) => is),
         ["gave_way", "stands", "not_now"],
       );
+    },
+
+  // canon:kbbgga — A law that a body passed and a standard that it adopted hold for its departments too, on the same terms as its policies
+  // canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a rule the city adopted binds its office by a list that counts in the project, and not one recorded as outside; what another project holds of either is as none":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of, adoption } = await begun(w);
+      const office = await entity(w, "office", "The Works Desk");
+      const stood = (...kept: readonly string[]) => {
+        const told = stoodFor(answersOf(w), { ...of, office }, (one) => !kept.includes(one), null);
+        return { binds: told?.binds, rests: told?.rests ?? [] };
+      };
+      const paper = async (words: string, limits: object) =>
+        (await bring(w, `${words} ${JSON.stringify(limits)}`, limits)).document as string;
+      const listed = async (limits: object = {}) => {
+        const document = await paper("Offices of the city: the works desk.", limits);
+        await w.done("ann", recordLine, {
+          ...{ kind: "part_of", from: office, to: of.office, role: null, capacity: null, title: null },
+          valid: { valid: { from: "2015-01-01", to: "2030-12-31", precision: "day", zone: "America/Halifax" } },
+          basis: { passage: { document, extent: paragraph(0) } },
+        } as never);
+        return document;
+      };
+      const outside = async (limits: object = {}) => {
+        const document = await paper("The works desk is outside the city's rules.", limits);
+        await w.done("ann", recordOutside, {
+          ...{ of: { norm: of.norm }, body: office, from: null, to: null, reason: "It says so." },
+          cites: { document, extent: paragraph(0) },
+        } as never);
+        return document;
+      };
+      const [yes, none] = [{ reads: "yes" }, { reads: "not_known", why: "not_recorded" }];
+      const theirs = [await listed({ limitedTo: [DUES] })];
+      assert.deepEqual(stood().binds, none);
+      const list = await listed();
+      theirs.push(await outside({ limitedTo: [DUES] }));
+      const { binds, rests } = stood();
+      assert.deepEqual(binds, yes);
+      assert.deepEqual(
+        [adoption, list, ...theirs].map((one) => rests.includes(one as never)),
+        [true, true, false, false],
+      );
+      assert.deepEqual(stood(list).binds, none, "a list that may not go");
+      const charter = await outside();
+      assert.deepEqual(stood().binds, { reads: "no" });
+      assert.deepEqual([stood(charter).binds, stood().rests.includes(charter as never)], [yes, true]);
+    },
+
+  // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
+  // canon:bze10j — That an office is part of a body on a day is shown by the record, on that day or on both sides of it
+  "of an act known to a span of days, whether a rule bound an office that left the city between, or was outside its rules but for a while between, isn't known":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of } = await begun(w);
+      const { document: later } = await bring(w, "The contract was signed on 10 September 2026.");
+      await eventAlso(w, of.event, later, "2026-09-10");
+      const listed = async (office: string, from: string, to: string) => {
+        const { document } = await bring(w, `Offices of the city from ${from} to ${to}: ${office}.`);
+        await w.done("ann", recordLine, {
+          ...{ kind: "part_of", from: office, to: of.office, role: null, capacity: null, title: null },
+          valid: { valid: { from, to, precision: "day", zone: "America/Halifax" } },
+          basis: { passage: { document, extent: paragraph(0) } },
+        } as never);
+      };
+      const binds = (office: string) => stoodFor(answersOf(w), { ...of, office }, null, null)?.binds;
+      const desk = await entity(w, "office", "The Works Desk");
+      await listed(desk, "2015-01-01", "2026-03-31");
+      await listed(desk, "2026-08-01", "2030-12-31");
+      assert.deepEqual(binds(desk), { reads: "not_known", why: "not_recorded" });
+      const board = await entity(w, "office", "The Harbour Board");
+      await listed(board, "2015-01-01", "2030-12-31");
+      assert.deepEqual(binds(board), { reads: "yes" });
+      for (const [from, to] of [
+        [null, "2026-03-31"],
+        ["2026-08-01", null],
+      ]) {
+        const { document } = await bring(w, `The board is outside the city's rules from ${from} to ${to}.`);
+        await w.done("ann", recordOutside, {
+          ...{ of: { norm: of.norm }, body: board, from, to, reason: "It says so." },
+          cites: { document, extent: paragraph(0) },
+        } as never);
+      }
+      assert.deepEqual(binds(board), { reads: "not_known", why: "act_undated" });
     },
 
   // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on

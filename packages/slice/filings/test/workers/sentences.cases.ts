@@ -17,6 +17,7 @@ import { paragraph } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { aboveOf, preparedOf } from "@civicsmith/world-actions";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
+import { countsOf } from "@civicsmith/world-stances/like-cases";
 import {
   askForFilings,
   beforeApproving,
@@ -171,6 +172,25 @@ export const Cases = casesObject({
       said.map((one) => [...one]),
     );
   },
+
+  // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
+  // canon:75fk2q — A figure over how a duty's occurrences stand stays inside the team
+  "what a calculation over a frozen table of acts says bears out no sentence, and the same said of one over another table does":
+    async (state, env) => {
+      const w = world(state, env);
+      const office = await entity(w, "office", "Harbour Master");
+      const { ofActs, ofRows } = await countsOf(w);
+      const codesOn = async (calculation: string) => {
+        const { asked } = await findingOf(w, { also: [{ target: { kind: "calculation", calculation } }] });
+        const words = "There were 40 permits.";
+        const text = await stating(w, await opened(w, office), words, {
+          marks: [mark(words, { cites: [{ finding: asked }] })],
+        });
+        return (await readBy(w, text)).sentences.map(codes);
+      };
+      assert.deepEqual(await codesOn(ofRows), [[]]);
+      assert.deepEqual(await codesOn(ofActs), [["sentence_fact_not_cited"]]);
+    },
 
   // canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
   "a duty that an amount in sight sets aside says nothing, and not that another amount is withheld": async (

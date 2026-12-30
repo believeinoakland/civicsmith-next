@@ -41,8 +41,7 @@ export async function beforeStartingRun(
   const to = { office: isOffice ? (states.to.office as EntityId) : null, follows: states.follows?.action ?? null };
   const whole = await disclosed(state, ctx, discloses);
   return accept({
-    refusedFor: refusedFor.map(({ code }) => code),
-    kind,
+    ...{ refusedFor, kind },
     dates: kind === null ? [] : eachOnce(ruleDates(eyes, states.kind, to, starts)),
     ...{ rests, states: carried },
     discloses: whole.discloses,

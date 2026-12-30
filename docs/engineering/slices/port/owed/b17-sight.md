@@ -8,6 +8,5 @@ The lower half of the flaw notice `nsb2171rz`, which stays open until `substrate
 - `substrate/calendar` `registerGoverningLines` -> none: its lines were promised to be followed upward, and now are.
 - `substrate/datasets` `papersOfTable` -> none: `substrate/analysis`, which alone asks it, does so here.
 - `substrate/datasets` `TablePapers` -> none: it is the answer of `papersOfTable`.
-- `substrate/analysis` `AnalysisStart` -> none: `app/plane`, which starts it, hands it `substrate/organisations` here.
 - `substrate/analysis` `staleSince` -> none: it tells each caller what it told, from their own day.
 - `substrate/obligation-forms` `ProjectsApart`, `APART_MAX`, `projectsIn`, `readingAmong`, `setsOf` -> none: they were `substrate/obligations`' own, which takes them from there now.

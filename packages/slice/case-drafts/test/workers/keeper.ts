@@ -18,6 +18,8 @@ export type Link = { readonly id: string; readonly draft: string; readonly name:
 export const copiesOf = () => ({
   /** The ids of what no caller may see. */
   hidden: new Set<string>(),
+  /** The ids of what is there no more. */
+  gone: new Set<string>(),
   /** Whether anything but a question can be told, as it can't while there is no composer. */
   canTell: true,
   links: [] as Link[],
@@ -85,7 +87,10 @@ export function keeperOf(copies: Copies, drafts: CaseDrafts, store: ProjectScope
     },
     sees: (_ctx, _project, cites) => {
       copies.asking?.();
-      return cites.map((cite) => copies.canTell && ![...copies.hidden].some((id) => idIn(cite).includes(id)));
+      const unseen = [...copies.hidden, ...copies.gone];
+      return cites.map((cite) => copies.canTell && !unseen.some((id) => idIn(cite).includes(id)));
     },
+    gone: (_project, cites) =>
+      cites.map((cite) => copies.canTell && [...copies.gone].some((id) => idIn(cite).includes(id))),
   };
 }

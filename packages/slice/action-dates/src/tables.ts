@@ -101,18 +101,31 @@ export const REMINDER = kept("reminder", (t) => [
   sql`CREATE INDEX ${t}_by_day ON ${t} (on_day)`,
 ]);
 /** A proposal held apart: who sent it, for which request, whether the machine did, and how it stands: `held`, `taken` or
- *  `aside`, the last two for good. */
+ *  `aside`. `aside` is, as JSON, who set it aside and when, which stays as it is taken up later; `taken`, of one taken up
+ *  so, who did and when, and `wrote`, the act that wrote its words on the action, with which these go in an expunging. */
 export const PROPOSAL = kept(
   "proposal",
   (t) => [
     sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, proposal TEXT NOT NULL UNIQUE, action TEXT NOT NULL, machine INTEGER NOT NULL, request TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, state TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_state ON ${t} (state, n)`,
   ],
-  // The project that the assistant's run was over, which alone is told of the proposal; `NULL` for any other.
-  { migrations: [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN project TEXT`] }] },
+  {
+    migrations: [
+      // The project that the assistant's run was over, which alone is told of the proposal; `NULL` for any other.
+      { step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN project TEXT`] },
+      {
+        step: 3,
+        statements: (t) => [
+          sql`ALTER TABLE ${t} ADD COLUMN aside TEXT`,
+          sql`ALTER TABLE ${t} ADD COLUMN taken TEXT`,
+          sql`ALTER TABLE ${t} ADD COLUMN wrote TEXT`,
+        ],
+      },
+    ],
+  },
 );
 /** What it proposes, as JSON in the contract's shape, and why it was set aside. A row that is gone was expunged, or its
- *  proposal was taken up, whose words are then the member's; it is open to nobody. */
+ *  proposal was taken up while it was open, whose words are then the member's; it is open to nobody. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const PROPOSED = kept(
   "proposed",

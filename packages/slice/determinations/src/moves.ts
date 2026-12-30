@@ -26,7 +26,9 @@ import { must } from "./values.ts";
  *  - `incorporations`: that a norm was incorporated by another, which then binds whom that one does: by the norm, by the
  *    relation, and, of one withdrawn, by `undone` of the norm.
  *  - `bindings`: a fact by which a norm binds a body, by its id, by the norm it is of with that body (`bindingThing`), and,
- *    of an imposition, by the law it is by (`imposing`).
+ *    of an imposition, by the law it is by (`imposing`). An adoption, and that an office is outside a norm, bear on what is
+ *    part of that body too, and are told by `carried` of the same; that one is outside all of a body names no norm, and is
+ *    told by `OUTSIDE_ALL` with the office.
  *  - `dates`: that an event was placed at another date, by the event.
  *  - `questions`: that something under a finding moved, by the question.
  *  - `benchmarks`: a declaration that a norm is a benchmark for a body, by the same: nothing binds or ceases to by it.
@@ -46,6 +48,10 @@ export const FEEDS: readonly Feed[] = Object.freeze([...WAKING, "benchmarks", "u
 export const workThing = (edition: string, finding: string): string => `${edition} ${finding}`;
 /** A norm with a body, as `bindings` and `unbound` name them. */
 const bindingThing = (norm: string, body: string): string => `${norm} ${body}`;
+/** A norm of which a fact bears on the parts of the body it is of, as `bindings` and `unbound` name it before the body. */
+export const carried = (norm: string): string => `carried ${norm}`;
+/** That an office is outside all of a body, as they name it before the office. */
+export const OUTSIDE_ALL = "outside all";
 /** What one entry of a feed is about, at its position, and when it was; nothing for one that doesn't bear on a
  *  determination. */
 type Told = { readonly position: number; readonly at: string; readonly things: readonly string[] };
@@ -109,7 +115,10 @@ const bindingsMoved =
       if (!isTold(change)) return [];
       const [norm, by] = change.norms;
       const law = change.is === "imposition" && by !== undefined ? [`${imposing(change.fact)} ${by}`] : [];
-      return [change.fact, ...(norm === undefined ? [] : [bindingThing(norm, change.body)]), ...law];
+      const isCarried = change.is === "adoption" || change.is === "outside";
+      if (norm === undefined) return [change.fact, `${OUTSIDE_ALL} ${change.body}`];
+      const further = isCarried ? [bindingThing(carried(norm), change.body)] : [];
+      return [change.fact, bindingThing(norm, change.body), ...further, ...law];
     };
     return { told: changes.map((one) => ({ position: one.position, at: one.at, things: about(one) })), next };
   };
@@ -244,7 +253,7 @@ export function since(state: State, feed: Feed, mark: Mark | typeof EVER): Since
     [...things].flatMap((thing) =>
       isBody === undefined
         ? between(thing, thing, () => true)
-        : between(bindingThing(thing, ""), bindingThing(thing, "~"), (told) => isBody(told.split(" ")[1] ?? "")),
+        : between(bindingThing(thing, ""), bindingThing(thing, "~"), (told) => isBody(lastOf(told))),
     );
   return {
     any: kept !== null || tail.some(({ things }) => things.length > 0),

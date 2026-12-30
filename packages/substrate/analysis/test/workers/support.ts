@@ -382,6 +382,13 @@ export type Fakes = {
   /** Each caller's position in a project, by `caller project`; where none is given, whoever sees the project has joined
    *  it. */
   readonly positions: Map<string, Position>;
+  /** Lines by which one body is part of another from 2000 through 2030, each read in a document. */
+  readonly parts: {
+    readonly line: string;
+    readonly from: string;
+    readonly of: string;
+    readonly document: string;
+  }[];
   /** Projects that are discoverable, so open to a caller who does not see them in full. */
   readonly discoverable: Set<string>;
 };
@@ -619,6 +626,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   );
   value(registerLineReader(money, lineReader(organisations)));
   value(registerOrganisationsHypothesisTest(organisations, () => false));
+  const parts: Fakes["parts"] = [];
   const { norms, bindings } = startNormsFamily({
     storeOf: (of) => value(bindPackage(store, of)),
     opsOf: (of) => value(bindOpsPackage(ops, of)),
@@ -629,6 +637,17 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     entities,
     time,
     jurisdiction: () => current,
+    partsOf: (ctx, body) => ({
+      lines: parts
+        .filter(({ from, document }) => from === body && sight(ctx, document as Id<string>))
+        .map(({ line, of }) => ({
+          line: line as Id<string>,
+          of: of as EntityId,
+          valid: { valid: { from: "2000-01-01", to: "2030-12-31", precision: "day", zone: "UTC" } },
+          shownOn: null,
+        })),
+      removed: [],
+    }),
     clock,
   });
   value(registerLayer(norms, LAW));
@@ -648,6 +667,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     kept: new Map(),
     notCitable,
     positions: new Map(),
+    parts,
     discoverable: new Set(),
   };
   const sees = (ctx: CallContext, project: string) =>
@@ -742,8 +762,11 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     money,
     norms,
     bindings,
+    lineSeenBy: (line) => {
+      const held = parts.find((one) => one.line === line);
+      return held === undefined ? null : { documents: [held.document as Id<string>], events: [] };
+    },
     policies,
-    organisations,
     keptFrom,
     sheets: options.sheets ?? null,
   };

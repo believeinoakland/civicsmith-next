@@ -78,6 +78,7 @@ import {
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, registerRoute, type WorkHold, type WorkRequest } from "@civicsmith/kernel-work";
 import type { EntityId } from "@civicsmith/substrate-entities";
+import type { PartsReader } from "@civicsmith/substrate-norm-binding";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 
 export { DAY, HOUR, MINUTE, SECOND, START, type TestClock, WEEK } from "@civicsmith/clock";
@@ -232,10 +233,15 @@ export function starter<T>(name: string, make: (w: World) => T): (w: World) => T
   };
 }
 
-/** The office read in a corrected one's place: each itself, until organisations are started and say so. */
-export const readAsOf = starter("the offices read", (): { office: (body: EntityId) => EntityId } => ({
-  office: (body) => body,
-}));
+/** The office read in a corrected one's place, and what a body is part of: each itself, and part of nothing, until
+ *  organisations are started and say so. */
+export const readAsOf = starter(
+  "the offices read",
+  (): { office: (body: EntityId) => EntityId; parts: PartsReader } => ({
+    office: (body) => body,
+    parts: () => ({ lines: [], removed: [] }),
+  }),
+);
 
 /** Which texts are kept inside the team: none, until norms are started and say so. */
 export const keptOf = starter("the kept texts", (): { texts: KeptTexts } => ({ texts: () => null }));

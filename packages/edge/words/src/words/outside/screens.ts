@@ -1388,6 +1388,9 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.rule-of_rules": {
     en: "Each is one act of an office and the rules set beside it. The evidence decides whether a rule was followed, and Civicsmith states what the evidence shows, for each rule by itself. No member chose or worded an outcome. It has no grade of its own.",
   },
+  "screen.published.act-more": {
+    en: "Of what it concerned, and of the others who took part, not named above: {names}",
+  },
   "screen.published.rule-acted_by": { en: "Decided, signed or carried out by: {names}. The duty was the office's." },
   "screen.published.rule-cause": { en: "Why it happened: {says}" },
   "screen.published.rule-cause_not_established": { en: "Why it happened: cause not established." },
