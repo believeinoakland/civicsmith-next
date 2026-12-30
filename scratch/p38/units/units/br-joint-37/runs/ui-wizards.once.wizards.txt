@@ -1,0 +1,19 @@
+(node:22870) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-37
+> node --no-warnings tools/build-cache/src/cli.ts once test/wizards.test.ts
+
+✔ the ops asked and pressed here are their owners' (1.274962ms)
+✔ each of Civicsmith's own wizards leads to acts and wizards that there are (0.320451ms)
+✔ a walk opens each step's page on what the member had open, marks what was done, and comes back from a side trip (1.28908ms)
+✔ a walk keeps the draft of a case from its publication to the case, says where an option is started, and lists what starts at a screen (0.460597ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 549.759293
+ran and passed: packages/ui/wizards/test/wizards.test.ts

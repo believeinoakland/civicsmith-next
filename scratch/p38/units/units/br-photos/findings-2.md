@@ -1,0 +1,9 @@
+# Item 1217, second reader (29 December)
+Read: 0c9052687, d4bd15e68, 5a7b23550, the one place merge 7048fab24 resolved by hand (an import list, both sides kept).
+1. **The race is closed by construction.** `makeClaimed` reads what the copy is made of (`of`) and the areas in one turn without a wait, the areas are handed to `coveredPhoto`, which reads no mark; marks are never changed, only added and withdrawn, so `of` names the same areas for good. After each wait `madeOf` is asked again, and `ownCopy` gives a copy out only while `of` still holds. No other path makes a photo's copy. Areas are now `null` for a public photo, so "shown as it is" and "looked at, nothing marked" can't be confused either.
+2. `home_details`: every list of the kind is complete (renditions, words, both screens). Contracts of renditions, docket, docket-signing: `publicBy` told to owners and signers alone; `PhotoShown` names nobody. Sound.
+3. **Formats (new):** `withoutDetails` of found/images; copies of public photos made with it. JPEG of any process, PNG (interlaced and 16 bits too), GIF and WebP, moving ones too. Color profile kept without words, maker, device, date. Before, a public photo's copy lost its profile (a phone's Display P3 photo looked duller).
+4. `pixels` of a photo's copy may be null in a case and a docket entry (case-facts, case-document, public-docket, renditions, checker, its specification): the file's digest verifies it then, and other bytes are `file_altered`.
+5. A GIF's control block before a plain-text block was carried over to the next image; mended in strip.ts.
+6. HEIC left: details stand in items found through tables (iinf, iloc, extents, idat) that also lead to the image; not small and sure.
+Outside check, once: Pillow and littlecms open all copies of the fixtures (look/), same pixels, same colors after the profile, only orientation and profile left.

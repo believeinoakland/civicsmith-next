@@ -1,0 +1,3 @@
+A review copy, whose reader is outside the team, tells an act by its office alone where a paper that tells of the act itself is a document that wasn't public and that nobody has looked through (`isActOf`, `determinationCut` in src/copied.ts and src/cut-rules.ts). But a contract's number, or the day of the larger event, that was read in such a document still stands where the act itself was read in another one. Neither names anybody.
+
+What is wanted: each detail of an act goes with the document that it was read in. `actNamed` of `slice/determinations` gives which documents a detail rests on for a letter already; act-named's half in the case (docs/engineering/slices/port/owed/act-named.md, B) opens this. Found by reading pull request 1266; nothing was run for it.

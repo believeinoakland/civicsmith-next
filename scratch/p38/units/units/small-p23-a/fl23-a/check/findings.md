@@ -1,0 +1,25 @@
+Probes: check/probe/{names,duty,duty2,duty3}.cases.ts (run in workerd over the package's own test world).
+
+V1 defect packages/slice/case-checks/src/cited.ts:238-290 (connectionStated, dutySaid); like of it occurrenceStated :199-228; materials.ts:92
+A leg on a duty met (or power used) whose duty rests on a standard that is sold publishes that standard's whole text. Only standardStated puts the document in making.standards, by which it travels as passages_only. Probe "paywalled standard": norm of kind standard, access "paywalled", duty with source {kind: norm}, leg met_by: wants [], both documents travel "whole", no fault. A leg on the standard itself gives passages_only. Before this change such a leg held the case. An occurrence leg has the same omission. Breaks z2ae71, 5xvd8y.
+
+V2 defect packages/slice/case-evidence/src/connections.ts:66-84 (derivedOn, ofDuty), packages/slice/case-checks/src/cited.ts:318 (derivedMark)
+A match or a use taken back on a later day is stated as standing, and nobody is told. It is derived only as of the day the leg was cited. Probe "power taken back the next day": linkUse linked:false three days later; whatMoved gives causes [] and untold false, judgeCase of the kept case finds nothing, and a case composed afresh says "was used in ... This event used it.", wants []. The same act on the same day gives cited_again and finding_moved. Only the as_of among the connection's ids tells a reader; the owner is told nothing. Breaks 4v8k5m, and the want cited_again's promise "cites it as it stands now"; the member no longer says it, though asserted.by/says credits them with it.
+
+V3 defect packages/slice/case-checks/src/cited.ts:271 (dutySaid), :199 (occurrenceStated), checks.ts:186-202 (finding_moved)
+A duty or power that was withdrawn is stated as one that stands ("the duty of Port ... was met by"), with no word that it was withdrawn, no want and no notice. Probes "withdrawn duty", "power withdrawn": whatMoved says finding_moved, but a case composed after gives the same words with wants [], and judgeCase of the kept case finds no fault, since finding_moved compares the words and never pins.derived with the marks now (calculation_misstated does compare its mark). So the look voids the case and the full judging calls the same case sound. A canceled event likewise: "an inspection on a day not known, ..., canceled" "was met by"/"This event met it." Breaks 4v8k5m, 8ghvb1, k69p2v; obligations' contract: a withdrawn one "stays, shown withdrawn".
+
+V4 defect packages/slice/case-checks/src/persons.ts:52-55 (isCapital, isNamely), :75-82, :89-100
+A person named in Georgian exactly as the registry writes them is no fault. Georgian letters are category Ll with an uppercase mapping (Mtavruli) that ordinary writing never uses, so isNamely is false and a run "without any capital" counts nowhere. Probe: registry label and title both "ირაკლი ღარიბაშვილი": faults [], notice name_in_small_letters. Before the change it was found (two to five words in any case). Breaks 277yj4, 0pq0q9, t404bk and the design's "a script without capitals counts as it does now".
+
+V5 gap packages/slice/case-checks/contract.ts:390-393, :885-890; src/persons.ts:77
+A name the registry itself writes without a capital ("bell hooks"), written so in the case, is no fault, and is told as "not written as it writes that name", which is untrue. By the contract's own words ("counts where it is written as the record writes it: each word that begins there with a capital does in the case too") it counts. Probe: "What bell hooks did": faults [], notice; "What Bell Hooks did": fault. Contract and code disagree; breaks 277yj4 as the contract reads it.
+
+V6 gap packages/slice/case-checks/contract.ts:392-393; src/persons.ts:89-107
+"One written otherwise is told in a notice" fails for a name of one word and for one of more than five: "What madonna did" (registry Madonna) and "What maria de la cruz y lopez did" (registry Maria de la Cruz y Lopez) give neither fault nor notice. The notice's own text says two to five words, the fault's says all. The second is nobody's common word, and 277yj4 then fails in silence, which the notice was decided on to prevent.
+
+V7 gap packages/slice/case-checks/src/copied.ts:289, :316-319
+The rule stated there, "What can't be told whole, or is held in no document, may not be shown", isn't kept for a duty: one that stands on a member's word alone (source dependency, or practice with no passage) is shown to a reader outside as soon as its event has a document. Probes "dependency", "practice with no cite": undocumented ["duty"], mayShow [true]. `undocumented` isn't looked at. Breaks the package's own rule for fef1ad.
+
+V8 standard packages/slice/case-checks/src/persons.ts:57-70, :151-164
+The comment says the registry knows two spellings as one "without case, spacing and punctuation, and then without accents too". entitiesByAlias promises case, spacing and punctuation alone, and the probe bears it out: "What Jose Ruiz did" (registry José Ruiz) is neither fault nor notice. A reader of FOLDS is told accents are covered. Breaks 253mer.

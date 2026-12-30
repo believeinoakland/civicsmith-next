@@ -1,0 +1,55 @@
+(node:13117) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-14b
+> node --no-warnings tools/build-cache/src/cli.ts once test/program.test.ts
+
+✔ a sound case ends 0, each finding first, and always says the limit, the keys and the docket (399.640646ms)
+✔ a case that differs, or lacks something, ends 1 and says what and where; a supplied file completes it (150.879504ms)
+✔ an edition a determination rests on is told by its place and its manifest, and refuses nothing (41.740084ms)
+✔ another case's document given beside is compared by its acts, and one that isn't one ends 2 (41.790376ms)
+✔ a case with no finding never ends 0 (30.034993ms)
+✔ what could not be checked ends 2, and a signed page that is not what its facts say ends 1 (17.074062ms)
+✔ arguments not of the form print the usage and end 2, having opened nothing (0.414179ms)
+✔ a file that cannot be read, and keys, a lens or a seal that is refused, end 2 with nothing checked (11.976426ms)
+✔ keys taken after the case fail a stranger's signature, and those that may be older leave it in part (111.092527ms)
+✔ each signature is said in words, with how its key stands, and an axis in the format's own (190.966103ms)
+✔ what is not shown of the case as a whole is said once, and what is not shown of one finding is said at it (38.39641ms)
+✔ under a lens it prints the bar before and after, the statements that made it and the limit, and ends as without (42.020656ms)
+✔ each opened seal is checked beside the case, its limits always said, and one that does not agree ends 1 (135.981726ms)
+✔ nothing of a case reaches the terminal but as letters, in words and in JSON alike (79.931256ms)
+✔ as JSON it prints the answers whole on one line, a refusal among them (40.675785ms)
+✖ nothing it is built from carries the store or reaches a network (1.48274ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 15
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2289.172135
+
+✖ failing tests:
+
+test at test/program.test.ts:355:1
+✖ nothing it is built from carries the store or reaches a network (1.48274ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^@civicsmith\/(found-[a-z-]+|kernel-grammar|slice-(basis|case-document|case-facts|case-judging|seal-format)|tool-case-checker)$/. Input:
+  
+  '@civicsmith/slice-case-words'
+  
+      at TestContext.<anonymous> (file:///home/user/br-14b/packages/tool/case-checker/test/program.test.ts:365:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '@civicsmith/slice-case-words',
+    expected: /^@civicsmith\/(found-[a-z-]+|kernel-grammar|slice-(basis|case-document|case-facts|case-judging|seal-format)|tool-case-checker)$/,
+    operator: 'match',
+    diff: 'simple'
+  }
+FAILED: packages/tool/case-checker/test/program.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

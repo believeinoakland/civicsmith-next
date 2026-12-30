@@ -1,0 +1,19 @@
+(node:19336) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-37
+> node --no-warnings tools/build-cache/src/cli.ts once test/attaching.test.ts
+
+▶ attaching.cases.ts
+  ✔ an action is attached once, at a stage that takes it, where it presses this very breach to the office that acted, with Civicsmith's statement or without (29873.433498ms)
+  ✔ at the last stage an action says for what, for which rule, and of whom, by a line of the record or the profile's word (19845.776557ms)
+✔ attaching.cases.ts (52075.064141ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 52465.911833
+ran and passed: packages/slice/escalation/test/attaching.test.ts

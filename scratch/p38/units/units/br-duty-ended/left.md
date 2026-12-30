@@ -1,0 +1,6 @@
+- slice/case-document: "Fell due: {due}" (src/words.ts label.due) and "Fell due: undetermined" where nothing is owed; needs CitedOccurrence.due of slice/case-facts to tell the two apart. Flaw notice nymfre95t; whoever has br-people-1 or the next to open those packages.
+- Point 3 (nfzahd6gp, substrate/obligations): not begun, after claude/br-law-ended.
+- Point 4, the comment in intake/review (nacewqp5b): with a pull request that changes that contract anyway.
+- slice/plans (Port B) has its own notice for sourceEnded on Arising; not touched.
+- Pull request 1192 is open, ready, not merged. After it merges: close the ids in ids.txt. Commit 9ade5da35 (the reader's mend) is unread by anybody else.
+- Notices raised by the reader: npbea1tyq, njgrz556e, nqm1bkcbw.
