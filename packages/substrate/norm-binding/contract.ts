@@ -829,10 +829,10 @@ export type BindingFact = {
  *  that issued or adopted it, or to an office above that is outside it; `days`, in order, each
  *  on which whether it binds may turn by those lines, by the days of such records, or by whether the norm or one of `laws`
  *  was in force, and the day before each: so between two of them the answer turns by none of these, and what an adoption
- *  begun meanwhile makes of it shows on the later (`daysToAsk`). A day may tell of what others may not see: it is never
- *  kept or shown; `laws`, each that imposes it so, on whose own force that rests; and `events`, each at which
- *  such an adoption starts or by which it was made, or that is the decision of such a reliance. How a norm, a law, a line
- *  or an event stands is their owners' to tell, and nothing of it is said here. */
+ *  begun meanwhile makes of it shows on the later (`daysToAsk`); `laws`, each that imposes it so, on whose own force that
+ *  rests; and `events`, each at which such an adoption starts or by which it was made, or that is the decision of such a
+ *  reliance. How a norm, a law, a line or an event stands is their owners' to tell, and nothing of it is said here. A day
+ *  may tell of what others may not see: none is ever kept or shown, nor how many there are. */
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 export type BindingTurnsOn = {
   readonly norm: NormId;
