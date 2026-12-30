@@ -116,7 +116,8 @@ type Occurring = Extract<LegTarget, { readonly kind: "occurrence" }>;
 export const endKey = ({ obligation, occurrence }: Pick<Occurring, "obligation" | "occurrence">): EndUnshown =>
   `${obligation} ${occurrence}` as EndUnshown;
 /** The end of a cited duty's law or order as the project's own sight has it, `null` for none, as the case states it whoever
- *  asks; what tells it otherwise is kept for `conflicts.ts`. `seen` is the occurrence as the call sees it. */
+ *  asks; what tells it otherwise is kept for `conflicts.ts`, once for a finding, since one may cite a duty in both roles and
+ *  an owner acknowledges it by the finding and the duty. `seen` is the occurrence as the call sees it. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 export async function endOwn(
@@ -136,14 +137,16 @@ export async function endOwn(
     }),
   );
   if (own === undefined || whole === undefined) throw new TypeError("case-checks: two sights were asked");
-  if (isOtherwise(own, whole)) {
+  const key = endKey(target);
+  const isKept = making.endsApart.some((one) => one.key === key && one.question === at.question);
+  if (isOtherwise(own, whole) && !isKept) {
     const mine = endOf(seen);
     const unseen = !isOtherwise(own, mine);
     const last =
       unseen || mine === null || mine === "met"
         ? null
         : { day: mine.lastDay, exact: mine.exact, of: openedBy(endFound(making, source, mine.lastDay, ctx)) };
-    making.endsApart.push({ ...at, key: endKey(target), duty, unseen, end: { leg: at.leg, last } });
+    making.endsApart.push({ ...at, key, duty, unseen, end: { leg: at.leg, last } });
   }
   return own === "met" ? null : own;
 }
