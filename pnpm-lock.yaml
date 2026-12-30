@@ -690,6 +690,9 @@ importers:
       '@civicsmith/dist-bundler':
         specifier: workspace:*
         version: link:../bundler
+      '@civicsmith/edge-words':
+        specifier: workspace:*
+        version: link:../../edge/words
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
@@ -702,10 +705,19 @@ importers:
       '@civicsmith/slice-public-read':
         specifier: workspace:*
         version: link:../../slice/public-read
+      '@civicsmith/ui-shell':
+        specifier: workspace:*
+        version: link:../../ui/shell
     devDependencies:
+      '@civicsmith/ui-assets':
+        specifier: workspace:*
+        version: link:../../ui/assets
       '@types/node':
         specifier: ^22
         version: 22.20.8
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
       typescript:
         specifier: 7.1.2
         version: 7.1.2

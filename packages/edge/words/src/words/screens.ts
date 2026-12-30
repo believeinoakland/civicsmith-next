@@ -6,6 +6,7 @@
 // canon:gy6n52 — A sentence that carries a screen's data is keyed when the screen is built, as screen.<id>.<part>, with placeholders
 
 import { ACTION_SCREEN_WORDS } from "./action-screens.ts";
+import { INSTALL_SCREEN_WORDS } from "./install-screens.ts";
 import { OUTSIDE_SCREEN_WORDS, type ScreenWord } from "./outside/screens.ts";
 import { PLAN_SCREEN_WORDS } from "./plan-screens.ts";
 import { WIZARD_SCREEN_WORDS } from "./wizard-screens.ts";
@@ -15234,6 +15235,7 @@ const INSIDE_SCREEN_WORDS = {
 } as const satisfies Record<string, ScreenWord> & {
   readonly [K in
     | keyof typeof ACTION_SCREEN_WORDS
+    | keyof typeof INSTALL_SCREEN_WORDS
     | keyof typeof PLAN_SCREEN_WORDS
     | keyof typeof WIZARD_SCREEN_WORDS
     | keyof typeof OUTSIDE_SCREEN_WORDS]?: never;
@@ -15243,11 +15245,13 @@ const INSIDE_SCREEN_WORDS = {
  *  than the compiler writes down. */
 export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof ACTION_SCREEN_WORDS &
+  typeof INSTALL_SCREEN_WORDS &
   typeof PLAN_SCREEN_WORDS &
   typeof WIZARD_SCREEN_WORDS &
   typeof OUTSIDE_SCREEN_WORDS = {
   ...INSIDE_SCREEN_WORDS,
   ...ACTION_SCREEN_WORDS,
+  ...INSTALL_SCREEN_WORDS,
   ...PLAN_SCREEN_WORDS,
   ...WIZARD_SCREEN_WORDS,
   ...OUTSIDE_SCREEN_WORDS,
