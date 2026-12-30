@@ -40,7 +40,7 @@ export async function chainRead(
   for (const [id, one] of walked.findings) {
     const { question, version, basis } = one;
     const known = sight.get(id)?.known ?? null;
-    all &&= known !== null && !isWithheld(known, one.legs, seen.get(id) ?? []);
+    all &&= known !== null && !isWithheld(state, ctx, known, one.legs, seen.get(id) ?? []);
     findings.set(id, {
       question: question.id,
       words: question.words,
