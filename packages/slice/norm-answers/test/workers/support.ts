@@ -101,7 +101,12 @@ export async function begun(
   paper: string = contract("£72,000"),
   date = "2026-03-03",
   repeal: string | null = null,
-  rule: { readonly text: string; readonly citation?: string; readonly through?: { on: string; by: string } } = {
+  rule: {
+    readonly text: string;
+    readonly citation?: string;
+    readonly through?: { on: string; by: string };
+    readonly takes?: object;
+  } = {
     text: BYLAW,
   },
 ) {
@@ -113,7 +118,7 @@ export async function begun(
   const ends = by === null ? undefined : { on: "2026-02-01", by };
   const norm = await declared(w, text, "2019-05-01", ends, rule.citation, rule.through);
   await w.done("ann", recordAdoption, {
-    takes: { whole: true },
+    takes: rule.takes ?? { whole: true },
     norm,
     body: office,
     cites: { document: adoption, extent: paragraph(0) },
@@ -133,12 +138,13 @@ export async function begun(
     repeal: by as string | null,
   };
 }
-/** Has an office adopt a norm, by minutes of its own, on 1 May 2019. */
-export async function adopts(w: World, norm: string, office: string): Promise<void> {
-  const { document } = await bring(w, `Minutes of 1 May 2019: the city adopts ${norm}.`);
+/** Has an office adopt a norm, or a part of it, by minutes of its own, on 1 May 2019. */
+export async function adopts(w: World, norm: string, office: string, part: string | null = null): Promise<void> {
+  const what = part === null ? norm : `${part} of ${norm}`;
+  const { document } = await bring(w, `Minutes of 1 May 2019: the city adopts ${what}.`);
   const event = await eventOn(w, document, "2019-05-01");
   await w.done("ann", recordAdoption, {
-    takes: { whole: true },
+    takes: part === null ? { whole: true } : { whole: false, path: part },
     ...{ norm, body: office, act: { event }, from: { event }, detail: null, reason: "The minutes say so." },
     cites: { document, extent: paragraph(0) },
   });

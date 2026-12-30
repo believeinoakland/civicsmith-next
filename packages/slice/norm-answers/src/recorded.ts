@@ -99,12 +99,8 @@ export const turnsOnHeld = (state: State, norm: NormId, office: EntityId) =>
   );
 export const adoptionsHeld = (state: State, norm: NormId) =>
   onceHeld(state, named("adoptions", norm), () => adoptionsOf(state.given.bindings, state.given.whole(), norm));
-export const boundHeld = (
-  state: State,
-  of: { readonly norm: NormId; readonly body: EntityId; readonly date: string },
-  without: ReadonlySet<string>,
-) =>
-  onceHeld(state, named("binds", [of.norm, of.body, of.date, [...without].sort()]), () =>
+export const boundHeld = (state: State, of: OnDay & { readonly body: EntityId }, without: ReadonlySet<string>) =>
+  onceHeld(state, named("binds", [of.norm, of.path, of.body, of.date, [...without].sort()]), () =>
     bindsWithout(state.given.bindings, state.given.whole(), of, without),
   );
 export const lineSeenHeld = (state: State, line: LineId) =>

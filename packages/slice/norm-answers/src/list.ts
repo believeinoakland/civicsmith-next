@@ -345,7 +345,7 @@ function standingOver(state: State, within: CallContext | null, rule: Judged, da
 function displacing(state: State, within: CallContext | null, rule: Judged, date: string) {
   const { project, office } = rule;
   return standingOver(state, within, rule, date).flatMap(({ by, isUnsure }) => {
-    const { reads } = bindsOn(state, within, { project, norm: by.norm, office }, date);
+    const { reads } = bindsOn(state, within, { project, norm: by.norm, portion: by.path, office }, date);
     if (reads === "no") return [];
     return [{ by, is: isUnsure || reads === "not_known" ? ("unsure" as const) : ("on" as const) }];
   });
@@ -606,7 +606,7 @@ function isUndated(state: State, counts: (documents: readonly string[]) => boole
 export function boundOn(
   state: State,
   within: CallContext | null,
-  { project, norm, office }: Pick<Pair, "project" | "norm" | "office">,
+  { project, norm, portion, office }: Rule,
   date: string,
 ): BindingRead | null {
   const leads = turnsOnHeld(state, norm, office);
@@ -642,7 +642,7 @@ export function boundOn(
       ...events.filter((event) => !counts(eventDocuments(state, event))),
     ]),
   ]);
-  const read = boundHeld(state, { norm, body: office, date }, without);
+  const read = boundHeld(state, { norm, path: portion as PortionPath | null, body: office, date }, without);
   if (!read.ok || read.value.answer !== "benchmark") return read.ok ? read.value : null;
   // That nothing binds it is told only where nothing that was left out for its day may.
   const mayBind = read.value.restsOn.some((one) => !("outside" in one || "benchmark" in one || "kindDefault" in one));

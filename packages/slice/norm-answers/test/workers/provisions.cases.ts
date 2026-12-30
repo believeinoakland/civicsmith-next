@@ -99,7 +99,14 @@ export const Cases = casesObject({
         kind: "statute",
       });
       await holds(w, law, "4", document);
-      const imposing = { norm, body: act.office, by: { norm: law, path: null }, cites: first(document), reason };
+      const imposing = {
+        takes: { whole: true },
+        norm,
+        body: act.office,
+        by: { norm: law, path: null },
+        cites: first(document),
+        reason,
+      };
       await w.done("ann", recordImposition, imposing);
       const { document: paper } = await bring(w, "The harbour rules are not for the city.");
       const outside = { body: act.office, of: { norm }, cites: first(paper), from: null, to: null, reason };
