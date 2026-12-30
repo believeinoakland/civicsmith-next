@@ -1,0 +1,277 @@
+// The line that covered words of a PDF's page stood on: nothing of it tells how wide they were. Each layout is made twice,
+// about a short address and a long one, as a program would lay out each, and both copies must be the same.
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { readPdf } from "@civicsmith/found-formats-pdf";
+import { findPlaces, type Redacted, redactFile } from "../contract.ts";
+import { type Body, copied, HELVETICA, holds, line, type PageSpec, pages } from "./support.ts";
+
+const [SHORT, LONG] = ["4 Elm St", "4 Magnolia St"] as const;
+/** How wide words are in 10-point Helvetica. */
+const LETTERS = HELVETICA.split(" ").map(Number);
+const wideOf = (words: string): number => [...words].reduce((n, c) => n + LETTERS[c.charCodeAt(0) - 32]! / 100, 0);
+
+interface Layout extends PageSpec {
+  readonly more?: Record<number, Body>;
+  readonly catalog?: string;
+}
+/** A page's content about an address so wide, or that with what belongs to it. */
+type By = (address: string, wide: number) => string | Layout;
+
+async function copyOf(by: By, address: string): Promise<Redacted> {
+  const made = by(address, wideOf(address));
+  const { more = {}, catalog = "", ...page } = typeof made === "string" ? { content: made } : made;
+  const file = pages([page], more, catalog);
+  // A program that sets each letter by itself writes no blanks, and a line may hold the address twice.
+  const sought = new RegExp(address.replaceAll(" ", "\\s*"), "g");
+  const all = await findPlaces(file, (words) =>
+    [...words.matchAll(sought)].map((m) => ({ from: m.index, to: m.index + m[0].length })),
+  );
+  assert.ok(all.ok);
+  return copied(
+    await redactFile(
+      file,
+      all.found.flatMap(({ places }) => places),
+    ),
+  );
+}
+/** The words of a copy's page, as Civicsmith's reader reads them. */
+async function wordsIn(copy: Redacted): Promise<string> {
+  const read = await readPdf(copy.bytes);
+  assert.ok(read.ok);
+  return read.text.pages[0]!.text.replace(/\s+/g, " ").trim();
+}
+/** Each black mark of a copy: where it begins, and how wide it is. */
+const blackOn = (copy: Redacted): readonly string[] =>
+  [...holds(copy.bytes).matchAll(/q 0 g ([\d.]+) [\d.]+ ([\d.]+) [\d.]+ re f Q/g)].map(
+    ([, x, width]) => `${Number(x).toFixed(1)} ${Number(width).toFixed(1)}`,
+  );
+
+/** Asserts that the copy is the same whichever address stood there and that nothing is told of; answers one. */
+async function same(how: string, by: By, says: string): Promise<Redacted> {
+  const [one, other] = [await copyOf(by, SHORT), await copyOf(by, LONG)];
+  assert.equal(holds(one.bytes), holds(other.bytes), how);
+  assert.deepEqual([one.followed, other.followed], [[], []], how);
+  assert.equal(await wordsIn(one), says, how);
+  return one;
+}
+
+const at = (x: number, y: number, words: string, size = 10): string =>
+  `BT /F1 ${size} Tf 1 0 0 1 ${x.toFixed(3)} ${y} Tm (${words}) Tj ET\n`;
+/** Two other lines of the page, from its margin. */
+const OTHERS = line(100, 760, "The council met in May") + line(100, 748, "to hear the matter");
+const SAID = "The council met in May to hear the matter";
+
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+test("a line that lost an address is closed up, and is the same whichever stood there", async () => {
+  const town = await same(
+    "a town behind",
+    (a) => OTHERS + line(100, 700, `Ann Lee, ${a}, Oakland`),
+    `${SAID} Ann Lee, , Oakland`,
+  );
+  assert.equal(blackOn(town).length, 1);
+  assert.match(blackOn(town)[0]!, / 20\.0$/);
+  const both =
+    (between: string): By =>
+    (a) =>
+      OTHERS + line(100, 700, `From ${a}${between}${a} by day`);
+  assert.equal(blackOn(await same("two, words between", both(" and "), `${SAID} From and by day`)).length, 2);
+  assert.equal(blackOn(await same("two, nothing between", both(" "), `${SAID} From by day`)).length, 1);
+  await same(
+    "leader dots",
+    (a, wide) => OTHERS + line(100, 700, `${a} ${".".repeat(Math.round((200 - wide) / wideOf(".")))} 5`),
+    `${SAID} ... 5`,
+  );
+});
+
+test("nothing of a line's spacing stays that was reckoned with an address, however a program wrote it", async () => {
+  const says = `${SAID} Seen at , Oakland`;
+  // How much is left over of a line 160 points wide, for each of its blanks or letters.
+  const left = (wide: number): number => 160 - 80 - wide;
+  const of = (a: string): string => `Seen at ${a}, Oakland`;
+  const spaced =
+    (op: string, by: (a: string, wide: number) => number): By =>
+    (a, wide) =>
+      `${OTHERS}BT /F1 10 Tf ${by(a, wide).toFixed(3)} ${op} 1 0 0 1 100 700 Tm (${of(a)}) Tj 0 Tc 0 Tw 100 Tz ET\n`;
+  await same(
+    "between words",
+    spaced("Tw", (_, wide) => left(wide) / 20),
+    says,
+  );
+  await same(
+    "between letters",
+    spaced("Tc", (a, wide) => left(wide) / 2 / of(a).length),
+    says,
+  );
+  await same(
+    "letters stretched",
+    spaced("Tz", (_, wide) => 100 + left(wide) / 5),
+    says,
+  );
+  await same(
+    "slides",
+    (a, wide) =>
+      `${OTHERS}BT /F1 10 Tf 100 700 Td [(Seen) ${-280 - left(wide)} (at) ${-290 - left(wide)} (${a},) ${-300 - left(wide)} (Oakland)] TJ ET\n`,
+    says,
+  );
+  await same(
+    "stretched by its matrix",
+    (a, wide) => `${OTHERS}BT /F1 1 Tf ${(10 + left(wide) / 100).toFixed(3)} 0 0 10 100 700 Tm (${of(a)}) Tj ET\n`,
+    says,
+  );
+  // Each word in a state, a move, a clip, a text and a mark of its own.
+  const words = (a: string, wide: number): readonly (readonly [string, number])[] => {
+    let x = 100;
+    return ["Seen", "at", ...a.split(" "), "Oakland"].map((word) => {
+      const from = x;
+      x += wideOf(word) + 3 + left(wide) / 40;
+      return [word, from] as const;
+    });
+  };
+  await same(
+    "word by word",
+    (a, wide) => ({
+      content:
+        OTHERS +
+        words(a, wide)
+          .map(([w, x]) => {
+            const [place, w2] = [x.toFixed(3), wideOf(w).toFixed(2)];
+            return `q ${place} 698 ${w2} 10 re W n 1 0 0 1 ${place} 700 cm /G gs BT /Span <</BBox [0 0 ${w2} 9]>> BDC /F1 10 Tf (${w}) Tj EMC ET Q\n`;
+          })
+          .join(""),
+      resources: "/ExtGState <</G <</Type /ExtGState /ca 1>>>>",
+    }),
+    `${SAID} Seen at Oakland`,
+  );
+  await same(
+    "in a drawn group fitted to it",
+    (a, wide) => ({
+      content: `${OTHERS}/Fm Do\n`,
+      resources: "/XObject <</Fm 100 0 R>>",
+      more: {
+        100: {
+          dict: `/Type /XObject /Subtype /Form /BBox [95 695 ${(183 + wide).toFixed(2)} 712] /Resources <</Font <</F9 90 0 R>>>>`,
+          data: `BT /F9 10 Tf 100 700 Td (${of(a)}) Tj ET`,
+        },
+      },
+    }),
+    says,
+  );
+});
+
+test("a line set to the right or to the middle stays so, by the lines beside it", async () => {
+  const right = (y: number, words: string): string => at(400 - wideOf(words), y, words);
+  const set = await same(
+    "to the right",
+    (a) => right(760, "Oakland") + right(748, "City Hall") + right(700, `Ann Lee, ${a}`),
+    "Oakland City Hall Ann Lee,",
+  );
+  assert.deepEqual(blackOn(set), ["380.0 20.0"]);
+  const middle = (y: number, words: string): string => at(300 - wideOf(words) / 2, y, words);
+  await same(
+    "to the middle, after a blank of its own",
+    (a) =>
+      middle(760, "Oakland") + middle(748, "City Hall") + at(296 - wideOf(a), 700, " ") + middle(700, `Ann Lee, ${a}`),
+    "Oakland City Hall Ann Lee,",
+  );
+});
+
+test("a line read upward or upside down is closed up as any", async () => {
+  const set = (matrix: string, words: string): string => `BT /F1 10 Tf ${matrix} Tm (${words}) Tj ET\n`;
+  await same("upward", (a) => set("0 1 -1 0 300 100", `Seen at ${a}, Oakland`), "Seen at , Oakland");
+  await same("upside down", (a) => set("-1 0 0 -1 400 700", `Seen at ${a}, Oakland`), "Seen at , Oakland");
+});
+
+test("a page's structure and its places to go to don't say how wide an address was", async () => {
+  await same(
+    "the structure, and a place behind",
+    (a, wide) => ({
+      content: `/P <</MCID 0>> BDC\n${line(100, 700, a)}EMC\n`,
+      more: {
+        100: "<</Type /StructTreeRoot /K 101 0 R>>",
+        101: `<</Type /StructElem /S /TD /P 100 0 R /Pg 10 0 R /K 0 /A <</O /Layout /Width ${wide} /BBox [1 1 ${wide} 9]>>>>`,
+      },
+      catalog: `/StructTreeRoot 100 0 R /Dests <</note [10 0 R /XYZ ${100 + wide} 710 null]>>`,
+    }),
+    "",
+  );
+});
+
+test("what a column holds is never moved: where one or a box ends the line the place is told of", async () => {
+  const told = async (by: By, stays: readonly string[]): Promise<void> => {
+    for (const address of [SHORT, LONG]) {
+      const copy = await copyOf(by, address);
+      assert.deepEqual(copy.followed, [0]);
+      const made = by(address, wideOf(address)) as string;
+      for (const one of stays) {
+        const place = new RegExp(`([\\d.]+) \\d+ Tm \\(${one}\\)`).exec(made)![1]!;
+        assert.ok(holds(copy.bytes).includes(`${Number(place)} `), one);
+        assert.match(await wordsIn(copy), new RegExp(one));
+      }
+    }
+  };
+  for (const off of [2.5, 5, 20]) {
+    const row = (y: number, name: string, sum: string, next: number): string => at(100, y, name) + at(next, y, sum);
+    await told(
+      (a, wide) =>
+        row(724, "Home", "Rent", 100 + wide + off) +
+        row(712, "9 Oak", "700", 100 + wide + off) +
+        row(700, a, "500", 100 + wide + off),
+      ["500", "700"],
+    );
+  }
+  await told((a) => `${105 + wideOf(`Lee, ${a}`)} 600 0.5 150 re f\n${at(100, 700, `Lee, ${a}`)}`, []);
+  await told((a, wide) => `95 670 ${wide + 40} 50 re S\n${at(100, 700, `Lee, ${a}`)}${at(100, 685, "Oak")}`, []);
+  // A letterhead's block at the right keeps its beginning, and may be as wide as its longest line.
+  await told(
+    (a, wide) =>
+      at(100, 730, "City") +
+      [720, 710].map((y) => at(500 - 45 - wide, y, "City Hall")).join("") +
+      at(500 - 45 - wide, 700, `${a}, Oakland`),
+    ["City Hall"],
+  );
+  // Another column of a newspaper.
+  await told(
+    (a) =>
+      [712, 700, 688]
+        .map((y) => at(100, y, y === 700 ? `at ${a}, now` : "it was said") + at(300, y, "Another"))
+        .join(""),
+    ["Another"],
+  );
+});
+
+test("a line that can't be set anew goes under the black whole", async () => {
+  const scan: By = (a) => ({
+    content: `q 600 0 0 800 0 0 cm /Im Do Q\nBT 3 Tr ET ${line(100, 700, `Seen at ${a}, Oakland`)}`,
+    resources: "/XObject <</Im 100 0 R>>",
+    more: {
+      100: {
+        dict: "/Type /XObject /Subtype /Image /Width 60 /Height 80 /BitsPerComponent 8 /ColorSpace /DeviceGray",
+        data: new Uint8Array(4800).fill(200),
+      },
+    },
+  });
+  assert.deepEqual(blackOn(await same("on a picture", scan, "")), ["0.0 600.0"]);
+  const struck: By = (a) => `${OTHERS}${line(100, 700, `Seen at ${a}`)}99 702.5 24 0.5 re f\n`;
+  assert.deepEqual(blackOn(await same("words struck out", struck, SAID)), ["0.0 600.0"]);
+  const rest = "the hearing on the matter that the council had put off ".repeat(3);
+  assert.ok(wideOf(rest) > 580);
+  const full: By = (a) => `${OTHERS}${line(8, 700, `${a} ${rest}`)}`;
+  await same("words that don't fit", full, SAID);
+});
+
+test("an accent stays over its letter, and pale words are read where their ground went", async () => {
+  await same(
+    "an accent",
+    (a) => OTHERS + line(100, 700, `${a}, Cafe`) + at(100 + wideOf(`${a}, Caf`) + 1.1, 700, "`"),
+    `${SAID} , Cafe \``,
+  );
+  const pale = await same(
+    "on a ground of its own",
+    (a, wide) => `${OTHERS}0 0 1 rg 98 697 ${wide + 45} 12 re f 1 g ${line(100, 700, `${a}, Oakland`)}0 g\n`,
+    `${SAID} , Oakland`,
+  );
+  assert.deepEqual(pale.leftOut, ["drawings"]);
+  assert.doesNotMatch(holds(pale.bytes), /1 g\n\/Set/);
+});

@@ -1334,18 +1334,18 @@ const blackOn = (copy: Uint8Array): readonly string[] =>
   [...holds(copy).matchAll(/q 0 g ([\d.]+) [\d.]+ ([\d.]+) [\d.]+ re f Q/g)].map(([, x, width]) => `${x} ${width}`);
 
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
-test("the black over words found is the same whichever they were, and ends at what stays beside them", async () => {
+test("the black over words found is the same whichever they were, and ends at the side of a table; words beside them are set anew", async () => {
   const [short, long] = ["4 Elm St", "12345 Martin Luther King Junior Way"];
   const over = async (words: string, beside = "") => (await without(words, line(100, 700, words) + beside)).bytes;
   assert.deepEqual(blackOn(await over(short)), ["0 600"]);
   assert.deepEqual(await over(short), await over(long));
-  // A word, the side of a table and a word before each end it, and all three stay.
+  // Words before and behind it stay, on a line that is closed up.
   const beside = `${line(60, 700, "At")}${line(420, 700, "Oakland")}`;
   const ended = await over(short, beside);
   assert.deepEqual(ended, await over(long, beside));
   assert.match(holds(ended), /Oakland/);
   const [from, width] = blackOn(ended)[0]!.split(" ").map(Number);
-  assert.ok(from! > 68 && from! < 72 && Math.abs(from! + width! - 420) < 0.1);
+  assert.ok(from! > 72 && from! < 74 && Math.abs(width! - 20) < 0.1);
   assert.equal(blackOn(await over(short, "400 650 1 90 re f\n"))[0], "0 400");
   // The line beneath them, and the ground behind them, end where they do.
   const lined = (words: string, across: number) =>
@@ -1369,15 +1369,15 @@ test("a picture that words stand on loses its points as far as the black goes, a
   assert.deepEqual(one.bytes, (await scan("12345 Martin Luther King Junior Way")).bytes);
 });
 
-test("words that a letter follows close behind are told of, and those that end short of the next column aren't", async () => {
+test("words before a column are told of, and those with other words on their line aren't, since that is closed up", async () => {
   const [above, below] = [line(100, 712, "The council met in May to hear"), line(100, 688, "the matter in June.")];
   const told = async (...content: readonly string[]) => (await without("4 Elm St", content.join(""))).followed;
-  assert.deepEqual(await told(above, line(100, 700, "from 4 Elm St, Oakland"), below), [0]);
+  assert.deepEqual(await told(above, line(100, 700, "from 4 Elm St, Oakland"), below), []);
   assert.deepEqual(await told(above, line(100, 700, "Seen at 4 Elm St"), below), []);
-  // A cell that nearly fills its column is told of, since the column may be as wide as it.
+  // A column may be as wide as the cell; what stands in no column by any other row is a word of the line.
   const row = (y: number, words: string) => line(100, y, words) + line(155, y, "Black");
-  assert.deepEqual(await told(row(712, "9 Oak"), row(700, "4 Elm St"), row(688, "8 Bay Rd")), []);
-  assert.deepEqual(await told(line(100, 700, "4 Elm St"), line(147, 700, "Black")), [0]);
+  assert.deepEqual(await told(row(712, "9 Oak"), row(700, "4 Elm St"), row(688, "8 Bay Rd")), [0]);
+  assert.deepEqual(await told(line(100, 700, "4 Elm St"), line(147, 700, "Black")), []);
   // A line above set so close that it reaches a hair into theirs neither ends the black nor counts as behind them.
   const one = await without("4 Elm St", line(145, 708.5, "denied") + line(100, 700, "4 Elm St"));
   assert.deepEqual([blackOn(one.bytes), one.followed], [["0 600"], []]);
@@ -1402,7 +1402,7 @@ q 50 694 ${across + 52} 18 re W n ${line(60, 700, "At")}${line(100, 700, words)}
   assert.match(holds(one.bytes), /At/);
 });
 
-test("words whose width the page still tells otherwise are told of: on a slanted line, before a drawing, a comment or a number that goes too, or read upside down", async () => {
+test("words whose width the page still tells otherwise are told of: on a slanted line, before a drawing or a comment; words behind them, a number that goes too or not, tell nothing", async () => {
   const told = async (content: string) => (await without("4 Elm St", content)).followed;
   const set = (matrix: string, words: string) => `BT /F1 10 Tf ${matrix} Tm (${words}) Tj ET\n`;
   assert.deepEqual(await told(set("0.9994 0.0349 -0.0349 0.9994 100 700", "4 Elm St")), [0]);
@@ -1412,12 +1412,12 @@ test("words whose width the page still tells otherwise are told of: on a slanted
   // A comment set where the words end.
   const noted = "/Annots [<</Type /Annot /Subtype /Text /Rect [142 698 160 716] /Contents (Seen)>>]";
   assert.deepEqual((await without("4 Elm St", line(100, 700, "4 Elm St"), "", {}, noted)).followed, [0]);
-  // A number that goes too leaves one gap with them, which what stays behind it ends.
+  // A number that goes too is one gap with them.
   const both = async (words: string) =>
     (await without("4 Elm St", line(100, 700, words), "", {}, "", "510 555 0134")).followed;
-  assert.deepEqual(await both("4 Elm St 510 555 0134 by day"), [0, 1]);
+  assert.deepEqual(await both("4 Elm St 510 555 0134 by day"), []);
   assert.deepEqual(await both("4 Elm St 510 555 0134"), []);
   // Upside down, the words before stand to the right and those after to the left.
-  assert.deepEqual(await told(set("-1 0 0 -1 300 700", "4 Elm St, Oakland")), [0]);
+  assert.deepEqual(await told(set("-1 0 0 -1 300 700", "4 Elm St, Oakland")), []);
   assert.deepEqual(await told(set("-1 0 0 -1 300 700", "Seen at 4 Elm St")), []);
 });

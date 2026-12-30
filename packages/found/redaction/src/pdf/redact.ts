@@ -11,7 +11,20 @@ import { bytesOf, concat, digestOf, latin1 } from "../platform.ts";
 import { pause } from "../reading.ts";
 import { noPlace, Room, unproven, unreadable } from "../refusal.ts";
 import { type Copy, type LeftOuts, type Passages, shownOr } from "../words.ts";
-import { type Area, boxOf, type Matrix, meets, type Rect, Shown, START, times, Walk, walkContent } from "./content.ts";
+import {
+  type Area,
+  boxOf,
+  isIn,
+  type Matrix,
+  meets,
+  type Rect,
+  Shown,
+  START,
+  type Stretch,
+  times,
+  Walk,
+  walkContent,
+} from "./content.ts";
 import { cutFonts } from "./font-cut.ts";
 import {
   compressed,
@@ -40,7 +53,7 @@ import { type Recoded, recodeContents } from "./recode.ts";
 import { isAsNamed, ownUnder, saidIn, tellsIn, tellsPacked, withFonts, withoutTags, wordsIn } from "./said.ts";
 import { scrubbed } from "./scrub.ts";
 import { Sight } from "./sight.ts";
-import { withBlack } from "./widths.ts";
+import { liesOn, withBlack } from "./widths.ts";
 
 type Entries = Readonly<Record<string, PdfValue>>;
 
@@ -202,7 +215,7 @@ async function walkPage(
   if (!again && areas.length) throw unproven("page_unread", areas[0]!.place);
   for (const a of annotationsOf(g, page)) {
     const d = g.dict(a);
-    if (!d || (areas.length > 0 && inAreas(g, d, areas).length > 0)) continue;
+    if (!d || (areas.length > 0 && (inAreas(g, d, areas).length > 0 || liesOn(g, a, areas)))) continue;
     for (const v of drawnBy(g, d)) {
       const s = g.get(v);
       const drawn = isStream(s) ? await g.plain(s) : null;
@@ -324,12 +337,7 @@ export async function redactPdf(
       continue;
     }
     if (cut.whole !== null) await cutWhole(walk, g, page, cut.whole, passages, { gone, parted }, leftOut);
-    else {
-      const told = await withBlack(g, page, sheetOf(g, page), cut.areas, (at) => fitted.has(at));
-      cut.areas = [...told.areas];
-      followed.push(...told.followed);
-      await cutAreas(walk, g, page, cut, passages, { gone, parted }, leftOut);
-    }
+    else followed.push(...(await cutAreas(walk, g, page, cut, fitted, passages, { gone, parted }, leftOut)));
     // A page's own words are let go once it is known what to look for of them.
     for (const [at, shown] of walk.words) {
       if (UNKNOWN_WORD.test(shown.text)) unknown ??= at;
@@ -386,7 +394,36 @@ export async function redactPdf(
 // looked for.
 export const UNKNOWN_WORD = /\ufffd{2}|[\p{L}\p{N}]\ufffd|\ufffd[\p{L}\p{N}]/u;
 
-const drawnOver = ({ rect, line }: Area): string => blackOver(line?.black ?? rect);
+/** The lines of a page that were set anew, or went under the black whole. */
+const linesOf = (areas: readonly Area[]): ReadonlyMap<Stretch, Area> =>
+  new Map(areas.flatMap((a) => (a.line?.stretch?.set ? [[a.line.stretch, a] as const] : [])).reverse());
+/** All that is drawn over the areas of a page. */
+const drawnOver = (areas: readonly Area[]): string =>
+  [
+    ...areas.flatMap(({ rect, line }) => (line?.stretch?.set ? [] : [line?.black ?? rect])),
+    ...[...linesOf(areas).keys()].flatMap(({ set }) => set!.marks),
+  ]
+    .map(blackOver)
+    .join("");
+/** The areas of a page in which its copy has nothing: of a line set anew its marks, as high as no other line reaches. */
+const emptyIn = (areas: readonly Area[]): readonly Area[] => [
+  ...areas.filter(({ line }) => !line?.stretch?.set?.letters.length),
+  ...[...linesOf(areas)].flatMap(
+    ([
+      {
+        along,
+        set,
+        strip: [low, high],
+      },
+      { place },
+    ]) =>
+      set!.letters.length === 0
+        ? []
+        : set!.marks.map(
+            (m): Area => ({ rect: along === 0 ? [m[0], low, m[2], high] : [low, m[1], high, m[3]], place }),
+          ),
+  ),
+];
 const blackOver = ([x0, y0, x1, y1]: Rect): string =>
   `q 0 g ${[x0, y0, x1 - x0, y1 - y0].map(numberText).join(" ")} re f Q\n`;
 
@@ -407,28 +444,31 @@ async function cutAreas(
   g: Graph,
   page: number,
   cut: PageCut,
+  fitted: ReadonlySet<number>,
   passages: Passages,
   out: Out,
   leftOut: LeftOuts,
-): Promise<void> {
-  const { areas } = cut;
+): Promise<readonly number[]> {
   const plain = cut.seen.length ? await contentOf(g, page) : null;
-  const sight = plain && (await sightOf(g, page, plain, areas));
-  const unseen = sight ? sight.settle(cut.seen, areas) : null;
+  const sight = plain && (await sightOf(g, page, plain, cut.areas));
+  const unseen = sight ? sight.settle(cut.seen, cut.areas) : null;
   cut.isCleared = unseen !== null;
-  if (unseen) leftOut.add("hidden_words");
+  const told = await withBlack(walk, page, sheetOf(g, page), cut.areas, (at) => fitted.has(at), cut.isCleared);
+  const areas = (cut.areas = [...told.areas]);
+  if (unseen || told.isLess) leftOut.add("hidden_words");
   const { again } = await walkPage(walk, g, page, areas, cut.isCleared ? sight : null);
   if (cut.isCleared && !sight?.isAll) throw unproven("letters_unseen", cut.seen[0]!.place);
   const left = await dropAnnotations(walk, g, page, areas, passages, out, leftOut, cut.isCleared);
   const content = await g.addStream(
     copyOf({}),
-    concat([bytesOf("q\n"), again!.bytes, bytesOf("Q\n"), ...areas.map((a) => bytesOf(drawnOver(a)))]),
+    concat([bytesOf("q\n"), again!.bytes, bytesOf("Q\n"), bytesOf(drawnOver(areas))]),
   );
   setPage(g, page, (d) => {
     d.Contents = ref(content);
     d.Resources = dict(again!.resources);
     if (d.Annots !== undefined) d.Annots = list(left);
   });
+  return told.followed;
 }
 
 async function cutWhole(
@@ -541,8 +581,9 @@ async function dropAnnotations(
     const d = g.dict(a);
     if (!d) continue;
     const hit = inAreas(g, d, areas);
+    const isBeside = !hit.length && liesOn(g, a, areas);
     const goes = isCleared && !hit.length && isUnseen(g, d, sheet);
-    if (!hit.length && !goes) {
+    if (!hit.length && !goes && !isBeside) {
       left.push(a);
       continue;
     }
@@ -553,6 +594,8 @@ async function dropAnnotations(
       leftOut.add(g.name(d.Subtype) === "Link" ? "links" : "notes");
     const n = refOf(a);
     if (n !== null) out.gone.add(n);
+    // One about the words that stay is lost, and may be said elsewhere.
+    if (isBeside) continue;
     // A field shown in several places keeps its value apart from them.
     for (let up = refOf(d.Parent), i = 0; up !== null && i < 64; i++) {
       const field = copyOf(g.dict(ref(up)) ?? {});
@@ -770,10 +813,11 @@ async function provePdf(
     }
     // The boxes drawn over the areas are this copy's own, and stand last.
     const plain = latin1((await contentOf(g, page)) ?? new Uint8Array(0));
-    const boxes = cut.areas.map(drawnOver).join("");
+    const boxes = drawnOver(cut.areas);
     if (!plain.trimEnd().endsWith(boxes.trimEnd())) throw unproven("copy_differs");
     const content = bytesOf(plain.slice(0, plain.lastIndexOf(boxes.trimEnd())));
-    await walkContent(check, content, g.inherited(page, "Resources"), SAME, cut.areas, new Shown());
+    await walkContent(check, content, g.inherited(page, "Resources"), SAME, emptyIn(cut.areas), new Shown());
+    await proveLines(g, page, content, cut.areas);
     if (cut.isCleared) {
       const sight = await sightOf(g, page, content, cut.areas);
       if (sight.settle(cut.seen, cut.areas)) throw unproven("still_hidden", cut.seen[0]!.place);
@@ -783,7 +827,8 @@ async function provePdf(
     }
     if (check.words.size) throw unproven("still_shown", [...check.words.keys()][0]!);
     for (const a of annotationsOf(g, page))
-      if (inAreas(g, g.dict(a) ?? {}, cut.areas).length) throw unproven("still_shown", cut.areas[0]!.place);
+      if (inAreas(g, g.dict(a) ?? {}, cut.areas).length || liesOn(g, a, cut.areas))
+        throw unproven("still_shown", cut.areas[0]!.place);
   }
   // A picture cut on one page and whole on another still shows what was removed.
   const twice = [...made.cutPictures.keys()].filter((n) => made.painted.has(n));
@@ -794,6 +839,23 @@ async function provePdf(
   await proveHidden(g, held, walk, passages, rest);
   await proveReading(g, copy, original, cuts, shownAt, passages);
   return { shownAt: [...shownAt].sort((a, b) => a - b).map(place), unread: unread.map(place) };
+}
+
+// On each line that was set anew stands what was set there and nothing else, each letter where it was put.
+async function proveLines(g: Graph, page: number, content: Uint8Array, areas: readonly Area[]): Promise<void> {
+  const lines = linesOf(areas);
+  if (lines.size === 0) return;
+  const shown = new Shown("marks");
+  await walkContent(new Walk(g, null), content, g.inherited(page, "Resources"), SAME, [], shown);
+  for (const [stretch, { place }] of lines) {
+    const here = shown.marks!.letters.filter((one) => isIn(stretch, one.em, one.box));
+    const { letters } = stretch.set!;
+    const isAsSet = letters.every(({ to, says }, i) => {
+      const one = here[i];
+      return one?.says === says && Math.hypot(one.em[4] - to[4], one.em[5] - to[5]) < 0.1;
+    });
+    if (here.length !== letters.length || !isAsSet) throw unproven("still_shown", place);
+  }
 }
 
 // The pages that still paint one of these pictures as it was.
@@ -947,7 +1009,7 @@ async function proveReading(
   g.release();
   await proveText(copy, original, cuts, shownAt, passages);
   const asks: { readonly page: number; readonly area: Area }[] = [];
-  for (const [i, cut] of cuts) for (const area of cut.areas) asks.push({ page: i, area });
+  for (const [i, cut] of cuts) for (const area of emptyIn(cut.areas)) asks.push({ page: i, area });
   if (!asks.length) return;
   for (const [n, { page, area }] of asks.entries()) {
     const link = g.add(

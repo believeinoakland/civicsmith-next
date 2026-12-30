@@ -785,12 +785,12 @@ export type RedactorCode =
   | "still_shown";
 
 /** What the redactor says of a copy it made, for the member who looks at it, as `found/redaction` states each: what
- *  the copy leaves out that nobody marked; which removals had words that were not looked for in the rest of it; where a
- *  removed passage still shows, which the member allowed; and where it may show words that could not be read, so that a
+ *  the copy leaves out that nobody marked; which removals had words that were not looked for in the rest of it, and of which its
+ *  page still shows, or may, how wide the words were (`followed`; of a copy made before that was told, none); where a removed passage still shows, which the member allowed; and where it may show words that could not be read, so that a
  *  person must look; the last two each by its extent. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
-export type CopyTold = Pick<Redacted, "leftOut" | "unsought"> & {
+export type CopyTold = Pick<Redacted, "leftOut" | "unsought" | "followed"> & {
   readonly stillShown: readonly JsonValue[];
   readonly unread: readonly JsonValue[];
 };

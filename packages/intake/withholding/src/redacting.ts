@@ -128,7 +128,7 @@ function redactionSeen(state: State, ctx: CallContext, row: Row): C.Redaction | 
     document,
     removals: JSON.parse(String(row.removals)),
     made: String(row.made),
-    told: row.told === null ? null : JSON.parse(String(row.told)),
+    told: row.told === null ? null : { followed: [], ...JSON.parse(String(row.told)) },
     copy,
     bytes: Number(row.bytes),
     by: String(row.by_actor),
@@ -263,13 +263,13 @@ export async function redactRun(state: State, ctx: CallContext, args: Redacting)
       const { code, detail, place, shownAt } = redacted;
       return keepRefusal({ why: code, detail, place, shownAt });
     }
-    const { bytes, mediaType: type, leftOut, unsought, stillShown, unread } = redacted.value;
+    const { bytes, mediaType: type, leftOut, unsought, stillShown, unread, followed } = redacted.value;
     // More than can be kept with a copy: the member couldn't be told where to look.
-    if (bytesIn({ stillShown, unread, unsought }) > TOLD_BYTES_MAX)
+    if (bytesIn({ stillShown, unread, unsought, followed }) > TOLD_BYTES_MAX)
       return keepRefusal({ why: "file_unreadable", detail: "too_large", place: null, shownAt: [] });
     const kept = await files.keep(only(bytes), null);
     if (!kept.ok) return refuse(notMismatched(kept.code));
-    const said: C.CopyTold = { leftOut, unsought, stillShown, unread };
+    const said: C.CopyTold = { leftOut, unsought, stillShown, unread, followed };
     return accept<Made>({ file: kept.value, told: said, name: seen.name, mediaType: type });
   }
   /** Keeps why the copy was refused, for the member alone, unless the document has gone from them meanwhile. */
