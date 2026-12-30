@@ -190,7 +190,7 @@ export type Known<T> =
 /** A copy of Civicsmith that an account holds, under its short name: its team's name, as the copy shows it to anybody,
  *  `null` where the team gave none; whether its last work was finished with nothing missing (`Finished.whole`); the
  *  release its programs are of; the plan that work was begun with, where it was not finished, and `null` where it was;
- *  its address, `null` where it has none; whether it was claimed; which members it has; and whether it still owes
+ *  its address, `null` where it has none or the account did not tell it; whether it was claimed; which members it has; and whether it still owes
  *  recording the team that makes its record, which an update tells of and never does.
  *
  *  `finished`, `version` and `begun` are read from the account and not from the copy, so one that does not answer still

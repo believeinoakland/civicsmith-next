@@ -18,6 +18,9 @@ export const nameOf = (copy: string, of: "main" | Ending): string => (of === "ma
 /** The lock's Worker. No short name has an underscore, so no copy can be called this. */
 export const LOCK = "civicsmith_install_lock";
 
+/** The setting of a copy's `installing` Worker that holds the plan, as JSON. */
+export const PLAN = "PLAN";
+
 export const SHORT_NAME_MOST = 48;
 
 export function shortNameFault(typed: string): ShortNameFault | null {

@@ -59,7 +59,7 @@ The contracts are `packages/dist/bundler/contract.ts` and `packages/dist/install
 
 ## What the installer's code needs
 
-- **From Cloudflare, by hand, once (Bob's acts):** an OAuth client that is public, with PKCE and no secret, `callback` as its return address, a verified domain, and `PERMISSIONS` as its scopes. The scopes' ids are to be read from Cloudflare's own list then, and whether gateways are among them. No connection to an organization's own network is asked for, since a plan can't name one. Making it public can't be undone.
+- **From Cloudflare, by hand, once (Bob's acts):** an OAuth client that is public, with PKCE and no secret, `callback` as its return address, a verified domain, and `PERMISSIONS` as its scopes. The scopes' ids are those that `wrangler` 4.177.0 lists as Cloudflare's, the gateways' (`aig.write`) among them; whether the client may ask for each shows as it is registered. No connection to an organization's own network is asked for, since a plan can't name one. Making it public can't be undone.
 - **An address** the installer is served at.
 - **The builder** of (6). It can only be proved on an account, so it is written last, behind one function: if the trial shows another way, nothing else changes.
 - **Pages:** drawn with `ui/assets`, their words in `edge/words` (`src/words/screens.ts`): a sentence for each `CheckName`, `StepName`, `StopCode`, `RequestCode`, `Without`, `PermissionReason`, `Working`, `Level`; the guide "Get ready"; who controls the copy (`ad1tdc`).

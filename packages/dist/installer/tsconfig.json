@@ -18,6 +18,9 @@
     },
     {
       "path": "../../kernel/store"
+    },
+    {
+      "path": "../../slice/public-read"
     }
   ]
 }
