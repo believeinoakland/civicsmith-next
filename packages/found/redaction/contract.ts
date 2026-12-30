@@ -174,10 +174,12 @@ export type LeftOut =
  * the place of a row in a list sorted by it, or, on a page of a PDF, of a place in `followed`, the width of a column, a box
  * or a block, the size of letters shrunk to fit, or how many words of it were marked. Nor, of any place there: where its
  * line broke, and over how many lines the words ran, which in a text that runs on from line to line tells how wide they were
- * but for the width of the next line's first word, and is so of nearly every place in one; how small a program made a whole page to fit its widest row; whether its
+ * but for the width of the next line's first word: that is so of nearly every place in one, so no place is listed for it, and
+ * whoever shows a copy to the one who judges it says it of every copy; how small a program made a whole page to fit its widest row; whether its
  * letters were set apart by more than a seventh of their height; by chance, what stands by it just as words of a sentence would: a line that begins as others
  * do though a block beside it was as wide as it, or a column blank on the words' own row that on the rows around it stands
- * off, to a sixteenth of a letter's height, by a blank between words; and what an area drawn
+ * off, to a sixteenth of a letter's height, by a blank between words, or a hundredth of a point in where a line stands that a
+ * program reached by rounded steps over the words; and what an area drawn
  * by hand leaves in sight beside it. Else the page says nothing of how many letters went, where each stood or how far they
  * reached. Nor do the fonts
  * tell which letters went, or in which order they first came; nor a PNG's rows, by how they are written, what they
