@@ -568,13 +568,15 @@ export const judgmentKinds: (judgments: Judgments) => {
 // ---- whether a decision still stands ----
 
 /** Why a standing answer is what it is. Not standing: a treatment of `ENDING_TREATMENTS` effective on or before the
- *  date; a stay in effect on the date; or, for a portion asked, a modification of that portion effective on or before
- *  the date. Standing: an affirmance effective on or before the date, with nothing that ends or stays it and no
- *  rehearing granted after it whose outcome is not held. Undetermined: no ending treatment or affirmance is held, so
- *  the later history is not read; a treatment that would decide rests on a later judgment whose start is not stated, or
- *  on an event with no date; a stay began on or before the date and its end is not stated; or a rehearing granted on or
- *  before the date has no outcome held, an affirmance or an ending treatment effective on or after it and on or before
- *  the date (a stay, a modification or another rehearing granted is none). */
+ *  date; a stay in effect on the date; or, for a portion asked, a modification of that portion, or of one that it lies
+ *  in, effective on or before the date. Standing: an affirmance effective on or before the date, with nothing that ends
+ *  or stays it and no rehearing granted after it whose outcome is not held. Undetermined: no ending treatment or
+ *  affirmance is held, so the later history is not read; for a portion asked, a modification by then of a part of it, or
+ *  of a portion whose number doesn't tell whether one lies in the other (`modified_in_part`); a treatment that would
+ *  decide rests on a later judgment whose start is not stated, or on an event with no date; a stay began on or before
+ *  the date and its end is not stated; or a rehearing granted on or before the date has no outcome held, an affirmance
+ *  or an ending treatment effective on or after it and on or before the date (a stay, a modification or another
+ *  rehearing granted is none). */
 // canon:b8a7g7 — Whether a decision still stands on a date is answered standing, not standing or undetermined, never by default
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type StandingReason =
@@ -582,7 +584,12 @@ export type StandingReason =
   | { readonly state: "standing"; readonly why: "affirmed"; readonly by: readonly Relation[] }
   | {
       readonly state: "undetermined";
-      readonly why: "history_unread" | "start_unstated" | "stay_end_unstated" | "rehearing_pending";
+      readonly why:
+        | "history_unread"
+        | "modified_in_part"
+        | "start_unstated"
+        | "stay_end_unstated"
+        | "rehearing_pending";
       readonly by: readonly Relation[];
     };
 

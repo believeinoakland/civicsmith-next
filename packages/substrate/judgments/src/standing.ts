@@ -1,6 +1,6 @@
 // Whether a decision still stands on a date: read from the treatments later judgments gave it that the call may see,
 // each taking effect at the later judgment's stated start, read now and never stored. Writes nothing.
-import { type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
+import { type PortionPath, parsePortionPath, portionRelation } from "@civicsmith/found-passages";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type * as N from "@civicsmith/substrate-norms";
@@ -51,6 +51,15 @@ function stayEnd(state: JudgmentsState, ctx: CallContext, relation: Relation): s
   return "date" in until ? until.date : eventDay(state, ctx, until.event);
 }
 
+/** How a modification at `changed` reaches the portion asked: `all` of it, where it changed that or what holds it; `unsettled`,
+ *  where it changed a part of it, or the paths don't say; `null`, not at all. A judgment isn't numbered as a law is. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function reachOf(changed: PortionPath | null, path: PortionPath): "all" | "unsettled" | null {
+  const relation = changed === null ? "same" : portionRelation(changed, path, false);
+  if (relation === "apart") return null;
+  return relation === "same" || relation === "within" ? "all" : "unsettled";
+}
+
 /** Answers whether the decision (or one of its portions) stands on the date, from the treatments as read. */
 // canon:b8a7g7 — Whether a decision still stands on a date is answered standing, not standing or undetermined, never by default
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -63,7 +72,7 @@ function answer(
 ): { readonly answer: C.StandingReason; readonly changed: readonly PortionPath[] } {
   const on = (one: C.TreatmentRead) => one.effective !== null && one.effective <= date;
   const kind = (one: C.TreatmentRead) => treatmentOf(one.treatment);
-  const bears = (one: C.TreatmentRead) => kind(one) !== "modified" || (path !== null && one.treatment.to.path === path);
+  const reach = (one: C.TreatmentRead) => (path === null ? null : reachOf(one.treatment.to.path, path));
   const modifications = read.filter((one) => kind(one) === "modified" && on(one));
   const changed =
     path === null ? [...new Set(modifications.map((one) => one.treatment.to.path as PortionPath))].sort() : [];
@@ -79,13 +88,15 @@ function answer(
     return until !== null && until !== undefined && date < until;
   });
   if (inEffect.length > 0) return done({ state: "not_standing", why: "stayed", by: by(inEffect) });
-  const modified = path === null ? [] : modifications.filter(bears);
+  const modified = modifications.filter((one) => reach(one) === "all");
   if (modified.length > 0) return done({ state: "not_standing", why: "modified", by: by(modified) });
+  const partly = modifications.filter((one) => reach(one) !== null);
+  if (partly.length > 0) return done({ state: "undetermined", why: "modified_in_part", by: by(partly) });
   // A treatment that would decide, whose effective date the call cannot read.
   const deciding = (one: C.TreatmentRead) =>
     ENDING_TREATMENTS.includes(kind(one)) ||
     ["stayed", "affirmed", "rehearing_granted"].includes(kind(one)) ||
-    (path !== null && bears(one));
+    (kind(one) === "modified" && reach(one) !== null);
   const unstated = read.filter((one) => one.effective === null && deciding(one));
   if (unstated.length > 0) return done({ state: "undetermined", why: "start_unstated", by: by(unstated) });
   const openEnded = stays.filter((one) => ends.get(one) === null);
