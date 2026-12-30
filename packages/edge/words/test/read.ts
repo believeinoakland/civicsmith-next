@@ -646,6 +646,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   nothing_there: ["slice/case-evidence", "slice/contradiction", "slice/determinations", "slice/docket", "slice/steps"],
   nothing_to_expunge: ["slice/following", "slice/guides", "slice/looks", "slice/standing-acts"],
   other_project: ["slice/following", "slice/sweeps"],
+  out_of_reach: ["substrate/analysis-proposals", "substrate/office-acts"],
   part_unknown: ["substrate/time"],
   passage_outside_document: ["substrate/contracts", "substrate/money", "substrate/norms", "substrate/organisations"],
   passage_unknown: [
@@ -710,6 +711,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/find",
     "slice/following",
     "substrate/analysis-proposals",
+    "substrate/office-acts",
     "substrate/organisations",
   ],
   proposal_set_aside: ["substrate/norm-binding"],

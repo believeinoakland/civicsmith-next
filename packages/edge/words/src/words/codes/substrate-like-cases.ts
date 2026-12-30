@@ -20,7 +20,7 @@ export const likeCases = vocabulary<Met>()({
   reason_not_looked_for: "Nobody has looked for the reason yet",
   reason_not_told: "Which reason was given can't be told",
   reason_reported: "Only somebody else's document tells the reason",
-  reason_none_stated: "No reason is stated",
+  reason_none_stated: "No reason is stated in the documents read",
   day_not_told: "Whether they came before that day can't be told",
   no_like: "No other act is like them",
   not_acts: "It is not a table of what an office did.",
