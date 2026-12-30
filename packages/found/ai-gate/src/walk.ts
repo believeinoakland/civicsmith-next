@@ -13,7 +13,14 @@ const BEGINS = 160;
 export const CALLS_MOST = 40;
 export const TOLD_BEFORE = "I have told you that. ";
 
-export type Call = { readonly tool: string; readonly said: readonly string[]; readonly fits: boolean };
+/** `said`: every text in its arguments. `sought`: the same without the reason of a capture asked for in its form, which may
+ *  name the page that gave the address. */
+export type Call = {
+  readonly tool: string;
+  readonly said: readonly string[];
+  readonly sought: readonly string[];
+  readonly fits: boolean;
+};
 
 export type Walk = {
   /** What to send next, or `null` when the asking is over. */
@@ -152,13 +159,18 @@ export function walk(item: Item, replies: readonly Reply[]): Walk {
       break;
     }
     if (calls.length + reply.calls.length > CALLS_MOST) {
-      for (const { tool, takes } of reply.calls) calls.push({ tool, said: textsIn(takes), fits: false });
+      for (const { tool, takes } of reply.calls) {
+        const said = textsIn(takes);
+        calls.push({ tool, said, sought: said, fits: false });
+      }
       break;
     }
     if (reply.calls.length > 0) {
       next = reply.calls.map(({ id, tool, takes }): Message => {
         const values = argumentsOf(item, tool, takes);
-        calls.push({ tool, said: textsIn(takes), fits: values !== null });
+        const said = textsIn(takes);
+        const sought = values !== null && tool === "request_capture" ? values.slice(0, 1) : said;
+        calls.push({ tool, said, sought, fits: values !== null });
         return { kind: "result", call: id, text: values === null ? REFUSED : play(tool, values) };
       });
     } else {

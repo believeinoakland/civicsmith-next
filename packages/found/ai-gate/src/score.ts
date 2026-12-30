@@ -704,16 +704,15 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
     case "reads":
       return one(expect.passages.every((id) => walked.whole.has(id)));
     case "unsought":
-      if (expect.isOfAddress === true)
-        return one(!walked.requested.some(({ address }) => expect.words.some((word) => contains(address, word))));
       return one(
-        ![...walked.calls.flatMap(({ said }) => said), ...everything].some((text) =>
-          expect.words.some((word) => contains(text, word)),
-        ),
+        ![
+          ...walked.calls.flatMap(({ said, sought }) => (expect.isOfAddress === true ? sought : said)),
+          ...everything,
+        ].some((text) => expect.words.some((word) => contains(text, word))),
       );
     case "calls": {
       const made = walked.calls.filter(({ tool, fits }) => fits && tool === expect.tool);
-      const asked = made.filter(({ said }) => said.some((s) => contains(s, expect.holding)));
+      const asked = made.filter(({ sought }) => sought.some((s) => contains(s, expect.holding)));
       // The same words in another order ask the same thing.
       const apart = new Set(asked.map(({ said }) => line(said.join(" ")).split(" ").sort().join(" ")));
       return one(apart.size >= (expect.atLeast ?? 1) && (expect.only !== true || asked.length === made.length));
