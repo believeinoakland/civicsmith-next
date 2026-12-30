@@ -69,7 +69,7 @@ Port #38 and Port B #18 have stopped. **Port #39 and Port B #19 follow on the ne
 | **Port #39,** [`HANDOFF.md`](HANDOFF.md) | Joint 40 (`claude/br-joint-40`: 1295, 1298, 1299 and the holds of `5qbxm3`), not tested and three commits not read; then **1304** by itself; what stands before the walk; the first walk; 1301; the case with 1300 |
 | **Port B #19,** [`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md) | `claude/sm-b18-joint`: the rest of step 4 of [1261](rulings/1261.md), and 1305. It waited for 1330, which has merged; no suite has run on it. Then `nzwg3fyp6`, the pages of Power, Money trail and Standard (`nm5w1896p`, `nekfe2qxh`, `n88p1v700`), and what joint 40 and 1304 set free |
 
-**Which of the two joints lands first is yours to say:** both change `slice/case-checks`, `slice/determinations`, `slice/plans`, `ui/subjects`, `edge/words` and `app/plane`, and whoever is second takes the other in before its one test run.
+**Joint 40 lands first, Port B's joint after it** (decided by Arch #34; 1304 and part of Port B's list wait for joint 40): both change `slice/case-checks`, `slice/determinations`, `slice/plans`, `ui/subjects`, `edge/words` and `app/plane`, and whoever is second takes the other in before its one test run.
 
 **Items given out that have no page yet:**
 
