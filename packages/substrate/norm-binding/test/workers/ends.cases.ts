@@ -130,7 +130,7 @@ async function harbour(s: Parameters<typeof world>[0]) {
       ...{ from: by.id, to: vote.id, kind },
       attestation: { testimony: { basis: "The minutes say so.", date: null } },
     });
-  return { w, board, pier, made, code, done, takesIn, holds, byAct, byVote, reversed };
+  return { w, board, pier, made, code, done, takesIn, holds, adopted, byAct, byVote, reversed };
 }
 
 const read = (w: World, { id }: Norm, body: EntityId, date: string, without: Ids = [], ctx = w.ctx.ann) =>
@@ -279,7 +279,7 @@ export const Cases = casesObject({
   // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
   "an adoption ends with its act, for the body and for its parts; from each sign that it may have ended it can't be told; and that nothing states an end is none":
     async (s) => {
-      const { w, board, pier, made, code, done, byAct, byVote, reversed } = await harbour(s);
+      const { w, board, pier, made, code, done, adopted, byAct, byVote, reversed } = await harbour(s);
       const month = await event(w, { value: "2024-03", precision: "edtf", zone: "America/Halifax" } as never);
       const isOf = { issuer: { entity: board } };
       const cases: readonly (readonly [string, Ids, (its: Norm) => Promise<unknown>])[] = [
@@ -341,6 +341,25 @@ export const Cases = casesObject({
           async (its) => reversed((await byVote(its)).vote, await event(w, DAY, "vote"), "amends"),
         ],
         [
+          "a later vote reversed the one that enacted its act",
+          [BINDS, ADOPTION, ADOPTION],
+          async (its) => {
+            const vote = await event(w, "2019-01-01", "vote");
+            await byAct(its, null, { basis: { enactment: { event: vote.id } } });
+            await reversed(vote, await event(w, DAY, "vote"));
+          },
+        ],
+        [
+          "a later vote reversed the one at which it starts",
+          [BINDS, ADOPTION, ADOPTION],
+          async (its) => {
+            const act = await made("ordinance", "2019-01-01", null, isOf);
+            const vote = await event(w, "2020-01-01", "vote");
+            await adopted(its, { norm: act.norm.id }, whole(act.doc), null, { event: vote.id });
+            await reversed(vote, await event(w, DAY, "vote"));
+          },
+        ],
+        [
           "a vote that only followed from it",
           [BINDS, BINDS, BINDS],
           async (its) => reversed((await byVote(its)).vote, await event(w, DAY, "vote"), "answers"),
@@ -381,7 +400,7 @@ export const Cases = casesObject({
   // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
   "another edition is a sign only where the same body adopted it, later, and counts: named among what the answer turns on, and in the feed as recorded and withdrawn":
     async (s) => {
-      const { w, board, pier, code, byAct, byVote } = await harbour(s);
+      const { w, board, pier, made, code, adopted, byAct, byVote } = await harbour(s);
       const edition = () => code("MHS 200");
       const [first, second] = [await edition(), await edition()];
       const own = await byVote(first);
@@ -416,6 +435,16 @@ export const Cases = casesObject({
           [later.adoption.id, [second.id, first.id], "recorded"],
           [later.adoption.id, [second.id, first.id], "withdrawn"],
         ],
+      );
+
+      // The letter of an adoption by an act tells of it too, where that act counts for nothing.
+      const [earlier, revised] = [await code("MHS 210"), await code("MHS 210")];
+      await byVote(earlier);
+      const by = await made("ordinance", "2019-01-01", null, { issuer: { entity: board } });
+      await adopted(revised, { norm: by.norm.id }, whole(by.doc), null, THEN);
+      assert.deepEqual(
+        [EVE, DAY].map((date) => told(w, earlier, board, date, [by.norm.id])),
+        [BINDS, ADOPTION],
       );
 
       // One that a body above adopted is none.
