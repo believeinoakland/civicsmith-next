@@ -31,8 +31,9 @@ function touches(leg: CaseLeg, from: EventHere["from"]): boolean {
   return its.some((held) => passages.some(({ extent }) => extentRelation(extent, held.extent) !== "disjoint"));
 }
 /** What the case says of the events left out, and what its owners are told of each. `acts` are the events that the
- *  determinations of the case are of, `null` where that can't be told: then each counts as bearing on a claim, as it does
- *  while the chain is unread. */
+ *  determinations of the case are of, `null` where that can't be told: then the owners are told of each that it bears on
+ *  a claim, as they are while the chain is unread. Such a case can't be signed, and its copy for review, which says that
+ *  the determinations aren't there, names those alone that are known to. */
 // canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
 // canon:1xppq4 — Case
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
@@ -41,10 +42,10 @@ export function eventsLeftOut(
   { chain }: Pick<ChainMade, "chain">,
   acts: readonly string[] | null,
 ): { readonly named: readonly Named[]; readonly told: EventsTold } {
-  const behind = acts === null ? null : new Set([...making.eventsBehind, ...acts].map(making.eventNow));
-  const legs = chain?.flatMap((finding) => finding.legs) ?? null;
-  const bears = ({ id, from }: EventHere): boolean =>
-    behind === null || legs === null || behind.has(id) || legs.some((leg) => touches(leg, from));
+  const behind = new Set([...making.eventsBehind, ...(acts ?? [])].map(making.eventNow));
+  const legs = chain?.flatMap((finding) => finding.legs) ?? [];
+  const isKnown = ({ id, from }: EventHere): boolean => behind.has(id) || legs.some((leg) => touches(leg, from));
+  const isUntold = acts === null || chain === null;
   const keyOf = (item: object): string => canonicalJson(asJson(item));
   const staying = new Set(making.events.flatMap(({ isOut, item }) => (isOut ? [] : [keyOf(item)])));
   const named = new Map<string, Named>();
@@ -53,13 +54,13 @@ export function eventsLeftOut(
   const told = making.events.map((one): EventsTold[number] => {
     const { id, item, plain, isOut } = one;
     const event = isOut ? (heldAs.get(id) ?? id) : id;
-    const its = { event, item: asJson(item) as unknown as EventsTold[number]["item"], bears: bears(one) };
+    const its = { event, item: asJson(item) as unknown as EventsTold[number]["item"], bears: isUntold || isKnown(one) };
     if (!isOut) return { ...its, stands: "in" };
     if (!its.bears) return { ...its, stands: "out" };
     // Of a name that is kept inside no word is given, and its kind has none.
     const said = hasNameInside(making.telling, [item.what]) ? { ...item, what: plain } : item;
     if (staying.has(keyOf(said))) return { ...its, stands: "alike" };
-    named.set(keyOf(said), said);
+    if (isKnown(one)) named.set(keyOf(said), said);
     return { ...its, stands: "named" };
   });
   return { named: [...named.values()], told };

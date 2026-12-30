@@ -149,6 +149,13 @@ export const Cases = casesObject({
       slotsOf(w).determined = { ...NOTHING_DETERMINED, acts };
       assert.deepEqual((await standing(await compose(second))).get(second), [true, "named"]);
 
+      // Where what was determined can't be told, a copy for review names those alone that are known to bear on one.
+      slotsOf(w).determined = null;
+      const untold = await compose(first, alike, second);
+      assert.deepEqual(untold.evidence.facts.leftOut?.events, namedIn(both));
+      assert.deepEqual([untold.document, (await standing(untold)).get(second)], [null, [true, "named"]]);
+      slotsOf(w).determined = NOTHING_DETERMINED;
+
       // One merged into another since goes by the id under which the draft holds it, so that it can be put back.
       await w.done("ann", mergeEvents, { keep: first, absorb: alike, reason: "They are one meeting." });
       const merged = await standing(await compose(alike));

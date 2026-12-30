@@ -162,8 +162,8 @@ export function cutByForm({ given }: State): Cut {
 const NOTHING_GIVEN = "[not shown: this document may list private persons, and isn't known to have been public]";
 /** The evidence of a copy, with nothing given from a list of private persons that wasn't public, nor from a document that
  *  wasn't public and that no member looked through yet, since it may be one: a leg names it whole, what was read there
- *  for a rule is left out, and no calculation or timeline is given where one names it, nor any event named as left out of
- *  that. Of a duty that rests on one, or whose end one shows, it isn't said that its law ended, but only that something was
+ *  for a rule is left out, and no calculation or timeline is given where one names it, or an event left out of that does, nor
+ *  then any such event. Of a duty that rests on one, or whose end one shows, it isn't said that its law ended, but only that something was
  *  left out. Of the words of a member that may
  *  repeat it, every telephone number and street address is left out, and every bare number that may be a telephone's.
  *  They are cut too where that can't be told: while
@@ -246,7 +246,8 @@ export function coveredByForm(making: Making, evidence: CopyEvidence): Composed[
     }) ?? null;
   const outcomes = facts.outcomes?.map((one) => outcomeCut(cutting, one as unknown as CaseOutcome)) ?? null;
   const calculations = calculated.size > 0 ? null : facts.calculations;
-  const timeline = names(facts.timeline) ? null : facts.timeline;
+  // One that names nothing but what it left out of such a document isn't given either: the copy says that it isn't there.
+  const timeline = names(facts.timeline) || names(facts.leftOut?.events) ? null : facts.timeline;
   const undrawn = [
     ...(calculated.size > 0 ? (["calculations"] as const) : []),
     ...(timeline === null && facts.timeline !== null ? (["timeline"] as const) : []),

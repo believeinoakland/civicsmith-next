@@ -311,12 +311,13 @@ class Naming {
   }
   /** What shows that the law behind a duty ended, as the case would name it, or `null` where it may not: the rule that
    *  ended it, or the paper that gives its end. Of each paper that shows it the day may be told, by a document of the case
-   *  in what travels of it, or by one that could be named and whose words could be given. */
+   *  that somebody looked through and in what travels of it, or by one that could be named and whose words could be given:
+   *  a copy for review may be read before that look. */
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
   async end({ by, from }: EndFound): Promise<LeftOutThing | null> {
     for (const { document, extent } of from) {
       const one = this.#making.stated(document);
-      if (one !== null && standsCarried(this.#making, one, extent)) continue;
+      if (one !== null && one.travels.as !== "unchecked" && standsCarried(this.#making, one, extent)) continue;
       const here = one === null ? await this.#document(document).catch(() => null) : null;
       if (here === null || isUnquoted(here)) return null;
     }

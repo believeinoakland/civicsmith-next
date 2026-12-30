@@ -27,7 +27,7 @@ type Place = { readonly document: Id<string>; readonly extent: Extent };
  *  shows it, the paper that gives the day of an event among them. */
 export type EndFound = { readonly by: NormId | null; readonly from: readonly [Place, ...Place[]] };
 /** A cited duty whose law or order ended first: where it is cited, the last day in force, what was found that shows it, and
- *  the documents of the case that do, none where not all that shows it stands in what travels of them. */
+ *  the documents of the case that do, none where not all that shows it may be told by them (`standsCarried`). */
 export type EndedDuty = At &
   SourceEnded & { readonly found: EndFound | null; readonly shownIn: readonly { id: Id<string>; stated: Sha256Hex }[] };
 
