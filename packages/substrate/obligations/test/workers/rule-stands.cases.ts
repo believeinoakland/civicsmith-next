@@ -100,7 +100,7 @@ export const Cases = casesObject({
   // canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
   // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
   // canon:8ghvb1 — Undetermined is a first-class answer
-  "a rule isn't known to stand from the day a part of it was amended, nor once a later one declared in its place began, nor where that corrects it, nor over a time that began before it":
+  "a rule isn't known to stand from the day a part of it was amended, nor once a later one declared in its place began, nor where that begins on its own first day, nor over a time that began before it":
     async (s) => {
       const w = await world(s);
       const clerk = await entity(w);
@@ -132,7 +132,7 @@ export const Cases = casesObject({
       assert.equal(asked(w, next, clerk)?.answer.answer, "in_force");
 
       const misread = await policy(w, "Notice 35", clerk);
-      const anew = await policy(w, "Notice 35", clerk, { supersedes: misread.id, corrects: true });
+      const anew = await policy(w, "Notice 35", clerk, { supersedes: misread.id });
       assert.deepEqual(asked(w, misread, clerk)?.answer.reason, { noVersionDecides: [misread.id, anew.id] });
 
       const recent = await policy(w, "Notice 37", clerk, {}, "2026-01-01");
