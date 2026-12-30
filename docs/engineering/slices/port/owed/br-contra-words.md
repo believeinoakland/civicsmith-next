@@ -16,5 +16,6 @@ Step 4 of item [1261](../../../../harvest/rulings/1261.md) for `slice/contradict
 - `slice/contradiction` `ContradictionStart` -> none: `work`, bound with no kind, is given by `app/plane` and `tools/world-contradiction` here.
 - `slice/contradiction` `Raised`, `JudgedNoConflict`, `RecommendationShown`, `CandidateAct` -> none: a machine's reason may be a text of nothing, which `ui/document` and `ui/projects` say already.
 - `slice/contradiction-acts` `JUDGMENT_FREE_WORDS`, `RECOMMENDATION_FREE_WORDS`, `slice/docket-inbox` `RESPONSE_FREE_WORDS` -> none: new, and given by `app/plane` here.
-- `slice/contradiction` *, `slice/contradiction-acts` * -> none: the other items' comments say to whom a machine's words are told, and promise what they did.
+- `slice/contradiction` * -> none: the other items' comments say to whom a machine's words are told, and promise what they did.
+- `slice/contradiction-acts` * -> none: the same.
 - `slice/docket-inbox` * -> none: a suggestion that the caller isn't told of answers as one not there, as one of a document hidden from them did before; and a position that names such a one is refused as one never given.
