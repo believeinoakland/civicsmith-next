@@ -2811,10 +2811,7 @@ export const REFUSALS = {
     "There is nothing by that name that you can see, or it is limited to other projects.",
     "Choose it again.",
   ],
-  suggestion_set_aside: [
-    "A member set this suggestion aside, and that is final.",
-    "The same thing can be suggested again if something new shows it.",
-  ],
+  suggestion_set_aside: ["A member set this suggestion aside.", "Take it up first, as you would any suggestion."],
   target_limited: [
     "What you cite is limited to certain projects, and this question is not.",
     "Decide whether the question should be limited too, or cite it all the same.",

@@ -18,23 +18,22 @@
 // `kernel/credentials`'. No provider and no engine is named here.
 //
 // It lives in the head, beside the account and the credential it works by. What was said is not kept: a member's device
-// keeps the conversation. A copy in the team's account can be demanded of the account's host without the team knowing;
-// on a member's device a demand reaches the member. So what a run was asked, found and answered is held here only while
-// the run needs it, and goes by the rule below.
+// keeps the conversation. A copy in the team's account can be demanded of its host without the team knowing; on a
+// member's device a demand reaches the member. So what a run was asked, found and answered is held here only while the
+// run needs it.
 //
 // **In whose call an account's sign-in is opened.** An account may present a member's own sign-in in a provider's
 // program, and what opens that is kept sealed to the member. For a run it is opened in the run's own call: the context
-// that the bearer of the run's credential makes, a credential minted for the member in a call of theirs. That is so
-// whether or not the member is present, so it is also how a member's own subscription does the unattended work they
-// switched on, where its provider's terms do not rule that out. For a translation it is the member's session; for a
-// page to transcribe, or a look (`limitedLooker`), the scheduler's call, in which this package answers for whose work it is. It is never the context
-// of a member who is away: that one only reads, opens no secret, and is what a standing question's own search is made
-// again under.
+// that the bearer of the run's credential makes, a credential minted for the member in a call of theirs. That holds
+// whether or not they are present, so a member's own subscription does the unattended work they switched on, where its
+// provider's terms don't rule that out. For a translation it is the member's session; for a page to transcribe, or a
+// look (`limitedLooker`), the scheduler's call, in which this package answers for whose work it is. Never the context
+// of a member who is away: that only reads, opens no secret, and is what a standing question's search is made under.
 //
 // Rule: whose a run is. It is its member's own, whose credential opened it; one of the team's has no member. A
 // teammate sees it where its kind is shared (`runKind` of `slice/run-kinds`), it is not over the record alone, and
-// they see now what it is over. To anybody else it is `run_absent`, as one that never was. Everything here that names
-// a run asks this first, and judges nothing else of it before.
+// they see now what it is over. To anybody else it is `run_absent`, as one that never was. Whatever names a run
+// asks this before anything else.
 //
 // Rule: what a call may see of a run. What each use of a tool read, and each proposal names, is kept beside it as
 // `WordsOf` of `slice/run-kinds`, and is judged by the call's own sight as it is then, at every showing and in every
@@ -220,7 +219,7 @@ import type {
   PackageStore,
   Randomness,
 } from "@civicsmith/kernel-store";
-import type { DraftId, Route, WorkRequest, WorkRequestId } from "@civicsmith/kernel-work";
+import type { DraftId, Route, SetAside, WorkRequest, WorkRequestId } from "@civicsmith/kernel-work";
 import type {
   AccountAbsent,
   AccountCode,
@@ -299,7 +298,12 @@ import {
   draftMade as draftMadeImpl,
   expungeFromAssistant as expungeFromAssistantImpl,
 } from "./src/expunging.ts";
-import { finds as findsImpl, setFindAside as setFindAsideImpl } from "./src/finds.ts";
+import {
+  findsAgainst as findsAgainstImpl,
+  finds as findsImpl,
+  proposalsRead as proposalsReadImpl,
+  setFindAside as setFindAsideImpl,
+} from "./src/finds.ts";
 import { assistantGate as assistantGateImpl } from "./src/gate.ts";
 import {
   assistantRoute as assistantRouteImpl,
@@ -1109,8 +1113,7 @@ export const assistantExpungedUnderHold: (
 ) => ReturnType<RemovedUnderHoldSource> = assistantExpungedUnderHoldImpl;
 
 /** Takes the handle and a draft's id, and answers when it was made, for whom, for what field and the digest of its
- *  words, `null` once they were expunged here, or `null` for none made here: for a package that keeps a `DraftMark` and
- *  would know that it is true. */
+ *  words, `null` once expunged here, or `null` for none made here: for a package to know a `DraftMark` true. */
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 export const draftMade: (
@@ -1126,11 +1129,10 @@ export const draftMade: (
 // ---- what it finds for a question ----
 
 /** How a find bears on a question, as the machine judges it: a signal, labeled, with how it was worked out and how
- *  often the AI that judged it was measured to raise a false alarm. It is no grade and no score, orders nothing, hides
- *  nothing, and is never of a person. It says nothing of whether a rule was followed, nor of a norm's question. How
- *  it was worked out is an AI's words, checked as what is proposed is (`checkProposed` of `slice/answer-check`); it is
- *  `null` once it was expunged, and where the call may not see something it may quote, or that can't be told, as in a
- *  team's copy put back. */
+ *  often the AI that judged it was measured to raise a false alarm. It is no grade or score, orders and hides nothing,
+ *  and is never of a person, of whether a rule was followed or of a norm's question. `how` is an AI's words, checked as
+ *  what is proposed is (`checkProposed` of `slice/answer-check`), and `null` once expunged, and where the call may not
+ *  see something it may quote, or that can't be told, as in a copy put back. */
 // canon:1e657q — Signal
 // canon:zq7qze — The system's judgment of a find is a labeled signal, never a grade, a stored score or a ranking
 // canon:v4jmhb — No single confidence score, no ranking by density of connections, and a proposed connection is never presented as a connection
@@ -1139,9 +1141,9 @@ export type FindSignal = {
   readonly how: string | null;
   readonly falseAlarms: Figure;
 };
-/** Something exploring found for a question: what, by its id; the signal; when; and, where it is a document, one that
- *  the call may see and that holds the same data in a later or more final state (`heldLater` of `intake/gathering`),
- *  else `null`. Which account paid is told to its owners alone, by `slice/ai-accounts`. */
+/** Something exploring found for a question: what, by its id; the signal; when; and, of a document, one the call may
+ *  see with the same data in a later or more final state (`heldLater` of `intake/gathering`), else `null`. Which
+ *  account paid is told to its owners alone, by `slice/ai-accounts`. */
 export type Find = {
   readonly find: FindId;
   readonly question: QuestionId;
@@ -1149,23 +1151,30 @@ export type Find = {
   readonly heldLater: Id<string> | null;
   readonly signal: FindSignal;
   readonly at: Instant;
-  readonly setAside: { readonly by: Actor; readonly at: Instant } | null;
+  readonly setAside: SetAside | null;
 };
-/** Takes a question, a position (or `null`) and a limit, and answers what exploring found for it that the call may see,
- *  newest first, whichever way it bears. There is one for a question and a thing found, so exploring the question again
- *  raises none anew. One whose thing the call may not see is in no list, item or count. */
+/** What an AI had read, by ids, and whether some went or isn't kept. */
+type HadRead = { readonly read: readonly Id<string>[]; readonly cut: boolean };
+/** Takes 1 to 200 questions, whether those set aside or the others, a position (or `null`) and a limit, and
+ *  answers what exploring found for them, newest first, whichever way it bears: one for a question and a thing found,
+ *  so exploring again raises none anew. One whose question or thing the call may not see is in no list, item or count. */
 // canon:qr7tsf — The system, the AI included, takes steps, explores where switched on, has its own hunches and leads, judges finds and offers them
 export const finds: Op<
-  { readonly question: string; readonly after: string | null; readonly limit: number },
+  {
+    readonly questions: readonly string[];
+    readonly aside: boolean;
+    readonly after: string | null;
+    readonly limit: number;
+  },
   LooksPage<Find>,
-  ArgumentsMalformed | NotASession | SubjectAbsent | PositionMalformed,
+  ArgumentsMalformed | NotASession | PositionMalformed,
   "look"
 > = findsImpl;
 /** No find of that id is held that the call may see. */
 export type FindAbsent = "find_absent";
-/** Takes a find and why, or `null`, and sets it aside: it is kept, and offered to nobody again. A member uses one by
- *  citing what was found, holding a hypothesis or planning a step, each where it is kept. Admitted to a session of a
- *  member who sees the question. Rung: terminal. */
+/** Takes a find and why, or `null`, and sets it aside: it is kept apart, and offered to nobody again. A member may
+ *  still use one, by citing what was found, holding a hypothesis or planning a step. Admitted to a session of a member
+ *  who sees the question. Rung: reversible. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const setFindAside: Op<
   { readonly find: string; readonly why: string | null },
@@ -1173,6 +1182,22 @@ export const setFindAside: Op<
   ArgumentsMalformed | NotASession | FindAbsent | WordsMalformed,
   "authored"
 > = setFindAsideImpl;
+/** Takes the handle, and answers `slice/citing` (`FindAgainst`) the finds that cut against questions, set aside or not:
+ *  none that rests on what the call may not see. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const findsAgainst: (assistant: Assistant) => (
+  ctx: CallContext,
+  questions: readonly QuestionId[],
+) => readonly (Pick<Find, "find" | "question" | "found" | "at"> & {
+  readonly how: string | null;
+  readonly aside: SetAside | null;
+} & HadRead)[] = findsAgainstImpl;
+/** The same, for its `ProposalsReadReader`: what its run had read as each proposal went out; `null` where the call may
+ *  not see all of it and what the run is over. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const proposalsRead: (
+  assistant: Assistant,
+) => (ctx: CallContext, proposals: readonly string[]) => readonly (HadRead | null)[] = proposalsReadImpl;
 
 // ---- how much of what it proposed was used ----
 

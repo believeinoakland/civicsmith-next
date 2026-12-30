@@ -926,9 +926,9 @@ export const wordsCited: (
  *  proposal's id; its claim, or `null`; and its legs, all needed, in no set of reasons. */
 // canon:bce683 — A machine may only add a suggested version
 export type SuggestedAccount = HeldBasis & { readonly proposal: WorkProposalId; readonly claim: string | null };
-/** Answers the account suggested for a question under a proposal's id, or `null`, alike, for one not held, taken up
- *  already, or that the call may not see: made in a run over a project whose thinking it may not read, or naming
- *  something it may not see. */
+/** Answers the account suggested for a question under a proposal's id, one taken up after it was set aside too, since its
+ *  line in the history is told by this; or `null`, alike, for one not held, any other taken up already, or that the call
+ *  may not see: made in a run over a project whose thinking it may not read, or naming something it may not see. */
 export type SuggestedVersionReader = (
   ctx: CallContext,
   question: QuestionId,

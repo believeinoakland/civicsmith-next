@@ -11,6 +11,7 @@ import {
   type Ask,
   called,
   look,
+  type Phrase,
   type Reading,
   type RemovedFrom,
   type ScreenView,
@@ -24,6 +25,7 @@ import {
 import { type Looking, NOWHERE, type Source, type Whom } from "./choosing.ts";
 import { OPS } from "./ops.ts";
 import {
+  after,
   atTimes,
   type Bundle,
   dateShown,
@@ -32,10 +34,12 @@ import {
   entitiesOf,
   gapless,
   inLine,
+  menu,
   type Named,
   type Names,
   named,
   note,
+  pager,
   type Turned,
   UNTOLD,
 } from "./parts.ts";
@@ -139,6 +143,27 @@ export const askEventsOf = (id: string, after: string | null = null): Ask<Events
         ),
     ({ items }) => ({ entities: items.flatMap(entitiesOf), numbered: parting(items) }),
   );
+
+/** The most events there are to choose from at once: as many as are told apart by what they concerned (`named` of
+ *  `parts.ts`). */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+export const HAPPENED = 20;
+/** What somebody took part in, or that concerned them, the earliest first: a page to choose one from. An event with no day
+ *  is among them only where no day bounds the list. */
+export const askHappened = (
+  entity: string,
+  within: { readonly kinds: readonly string[] | null; readonly from: string | null; readonly to: string | null },
+  turned: Turned,
+): Ask<Named<Page<Event>>> =>
+  named(look(OPS.eventsFor, { entity, ...within, after: after(turned), limit: HAPPENED }), ({ items }) => ({
+    entities: items.flatMap(entitiesOf),
+    numbered: items.flatMap(({ concerns }) =>
+      concerns
+        .map(String)
+        .filter((id) => id.startsWith("ENT-"))
+        .slice(0, 1),
+    ),
+  }));
 
 /** What was asked because of the timeline: each document it cites, and the order of two events whose dates are close. */
 export type LineAsked = { readonly held: HeldDocument } | { readonly order: Sequence };
@@ -296,6 +321,43 @@ export const becameOf = ({ status }: Event): ViewPart =>
     : status === "scheduled"
       ? null
       : said(codeWord("time", status));
+
+const FELL_THROUGH: readonly unknown[] = ["canceled", "postponed", "rescheduled"];
+/** Choosing one event of a page of them. One that was put off or canceled says so. */
+export const chooseHappened = ({
+  name,
+  label,
+  help,
+  events: {
+    given: { items, next },
+    names,
+  },
+  turned,
+  turn,
+}: {
+  /** The field's name, with the page in it: an event out of sight is never the one chosen. */
+  readonly name: string;
+  readonly label: Phrase;
+  readonly help: Phrase;
+  readonly events: Named<Page<Event>>;
+  readonly turned: Turned;
+  readonly turn: (turned: Turned) => void;
+}): View =>
+  together(
+    menu(
+      name,
+      label,
+      items.map((event) => ({
+        value: event.id,
+        words: inLine(
+          eventSaid({ event, names }),
+          FELL_THROUGH.includes(event.status) ? said(codeWord("time", event.status as "canceled")) : null,
+        ),
+      })),
+      help,
+    ),
+    pager("done", turned, next, turn),
+  );
 
 /** The documents an event's records rest on. */
 export const restsOnDocuments = ({ attestations }: Event): readonly string[] =>
