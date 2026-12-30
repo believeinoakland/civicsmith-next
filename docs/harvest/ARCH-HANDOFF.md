@@ -12,8 +12,8 @@ As of 30 December 2026, 05:40 UTC, by **Arch #33** (`session_012hdw2UzW88ENrdk9T
 
 1. `bash docs/harvest/setup/check.sh`; `npm ci` in `tools/canon`, and see that the canon answers. The check says `NOT READY`, for three things: Bob's private rules file is missing here (he was told, and the sessions work by his 15 rules in memory), and two hosts aren't allowed, `developers.cloudflare.com` and `leginfo.legislature.ca.gov`. Tell him only what is missing besides.
 2. Look for new answers: `canon questions answered --json`, by `answered_at`. Recorded: all of his in the viewer up to 30 December, 04:01 UTC (`qdc4d3b34`, `qpaheapwz`, `qzecvm6qd`, `qgbzh60ca`, `qq1jwhbs1` and `q2p7brf62` stay in that list, since nothing was to fold), and in chat up to about 02:04 UTC (item 1255).
-3. Give the builders their numbers. The next free item is **1275**. Taken, and without a page yet: 1252, unit 5c of like cases; 1254, unit 5e; 1256, notices unit 11; 1257, the build of 12a; 1258, notices unit 10 part 4; 1262, the plan screen; 1263, the wizards (Port); 1268, a rule's force asked on every day of an act (the upper half Port #36's, the lower Port B #17's); 1269, notices unit 12b with `slice/case-words` (`jy9404`; Port); 1270, the member's own claim of a breach, and the override, come out of the action packages before the walk (Port #36; Arch #33 agreed, since it brings the screens into line with items [990](rulings/990.md) and [991](rulings/991.md)); 1272, an override drops a duty only where its norm is shown to bind, and 1273, what met a duty counts only once its day has come (both Port B #17's, and not folded). [1274](rulings/1274.md) has its page and is being built.
-4. Record and fold what merges after 1304, several in one pull request.
+3. Give the builders their numbers. The next free item is **1277**. Taken, and without a page yet: 1256, notices unit 11; 1257, the build of 12a; 1258, notices unit 10 part 4; 1262, the plan screen; 1263, the wizards (Port); 1268, a rule's force asked on every day of an act (the upper half Port #36's, the lower Port B #17's); 1269, notices unit 12b with `slice/case-words` (`jy9404`; Port); 1270, the member's own claim of a breach, and the override, come out of the action packages before the walk (Port #36; Arch #33 agreed, since it brings the screens into line with items [990](rulings/990.md) and [991](rulings/991.md)); 1272, an override drops a duty only where its norm is shown to bind, and 1273, what met a duty counts only once its day has come (both Port B #17's, and not folded). [1274](rulings/1274.md), [1275](rulings/1275.md) and [1276](rulings/1276.md) have their pages and are Port B #17's to build.
+4. Record and fold what merges after 1305, several in one pull request.
 
 ## The AI tests, and what the run showed
 
@@ -66,7 +66,7 @@ Read each branch and pull request again on GitHub.
 | Who | At work, in this order | Then |
 |---|---|---|
 | **Port #36** (`session_012hdw2RmZueQtGHr6jm3b8v`), the main chain | joint 36: notices unit 11 (1256), 12a (1257; items [1227](rulings/1227.md), [1228](rulings/1228.md), [1232](rulings/1232.md) to [1237](rulings/1237.md), [1239](rulings/1239.md), [1244](rulings/1244.md)) and 10 part 4 (1258) | the plan screen (1262) with the wizards (`claude/ui-wizards`, 1263), the upper half of 1268, and 1270 before the walk; later 12b with `slice/case-words` (1269); the rest by [`HANDOFF.md`](HANDOFF.md) |
-| **Port B #17** (`session_012hdw2SyeiPDhzh9xSavtvd`), what is in hand, then the notices from the bottom up | 1272, 1273, 1274, and the lower half of 1268; the next steps of [1261](rulings/1261.md) and [1266](rulings/1266.md) | 1252, and 1254 after it; the rest by [`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md) |
+| **Port B #17** (`session_012hdw2SyeiPDhzh9xSavtvd`), what is in hand, then the notices from the bottom up | 1272 to 1276, and the lower half of 1268; the next steps of [1261](rulings/1261.md), `substrate/office-acts` first, and of [1266](rulings/1266.md) | the rest by [`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md) |
 
 Whoever is green first lands, and `main` is taken in before the test run. Item 1205 is stopped, with no code.
 
@@ -91,9 +91,11 @@ Whoever is green first lands, and `main` is taken in before the test run. Item 1
 
 **With 1304:** `cqt2fm97a` (1240, 1247, 1250, 1157) and `c6wgpf9h6` (the title of `5sn82d`, 1261); packages still cite the old title, and whoever changes one mends it. The notices are closed but for those that wait for a package: see the pull request.
 
-**To come:** the last paragraph of `b386fv` and of `12mkqr` once the project's list has its three rows. With 12a "Not built yet" goes from `q0306b`, `2jr8tk`, `cg6zej`, `zsh6r9`, `tngehn` and `4v8k5m` (1239, 1244); with 14b, the owners' page, from `cg6zej` and `zsh6r9`.
+**With 1305:** `c2zy3j6zv` (1252, 1254). `a1s848` is the word Power and stays as it is. The notices are closed: the pull request says why.
 
-**Waiting for their code:** what items 995, 1014, 1015, 1017, 1018 and 1023 say of units 6c and 12; what 973, 1057 and 1058 say of units 5c to 5e, 6 and 9b to 13 of like cases and held to; `ui/wizards`, with `1zf3sf`'s acts (item [972](rulings/972.md)). "Not built yet" goes from `9fvt29` with 9b, the last sentence of `rh116q` with 6, `x6e7zq` with 5c (and `71c24g`). Still true as worded, "not built": `8fe7av`, `wp95fe`, `1a76ee`, `nj9e72`. Nobody builds yet what `q0306b` asks of evidence.
+**To come:** `m2h4y2` and `qseccr`, with the code of 1275 and 1276; the last paragraph of `b386fv` and of `12mkqr` once the project's list has its three rows. With 12a "Not built yet" goes from `q0306b`, `2jr8tk`, `cg6zej`, `zsh6r9`, `tngehn` and `4v8k5m` (1239, 1244); with 14b, the owners' page, from `cg6zej` and `zsh6r9`.
+
+**Waiting for their code:** what items 995, 1014, 1015, 1017, 1018 and 1023 say of units 6c and 12; what 973, 1057 and 1058 say of units 5d, 6 and 9b to 13 of like cases and held to; `ui/wizards`, with `1zf3sf`'s acts (item [972](rulings/972.md)). "Not built yet" goes from `9fvt29` with 9b, the last sentence of `rh116q` with 6. Still true as worded, "not built": `8fe7av`, `wp95fe`, `1a76ee`, `nj9e72`. Nobody builds yet what `q0306b` asks of evidence.
 
 **To make one:** read each entry again first (`show <key> --full`), since a fold sets its whole text; `canon fold <file> --as architect --by "<session>"`; `canon applied <question> <change> --as architect`.
 
@@ -105,13 +107,13 @@ Whoever is green first lands, and `main` is taken in before the test run. Item 1
 
 **The evidence decides whether a rule was broken** (item [995](rulings/995.md)); Civicsmith states what it shows. Never write "Civicsmith decides", nor that a member does.
 
-**Open in the viewer:** `qr4qt9eas`, which more capable AI models to try, and for how much; for `gpt-6.2-sol` he answered in chat (item 1271).
+**Open in the viewer:** `qr4qt9eas`, which more capable AI models to try, and for how much; for `gpt-6.2-sol` he answered in chat (item 1271); `qmv4v144q`, home addresses on a case's docket on a member's word (1250 (1)).
 
 **Only he can do:** put his private rules into the environment; allow the two hosts `www.calhr.ca.gov` and `grandjury.acgov.org` in its network settings (item [1104](rulings/1104.md)).
 
 **Told or asked, and not answered:** that a member may draw up a proposed determination by hand (item [1127](rulings/1127.md)); that "I cannot agree" no longer counts as agreeing; who reads the Spanish, which no native speaker has judged; which AI providers beyond OpenAI, Anthropic and Google he expects; whether civicsmith.dev (item [1113](rulings/1113.md)) is the civicsmith.org of the canon; and that a number from the papers used in the tests is out of a branch's files but stands in its older commits, which sessions may not rewrite.
 
-**Not told yet, of pull request 1304:** 1240, 1247, 1250 (1) first, 1251, and what 1157 now adds; and 1274.
+**Not told yet, of pull request 1304:** 1240, 1247, 1250 (1) first, 1251, and what 1157 now adds; and 1274. **Of 1305:** [1252](rulings/1252.md) (1), (3), (4), [1254](rulings/1254.md) (2), (3), (7); and 1275 and 1276.
 
 **Readings told to him in chat, which he may overturn:**
 - 30 December, about 05:20 UTC, by Arch #33: of [1264](rulings/1264.md), that where a line ends still tells roughly how long covered words were, and one sentence says so beside every copy (`ui/document` with pull request 1298; `ui/case` is Port's, with `nv8y23w3r`, and holds up publishing).

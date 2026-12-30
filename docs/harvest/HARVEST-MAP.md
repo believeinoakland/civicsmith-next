@@ -2114,7 +2114,9 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1249** [What was set aside is shown at the foot of its own kind, with the act that takes it up, and the project has a list of it all](rulings/1249.md). 30 December, a session, under Bob's delegation
 - **1250** [On a docket somebody may say where anybody can get a document; the last three kinds set aside can be read and taken up; and suggestions that name something gone can be removed](rulings/1250.md). 30 December, a session, under Bob's delegation
 - **1251** [The action screens: a letter and a packet carry Civicsmith's own statement, whole or not at all, and no member says that a rule was broken](rulings/1251.md). 30 December, a session, under Bob's delegation
+- **1252** [Members compare what an office did under its powers, over all the acts linked to them and none picked](rulings/1252.md). 30 December, a session, under Bob's delegation
 - **1253** [A member enters what a rule asks of an office or a body, on its own page](rulings/1253.md). 30 December, a session, under Bob's delegation
+- **1254** [A member asks what one document says of an office's acts, and the assistant may answer](rulings/1254.md). 30 December, a session, under Bob's delegation
 - **1255** [Two screen packages first, then the open notices from the bottom up, then a first internal walk without the case; the AI measurements go on apart](rulings/1255.md). 30 December, Bob
 - **1259** [The three AI models reviewed so far aren't capable of any stage of the assistant; more capable ones are reviewed next](rulings/1259.md). 30 December, Bob
 - **1260** [The test `hard_history` tells the AI that quotation marks are only for a page's own words](rulings/1260.md). 30 December, Bob
@@ -2125,6 +2127,8 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1267** [Every AI is told to put in quotation marks only words that a source has](rulings/1267.md). 30 December, Bob
 - **1271** [`gpt-6.2-sol` is tried on the assistant's jobs, within a limit that Bob set](rulings/1271.md). 30 December, Bob
 - **1274** [On a question's page the run that raised it is shown to nobody](rulings/1274.md). 30 December, a session, under Bob's delegation
+- **1275** [An adoption of a standard ends on the day the act that made it is repealed or withdrawn](rulings/1275.md). 30 December, a session, under Bob's delegation
+- **1276** [A repealed section of a law that imposes a standard no longer binds from its repeal](rulings/1276.md). 30 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
