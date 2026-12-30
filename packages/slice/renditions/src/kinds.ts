@@ -120,6 +120,10 @@ const isPrivateLink = (address: string): boolean => KEYED.test(address) || SHARE
 /** The site of a private link, `null` for an address that is none. */
 export const privateSite = (address: string): string | null =>
   isPrivateLink(address) ? (/^https?:\/\/[^/?#]+/i.exec(address)?.[0].replace(/\/\/[^/]*@/, "//") ?? "") : null;
+/** Whether words are the address of a page, and tell no name or password by which it opens. */
+export const isWebAddress = (words: string): boolean =>
+  words.length <= ADDRESS_MAX && /^https?:\/\/[^\s/?#@]+\.[^\s/?#@]+([/?#]\S*)?$/i.test(words);
+const ADDRESS_MAX = 2_000;
 /** Whether an arrival's address is one that anybody may come to: whole, since what was cut off one may be what let it in,
  *  and none that lets in by itself whoever was given it. */
 const isOpenAddress = ({ address, addressCut, signedIn }: Arrived): boolean =>

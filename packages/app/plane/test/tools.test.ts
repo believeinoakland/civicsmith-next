@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import { describeOp, type RunId } from "@civicsmith/kernel-ops";
+import { REGISTER_WORK } from "@civicsmith/slice-register-imports";
 import { PART_USES, type ToolGiven } from "@civicsmith/slice-run-kinds";
+import { sharedWithReader } from "../src/asked.ts";
 import { handOverJudge, WORK_TAKEN } from "../src/assisting.ts";
 import { counting, type IdStands } from "../src/named.ts";
 import { toolsGiven } from "../src/tools.ts";
@@ -55,6 +57,18 @@ test("no part is given more tools than every provider takes, each tells a model 
     tool(kind.receiver.name);
     for (const op of only ?? []) tool(nameOf(op));
   }
+});
+
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+test("what is sought in the registers for a project is its members' to do, and a search is the asker's alone", async () => {
+  // Nothing of the record is asked for these: the project is named, or there is none.
+  const shared = sharedWithReader({} as never);
+  const whose = (ask: JsonValue, subject: string | null) =>
+    shared({} as never, { kind: REGISTER_WORK.name, ask, subject } as never);
+  assert.deepEqual(await whose({ want: "matches", registers: null, project: PROJECT }, PROJECT), [PROJECT]);
+  assert.deepEqual(await whose({ want: "watches", project: PROJECT }, PROJECT), [PROJECT]);
+  assert.deepEqual(await whose({ want: "matches", registers: null, project: null }, null), []);
+  assert.equal(await whose({ want: "search", registers: null, words: "A pier" }, null), null);
 });
 
 // canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents

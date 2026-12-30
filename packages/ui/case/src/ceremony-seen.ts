@@ -1,7 +1,7 @@
 // What the publication ceremony reads and remembers; and what is known in it of the case being published: how it was
 // checked, whether it stands prepared, and how its signing went.
 
-import type { DocumentShown } from "@civicsmith/slice-case-check-forms";
+import type { DocumentShown, PhotoStands } from "@civicsmith/slice-case-check-forms";
 import type { OpenedTo } from "@civicsmith/slice-project-stances";
 import {
   type Address,
@@ -294,25 +294,13 @@ export function signingIn(view: CeremonyView): Reading<Signing | null> {
 export function noticesIn(view: CeremonyView): Checked["notices"] | null {
   return wholeIn(view)?.notices ?? checkedIn(view)?.notices ?? null;
 }
-/** The photos the case carries, as far as each of its documents is known; and whether every one is. What isn't read by
- *  itself, of a case of very many documents, is known by the evidence drawn into the draft's copy. */
-export function photosIn(view: CeremonyView): { readonly photos: readonly string[]; readonly isWhole: boolean } {
-  const checked = checkedIn(view);
-  if (checked === null) return { photos: [], isWhole: false };
-  const held = new Map(
-    onCase
-      .wantedRead(view)
-      .flatMap((one) => (one.is === "read" ? [[one.value.document as string, one.value.mediaType] as const] : [])),
+/** The photos the case carries, each with what holds of it. */
+export const photosIn = (view: CeremonyView): ReadonlyMap<string, PhotoStands> =>
+  new Map(
+    (checkedIn(view)?.documents ?? []).flatMap(({ document, photo }: DocumentShown) =>
+      photo === null ? [] : [[document as string, photo] as const],
+    ),
   );
-  const drawn = new Map(
-    (onCase.evidenceOf(view)?.materials ?? []).map((one) => [one.document as string, one.is] as const),
-  );
-  const all = checked.documents.map(({ document }) => document as string).filter((one) => !onCase.isObservation(one));
-  return {
-    photos: all.filter((one) => held.get(one)?.startsWith("image/") === true || drawn.get(one) === "photo"),
-    isWhole: all.every((one) => held.has(one) || drawn.has(one)),
-  };
-}
 /** A document or an observation of the case by its name, which the draft's copy gives where it isn't read by itself. */
 export function materialNamed(view: CeremonyView, id: string): View {
   if (onCase.isObservation(id)) {

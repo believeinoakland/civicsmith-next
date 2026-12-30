@@ -1,8 +1,8 @@
 // The contract of `substrate/time`: the time and events dimension. It holds the dates documents state (dated facts)
 // apart from the happenings they attest (events), with their attestations, participants and cited relations; derives
-// sequence, a happening's "when" and timelines on read; and holds what the assistant proposes of them until a member
-// decides. What is due, expected or late is `substrate/calendar`'s, which reads events here. It reads what higher
-// packages know only through the slots below. All it holds is team-wide, in the meaning scope.
+// sequence, a happening's "when" and timelines on read; and holds what the assistant proposes of them. What is due,
+// expected or late is `substrate/calendar`'s, which reads events here. It reads what higher packages know only through
+// the slots below. All it holds is team-wide, in the meaning scope.
 
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type {
@@ -45,8 +45,8 @@ import type {
 import type {
   Acceptance,
   OpenProposal,
-  OpenProposalsAsked,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   SettingAside,
   WorkHold,
@@ -125,6 +125,7 @@ import {
   eventsRemoved as eventsRemovedImpl,
   limitedTo as limitedToImpl,
   noHypothesisCited as noHypothesisCitedImpl,
+  ownDaysOf as ownDaysOfImpl,
   registerFollowReader as registerFollowReaderImpl,
   registerHypothesisTest as registerHypothesisTestImpl,
   registerTimelineSource as registerTimelineSourceImpl,
@@ -1351,25 +1352,22 @@ export const eventsRemoved: (
 
 /** Takes the handle, the call's context and a dated fact's id, as an attestation names it (`AttestedBy`), and answers the
  *  dated fact as `datedFactsFor` does, whatever the call's class; or `null` where none is held or the call may not see
- *  its document. Read by the packages that show where an event's day comes from. */
+ *  its document. */
 // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
 export const datedFactOf: (time: Time, ctx: CallContext, id: DatedFactId) => DatedFact | null = datedFactOfImpl;
 
 /** A document set beside others in order (`statedOrder`), with the date a member says it was made or given out on, or
- *  `null` for none. That date is the member's word, which the package that asks holds and has checked; time keeps
- *  nothing of it. */
+ *  `null` for none: the member's word, which the package that asks holds and has checked. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 export type DocumentDated = { readonly document: DocumentId; readonly byMember: AsJson<DateTime> | null };
 
-/** Takes the handle, the call's context and the ids of the documents to be compared, and answers, whatever the call's
- *  class, how any two of them stand: whether the first is the earlier or the later by the dates they state of
- *  themselves, or `undetermined`, as is any pair with one that wasn't given. What counts is when a document was made or
- *  given out: the dates adopted, signed, entered, issued, published and edited, but for one marked stale; never when it
- *  was captured. One is the later only where both state at least one such kind, and in every kind they both state each
- *  of its dates is wholly after each of the other's; one that the call may not see is as one that states no date. A
- *  member's date (`DocumentDated`) counts only while the document, as the call sees it, states none of those kinds
- *  unmarked, and is set beside each such date of the other, or beside the other's own member's date. The dates are read
- *  once, as they stand at this call, so what it answers with is asked in the same turn and never kept. */
+/** Takes documents, and answers, whatever the call's class, which of any two is the earlier or the later by the dates
+ *  they state of themselves, or `undetermined`, as with one that wasn't given. What counts is when one was made or
+ *  given out (adopted, signed, entered, issued, published, edited), but for a date marked stale, never when it was
+ *  captured. One is the later only where both state one such kind, and in every kind both state each of its dates is
+ *  wholly after each of the other's; one that the call may not see states none. A member's date (`DocumentDated`) counts
+ *  only while the document, as the call sees it, states none, and is set beside each of the other's, or its member's date.
+ *  Ask in the same turn: the dates are read once. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:25jh66 — Comparison is three-valued: before, after or undetermined
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
@@ -1379,6 +1377,11 @@ export const statedOrder: (
   documents: readonly DocumentId[],
 ) => (first: DocumentId | DocumentDated, second: DocumentId | DocumentDated) => "earlier" | "later" | "undetermined" =
   statedOrderImpl;
+
+/** The one day on which each document was made or given out, in their order, by its own dates that `statedOrder` goes by;
+ *  `null` where they give none, two days or one not known to the day, and where the call may not see it. */
+export const ownDaysOf: (time: Time, ctx: CallContext, documents: readonly DocumentId[]) => readonly (string | null)[] =
+  ownDaysOfImpl;
 
 /** Takes the handle, the call's context and an event's id from outside, and answers the documents its attestations
  *  cite that the call may see (each dated fact's own passage and the passage stating the happening), each once, in
@@ -1609,8 +1612,8 @@ export const eventsResting: (time: Time) => RestingReader = eventsRestingImpl;
 export const eventsOutside: (time: Time, asked: LimitAsked) => (event: Id<string>) => StandsOutside = eventsOutsideImpl;
 
 /** Takes the handle, and answers the names `kernel/dimension` gave time's kinds: one per role of taking part
- *  (`event_<role>`), `event_concerns`, and one per event relation (`event_<kind>`), each with a hub bound of 1,000, the
- *  exploration's fan-out: a vote with more voters is named a hub, never walked in part. */
+ *  (`event_<role>`), `event_concerns`, and one per event relation (`event_<kind>`), each with a hub bound of 1,000: a
+ *  vote with more voters is named a hub, never walked in part. */
 // canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
 export const eventKinds: (time: Time) => {
   readonly roles: Readonly<Record<Role, RelationshipKindName>>;
@@ -1656,9 +1659,9 @@ export type TimeProposal =
     }
   | { readonly deadline: { readonly rule: string; readonly anchor: EventId; readonly office: EntityId | null } };
 
-/** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
- *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none, and the same
- *  sent twice is held twice. The passage it cites is judged here and again when it is taken up. */
+/** Holds a proposal from the work route apart under its own new id, labeled, until a member's act decides; it replaces
+ *  no other. The assistant's is told only to a call that sees the project its run is over. The passage it cites is
+ *  judged here and again when it is taken up. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const proposeToTime: Op<
   Proposed<TimeProposal>,
@@ -1668,24 +1671,25 @@ export const proposeToTime: Op<
 > = proposeToTimeImpl;
 
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
- *  of the proposals not yet decided, oldest first, each labeled with who proposed it, whether it is machine work and
- *  the bound its passage was `unchecked` at when it was made; one that names anything the call may not see is neither
- *  listed nor counted. */
+ *  of the proposals not yet decided, or with `aside` of those set aside, oldest first, each labeled with who proposed
+ *  it, whether it is machine work and the bound its passage was `unchecked` at when it was made; one that names
+ *  anything the call may not see is neither listed nor counted. By `about`, those alone of runs over projects named. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const openTimeProposals: Op<
-  OpenProposalsAsked,
+  ProposalsAsked,
   Page<OpenProposal<TimeProposal> & Unchecked>,
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = openTimeProposalsImpl;
 
-/** No proposal of that id is held, it is already taken up or set aside, or it names something the caller may not
- *  see. */
+/** No proposal of that id is held, it is taken up, or set aside where the act would set it aside, or it names something
+ *  the caller may not see. */
 export type ProposalUnknown = "proposal_unknown";
 
-/** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept. An event,
+/** Takes the acceptance of a proposal and performs what it proposes as the member's own act, the uptake kept. An event,
  *  a participant or a relation taken up is attested through the dated fact of the passage's document, never as the
  *  member's testimony: the fact drawn from that passage, else the document's one dated fact; `part_unknown` where the
  *  document holds none, or several and none drawn from the passage. It weighs as the heaviest of the acts it performs,
@@ -1711,10 +1715,9 @@ export const acceptTimeProposal: Op<
 > = acceptTimeProposalImpl;
 
 /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
- *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept
- *  with who set it aside, when and why. Refused, as its acceptance is, where it is not held, is already taken up or set
- *  aside, or names something the caller may not see. A reason that begins with a web address is `text_malformed`; any
- *  other that isn't taken is `arguments_malformed`. */
+ *  nothing the proposal proposes, and the proposal is kept apart from those open, with who set it aside, when and why,
+ *  until a member takes it up. A reason that begins with a web address is `text_malformed`; any other that isn't taken
+ *  is `arguments_malformed`. */
 // canon:3c03sk — Proposal
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const setAsideTimeProposal: Op<

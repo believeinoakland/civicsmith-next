@@ -349,5 +349,13 @@ export function world(
   const replies = repliesOf(w);
   const desk = deskOf(w);
   if (runs) value(registerReplyRuns(replies, runsOf(desk)));
-  return { w, replies, desk };
+  // Each call first has what was written before it stored: the platform allows one storage operation thirty seconds, and
+  // the calls of a case would otherwise be one, where in production each request is apart.
+  const apart = <Call extends (...given: never[]) => Promise<unknown>>(call: Call): Call =>
+    (async (...given: Parameters<Call>) => {
+      await state.storage.sync();
+      return call(...given);
+    }) as unknown as Call;
+  const calls = { ask: apart(w.ask), done: apart(w.done), refused: apart(w.refused), items: apart(w.items) };
+  return { w: Object.assign(w, calls, { settle: apart(w.settle) }), replies, desk };
 }

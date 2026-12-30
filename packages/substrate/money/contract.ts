@@ -1,13 +1,13 @@
 // The contract of `substrate/money`: the money dimension. It holds money facts, each one source's reading of one
-// amount with its closed axes (kind, phase or stage, basis, currency, period), its standing, its parties and funds,
-// and a grade in two parts; never a total and never a truth the machine asserts. It holds members' trails and their
-// attributions of payments to a contract, what members said of facts that may state one figure, and a fund's type.
+// amount with its closed axes (kind, phase or stage, basis, currency, period), its standing, parties and funds, and a
+// grade in two parts; never a total nor a truth the machine asserts. It holds members' trails, their attributions of
+// payments to a contract, what they said of facts that may state one figure, and a fund's type.
 //
 // What comes of taking facts together for a question is `substrate/money-sums`', which reads the facts here: whether
-// they may be added, two readings reconciled, the amount checks and the detectors. So this package answers no sum, nor
-// which state of a figure counts. It reaches a person only as an entity, and reads what higher packages know (whether a
-// line may be concerned, how a table was bound, whether an id names a hypothesis) only through the slots below. Its
-// facts carry no project. Team-wide, in the meaning scope.
+// they may be added, two readings reconciled, the amount checks and the detectors. So this one answers no sum, nor which
+// state of a figure counts. It reaches a person only as an entity, and what higher packages know (whether a line may be
+// concerned, how a table was bound, whether an id names a hypothesis) only through the slots below. Its facts carry no
+// project. Team-wide, in the meaning scope.
 //
 // Rule: when two facts are one figure. One payment read from two documents is held as two facts, and only a member says
 // whether they state one figure, each a state of it, or two (`sayWhetherSame`). The machine never does, however alike
@@ -31,7 +31,7 @@
 // space that both name as payer, or as payee; and not what they adjust, which is nothing, or one fact, or facts that
 // are one figure. What a source leaves open tells nothing apart: a debt part, a class or a side that isn't stated, a
 // side held only as written, a basis that is undetermined, and a period that isn't placed, unless its fiscal label
-// can't name the other's. So a fact is never alike to an adjustment. Every state of a figure is alike to every other.
+// can't name the other's. So a fact is never alike to an adjustment. All states of a figure are alike.
 //
 // Rule: what is kept inside the team. The words that a fact was read from are its source's own: its figure as printed
 // (`asRead`), each side as written with the identifier given for it, what was bought, and the words that say how settled
@@ -107,9 +107,9 @@ import type {
 import type {
   Acceptance,
   OpenProposal,
-  OpenProposalsAsked,
   OwnWordsRequired,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   SettingAside,
   WorkHold,
@@ -1670,9 +1670,9 @@ export const fundTypeOf: Op<
 
 /** What the assistant proposes in money, labeled as its own until a member keeps it: a fact read from a passage, or a
  *  fact's inclusion in a trail (never an attribution) with the reason proposed for it; the member who takes it up gives
- *  their own. Never a sweep over every budget book. A proposed figure is given as printed. Where that is kept from a
- *  call that lists proposals, it is told its currency and digits, after `~` where it is approximate, or an empty text
- *  where it doesn't read, and `membersOnly` says so. */
+ *  their own. Never a sweep over every budget book. A proposed figure is given as printed; a call from which that is
+ *  kept is told its currency and digits, after `~` where approximate, or an empty text where it doesn't read, and
+ *  `membersOnly`. */
 // canon:frem8t — A money trail is declared by a member, each inclusion and exclusion with a reason
 // canon:j63jg6 — Who does what in money: the member, the system and the assistant
 // canon:g27nkw — The machine may propose trail inclusions, labeled
@@ -1692,10 +1692,10 @@ export type MoneyProposal =
     }
   | { readonly inclusion: { readonly set: MoneySetId; readonly fact: MoneyFactId; readonly reason: string } };
 
-/** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
- *  labeled, until a member's act decides; the same sent twice is held twice. The assistant's is told only to a call
- *  that sees the project its run is over. An inclusion's reason that a member gives here, or in an edit of a proposal
- *  they take up, is refused as `text_malformed` where it begins with a web address; the assistant's own is taken. */
+/** Holds a proposal from the work route apart under its own new id, labeled, until a member's act decides; the same
+ *  sent twice is held twice. The assistant's is told only to a call that sees the project its run is over. An
+ *  inclusion's reason that a member gives, here or in an edit of a proposal, is `text_malformed` where it begins with a
+ *  web address; the assistant's own is taken. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const proposeToMoney: Op<
   Proposed<MoneyProposal>,
@@ -1705,28 +1705,29 @@ export const proposeToMoney: Op<
 > = proposeToMoneyImpl;
 
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
- *  of the proposals not yet decided, oldest first, each labeled with who proposed it and whether it is machine work;
- *  one that names anything the call may not see is neither listed nor counted. An inclusion a member has since decided
- *  by an act of their own in the trail is not among them. */
+ *  of the proposals not yet decided, or with `aside` of those set aside, oldest first, each labeled with who proposed
+ *  it and whether it is machine work; one that names anything the call may not see is neither listed nor counted. By
+ *  `about`, those alone of runs over projects named. An inclusion that a member has since decided by an act of their
+ *  own in the trail is not among the undecided. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
-// canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const openMoneyProposals: Op<
-  OpenProposalsAsked,
+  ProposalsAsked,
   Page<OpenProposal<MoneyProposal>>,
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = openMoneyProposalsImpl;
 
-/** No proposal of that id is held, it is already taken up or set aside, or it names something the caller may not
- *  see. */
+/** No proposal of that id is held, it is taken up, or set aside where the act would set it aside, or it names something
+ *  the caller may not see. */
 export type ProposalUnknown = "proposal_unknown";
 
-/** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept: a fact
+/** Takes the acceptance of a proposal, set aside or not, and performs what it proposes as the member's own act: a fact
  *  through `recordFact`, its parties not stated, since a proposed fact states none; an inclusion through `actInSet`;
- *  each refusing as that act does, after `kernel/work`'s `judgeUptake`. The member gives their own reason, which is
- *  kept with the uptake and is the inclusion's reason in place of the one proposed. Rung: reasoned, the heaviest of the
- *  acts it performs. */
+ *  each refusing as that act does, after `kernel/work`'s `judgeUptake`. The member's own reason is kept with the
+ *  uptake, and is the inclusion's in place of the one proposed. Rung: reasoned, the heaviest of the acts it performs.
+ *  */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 export const acceptMoneyProposal: Op<
   Acceptance<MoneyProposal> & { readonly reason: string },
@@ -1752,8 +1753,8 @@ export const acceptMoneyProposal: Op<
 > = acceptMoneyProposalImpl;
 
 /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
- *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept
- *  with who set it aside, when and why. Refused, as its acceptance is, by `ProposalUnknown`. */
+ *  nothing the proposal proposes, and the proposal is kept apart from those open, with who set it aside, when and why,
+ *  until a member takes it up. Refused, as its acceptance is, by `ProposalUnknown`. */
 // canon:3c03sk — Proposal
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const setAsideMoneyProposal: Op<

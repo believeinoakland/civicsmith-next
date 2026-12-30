@@ -19,6 +19,7 @@ import {
   PROPOSED,
   REASON,
   SOURCE,
+  TAKEN,
   UNDER_HOLD,
   VERSION,
 } from "./tables.ts";
@@ -77,7 +78,7 @@ function tiedTo(tx: Transaction, start: string): Tied {
   const proposals = new Set<string>();
   for (const { proposal, script, asked, became } of runIn(
     tx,
-    sql`SELECT p.proposal, p.script, a.script AS asked, d.script AS became FROM ${PROPOSAL} p LEFT JOIN ${ASKED} a ON a.request = p.request LEFT JOIN ${DECISION} d ON d.proposal = p.proposal`,
+    sql`SELECT p.proposal, p.script, a.script AS asked, ifnull(d.script, t.script) AS became FROM ${PROPOSAL} p LEFT JOIN ${ASKED} a ON a.request = p.request LEFT JOIN ${DECISION} d ON d.proposal = p.proposal LEFT JOIN ${TAKEN} t ON t.proposal = p.proposal`,
   )) {
     proposals.add(String(proposal));
     for (const one of [script, asked, became]) if (one !== null) tie(String(proposal), String(one));

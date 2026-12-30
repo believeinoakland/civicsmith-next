@@ -17,7 +17,7 @@ import {
   type Acceptance,
   declareWorkKind,
   parseAcceptance,
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
 } from "@civicsmith/kernel-work";
@@ -173,7 +173,7 @@ export const PARSE = {
   openStepProposals: (input: unknown): Outcome<ArgsOf<typeof C.openStepProposals>, ArgumentsMalformed> => {
     if (!isObject(input)) return refuse("arguments_malformed");
     const { question, ...rest } = input;
-    const read = parseOpenProposalsAsked(rest);
+    const read = parseProposalsAsked(rest);
     if (!read.ok) return read;
     return orNull(text)(question)
       ? accept({ ...read.value, question: question as string | null })
@@ -246,7 +246,7 @@ export const proposeStep: typeof C.proposeStep = must(
 export const askForSteps: typeof C.askForSteps = authored("ask_for_steps", PARSE.askForSteps);
 export const openStepProposals: typeof C.openStepProposals = look("open_step_proposals", PARSE.openStepProposals);
 export const acceptStep: typeof C.acceptStep = authored("accept_step", PARSE.acceptStep);
-export const declineStep: typeof C.declineStep = authored("decline_step", PARSE.declineStep, rung("terminal"));
+export const declineStep: typeof C.declineStep = authored("decline_step", PARSE.declineStep);
 // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
 export const expungeFromStep: typeof C.expungeFromStep = authored(
   "expunge_from_step",

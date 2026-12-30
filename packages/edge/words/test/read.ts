@@ -417,6 +417,9 @@ export const READ_AS: Readonly<
   "substrate/entities": {
     refusal: ["PassageJudge"],
   },
+  "substrate/like-cases": {
+    analysis: ["MeasureOf"],
+  },
   "substrate/norms": {
     norms: ["DeclarationGiven"],
     // The acts that refuse by the last five are of the layers above and of `substrate/norm-binding`.
@@ -472,6 +475,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   act_required: ["slice/follow-readings", "slice/register-list"],
   act_standing: ["slice/standing-acts", "substrate/money", "substrate/obligations"],
   act_unknown: ["slice/standing-acts"],
+  address_malformed: ["slice/case-evidence", "slice/renditions"],
   arguments_malformed: [
     "kernel/credentials",
     "kernel/instance",
@@ -485,6 +489,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/contracts",
     "substrate/datasets",
     "substrate/entities",
+    "substrate/like-cases",
     "substrate/money",
     "substrate/norms",
     "substrate/office-acts",
@@ -600,6 +605,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   limits_not_told: ["slice/ai-catalog", "slice/web-search"],
   line_unknown: ["substrate/money"],
   link_unknown: ["substrate/judgments"],
+  lists_unsaid: ["slice/case-evidence", "slice/renditions"],
   matter_unknown: ["slice/plans", "slice/watches"],
   mark_unknown: ["slice/renditions"],
   moved: ["slice/project-stances", "slice/understanding"],

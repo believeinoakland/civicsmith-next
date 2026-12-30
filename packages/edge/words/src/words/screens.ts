@@ -45,6 +45,9 @@ const INSIDE_SCREEN_WORDS = {
     en: "Nothing it answered is kept here. If it answered before it ended, that is on the device where you read it, if you kept it there.",
   },
   "screen.assistant.aside": { en: "Set aside by" },
+  "screen.assistant.aside-published": {
+    en: "The assistant judges that this speaks against the question's claim. If a case with this question is published, the case may name what you set aside, with your reason.",
+  },
   "screen.assistant.aside-why": { en: "Why you set it aside, if you want to say" },
   "screen.assistant.ask": { en: "Ask" },
   "screen.assistant.ask-else": { en: "Ask something else" },
@@ -2111,7 +2114,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.registers.names-help": { en: "One to a line. A row is wanted when it has any of them." },
   "screen.registers.never": { en: "What these registers never do" },
   "screen.registers.never-contacts": {
-    en: "Bringing a register in leaves out street addresses and telephone numbers. A member may keep one in their own notes, and it is never published.",
+    en: "Bringing a register in leaves out street addresses and telephone numbers. A member may keep one in their private notes, which are never published.",
   },
   "screen.registers.never-people": {
     en: "A watch is always of a named filer, license or docket, and never a search for a person.",
@@ -3710,6 +3713,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.question.regrouped": { en: "The sets of reasons were made anew by" },
   "screen.question.reinstate": { en: "Reinstate" },
   "screen.question.reject-reading": { en: "Reject this reading" },
+  "screen.question.reject-published": {
+    en: "This suggestion says that something speaks against the claim. If a case with this question is published, the case may name what you set aside, with your reason.",
+  },
   "screen.question.reject-suggestion": { en: "Set this suggestion aside" },
   "screen.question.relies": { en: "What relies on this" },
   "screen.question.relies-means": {
@@ -4655,12 +4661,38 @@ const INSIDE_SCREEN_WORDS = {
     en: "Who marked a passage, and for what, is not told. The letter is the most that a citation of it can claim.",
   },
   "screen.document.photo": { en: "What a published photo covers" },
-  "screen.document.photo-nothing": { en: "Nothing to cover" },
+  "screen.document.photo-anybody": { en: "Can anybody get this photo?" },
+  "screen.document.photo-anybody-say": {
+    en: "Then say where, and leave the rest empty. A case shows the photo as it is, with everybody in it, and its owners are told that you said so. Once it is published, that can't be taken back.",
+  },
+  "screen.document.photo-anybody-area": {
+    en: "Nothing is covered in a photo that anybody can get. Leave the area empty, or leave out where anybody can get it.",
+  },
+  "screen.document.photo-before": {
+    en: "What is marked below still counts. Somebody only has to say whether the photo lists private persons.",
+  },
+  "screen.document.photo-lists": {
+    en: "Does this photo show a list of private persons with their race, ethnicity, sex, age or the like?",
+  },
+  "screen.document.photo-lists-yes": { en: "Yes. A case then only names the photo, and shows nothing of it." },
+  "screen.document.photo-more": { en: "Cover something more" },
+  "screen.document.photo-listed": { en: "It shows a list of private persons." },
+  "screen.document.photo-gets": { en: "Anybody can get it here:" },
+  "screen.document.photo-public": {
+    en: "Civicsmith got this photo from a page that anybody can open without signing in. So a case shows it as it is, faces and license plates too, and only the camera's details are taken out. There is nothing you have to do.",
+  },
+  "screen.document.photo-public-said": {
+    en: "A member said that anybody can get this photo, so a case shows it as it is, with everybody in it. If that is wrong, take their mark off.",
+  },
+  "screen.document.photo-nothing": { en: "Looked at, with nothing marked to be covered" },
+  "screen.document.photo-other-file": {
+    en: "Add the same photo as a plain JPEG or PNG file, and rely on that one in place of this. If anybody can get this photo, say there where.",
+  },
   "screen.document.photo-nothing-here": { en: "I looked, and there is nothing to cover." },
   "screen.document.photo-or": { en: "Or" },
   "screen.document.photo-picture": { en: "The photo as it was taken" },
   "screen.document.photo-says": {
-    en: "If a case relies on this photo, a copy travels with it in which these areas are covered. The photo itself stays with your team as it was taken.",
+    en: "If a case relies on this photo, a copy travels with it. In a photo that wasn't public, the areas marked here are covered. The camera's details are left out of every copy. The photo itself stays with your team as it was taken.",
   },
   "screen.document.photo-unmarked": { en: "Nobody has marked this photo yet." },
   "screen.document.photo-withdrawn": { en: "{member} took this mark off:" },
@@ -7877,6 +7909,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.person.documents": { en: "Documents that name them" },
   "screen.person.documents-it": { en: "Documents that name it" },
   "screen.person.documents-none": { en: "No document you can see was matched here yet." },
+  "screen.person.enter-power": { en: "Enter a power" },
   "screen.person.event-by-date": { en: "from a date that a document states" },
   "screen.person.event-concerns": { en: "It concerns them. No part that they took is stated." },
   "screen.person.event-concerns-it": { en: "It concerns this. No part that this took is stated." },
@@ -8006,6 +8039,24 @@ const INSIDE_SCREEN_WORDS = {
   "screen.person.positions": { en: "Positions" },
   "screen.person.positions-none": { en: "No position is recorded yet." },
   "screen.person.post-title": { en: "The title" },
+  "screen.person.power-clause": { en: "The words that give it" },
+  "screen.person.power-clause-help": { en: "Copy them from the rule, as they stand there." },
+  "screen.person.power-clause-needed": { en: "Copy the words that give it." },
+  "screen.person.power-part": { en: "Which part of the rule gives it" },
+  "screen.person.power-part-help": {
+    en: "Leave it open where the rule gives it as a whole, or where the part isn't listed.",
+  },
+  "screen.person.power-rule": { en: "The rule that gives it" },
+  "screen.person.power-rule-waiting": { en: "The rule's parts couldn't be read yet. Try again in a moment." },
+  "screen.person.power-used": { en: "Uses of it that you can see: {count}" },
+  "screen.person.power-what": { en: "What it lets them decide" },
+  "screen.person.power-what-help": {
+    en: "In your own words, such as: waive the fee for a permit where someone can't pay it.",
+  },
+  "screen.person.power-what-needed": { en: "Say what it lets them decide." },
+  "screen.person.powers": { en: "Powers" },
+  "screen.person.powers-means": { en: "What a law or a policy lets them decide." },
+  "screen.person.powers-none": { en: "No power that you can see is held here." },
   "screen.person.purpose": {
     en: "What your team's record holds of one person, organization, office or other thing, each statement dated and with its source.",
   },
@@ -8163,7 +8214,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.calculation.as-proposed": { en: "As proposed" },
   "screen.calculation.aside": { en: "Set it aside" },
   "screen.calculation.aside-help": {
-    en: "You can leave this out. It is kept with the proposal, which is never taken up after that.",
+    en: "You can leave this out. It is kept with the proposal, which can still be taken up later.",
   },
   "screen.calculation.aside-why": { en: "Why you set it aside" },
   "screen.calculation.ask": { en: "Ask how to work it out" },
@@ -8890,7 +8941,42 @@ const INSIDE_SCREEN_WORDS = {
   "screen.due-date.limits-say": { en: "It covers only acts whose amount lies within these limits." },
   "screen.due-date.limits-state": { en: "State limits for an amount" },
   "screen.due-date.looked-in": { en: "Where what met it was looked for" },
+  "screen.due-date.met-all": { en: "Every event with a day that you can see is listed, up to today." },
+  "screen.due-date.met-by": { en: "What met it" },
+  "screen.due-date.met-by-calculation": { en: "A calculation of when it was done" },
+  "screen.due-date.met-by-exception": { en: "An exception that the duty itself states" },
+  "screen.due-date.met-by-payment": { en: "A payment" },
+  "screen.due-date.met-changed": {
+    en: "This was changed after you opened it, so nothing was recorded. Look at what this page says now, then decide again.",
+  },
+  "screen.due-date.met-do": { en: "Say that this met it" },
+  "screen.due-date.met-further": { en: "Look further back" },
+  "screen.due-date.met-further-means": { en: "Lists every earlier event too." },
+  "screen.due-date.met-nearer": { en: "List only the later ones" },
+  "screen.due-date.met-nearer-means": { en: "Leaves out the earlier events again." },
+  "screen.due-date.met-needed": { en: "Choose the event first." },
+  "screen.due-date.met-no-way-back": {
+    en: "Choose with care. You can say later that something else met it, but you can't yet go back to saying that nothing did.",
+  },
+  "screen.due-date.met-none": { en: "No event that you can see is on their timeline in these days." },
   "screen.due-date.met-on": { en: "Met on" },
+  "screen.due-date.met-record": { en: "Record what happened, on its timeline" },
+  "screen.due-date.met-say": { en: "Say what met this duty" },
+  "screen.due-date.met-say-other": { en: "Say that something else met it" },
+  "screen.due-date.met-says": { en: "Who said so, and why" },
+  "screen.due-date.met-says-nothing-else": {
+    en: "You say only which event it was. Whether that was in time is worked out from its day.",
+  },
+  "screen.due-date.met-since": { en: "Events are listed up to today, from" },
+  "screen.due-date.met-theirs": { en: "The events listed are on the timeline of" },
+  "screen.due-date.met-undated": {
+    en: "An event without a day isn't listed. Give it its day on the timeline first.",
+  },
+  "screen.due-date.met-which": { en: "Which event met it" },
+  "screen.due-date.met-which-help": {
+    en: "Only events that you can see and that have a day are listed. Give one without a day its day on the timeline first.",
+  },
+  "screen.due-date.met-whose": { en: "Whose timeline is it on?" },
   "screen.due-date.moved": { en: "The last day was a closed one, so it moved:" },
   "screen.due-date.no-occurrence": {
     en: "This date isn't there any more. What it was counted from may have been corrected.",
@@ -8919,6 +9005,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.due-date.own-day": { en: "The day your team sets" },
   "screen.due-date.part-named": { en: "The part that says so" },
+  "screen.due-date.power": { en: "This is a power: it says what an office may decide, so nothing falls due under it." },
   "screen.due-date.purpose": { en: "Where a due date comes from, and how its days were counted." },
   "screen.due-date.quote": { en: "Quote what the office answered" },
   "screen.due-date.quote-needed": { en: "Choose what its answer says first." },
@@ -8960,6 +9047,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.due-date.taken-back": { en: "This quotation was taken back. It stays in the duty's history." },
   "screen.due-date.title": { en: "How this date was worked out" },
   "screen.due-date.to-event": { en: "The event it is counted from" },
+  "screen.due-date.to-power": { en: "See the power and the acts that used it" },
   "screen.due-date.uncertain": { en: "because the rule can be read two ways, and each gives another day:" },
   "screen.due-date.uncertain-other": {
     en: "because what it rests on leaves the day open. The earliest and the latest day it may be:",
@@ -8980,7 +9068,12 @@ const INSIDE_SCREEN_WORDS = {
   "screen.due-date.what-sets-it": { en: "What sets the date" },
   "screen.due-date.why": { en: "Why it has to come before" },
   "screen.due-date.why-needed": { en: "Say why it has to come before the event." },
-  "screen.due-date.withdrawn": { en: "This duty was withdrawn." },
+  "screen.due-date.withdraw": { en: "Withdraw this duty" },
+  "screen.due-date.withdraw-says": {
+    en: "A withdrawn duty asks for nothing more. It can't be brought back, only entered again. A question that rests on it is marked to be looked at again.",
+  },
+  "screen.due-date.withdraw-whole": { en: "This withdraws the duty itself, and not this one time alone." },
+  "screen.due-date.withdrawn": { en: "This duty was withdrawn. What it had set off by then stays here as it stands." },
   "screen.due-date.work-out": { en: "Work out a due date" },
   "screen.money.a-line": { en: "a statement about an office or an organization" },
   "screen.money.adjustments": { en: "Changes to it" },
@@ -9312,6 +9405,84 @@ const INSIDE_SCREEN_WORDS = {
   "screen.money.withdrawn": { en: "withdrawn" },
   "screen.money.withdrawn-by": { en: "Withdrawn by {member}:" },
   "screen.money.written-help": { en: "In the words of the source, without an address or a telephone number." },
+  "screen.power.act-needed": { en: "Choose the act first." },
+  "screen.power.act-unread": { en: "What is said of this act couldn't be read now." },
+  "screen.power.acts": { en: "The acts that used it" },
+  "screen.power.acts-means": {
+    en: "Each act that a member linked to this power, and what documents say the office decided and why.",
+  },
+  "screen.power.cant-show": { en: "This act can't be shown." },
+  "screen.power.day": { en: "The day it ends" },
+  "screen.power.day-needed": { en: "Give the day it ends." },
+  "screen.power.decided": { en: "What the office did with the case" },
+  "screen.power.decided-help": {
+    en: "Read it from the document's words. It says nothing of whether a rule was followed.",
+  },
+  "screen.power.decided-needed": { en: "Choose what the office did with the case." },
+  "screen.power.didnt-use": { en: "Acts that members said didn't use this power" },
+  "screen.power.do-link": { en: "Say that this used the power" },
+  "screen.power.do-state": { en: "Record what it says" },
+  "screen.power.do-state-none": { en: "Record that it states none" },
+  "screen.power.document-needed": { en: "Choose the document that you read." },
+  "screen.power.ends": { en: "Do the words give a day?" },
+  "screen.power.ends-day": { en: "They give a day" },
+  "screen.power.ends-needed": { en: "Say whether the words give a day." },
+  "screen.power.ends-none": { en: "They give no day" },
+  "screen.power.given-by": { en: "Given by" },
+  "screen.power.link": { en: "Say that something the office did used this power" },
+  "screen.power.members-only": { en: "This text is kept inside your team" },
+  "screen.power.no-acts": { en: "No act that you can see is linked to this power." },
+  "screen.power.no-day": { en: "No day is given" },
+  "screen.power.none-cited": {
+    en: "No document that you can see is cited for this act yet. Open the act and say which document tells of it first.",
+  },
+  "screen.power.none-on-page": { en: "No act on this page is linked to it." },
+  "screen.power.not-a-power": { en: "What you opened isn't a power." },
+  "screen.power.nothing-done": {
+    en: "No use of discretion, waiver or assessment is on this office's timeline that you can see.",
+  },
+  "screen.power.part-needed": { en: "Choose what the document is about first." },
+  "screen.power.purpose": { en: "See what a law or a policy lets an office decide, and what it decided under it." },
+  "screen.power.read-by": { en: "read by {member}" },
+  "screen.power.record-one": { en: "Record something else that it did, on its timeline" },
+  "screen.power.says": { en: "What an office may decide, the acts that used it, and the reasons that documents give." },
+  "screen.power.state": { en: "State what a document says" },
+  "screen.power.state-none": { en: "A document states none" },
+  "screen.power.taken-back": { en: "What was withdrawn" },
+  "screen.power.taken-back-by": { en: "withdrawn by {member}" },
+  "screen.power.title": { en: "Power" },
+  "screen.power.to-event": { en: "Open this act" },
+  "screen.power.to-timeline": { en: "See everything the office did, on its timeline" },
+  "screen.power.today": { en: "In force today" },
+  "screen.power.try-again": { en: "Try again" },
+  "screen.power.try-again-means": { en: "Reads this page again." },
+  "screen.power.unlink": { en: "This didn't use the power" },
+  "screen.power.where": { en: "Where the document says so" },
+  "screen.power.which-act": { en: "Which act" },
+  "screen.power.which-act-help": {
+    en: "Uses of discretion, waivers and assessments are listed here, as far as you can see them.",
+  },
+  "screen.power.which-document": { en: "Which document you read" },
+  "screen.power.which-document-help": { en: "Only documents that are cited for this act are listed." },
+  "screen.power.which-part": { en: "What the document is about" },
+  "screen.power.whose": { en: "Whose power" },
+  "screen.power.whose-document": { en: "Whose document is it?" },
+  "screen.power.whose-needed": { en: "Say whose document it is." },
+  "screen.power.whose-office": { en: "The office's own" },
+  "screen.power.whose-other": { en: "Somebody else's, which tells what the office said or did" },
+  "screen.power.withdraw": { en: "Withdraw this power" },
+  "screen.power.withdrawn": { en: "Withdrawn" },
+  "screen.power.withdrawn-means": {
+    en: "This power was withdrawn, so no more acts can be linked to it here. What was recorded of it stays.",
+  },
+  "screen.power.words": { en: "The document's words" },
+  "screen.power.words-help": { en: "Copy them exactly." },
+  "screen.power.words-kept": { en: "The words are kept from you here." },
+  "screen.power.words-needed": { en: "Copy the document's words." },
+  "screen.power.words-not-found": { en: "These words weren't found in the document's text as it was read" },
+  "screen.power.words-untold": {
+    en: "because the document's text hasn't been read whole, so it can't be told whether it holds these words",
+  },
   "screen.proceeding.acting-for": { en: "The public body they act for" },
   "screen.proceeding.acting-for-help": {
     en: "Only for somebody outside government, such as a contractor. Leave it empty for a public body.",
@@ -11883,7 +12054,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.not-written": { en: "Nobody has written this yet." },
   "screen.case.of-project": { en: "Drafts and cases" },
   "screen.case.offices-help": {
-    en: "Write each telephone number or street address in the draft that belongs to an office or an organization on a line of its own, as it is written there. Somebody outside who reads the draft is shown these and no others. Never list anybody's home.",
+    en: "Write each telephone number or street address in the draft that belongs to an office or an organization on a line of its own, as it is written there. Somebody outside who reads the draft is shown these and no others, and the case can't be signed while its own words hold another. A case number that reads as a phone number is listed here too. Never list anybody's home.",
     protected: true,
   },
   "screen.case.outside": { en: "Drafts are written and read by those who have joined this project.", protected: true },
@@ -12173,6 +12344,78 @@ const INSIDE_SCREEN_WORDS = {
     en: "Ask the member who is in touch with the source first. The case prints these words, so nothing in them may tell who the source is.",
   },
   "screen.case.knows-needed": { en: "Choose one, and write the words if there are any." },
+  "screen.case.contact-observed": {
+    en: "A member's own account holds this, and the case carries that account whole. If it is where somebody lives or their own number, write another account without it, and rest the finding on that one. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers and addresses of offices.",
+  },
+  "screen.case.contact-of-document": {
+    en: "The team's own words on this document hold this, or a member's signed account of it. If it is where somebody lives or their own number, whoever wrote them writes them again without it. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers and addresses of offices.",
+  },
+  "screen.case.contact-told": {
+    en: "Its own words hold this. If it is where somebody lives or their own number, write them again without it. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers and addresses of offices.",
+  },
+  "screen.case.fact-add": {
+    en: "Add this fact",
+  },
+  "screen.case.fact-findings": {
+    en: "Choose at least one finding that it matters to. If a calculation goes by it, choose that too.",
+  },
+  "screen.case.fact-matters-to": {
+    en: "It matters to",
+  },
+  "screen.case.fact-new": {
+    en: "Say that such a fact matters",
+  },
+  "screen.case.fact-new-means": {
+    en: "Opens a form for a fact about people, why it matters to this case, and which findings it matters to.",
+  },
+  "screen.case.fact-which": {
+    en: "Which fact",
+  },
+  "screen.case.fact-which-help": {
+    en: "One fact, such as race or age.",
+  },
+  "screen.case.fact-which-needed": {
+    en: "Write which fact it is.",
+  },
+  "screen.case.fact-why": {
+    en: "Why it matters to this case",
+  },
+  "screen.case.fact-why-help": {
+    en: "The published case gives this reason.",
+  },
+  "screen.case.fact-why-needed": {
+    en: "Write why it matters to this case.",
+  },
+  "screen.case.facts-means": {
+    en: "What the case gives of anybody's race, ethnicity, sex, age or the like, and why.",
+  },
+  "screen.case.facts-none": {
+    en: "No such fact is said to matter to this case, so its words have to leave them all out.",
+  },
+  "screen.case.facts-say": {
+    en: "A published case tells somebody's race, ethnicity, sex, age or the like only where that matters to the case. This is about the case's own words. Documents that were public go as they are.",
+  },
+  "screen.case.found-column": {
+    en: "It goes by what reads as a fact about people. If that matters to the case, say why under Facts about people that this case gives. If not, take the calculation out.",
+  },
+  "screen.case.found-none": {
+    en: "None of these tells such a fact about anybody",
+  },
+  "screen.case.found-person": {
+    en: "This case gives facts about people, and nothing says why they are named beside one. An owner can say why where the person is named.",
+  },
+  "screen.case.found-say": {
+    en: "Read the case as it now stands first. If its words change, you are asked again.",
+  },
+  "screen.case.person-beside": {
+    en: "Why the case names them beside their race, sex, age or the like",
+  },
+  "screen.case.person-beside-help": {
+    en: "Only an owner writes this. The published case gives it with their name, and it can't be taken back. A document that the finding rests on has to state the fact in its own words. Leave it empty if the case doesn't tell such a fact about them.",
+  },
+  "screen.case.person-beside-is": {
+    en: "Why they are named beside their race, sex, age or the like:",
+  },
   "screen.case.own-matter": { en: "Nothing in this case is about a private person" },
   "screen.case.own-matter-say": {
     en: "Read the case as it now stands first. No check can tell this from its words. If the case changes, you are asked again.",
@@ -12401,6 +12644,21 @@ const INSIDE_SCREEN_WORDS = {
   "screen.publish.covered-fingerprint": {
     en: "An edition already published gives this document's own fingerprint, by which what is covered may be found by trying.",
   },
+  "screen.publish.facts-beside": {
+    en: "Named beside such a fact:",
+  },
+  "screen.publish.facts-none": {
+    en: "Nobody said that such a fact matters to this case, so its words have to give none.",
+  },
+  "screen.publish.facts-read": {
+    en: "No program can tell this from words. Read the case for it, captions and quotations too, before you agree to it.",
+  },
+  "screen.publish.facts-said": {
+    en: "Said to matter to this case:",
+  },
+  "screen.publish.facts-stated": {
+    en: "Where somebody is named beside such a fact, a document that the finding rests on has to state it in its own words.",
+  },
   "screen.publish.covered-left-out": { en: "Its copy also leaves out:" },
   "screen.publish.covered-unread": { en: "It may show words that nobody could read." },
   "screen.publish.delivered-by": { en: "sent in by" },
@@ -12479,17 +12737,18 @@ const INSIDE_SCREEN_WORDS = {
   "screen.publish.photo-close": { en: "Close it" },
   "screen.publish.photo-looked-at": { en: "A member has looked at it" },
   "screen.publish.photo-open": { en: "Look at it" },
-  "screen.publish.photo-open-means": { en: "Shows the photo with what is covered in it, and lets you mark more." },
+  "screen.publish.photo-open-means": { en: "Shows the photo, what is said of it, and what you can still say." },
+  "screen.publish.photo-public": { en: "It was public, so it is shown as it is. Nothing is asked of you." },
+  "screen.publish.photo-named": { en: "It lists private persons, so the case only names it." },
   "screen.publish.photos": { en: "Photos" },
-  "screen.publish.photos-means": { en: "What is covered in each photo before anybody outside sees it." },
+  "screen.publish.photos-means": { en: "What anybody outside will see of each photo." },
   "screen.publish.photos-moved": {
     en: "If a mark changes after the case is prepared, prepare it again. If one changes after it is signed, it isn't published.",
   },
   "screen.publish.photos-none": { en: "This case carries no photo." },
   "screen.publish.photos-say": {
-    en: "Mark anyone in a photo who is not part of a finding, and any license plate. City staff at work are covered only with a reason. The public copy shows these places covered and leaves out the camera's details. Your team keeps the photo as it was taken. No AI looks at the photos.",
+    en: "In a photo that wasn't public, such as your team's own, mark anyone who is not part of a finding, any license plate, and where a person lives or their telephone number. City staff at work are covered only with a reason. A photo that was public is shown as it is. The camera's details are taken out of every copy, and your team keeps each photo as it was taken. No AI looks at the photos.",
   },
-  "screen.publish.photos-untold": { en: "Not every document of the case could be read, so there may be more photos." },
   "screen.publish.prepare-again": { en: "Prepare it again" },
   "screen.publish.prepare-holds": {
     en: "Preparing publishes nothing. The case is held, checked and unsigned, until you sign it or end it.",
@@ -13106,6 +13365,9 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.docket.told-persons": { en: "Its words may name a person in no public role:" },
   "screen.docket.told-persons-more": { en: "More persons may be named than could be looked for." },
+  "screen.docket.told-photo-public": {
+    en: "The photo goes with nobody covered, because a member said that anybody can get it:",
+  },
   "screen.docket.told-signed-in": {
     en: "The document was fetched while signed in, or that can't be told. Look for anything that belongs to that account.",
   },

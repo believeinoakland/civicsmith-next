@@ -252,6 +252,8 @@ export type Said = {
   readonly error?: Extract<Resolution, { readonly kind: "corrected" }>["error"];
   readonly obligation?: SideName;
   readonly reconciledBy?: Extract<Resolution, { readonly kind: "conflict_of_norms" }>["reconciledBy"];
+  /** Of an expunging: the words were those of a setting aside. */
+  readonly ofAside?: true;
 };
 export type Act = {
   readonly n: number;
@@ -285,6 +287,10 @@ const isThroughSeen = (eyes: Eyes, { question }: Act): boolean => question === n
 export const takes = ({ said }: Act, proposal: string): boolean =>
   said.respects?.some(({ accepted }) => accepted === proposal) === true;
 
+/** Whether an act set a recommendation aside, or expunged what such an act wrote. */
+export const isOfAside = ({ did, said }: Pick<Act, "did" | "said">): boolean =>
+  did === "recommendation_set_aside" || said.ofAside === true;
+
 /** Whether a recommendation is the call's to see: one of a run over a hidden project is, until a member takes a respect
  *  from it, that project's alone. */
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
@@ -295,7 +301,9 @@ export function seesRecommendation(eyes: Eyes, held: Row): boolean {
 }
 
 /** What was done on a candidate, the newest first. An act through a question the call may not see, or on a
- *  recommendation it may not, is left out, so that everything worked out from these is as if it had not been done. */
+ *  recommendation it may not, is left out, so that everything worked out from these is as if it had not been done. That
+ *  one of a run over a hidden project was set aside is told in that project alone, also once a respect taken from it
+ *  opened it to the rest. */
 // canon:m3nb22 — A count is a disclosure
 export function actsSeen(eyes: Eyes, candidate: string): readonly Act[] {
   const { state } = eyes;
@@ -303,7 +311,8 @@ export function actsSeen(eyes: Eyes, candidate: string): readonly Act[] {
     if (!isThroughSeen(eyes, act)) return false;
     if (act.recommendation === null) return true;
     const held = state.row(sql`SELECT * FROM ${RECOMMENDATION} WHERE proposal = ${act.recommendation}`);
-    return held !== null && seesRecommendation(eyes, held);
+    if (held === null || !seesRecommendation(eyes, held)) return false;
+    return !isOfAside(act) || !bit(held.hides) || seesRunOf(eyes, act.recommendation);
   });
 }
 

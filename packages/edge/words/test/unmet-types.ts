@@ -1236,6 +1236,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/case-check-forms": {
     names: ["CheckedLine", "CheckRow", "CheckTable", "MoveTold"],
+    shape: ["PhotoStands"],
   },
   "slice/case-checks": {
     starting: ["DeterminationsRegistered", "OutwardActsRegistered", "RegistrationRefused"],
@@ -1594,6 +1595,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "NotPictured",
       "PictureUnmade",
     ],
+    shape: ["PhotoPublic"],
   },
   "slice/restore": {
     starting: ["RebuildRegistered"],
@@ -1658,9 +1660,13 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused"],
     between_packages: ["MoneyReaderClosed", "PartyReaderClosed"],
   },
+  "substrate/dataset-forms": {
+    shape: ["ClassBy", "FrozenOf"],
+  },
   "substrate/datasets": {
     between_packages: ["CaptureOver", "CountedGradeWhy", "DrawStanding"],
     starting: ["RegistrationRefused", "SlotClosed"],
+    told_an_ai: ["frozenStands"],
   },
   "substrate/entities": {
     starting: ["KindsUnregistered", "PassageJudgeRegistered"],
@@ -1683,7 +1689,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["AdjustedReader"],
   },
   "substrate/norm-binding": {
-    between_packages: ["BindingChanged"],
+    between_packages: ["BindingChanged", "BodyAbove"],
     starting: ["RegistrationRefused"],
   },
   "substrate/norms": {
@@ -1698,6 +1704,12 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "RegistrationMalformed",
       "TextIn",
     ],
+  },
+  "substrate/like-cases": {
+    between_packages: ["ActBehind", "ActsMoved"],
+    names: ["MeasureGiven"],
+    // By what a table's acts ended: a screen says it by the endings themselves.
+    shape: ["Measure", "measureColumns"],
   },
   "substrate/obligations": {
     starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],

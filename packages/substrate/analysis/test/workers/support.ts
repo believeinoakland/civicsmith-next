@@ -151,6 +151,7 @@ import {
   registerProceedingReader,
   startObligations,
 } from "@civicsmith/substrate-obligations";
+import { OFFICE_ACTS_PACKAGE, OFFICE_ACTS_WORK_KIND, startOfficeActs } from "@civicsmith/substrate-office-acts";
 import {
   lineReader,
   ORGANISATIONS_PACKAGE,
@@ -160,6 +161,7 @@ import {
   registerRosterSource,
   startOrganisations,
 } from "@civicsmith/substrate-organisations";
+import type { People } from "@civicsmith/substrate-people";
 import {
   POLICIES_PACKAGE,
   type Policies,
@@ -683,6 +685,18 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     captures,
     clock,
   };
+  const officeActs = value(
+    startOfficeActs({
+      store: value(bindPackage(store, OFFICE_ACTS_PACKAGE)),
+      ops: value(bindOpsPackage(ops, OFFICE_ACTS_PACKAGE)),
+      record: value(bindRecordPackage(kernel, stores.meaning, OFFICE_ACTS_PACKAGE, [])),
+      work: value(bindWorkPackage(work, OFFICE_ACTS_PACKAGE.name, [OFFICE_ACTS_WORK_KIND as never])),
+      obligations,
+      time,
+      readAs: (office) => office,
+      clock,
+    }),
+  );
   const datasets = value(
     startDatasets({
       ...shared,
@@ -692,6 +706,11 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       record: value(bindRecordPackage(kernel, stores.meaning, DATASETS_PACKAGE, [])),
       scheduler: value(bindSchedulerPackage(scheduler, DATASETS_PACKAGE)),
       money,
+      officeActs,
+      entities,
+      organisations,
+      // Nobody is classed here by where they live, which alone asks it.
+      people: Object.freeze({}) as People,
       randomness,
     }),
   );

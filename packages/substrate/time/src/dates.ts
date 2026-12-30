@@ -91,6 +91,16 @@ export function daysCovered({ value, precision }: DateTime): DaySpan {
   return { first: dayOr(band.earliest, BEFORE_ALL), last: dayOr(band.latest, AFTER_ALL) };
 }
 
+/** The one day that a date names, as written in its own zone; `null` where it covers more than one, or is marked as
+ *  uncertain or approximate. */
+// canon:84kats — An imprecise date is held as a band, graded, and never guessed
+export function dayNamed(date: DateTime): string | null {
+  const band = date.precision === "edtf" ? parseEdtf(date.value) : null;
+  if (band !== null && ("refused" in band || band.qualifiers.uncertain || band.qualifiers.approximate)) return null;
+  const { first, last } = daysCovered(date);
+  return first === last ? first : null;
+}
+
 /** The zones whose clocks stand furthest ahead and furthest behind. */
 const AHEAD = "Etc/GMT-14";
 const BEHIND = "Etc/GMT+12";

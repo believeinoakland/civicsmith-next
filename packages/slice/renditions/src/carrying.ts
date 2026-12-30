@@ -8,7 +8,7 @@ import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { CONTENT_PAGE_MAX, materialHeld } from "@civicsmith/slice-content";
 import type { CarriageStated, Carried, ContainerCarried, CoverUnmade, Renditions, ToCover } from "../contract.ts";
-import { copyOf } from "./copies.ts";
+import { askForCopy, copyOf } from "./copies.ts";
 import { hasText } from "./covered-text.ts";
 import { coverUnlessRegister, placesKey } from "./covering.ts";
 import {
@@ -61,6 +61,8 @@ class Asked {
   readonly insides = new Map<string, Inside>();
   /** Why a document has no covered copy, `null` where one is waited for. */
   readonly uncovered = new Map<string, CoverUnmade | null>();
+  /** The photos whose copy the consumer was asked for. */
+  readonly awaited = new Set<string>();
 
   constructor(state: RenditionsState, ctx: CallContext, covers: Covers | null) {
     this.state = state;
@@ -223,6 +225,10 @@ async function prepare(asked: Asked, document: Id<string>): Promise<void> {
   const usable = inUse(state, ctx, document);
   if (!usable.ok || isRegisterFile(state, document)) return;
   const is = await kindOf(asked, usable.value);
+  if (is === "photo" && standsAt(state, usable.value).is === "waiting") {
+    asked.awaited.add(document);
+    return askForCopy(state, document);
+  }
   if (is === null || is === "photo") return;
   const cover = covers === null ? [] : covers(document);
   if (cover === null || cover === "private_list") return;
@@ -245,10 +251,12 @@ const kindIn = ({ state, kinds }: Asked, document: Id<string>): FileIs | null | 
 /** Whether an answer of a document waits for nothing more, as the call sees it now. */
 function isPrepared(asked: Asked, document: Id<string>): boolean {
   const { state, ctx, covers, insides, uncovered } = asked;
-  if (!inUse(state, ctx, document).ok || isRegisterFile(state, document)) return true;
+  const usable = inUse(state, ctx, document);
+  if (!usable.ok || isRegisterFile(state, document)) return true;
   const is = kindIn(asked, document);
   if (is === undefined) return false;
-  if (is === null || is === "photo") return true;
+  if (is === "photo") return asked.awaited.has(document) || standsAt(state, usable.value).is !== "waiting";
+  if (is === null) return true;
   const cover = covers === null ? [] : covers(document);
   if (cover === null || cover === "private_list") return true;
   if (cover.length > 0)
@@ -296,14 +304,14 @@ function carriedNow(asked: Asked, seen: Seen): Carried | null {
   if (material?.is === "register_file")
     return covers === null || isRegisterPublic(state, document)
       ? { as: "register_extract", useLimit: material.useLimit }
-      : { as: "private_list" };
+      : { as: "private_list", is: "document" };
   const is = kindIn(asked, document) ?? null;
   if (is === "photo") return carriedPhoto(asked, seen);
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   if (is !== null && covers !== null) {
     const cover = covers(document);
     if (cover === null) return { as: "unchecked", is: "document" };
-    if (cover === "private_list") return { as: "private_list" };
+    if (cover === "private_list") return { as: "private_list", is: "document" };
     if (cover.length > 0) {
       const stands = copyOf(state, document, { covering: placesKey(state, document, cover) });
       const why = uncovered.get(document) ?? null;
@@ -333,6 +341,8 @@ function carriedPhoto(asked: Asked, seen: Seen): Carried {
       return { as: "held", heldFrom: stands.heldFrom, passes: isUseAwaited(asked, seen.document) };
     case "unmarked":
       return { as: "unchecked", is: "photo" };
+    case "private_list":
+      return { as: "private_list", is: "photo" };
     case "made":
       return { as: "photo_copy", copy: stands.copy };
     case "cannot":
@@ -398,7 +408,8 @@ function isLapsed(state: RenditionsState, { document, copy, container }: Carriag
   if (isRegisterFile(state, document)) return copy !== null || container !== null;
   const is = fileIs(state, document);
   if (is === null) return true;
-  if (is === "photo" && isMarkedSince(state, document, since)) return true;
+  // Of a photo that was public the marks cover nothing.
+  if (is === "photo" && !isPublic(state, document) && isMarkedSince(state, document, since)) return true;
   if (copy !== null) {
     const stands = copyOf(state, document, { digest: copy });
     // A covered copy from before its text was read from its file may hold what is covered: another is made in its place.

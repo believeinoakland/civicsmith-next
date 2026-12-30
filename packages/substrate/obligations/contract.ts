@@ -39,8 +39,8 @@ import type {
 import type {
   Acceptance,
   OpenProposal,
-  OpenProposalsAsked,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   SettingAside,
   WorkHold,
@@ -910,17 +910,18 @@ export const occurrenceAt: (
   >
 > = occurrenceAtImpl;
 
-/** Takes the handle, the call's context, an obligation, the inclusive local days its source is asked of (`null` at an end
- *  left open) and one of its occurrences as this call was just answered it (`null` for none), or, with none, an event that
- *  sets none running (`event`), as one outside its condition; and answers in the same turn, each once in id order, what
- *  must be seen to be told the source's answer for those days and that occurrence's state, or how that event lies: the
- *  norms, documents and events that the answer, or that the source has ended, turned on; the event,
- *  with the documents its day and status come from; the documents of the amounts and the limits that its trigger's
- *  condition was judged by; the event or the payment matched to it, with what dates that; and the calculation that counted
- *  as its evidence. A money fact whose document isn't told, as a table's, and an item of a trigger source stand by their
- *  own ids. Not in it: what the obligation itself is seen by (`obligationRests`), nor that the event names the entity that
- *  the trigger does. Of an obligation that the call may not see its own id is answered. Read by `substrate/datasets`, whose
- *  tables are shown to others later. */
+/** Takes the handle, the call's context, an obligation, the inclusive local days its source is asked of (`null` at an
+ *  end left open) and one of its occurrences as this call was just answered it (`null` for none), or, with none, an
+ *  event that sets none running (`event`), as one outside its condition or of a day on which its source wasn't in
+ *  force; and answers in the same turn, each once in id order, what must be seen to be told the source's answer for
+ *  those days and that occurrence's state, or why that event sets none running: the norms, documents and events that
+ *  the answer, or that the source has ended, turned on; the event, with the documents its day and status come from;
+ *  the documents of the amounts and the limits that its trigger's condition was judged by; the event or the payment
+ *  matched to it, with what dates that; and the calculation that counted as its evidence. A money fact whose document
+ *  isn't told, as a table's, and an item of a trigger source stand by their own ids. Not in it: what the obligation
+ *  itself is seen by (`obligationRests`), nor that the event names the entity that the trigger does. With it goes the
+ *  source's answer for those days (`sourceInForce`), as an occurrence has it. Of an obligation that the call may not
+ *  see its own id is answered, and `null`. Read by `substrate/datasets`, whose tables are shown to others later. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
 export const standsOn: (
@@ -932,7 +933,7 @@ export const standsOn: (
     readonly occurrence: Occurrence | null;
     readonly event?: EventId | null;
   },
-) => { readonly on: readonly Id<string>[] } = standsOnImpl;
+) => { readonly on: readonly Id<string>[]; readonly sourceInForce: InForceRead | null } = standsOnImpl;
 
 /** The occurrences one item of a trigger source started, one for each obligation it set running, in the order of the
  *  obligations' ids: the obligation, the version read, and the occurrence; and what could not be read while they were
@@ -1162,7 +1163,8 @@ export type OverduePosition = Branded<string, "OverduePosition">;
 /** Takes the handle, the call's context, a position (or `null` for the start) and a limit (1 to 500), and answers the
  *  transitions to overdue of adopted obligations recorded after it that the call may see, each once, with the
  *  position to read after. A position this package did not make for a call that may see it is refused, as is a limit
- *  out of range. An obligation withdrawn is no longer adopted, and its transitions leave the feed; so do those of a
+ *  out of range. An obligation withdrawn is no longer adopted, and its transitions leave the feed; so do those of a duty
+ *  that a revision made a power, and of a
  *  person's obligation under a law `substrate/norm-binding` answers is a benchmark for them on the day read, as the
  *  binding reader leaves it out. Read by the slice that shows "Noticed". */
 // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
@@ -1285,7 +1287,7 @@ export const arisingIn: Op<
 export type SightNotWhole = "sight_not_whole";
 
 /** Takes the handle, the call's context, up to 200 matters and an instant, and answers whether every standing
- *  obligation arising in them has at least one occurrence, as `arisingIn` tells them, and all are met or met late, as
+ *  duty or prohibition arising in them (a power owes nothing, and is passed over) has at least one occurrence, as `arisingIn` tells them, and all are met or met late, as
  *  of the instant; or refuses. An event canceled owes nothing, nor does what a source that ended would have had due later,
  *  so such an occurrence is not among them, while that of an event put off is, and is not met, as is one that can't be told to lie within a condition. It is not said where an occurrence of one may have been left out unread, nor where none arises.
  *  It is the system's own question, asked from the scheduler, whose sight is every project; what a member is then shown
@@ -1339,7 +1341,8 @@ export const setAgainst: Op<
 
 /** A power as read on a date: the obligation, what it allows, the instrument that grants it (its source) and any
  *  instrument of delegation held, its in-force answer, and how many held uses the call may see, with what it is told
- *  went of the events of others. Never whether an act was within it. */
+ *  went of the events of others. Never whether an act was within it. It gives no occurrence, whatever its trigger and due
+ *  date, so it is never due, overdue or a live deadline; nor is what was recorded of a duty that a revision made a power. */
 // canon:a1s848 — Power
 // canon:acxg6s — A power is read as the instruments that grant it, as of a date, with any instrument of delegation that is held
 // canon:hsx9r2 — The system never answers "within powers" or "not within powers"
@@ -1473,8 +1476,8 @@ export type ObligationsProposal = {
   readonly why: string;
 };
 
-/** An obligations proposal held and not yet decided: what every open proposal says, and those of the passages it cites or
- *  was read from that the record could not place when it was sent (none where it could place every one). */
+/** An obligations proposal as it is held: what a read of proposals says of every one, and those of the passages it
+ *  cites or was read from that the record could not place when it was sent (none where it could place every one). */
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 export type OpenObligationsProposal = OpenProposal<ObligationsProposal> & {
   readonly passagesUndetermined: readonly PassageUndetermined[];
@@ -1510,28 +1513,31 @@ export const proposeToObligations: Op<
 > = proposeToObligationsImpl;
 
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
- *  of the proposals not yet decided, oldest first, each labeled with who proposed it and whether it is machine work; one
- *  that names anything the call may not see is neither listed nor counted. */
+ *  of the proposals not yet decided, or with `aside` of those set aside, oldest first, each labeled with who proposed
+ *  it and whether it is machine work; one that names anything the call may not see is neither listed nor counted. By
+ *  `about`, those alone of runs over projects named. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const openObligationsProposals: Op<
-  OpenProposalsAsked,
+  ProposalsAsked,
   Page<OpenObligationsProposal>,
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = openObligationsProposalsImpl;
 
-/** No proposal of that id is held, it is already taken up or set aside, or it names something the caller may not
- *  see. */
+/** No proposal of that id is held, it is already taken up, or set aside where the act is to set it aside, or it names
+ *  something the caller may not see. */
 export type ProposalUnknown = "proposal_unknown";
 
-/** Takes the acceptance of a proposal (as proposed, edited, or in the member's own words), and adopts the obligation as
- *  the member's own, checked as `declareObligation` checks it and refused with its codes, `passage_unknown` where the
- *  passage named in an edit is not one the member may see, the proposal kept beside it; the uptake is judged by
- *  `kernel/work`'s `judgeUptake`. A reason that begins with a web address, why it was proposed or why something is a
- *  dependency, is taken where it stands as it was proposed, and is `text_malformed` where the member wrote it in an edit
- *  or in their own words. Adoption is never routed to the machine. Rung: reversible, by `withdrawObligation`. */
+/** Takes the acceptance of a proposal, set aside or not (as proposed, edited, or in the member's own words), and adopts
+ *  the obligation as the member's own, checked as `declareObligation` checks it and refused with its codes,
+ *  `passage_unknown` where the passage named in an edit is not one the member may see, the proposal kept beside it; the
+ *  uptake is judged by `kernel/work`'s `judgeUptake`. A reason that begins with a web address, why it was proposed or
+ *  why something is a dependency, is taken where it stands as it was proposed, and is `text_malformed` where the member
+ *  wrote it in an edit or in their own words. Adoption is never routed to the machine. Rung: reversible, by
+ *  `withdrawObligation`. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 // canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause
 export const acceptObligationsProposal: Op<
@@ -1569,10 +1575,10 @@ export const acceptObligationsProposal: Op<
 > = acceptObligationsProposalImpl;
 
 /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
- *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept
- *  with who set it aside, when and why. Refused, as its acceptance is, where it is not held, is already taken up or set
- *  aside, or names something the caller may not see. A reason that begins with a web address is `text_malformed`; any
- *  other that isn't taken is `arguments_malformed`. */
+ *  nothing the proposal proposes, the proposal is no longer among those open, and it is kept apart with who set it
+ *  aside, when and why, until a member takes it up. Refused, as its acceptance is, where it is not held, is already
+ *  taken up or set aside, or names something the caller may not see. A reason that begins with a web address is
+ *  `text_malformed`; any other that isn't taken is `arguments_malformed`. */
 // canon:3c03sk — Proposal
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const setAsideObligationsProposal: Op<

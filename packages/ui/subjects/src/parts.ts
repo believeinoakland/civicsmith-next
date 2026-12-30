@@ -67,6 +67,7 @@ export const AT = {
   money: ["app", "money", ":subject", ":within"],
   calculation: ["app", "calculation", ":subject"],
   standard: ["app", "standard", ":subject"],
+  power: ["app", "power", ":subject"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 const EXPLORE = ["app", "explore", ":subject"];
 /** Explore connections, begun from one thing. */
@@ -85,6 +86,8 @@ export const calculationAt = (id: string): string => screenAddress(AT.calculatio
 export const tableAt = (key: string): string => calculationAt(`table-${key}`);
 export const drawAt = (key: string): string => calculationAt(`draw-${key}`);
 export const standardAt = (id: string): string => screenAddress(AT.standard, { subject: id });
+/** What an office may decide, with the acts that used it, by the id it is held under. */
+export const powerAt = (id: string): string => screenAddress(AT.power, { subject: id });
 /** A document's own page. */
 export const screenOfDocument = (id: string): string =>
   screenAddress(["app", "document", ":subject", ":within"], { subject: id });
@@ -201,8 +204,9 @@ export const entitiesOf = ({ concerns, participants }: Pick<Event, "concerns" | 
 ];
 const numbersIn = ({ identifiers }: Entity): readonly string[] => identifiers.map(({ value }) => value);
 type OfEvent = { readonly labels: readonly Label[] } | { readonly larger: Event } | { readonly entity: Entity };
+/** An event with what tells it from another; `nth` is its place among those asked for at once. */
 // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
-const askEvent = (id: string, nth: number): Ask<EventHeld> =>
+export const askEvent = (id: string, nth: number): Ask<EventHeld> =>
   nth >= EVENTS_TOLD
     ? taken(look(OPS.readEvent, { event: id }), (event) => ({ ...event, told: null }))
     : taken(

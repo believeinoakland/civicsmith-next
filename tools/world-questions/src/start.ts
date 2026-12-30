@@ -77,6 +77,7 @@ import {
 } from "@civicsmith/slice-question-reading";
 import { type Analysis, calculationsOutside } from "@civicsmith/substrate-analysis";
 import type { Entities } from "@civicsmith/substrate-entities";
+import type { Money } from "@civicsmith/substrate-money";
 import type { Norms } from "@civicsmith/substrate-norms";
 import { dutiesOutside, type Obligations } from "@civicsmith/substrate-obligations";
 import type { Organisations } from "@civicsmith/substrate-organisations";
@@ -115,6 +116,7 @@ export type QuestionFamilyGiven = {
   readonly organisations: Organisations;
   readonly norms: Norms;
   readonly obligations: Obligations;
+  readonly money: Money;
   readonly time: Time;
   readonly analysis: Analysis;
   readonly contribute: ContributeReader;
@@ -201,6 +203,9 @@ export function startQuestionFamily(given: QuestionFamilyGiven): QuestionFamily 
     startCiting({
       ...rest,
       ...holds(CITING.of),
+      // A world has no assistant, so nothing was found, and what an AI had read isn't kept.
+      finds: () => [],
+      proposalsRead: (_, proposals) => proposals.map(() => ({ read: [], cut: true })),
       work: workOf(CITING.of, CITING.kinds),
       items: itemsOf(CITING.of, CITING.items),
       held,

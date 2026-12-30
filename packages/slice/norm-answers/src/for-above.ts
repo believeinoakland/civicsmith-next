@@ -117,6 +117,22 @@ export const daysOfAct: typeof C.daysOfAct = (handle, event) => {
   const day = actDay(State.of(handle), event);
   return day === "undated" ? null : day;
 };
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const actsHere: typeof C.actsHere = (handle, of, within) => {
+  const state = State.of(handle).during(within ?? null);
+  const zone = zoneOf(state);
+  return of.map((one) => {
+    // Whether it counts and is off turns on no zone; its days do, and without one none is known.
+    const { days, off, documents } = actHeld(state, state.within, one, zone ?? "UTC");
+    const counts = documents.length > 0;
+    return { counts, days: zone === null ? null : days, off: counts && off };
+  });
+};
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const documentsCount: typeof C.documentsCount = (handle, project, of, within) => {
+  const state = State.of(handle).during(within ?? null);
+  return of.map((documents) => allCount(state, state.within, project, documents));
+};
 
 const BROKEN = "not_followed";
 type Read = { readonly outcome: string | null; readonly part: ListPart | null };

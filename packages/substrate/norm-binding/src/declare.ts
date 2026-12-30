@@ -252,12 +252,25 @@ export const setAsideNormsProposal: typeof C.setAsideNormsProposal = authoredOp(
 export const parseReadProposal = parser<Args<typeof C.readProposal>>({ proposal: "text" });
 export const readProposal: typeof C.readProposal = lookOp("read_norm_proposal", parseReadProposal);
 
-export const parseProposals = parser<Args<typeof C.proposals>>({
+const parseOfOne = parser<Omit<Args<typeof C.proposals>, "about">>({
   project: "text?",
   state: "text",
   after: "text?",
   limit: "whole",
 });
+/** The most projects one page is asked of. */
+const ABOUT_MAX = 200;
+export function parseProposals(input: unknown): Outcome<Required<Args<typeof C.proposals>>, ArgumentsMalformed> {
+  if (!isObject(input)) return { ok: false, code: "arguments_malformed" };
+  const { about = null, ...rest } = input;
+  const read = parseOfOne(rest);
+  if (!read.ok) return read;
+  if (about === null) return { ok: true, value: { ...read.value, about } };
+  const isIds = Array.isArray(about) && about.length >= 1 && about.length <= ABOUT_MAX;
+  if (!isIds || !about.every((id) => typeof id === "string") || read.value.project !== null)
+    return { ok: false, code: "arguments_malformed" };
+  return { ok: true, value: { ...read.value, about } };
+}
 export const proposals: typeof C.proposals = lookOp("norm_proposals", parseProposals);
 
 /** The one kind of work this package asks for. Taking a proposal up never has a member vouch for words not their own: the

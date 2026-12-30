@@ -24,6 +24,7 @@ import type * as moneySums from "@civicsmith/substrate-money-sums";
 import type * as binding from "@civicsmith/substrate-norm-binding";
 import type * as norms from "@civicsmith/substrate-norms";
 import type * as obligations from "@civicsmith/substrate-obligations";
+import type * as officeActs from "@civicsmith/substrate-office-acts";
 import type * as organisations from "@civicsmith/substrate-organisations";
 import type * as people from "@civicsmith/substrate-people";
 import type * as policies from "@civicsmith/substrate-policies";
@@ -200,8 +201,19 @@ type Owned = Pick<
     readonly normRelationsOf: typeof norms.relationsOf;
   } & Pick<
     typeof obligations,
-    "arisingIn" | "declareObligation" | "namesOfObligations" | "occurrencesOf" | "readObligation" | "reviseObligation"
+    | "arisingIn"
+    | "declareObligation"
+    | "linkUse"
+    | "matchOccurrence"
+    | "namesOfObligations"
+    | "obligationsOf"
+    | "occurrencesOf"
+    | "readObligation"
+    | "reviseObligation"
+    | "usesOfPower"
+    | "withdrawObligation"
   > &
+  Pick<typeof officeActs, "readOfficeActs" | "stateNoneOfAct" | "stateOfAct" | "withdrawStatement"> &
   Pick<typeof traverse, "explore"> &
   Pick<typeof review, "heldAt" | "heldDocument"> &
   Pick<typeof find, "search"> &
@@ -280,6 +292,8 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   linesOf: opRef("lines_of_entity"),
   linesRemovedOf: opRef("lines_removed_of"),
   linkJudgment: opRef("link_judgment"),
+  linkUse: opRef("link_use_of_power"),
+  matchOccurrence: opRef("match_occurrence"),
   moneyOf: opRef("money_of"),
   myObservations: opRef("my_observations"),
   namesOfObligations: opRef("names_of_obligations"),
@@ -287,6 +301,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   normRelationsOf: opRef("norm_relations_of"),
   normsIn: opRef("norms_in"),
   noteLint: opRef("note_lint"),
+  obligationsOf: opRef("obligations_of"),
   occurrencesOf: opRef("occurrences_of"),
   officesAsHeld: opRef("offices_as_held"),
   openAnalysisProposals: opRef("open_analysis_proposals"),
@@ -308,6 +323,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   readInstance: opRef("read_instance"),
   readNorm: opRef("read_norm"),
   readObligation: opRef("read_obligation"),
+  readOfficeActs: opRef("read_office_acts"),
   readProceeding: opRef("read_proceeding"),
   readProgression: opRef("read_progression"),
   readSet: opRef("read_money_set"),
@@ -351,6 +367,8 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   setsOf: opRef("money_sets_of"),
   spotCheck: opRef("spot_check"),
   staffingAt: opRef("staffing_at"),
+  stateNoneOfAct: opRef("state_none_of_office_act"),
+  stateOfAct: opRef("state_of_office_act"),
   stateStanding: opRef("state_money_standing"),
   stillStanding: opRef("still_standing"),
   structureAt: opRef("structure_at"),
@@ -362,6 +380,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   timeline: opRef("timeline"),
   trialEvaluation: opRef("trial_evaluation"),
   unbindWorkbookInput: opRef("unbind_workbook_input"),
+  usesOfPower: opRef("uses_of_power"),
   versionsOf: opRef("norm_versions_of"),
   withdrawAlias: opRef("withdraw_alias"),
   withdrawBinding: opRef("withdraw_norm_binding"),
@@ -369,6 +388,8 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   withdrawLine: opRef("withdraw_line"),
   withdrawMoneyFact: opRef("withdraw_money_fact"),
   withdrawNormFact: opRef("withdraw_norm_fact"),
+  withdrawObligation: opRef("withdraw_obligation"),
   withdrawPersonFact: opRef("withdraw_person_fact"),
   withdrawRelation: opRef("withdraw_relation"),
+  withdrawStatement: opRef("withdraw_office_act_statement"),
 };

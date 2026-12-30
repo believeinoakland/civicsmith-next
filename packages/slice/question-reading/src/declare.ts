@@ -43,6 +43,7 @@ export const QUESTION_READING_PACKAGE: PackageDeclaration<MeaningScope> = Object
       "substrate-ties",
       "substrate-organisations",
       "substrate-obligations",
+      "substrate-money",
       "substrate-analysis",
       "slice-content",
       "slice-publication",

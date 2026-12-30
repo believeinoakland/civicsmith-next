@@ -32,6 +32,7 @@ import type { Making } from "./making.ts";
 import { materialsStated } from "./materials.ts";
 import { thinkingStated, tiesStated } from "./opened.ts";
 import { ownMatterStated } from "./own-matter.ts";
+import { personFactsSaid, personFactsStated } from "./person-facts.ts";
 import { type Pins, pinned } from "./pins.ts";
 import { searchedStated } from "./searched.ts";
 import { type Asking, type Beginning, couldBring, holdsMore, Judgement, settled, unsettled } from "./settling.ts";
@@ -49,7 +50,7 @@ type Facts = C.CaseComposed["evidence"]["facts"];
 /** How often a case is composed again because a source's consent, or a document, moved while it was being composed. */
 const ATTEMPTS = 3;
 /** The wants that leave the text whole: the case could be stated, but not published. */
-const STATED_STILL: ReadonlySet<Wanted["want"]> = new Set(["credit_asked", "own_matter_stated"]);
+const STATED_STILL: ReadonlySet<Wanted["want"]> = new Set(["credit_asked", "own_matter_stated", "person_facts_said"]);
 
 /** What a case composed was made of, which judging it goes by: all that was read and gathered; the findings with their
  *  strength; the document with an empty part for each that could not be stated (`undrawn`), of which nothing is judged;
@@ -287,6 +288,7 @@ async function composedOn(
   const lens = await making.part("lens", () => lensStated(making));
   const exclusions = exclusionsStated(making);
   const people = await making.part("people", () => peopleStated(making));
+  const personFacts = personFactsStated(making);
 
   const publisher = making.credit({ publishing: ctx.caller });
   // The ties have no part of their own among the evidence: one that can't be read is wanted with the persons.
@@ -315,6 +317,7 @@ async function composedOn(
     lens,
     contradictions,
     people,
+    ...(personFacts.length === 0 ? {} : { personFacts }),
     // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
     ...(slots.rulesLeftOut === null ? {} : { rulesLeftOut: slots.rulesLeftOut }),
   };
@@ -330,6 +333,7 @@ async function composedOn(
   const isStated =
     ties !== null && making.undrawn.size === 0 && !making.wants.some(({ want }) => !STATED_STILL.has(want));
   const document = isStated && prepared === null ? whole : null;
+  if (prepared === null) personFactsSaid(making, whole);
   // A case already prepared is judged by its own words, by whoever holds them.
   if (prepared === null) ownMatterStated(making, document ?? (facts as unknown as Partial<CaseDocument>));
   const text = document === null ? null : writeCaseDocument(document);

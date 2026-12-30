@@ -1,11 +1,13 @@
-// What a frozen table of uses tells of the record rests on, where it tells more than the ids it names: who decided an act
+// What a frozen table of acts tells of the record rests on, where it tells more than the ids it names: who decided an act
 // and when, as whoever froze it could read them. It is seen only by who may see a document, or a record, that states
-// each.
-import { type Id, type Instant, parseId } from "@civicsmith/kernel-grammar";
+// each. So every cell that says something of a document says here which, as do the numbers told beside the rows; one that
+// says only that nothing is held, or that nobody looked, rests on nothing.
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { readBefore } from "@civicsmith/kernel-passages";
 import { expungedAt } from "@civicsmith/kernel-record";
-import { OBLIGATION_ID, obligationOf, obligationRests } from "@civicsmith/substrate-obligations";
+import { entityOf } from "@civicsmith/substrate-entities";
+import { obligationOf, obligationRests } from "@civicsmith/substrate-obligations";
 import {
   type Attestation,
   type AttestationId,
@@ -23,9 +25,9 @@ export type Rests = readonly (readonly (readonly string[])[])[];
 const isEvent = (id: string): boolean => id.startsWith("EVT-");
 
 /** Whether what was read at an instant of an id that something kept here rests on still stands, whoever may see it: of a
- *  document; an event and an obligation are asked of themselves. */
+ *  document or a norm; another package's row (an event, an obligation, a money fact, a calculation) is asked of itself. */
 export const restStands = (state: DatasetsState, id: string, at: Instant): boolean =>
-  isEvent(id) || parseId(OBLIGATION_ID, id).ok || state.standsIn(id, at);
+  state.isRow(id) || state.standsIn(id, at);
 
 /** Whether the call may see an id that something kept here rests on, as it was read at that instant: an event through
  *  time, anything else through the record. */
@@ -37,7 +39,7 @@ export const restSeen = (state: DatasetsState, ctx: CallContext, id: string, at:
 export const restsSeen = (state: DatasetsState, ctx: CallContext, rests: Rests, at: Instant): boolean =>
   rests.every((statements) => statements.some((ids) => ids.every((id) => restSeen(state, ctx, id, at))));
 
-/** What a power that a frozen table of uses tells of was seen by as it was frozen: the ids of `obligationRests`. */
+/** What a power that a frozen table of acts tells of was seen by as it was frozen: the ids of `obligationRests`. */
 export type PowerRests = { readonly power: string; readonly on: readonly string[] };
 
 /** What each of the powers rests on, to be kept with the table, since a power that went tells it no more. One that names a
@@ -56,7 +58,7 @@ export const powersRest = (state: DatasetsState, ctx: CallContext, powers: Itera
     return isOfProceeding ? [] : [{ power, on: rests.value.on }];
   });
 
-/** Of what states each thing that a frozen table of uses tells, the ids by which the call sees it no more, though it sees
+/** Of what states each thing that a frozen table of acts tells, the ids by which the call sees it no more, though it sees
  *  every one of them, or could as it was expunged: what was read there stands no longer. A power that is answered no more was seen by all it rested on.
  *  An act that is answered no more needs no asking of its own: whoever sees what states its day saw it by that, and one
  *  that no document attests stays. None where the call sees the table whole, or wouldn't have seen it before. */
@@ -92,6 +94,12 @@ export const governingOf = (event: Event): Attestation | undefined =>
 /** The most events one page of time's listing answers. */
 const EVENTS_PAGE = 1_000;
 
+/** The ids an entity is known by to the call: the one given, and the one it stands under since a merge. */
+export function idsOf(state: DatasetsState, ctx: CallContext, entity: string): ReadonlySet<string> {
+  const read = entityOf(state.entities, ctx, entity);
+  return new Set(read.ok ? [entity, read.value.id] : [entity]);
+}
+
 /** Gathers what the values told rest on, each once. */
 export class Stated {
   readonly #state: DatasetsState;
@@ -111,6 +119,39 @@ export class Stated {
   /** A value told by what an id names. */
   by(id: string): void {
     this.#hold([[id]]);
+  }
+
+  /** A value told by any one of these, each the ids it takes to see it. One that takes none, as a member's testimony, is
+   *  told to whoever sees the act. */
+  byAny(statements: readonly (readonly string[])[]): void {
+    if (statements.length > 0) this.#hold(statements.map((ids) => [...new Set(ids)].sort()));
+  }
+
+  /** A value told only by all of these together. */
+  byAll(ids: readonly string[]): void {
+    for (const id of new Set(ids)) this.by(id);
+  }
+
+  /** An act that is only counted beside the rows, so that a number tells of it: the event, its kind, and its day or that
+   *  it was canceled or put off. */
+  // canon:m3nb22 — A count is a disclosure
+  beside(event: Event): void {
+    this.by(event.id);
+    if (event.kindBy !== null) this.attested(event, [event.kindBy]);
+    this.dated(event);
+  }
+
+  /** That an event names an entity, by the ids given: any attestation that states a participant so; else, as what it
+   *  concerns is held of no one attestation, all that the call sees. */
+  // canon:vehp3e — Each participant cites the attestation that states it
+  naming(event: Event, ids: ReadonlySet<string>, but?: Event["participants"][number]["role"]): void {
+    const by = event.participants.filter(({ entity, role }) => ids.has(entity) && role !== but);
+    if (by.length > 0)
+      this.attested(
+        event,
+        by.map(({ attestation }) => attestation),
+      );
+    else for (const { id } of event.attestations) this.attested(event, [id]);
   }
 
   /** A value told by any of an event's attestations. One by a source's row or a member's testimony names no document,

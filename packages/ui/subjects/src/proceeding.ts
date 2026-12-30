@@ -61,6 +61,7 @@ import {
   pager,
   passageNamed,
   placeZone,
+  powerAt,
   proceedingAt,
   removedSaid,
   standardAt,
@@ -387,19 +388,21 @@ function ordersOn(view: ProceedingView, id: string): View {
                         link(dueDateOf(obligation, key), said("screen.proceeding.worked-out")),
                       ),
                     ),
-                    ahead === null
-                      ? said(
-                          later === undefined || later.is === "waiting"
-                            ? "screen.proceeding.ahead-waiting"
-                            : "screen.proceeding.ahead-unread",
-                        )
-                      : due.length > 0
-                        ? null
-                        : together(
-                            said("screen.proceeding.no-day"),
-                            called(" · "),
-                            link(dueDateOf(obligation), said("screen.proceeding.worked-out")),
-                          ),
+                    modality === "power"
+                      ? link(powerAt(obligation), said("screen.due-date.to-power"))
+                      : ahead === null
+                        ? said(
+                            later === undefined || later.is === "waiting"
+                              ? "screen.proceeding.ahead-waiting"
+                              : "screen.proceeding.ahead-unread",
+                          )
+                        : due.length > 0
+                          ? null
+                          : together(
+                              said("screen.proceeding.no-day"),
+                              called(" · "),
+                              link(dueDateOf(obligation), said("screen.proceeding.worked-out")),
+                            ),
                     due.some(({ state: at }) => at === "overdue") ? noticed() : null,
                     removedSaid(
                       [

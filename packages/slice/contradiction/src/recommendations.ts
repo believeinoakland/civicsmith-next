@@ -1,9 +1,9 @@
 // The respects recommended for a candidate: held apart until a member decides, and shown to those who may see the run
-// each came from until one is taken.
+// each came from until one is taken. One set aside stands apart, and a respect may still be taken from it.
 import { canonicalJson, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { OpenProposal, OpenProposalsAsked, WorkProposalId, WorkRequestId } from "@civicsmith/kernel-work";
+import type { OpenProposal, ProposalsAsked, SetAside, WorkProposalId, WorkRequestId } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import {
   type Act,
@@ -15,6 +15,7 @@ import {
   seesRecommendation,
   standingOf,
   takes,
+  textsOf,
 } from "./candidate.ts";
 import { documentsRead, readAt, wentOf } from "./given-way.ts";
 import { TEXT_MAX } from "./limits.ts";
@@ -49,12 +50,20 @@ export const shownRecommendation = ({ proposal, respects, takingOpens, at }: Rec
   at,
 });
 
-/** Whether no member took a respect from a recommendation or set it aside, by any act the call may see. */
+/** What members did with a recommendation, by the acts the call may see: who set it aside, when and why; and who first
+ *  took a respect from it. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:m3nb22 — A count is a disclosure
-const isUndecided = (acts: readonly Act[], proposal: string): boolean =>
-  !acts.some(
-    (act) => takes(act, proposal) || (act.did === "recommendation_set_aside" && act.recommendation === proposal),
-  );
+type Became = { readonly aside: SetAside | null; readonly taken: Omit<SetAside, "reason"> | null };
+function becameOf(state: ContradictionState, acts: readonly Act[], proposal: string): Became {
+  const set = acts.find((act) => act.did === "recommendation_set_aside" && act.recommendation === proposal);
+  const took = acts.findLast((act) => takes(act, proposal));
+  return {
+    aside: set === undefined ? null : { by: set.by, at: set.at, reason: textsOf(state, set.act).words },
+    taken: took === undefined ? null : { by: took.by, at: took.at },
+  };
+}
+const isUndecided = ({ aside, taken }: Became): boolean => aside === null && taken === null;
 
 /** Whether what a recommendation says went with a letter's old file: the machine's reasons may repeat what was read there,
  *  and a member's are their own. */
@@ -62,19 +71,34 @@ const isUndecided = (acts: readonly Act[], proposal: string): boolean =>
 const isWordless = (state: ContradictionState, row: Row): boolean =>
   bit(row.machine) && wentOf(state, String(row.candidate), String(row.at), String(row.proposal));
 
-/** The recommendations on a candidate that no member has decided on and the call may see, in the order made. One whose
+/** The recommendations on a candidate that the call may see, in the order made, with what became of each. One whose
  *  words were expunged is gone. */
-export function recommendedOn(eyes: Eyes, one: Candidate): readonly Recommended[] {
+function heldOn(eyes: Eyes, one: Candidate): readonly (Recommended & { readonly became: Became })[] {
   const rows = eyes.state.rows(
     sql`SELECT r.*, w.reasons FROM ${RECOMMENDATION} r JOIN ${REASONS} w ON w.proposal = r.proposal WHERE r.candidate = ${one.id} ORDER BY r.n`,
   );
   const acts = rows.length === 0 ? [] : actsSeen(eyes, one.id);
   return rows
-    .filter(
-      (row) => !isWordless(eyes.state, row) && seesRecommendation(eyes, row) && isUndecided(acts, String(row.proposal)),
-    )
-    .map(recommendedRead);
+    .filter((row) => !isWordless(eyes.state, row) && seesRecommendation(eyes, row))
+    .map((row) => ({ ...recommendedRead(row), became: becameOf(eyes.state, acts, String(row.proposal)) }));
 }
+/** Those of them that no member has decided on. */
+export const recommendedOn = (eyes: Eyes, one: Candidate): readonly Recommended[] =>
+  heldOn(eyes, one).filter(({ became }) => isUndecided(became));
+/** Those of them that a member set aside, one that a respect was taken from since among them. */
+export const asideOn = (eyes: Eyes, one: Candidate): readonly C.RecommendationAside[] =>
+  heldOn(eyes, one).flatMap(({ became: { aside, taken }, ...held }) =>
+    aside === null
+      ? []
+      : [
+          {
+            ...shownRecommendation(held),
+            takingOpens: held.takingOpens && taken === null,
+            aside,
+            ...(taken === null ? {} : { taken }),
+          },
+        ],
+  );
 
 /** The respects, once each, that some recommendations a call may see are of. */
 export function respectsOf(eyes: Eyes, proposals: readonly string[]): readonly C.Respect[] {
@@ -132,11 +156,23 @@ export function holdRecommendation(
   return accept({ proposal });
 }
 
+/** Whether a recommendation on a candidate that the call sees was made in a run over one of some projects, of which the
+ *  call sees that one, or is on a side that is of one of some questions or projects. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+function isAbout(eyes: Eyes, { a, b }: Candidate, proposal: string, about: readonly string[]): boolean {
+  const project = textOrNull(eyes.state.row(sql`SELECT project FROM ${RUN} WHERE thing = ${proposal}`)?.project);
+  if (project !== null && about.includes(project) && eyes.reads(project)) return true;
+  return [a, b].some((side) => {
+    if ("claim" in side) return about.includes(side.claim.question);
+    return "conclusion" in side && [side.conclusion.question, side.conclusion.project].some((id) => about.includes(id));
+  });
+}
+
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export function recommendationsOpen(
   acting: C.CandidatesHold,
   ctx: CallContext,
-  args: OpenProposalsAsked,
+  { aside = false, about = null, ...args }: ProposalsAsked,
 ): ReturnType<typeof C.recommendationsOpen> {
   const state = ContradictionState.holding(acting);
   const eyes = new Eyes(state, ctx);
@@ -157,10 +193,22 @@ export function recommendationsOpen(
     const one = candidateSeen(eyes, row.candidate);
     if (one === null || isWordless(state, row) || !seesRecommendation(eyes, row)) continue;
     const { acts, state: stands, taken } = standingOf(eyes, one);
-    const isAsked = taken === null && WAYS.recommendation_set_aside.from.includes(stands);
-    if (!isAsked || !isUndecided(acts, String(row.proposal))) continue;
+    const became = becameOf(state, acts, String(row.proposal));
+    // One set aside stays so however its candidate stands; one still open waits for a decision only while that does.
+    const isAsked = taken === null && WAYS.recommendation_set_aside.from.includes(stands) && isUndecided(became);
+    if (aside ? became.aside === null : !isAsked) continue;
+    if (about !== null && !isAbout(eyes, one, String(row.proposal), about)) continue;
     const { proposal: id, respects, request, by, machine, at } = recommendedRead(row);
-    found.push({ id, request, proposal: asData({ candidate: one.id, respects }), by, machine, at });
+    found.push({
+      id,
+      request,
+      proposal: asData({ candidate: one.id, respects }),
+      by,
+      machine,
+      at,
+      ...(became.aside === null ? {} : { aside: became.aside }),
+      ...(became.aside === null || became.taken === null ? {} : { taken: became.taken }),
+    });
   }
   return found;
 }

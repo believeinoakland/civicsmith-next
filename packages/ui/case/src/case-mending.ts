@@ -8,11 +8,13 @@ import type { CopyMaterial, Missing } from "@civicsmith/slice-review-copies";
 import { act, field, fold, form, layout, type Phrase, said, strong, type View, written } from "@civicsmith/ui-shell";
 import { leavingOut, readying } from "./case-documents.ts";
 import { coverUnmade, lookingAt, lookThrough } from "./case-home.ts";
+import { factsFound } from "./case-person-facts.ts";
 import {
   type CaseView,
   type Draft,
   documentsHeld,
   draftOf,
+  isObservation,
   isOpenTo,
   materialHere,
   mayWrite,
@@ -35,6 +37,14 @@ import {
 } from "./parts.ts";
 import { groundOf, removing } from "./removing.ts";
 import { soldText } from "./sold-text.ts";
+
+/** Of a picture of which no copy is made for its kind of file: another file of the same photo is the way on. */
+// canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
+const OF_PHOTOS: ReadonlySet<string> = new Set([
+  "not-a-coverable-format",
+  "unsupported-jpeg-process",
+  "png-interlaced",
+]);
 
 /** Something a check found, of the case as an owner would sign it or of the draft's copy. */
 export type Fault = CaseFault | Missing;
@@ -235,7 +245,12 @@ export function mending(view: CaseView, draft: Draft, want: CaseWant): View | nu
     case "cover":
       return layout("stack", coverUnmade(want.why), may ? looking(view, want.document, want.want) : null);
     case "other_material":
-      return small(said(codeWord("images", want.why as Parameters<typeof codeWord<"images">>[1])));
+      return small(
+        sentences(
+          said(codeWord("images", want.why as Parameters<typeof codeWord<"images">>[1])),
+          OF_PHOTOS.has(want.why) ? said("screen.document.photo-other-file") : null,
+        ),
+      );
     case "sold_text_check":
       return may ? soldText(view, documentsHeld(view), [want.document]) : null;
     case "self_attested_acknowledged":
@@ -246,6 +261,8 @@ export function mending(view: CaseView, draft: Draft, want: CaseWant): View | nu
       return small(said("screen.document.genuine-again"));
     case "own_matter_stated":
       return isOpen ? ownMatter(view, want) : null;
+    case "person_facts_said":
+      return factsFound(view, want, isOpen);
     case "acceptance_words":
       return small(said("screen.case.mend-acceptance"));
     case "falsifier_stated":
@@ -280,6 +297,11 @@ export function faultMended(view: CaseView, draft: Draft, fault: Fault) {
   const settled = isOwner(view) ? onDocket(draft, fault) : null;
   if (settled !== null) return settled;
   const document = materialHere(view, fault.material)?.document ?? null;
+  // The case's own words hold it, those on a document among them, or a member's account that it carries, and no copy.
+  if (fault.check === "home_detail_told" && "name" in fault && fault.name !== null) {
+    if (document === null) return small(said("screen.case.contact-told"));
+    return small(said(isObservation(document) ? "screen.case.contact-observed" : "screen.case.contact-of-document"));
+  }
   if (document === null) return null;
   if (fault.check === "home_details_unchecked" || fault.check === "home_detail_told")
     return mayWrite(view, draft) ? looking(view, document, fault.check) : null;
