@@ -113,7 +113,7 @@ export type TeamsWork = {
 };
 /** An event of what they did that a document of the case dates: by its id, as the timeline tells it, and by its kind
  *  alone; whether its owners left it out; each place of a document of the case by which it is held; and the documents
- *  that give its day, its kind and how it stands. */
+ *  that give its day, its kind, how it stands and whom it concerns. */
 export type EventHere = {
   readonly id: Id<string>;
   readonly item: TimelineItem & { readonly source: { readonly material: Sha256Hex } };

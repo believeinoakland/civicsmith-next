@@ -14,6 +14,7 @@ import {
   EVENTS_CONCERNING_MAX,
   type Event,
   type EventWindow,
+  eventDetails,
   eventsConcerning,
   eventsRemoved,
 } from "@civicsmith/substrate-time";
@@ -57,20 +58,52 @@ function eventsOf(making: Making, entity: string): readonly Event[] | null {
   }
 }
 
-/** The document of the case by which an event is dated, first, with those that give its kind and how it stands; or `null`
- *  where no document of it gives one of these: what only something outside the case says is not told by the case, nor what
- *  a copy leaves out. */
+/** The documents of the case by which an event is told: that by which it is dated, first, with each that gives its kind, how
+ *  it stands, and that it concerns whom the case tells it of (`about`); and those of whom one of these tells it. `null`
+ *  where no document of the case gives one of these: what only something outside the case says is not told by the case, nor
+ *  what a copy leaves out. */
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
-function statedBy(making: Making, { attestations, kindBy, statusBy }: Event): readonly [Stated, ...Stated[]] | null {
-  const documentOf = (attestation: Event["attestations"][number] | undefined): Stated | null => {
-    if (attestation === undefined || !("datedFact" in attestation.by)) return null;
-    const fact = datedFactOf(making.state.given.time, making.ctx, attestation.by.datedFact);
-    const one = fact === null ? null : making.stated(fact.passage.document);
-    return fact === null || one === null || !standsCarried(making, one, fact.passage.extent as Extent) ? null : one;
+function statedBy(
+  making: Making,
+  event: Event,
+  about: ReadonlySet<string>,
+): { readonly said: readonly [Stated, ...Stated[]]; readonly of: ReadonlySet<string> } | null {
+  const { time } = making.state.given;
+  const standing = ({ document, extent }: { readonly document: string; readonly extent: unknown }): Stated | null => {
+    const one = making.stated(document);
+    return one === null || !standsCarried(making, one, extent as Extent) ? null : one;
   };
-  const by = (id: typeof kindBy) => documentOf(attestations.find((one) => one.id === id));
-  const [dated, kind, status] = [documentOf(attestations.find(({ governs }) => governs)), by(kindBy), by(statusBy)];
-  return dated === null || kind === null || status === null ? null : [dated, kind, status];
+  type By = Event["attestations"][number]["by"];
+  const dating = (by: By | undefined): Stated | null => {
+    const fact = by === undefined || !("datedFact" in by) ? null : datedFactOf(time, making.ctx, by.datedFact);
+    return fact === null ? null : standing(fact.passage);
+  };
+  // What happened may be stated by another document than the one that gives the day.
+  const stating = (id: string | null): readonly Stated[] | null => {
+    const by = event.attestations.find((one) => one.id === id)?.by;
+    const day = dating(by);
+    const one = by !== undefined && "datedFact" in by && by.passage !== null ? standing(by.passage) : day;
+    return day === null || one === null ? null : [day, one];
+  };
+  const [dated, kind, status] = [
+    dating(event.attestations.find(({ governs }) => governs)?.by),
+    stating(event.kindBy),
+    stating(event.statusBy),
+  ];
+  const concerns = eventDetails(time, making.ctx, event.id)?.concerns ?? [];
+  const links = [...about].flatMap((entity) => {
+    const ids = [
+      ...event.participants.flatMap((one) => (one.entity === entity ? [one.attestation] : [])),
+      ...concerns.flatMap(({ what, by }) => (what === entity ? by : [])),
+    ];
+    // Several may say so: one that somebody looked through serves a copy for review too.
+    const by = ids.map(stating).filter((all) => all !== null);
+    const its = by.find((all) => all.every(({ travels }) => travels.as !== "unchecked")) ?? by[0];
+    return its === undefined ? [] : [{ entity, its }];
+  });
+  if (dated === null || kind === null || status === null || links.length === 0) return null;
+  const said = [...kind, ...status, ...links.flatMap(({ its }) => its)];
+  return { said: [dated, ...said], of: new Set(links.map(({ entity }) => entity)) };
 }
 
 /** Every place of a document of the case by which an event is held: where a paper gives its day, and where it states what
@@ -97,11 +130,12 @@ export function timelineStated(making: Making, chain: ChainMade): Timeline | nul
     if (!read.ok) return null;
     for (const subject of read.value.about) if ("entity" in subject) about.add(subject.entity);
   }
-  const events = new Map<string, { readonly event: Event; readonly names: Set<string> }>();
+  const events = new Map<string, { readonly event: Event; readonly about: Map<string, string | null> }>();
   for (const id of about) {
+    const held = entityOf(given.entities, making.ctx, id);
     const entity = entityOf(given.entities, making.ctx, making.readAs(id));
     const concerning = eventsOf(making, id);
-    if (!entity.ok || concerning === null) return null;
+    if (!held.ok || !entity.ok || concerning === null) return null;
     // An event that a letter alone attested is gone with the passage, so what went is told of whom it concerned, though
     // the event may stand by another record: nothing beneath tells the two apart.
     making.restsOnLeft(
@@ -109,21 +143,23 @@ export function timelineStated(making: Making, chain: ChainMade): Timeline | nul
       eventsRemoved(given.time, making.ctx, { concerning: id as Id<string>, kind: null }, "party"),
     );
     for (const event of concerning) {
-      const one = events.get(event.id) ?? { event, names: new Set() };
+      const one = events.get(event.id) ?? { event, about: new Map() };
       events.set(event.id, one);
       // Whom the case names, it names on a recorded basis; a person is not named for having been part of something.
-      if (entity.value.kind !== "person") one.names.add(entity.value.label);
+      one.about.set(held.value.id, entity.value.kind === "person" ? null : entity.value.label);
     }
   }
   const out = new Set(eventsOut(making.asked).map(making.eventNow));
   const theyDid: (Placed & { readonly here: EventHere })[] = [];
-  for (const { event, names } of events.values()) {
+  for (const { event, about } of events.values()) {
     making.restsOnLeft({ event: event.id }, event.removed);
-    const said = event.status === null ? null : statedBy(making, event);
-    if (event.status === null || said === null) making.rests.leftOut.events += 1;
+    const told = event.status === null ? null : statedBy(making, event, new Set(about.keys()));
+    if (event.status === null || told === null) making.rests.leftOut.events += 1;
     else {
       const when = dateGiven(event) as DateTime | null;
       const kind = EVENTS[event.kind];
+      const { said, of } = told;
+      const names = new Set([...about].flatMap(([id, label]) => (label === null || !of.has(id) ? [] : [label])));
       const what = [kind, ...(names.size > 0 ? [`concerning ${[...names].join(", ")}`] : [])].join(", ");
       const stands = event.putOff ? PUT_OFF : EVENT_STANDS[event.status];
       const item = { when, what: `${what}${stands}.`, source: { material: said[0].stated } };

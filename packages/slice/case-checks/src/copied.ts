@@ -163,9 +163,9 @@ const NOTHING_GIVEN = "[not shown: this document may list private persons, and i
 /** The evidence of a copy, with nothing given from a list of private persons that wasn't public, nor from a document that
  *  wasn't public and that no member looked through yet, since it may be one: a leg names it whole, what was read there
  *  for a rule is left out, and no calculation is given where one names it, nor a timeline where one gives the day of an
- *  event, its kind or how it stands, of one left out of it too, nor then any such event. Of a duty that rests on one, or whose end one shows, it isn't said that its law ended, but only that something was
- *  left out. Of the words of a member that may
- *  repeat it, every telephone number and street address is left out, and every bare number that may be a telephone's.
+ *  event, its kind, how it stands or whom it concerns, of one left out of it too, nor then any such event. Of a duty that
+ *  rests on one, or whose end one shows, it isn't said that its law ended, but only that something was left out. Of the
+ *  words of a member that may repeat it, every telephone number and street address is left out, and every bare number that may be a telephone's.
  *  They are cut too where that can't be told: while
  *  the part of the copy that shows them is unread, and where what shows them is something that the case doesn't carry,
  *  since nobody is ever asked to look through that. A case waits for that look, and a copy may be read before it. */
@@ -195,8 +195,8 @@ export function coveredByForm(making: Making, evidence: CopyEvidence): Composed[
     from.set(key, new Set(at));
   }
   const isOfUnlooked = (key: string): boolean => (from.get(key)?.size ?? 0) > 0;
-  /** Whether such a document gives the day of an event, its kind or how it stands; and the events that the timeline tells,
-   *  in its order. */
+  /** Whether such a document gives the day of an event, its kind, how it stands or whom it concerns; and the events that
+   *  the timeline tells, in its order. */
   const isEventOf = (one: EventHere | undefined): boolean => one?.saidBy.some((said) => isUnlooked(said)) !== false;
   const staying = making.events.filter(({ isOut }) => !isOut);
   const shows = (by: Cite | { readonly notCarried: true }): boolean => {
@@ -249,8 +249,8 @@ export function coveredByForm(making: Making, evidence: CopyEvidence): Composed[
     }) ?? null;
   const outcomes = facts.outcomes?.map((one) => outcomeCut(cutting, one as unknown as CaseOutcome)) ?? null;
   const calculations = calculated.size > 0 ? null : facts.calculations;
-  // Nor where one gives only the kind of an event or how it stands, or an event that was left out: it names none of these,
-  // and the copy says that it isn't there.
+  // Nor where one gives only something else of an event than its day, or an event that was left out: the timeline names
+  // none of these, and the copy says that it isn't there.
   const timeline = making.events.some(isEventOf) ? null : facts.timeline;
   const undrawn = [
     ...(calculated.size > 0 ? (["calculations"] as const) : []),
