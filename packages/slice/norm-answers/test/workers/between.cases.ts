@@ -2,7 +2,7 @@
 // some months between the first day and the last; for whom an override displaces a rule; and what a repeal of the portion
 // alone comes to beside one that doesn't count in the project.
 import assert from "node:assert/strict";
-import { recordOutside } from "@civicsmith/substrate-norm-binding";
+import { recordAdoption, recordOutside } from "@civicsmith/substrate-norm-binding";
 import { holdPortion, roleKinds, writeRelation } from "@civicsmith/substrate-norms";
 import { recordOverride } from "@civicsmith/substrate-policies";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -118,6 +118,26 @@ export const Cases = casesObject({
     assert.deepEqual(kinds(stood(w, of)), ["overridden"]);
     assert.equal(await isNamed(w, of), "norm_not_in_force");
   },
+
+  // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+  // canon:84kats — An imprecise date is held as a band, graded, and never guessed
+  "an order that an office was outside of, and adopted only two months before it ended, displaced the rule for a while":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of, target } = await section(w, "2026");
+      const norm = await order(w, "Order 4", ["2020-01-01", "2026-06-30"], target);
+      const { document } = await bring(w, "Minutes of 1 May 2019: Order 4 is not for the city until 1 May 2026.");
+      const cites = { document, extent: paragraph(0) };
+      const reason = "It says so.";
+      const outside = { body: of.office, of: { norm }, cites, from: null, to: null, reason };
+      await w.done("ann", recordOutside, outside);
+      assert.deepEqual(stood(w, of).inForce, { reads: "yes" });
+      const event = await eventOn(w, document, "2019-05-01");
+      await w.done("ann", recordAdoption, {
+        ...{ norm, body: of.office, act: { event }, from: { date: "2026-05-01" }, detail: null, cites, reason },
+      });
+      assert.deepEqual(stood(w, of).inForce, { reads: "not_known", why: "act_undated" });
+    },
 
   // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
   "a portion's own repeal is told beside an earlier one of which the day stands in a paper of another project": async (

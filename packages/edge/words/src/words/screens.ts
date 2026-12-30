@@ -14535,7 +14535,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "The record shows that this rule wasn't in force on the day of the act, so it can't be set beside it.",
   },
   "screen.matter.overridden-then": {
-    en: "The record shows that another rule took the place of this one on the day of the act, so it can't be set beside it.",
+    en: "The record shows that another rule took the place of this one on the day of the act. Where that rule applies to the office, this one can't be set beside the act.",
   },
   "screen.matter.not-then-needed": { en: "Leave out the rule that didn't apply on the day of the act." },
   "screen.matter.found-passages": { en: "Passages found for the rule's questions" },

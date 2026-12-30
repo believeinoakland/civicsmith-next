@@ -504,22 +504,28 @@ function overriders(state: State, { norm, portion }: Pick<Rule, "norm" | "portio
   const read = overridesHeld(state, { norm, path: portion as PortionPath, date: ANY_DAY });
   return [...new Set((read.ok ? read.value : []).map(({ override }) => override.by.norm))];
 }
+const dayBefore = (day: string): string =>
+  new Date(Date.parse(`${day}T00:00:00Z`) - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 /** The days of an act on which it is asked how a rule stood for the office: whether it was in force, or overridden, may turn
- *  between the first and the last too, and so may whether a norm that overrides it binds the office (`daysToAsk`). They
- *  tell of what others may not see: none is kept, or told, nor how many there are. */
+ *  between the first and the last too, and so may whether a norm that overrides it binds the office (`daysToAsk`). Where
+ *  there is one, the day before each is asked too: an adoption of it, whose start is no such day, only ever begins to bind,
+ *  and so shows at the end of the stretch it falls in. They tell of what others may not see: none is kept, or told, nor how many there are. */
 // canon:84kats — An imprecise date is held as a band, graded, and never guessed
 // canon:2fvj3r — Expunging
 export function daysInForce(state: State, rule: Omit<Rule, "project">, days: Days): readonly string[] {
   if (days.first === days.last) return [days.first];
   const turns = forceTurnsHeld(state, rule.norm, rule.portion as PortionPath | null);
-  const binding = overriders(state, rule).flatMap((by) => {
-    const leads = turnsOnHeld(state, by, rule.office);
+  const by = overriders(state, rule);
+  const binding = by.flatMap((one) => {
+    const leads = turnsOnHeld(state, one, rule.office);
     return leads.ok ? leads.value : [];
   });
-  return daysToAsk(days, [...(turns.ok ? [turns.value] : []), ...binding]);
+  const force = turns.ok ? turns.value.days : [];
+  return daysToAsk(days, [{ days: force }, { days: by.length === 0 ? [] : force.map(dayBefore) }, ...binding]);
 }
 /** Whether a rule was in force on the act's days. One that was overridden stood, and another applied in its place
- *  (`overriding`): where that is so on some of the days alone, how it stood isn't known. */
+ *  (`overriding`): where that is so on some of the days alone, how it stood isn't known. One that stood on none of them,
+ *  another version being in its place, isn't touched by what overrode that one. */
 function forceOver(state: State, within: CallContext | null, rule: Rule, days: Days): Told {
   const isOver = new Set<boolean>();
   const told = overDays(daysInForce(state, rule, days), (date) => {
@@ -527,7 +533,7 @@ function forceOver(state: State, within: CallContext | null, rule: Rule, days: D
     isOver.add(answer?.answer === "overridden");
     return forceTold(answer, rule.norm);
   });
-  return told.reads !== "not_known" && isOver.size > 1 ? { reads: "not_known", why: "act_undated" } : told;
+  return told.reads === "yes" && isOver.size > 1 ? { reads: "not_known", why: "act_undated" } : told;
 }
 /** Whether another law of the list was in force: by each norm held in its words, which must agree. */
 function lawTold(

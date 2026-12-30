@@ -766,7 +766,7 @@ test("while a finding fell each rule reads undetermined, and the statement stand
 
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
-test("the form says how a rule reads by what was laid already, but not in the place of one whose finding fell, and that one overridden that day can't be named", () => {
+test("the form says how a rule reads by what was laid already, but not in the place of one whose finding fell, and that one overridden that day may not be", () => {
   const shown = { is: "text", text: "the lease" };
   const rule = { key: "r0", norm: "STD-1", shown, texts: [], portion: "7.2", rows: [], found: [] };
   const made = {
