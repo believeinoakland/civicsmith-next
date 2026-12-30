@@ -69,7 +69,8 @@ type ProposalWords = {
   readonly machine: boolean;
   readonly at: Instant;
   readonly words: Texts;
-  /** What was decided of it that the call may see, and of its taking up that alone as which it sees the hypothesis. */
+  /** What was decided of it that the call may see, and of its being taken up that alone by which the call is
+   *  told what the member made theirs. */
   readonly decided: readonly Decided[];
 };
 /** What tells the texts of each proposal of one answer to a call that may see what it names, once they were expunged too:

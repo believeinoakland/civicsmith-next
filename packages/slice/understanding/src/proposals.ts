@@ -111,11 +111,7 @@ export function proposalIn(look: Look, tables: ProposalTables, row: Row): Propos
   const words = new Map(held.map((one) => [String(one.part), String(one.words)]));
   const by = String(row.by_actor) as Actor;
   const machine = Number(row.machine) === 1;
-  // What a member made theirs is told where they said it, and whoever takes one up may name more there than it named.
-  const theirs = decided.filter(
-    ({ did, hypothesis }) => did !== "taken_up" || hypothesisFor(look, hypothesis) !== null,
-  );
-  const told = look.tells({ by, machine, at, words, decided: machine ? theirs : decided });
+  const told = look.tells({ by, machine, at, words, decided: machine ? decided.filter(isSaid(look)) : decided });
   if (told === null) return null;
   const isTold = words.has("statement") && !look.withholds(at, named) && !isLeft(state, id);
   return {
@@ -136,6 +132,18 @@ export function proposalIn(look: Look, tables: ProposalTables, row: Row): Propos
     stands: isTold ? standsBy(decided) : "closed",
   };
 }
+/** Whether what a member made theirs by a decision is said to the call where they said it: whoever takes one up in an edit
+ *  may name more there than it named, which the call may not see, or which is gone with every word on it. */
+const isSaid =
+  (look: Look) =>
+  ({ did, hypothesis, uptake }: Decided): boolean => {
+    if (did !== "taken_up") return true;
+    const held = hypothesisFor(look, hypothesis);
+    if (held === null) return false;
+    return (
+      uptake === "as_proposed" || !held.acts.some((act) => act.did === "held" && look.withholds(act.at, held.named))
+    );
+  };
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 function standsBy(decided: readonly Decided[]): ProposalSeen["stands"] {
   if (decided.length === 0) return "open";

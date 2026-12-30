@@ -1,9 +1,11 @@
 // An AI's own words in a hypothesis that it proposes: told to whoever may see all that its run had read, and gone for good
 // once something of that is. Dee, once blind, may not see all of it; the others may.
 import assert from "node:assert/strict";
+import { expungeDocument } from "@civicsmith/intake-withholding";
 import { followQuestion } from "@civicsmith/slice-steps";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { type ArgsOf, at, TIPS, type Who, type World } from "@civicsmith/world";
+import { bring } from "@civicsmith/world/intake-capture";
 import { opened } from "@civicsmith/world/slice-inquiry";
 import {
   expungeFromHypotheses,
@@ -26,6 +28,7 @@ const SECRET = "The money went to Zanzibar.";
 const HOW = "Two payments follow the vote.";
 const PART = "It was paid the day after.";
 type Taking = ArgsOf<typeof takeUpHypothesis>["taken"];
+const UNLAWFUL = { ground: { ground: "unlawful_to_hold" } } as const;
 const AS_PROPOSED = { uptake: "as_proposed" } as const;
 
 /** A world whose AI was measured well enough to propose, and a question. */
@@ -59,7 +62,7 @@ const taking = (proposal: string, taken: Taking = AS_PROPOSED, project: string |
 const expunging = (proposal: string) =>
   ({
     what: { acts: [], proposals: [proposal] },
-    ground: { ground: "unlawful_to_hold" },
+    ...UNLAWFUL,
     reason: "It may not be held.",
   }) as const;
 
@@ -159,6 +162,17 @@ export const Cases = casesObject({
       const seen = hypothesisOf(understandingOf(w), await w.as("dee"), hypothesis.hypothesis);
       assert.ok(seen.ok && seen.value.fromSystem?.proposal === changed);
       assert.equal(await w.refused("dee", readHypothesisProposal, { proposal: changed }), "proposal_unknown");
+
+      // A document that the edit alone named is gone, and every word on it: the same sentence is told no more by this either.
+      const { document } = await bring(w, "The Board approved the lease.\n");
+      const named = await next();
+      const more = { ...content, about: [{ record: document }], statement: SECRET };
+      await w.done("ann", takeUpHypothesis, taking(named, { uptake: "edited", content: more }));
+      const { proposed } = await w.done("dee", readHypothesisProposal, { proposal: named });
+      assert.equal(proposed?.proposal.statement, SECRET);
+      const why = { ...UNLAWFUL, reason: "It is unlawful." };
+      await w.done("ann", expungeDocument, { document, ...why });
+      assert.equal(await w.refused("dee", readHypothesisProposal, { proposal: named }), "proposal_unknown");
     },
 
   // canon:2fvj3r — Expunging

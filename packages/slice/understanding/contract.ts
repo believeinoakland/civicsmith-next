@@ -29,10 +29,11 @@
 // all that its run had read by then (rule: on what a machine's words rest, of `kernel/work`), so it is told only to a call
 // that may see all of that. What is supposed is what is proposed: to any other call there is no such proposal, in any list,
 // item, act or refusal, whether its words stand or were expunged, but where the call sees the hypothesis as which a member
-// took it up as it was, or left that sentence as it was in an edit: that is theirs. How it was worked out, and what each thing contributes,
-// then stand as a text of nothing, as where the AI gave none, but where all was taken up as proposed; and why another member
-// set it aside is `null`. Once something that the run had read is expunged, the words of an AI's that are left go for good,
-// with why one was set aside, by a litigation hold on anything in the team. The hypothesis that a member holds of it stays.
+// took it up as it was, or, in an edit that left that sentence as it was, is told it there: that is theirs. How it was
+// worked out, and what each thing contributes, then stand as a text of nothing, as where the AI gave none, but where
+// all was taken up as proposed; and why another member set it aside is `null`. Once something that the run had read is
+// expunged, the words of an AI's that are left go for good, with why one was set aside, by a litigation hold on
+// anything in the team. The hypothesis that a member holds of it stays.
 //
 // Rule: two acts that meet. An act judges all it rests on, and in the transaction that writes, which waits for nothing,
 // judges again what is held here, the question, the caller's place in a project and who sees each thing named. So the
