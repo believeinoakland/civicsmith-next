@@ -5,7 +5,7 @@
 //
 // | It is told of | By |
 // |---|---|
-// | a determination of which the case has a rule, another on its findings of the same act, or one that an outcome names | how it stands and, while live, the mark of how it reads, with what is said of another team's work it rests on; of one with a rule of the case, what tells its act from others of its kind and day; `determinationsChangedAfter` |
+// | a determination of which the case has a rule, another on its findings of the same act, or one that an outcome names | how it stands and, while live, the mark of how it reads, with what is said of another team's work it rests on; of one with a rule of the case, all that the record gives of its act, and whether what the case told of it (`acts`) fits another act, where it didn't before, or no more; `determinationsChangedAfter` |
 // | a cure carried | whether it stands, what is held of what shows it, and the mark of both its determinations; `determinationsChangedAfter`, of its breach |
 // | a harm carried | its latest statement, whether it stands, what is held of what shows it, and the mark of its determination |
 // | a success carried | what took its place; what the questions that show it come to, and whether that is more than the team's own acts; `questionsChangedAfter` and `projectChangedAfter`, of each question under it |
@@ -27,7 +27,7 @@ import {
 } from "@civicsmith/slice-determinations";
 import { type QuestionPosition, questionsChangedAfter } from "@civicsmith/slice-inquiry";
 import { type ProjectPosition, projectChangedAfter } from "@civicsmith/slice-project-stances";
-import { actMark } from "./act-told.ts";
+import { actNow } from "./act-told.ts";
 import { thingOf } from "./eyes.ts";
 import { type Carried, carriedHeld, evidenceOf, outcomeShownBy, waitingFor } from "./outcomes.ts";
 import { restsNow, showsOtherwise } from "./own-acts.ts";
@@ -107,12 +107,21 @@ const ANSWERS: ReadonlySet<string> = new Set(["stood_on", "concluded", "looked_a
 
 /** How everything a case is given stands now, and what to look for in the feeds; `null` where something can't be told
  *  now, which is no move. */
-function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" | "findings" | "rules">) {
+function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" | "findings" | "rules" | "acts">) {
   const { determinations, effects } = state.given;
   const told = new Set<string>();
   const breaches = new Set<string>();
   const questions = new Set<string>();
   const stands: unknown[] = [];
+  let isActOther = false;
+  /** All that the record gives of an act; and it looks whether what the case told of it fits another otherwise than then. */
+  // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+  const actGiven = (determination: string, within: Id<string>, act: Parameters<typeof actNow>[2]) => {
+    const { named, fitsAnother } = actNow(state, within, act);
+    const its = of.acts.find((one) => one.determination === determination);
+    if (its !== undefined && fitsAnother(its.told) !== its.fitted) isActOther = true;
+    return named;
+  };
   // One of another act changes nothing by being made; one of the same act may have to be named as left out.
   // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
@@ -127,7 +136,7 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
     const its = determinationLine(determinations, id as Id<string>).find((one) => one.determination === id);
     if (its === undefined) continue;
     acts.add(actOf(its));
-    stands.push([id, actMark(state, its.project, its)]);
+    stands.push([id, actGiven(id, its.project, its)]);
   }
   for (const one of all) {
     const { determination, standing } = one;
@@ -136,7 +145,7 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
     told.add(determination);
     // Of one that isn't live a case is given its id and no more, so what else it reads counts for nothing.
     const isLive = standing.is === "live";
-    const act = isLive && chosen.has(determination) ? actMark(state, project, one) : null;
+    const act = isLive && chosen.has(determination) ? actGiven(determination, project, one) : null;
     stands.push([determination, standing.is, isLive ? one.mark : null, act]);
   }
   for (const one of of.case === null ? [] : waitingFor(state, project, of.case)) {
@@ -165,7 +174,7 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
     const same = now?.statement === statement;
     stands.push([carried, gone, now?.of ?? null, now?.stands ?? null, now?.mark ?? null, same, shownBy]);
   }
-  return { stood: markOf(stands), told, breaches, questions };
+  return { stood: markOf(stands), told, breaches, questions, isActOther };
 }
 
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
@@ -176,7 +185,7 @@ export function movedSince(state: State, project: Id<string>, of: MovedOf, after
   if (from === null) return null;
   const now = standsNow(state, project, of);
   if (now === null) return null;
-  const { stood, told, breaches, questions } = now;
+  const { stood, told, breaches, questions, isActOther } = now;
   const here = readOn(from.here, (last) => {
     const rows = state.rows(
       sql`SELECT position, did, what, case_id FROM ${FEED} WHERE project = ${project} AND position > ${last ?? 0} ORDER BY position LIMIT ${PAGE}`,
@@ -209,6 +218,7 @@ export function movedSince(state: State, project: Id<string>, of: MovedOf, after
     judged.found.some(({ determination, did }) => did === "cause_expunged" && words.has(determination));
   const moved =
     stood !== from.stood ||
+    isActOther ||
     expunged ||
     carried.length > 0 ||
     judged.found.some(

@@ -8,7 +8,13 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { CarriedInCase } from "@civicsmith/slice-case-checks";
 import type { CaseDetermination } from "@civicsmith/slice-case-document";
 import type { PieceNamed } from "@civicsmith/slice-content";
-import { actNamed, type DeterminationHeld, type NormShown, type Statement } from "@civicsmith/slice-determinations";
+import {
+  actHeld,
+  actNamed,
+  type DeterminationHeld,
+  type NormShown,
+  type Statement,
+} from "@civicsmith/slice-determinations";
 import { type ActDated, daysGiven } from "@civicsmith/slice-norm-answers";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { type Attestation, datedFactOf, dateGiven, type Event, eventListed } from "@civicsmith/substrate-time";
@@ -159,7 +165,8 @@ export function actTold(
   } = actNamed(
     given.determinations,
     { project, event: event.id, office: act.office },
-    dated === "several" ? null : dated,
+    // Of days that differ none is told; the larger event goes by its day where the team is.
+    dated !== "several" ? dated : zone === undefined ? null : { zone, days: null },
     { kind: isKindTold ? event.kind : null, when },
     mayGo,
   );
@@ -193,25 +200,14 @@ export const attestedBy = (state: State, project: Id<string>, event: Id<string> 
     ),
   ),
 ];
-/** What tells an act apart in its project, whatever of it a case may say: all that the record gives of it, and each other
- *  act of its kind and days, by which one that comes to fit it is noticed. */
+/** An act as its project holds it now (`actHeld` of `slice/determinations`), by the days of where the team is. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
-export function actMark(state: State, project: Id<string>, of: { readonly event: string; readonly office: string }) {
-  const { determinations } = state.given;
-  const event = eventIn(state, project, of.event as Id<string>);
-  if (event === null) return null;
-  const act = { project, event: event.id, office: of.office as Id<string> };
-  const [zone, within] = [zoneOf(state), state.within ?? undefined];
-  const dated = zone === null ? null : { zone, days: null };
-  const whole = actNamed(determinations, act, dated, null, () => true, within);
-  const beside = actNamed(
-    determinations,
-    act,
-    dated,
-    { kind: event.kind, when: dateGiven(event) },
-    () => false,
-    within,
-  );
-  return [whole.named, beside.alike, beside.mayBeMore];
+export function actNow(
+  state: State,
+  project: Id<string>,
+  { event, office }: { readonly event: string; readonly office: string },
+) {
+  const its = eventIn(state, project, event as Id<string>);
+  const act = { project, event: its?.id ?? null, office: office as Id<string> };
+  return actHeld(state.given.determinations, act, zoneOf(state), state.within ?? undefined);
 }

@@ -23,7 +23,7 @@ One place fills it and makes the words, `actNamed` of `slice/determinations`, by
 - **All held:** "An award of 2041-05-03 to Acme Paving, concerning Harbour resurfacing (number 2041-17), at a meeting of the same day".
 - **Missing, or not to be told here:** the same words for both: "An award of 2041-05-03 (what it concerned isn't given here)". Said of the kind, the day and what it concerned, without which two acts read alike; another party or larger event is only given.
 - **In dispute:** days that papers give otherwise read "of 2041-05-03 to 2041-05-04", as before. Larger events that papers give otherwise are told as none.
-- **Two acts still alike:** `alike` names, for the team alone, each other act that the project sees and that holds all that is told; `lacks`, each detail that isn't told, which could part them; `mayBeMore`, that not all were looked through. `settles` is then false, and never says why.
+- **Two acts still alike:** `alike` names, for the team alone, each other act that the project sees and that holds all that is told; `lacks`, each detail that isn't told, which could part them; `mayBeMore`, that not all were looked through. `settles` is then false, and never says why. It is true only of an act that another case could be known by without a register's number: an award, a renewal, a termination or an expiry on one day, of an office with a published number, each thing numbered and a contract among them. Of any other it settles nothing, and true or false would only tell a reader whether the team holds something that it doesn't tell.
 
 ## How two are compared
 
@@ -59,20 +59,22 @@ A letter and an action that stand by such a case name that team, the case, the e
 
 1. **The data and the words.** `act.named` stands beside `act.what` in a case (`CaseAct` of `slice/case-document`), and `actCalled` moved down to `slice/case-facts`. It goes by the data and nothing else. So the data now has a day only where the words have it: before, a doubtful day, and a larger event's hour by another zone, stood in the data though the words said that no day is given. A larger event is told by its day in the zone of the outcome. Whole months and years are written as such.
 2. **More than three things.** The words name three of a part and count the rest. The page of a case, the published page and a review copy's file name these beside them (`thingsUnnamed`).
-3. **The checker** makes the words again (`act_words_differ`), and tells which acts of two cases are one (`sameActs`; in the program `--other <case document>`). The specification says both, so that somebody else's checker can.
+3. **The checker** makes the words again (`act_words_differ`), and tells which acts of two cases are one (`sameActs`; in the program `--other <case document>`), naming the office that each case gives. An act that either case calls otherwise than its details make is taken for none, since the other case isn't checked. A number that is only a part of one in the thing's name is told beside it, so that the data can't give another than the words show. *What is left to the reader:* the page tells no number of the office and not whose a number is; a file that gives another office's number under its own name is believed only as far as the team whose case it is. The specification says both, so that somebody else's checker can.
 4. **Another team's case** gives the act as its text has it (`outcomesInHand`), and so serves for a letter. Which outcomes count is asked of `slice/import` (`outcomesAccepted`), where it moved from `app/plane`, so that a test can go from a case file brought in and accepted to the letter that stands by it (`slice/filings`, `imported.cases.ts`).
 5. **Before signing** (`slice/case-checks`): where a case states an outcome of an act and what it says of that act fits another that the project sees, or not all could be looked through, the case waits (`act_told_apart`), and its owners are told which details are missing, which acts it would fit too, and the ways on. Of an act without an outcome they are told, and nothing waits (`act_fits_another`).
-6. **A prepared case is void** once an act's details change, or another act of its kind and days comes to the record. *Tradeoff:* also where the new one is told apart by a detail, since nothing kept says which details the case could give; the owners prepare it again.
+6. **A prepared case is void** once what the record gives of an act changes, or what the case tells of it comes to fit another act of the record, or no more does. Another act that a detail told tells apart changes nothing. The case is asked by its own text (`acts` of `movedAfter`), and keeps which of its acts fitted another as it was prepared.
 7. **In a review copy** an act is told by its office alone where any detail of it, a contract's number or the larger event's day among them, was read in a document that wasn't public and that nobody has looked through.
 
 **Judged by the session:** outside the team a person who is another party, or whom an act concerned, is told as "a person", without a number. Who may be named in a case is for the people rules (`277yj4`), and an act told so never settles that it is another case's. A contract whose terms are held as an instrument, but which has no number as an entity, is told by its name alone.
 
 ## Must act
 
-- `slice/determinations` `ActTold`, `actNamed` -> none: the same but for the days in the data (1); all users are in step.
+- `found/rule-questions` `ActNamed` -> none: `settles` promises less; `isSameAct` compares as before.
+- `slice/determinations` `ActTold`, `actNamed` -> none: the same but for the days in the data (1) and when `settles` is true; all users are in step.
+- `slice/determinations` `actHeld` -> none: new, used by `slice/success-records`.
 - `slice/case-document` `CaseDetermination` -> none: every package that makes or reads one is in step.
 - `slice/import-keeping` `OutcomeInHand` -> none: `slice/import` hands it on.
 - `slice/import` `outcomesAccepted` -> none: new, used by `app/plane`.
 - `tool/case-checker` * -> none: a new difference and option, with their words.
 - `slice/case-check-forms` `Wanted`, `CaseNotice` -> none: `slice/case-checks`, `ui/case` and `edge/words` are in step.
-- `slice/case-checks` `DeterminationsForCases` -> none: `slice/success-records` gives `acts`.
+- `slice/case-checks` `DeterminationsForCases` -> none: `slice/success-records` gives `acts`, and is asked by them whether they moved.

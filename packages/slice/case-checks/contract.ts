@@ -81,7 +81,7 @@
 // why a timestamp may not be shown, or that a member has left.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
-import type { ListPart, OutcomeKind, WordsRead } from "@civicsmith/found-rule-questions";
+import type { ActNamed, ListPart, OutcomeKind, WordsRead } from "@civicsmith/found-rule-questions";
 import type { AsData, FileSafety } from "@civicsmith/intake-file-safety";
 import type { Gathering } from "@civicsmith/intake-gathering";
 import type { Sources } from "@civicsmith/intake-sources";
@@ -922,9 +922,11 @@ export type RulesHad = {
  *    held. One that waits (`waiting`) isn't told, nor an outcome that does, since a case that states nothing of it is
  *    not changed by it; it is told once it waits no more. Nor is a determination of another act than those of the chosen
  *    rules, since merely made it changes nothing; one of the same act is, as it may have to be named (`RulesLeftOut`).
- *    `words` names each determination the case states with its cause, and each outcome it states, none while it is being composed: `expunged` is of those words. What an outcome was
- *    worked out from is in the mark of its determination, and what tells the act of a chosen rule from others of its kind
- *    and day is looked at too, one that came to the record since among them; so a thing laid or left out is told though the outcome is the
+ *    `words` names each determination the case states with its cause, and each outcome it states, none while it is being composed: `expunged` is of those words. `acts` is what the case
+ *    tells of the act of each, none while it is being composed, and whether that fitted another act then: that it now
+ *    does, or no more does, is told, and so is a change of what the record gives of the act of a chosen rule; but not
+ *    another act of its kind and day that what is told doesn't fit. What an outcome was
+ *    worked out from is in the mark of its determination; so a thing laid or left out is told though the outcome is the
  *    same; that a member asked a question for what is missing is not told. It never asks how
  *    a prepared case stands: two held cases would else ask each other without end. `within` is as `settles` takes it. */
 // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
@@ -1026,7 +1028,14 @@ export type DeterminationsForCases = {
   readonly published: (project: Id<string>, carried: readonly string[], as: EditionRef) => void;
   readonly movedAfter: (
     project: Id<string>,
-    of: RulesAsked & { readonly words: readonly Waiting[] },
+    of: RulesAsked & {
+      readonly words: readonly Waiting[];
+      readonly acts: readonly {
+        readonly determination: Id<string>;
+        readonly told: ActNamed;
+        readonly fitted: boolean;
+      }[];
+    },
     after: string | null,
     within?: CallContext,
   ) => SlotMoved;

@@ -398,7 +398,7 @@ type OfSlots = Pick<Heads, "outward_acts" | "determinations">;
 function slotsMoved(
   looking: Looking,
   state: State,
-  { pins, draft }: Looked,
+  { pins, draft, document }: Looked,
   from: OfSlots,
   within?: CallContext,
 ): OfSlots {
@@ -413,6 +413,11 @@ function slotsMoved(
     ...pins.causes.map((determination) => ({ determination: determination as Id<string> })),
     ...pins.carried.map((carried) => ({ carried })),
   ];
+  // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+  const acts = (document.determinations ?? []).map(({ determination, act }) => ({
+    ...{ determination, told: act.named },
+    fitted: pins.fitted.includes(determination),
+  }));
   const told = (was: string | null, moved: (after: string | null) => C.SlotMoved, onMove: () => void) => {
     const one = slotMoved(() => moved(was));
     if (one === null || was === null) looking.untold = true;
@@ -430,7 +435,7 @@ function slotsMoved(
     ),
     determinations: told(
       from.determinations,
-      (was) => state.determinations?.movedAfter(project, { ...asked, words }, was, within) ?? null,
+      (was) => state.determinations?.movedAfter(project, { ...asked, words, acts }, was, within) ?? null,
       () => looking.move("determination_misstated", "determination_changed"),
     ),
   };

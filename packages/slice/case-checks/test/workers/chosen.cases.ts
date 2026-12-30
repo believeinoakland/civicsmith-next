@@ -197,6 +197,11 @@ export const Cases = casesObject({
         slots.determined = { ...NOTHING_DETERMINED, determinations: its, acts };
         const now = await compose(asNew(w));
         const { notices, ready } = await judged(w, now);
+        // canon:4v8k5m — A held check is void as soon as anything it covered changes
+        // Whether it moved is asked by what the case told of the act, and that it fitted another already.
+        C.whatMoved(checksOf(w), kept(now), null);
+        const told = its.map(({ determination, act }) => ({ determination, told: act.named, fitted: true }));
+        assert.deepEqual(slots.acts, told);
         return [wants(now).includes("act_told_apart"), ready, notices.some((one) => one.notice === "act_fits_another")];
       };
       const [stated] = determinations;

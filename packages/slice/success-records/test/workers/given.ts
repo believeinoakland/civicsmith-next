@@ -43,7 +43,7 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
       rulesOf(w, id, within),
     );
   };
-  const asked = { case: edition.case, findings: [question as QuestionId], words: [] };
+  const asked = { case: edition.case, findings: [question as QuestionId], words: [], acts: [] };
   const of = {
     ...asked,
     get rules() {
@@ -117,12 +117,19 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
   };
   /** The same in a call of its own. */
   const settle = async () => settleIn(await w.as("ann"));
+  /** What the case told of each act when it was last read. */
+  let toldActs: Parameters<typeof slot.movedAfter>[1]["acts"] = [];
   const read = async (who: Who = "ann", project: D = TIPS) => {
     await rested();
     const call = await w.as(who);
     settleIn(call, project);
     await rested();
-    return slot.read(call, project, ofCall(call), stated);
+    const made = await slot.read(call, project, ofCall(call), stated);
+    toldActs = (made?.determinations ?? []).map(({ determination, act }) => ({
+      ...{ determination, told: act.named },
+      fitted: made?.acts.some((one) => one.determination === determination && one.fits !== null) === true,
+    }));
+    return made;
   };
   /** Whose acts these are, and on which findings: the same determinations as `read` states. */
   const offices = async (who: Who = "ann", beneath: readonly string[] = []) => {
@@ -153,7 +160,7 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
   /** Whether something moved since this was last asked. */
   const moved = async (): Promise<boolean | null> => {
     const call = await w.as("ann");
-    const now = slot.movedAfter(TIPS, ofCall(call), last, call);
+    const now = slot.movedAfter(TIPS, { ...ofCall(call), acts: toldActs }, last, call);
     if (now === null) return null;
     last = now.next;
     return now.moved;
