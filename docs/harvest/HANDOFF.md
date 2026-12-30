@@ -27,12 +27,12 @@ His words, and how each was read, stand in the rulings; read those before you bu
 
 ### The joint: one pull request, first of all
 
-**`claude/ui-action`, `b6c666480c`, read to the end.** It holds `claude/br-joint-35` (`9692f911be`), which is the half of item [1157](rulings/1157.md) in the case (`act-named` B); item 1247, every owner agrees before one signs (notices unit 14a); and item 1250, a docket's public documents and what was set aside. On it stand the action screens, item 1251. **Port B's unit 8b goes on top:** `claude/sm-b14-binds`, item 1240, with the gate of 5c that keeps a frozen table's figures out of a case. No suite has run on any of it, on purpose.
+**`claude/ui-action`, `b6c666480c`, read to the end.** It holds `claude/br-joint-35` (`9692f911be`), which is the half of item [1157](rulings/1157.md) in the case (`act-named` B); item 1247, every owner agrees before one signs (notices unit 14a); and item 1250, a docket's public documents and what was set aside. On these stand the action screens, item 1251. **Port B's unit 8b goes on top:** `claude/sm-b14-binds`, item 1240, with the gate of 5c that keeps a frozen table's figures out of a case. No suite has run on any of it, on purpose.
 
-1. **Wait** for Port B's pull request **1287** to be on `main`, and for the hash of `claude/sm-b14-binds` that its reader found sound: Port B #15 sends it with the order of its runs (the branch stood at `2a9b661158` at 02:10 UTC; its notes: `claude/port-b15-scratch`, `scratch/port-b15/units/b14-binds/left.md`).
-2. **Take `main` and 8b in.** A trial merge of 8b (at `20629a99be`) conflicts in `slice/case-checks` `src/pins.ts`, and in `slice/success-records` `src/act-told.ts` and `src/for-cases.ts`; `main` in `port/owed/material-trait.md`. Whoever lands the joint settles them, and both sides stay. What was settled by hand is read by somebody new.
+1. **8b is sound** at `2a9b661158`, by Port B's reader (its notes: `claude/port-b15-scratch`, `scratch/port-b15/units/b14-binds/`). A worker of Port #34 merges it and `main` into the joint since 02:06 UTC, and runs nothing. Three files conflict in code: `slice/case-checks` `src/pins.ts`, `slice/success-records` `src/act-told.ts` and `src/for-cases.ts`; with `main`, `port/owed/material-trait.md`. That worker settles them, and both sides stay. Whether it is done: the branch's log, and `units/screens-action/left.md`. What was settled by hand is read by somebody new.
+2. **Wait** for Port B's pull request **1287** to be on `main`, and take `main` in once more. After that the joint has only to be run and landed.
 3. **Then** typecheck, biome, `package-keys`. `slice/determinations`, at 98,995 bytes, grows by 8b: measure it.
-4. **Run once,** by the one list in `units/screens-action/left.md`, which takes the place of that in `units/br-joint-35/left.md`, with 8b's added: each package once.
+4. **Run once,** by the one list in `units/screens-action/left.md`, 8b's packages among them: each package once.
 5. **Merge** with `units/screens-action/body.md` and `ids.txt` (53 notices), and 8b's `pr.md`, `gate.md` and `ids.txt`. Tell Arch, with the items and the entries under "For the canon", and Port B #15.
 
 Once it is on `main`, a project with several active owners can publish nothing until **14b** brings the page on which they agree.
@@ -43,7 +43,7 @@ Once it is on `main`, a project with several active owners can publish nothing u
 
 | Branch | Read, and unread | What is left |
 |---|---|---|
-| **`claude/br-held-to-evidence`,** `4299ce6291`, on `br-joint-35`: notices **unit 11** whole, what a case states is held to its evidence, with the three of `23w6jr` | Up to `2841be7885` read by somebody new. All after that by its writer alone; a second reader began at 01:57 UTC | `units/br-11x/left.md`: `main` in, one check of each of its 15 packages, its own pull request after the joint. Closes the 23 of its `ids.txt` |
+| **`claude/br-held-to-evidence`,** `2de8dbbbf9`, on `br-joint-35`: notices **unit 11** whole, what a case states is held to its evidence, with the three of `23w6jr` | Read twice. `13e2c421e0`, the second reader's mends, are with a third since 02:06 UTC | `units/br-11x/left.md`: `main` in, one check of each of its 15 packages, its own pull request after the joint. Closes the 23 of its `ids.txt` |
 | **`claude/br-12a`,** `5a5903b567`, on the one above: notices **unit 12a.** Written: the signing waits for the owners' decisions, and `slice/case-checks` and `slice/case-check-forms` name what a case leaves out | `694a155905` and `5a5903b567` are with a reader since 02:04 UTC | The pages, "B3" in the notes: `ui/case`, `ui/published`, the review file (`units/br-12a/left.md`). 8b isn't in it yet, and meets it in `slice/case-checks`. **None of it lands before the page on which an owner decides:** a case could else not be signed |
 | **`claude/br-names`,** `cd1c389a6b`, on `br-joint-35` and `main`: notices **unit 10, part 4** (told by a name, a title or both), and `npghdpn5m` | Begun at 01:55 UTC. The branch holds no commit of its own yet | `units/br-10-4/design.md`: what still asks something, notice by notice, and how it is built |
 
@@ -67,11 +67,13 @@ No case is published from a copy of the program, and no review link to a case wi
 | **Notices unit 14a** (item [1090](rulings/1090.md)), in the joint | one owner can publish alone, though all must agree |
 | **Notices unit 12a** (item 1239) | a case can be signed while an AI's suggestion against it waits for a decision, and says nothing of those set aside |
 | **`nn6p5zymg`** (notices unit 12b) | a case doesn't say that a cited duty's law had ended |
+| **`n29t204p9`** (`found/redaction`), left from 1224; **Port B's** | in some layouts of a PDF (lines set right, centered or justified, narrow columns) the width of the black still tells a covered address, and the copy doesn't list the place |
+| **`nv8y23w3r`** (`ui/case`), left from 1224; **ours** | no screen warns of the places that the copy does list (`followed`). Small: with the next change of `ui/case` |
 | **Notices unit 13, parts A and B** (items [1087](rulings/1087.md), [1088](rulings/1088.md)) | nobody confirms what is marked as fact and what as opinion, and a published page can never change |
 
 ## What is left, in order
 
-**Bob has decided the order: item 1255,** as Arch #33 passed it on, 30 December, 02:05 UTC. Of his words it gave only "Use the new order", typed to Arch in chat; the rest here is Arch's account of what that order is. The ruling's page wasn't on `main` when this was written: once it is there, read it, and it governs over this section.
+**Bob has decided the order: item 1255,** as Arch #33 passed it on, 30 December, 02:05 UTC: "Use the new order", typed to Arch in chat. Its page comes to `main` with pull request 1290; read it there, `rulings/1255.md`: it governs over this section.
 
 The numbers 6 to 12 with a letter name units of the rebuild, and "notices unit" those of the plan for the open notices, `units/notices/plan-32.md`, each with its page `unit-<n>.md`: two different lists.
 
@@ -89,11 +91,11 @@ The numbers 6 to 12 with a letter name units of the rebuild, and "notices unit" 
 
 **Known flaws at once.** Then the lowest layers first: `node tools/canon/cli/canon.mjs notices` lists the packages that have open notices. **Port B takes notices too, and Arch parts the packages between the two:** ask it which are yours before you begin. A low package makes the suites above it run again, so what is asked of one is gathered and lands together.
 
-- **Small, each alone:** `ny98cshqq` (`slice/case-checks`: nobody whom a member's signed account names is held to a recorded basis); `najfz6f92` (`found/redaction`: one sentence of the contract, with its next change); `ui/case` shows `followed` ([`br-after-x.md`](../engineering/slices/port/owed/br-after-x.md)). Packages that cite `vkn739` by its old title are mended as they are opened, with no run for a comment.
+- **Small, each alone:** `ny98cshqq` (`slice/case-checks`: nobody whom a member's signed account names is held to a recorded basis); `najfz6f92` (`found/redaction`: one sentence of the contract, with its next change); `nv8y23w3r`, above ([`br-after-x.md`](../engineering/slices/port/owed/br-after-x.md)). Packages that cite `vkn739` by its old title are mended as they are opened, with no run for a comment.
 - **Asked work,** [`asked-work.md`](../engineering/slices/contracts/asked-work.md): what is left of it is said in [`br-route.md`](../engineering/slices/port/owed/br-route.md).
-- **Port B's,** and not ours to mend: `nz5rje4tv` and `n98e54kzd` (from 8b); `ntky5p503` and `n43c6npn9` wait for its screens of what was set aside (item 1249).
+- **Port B's,** and not ours to mend: `n29t204p9`, above; `nz5rje4tv` and `n98e54kzd` (from 8b); `ntky5p503` and `n43c6npn9` wait for its screens of what was set aside (item 1249).
 
-Why other notices stay open: `units/notices/plan-32.md`, `units/notices/others.md`. 503 were open at 02:10 UTC on 30 December, Port B's among them, and some 65 that the folds after 1288 raised: a worker of Arch's reads and closes those. If one bars a merge, ask Arch.
+Why other notices stay open: `units/notices/plan-32.md`, `units/notices/others.md`. 375 were open on 30 December, 02:06 UTC, Port B's among them: 304 of requirements, 49 flaws, 22 of contracts.
 
 ### 3. The case's packages, subject by subject
 
@@ -107,7 +109,7 @@ They don't go by layers. Each unit opens the same packages and changes the publi
 | **14b,** the page on which every owner agrees | `units/notices/design-14.md`: after 12b and 13. With the joint in and 14b not, a project of several owners can publish nothing | with 14a 25 |
 | **15,** a timestamp held over an archive | The same page, §4: after 12b, before a first case is signed, not beside 13 | 1 |
 
-**What is left of the rebuild** closes notices of the case and of actions. Arch's account of 1255 doesn't name these three; that they stand here is Port #34's placing, so ask Arch before you begin one.
+**What is left of the rebuild** closes notices of the case and of actions. Item 1255 doesn't name these three; that they stand here is Port #34's placing, so ask Arch before you begin one.
 
 | Unit | What to know | Waits for |
 |---|---|---|
@@ -121,9 +123,9 @@ Still owed: [`br-10d.md`](../engineering/slices/port/owed/br-10d.md), [`br-10e.m
 
 The walk covers all but the case, after `ui/action`, `ui/wizards`, the lower layers and the flaws; its AI steps go by a stand-in. The case is walked when it is ready.
 
-**No new feature before that walk.** What is in hand is finished: 1157, 1247, 1250, notices units 11 and 12a. The **proposed determination** (items [1125](rulings/1125.md), [1127](rulings/1127.md), [1158](rulings/1158.md)) and **poor pages and tables read by AIs** (items [1120](rulings/1120.md), [1122](rulings/1122.md)) wait; each is planned first, and no AI is asked.
+**No new feature before that walk.** What is in hand at both builders is finished: items 1157, 1240, 1247 to 1254, notices units 11 and 12a. The **proposed determination** (items [1125](rulings/1125.md), [1127](rulings/1127.md), [1158](rulings/1158.md)) and **poor pages and tables read by AIs** (items [1120](rulings/1120.md), [1122](rulings/1122.md)) wait; each is planned first, and no AI is asked.
 
-**Before the trial installation** (item [954](rulings/954.md)): [like cases](../engineering/slices/port/owed/like-cases.md), and [what a government is held to](../engineering/slices/port/owed/held-to.md), both Port B's ([`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md)); how much of them comes before the walk, Arch says. **Then:** the trial installation and its walks (454, 457); the full development release (457); real AIs (459).
+**Before the trial installation** (item [954](rulings/954.md)): [like cases](../engineering/slices/port/owed/like-cases.md), and [what a government is held to](../engineering/slices/port/owed/held-to.md), both Port B's ([`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md)); but for what is in hand, they wait until after that walk too (1255). **Then:** the trial installation and its walks (454, 457); the full development release (457); real AIs (459).
 
 **Not ours:** Port B's `slice/counsel-packets`, `slice/plans`, `slice/plan-replies`, `slice/assistant`, `ui/ai`, `slice/use-counts`, `substrate/norm-binding`, `substrate/office-acts`, `substrate/datasets`, `ui/subjects`, `kernel/work` with what item [1229](rulings/1229.md) changes, and every `claude/sm-b*`; the tests of AI models (Arch's).
 
