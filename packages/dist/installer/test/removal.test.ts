@@ -51,7 +51,8 @@ test("a removal says what goes for good, and takes all of that and nothing else"
   holds.stores.push("river-captured", "harbor-photos", "harbor");
   holds.gateways.push("river-search", "harbor");
   holds.files.set("harbor", ["the team's own"]);
-  const images = [...IMAGES, "river-browser-browser"];
+  // The last was made for a member that isn't there, so nothing shows whose it is.
+  const images = [...IMAGES, "river-browser-browser", "harbor-sheet-worker-sheets"];
   holds.files.set(
     "harbor-captured",
     Array.from({ length: 350 }, (_, at) => `captured/${at}`),
@@ -76,7 +77,10 @@ test("a removal says what goes for good, and takes all of that and nothing else"
   assert.deepEqual(said.value.images, IMAGES);
   assert.deepEqual(
     [[...strange].sort(), stays],
-    [["harbor", "harbor-notes", "harbor-photos"], { providers: ["Far AI"], gateways: [] }],
+    [
+      ["harbor", "harbor-notes", "harbor-photos", "harbor-sheet-worker-sheets"],
+      { providers: ["Far AI"], gateways: [] },
+    ],
   );
 
   const from = cloud.asked.length;
@@ -104,7 +108,7 @@ test("a removal says what goes for good, and takes all of that and nothing else"
   assert.deepEqual(holds.gateways, ["river-search", "harbor"]);
   assert.deepEqual(holds.files.get("harbor"), ["the team's own"]);
   assert.deepEqual([holds.containers, holds.files.get("river-captured")], [[], ["captured/theirs"]]);
-  assert.deepEqual(images, ["river-browser-browser"]);
+  assert.deepEqual(images, ["river-browser-browser", "harbor-sheet-worker-sheets"]);
   assert.deepEqual(await removalOf(by, OF), { ok: false, code: "no_such_copy", step: null, made: false, detail: null });
 });
 
@@ -116,6 +120,16 @@ test("a copy whose removal was broken off can only be removed, whatever plan it 
   const failed = { ok: false, why: "refused", status: 403, code: 1, said: null } as const;
   const by: ByLeave = { permission: permitted(), reach: cloud.reach, release: RELEASE, images };
   const refusing: ByLeave = { ...by, images: { ...images, takeAway: async () => failed } };
+  // While its plan can't be read, nothing tells that a store which no program is bound to yet is the copy's.
+  const reach = {
+    ...cloud.reach,
+    fetch: async (request: Request) =>
+      request.url.endsWith("/harbor-installing/settings")
+        ? refuses(403, 10000, "Not allowed")
+        : cloud.reach.fetch(request),
+  };
+  const untold = await removalOf({ ...by, reach }, OF);
+  assert.equal(untold.ok ? null : untold.code, "cloudflare_away");
   // The founder's own work holds the lock until it is left.
   const early = await remove(by, { ...OF, typed: "harbor" }, "mine");
   assert.equal(early.told.ok ? null : early.told.code, "other_install_runs");

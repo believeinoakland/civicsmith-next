@@ -51,7 +51,7 @@ function boundIn({ workers, copy }: There): ReadonlySet<string> | null {
 
 type Thing = { readonly name: string; readonly isOwn: boolean };
 export type Kind = {
-  readonly of: "workers" | "stores" | "gateways" | "containers";
+  readonly of: "workers" | "stores" | "gateways" | "containers" | "images";
   /** The names that this work needs of this kind. */
   readonly needed: readonly string[];
   /** What the account has of it, or `null` where that isn't known. */

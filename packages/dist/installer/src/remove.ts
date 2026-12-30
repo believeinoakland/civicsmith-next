@@ -56,6 +56,8 @@ type Own = {
   readonly strange: readonly string[];
 };
 
+const PLAN_UNREAD: Failed = Object.freeze({ ok: false, why: "away", status: null, code: null, said: null });
+
 /** Reads what is a copy's (rule: what is a copy's), or answers what of it couldn't be read: nothing is removed by a list
  *  that isn't whole. */
 // canon:hcz2z9 — No install overwrites another instance's fleet
@@ -63,6 +65,8 @@ async function ownOf({ permission, reach, release, images }: ByLeave, { account,
   const there = await readThere(permission, reach, account, name, null);
   if ("ok" in there) return there;
   const { workers, spaces, applications, stores, gateways, copy } = there;
+  // What the copy's work set out to make is known by its plan's Worker alone, and is nobody's where that can't be read.
+  if (copy.begun?.known === false && copy.begun.why === "silent") return PLAN_UNREAD;
   const unread = [
     ...[workers, spaces, ...copy.bindings.values()],
     ...(saysFreePlan(applications) ? [] : [applications]),
@@ -79,8 +83,14 @@ async function ownOf({ permission, reach, release, images }: ByLeave, { account,
   const containers = new Set(ownIn("containers"));
   const parts = new Set<string>(copy.marks.map(({ part }) => part));
   const made = Object.values(release.programs).flatMap(({ settings: { program, images: all } }) =>
-    parts.has(program) ? all.map((image) => imageOf(name, program, image.name)) : [],
+    parts.has(program)
+      ? all.filter(({ from }) => from === "made_in_account").map((image) => imageOf(name, program, image.name))
+      : [],
   );
+  const kindOfImages: (typeof kinds)[number] = {
+    ...{ of: "images", needed: [] },
+    there: (kept?.value ?? []).map((image) => ({ name: image, isOwn: made.includes(image) })),
+  };
   const ends = [nameOf(name, "ai"), nameOf(name, "search")];
   const told = new Set(
     [...copy.bindings.values()].flatMap((said) => (said.ok ? [...plainIn(said.value).values()] : [])),
@@ -94,7 +104,7 @@ async function ownOf({ permission, reach, release, images }: ByLeave, { account,
       images: (kept?.value ?? []).filter((image) => made.includes(image)),
       stores: ownIn("stores"),
       gateways: gateways === null ? ends.filter((end) => told.has(end) || copy.made.has(end)) : ownIn("gateways"),
-      strange: strangeIn(kinds, there, name),
+      strange: strangeIn([...kinds, kindOfImages], there, name),
     },
   };
 }

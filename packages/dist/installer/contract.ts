@@ -636,7 +636,8 @@ export type RemovalAgreed = { readonly account: string; readonly name: string; r
 /** What was removed by this request, and what is still there: a large file store takes several, and the page asks again
  *  until nothing is left. Of a name that has nothing any more, as where the last answer was lost, both are empty.
  *
- *  First the copy is shut: its addresses are closed, nothing of it runs by itself any more, and neither its plan nor an
+ *  First the copy is shut: the addresses that Cloudflare gives it are closed (one at a host of the team's own answers
+ *  until the main program goes), nothing of it runs by itself any more, and neither its plan nor an
  *  update goes on with it, so that one whose removal is broken off can only be removed. Then goes what carries no mark
  *  of its own, then the members, and the main program last, by which a removal broken off is found and gone on with. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant

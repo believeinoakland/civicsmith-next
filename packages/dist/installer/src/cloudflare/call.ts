@@ -188,12 +188,22 @@ export class Permission {
     for (let page = 1; ; page += 1) {
       const said = await this.#send(reach, `${path}?page=${page}&per_page=${PAGE}`, {});
       if (!said.ok) return said;
-      const found = listIn(said.value["result"]);
+      const found = said.value["result"];
+      // No list is no empty one.
+      if (!Array.isArray(found)) return UNREAD;
       all.push(...found);
-      const info = said.value["result_info"];
-      const pages = isFields(info) ? info["total_pages"] : undefined;
-      if (found.length === 0 || (typeof pages === "number" ? page >= pages : found.length < PAGE))
-        return { ok: true, value: all };
+      const { total_pages: pages, total_count: count } = isFields(said.value["result_info"])
+        ? said.value["result_info"]
+        : {};
+      // Cloudflare may give fewer for a page than it was asked for, so a short page is the last only where nothing says
+      // how many there are.
+      const isLast =
+        typeof pages === "number"
+          ? page >= pages
+          : typeof count === "number"
+            ? all.length >= count
+            : found.length < PAGE;
+      if (found.length === 0 || isLast) return { ok: true, value: all };
     }
   }
 

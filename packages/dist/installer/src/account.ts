@@ -47,7 +47,8 @@ export async function workersIn(
     const isScheduled = Array.isArray(handlers) ? handlers.includes("scheduled") : null;
     return [{ name, marks: marksOf(name, tags), tags, isScheduled }];
   });
-  return { ok: true, value };
+  // One that can't be read may be anybody's.
+  return value.length === said.value.length ? { ok: true, value } : UNREAD;
 }
 
 /** Those of them that are a copy's, by the marks each carries. */
