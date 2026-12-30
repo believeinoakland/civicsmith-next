@@ -796,7 +796,7 @@ export type MarkedText = { readonly at: string; readonly as: MarkedAs; readonly 
  *  somebody knew, wanted or hid (never asked of a reason); or a sentence of it reads as a fact: in an opinion or a comment
  *  with no word by which one judges, wishes or proposes, which "we believe" is not, or in a question that asks nothing.
  *  And of a sentence of fact, the title, a finding's
- *  claim, a ground, or the members' words on a finding, a determination, a contradiction, an exclusion or a person, that
+ *  claim, a ground, or the members' words on a finding, a determination, an outcome, a contradiction, an exclusion or a person, that
  *  it judges or believes in its own words, or, a sentence, asks. */
 // canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
 export type SeemsWhy = "states" | "says_a_finding" | "cause_or_motive" | "reads_as_fact" | "reads_as_view";
