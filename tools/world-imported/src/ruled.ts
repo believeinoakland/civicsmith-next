@@ -16,7 +16,7 @@ const PLACE = "test-port-ellery";
 const DAY = "2026-03-03";
 const PAGES = {
   contract: [
-    "Contract 24-118 between the Town and Dray and Sons, for the quay.",
+    "Contract 2026-24 between the Town and Dray and Sons, for the quay.",
     "The Supplier is a private company.",
     "The total price of the works is £72,000.",
     "Awarded and signed on 3 March 2026.",
@@ -75,7 +75,7 @@ export function ruledCase(named: Named): CaseDocument {
     ],
     terms: [
       { term: "other_party", read: read("contract", 0, "Dray and Sons") },
-      { term: "contract_number", read: read("contract", 0, "24-118") },
+      { term: "contract_number", read: read("contract", 0, "2026-24") },
     ],
   };
   const answer = (question: string, over: object) => ({

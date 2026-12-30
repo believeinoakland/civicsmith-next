@@ -105,13 +105,13 @@ export const Cases = casesObject({
   // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
   "a statement stands in a letter by another team's case file, brought in and accepted, that gives the act the same numbers":
     async (state, env) => {
-      const w = world(state, env);
+      const w = world(state, env, { standsBehind: true });
       arrivalsOf(w);
       value(registerWrittenOn(beneathArrivalsOf(w).within, () => null));
       const one = await oneOfEach(w);
       const { office, rule, question, project } = one;
       await numbered(w, office, "office", "SEAT-007");
-      const { event } = await awarded(w, "The quay", "24-118", "2026-03-03");
+      const { event } = await awarded(w, "The quay", "2026-24", "2026-03-03");
       const findings = [{ from: "held", preparation: "PREP-2026-aaaaaaaaaaaaaaaa", finding: question }] as const;
       const award = { ...one, determination: await judged(w, { event, office, rule, findings }, "noncompliant") };
       await statementsOpened(w, award, award.determination);
@@ -134,7 +134,7 @@ export const Cases = casesObject({
       assert.deepEqual(await stands(), ["no_case", null]);
       const { imported, edition, finding } = await accepted(w, ruledCase(theirs));
       const of = { kind: "imported_finding", imported, edition, finding };
-      const by = { team: TEAM, case: CASE, edition: 1, findings: [of], stake: "not_read" };
+      const by = { team: TEAM, case: CASE, edition: 1, findings: [of], stake: "none_declared" };
       assert.deepEqual(await stands(), ["stands", { accepted: by }]);
     },
   // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
