@@ -9054,6 +9054,8 @@ const INSIDE_SCREEN_WORDS = {
   "screen.due-date.met-all": { en: "Every event with a day that you can see is listed, up to today." },
   "screen.due-date.met-by": { en: "What met it" },
   "screen.due-date.met-by-calculation": { en: "A calculation of when it was done" },
+  "screen.due-date.worked-out": { en: "Worked out for it" },
+  "screen.due-date.worked-out-unjudged": { en: "A calculation, which doesn't say whether it is enough" },
   "screen.due-date.met-by-exception": { en: "An exception that the duty itself states" },
   "screen.due-date.met-by-payment": { en: "A payment" },
   "screen.due-date.met-changed": {

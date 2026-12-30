@@ -21,7 +21,7 @@ import { type Gone, goneSeen, inForceOn, periodOf } from "./held.ts";
 import { type DatedBy, datedBeside, datedBy, eventSeen, idsIn, type Rests } from "./rests.ts";
 import { addDays, isObject } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
-import { isToldTo, type Told, toldIn, toldStill } from "./whom.ts";
+import { isToldTo, type Reader, type Told, toldIn, toldStill } from "./whom.ts";
 
 /** Inclusive local days, `null` at an end left open. */
 export type Days = { readonly earliest: string | null; readonly latest: string | null };
@@ -238,16 +238,18 @@ export function forceSeen(
 }
 
 /** Whether a call goes by a recorded change, and not only others do (`Rests.told`). One told to some alone goes
- *  from each whose answer turned on a document purged since (`toldStill`). */
+ *  from each whose answer turned on a document purged since (`toldStill`). Where a reading is asked for and no call, it is
+ *  given with the sight of its projects (`set`). */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function isToldOf(
   state: ObligationsState,
   ctx: CallContext,
   rests: Pick<Rests, "force" | "told">,
   gone: ReturnType<Gone>,
+  set?: Reader["set"],
 ): boolean {
   const told = toldIn(rests);
-  if (told !== null) return isToldTo(toldStill(state, told), ctx);
+  if (told !== null) return isToldTo(state, toldStill(state, told), set === undefined ? { ctx } : { ctx, set });
   const force = rests.force ?? null;
   const to = force?.to;
   return force === null || to === undefined || (forceSeen(state, ctx, force, gone) !== "hidden") === (to === "seers");

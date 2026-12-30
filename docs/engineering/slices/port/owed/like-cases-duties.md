@@ -37,7 +37,11 @@ Drawn by Port B #14, 29 December 2026, on units 5a and 5b as built (`claude/sm-b
 
 - `DueBasis` takes `after` in the place of `date`: a whole number of days from 1 to 3,650, and whether every day counts or only those the office is open. `null` for `date` is the trigger's own day, and never "after no days".
 - The form says beforehand that where the office's closed days aren't known, nothing under calendar days ever comes overdue, and business days give no due date.
-- Whoever can't see a matched event isn't told as "Noticed" that the duty came overdue while the match stands: `nsqbx2hye`, open. Taking the match back doesn't tell them either; its last sentence, that it does, no longer holds. Nor is a change recorded where such a member takes back an earlier match that they see, while the hidden one stands over it: their page then reads otherwise than their recorded changes. Whoever mends it mends both.
+- Each member is told what a duty comes to by what they see, as "Noticed" too, and by nothing else: by the match (`nsqbx2hye`), by the day and the status of the event that set it off (`nggepjmh5`), by the calculation that meets it (`nnk499dd7`), and with the end of a contract or the state of a law as they read it (`nw2fjvpk8`). All four are mended (harvest map item 1265).
+- Whoever builds the reader of `overdueNoticed` begins again from `null` where a position is refused, and shows none that it showed before. It does so now and then besides: whoever joins a project, or comes to see a payment, a calculation or what made one stale, which don't tell whom they are limited to, goes by changes that may stand before their position.
+- Such a reader shows what `overdueNow` answers too, as `slice/understanding` does for the "Noticed" of today: that is worked out by what each sees, and leaves nobody out. `overdueNoticed` may leave out a change, and tells nobody that it did, for whoever sees some and not all of more than four projects, payments, calculations or causes of a stale one that a duty's answer hangs on.
+- Whoever stops seeing an event that all saw, its document being limited afterwards, reads no state twice once the match was taken back, and is told of one lapse once.
+- A calculation meets a duty only by the duty's own rule, judged and met (`nbggv498m`). One that isn't judged by it is shown beside the duty as what it is, and makes it undetermined once it was due. No page names a calculation as what a duty's time was measured by yet; the one that does says so.
 
 **What rests on them (part 4)** needs only 5c.
 
@@ -49,11 +53,15 @@ Drawn by Port B #14, 29 December 2026, on units 5a and 5b as built (`claude/sm-b
 - `nee22w`, with part 2: a match may be taken back, with a reason, and is kept. Whoever may not see what it named learns neither of it nor of its being taken back.
 - Beside `xpbt1b`, with part 2: what a duty had set off and was still to come when it was withdrawn never comes overdue after that; it stands as it did.
 
+- `kqg8pf`, with item 1265: a calculation meets a duty only where its limit is the duty's own rule, for the body that owes it, binds, and is met. One that isn't met leaves the duty as it is without it. One that says nothing of that rule, a bare figure among them, is shown beside the duty as what it is: the duty is pending until it was due and undetermined after that. A duty to make or publish a calculation is met by the document or event that shows it.
+- `6t0dsw`, with item 1265: each member is told what a duty comes to by what they may see, each state once; nothing told, left out, counted, dated or given as a cause says that something hidden is there.
+
 ## Must act
 
 - `found/civil-time` * -> none: only `substrate/calendar`, in this pull request, asks for a count of `OwnDays`, so nobody else is answered with one or with its two notes; `overdueOn` answers sooner, and otherwise as before, for a due date whose latest day has no end, which nobody else makes.
 - `substrate/calendar` * -> none: `DueAsk` stays as it is, so the clocks of `slice/action-dates` do too; only an owner of duties asks by `OwnDaysAsk`.
-- `substrate/obligation-forms` * -> none: `substrate/obligations` and `ui/subjects` are brought into step here, and whoever else reads an occurrence is answered as before: with a match taken back, `match` is `null`, as where nobody matched anything.
-- `substrate/obligations` * -> none: only `ui/subjects` sends `matchOccurrence`, and what the others read promises the same.
+- `substrate/obligation-forms` * -> none: `substrate/obligations` and `ui/subjects` are brought into step here, and whoever else reads an occurrence is answered as before: with a match taken back, `match` is `null`, as where nobody matched anything. With item 1265 a calculation says whether it meets the duty (`MeasuredEvidence.meets`): only `substrate/analysis` answers one and only `substrate/obligations` and `ui/subjects` read it, all brought into step here.
+- `substrate/analysis` * -> none: `substrate/obligations` alone asks `occurrenceEvidence`, and what it is asked and answers more concerns nobody else.
+- `substrate/obligations` * -> none: only `ui/subjects` sends `matchOccurrence`, and what the others read promises the same. Since `nsqbx2hye` a change is recorded for those too who can't see what met a duty: `slice/plans` reads by the call's own sight, `substrate/calendar` lists the deadlines that this answers, `slice/reevaluation` is told of the duty alone, and `slice/understanding` works out what stands overdue at the read. Since item 1265 the same holds of the day, the status and the calculation: a change that such a member never saw has one of their own, a plan's day that hung on a repeat of one state goes to the first, and nobody has to act.
 - `ui/subjects` * -> none: no other package reads what the pages show.
 - `edge/words` * -> none: words added, and four reworded to be true of a number of days too.

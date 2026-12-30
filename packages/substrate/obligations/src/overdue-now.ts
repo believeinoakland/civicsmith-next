@@ -29,6 +29,7 @@ import {
   isOwed,
   type SourceForce,
   timedFromTrigger,
+  traced,
   triggersOf,
   windowStart,
 } from "./occurrences.ts";
@@ -158,7 +159,8 @@ async function step(
     if (one.occurrence.state !== "overdue") continue;
     const passed = passedAt(one.occurrence.due as unknown as DueDate);
     if (passed === null) throw new TypeError("obligations: an occurrence is overdue with no due date that passed");
-    found.push({ obligation: id, version, occurrence: one.occurrence, since: secondOf(passed) as Instant });
+    const occurrence = traced(state, ctx, id, one.occurrence);
+    found.push({ obligation: id, version, occurrence, since: secondOf(passed) as Instant });
   }
   return { found, looked: items.length };
 }

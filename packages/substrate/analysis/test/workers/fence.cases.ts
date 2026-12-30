@@ -200,7 +200,7 @@ export const Cases = casesObject({
         }),
       ).items.length,
       feed: value(staleSince(w.analysis, ctx, null, 10)),
-      current: value(
+      evidence: value(
         occurrenceEvidence(w.analysis)(ctx, {
           obligation,
           version: 1,
@@ -208,7 +208,7 @@ export const Cases = casesObject({
           trigger: {} as never,
           due: {} as never,
         } as never),
-      ).evidence.map((one) => one.current),
+      ).evidence,
       table: (await looked(w, readTable, { table: t.key, after: null, limit: 1 }, ctx)).table,
     });
     const before = await standing();
@@ -219,9 +219,18 @@ export const Cases = casesObject({
     await pass(w);
     assert.deepEqual(await standing(), before);
     const theirs = await standing(ann);
+    /** What makes it stale to anybody, as the one call that sees everything is told: whether each does so to everybody. */
+    const causes = () =>
+      value(
+        occurrenceEvidence(w.analysis)(w.ctx.scheduler, { obligation, occurrence, rule: null } as never),
+      ).evidence.map(({ stalings }) => stalings?.map(({ by }) => by === null).sort());
+    assert.deepEqual(causes(), [[false]]);
+    /** Whether it counts as evidence, and which of the causes told of its being stale stand. */
+    const counts = ({ evidence }: Awaited<ReturnType<typeof standing>>) =>
+      evidence.map(({ current, stalings }) => [current, stalings?.map((one) => one.stands)]);
     assert.deepEqual(
-      [theirs.grades, theirs.exported, theirs.found, theirs.current, theirs.table.supersededBy],
-      [["stale", "stale"], false, 2, [false], hidden.key],
+      [theirs.grades, theirs.exported, theirs.found, counts(theirs), theirs.table.supersededBy],
+      [["stale", "stale"], false, 2, [[false, [true]]], hidden.key],
     );
     assert.deepEqual(
       theirs.feed.items.map((one) => one.calculation),
@@ -235,9 +244,10 @@ export const Cases = casesObject({
     await pass(w);
     await pass(w);
     const after = await standing();
+    assert.deepEqual(causes(), [[false, true]]);
     assert.deepEqual(
-      [after.grades, after.found, after.current, after.table.supersededBy],
-      [["stale", "stale"], 2, [false], open.key],
+      [after.grades, after.found, counts(after), after.table.supersededBy],
+      [["stale", "stale"], 2, [[false, [true]]], open.key],
     );
     assert.deepEqual(
       after.feed.items.map((one) => one.calculation),
