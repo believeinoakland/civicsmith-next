@@ -81,6 +81,7 @@ import { personsHeld as personsHeldImpl } from "./src/persons.ts";
 import {
   actsTold as actsToldImpl,
   countWork as countWorkImpl,
+  isInRaisedWords as isInRaisedWordsImpl,
   QUESTION_FREE_WORDS as QUESTION_FREE_WORDSImpl,
   raisedWordsExpungedUnderHold as raisedWordsExpungedUnderHoldImpl,
   WORDS_REMOVED as WORDS_REMOVEDImpl,
@@ -335,6 +336,10 @@ export const WORDS_REMOVED: "These words were removed for good." = WORDS_REMOVED
  *  it does work that another package keeps: a step, a hypothesis, an account of its support, or a project that draws on
  *  it. The question then stays when an AI's words for it go; whose the words are, and who is told them, it leaves. */
 export const countWork: (writing: HeldQuestionsWriter, open: Transaction, question: string) => void = countWorkImpl;
+/** Takes the reading handle and a question, and returns whether the words it stands in are still an AI's, which rest on all
+ *  that its run had read. It applies no sight: it is for who reads a question by no call and gives it out to readers that
+ *  no call stands for, as to the public, which such words are kept from. */
+export const isInRaisedWords: (held: HeldQuestions, question: string) => boolean = isInRaisedWordsImpl;
 /** Whose words something holds: the run's id, or the name of the call that sent them, and when they were held. */
 export type RunWords = Pick<MadeBy, "by" | "at">;
 /** A position in the feed of what went of the words that AIs raised questions in. */

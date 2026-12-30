@@ -134,6 +134,8 @@ export function isTold(state: State, ctx: CallContext, question: string): boolea
   const raised = raisedOf(state, question);
   return raised === null || !raised.isStanding || tellingTo(state, ctx)(raised.made);
 }
+export const isInRaisedWords: typeof C.isInRaisedWords = (held, question) =>
+  raisedOf(State.of(held), question)?.isStanding === true;
 /** Why a question was raised, as a call is told it: `null` alike where it may not be, and where none was given. */
 export function whyTold(state: State, ctx: CallContext, raised: Raised): string | null {
   return raised.why === null || raised.isTheirs || tellingTo(state, ctx)(raised.made) ? raised.why : null;

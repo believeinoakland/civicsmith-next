@@ -524,7 +524,8 @@ export const thingsSeen: (
 ) => readonly ThingSeen[] = thingsSeenImpl;
 
 /** Takes the handle and a thing the record holds, and answers whether every member may see it, so that what names it
- *  may be told outside the project and the team: `false` for one limited to projects now, or as it went; for a row,
+ *  may be told outside the project and the team: `false` for one limited to projects now, or as it went; for a
+ *  question that still stands in the words an AI raised it in; for a row,
  *  held or not, whose owner says who sees it of a caller alone, so that its documents are asked in its place; and for
  *  one purged. It asks no caller. */
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen

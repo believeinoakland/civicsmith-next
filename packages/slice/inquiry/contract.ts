@@ -120,6 +120,7 @@ import {
 import { INQUIRY_ITEMS as INQUIRY_ITEMSImpl } from "./src/items.ts";
 import { INQUIRY_READINGS as INQUIRY_READINGSImpl } from "./src/readings.ts";
 import {
+  questionInRaisedWords as questionInRaisedWordsImpl,
   questionOf as questionOfImpl,
   questionSeen as questionSeenImpl,
   questionsChangedAfter as questionsChangedAfterImpl,
@@ -841,6 +842,10 @@ export const questionSeen: (inquiries: Inquiries, ctx: CallContext, id: unknown)
  *  words it doesn't change. What a project draws on counts so by itself. */
 export const questionWorkedOn: (inquiries: Inquiries, open: Transaction, question: string) => void =
   questionWorkedOnImpl;
+
+/** Takes the handle and a question, and returns whether it still stands in the words that an AI raised it in, which are kept
+ *  from readers that no call stands for (`isInRaisedWords` of `slice/question-keeping`). Internal: it applies no sight. */
+export const questionInRaisedWords: (inquiries: Inquiries, question: string) => boolean = questionInRaisedWordsImpl;
 
 /** Takes the handle and a question, and returns when it was first written in this team's record, or `null` for one
  *  not held: what `slice/publication` asks (`QuestionBegun`). Internal: it applies no sight. */
