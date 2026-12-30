@@ -29,3 +29,5 @@
 - 1244 BUILT f5fdf2142 (checks passed), blind reader going; then PR (open15.sh contrary; ids n4f8xy4ne ngsy41k6a nt0ak65gt). Tell Arch: a member's own answer of another claim no longer named for its leg (narrows 1235 r.1) unless the reader turns it
 - sm-b15-small SOUND c86c9f34b (nxx50srhd only); 0827fb687 read by me. 8b mended fab2debf2, given to Port for a new reader; case-checks waits for br-joint-34. Flaws nz5rje4tv, n98e54kzd raised
 - 3a+3b BUILDER going on sm-b15-aside-screens (item 1249)
+- 8b READ AGAIN by Port: p19/b14-binds/findings-port-2.md, two to mend in norm-binding/src/binding.ts (283-290 high, 415 middle), small ones, and nz5rje4tv too. NEXT free slot: fresh worker mends, then writes case-checks (left.md) once br-joint-34 is on main, with 5c's gate on the same branch if small-p34-1 is in
+- 1244 SOUND 1250c5851 (read by me); PR opened: p19/b15-contrary/pr.num. 8b mender going (then case-checks if br-joint-34 is in)

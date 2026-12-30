@@ -25,3 +25,12 @@
 - An AI's version *of another claim* with a leg that cuts against (against its own claim, that is) falls under 1239 as built. So an owner can't say with one click that it doesn't speak against the case's claim: they connect that leg or set the version aside, and the case then names it. It errs toward naming too much. By 1244's words such a version is another answer. Recommended: once the claim is known here, judge a version by its legs only where it claims the same or nothing, and ask of every other. That changes 2a's rule, so it isn't done here.
 - An unsaid answer that any member takes up is asked about no more (1244, reading 3), and its evidence isn't told as against the claim. That follows from the reading.
 - An answer resting on something limited, said to speak against and then taken up, isn't in the project's read; the case's packages see its evidence only as that of a version. The owners who may see it aren't reminded.
+
+# First reading of the code (30 December 2026)
+
+1. **Mended (1239 as built):** a find, or an answer of the same claim, ended when its thing was held against another claim's version. `judged` and the finds now ask the legs held on this claim alone. The second way to the same hole was `leavesAgainst`: the answer taken up without that leg lost its row. It asks by the claim too.
+2. **Mended (third departure):** right for a member's answer of another claim: it was never suggested against the case's claim, so 1235's reading 1 stands as it is. Not needed for a member's answer that claims nothing: it was passed over in silence, and nobody is asked about it. It is told by its legs again, as on main.
+3. **Mended (q0306b: "who may see what it rests on"):** `VersionListed.suggested.said` was told by the legs alone, not by what the AI had read.
+4. First and second departure hold. Connecting all that supports it is what q0306b asks; what cuts against another answer says nothing of this claim, so taking it up without that leg leaves nothing undecided.
+5. Paths walked and found closed: no by a non-owner, set aside unsaid, yes then taken up with other words, yes then no unseen, name given again after an expunging, claim changed, another project, more than 200. The kept row, refusals and marks tell nothing of a hidden project; `suggestionGone` of one never set aside finds no line to change.
+6. Stands by 1244's reading 3, for Bob to overturn: an unsaid answer that any member takes up, in any words, is asked about no more.
