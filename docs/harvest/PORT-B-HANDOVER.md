@@ -1,4 +1,4 @@
-# Port B: where it stands (30 December 2026, @TIME@ UTC)
+# Port B: where it stands (30 December 2026, 02:12 UTC)
 
 For a session that starts with nothing but this repository. Port B #15 (`session_012hdw2UEJ4bUswfZ7GAjX6o`) built like cases, the duties and what was set aside, beside the main chain ([`HANDOFF.md`](HANDOFF.md)), and stops with this page at half its context (item [1137](rulings/1137.md)). Nothing here waits for Bob's word (item [1160](rulings/1160.md)) but what its reading (4) keeps held: asking an AI model (item [1135](rulings/1135.md)), money and accounts, the trial installation, and what CLAUDE.md reserves. Read heads, notices and pull requests again: what is said here is of the hour above.
 
@@ -6,18 +6,18 @@ For a session that starts with nothing but this repository. Port B #15 (`session
 
 `<x>` below is the folder `scratch/port-b15/units/b15-<x>/` (or `b14-<x>`) on branch **claude/port-b15-scratch**; its `left.md`, where there is one, is read first, then `pr.md` and `read.md`.
 
-**On main from Port B #15:** **1278** (1229 part 2a, the signing reads; 1242, a duty's page says what met it), **1282** (1243, what was set aside in fourteen packages of `slice/`), **1285** (1244, an owner says whether an AI's other answer speaks against the claim)@MERGED@. 123 notices that asked nothing more were closed, each looked at by two workers.
+**On main from Port B #15:** **1278** (1229 part 2a, the signing reads; 1242, a duty's page says what met it), **1282** (1243, what was set aside in fourteen packages of `slice/`), **1285** (1244, an owner says whether an AI's other answer speaks against the claim). 123 notices that asked nothing more were closed, each looked at by two workers.
 
 ## What is left, in order
 
 **A. In hand, to be finished first**
 
-1. **1287** (`joint-low`; claude/sm-b15-joint-low): duties step 2 (1248), what lies beneath the project's list (3d of 1249), an amount of a table by its document. @S1287@
-2. **The screens** (`joint-ui`; claude/sm-b15-joint-ui, `919abcf57`): 1249's parts 3a, 3b and 3c (what was set aside, on its page and in the project's list), 1253 (a member enters an office's duty), and two repairs (`npp6kxhdv`, `nqepvvgwv`). Read and sound. Its description is written (`b15-joint-ui/pr.md`; ids beside each part). It opens once 1287 is in, main taken in first. Tell Arch its number when it has merged: it folds `q0306b`. @SUI@
+1. **1287** (`joint-low`; claude/sm-b15-joint-low): duties step 2 (1248), what lies beneath the project's list (3d of 1249), an amount of a table by its document. Read and sound, but its `ci` failed on 30 December, 02:11 UTC, in `substrate/analysis` alone: seven cases, one cause ("the power derives one occurrence"). A worker looks for the cause on that branch; `runs/todo-port-b15.md` says how it ended. Then its lander: `bg.sh 1287` with `b15-joint-low/ids.txt`. 2, 4, 5 and 6 stand on this branch and take its mend in.
+2. **The screens** (`joint-ui`; claude/sm-b15-joint-ui, `919abcf57`): 1249's parts 3a, 3b and 3c (what was set aside, on its page and in the project's list), 1253 (a member enters an office's duty), and two repairs (`npp6kxhdv`, `nqepvvgwv`). Read and sound. Its description is written (`b15-joint-ui/pr.md`; ids beside each part). It opens once 1287 is in, main taken in first. Tell Arch its number when it has merged: it folds `q0306b`. No pull request is open yet; `ui/shell`'s last commit (`919abcf57`, Port's change for phones) has been compiled by nobody here, so `ci` says.
 3. **1240**, unit 8b with 5c's gate (`b14-binds`; claude/sm-b14-binds, `2a9b66115`): read and sound, **no test has run on it**. Port #34 joins its own branches onto it and lands it; its notices are in `b14-binds/ids.txt`. If its first run fails in our part, the cause is ours to find.
-4. **1252**, the comparison of acts (`b15-comparison`; claude/sm-b15-comparison): read twice, sound. **It merges only once the gate (3) is on main.** @S1252@
-5. **1254**, unit 5e, a member asks the assistant what a document says of an office's acts (`b15-assist-acts`; claude/sm-b15-assist-acts, stacked on 4). @S1254@
-6. **`nsqbx2hye`** (`b15-noticed`; claude/sm-b15-noticed, from 1): a duty that comes overdue only for those who can't see what met it is told to them alone. @SNOT@
+4. **1252**, the comparison of acts (`b15-comparison`; claude/sm-b15-comparison): read twice, sound. **It merges only once the gate (3) is on main.** Last commit `b868a6e76`. Its description and ids are written; the number of the pull request goes to Arch, for `x6e7zq` and `71c24g`.
+5. **1254**, unit 5e, a member asks the assistant what a document says of an office's acts (`b15-assist-acts`; claude/sm-b15-assist-acts, stacked on 4). Built and committed (`bf1ede1cf`), its last checks were running when this was written: `runs/todo-port-b15.md`. **Nobody but its writer has read it.** It merges after 4.
+6. **`nsqbx2hye`** (`b15-noticed`; claude/sm-b15-noticed, from 1): a duty that comes overdue only for those who can't see what met it is told to them alone. Built, its package passed (`214675cea`); a first reader has it: `runs/todo-port-b15.md`, `read.md`. Two like faults are notices of their own and stay open: `nggepjmh5` (the day that sets a duty off) and `nnk499dd7` (measured evidence, with `substrate/analysis`).
 
 **B. The open notices, from the bottom up (item 1255)**
 
