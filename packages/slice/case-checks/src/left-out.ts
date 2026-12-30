@@ -232,6 +232,7 @@ class Naming {
   readonly #whole: CaseDocument;
   readonly #questions: ReadonlySet<string>;
   readonly #here = new Map<string, MaterialHere | null>();
+  readonly #standing = new Map<string, boolean>();
   #sound: number | null = null;
   constructor(making: Making, own: CallContext, whole: CaseDocument, questions: readonly string[]) {
     [this.#making, this.#own, this.#whole, this.#questions] = [making, own, whole, new Set(questions)];
@@ -331,9 +332,13 @@ class Naming {
       contactsTold(state.given.jurisdiction().view, document, offices).length
     );
   }
+  /** Asked once of the same words: one thing may be connected in every version of a question. */
   mayStand(words: readonly string[]): boolean {
     this.#sound ??= this.#found([]);
-    return this.#found(words) === this.#sound;
+    const key = JSON.stringify(words);
+    const known = this.#standing.get(key) ?? this.#found(words) === this.#sound;
+    this.#standing.set(key, known);
+    return known;
   }
 }
 
