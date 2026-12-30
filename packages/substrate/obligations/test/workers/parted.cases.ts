@@ -387,7 +387,9 @@ export const Cases = casesObject({
       inNeither: [told, 0, 0],
       inBoth: [told, 0, 0],
     });
-    assert.deepEqual(await after("2026-06-20T12:00:00Z"), all(`${p} ${d}`));
+    // Project A reads the end by its own document, so it is told in a row of its own, a second after the others'.
+    await after("2026-06-20T12:00:00Z");
+    assert.deepEqual(await after("2026-06-20T12:00:01Z"), all(`${p} ${d}`));
     await event(w, "meeting", "2026-01-10", [clerk]);
     const unread = async () =>
       (await looked(w, occurrencesOf, { obligation: id, asOf: "2026-06-20T14:00:00Z", from: null, to: null })).unread;
@@ -396,7 +398,8 @@ export const Cases = casesObject({
     assert.deepEqual(await after("2026-06-20T14:00:00Z"), all(`${p} ${d}`));
     assert.deepEqual(await unread(), [{ source: "transitions", why: "refused", code: null }]);
     putBack();
-    assert.deepEqual(await after("2026-06-20T16:00:00Z"), all(`${p} ${d} ${d}`));
+    await after("2026-06-20T16:00:00Z");
+    assert.deepEqual(await after("2026-06-20T16:00:01Z"), all(`${p} ${d} ${d}`));
     assert.deepEqual(await unread(), []);
     value(await purge(w.store, value(parseStoreName("ellery-team")), { form: "bundle", bundle: document }));
     assert.deepEqual(await after("2026-06-20T18:00:00Z"), all(`${p} ${d} ${d}`), "a purge at the hour of the pass");

@@ -109,6 +109,7 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
+import { bindWorkPackage, createWork, type RunReads, registerRunReads } from "@civicsmith/kernel-work";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import {
@@ -199,7 +200,9 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   const name = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
   const store = value(openStore(state.storage, name, clock, randomness));
   const scopes = value(bindEveryScope(store, RECORD_PACKAGE));
-  value(registerHoldCheck(store, async () => false));
+  /** Whether a litigation hold stands, whatever is asked of. */
+  const litigation = { stands: false };
+  value(registerHoldCheck(store, async () => litigation.stands));
 
   // ---- members and calls ----
 
@@ -469,6 +472,10 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
 
   const linksTo = value(registerEdgeKind(readings.record, "links_to", "A page carries a link to this document."));
   const given = holds(REVIEW_PACKAGE);
+  const work = createWork({ fill: (bytes) => crypto.getRandomValues(bytes) });
+  /** Whether a call may see all that a run had read: any may, until a case says otherwise. */
+  const reads: { seen: RunReads["seen"] } = { seen: () => () => true };
+  value(registerRunReads(work, { seen: (of) => reads.seen(of) }));
   /** What stands in the way of putting a derived file, while set: the store fails, or the run is cut off there. */
   const putting: { stands: "fails" | "cut off" | "cut off before" | null } = { stands: null };
   const bucket = new Proxy(timeless(env.FILES), {
@@ -490,6 +497,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   const reviewing = value(
     startReview({
       ...given,
+      work: value(bindWorkPackage(work, REVIEW_PACKAGE.name, [])),
       derived,
       provenance,
       fetching,
@@ -565,6 +573,9 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   };
   return {
     reviewing,
+    work,
+    reads,
+    litigation,
     keeping,
     gathering,
     looks,

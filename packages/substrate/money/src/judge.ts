@@ -388,13 +388,17 @@ function readAmount(
   return { figure, kind, phase, stage, basis, period, debtPart, balanceClass, method };
 }
 
-/** A proposed fact's standing, judged as a member's is. One that says why it is undetermined says it as it stands. */
+/** A proposed fact's standing, judged as a member's is, but that a machine may give no words for it (`mayBeSilent`). One
+ *  that says why it is undetermined says it as it stands. */
 export const readProposed = async (
   state: MoneyState,
   ctx: CallContext,
   given: FactStanding,
+  mayBeSilent = false,
 ): Promise<Judging<StandingJudged, StandingCode>> =>
-  given.standing === "undetermined" ? { standing: given, isOfNow: () => true } : readStanding(state, ctx, given, false);
+  given.standing === "undetermined"
+    ? { standing: given, isOfNow: () => true }
+    : readStanding(state, ctx, given, false, mayBeSilent);
 
 /** Judges a fact the assistant proposed, as the member who takes it up sends it: an amount read by a machine from a
  *  passage, which states no party, purchase, thing concerned, adjusted fact or inquiry. */

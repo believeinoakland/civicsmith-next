@@ -11,8 +11,9 @@ import {
   contentOf,
   openReadingProposals,
   proposeReading,
+  READING_FREE_WORDS,
 } from "@civicsmith/intake-interpretation";
-import { heldDocument, linksOf, suggestHeldCapture } from "@civicsmith/intake-review";
+import { heldDocument, linksOf, SUGGESTION_FREE_WORDS, suggestHeldCapture } from "@civicsmith/intake-review";
 import { besideText, readText, unreadOf } from "@civicsmith/intake-text";
 import { FLAG_FREE_WORDS, flagForRedaction } from "@civicsmith/intake-withholding";
 import { canonicalJson, type Id, type Instant, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
@@ -69,7 +70,11 @@ import {
   surfaceNoticed,
 } from "@civicsmith/slice-understanding";
 import { calculationsOf, readCalculation, readWorkbook, trialEvaluation } from "@civicsmith/substrate-analysis";
-import { openAnalysisProposals, proposeToAnalysis } from "@civicsmith/substrate-analysis-proposals";
+import {
+  ANALYSIS_FREE_WORDS,
+  openAnalysisProposals,
+  proposeToAnalysis,
+} from "@civicsmith/substrate-analysis-proposals";
 import { workOutDeadline } from "@civicsmith/substrate-calendar";
 import { readContract } from "@civicsmith/substrate-contracts";
 import { readTable, tablesHeld } from "@civicsmith/substrate-datasets";
@@ -85,12 +90,13 @@ import { laws, readProvision } from "@civicsmith/substrate-law";
 import {
   factsFromPassage,
   followFlow,
+  MONEY_FREE_WORDS,
   moneyOf,
   openMoneyProposals,
   proposeToMoney,
   readFact,
 } from "@civicsmith/substrate-money";
-import { bindsAt, proposals, proposeToNorms, readNorm } from "@civicsmith/substrate-norm-binding";
+import { bindsAt, NORMS_FREE_WORDS, proposals, proposeToNorms, readNorm } from "@civicsmith/substrate-norm-binding";
 import { inForceAt, normsIn } from "@civicsmith/substrate-norms";
 import {
   obligationsOf,
@@ -104,6 +110,7 @@ import {
   careerOf,
   holderAt,
   linesOf,
+  ORGANISATIONS_FREE_WORDS,
   openOrganisationsProposals,
   proposeToOrganisations,
   readLine,
@@ -111,7 +118,7 @@ import {
 import { personFactsOf } from "@civicsmith/substrate-people";
 import { readPolicy } from "@civicsmith/substrate-policies";
 import { readStandard } from "@civicsmith/substrate-standards";
-import { connectionsOf, proposeForTheme, themes } from "@civicsmith/substrate-ties";
+import { connectionsOf, proposeForTheme, THEME_FREE_WORDS, themes } from "@civicsmith/substrate-ties";
 import {
   datedFactsFor,
   eventsFor,
@@ -536,8 +543,8 @@ const PROPOSALS: readonly Proposal[] = [
       quotes: ["quote"],
     },
   ],
-  [proposeForTheme, "propose_connection", null],
-  [suggestHeldCapture, "propose_connection", null, { made: heldSuggested }],
+  [proposeForTheme, "propose_connection", null, { free: THEME_FREE_WORDS }],
+  [suggestHeldCapture, "propose_connection", null, { made: heldSuggested, free: SUGGESTION_FREE_WORDS }],
   // It names a published case and its edition.
   [suggestResponse, "propose_connection", listed(openSuggestedResponses), { parts: ["extract"], named: ["from.name"] }],
   [
@@ -547,6 +554,7 @@ const PROPOSALS: readonly Proposal[] = [
     {
       ...{ parts: [], ofProject: madeFor("proposes", "for", "project"), quotes: ["quote"], cells: ["cells.text"] },
       named: ["names.key", "names.label", "of.name"],
+      free: READING_FREE_WORDS,
       byAi: (sent, by) => put(sent, ["proposal", "machine"], { ...by }),
       worded: `${AS_NAMED} Give every cell of each row of a table, its figures too. As \`machine\` give anything: it is put in.`,
     },
@@ -566,7 +574,12 @@ const PROPOSALS: readonly Proposal[] = [
         "Give each statement, each sentence of `bars` and `doesNotEnforce`, where it isn't null, as the policy has it, whole, and its name as the title.",
     },
   ],
-  [proposeToMoney, "propose_reading", listed(openMoneyProposals), { parts: [], quotes: ["words"], named: ["figure"] }],
+  [
+    proposeToMoney,
+    "propose_reading",
+    listed(openMoneyProposals),
+    { parts: [], quotes: ["words"], named: ["figure"], free: MONEY_FREE_WORDS },
+  ],
   [
     proposeToNorms,
     "propose_reading",
@@ -575,7 +588,13 @@ const PROPOSALS: readonly Proposal[] = [
       // They are listed by the project each was made for, which only a norm's own form says.
       args: (_sent, _run, project) => ({ project, state: "open", after: null, limit: PAGE }),
     },
-    { parts: [], ofProject: madeFor("norm", "project"), named: ["issuer.name"], worded: AS_NAMED },
+    {
+      parts: [],
+      ofProject: madeFor("norm", "project"),
+      named: ["issuer.name"],
+      worded: AS_NAMED,
+      free: NORMS_FREE_WORDS,
+    },
   ],
   [
     proposeToObligations,
@@ -592,7 +611,7 @@ const PROPOSALS: readonly Proposal[] = [
     proposeToOrganisations,
     "propose_reading",
     listed(openOrganisationsProposals),
-    { parts: [], named: ["label"], worded: AS_NAMED },
+    { parts: [], named: ["label"], worded: AS_NAMED, free: ORGANISATIONS_FREE_WORDS },
   ],
   // It names an act and a document, and only those that were asked about: the rest is sent as nothing, which its owner
   // refuses.
@@ -622,6 +641,7 @@ const PROPOSALS: readonly Proposal[] = [
       named: ["body"],
       worded:
         'Give the question as the member asked it, a column\'s name and a sheet\'s as they were read, and each heading as read_text has it. Name each input and each step of a recipe in one word. Say what counts as an instruction: "Count each payment." Explain a finding of lint as what may be so or what to look at: "It may leave out a row."',
+      free: ANALYSIS_FREE_WORDS,
       file: (sent) => textAt(sent, "proposal", "structure", "capture"),
     },
   ],

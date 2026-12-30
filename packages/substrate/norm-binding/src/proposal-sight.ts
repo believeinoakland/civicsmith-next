@@ -1,13 +1,15 @@
 // Who may see a proposal: only a viewer who may fully see its project and see every passage, norm and event it names,
-// and nobody once a passage it names stands no more. By
-// it the reads of proposals answer one, and whatever a proposal was taken up as names it.
-import type { Instant } from "@civicsmith/kernel-grammar";
+// and nobody once a passage it names stands no more; and of a machine's own words, who may see all that its run had
+// read. By it the reads of proposals answer one, and whatever a proposal was taken up as names it.
+import type { Instant, JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
+import { proposalsTold, type SetAside, type Uptake } from "@civicsmith/kernel-work";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { DetailPart } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
-import { json, text, textOrNull } from "./shapes.ts";
+import { NORMS_FREE_WORDS } from "./declare.ts";
+import { canonical, json, text, textOrNull } from "./shapes.ts";
 import { type BindingState, fullySees } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
 
@@ -57,7 +59,7 @@ export function namedStanding(state: BindingState, row: Row): ReturnType<typeof 
  *  detail's included. */
 // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export function proposalSeen(state: BindingState, ctx: CallContext, row: Row): boolean {
+function proposalSeen(state: BindingState, ctx: CallContext, row: Row): boolean {
   const project = textOrNull(row.project);
   if (project !== null && !fullySees(ctx, project)) return false;
   const names = namedStanding(state, row);
@@ -69,9 +71,35 @@ export function proposalSeen(state: BindingState, ctx: CallContext, row: Row): b
   );
 }
 
-/** The proposal's row where one is held under the id and the viewer may see it, else `null`: hidden and absent alike. */
+/** What tells each proposal's row of one answer to a viewer: with what it proposes, and why it was set aside, as they
+ *  may be told; or `null` where they may not see it, or what its machine's words rest on where those are what is
+ *  proposed. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export function proposalsSeen(state: BindingState, ctx: CallContext): (row: Row) => Row | null {
+  const told = proposalsTold(state.given.work, ctx, NORMS_FREE_WORDS);
+  return (row) => {
+    if (!proposalSeen(state, ctx, row)) return null;
+    const made = { by: text(row.proposer), machine: Number(row.machine) === 1, at: text(row.made_at) as Instant };
+    const aside =
+      row.aside_by === null
+        ? null
+        : ({ by: row.aside_by, at: row.aside_at, reason: textOrNull(row.aside_reason) } as SetAside);
+    const taken = row.uptake === null ? null : json<Uptake<JsonValue>>(row.uptake);
+    const one = told(made, { proposal: json<JsonValue>(row.proposal), aside }, taken);
+    return one === null ? null : { ...row, proposal: canonical(one.proposal), aside_reason: one.aside?.reason ?? null };
+  };
+}
+
+/** What was proposed, as it is held of one that a call was told, whatever of it the call wasn't. */
+export function proposalHeld(state: BindingState, id: string): C.NormsProposal {
+  const [row] = state.rows(sql`SELECT proposal FROM ${PROPOSAL} WHERE id = ${id}`);
+  return json(row?.proposal);
+}
+
+/** The proposal's row, as the viewer may be told it, where one is held under the id and they may see it, else `null`:
+ *  hidden and absent alike. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function proposalRow(state: BindingState, ctx: CallContext, id: string): Row | null {
   const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id}`);
-  return row !== undefined && proposalSeen(state, ctx, row) ? row : null;
+  return row === undefined ? null : proposalsSeen(state, ctx)(row);
 }

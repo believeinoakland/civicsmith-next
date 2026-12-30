@@ -30,7 +30,13 @@ import type {
   Instance as RecurrenceInstance,
   When,
 } from "@civicsmith/found-civil-time";
-import type { DimensionHold, Grade, RelationshipKindName, SearchLevel } from "@civicsmith/kernel-dimension";
+import type {
+  DimensionHold,
+  Grade,
+  RelationshipId,
+  RelationshipKindName,
+  SearchLevel,
+} from "@civicsmith/kernel-dimension";
 import type { Branded, Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type {
   ItemHold,
@@ -117,6 +123,7 @@ import { stagesChangedAfter as stagesChangedAfterImpl } from "./src/feed.ts";
 import {
   correctedDays as correctedDaysImpl,
   dueDate as dueDateImpl,
+  governingLines as governingLinesImpl,
   lateStage as lateStageImpl,
   overdueRaised as overdueRaisedImpl,
   progressionOf as progressionOfImpl,
@@ -959,6 +966,19 @@ export const dueDate: (
   ctx: CallContext,
   ask: DueAsk | OwnDaysAsk,
 ) => Outcome<DueDate, RuleUnknown | EventUnknown | EntityUnknown | VenueUnknown | WhenStale> = dueDateImpl;
+
+/** Takes what `dueDate` takes, and answers the lines by which it finds the office's calendar for the call: those of the
+ *  way up to the office whose calendar governs, or to each of those that are equally near; none where the office's own
+ *  governs, where no office with one is found, where the date is counted at no office, and where `dueDate` counts none. A line
+ *  read in a limited document is found by some calls alone, so whoever keeps a due date keeps with it whom these lines
+ *  are limited to. Internal, for the owner of the duty: it is told to nobody. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
+export const governingLines: (
+  calendar: Calendar,
+  ctx: CallContext,
+  ask: DueAsk | OwnDaysAsk,
+) => readonly RelationshipId[] = governingLinesImpl;
 
 /** The due date as an op for members and the assistant: proposed from a rule and the anchor named, or from any other
  *  form of `DueAsk`, for a member to adopt in the owning package's one act; no deadline is invented. It writes

@@ -4,6 +4,7 @@
 import { codeWord, itemKindWords, type WordKey } from "@civicsmith/edge-words";
 import {
   act,
+  explained,
   field,
   hint,
   layout,
@@ -64,7 +65,7 @@ function findRow({ find, found, heldLater, signal, at }: Find, names: Names, kno
                 values: { false_alarms: signal.falseAlarms.met, false_alarms_of: signal.falseAlarms.of },
               }),
             ),
-        paragraph(signal.how === null ? said("screen.assistant.signal-untold") : spoken(signal.how)),
+        paragraph(signal.how === null || signal.how === "" ? explained(null) : spoken(signal.how)),
       ),
     ),
     words: named(found, names, known),

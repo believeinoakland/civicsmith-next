@@ -25,7 +25,7 @@ import type {
   SourceUnread,
   Transition,
 } from "../contract.ts";
-import { type Behind, daysFrom, eventBeside } from "./behind.ts";
+import { answerFrom, type Behind, eventBeside, triggerFrom } from "./behind.ts";
 import { conditionOf, documentsOfFacts, heldAgainst, liesOf, limitsOfFacts } from "./condition-read.ts";
 import { parseTransitions } from "./declare.ts";
 import { fillFeed, tell, tellUnanswered } from "./feed.ts";
@@ -64,10 +64,11 @@ import {
   type Said,
   SEEN_BY_NOBODY,
   transitionSight,
+  withoutSource,
 } from "./rests.ts";
 import { canonical, isCalendarDateText, json, pageLimit, placeless, secondOf, text, textOrNull } from "./shapes.ts";
 import { inTransaction, type ObligationsState, runIn } from "./state.ts";
-import { EVENTS_UNREAD, OBLIGATION, RUN, TRANSITION } from "./tables.ts";
+import { EVENTS_UNREAD, OBLIGATION, RUN, SOURCE_SAID, TRANSITION } from "./tables.ts";
 import { isPastApart, limitsBehind, measuredIn, namedIn, readingsBy } from "./whom.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -100,11 +101,11 @@ const BATCH = 200;
 const standingOf = (state: ObligationsState, { row: { id }, gone }: Held, key: string): readonly Row[] =>
   recordedOf(state, text(id), key).filter((one) => daysStand(state, one, gone(text(one.recorded_at) as Instant)));
 
-/** A derivation as it is recorded: what a source told the pass that something went is that call's alone, and each reader is
+/** What a source said as it is recorded: what it told the pass that something went is that call's alone, and each reader is
  *  told their own beside the duty, so nothing of it is kept. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-const untold = (derivation: Occurrence["derivation"] | InForceRead): string =>
-  JSON.stringify(derivation, (name, value) => (name === "removed" ? [] : value));
+const untold = (said: Partial<Occurrence["derivation"]> | InForceRead): string =>
+  JSON.stringify(said, (name, value) => (name === "removed" ? [] : value));
 
 /** When a change read in the documents is recorded: after every file of theirs that gave way (`nowOf`), and no sooner than
  *  the version it is derived from was made or the change before it recorded, since what was recorded is read as in the
@@ -300,7 +301,9 @@ function entriesOf({ evidenceHeld: evidence, outsiders }: Derived, recorded: rea
  *  held of it, and what met it, is asked for each reading that the limited documents telling of these make (`readingsBy`), and what is
  *  recorded is told to those readings that lack it (`Rests.told`), one row for each state they come to, for each reason and
  *  each match or evidence that it rests on. A state that turns
- *  on an amount alone, or on its not being told, or that says that nothing is owed, rests on no match; but
+ *  on an amount alone, or on its not being told, or that says that nothing is owed, rests on no match; one that says that
+ *  nothing is owed goes with the documents that say so, so readings that each have it by another document have it in a row
+ *  each. What the source was read to say goes with a row of its own (`SOURCE_SAID`). But
  *  where the source ended, what met it in time alone keeps it open, and it rests on that. A match whose limits can't be told
  *  makes readings as a project does, of who sees it and who doesn't (`limitsOfMatches`). Two rows
  *  of one state can't be of one instant: the second is recorded a second later (`WAITING`). So nothing is told twice, and no deadline or notice is lost, or
@@ -510,9 +513,17 @@ async function recordPart(
       });
       type Reading = (typeof readings)[number];
       const withEnd = readings.some(({ back }) => back === "ended");
+      const behind = ({ by, force, derivation: { sourceInForce } }: Pick<Reading, "by" | "force" | "derivation">) =>
+        force && forceBehind(state, by, force.source, sourceInForce, force.days, withEnd);
+      const amountsIn = (one: Pick<Reading, "lies">) => documentsOfFacts(state, ctx, one.lies?.by ?? []);
+      /** The documents that say to a reading that nothing is owed: of its source's answer, or of its event's amounts. No
+       *  other state rests on one of these. */
+      const saidBy = (one: Reading): readonly string[] =>
+        one.back === "outside" ? amountsIn(one) : one.back === null ? [] : (behind(one)?.documents ?? []);
       let isTold = false;
       const record = (told: readonly [Reading, ...Reading[]]): void => {
-        const [{ back, reached, met, cause, its, force, others, isOwn }] = told;
+        const [first] = told;
+        const { back, reached, met, cause, its, force, others, isOwn } = first;
         const { trigger } = its.occurrence;
         const isGone = back !== null;
         // One of this very instant has the key, one that stands no more and that a hold keeps, or other readings': the
@@ -524,13 +535,11 @@ async function recordPart(
         }
         // What is owed no more goes with the documents that say so, so it is recorded as those read it who see the least;
         // any other state by those who see the most.
-        const { holds, derivation, lies, ...as } = isGone ? told[0] : (told.at(-1) ?? told[0]);
-        const behind = ({ by, derivation: { sourceInForce } }: Pick<Reading, "by" | "derivation">) =>
-          force && forceBehind(state, by, force.source, sourceInForce, force.days, withEnd);
+        const as = isGone ? first : (told.at(-1) ?? first);
+        const { holds, derivation, lies } = as;
         const idsOf = (one: ReturnType<typeof behind>) =>
           [...new Set([...(one?.documents ?? []), ...(one?.norms ?? [])])].sort();
-        const amountsIn = (one: Pick<Reading, "lies">) => documentsOfFacts(state, ctx, one.lies?.by ?? []);
-        const bears = behind({ ...as, derivation });
+        const bears = behind(as);
         const on = () =>
           told.map((one) => [
             ...new Set([...idsOf(behind(one)).filter((id) => !id.startsWith("EVT-")), ...amountsIn(one)]),
@@ -558,46 +567,60 @@ async function recordPart(
                 },
               }),
         };
-        // Only what is owed no more goes with whatever said so, its source's answer or its event's amounts: no other state
-        // rests on that.
-        const turnedOn = back === "outside" ? amountsIn({ lies }) : isGone ? (bears?.documents ?? []) : [];
-        const days = daysFrom(state, ctx, id, fields, { trigger, derivation }, rests);
-        const documents = [...new Set([...days, ...(turnedOn as readonly Id<string>[])])].sort();
-        const at = recordedAt(state, held, [...texts, ...documents]);
+        // What is owed no more goes with whatever said so; any other state with what its trigger's day was read from alone.
+        const days = triggerFrom(state, ctx, id, { trigger }, rests);
+        const documents = [...new Set([...days, ...(saidBy(as) as readonly Id<string>[])])].sort();
+        const { sourceInForce, sourceEnded } = derivation;
+        const rested = {
+          ...withoutSource(derivation),
+          ...(derivation.heldAgainst && { heldAgainst: derivation.heldAgainst }),
+        };
+        const said = { sourceInForce, ...(sourceEnded === undefined ? {} : { sourceEnded }) };
+        const saidIn = answerFrom(state, ctx, fields, sourceInForce);
+        const at = recordedAt(state, held, [...texts, ...documents, ...saidIn]);
+        const change = { obligation: id, occurrence: key, state: reached, as_of: asOf, recorded_at: at };
         if (!isTold) tell(state, tx, { obligation: id as ObligationId, occurrence: key, did: "state_recorded", at });
         isTold = true;
         must(
           append(tx, TRANSITION, {
-            obligation: id,
-            occurrence: key,
-            state: reached,
-            as_of: asOf,
-            recorded_at: at,
+            ...change,
             cause,
             trigger: JSON.stringify(trigger),
-            derivation: untold(placeless(derivation, held.gone(at))),
+            derivation: untold(placeless(rested, held.gone(at))),
             rests: JSON.stringify({ ...rests, eventBeside: eventBeside(state, ctx, { trigger }, rests) }),
             documents: canonical(documents),
             author: ctx.caller,
           }),
           "a transition",
         );
+        must(
+          append(tx, SOURCE_SAID, {
+            ...change,
+            said: untold(placeless(said, held.gone(at))),
+            documents: canonical(saidIn),
+          }),
+          "what its source said",
+        );
       };
       const lacking = readings.filter((one) => one.isLacking);
       // One row rests on one day, one match or evidence and has one cause, so that none tells a reader what it is for others.
-      const alike = new Map<string, [Reading, ...Reading[]]>();
+      type Alike = { readonly told: [Reading, ...Reading[]]; readonly by: readonly string[] };
+      const alike = new Map<string, Alike[]>();
       for (const one of lacking) {
         const { back, reached, met, cause, its, others } = one;
         // One whose amount isn't known is a state of its own, though another reading is undetermined by its dates.
         const isUnknown = reached === "undetermined" && one.lies?.lies === "undetermined";
         const as = JSON.stringify([back, reached, isUnknown, met, cause, its.occurrence.trigger, others]);
-        const those = alike.get(as);
-        if (those === undefined) alike.set(as, [one]);
-        else those.push(one);
+        // The smallest come first, by whose documents a row goes: one that doesn't have it by all of these has its own.
+        const own = saidBy(one);
+        const rows = alike.get(as) ?? [];
+        const row = rows.find(({ by }) => by.every((document) => own.includes(document)));
+        if (row === undefined) alike.set(as, [...rows, { told: [one], by: own }]);
+        else row.told.push(one);
       }
       // Where one has to wait, it is no day that passed, nor what those who see the least are told: they come first.
-      const isPassed = ([{ cause }]: readonly [Reading, ...Reading[]]) => Number(cause === "due_passed");
-      for (const those of [...alike.values()].sort((a, b) => isPassed(b) - isPassed(a))) record(those);
+      const isPassed = ({ told: [{ cause }] }: Alike) => Number(cause === "due_passed");
+      for (const { told } of [...alike.values()].flat().sort((a, b) => isPassed(b) - isPassed(a))) record(told);
     }
     return accept(true);
   });

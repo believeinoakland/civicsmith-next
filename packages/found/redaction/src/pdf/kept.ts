@@ -272,15 +272,21 @@ const FONT: Sort = {
   pick: (o, n, { g, walk }) => {
     const d = g.dict(o);
     if (!d) return null;
-    if (walk.hasShown(n, d)) return A_FONT;
-    const descriptor = g.dict(d.FontDescriptor);
-    const carries =
-      ["DescendantFonts", "CharProcs", "ToUnicode"].some((k) => d[k] !== undefined) ||
-      isStream(g.get(d.Encoding)) ||
-      (descriptor !== null && Object.keys(descriptor).some((k) => k.startsWith("FontFile")));
-    return carries ? null : A_FONT;
+    return isFontKept(g, walk, n, d) ? A_FONT : null;
   },
 };
+/** Whether a copy has the font `d`, whose object is `n` where it is one. */
+export function isFontKept(g: Graph, walk: Walk, n: number | null, d: Entries): boolean {
+  if (walk.hasShown(n, d)) return n !== null || !walk.isGone(d);
+  // One that no page shows, and that had a part of a font that was cut.
+  if (["Encoding", "Widths", "FontDescriptor"].some((k) => walk.spent.has(refOf(d[k]) ?? -1))) return false;
+  const descriptor = g.dict(d.FontDescriptor);
+  const carries =
+    ["DescendantFonts", "CharProcs", "ToUnicode"].some((k) => d[k] !== undefined) ||
+    isStream(g.get(d.Encoding)) ||
+    (descriptor !== null && Object.keys(descriptor).some((k) => k.startsWith("FontFile")));
+  return !carries;
+}
 const A_FONT: Sort = {
   keys: {
     get DescendantFonts() {

@@ -19,6 +19,7 @@ import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import { namedIn } from "@civicsmith/substrate-obligation-forms";
 import { eventOf } from "@civicsmith/substrate-time";
+import { matchCame } from "./came.ts";
 import { PACKAGE_NAME } from "./declare.ts";
 import { fieldsOf, goneNow, type Held, seenHeld, usesSeen } from "./held.ts";
 import { governingOf } from "./matches.ts";
@@ -130,7 +131,7 @@ function derived(
 }
 
 /** The events a member's governing matches meet an obligation's occurrences with, as known at the instant, each by the
- *  id it stands under, with who made the match. */
+ *  id it stands under, with who made the match: one that has surely happened by then, or that has no day. */
 function metBy(state: ObligationsState, ctx: CallContext, obligation: string, asOf: string): Map<string, string> {
   const byOccurrence = new Map<string, Row[]>();
   for (const row of state.rows(
@@ -140,7 +141,8 @@ function metBy(state: ObligationsState, ctx: CallContext, obligation: string, as
   const out = new Map<string, string>();
   for (const rows of byOccurrence.values()) {
     const { match } = governingOf(rows, (one) => matchSeen(state, ctx, one));
-    const event = match === null || match.event === null ? null : eventOf(state.time, ctx, match.event);
+    const isMet = match !== null && match.event !== null && matchCame(state, ctx, match, asOf) === "yes";
+    const event = isMet ? eventOf(state.time, ctx, match.event) : null;
     if (event?.ok === true && match !== null) out.set(event.value.id, match.by);
   }
   return out;

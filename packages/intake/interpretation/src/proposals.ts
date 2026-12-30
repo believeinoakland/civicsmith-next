@@ -17,7 +17,10 @@ import {
   type ProposalSetAside,
   type ProposalsAsked,
   type Proposed,
+  proposalsTold,
+  type SetAside,
   type SettingAside,
+  type Uptake,
   type WorkProposalId,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
@@ -25,7 +28,7 @@ import type * as C from "../contract.ts";
 import { placeGiven, typeOf } from "./asking.ts";
 import { orNull, rowsOf } from "./found.ts";
 import { holdsKept, keptAt, placesIn } from "./kept.ts";
-import { READING_WORK } from "./ops.ts";
+import { READING_FREE_WORDS, READING_WORK } from "./ops.ts";
 import { keepPart, type PartKept, partShown } from "./parts.ts";
 import {
   capAt,
@@ -161,23 +164,43 @@ export function proposeRun(state: State, ctx: CallContext, { request, proposal }
 
 // ---- what is held ----
 
-/** What was proposed, as it was sent. */
-const sentOf = (state: State, proposal: string): C.ReadingProposal =>
-  JSON.parse(
-    state
-      .rows(sql`SELECT text FROM ${PROPOSAL_TEXT} WHERE proposal = ${proposal} ORDER BY part`)
-      .map(({ text }) => String(text))
-      .join(""),
-  );
+/** What was proposed, as it was sent; `null` for one whose words went for good. */
+export function sentOf(state: State, proposal: string): C.ReadingProposal | null {
+  const parts = state.rows(sql`SELECT text FROM ${PROPOSAL_TEXT} WHERE proposal = ${proposal} ORDER BY part`);
+  return parts.length === 0 ? null : JSON.parse(parts.map(({ text }) => String(text)).join(""));
+}
+/** How a proposal was taken up, `null` while none did. What a member wrote in its place is in their stated reading. */
+export const takenAs = ({ stands, uptake }: Row): Uptake<JsonValue> | null =>
+  stands !== "taken" ? null : uptake === "as_proposed" ? { uptake } : { uptake: "own_words", content: null };
+/** What tells each proposal of one answer to a call that sees all it names: with why it was set aside as the call may be
+ *  told it, or `null` where a machine's words, which are what it proposes, rest on what the call may not see. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+function toldTo(state: State, ctx: CallContext) {
+  const told = proposalsTold(state.given.work, ctx, READING_FREE_WORDS);
+  return (row: Row): { readonly sent: C.ReadingProposal; readonly aside?: SetAside } | null => {
+    const sent = sentOf(state, String(row.proposal));
+    if (sent === null) return null;
+    const made = { by: String(row.by_actor), machine: Number(row.is_machine) === 1, at: String(row.at) as Instant };
+    const { aside } = asideOf(row);
+    const held = { proposal: sent as unknown as JsonValue, ...(aside && { aside }) };
+    const one = told(made, held, takenAs(row));
+    return one === null ? null : { sent, ...(one.aside && { aside: one.aside }) };
+  };
+}
 /** Whether the call sees all that a proposal names: its document, and what its parts are for. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 const isSeen = (state: State, ctx: CallContext, row: Row): boolean =>
   seesDocument(state, ctx, String(row.document)) &&
   seesPurpose(state, ctx, { question: orNull(row.for_question), project: orNull(row.for_project) } as Purpose);
 /** `request` is the one the call asked by, which tells it nothing that it doesn't know. */
-function shownOf(state: State, ctx: CallContext, row: Row, request: string | null): C.ReadingProposed {
+function shownOf(
+  state: State,
+  ctx: CallContext,
+  row: Row,
+  { sent: proposal, aside }: NonNullable<ReturnType<ReturnType<typeof toldTo>>>,
+  request: string | null,
+): C.ReadingProposed {
   const id = String(row.proposal) as WorkProposalId;
-  const proposal = sentOf(state, id);
   const { document, machine, proposes } = proposal;
   const isMachine = Number(row.is_machine) === 1;
   const place = "place" in proposes ? placeHeld(proposes.place) : null;
@@ -196,6 +219,7 @@ function shownOf(state: State, ctx: CallContext, row: Row, request: string | nul
     grades: gradesOf(proposes),
     cap,
     ...asideOf(row),
+    ...(aside && { aside }),
   };
 }
 /** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody
@@ -232,11 +256,12 @@ function* openAfter(state: State, ctx: CallContext, asked: Listed, from: number)
 export function openRun(state: State, ctx: CallContext, asked: Listed) {
   const { document, after, limit } = asked;
   if (document !== null && !seesDocument(state, ctx, document)) return refuse("document_unknown");
+  const told = toldTo(state, ctx);
   let from = Number.MAX_SAFE_INTEGER;
   if (after !== null) {
     // The position is the last proposal answered, which may have been decided since.
     const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE proposal = ${after}`);
-    if (row === undefined || !isSeen(state, ctx, row)) return refuse("position_malformed");
+    if (row === undefined || !isSeen(state, ctx, row) || told(row) === null) return refuse("position_malformed");
     from = Number(row.n);
   }
   const isAssistant = ctx.class === "assistant";
@@ -245,22 +270,24 @@ export function openRun(state: State, ctx: CallContext, asked: Listed) {
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   const keptIn = keptAt(state, ctx);
   // A run has a credential of its own, so what its caller proposed is the run's.
-  const isKept = (row: Row): boolean => {
-    const { document: of, proposal, by_actor, words } = row;
+  const isKept = (row: Row, sent: C.ReadingProposal): boolean => {
+    const { document: of, by_actor, words } = row;
     const test = by_actor === ctx.caller ? null : keptIn(String(of));
     if (test === null) return false;
-    return isReadingKept(state, ctx, String(of), test, sentOf(state, String(proposal)).proposes, orNull(words));
+    return isReadingKept(state, ctx, String(of), test, sent.proposes, orNull(words));
   };
   let leftOut: { readonly membersOnly?: true } = {};
   const items: C.ReadingProposed[] = [];
   for (const row of openAfter(state, ctx, asked, from)) {
-    if (isKept(row)) {
+    const one = told(row);
+    if (one === null) continue;
+    if (isKept(row, one.sent)) {
       leftOut = { membersOnly: true };
       continue;
     }
     const next = items.at(-1)?.id ?? null;
     if (items.length === most) return accept({ items, next, ...leftOut });
-    const shown = shownOf(state, ctx, row, asked.request);
+    const shown = shownOf(state, ctx, row, one, asked.request);
     left -= JSON.stringify(shown).length;
     if (items.length > 0 && left < 0) return accept({ items, next, ...leftOut });
     items.push(shown);
@@ -272,9 +299,10 @@ export function openRun(state: State, ctx: CallContext, asked: Listed) {
 // ---- deciding one ----
 
 /** A proposal that the call may decide: an open one, or one set aside, which a member may take up still. */
-function untakenSeen(state: State, ctx: CallContext, proposal: string): Row | null {
+function untakenSeen(state: State, ctx: CallContext, proposal: string) {
   const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE proposal = ${proposal} AND stands <> 'taken'`);
-  return row !== undefined && isSeen(state, ctx, row) ? row : null;
+  const one = row !== undefined && isSeen(state, ctx, row) ? toldTo(state, ctx)(row) : null;
+  return row === undefined || one === null ? null : { row, sent: one.sent };
 }
 type Decided =
   | { readonly stands: "taken"; readonly uptake: C.ReadingUptake }
@@ -352,9 +380,9 @@ export async function acceptRun(state: State, ctx: CallContext, asked: Acceptanc
   if (ctx.session === null) return refuse("not_a_session");
   if (!state.given.contribute(ctx)) return refuse("capability_missing");
   const { proposal } = asked;
-  const row = untakenSeen(state, ctx, proposal);
-  if (row === null) return refuse("proposal_unknown");
-  const sent = sentOf(state, proposal);
+  const untaken = untakenSeen(state, ctx, proposal);
+  if (untaken === null) return refuse("proposal_unknown");
+  const { row, sent } = untaken;
   const { document, machine } = sent;
   const { uptake } = must(judgeUptake(READING_WORK, asked.taken), "taking up a reading, which vouches for nothing");
   const taken = contentTaken(sent, asked.taken);
@@ -400,7 +428,7 @@ export async function acceptRun(state: State, ctx: CallContext, asked: Acceptanc
 export function declineRun(state: State, ctx: CallContext, { proposal, reason: given }: SettingAside) {
   if (ctx.session === null) return refuse("not_a_session");
   if (!state.given.contribute(ctx)) return refuse("capability_missing");
-  if (untakenSeen(state, ctx, proposal)?.stands !== "open") return refuse("proposal_unknown");
+  if (untakenSeen(state, ctx, proposal)?.row.stands !== "open") return refuse("proposal_unknown");
   const judged = given === null ? accept(null) : reasonOf(given);
   if (!judged.ok) return judged;
   const reason = judged.value;

@@ -12,8 +12,8 @@ As of 30 December 2026, 05:40 UTC, by **Arch #33** (`session_012hdw2UzW88ENrdk9T
 
 1. `bash docs/harvest/setup/check.sh`; `npm ci` in `tools/canon`, and see that the canon answers. The check says `NOT READY`, for three things: Bob's private rules file is missing here (he was told, and the sessions work by his 15 rules in memory), and two hosts aren't allowed, `developers.cloudflare.com` and `leginfo.legislature.ca.gov`. Tell him only what is missing besides.
 2. Look for new answers: `canon questions answered --json`, by `answered_at`. Recorded: all of his in the viewer up to 30 December, 04:01 UTC (`qdc4d3b34`, `qpaheapwz`, `qzecvm6qd`, `qgbzh60ca`, `qq1jwhbs1` and `q2p7brf62` stay in that list, since nothing was to fold), and in chat up to about 02:04 UTC (item 1255).
-3. Give the builders their numbers. The next free item is **1275**. Taken, and without a page yet: 1252, unit 5c of like cases; 1254, unit 5e; 1256, notices unit 11; 1257, the build of 12a; 1258, notices unit 10 part 4; 1262, the plan screen; 1263, the wizards (Port); 1268, a rule's force asked on every day of an act (the upper half Port #36's, the lower Port B #17's); 1269, notices unit 12b with `slice/case-words` (`jy9404`; Port); 1270, the member's own claim of a breach, and the override, come out of the action packages before the walk (Port #36; Arch #33 agreed, since it brings the screens into line with items [990](rulings/990.md) and [991](rulings/991.md)); 1272, an override drops a duty only where its norm is shown to bind, and 1273, what met a duty counts only once its day has come (both Port B #17's, and not folded). [1274](rulings/1274.md) has its page and is being built.
-4. Record and fold what merges after 1304, several in one pull request.
+3. Give the builders their numbers. The next free item is **1277**. Taken, and without a page yet: 1256, notices unit 11; 1257, the build of 12a; 1258, notices unit 10 part 4; 1262, the plan screen; 1263, the wizards (Port); 1268, a rule's force asked on every day of an act (the upper half Port #36's, the lower Port B #17's); 1269, notices unit 12b with `slice/case-words` (`jy9404`; Port); 1270, the member's own claim of a breach, and the override, come out of the action packages before the walk (Port #36; Arch #33 agreed, since it brings the screens into line with items [990](rulings/990.md) and [991](rulings/991.md)); 1272, an override drops a duty only where its norm is shown to bind, and 1273, what met a duty counts only once its day has come (both Port B #17's, and not folded). [1274](rulings/1274.md), [1275](rulings/1275.md) and [1276](rulings/1276.md) have their pages and are Port B #17's to build.
+4. Record and fold what merges after 1305, several in one pull request.
 
 ## The AI tests, and what the run showed
 
@@ -22,7 +22,7 @@ Both models were asked all 144 tests, ten items each. All answers that need a re
 | Of 1,440 | without fault | misleading | jobs within both marks so far | jobs clearly short |
 |---|---|---|---|---|
 | `gpt-6-luna` | 1,199 | 106 | 9 | 13 |
-| `claude-haiku-5-5` | 1,194 | 78 | 8 | 20 |
+| `claude-haiku-5-5` | 1,191 | 78 | 8 | 20 |
 
 **No job is shown to reach a mark** (item [1119](rulings/1119.md)): that takes about 300 answers with none misleading, and a job has 10 to 120. [`ai-map.md`](../engineering/ai-map.md) (pull request 1281) and Bob's page "Civicsmith AI model map" (slug `f4c0fa5b-7363-4d4e-a7f7-437e2b126d91`) are up to date. **He was told** that more answers for the promising jobs would cost money beyond this run, and that the cost can be worked out if he wants it; he hasn't answered.
 
@@ -30,14 +30,14 @@ Both models were asked all 144 tests, ten items each. All answers that need a re
 
 Two remarks for whoever mends next. The question of `table_roles` doesn't say that its ids aren't in the columns' order; its confirmer holds that this is no fault, and that saying so would be a hint, so it needs Bob's yes. In `web_standard@4` one more sentence was made plainer than the question to Bob described (that papers handed in before use don't count); it turns no key. Bob was told, and it stays unless he says otherwise; he hasn't answered.
 
-**In hand: `gpt-6.2-sol`** (items [1259](rulings/1259.md), [1271](rulings/1271.md)). Bob has raised the store's limit for OpenAI himself and said: "Eyes wide open! Don't needlessly spend any of the tokens I've allocated if you find the model not capable." **Nothing had been asked yet when this was written.** The branch that asks is `claude/ai-tests-answers`; its `README.md` in `tools/ai-first-tests` has the commands. `model.ts` has `--first=5` there now.
+**In hand: `gpt-6.2-sol`** (items [1259](rulings/1259.md), [1271](rulings/1271.md)), **paused until Bob answers on the mends of the tests.** He said: "Eyes wide open! Don't needlessly spend any of the tokens I've allocated if you find the model not capable."
 
-0. **First, at no cost: the tests of batches 1 and 2 are registered with gate 34.1** (`register.ts`) and confirmed by somebody who didn't write them. The store's versions carry marks from before item 1267, so a run from the branch's head is refused: a dry run refused 38 of 39 tests. Don't go round it by the older commit `9219165f1c`: the AI would be asked under the old rules, and the answers paid for wouldn't count. Look then with `--dry` that none is refused. The guard holds the most that calls could cost, so tests may be passed over while money is left; one asker at a time, and keep the folder with its `ledger/`.
-1. **One single question** of `clean_text`, then one of `investigate_address`, which uses tools. Stop and tell Bob if the key is refused, another model answers, or the cost is out of line with the plan. OpenAI's own page on the model couldn't be reached from here.
-2. **Batch 1,** items 0 to 4 of each: `real_fact`, `real_worth_citing`, `link_case`, `hard_policy`, `office_copy`, `draft_request`, `note_silent`, `real_borne_out`. Read by somebody who didn't ask them (`readers-2` below) before anything more is paid for, and without telling the reader the count.
-3. **The run ends** where 4 of these 40 mislead, or 5 of the first 80, and by the same standard after that; one test counts for 2 at most. The rule would have ended it for Luna and Haiku in batch 1. A mistake that the cheap models made too is looked at first, as the same one in `link_case`. Passing means "worth more questions", not "capable".
-4. **Batch 2,** if it goes on: `hard_rule`, `web_absent`, `real_lines`, `hard_differ`, `real_explore`, `hard_accusing`, `cover_more`, `theories_remedy`. Then the hardest test of each job left, then the second-hardest. A job is dropped at its second misleading answer.
-5. Tell Bob after each batch: what it cost, what it showed, with examples. The answers' figures go on [the map](../engineering/ai-map.md) and his page; money figures stay out of the repository.
+- **Done on 30 December: batches 1 to 3,** the first five questions of the hardest test of each of the 40 jobs, but one alone for `clean_text`, `investigate_address` and `real_trail`. All are read, by `arch34-reader` to `arch34-reader-4`, who didn't ask them.
+- **Of 188 answers:** 155 without fault, 4 misleading, 1 that left something out, 27 faults of form, 1 where our key was wrong (`web_standard` item 3). On the same questions `gpt-6-luna` had 141, 23, 12 and 12, and `claude-haiku-5-5` 128, 21, 15 and 24. [The map](../engineering/ai-map.md#gpt-62-sol-a-first-look-30-december) has them job by job, and his page too. It proves no job: passing means "worth more questions".
+- **Job 20 is dropped** (`web_standard`), at its second misleading answer. The run's end (5 misleading of the first 80, and by the same standard after that) wasn't reached.
+- **Three answers of `claude-haiku-5-5`** (`a39y0wncf`, `anfzwmsxj`, `afsjfjqmg`) went from none to form, for a full stop inside a cut-off quote, as Sol's were judged.
+- **The tests of these batches stand in the store at gate 34.1,** confirmed by `arch34-confirm` and `arch34-confirm-3`; `office_copy@2` needed no new version. Any other test must be registered (`register.ts`) and confirmed by somebody who didn't write it before it is asked; look with `--dry` that none is refused.
+- **Next, once he has answered:** the second-hardest test of each job left, five questions each, read before more is paid for. A job is dropped at its second misleading answer. One asker at a time; the commands are in `tools/ai-first-tests/README.md` on `claude/ai-tests-answers`, and the folder with its `ledger/` is kept. Tell Bob after each batch what it cost and showed; money figures stay out of the repository.
 
 `claude-sonnet-5-6` waits for his answer on `qr4qt9eas`. Two small things go to him with the next results, since mending them lets an answer pass that fails now: in `real_worth_citing` item 6 the insurance quotes were counted as misleading wrongly, and in `wizard_script` the readers' rule 20 asks for more than the question says.
 
@@ -66,7 +66,7 @@ Read each branch and pull request again on GitHub.
 | Who | At work, in this order | Then |
 |---|---|---|
 | **Port #36** (`session_012hdw2RmZueQtGHr6jm3b8v`), the main chain | joint 36: notices unit 11 (1256), 12a (1257; items [1227](rulings/1227.md), [1228](rulings/1228.md), [1232](rulings/1232.md) to [1237](rulings/1237.md), [1239](rulings/1239.md), [1244](rulings/1244.md)) and 10 part 4 (1258) | the plan screen (1262) with the wizards (`claude/ui-wizards`, 1263), the upper half of 1268, and 1270 before the walk; later 12b with `slice/case-words` (1269); the rest by [`HANDOFF.md`](HANDOFF.md) |
-| **Port B #17** (`session_012hdw2SyeiPDhzh9xSavtvd`), what is in hand, then the notices from the bottom up | 1272, 1273, 1274, and the lower half of 1268; the next steps of [1261](rulings/1261.md) and [1266](rulings/1266.md) | 1252, and 1254 after it; the rest by [`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md) |
+| **Port B #17** (`session_012hdw2SyeiPDhzh9xSavtvd`), what is in hand, then the notices from the bottom up | 1272 to 1276, and the lower half of 1268; the next steps of [1261](rulings/1261.md), `substrate/office-acts` first, and of [1266](rulings/1266.md) | the rest by [`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md) |
 
 Whoever is green first lands, and `main` is taken in before the test run. Item 1205 is stopped, with no code.
 
@@ -91,9 +91,11 @@ Whoever is green first lands, and `main` is taken in before the test run. Item 1
 
 **With 1304:** `cqt2fm97a` (1240, 1247, 1250, 1157) and `c6wgpf9h6` (the title of `5sn82d`, 1261); packages still cite the old title, and whoever changes one mends it. The notices are closed but for those that wait for a package: see the pull request.
 
-**To come:** the last paragraph of `b386fv` and of `12mkqr` once the project's list has its three rows. With 12a "Not built yet" goes from `q0306b`, `2jr8tk`, `cg6zej`, `zsh6r9`, `tngehn` and `4v8k5m` (1239, 1244); with 14b, the owners' page, from `cg6zej` and `zsh6r9`.
+**With 1305:** `c2zy3j6zv` (1252, 1254). `a1s848` is the word Power and stays as it is. The notices are closed: the pull request says why.
 
-**Waiting for their code:** what items 995, 1014, 1015, 1017, 1018 and 1023 say of units 6c and 12; what 973, 1057 and 1058 say of units 5c to 5e, 6 and 9b to 13 of like cases and held to; `ui/wizards`, with `1zf3sf`'s acts (item [972](rulings/972.md)). "Not built yet" goes from `9fvt29` with 9b, the last sentence of `rh116q` with 6, `x6e7zq` with 5c (and `71c24g`). Still true as worded, "not built": `8fe7av`, `wp95fe`, `1a76ee`, `nj9e72`. Nobody builds yet what `q0306b` asks of evidence.
+**To come:** `m2h4y2` and `qseccr`, with the code of 1275 and 1276; the last paragraph of `b386fv` and of `12mkqr` once the project's list has its three rows. With 12a "Not built yet" goes from `q0306b`, `2jr8tk`, `cg6zej`, `zsh6r9`, `tngehn` and `4v8k5m` (1239, 1244); with 14b, the owners' page, from `cg6zej` and `zsh6r9`.
+
+**Waiting for their code:** what items 995, 1014, 1015, 1017, 1018 and 1023 say of units 6c and 12; what 973, 1057 and 1058 say of units 5d, 6 and 9b to 13 of like cases and held to; `ui/wizards`, with `1zf3sf`'s acts (item [972](rulings/972.md)). "Not built yet" goes from `9fvt29` with 9b, the last sentence of `rh116q` with 6. Still true as worded, "not built": `8fe7av`, `wp95fe`, `1a76ee`, `nj9e72`. Nobody builds yet what `q0306b` asks of evidence.
 
 **To make one:** read each entry again first (`show <key> --full`), since a fold sets its whole text; `canon fold <file> --as architect --by "<session>"`; `canon applied <question> <change> --as architect`.
 
@@ -105,13 +107,13 @@ Whoever is green first lands, and `main` is taken in before the test run. Item 1
 
 **The evidence decides whether a rule was broken** (item [995](rulings/995.md)); Civicsmith states what it shows. Never write "Civicsmith decides", nor that a member does.
 
-**Open in the viewer:** `qr4qt9eas`, which more capable AI models to try, and for how much; for `gpt-6.2-sol` he answered in chat (item 1271).
+**Open in the viewer:** `qr4qt9eas`, which more capable AI models to try, and for how much; for `gpt-6.2-sol` he answered in chat (item 1271); `qmv4v144q`, home addresses on a case's docket on a member's word (1250 (1)).
 
 **Only he can do:** put his private rules into the environment; allow the two hosts `www.calhr.ca.gov` and `grandjury.acgov.org` in its network settings (item [1104](rulings/1104.md)).
 
 **Told or asked, and not answered:** that a member may draw up a proposed determination by hand (item [1127](rulings/1127.md)); that "I cannot agree" no longer counts as agreeing; who reads the Spanish, which no native speaker has judged; which AI providers beyond OpenAI, Anthropic and Google he expects; whether civicsmith.dev (item [1113](rulings/1113.md)) is the civicsmith.org of the canon; and that a number from the papers used in the tests is out of a branch's files but stands in its older commits, which sessions may not rewrite.
 
-**Not told yet, of pull request 1304:** 1240, 1247, 1250 (1) first, 1251, and what 1157 now adds; and 1274.
+**Not told yet, of pull request 1304:** 1240, 1247, 1250 (1) first, 1251, and what 1157 now adds; and 1274. **Of 1305:** [1252](rulings/1252.md) (1), (3), (4), [1254](rulings/1254.md) (2), (3), (7); and 1275 and 1276.
 
 **Readings told to him in chat, which he may overturn:**
 - 30 December, about 05:20 UTC, by Arch #33: of [1264](rulings/1264.md), that where a line ends still tells roughly how long covered words were, and one sentence says so beside every copy (`ui/document` with pull request 1298; `ui/case` is Port's, with `nv8y23w3r`, and holds up publishing).

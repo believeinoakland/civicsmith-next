@@ -103,6 +103,7 @@ import type {
 } from "@civicsmith/kernel-store";
 import type {
   Acceptance,
+  FreeWords,
   OwnWordsRequired,
   ProposalSetAside,
   Proposed,
@@ -180,6 +181,7 @@ import {
   bindsAt as bindsAtImpl,
   declareBenchmark as declareBenchmarkImpl,
   NORM_BINDING_PACKAGE as NORM_BINDING_PACKAGEImpl,
+  NORMS_FREE_WORDS as NORMS_FREE_WORDSImpl,
   NORMS_WORK_KIND as NORMS_WORK_KINDImpl,
   outsideOf as outsideOfImpl,
   proposals as proposalsImpl,
@@ -310,7 +312,8 @@ export const bindingsFollowExpunged: (
 /** A position in what `bindingsExpungedUnderHold` tells. */
 export type BindingsUnderHold = Branded<number, "BindingsUnderHold">;
 
-/** What so went though a hold stood, for the package that keeps the holds: `despiteHold` of `kernel/passages`. */
+/** What so went though a hold stood, and what went of a proposal's words, for the package that keeps the holds:
+ *  `despiteHold` of `kernel/passages`. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const bindingsExpungedUnderHold: (
   bindings: NormBindings,
@@ -824,10 +827,12 @@ export type BindingFact = {
  *  body's reliances on it, what records the body, or one above it, as outside, and the adoptions by a body that one is
  *  outside all of, since that record bears on the norm by these alone where the body didn't issue it; `lines`, each on a way to a body above
  *  that issued or adopted it, or to an office above that is outside it; `days`, in order, each
- *  on which whether it binds may turn by those lines and by the days of such records, and the day after, or, of
- *  one on which such a record begins, before: between two of them the answer turns by neither (`daysToAsk`); `laws`, each that imposes it so, on whose own force that rests; and `events`, each at which
- *  such an adoption starts or by which it was made, or that is the decision of such a reliance. How a norm, a law, a line
- *  or an event stands is their owners' to tell, and nothing of it is said here. */
+ *  on which whether it binds may turn by those lines, by the days of such records, or by whether the norm or one of `laws`
+ *  was in force, and the day before each: so between two of them the answer turns by none of these, and what an adoption
+ *  begun meanwhile makes of it shows on the later (`daysToAsk`); `laws`, each that imposes it so, on whose own force that
+ *  rests; and `events`, each at which such an adoption starts or by which it was made, or that is the decision of such a
+ *  reliance. How a norm, a law, a line or an event stands is their owners' to tell, and nothing of it is said here. A day
+ *  may tell of what others may not see: none is ever kept or shown, nor how many there are. */
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 export type BindingTurnsOn = {
   readonly norm: NormId;
@@ -873,7 +878,8 @@ export const bindingTurnsOn: (
 /** Takes the first and the last day that something may have been on, and what it turns on whether a norm binds the body; and
  *  answers the days, in order, on which `binds` is asked to tell whether it bound then: the two, and each between them on
  *  which that may turn. An office may be part of a body at both ends and not between, or be recorded as outside for a while,
- *  so the two alone don't tell. Where the answers differ, it can't be told. */
+ *  and of two laws that impose the norm one may have ended before the other began, so the two alone don't tell. Where the
+ *  answers differ, it can't be told. */
 // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
 export const daysToAsk: (
   span: { readonly first: string; readonly last: string },
@@ -1003,6 +1009,12 @@ export type HeldProposal = {
   readonly setAside: ProposalSetAside | null;
 };
 
+/** Where a machine's own words stand in what it proposes (`FreeWords` of `kernel/work`, and the rule of its head). The
+ *  citation of a proposed norm, the name of its issuer and the detail of a relation are the proposal itself; why it is
+ *  proposed, and the reason a relation is to be written with, stand beside it. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const NORMS_FREE_WORDS: FreeWords = NORMS_FREE_WORDSImpl;
+
 /** Which text a refusal here calls malformed, beside those of `RefusedPart` of `substrate/norms`: why a proposal is
  *  made. Told in `facts` as `field`, with this package as its `owner`. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
@@ -1015,7 +1027,9 @@ export type ProposalText = "why";
  *  the proposal's own. An event that a proposal names, its detail's included, and the caller may not see is refused
  *  `event_unknown`. A `why`, or a relation's reason, that a member gives and that begins with a web address is
  *  `text_malformed`, here and where a proposal is taken up edited; the assistant's own is taken. Whatever the assistant
- *  proposes in a run over a project is made for that project, and in any other for none. */
+ *  proposes in a run over a project is made for that project, and in any other for none; it may give no `why`; and a
+ *  body that it names by an id, and a portion by its path, is one held that the call sees, and a relation's date a day,
+ *  else `arguments_malformed`. */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 // canon:b3280c — The machine proposes laws with their captured text, and never states the law
@@ -1122,7 +1136,8 @@ export type ProposalUnknown = "proposal_unknown";
 
 /** Takes a proposal, and answers it as a proposal, never as what it proposes; one made for a project only to a
  *  viewer who may fully see that project, and any proposal only to a viewer who may see every passage, norm and event
- *  it names, those its detail names included; to any other viewer it is answered exactly as unknown. */
+ *  it names, those its detail names included; to any other viewer it is answered exactly as unknown. A machine's own
+ *  words (`NORMS_FREE_WORDS`) are told by all that its run had read, and one that is those words is as unknown too. */
 // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const readProposal: Op<

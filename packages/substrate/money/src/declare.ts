@@ -25,6 +25,7 @@ import {
 } from "@civicsmith/kernel-store";
 import {
   declareWorkKind,
+  freeWordsOf,
   type Proposed,
   parseAcceptance,
   parseProposalsAsked,
@@ -446,6 +447,38 @@ export const setAsideMoneyProposal: typeof C.setAsideMoneyProposal = authoredOp(
   "set_aside_money_proposal",
   parseSettingAside,
 );
+
+/** Where a machine's own words stand in what it proposes: a label is no more than a text while no year is read for it,
+ *  and the words that say how settled a figure is are held to no document here. A figure, an axis and a date are read as
+ *  such (`amountRefused`, `readStanding`), a body, a trail and a fact are looked up, and why a year is undetermined is this
+ *  package's to say and refused from outside (`readPeriod`). */
+// canon:3c03sk — Proposal
+export const MONEY_FREE_WORDS: typeof C.MONEY_FREE_WORDS = freeWordsOf<C.MoneyProposal>({
+  "fact.figure": null,
+  "fact.kind": null,
+  "fact.phase": null,
+  "fact.stage": null,
+  "fact.basis": null,
+  "fact.period.period.value": null,
+  "fact.period.period.precision": null,
+  "fact.period.period.zone": null,
+  "fact.period.fiscal.label": "whole",
+  "fact.period.fiscal.body": null,
+  "fact.period.undetermined.why": null,
+  "fact.period.undetermined.years.*.body": null,
+  "fact.period.undetermined.years.*.level": null,
+  "fact.period.undetermined.years.*.start": null,
+  "fact.period.undetermined.years.*.namedBy": null,
+  "fact.period.undetermined.years.*.profiles.*": null,
+  "fact.standing.standing": null,
+  "fact.standing.why": null,
+  "fact.standing.words": "beside",
+  "fact.standing.passage": null,
+  "fact.passage": null,
+  "inclusion.set": null,
+  "inclusion.fact": null,
+  "inclusion.reason": "beside",
+});
 
 /** The two kinds of work money asks for, each received by `proposeToMoney`: a fact read from a passage, and a fact's
  *  inclusion in a trail. Taking one up never has a member vouch for a legal or authored statement. */

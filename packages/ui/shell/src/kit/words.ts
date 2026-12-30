@@ -7,6 +7,10 @@ export const said = (word: Phrase): View => made({ is: "said", said: word });
 
 // canon:sbqqjh — A serif for words people wrote, a sans for Civicsmith's words, a monospaced face only for identifiers a machine checks
 export const written = (text: string): View => made(element("span", { class: "rec" }, [{ is: "text", text }]));
+export const explained = (words: string | null, as?: "quoted"): View =>
+  words === null || words.trim() === ""
+    ? said("screen.shell.no-explanation")
+    : written(as === "quoted" ? `“${words}”` : words);
 export function foundIn(text: string, marked: readonly { readonly from: number; readonly to: number }[]): View {
   const words: Content[] = [];
   let until = 0;
