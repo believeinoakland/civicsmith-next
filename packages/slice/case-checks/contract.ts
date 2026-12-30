@@ -32,7 +32,9 @@
 // rule by rule; what is said of one follows from the evidence, whole. One prepared goes by the choice it was prepared
 // with. A rule left out that points the other way than one that is stated is judged in the rounds as well, and its papers
 // are only judged: they are never carried, and wanted of nobody. Each is judged as it would be were the rule put in, so
-// one of which only passages might go, or of which that can't be told, holds that rule back, and no other.
+// one of which only passages might go, or of which that can't be told, holds that rule back, and no other. What the owners
+// say of a rule's open words (`DraftOpen` of `slice/case-drafts`) stands beside it where the case gives its words, brings no
+// paper, and is judged like the case's sentences; that a case prepared says it otherwise than the draft does now is no fault.
 //
 // What a case states of a rule and which documents it carries turn on each other. So before
 // it is composed that is settled, in rounds that state nothing and tell nobody anything:

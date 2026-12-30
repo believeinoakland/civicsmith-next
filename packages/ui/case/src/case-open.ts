@@ -210,14 +210,18 @@ export function openWords(view: CaseView, draft: Draft, rule: RuleOf): View | nu
                         line(written(one.says), citesLine(view, draft, one.cites, null, "screen.case.open-shown-by")),
                         openSeems(view, one.says),
                       ),
-                      says: writes !== null && isWriting(piece) ? statementForm(view, draft, rule, held, writes) : null,
-                      end: layout(
-                        "acts",
-                        toOpen(piece, "screen.case.change"),
-                        out(piece.key, () => {
-                          const says = statementsBack(held.says).filter((_, place) => place !== at);
-                          return withOpen(draft, rule, { ...held, says });
-                        }),
+                      // Beneath the words, since a row within a row has no room for them at its side on a phone.
+                      says: layout(
+                        "stack",
+                        layout(
+                          "acts",
+                          toOpen(piece, "screen.case.change"),
+                          out(piece.key, () => {
+                            const says = statementsBack(held.says).filter((_, place) => place !== at);
+                            return withOpen(draft, rule, { ...held, says });
+                          }),
+                        ),
+                        writes !== null && isWriting(piece) ? statementForm(view, draft, rule, held, writes) : null,
                       ),
                     }),
                   ];
