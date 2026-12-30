@@ -23,10 +23,10 @@ The action screens are brought up to today's contracts, and Matter gets what it 
 10. The legal tools stand with their name and how careful to be, without where each is filed. *Tradeoff:* that is told only by Start an action, for the office chosen.
 
 ## How it was looked at
-Every screen of `ui/action`, and Matter at notifying the office, legal tools, judging its response and political accountability, was drawn in Chromium in the real shell, over made-up answers, at 1280 and 390 pixels, and some of them dark. `ui-drawings.md` says where they differ from the design.
+Every screen of `ui/action`, and Matter at notifying the office, legal tools, judging its response and political accountability, was drawn in Chromium in the real shell, over made-up answers, at 1280 and 390 pixels, and three of them dark. Not drawn: Start and send for an option of a plan, Start an action once it is started, a request once it stands, a packet for a defense. `ui-drawings.md` says where they differ from the design.
 
 ## Notices closed at the merge
-nv120jh7x nkwt7qdap nnz21vspy n17t11jda n66sn2186 n5w88mr6x, and the four more in the unit's list.
+nv120jh7x nkwt7qdap nnz21vspy n17t11jda n66sn2186 n5w88mr6x n0b0rxd7m nrt61pq9r nmc8rysr5 nqepvvgwv
 
 ## Must act
 - `ui/action`, `ui/matter`, `ui/projects`, `ui/home` -> none: their contracts are unchanged.
