@@ -207,7 +207,7 @@ function besideIt(facts: Evidence | null): string {
   const left = facts?.leftOut ?? null;
   if (left === null) return "";
   const against = (finding: string): string =>
-    `${word("screen.published.left_out-against")} ${findingNamed(facts, finding)}`;
+    `${word("screen.published.left_out-against")}: ${findingNamed(facts, finding)}`;
   const all = [
     ...left.evidence.map(({ finding, thing }) =>
       [against(finding), thingNamed(thing), word("screen.published.left_out-evidence")].join("<br>"),
@@ -305,7 +305,7 @@ export function fileOf(given: Exported): { readonly name: string; readonly text:
   return {
     name: `review-copy${of}-${given.stamp.sha256.slice(0, 8)}.html`,
     text:
-      `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title><style>${STYLE}</style></head>` +
+      `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>${STYLE}</style></head>` +
       `<body><table><thead><tr><td>${stampOf(given)}</td></tr></thead><tbody><tr><td>${body}</td></tr></tbody></table>` +
       "</body></html>",
   };

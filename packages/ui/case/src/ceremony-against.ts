@@ -222,8 +222,9 @@ function saidAgain(
     claim === null
       ? said("screen.publish.against-no-claim")
       : sentences(said("screen.publish.against-answers"), strong(written(claim))),
-    line(
+    small(
       said(word.against ? "screen.publish.against-does" : "screen.publish.against-does-not"),
+      called(" · "),
       byAndWhen(String(word.by), word.at),
     ),
     contributes(view)

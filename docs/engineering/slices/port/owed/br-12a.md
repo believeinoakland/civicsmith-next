@@ -8,7 +8,7 @@
 
 ## Owes
 
-- `ui/question` shows who said that another answer doesn't speak against a claim (`VersionListed`, part 3 of `set-aside.md`): until then an owner who pressed "No" on the publication ceremony by mistake can't say the opposite anywhere.
+- `ui/question` shows who said that another answer does or doesn't speak against a claim (`VersionListed`, part 3 of `set-aside.md`): until then an owner reads it, and says the opposite, on the publication ceremony alone.
 - `slice/case-checks`, a suggestion whose words a case gives and that can't be found any more: whether it was removed or was connected or taken up since isn't told by `suggestionsAgainst` of `slice/citing`. So a prepared case says then that something was removed for good, and a review copy is taken back.
 - `slice/case-checks`, a review copy that gives a suggestion's words: it isn't taken back where only a standard declared since makes the document they may quote one whose text is sold.
 
