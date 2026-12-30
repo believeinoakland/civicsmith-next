@@ -64,7 +64,7 @@
 // takes in the whole reaches every portion. One that takes in a part reaches that part and what lies within it, and says
 // nothing of what is apart from it, by `portionRelation` of `found/passages`. Whether it reaches the rest can't be told
 // (`portion_undetermined`): what holds that part, among it the whole; what the numbering doesn't settle; and all else than
-// the very portion where the part is named by what more than one section may have, as "(a)" or "paragraph 2". No more can it
+// the very portion where the part is named by what more than one section may have, as "(a)", "paragraph 2" or "B". No more can it
 // where the record says that a part was taken in and not which, or says nothing of how much, which is never read as the
 // whole; nor of any portion where an adoption changes some of the clauses. What a body issued binds it whole, and so does a
 // policy that it relied on. A norm that takes another in is itself asked at the portion that is recorded to do so, or whole
