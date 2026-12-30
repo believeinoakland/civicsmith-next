@@ -1,4 +1,5 @@
-// The theories proposed: asked for, held apart, listed, set aside, and taken into a packet by a member.
+// The theories proposed: asked for, held apart, listed, set aside, and taken into a packet by a member,
+// set aside before or not.
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -6,8 +7,9 @@ import {
   askForWork,
   newProposalId,
   type OpenProposal,
-  type OpenProposalsAsked,
+  type ProposalsAsked,
   type Proposed,
+  type SetAside,
   type SettingAside,
   type WorkProposalId,
 } from "@civicsmith/kernel-work";
@@ -44,6 +46,9 @@ export type HeldProposal = {
   readonly by: C.PacketShown["by"];
   readonly machine: boolean;
   readonly at: C.PacketShown["at"];
+  /** Who set it aside and when, or `null`; and who took it into its packet and when, or `null`. */
+  readonly aside: Omit<SetAside, "reason"> | null;
+  readonly taken: Omit<SetAside, "reason"> | null;
 };
 const heldOf = (row: Row): HeldProposal =>
   ({
@@ -57,6 +62,8 @@ const heldOf = (row: Row): HeldProposal =>
     by: row.by_actor,
     machine: Number(row.machine) === 1,
     at: row.at,
+    aside: row.aside_by === null ? null : { by: row.aside_by, at: row.aside_at },
+    taken: row.taken_by === null ? null : { by: row.taken_by, at: row.taken_at },
   }) as unknown as HeldProposal;
 
 /** What a proposal says, or `null` once that is expunged. */
@@ -78,9 +85,9 @@ function seen(eyes: Eyes, held: HeldProposal): HeldProposal | null {
   return held.names.every((one) => eyes.sees(one, made) !== "withheld") ? held : null;
 }
 
-/** Whose a theory of a packet is: the proposal's that it names, open or taken by this packet already; else that of the
- *  same words in an earlier version, so that a later one neither takes it from who wrote it nor drops the machine's
- *  label; else the caller's own. */
+/** Whose a theory of a packet is: the proposal's that it names, open, set aside or taken by this packet already; else
+ *  that of the same words in an earlier version, so that a later one neither takes it from who wrote it nor drops the
+ *  machine's label; else the caller's own. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export function proposalFor(
@@ -136,12 +143,20 @@ export function proposalFor(
   return accept({ by: held.by, machine: held.machine, proposal: held.proposal, uptake } satisfies From);
 }
 /** Marks the proposals a version took as taken by its packet, those it had taken before left as they are. */
-export function takeProposals(state: State, tx: Transaction, packet: C.PacketId, named: readonly (string | null)[]) {
+export function takeProposals(
+  state: State,
+  tx: Transaction,
+  { packet, by, at }: Omit<SetAside, "reason"> & { readonly packet: C.PacketId },
+  named: readonly (string | null)[],
+) {
   for (const proposal of named) {
     const [row] = proposal === null ? [] : state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE proposal = ${proposal}`);
     const to = row === undefined ? null : theoryMoved(heldOf(row).state, "take");
     if (to === null) continue;
-    runIn(tx, sql`UPDATE ${PROPOSAL} SET state = ${to}, packet = ${packet} WHERE proposal = ${proposal}`);
+    runIn(
+      tx,
+      sql`UPDATE ${PROPOSAL} SET state = ${to}, packet = ${packet}, taken_by = ${by}, taken_at = ${at} WHERE proposal = ${proposal}`,
+    );
     runIn(tx, sql`UPDATE ${PROPOSAL_WORDS} SET packet = ${packet} WHERE proposal = ${proposal}`);
   }
 }
@@ -227,22 +242,41 @@ export async function proposeRun(state: State, ctx: CallContext, sent: Proposed<
   });
 }
 
-export async function openRun(state: State, ctx: CallContext, asked: OpenProposalsAsked) {
+/** What became of a proposal that was set aside. */
+const asideOf = (state: State, { proposal, aside, taken }: HeldProposal) => {
+  const [why] = state.rows(sql`SELECT words FROM ${PROPOSAL_WORDS} WHERE proposal = ${proposal} AND slot = 'reason'`);
+  return {
+    aside: { ...aside, reason: why === undefined ? null : String(why.words) },
+    ...(taken === null ? {} : { taken }),
+  };
+};
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export async function openRun(state: State, ctx: CallContext, asked: ProposalsAsked) {
   const eyes = new Eyes(state, ctx);
   const from = asked.after === null ? null : proposalSeen(eyes, asked.after);
   // After one that isn't held, nothing follows, nor after one the call may not see, which so answers alike.
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   if (asked.after !== null && from === null) return accept([]);
   const open: TheoryState = "open";
+  const { aside = false, about = null } = asked;
+  const isAbout = ({ project, names }: HeldProposal): boolean =>
+    about === null ||
+    [project, ...names.map(({ named }) => (named.is === "question" ? named.question : null))].some(
+      (one) => one !== null && about.includes(one),
+    );
+  // One that a packet took is told of to whoever may know of that packet alone.
+  const isTold = ({ packet }: HeldProposal): boolean => packet === null || eyes.packet(packet) !== null;
   const found: OpenProposal<C.TheoryProposal>[] = [];
   for (const row of state.rows(
-    sql`SELECT * FROM ${PROPOSAL} WHERE state = ${open} AND n > ${from?.n ?? 0} AND (${asked.request} IS NULL OR request = ${asked.request}) ORDER BY n`,
+    sql`SELECT * FROM ${PROPOSAL} WHERE iif(${aside ? 1 : 0}, aside_by IS NOT NULL, state = ${open}) AND n > ${from?.n ?? 0} AND (${asked.request} IS NULL OR request = ${asked.request}) ORDER BY n`,
   )) {
     const held = seen(eyes, heldOf(row));
     const proposal = held === null ? null : saidBy(state, held.proposal);
-    if (held === null || proposal === null) continue;
+    if (held === null || proposal === null || !isAbout(held) || !isTold(held)) continue;
     const { proposal: id, request, by, machine, at } = held;
-    found.push({ id, request, proposal, by, machine, at } as OpenProposal<C.TheoryProposal>);
+    const became = aside ? asideOf(state, held) : {};
+    found.push({ id, request, proposal, by, machine, at, ...became } as OpenProposal<C.TheoryProposal>);
     if (found.length === asked.limit) break;
   }
   return accept(found);

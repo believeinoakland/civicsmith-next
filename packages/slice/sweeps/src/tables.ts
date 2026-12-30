@@ -113,7 +113,8 @@ export const OPEN = table(
   ]),
 );
 
-/** Each proposal, apart from the acts: by whom, in which run, and how it was decided. */
+/** Each proposal, apart from the acts: by whom, in which run, and how it was decided: taken up, set aside, or both of
+ *  one taken up after it was set aside. */
 // canon:3c03sk — Proposal
 export const PROPOSAL = table(
   "proposal",

@@ -36,9 +36,9 @@ import type {
   DraftMark,
   DraftMarkMalformed,
   OpenProposal,
-  OpenProposalsAsked,
   OwnWordsRequired,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   SettingAside,
   Uptake,
@@ -638,23 +638,25 @@ export const proposeGuide: Op<
 > = proposeGuideImpl;
 
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
- *  of the proposals not yet decided, oldest first. One sent in a run over a project is neither listed nor counted
+ *  of the proposals not yet decided, or with `aside` of those set aside, oldest first; by `about`, those alone sent in
+ *  runs over projects named. One whose text is expunged is in neither. One sent in a run over a project is neither listed nor counted
  *  unless that project is in the call's sight; the assistant is answered only those sent in its own run. Admitted to a
  *  member's session and to the assistant's class. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
 export const openGuideProposals: Op<
-  OpenProposalsAsked,
+  ProposalsAsked,
   Page<OpenProposal<GuideProposal>>,
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = openGuideProposalsImpl;
 
-/** No proposal of that id is held; it is already taken up or set aside, or its text is expunged; or it came from a run
- *  over a project the caller does not see. */
+/** No proposal of that id is held; it is already taken up, or set aside where the act is to set it aside, or its text is
+ *  expunged; or it came from a run over a project the caller does not see. */
 export type ProposalUnknown = "proposal_unknown";
 
-/** Takes the acceptance of a proposal, and writes the guide as the caller's own, exactly as `writeGuide` would, with
+/** Takes the acceptance of a proposal, set aside or not, and writes the guide as the caller's own, exactly as `writeGuide` would, with
  *  how it was taken up; its author then adopts it for the team, or not. Where what was proposed or what would be
  *  written is a procedure guide, `judgeUptake` is asked with `procedure_guide_draft`, so only the member's own words
  *  are written: an edit cannot turn a reading guide's draft into a procedure guide, nor the reverse; and a guide every
@@ -672,8 +674,8 @@ export const acceptGuideProposal: Op<
   "authored"
 > = acceptGuideProposalImpl;
 
-/** Takes a proposal and a reason, or `null` for none, and sets the proposal aside: it is kept, is open no more and is
- *  never taken up. The reason is what `kernel/work`'s `parseSettingAside` takes, not held to `GUIDE_LIMITS.reason`.
+/** Takes a proposal and a reason, or `null` for none, and sets the proposal aside: it is kept, is open no more, and
+ *  stands apart with who set it aside, when and why, until a member takes it up. The reason is what `kernel/work`'s `parseSettingAside` takes, not held to `GUIDE_LIMITS.reason`.
  *  What is proposed again is a new proposal. Admitted to a member's session. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const setAsideGuideProposal: Op<

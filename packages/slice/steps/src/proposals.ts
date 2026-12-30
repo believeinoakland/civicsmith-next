@@ -1,5 +1,5 @@
 // Steps that are proposed: held apart, and no step, until a member takes one up, which plans it as theirs, or sets it
-// aside, which is final.
+// aside; one set aside may be taken up later.
 import type { PositionCode } from "@civicsmith/kernel-authority";
 import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
@@ -10,9 +10,9 @@ import {
   judgeUptake,
   newProposalId,
   type OpenProposal,
-  type OpenProposalsAsked,
   type ProposalHeld,
   type ProposalSetAside,
+  type ProposalsAsked,
   type Proposed,
   type SettingAside,
   type WorkProposalId,
@@ -157,13 +157,15 @@ export async function askRun(
 }
 
 /** Whether the call may see all a proposal names, and, while no member has taken it up, the hidden project its run was
- *  over. One that stood on something purged is seen by nobody, until it goes too. */
-function seesProposal(eyes: Eyes, row: Row): boolean {
+ *  over: that it was set aside there is told there alone, after that too. One that stood on something purged is seen by
+ *  nobody, until it goes too. */
+function seesProposal(eyes: Eyes, row: Row, isAside = false): boolean {
   if (eyes.ctx.class === "stranger") return false;
   const on = eyes.state.rows(sql`SELECT * FROM ${PROPOSAL_ON} WHERE proposal = ${textOrNull(row.proposal)}`);
   if (on.length < Number(row.stands_on)) return false;
   const hidden = on.find((one) => bit(one.hides));
-  if (hidden !== undefined && row.uptake === null && !seesProject(eyes.ctx, String(hidden.named))) return false;
+  if (hidden !== undefined && (isAside || row.uptake === null) && !seesProject(eyes.ctx, String(hidden.named)))
+    return false;
   if (row.place === null) return eyes.step(String(row.step)) !== null && eyes.thing(String(row.question));
   const place = json<C.StepPlaceAsked>(row.place);
   if (place.on === "project") return seesProject(eyes.ctx, place.project);
@@ -177,33 +179,46 @@ export function proposalSeen(eyes: Eyes, proposal: string): Row | null {
   );
   return row !== null && seesProposal(eyes, row) ? row : null;
 }
-const openSeen = (eyes: Eyes, proposal: string): Row | null => {
+/** One that the call may take up, set aside or not. */
+const untakenSeen = (eyes: Eyes, proposal: string): Row | null => {
   const row = proposalSeen(eyes, proposal);
-  return row !== null && row.decided_at === null ? row : null;
+  return row !== null && row.uptake === null ? row : null;
 };
+
+/** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody
+ *  did. */
+function asideOf(row: Row): Pick<OpenProposal<C.StepProposal>, "aside" | "taken"> {
+  const decided = { by: String(row.decided_by) as Actor, at: String(row.decided_at) as Instant };
+  const reason = textOrNull(row.reason);
+  if (row.uptake === null) return { aside: { ...decided, reason } };
+  return { aside: { by: String(row.aside_by) as Actor, at: String(row.aside_at) as Instant, reason }, taken: decided };
+}
 
 const contentOf = (row: Row): C.StepProposal =>
   row.place === null
     ? { propose: "refer", step: String(row.step), question: String(row.question), why: String(row.why) }
     : { propose: "step", work: String(row.work), place: json(row.place), why: String(row.why) };
 
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 export async function openRun(
   state: StepsState,
   ctx: CallContext,
-  args: OpenProposalsAsked & { readonly question: string | null },
+  args: ProposalsAsked & { readonly question: string | null },
 ): Answer<readonly OpenProposal<C.StepProposal>[], "question_unknown"> {
-  const { question } = args;
+  const { question, aside = false } = args;
+  const about = args.about == null ? null : JSON.stringify(args.about);
   if (question !== null && !questionOf(state.given.inquiries, ctx, question).ok) return refuse("question_unknown");
   const eyes = new Eyes(state, ctx);
   const after = args.after === null ? null : state.row(sql`SELECT n FROM ${PROPOSAL} WHERE proposal = ${args.after}`);
   const most = limitOf(args.limit, STEPS_PAGE_MAX);
   const found: OpenProposal<C.StepProposal>[] = [];
   const rows = state.rows(
-    sql`SELECT p.*, w.work, w.why FROM ${PROPOSAL} p JOIN ${PROPOSAL_WORDS} w ON w.proposal = p.proposal WHERE p.decided_at IS NULL AND p.gone = 0 AND p.n > ${Number(after?.n ?? 0)} AND (${args.request} IS NULL OR p.request = ${args.request}) AND (${question} IS NULL OR EXISTS (SELECT 1 FROM ${PROPOSAL_ON} o WHERE o.proposal = p.proposal AND o.named = ${question})) ORDER BY p.n`,
+    sql`SELECT p.*, w.work, w.why, w.reason FROM ${PROPOSAL} p JOIN ${PROPOSAL_WORDS} w ON w.proposal = p.proposal WHERE iif(${aside ? 1 : 0}, p.aside_at IS NOT NULL OR (p.decided_at IS NOT NULL AND p.uptake IS NULL), p.decided_at IS NULL) AND p.gone = 0 AND p.n > ${Number(after?.n ?? 0)} AND (${args.request} IS NULL OR p.request = ${args.request}) AND (${question} IS NULL OR EXISTS (SELECT 1 FROM ${PROPOSAL_ON} o WHERE o.proposal = p.proposal AND o.named = ${question})) AND (${about} IS NULL OR EXISTS (SELECT 1 FROM ${PROPOSAL_ON} o WHERE o.proposal = p.proposal AND o.named IN (SELECT value FROM json_each(${about})))) ORDER BY p.n`,
   );
   for (const row of rows) {
     if (found.length === most) break;
-    if (!seesProposal(eyes, row)) continue;
+    if (!seesProposal(eyes, row, aside)) continue;
     found.push({
       id: String(row.proposal) as WorkProposalId,
       request: textOrNull<WorkRequestId>(row.request),
@@ -211,6 +226,7 @@ export async function openRun(
       by: String(row.by_actor) as Actor,
       machine: bit(row.machine),
       at: String(row.at) as Instant,
+      ...(aside ? asideOf(row) : {}),
     });
   }
   return accept(found);
@@ -229,7 +245,7 @@ export async function acceptRun(
     const eyes = new Eyes(state, ctx);
     const refused = actRefused(state, ctx);
     if (refused !== null) return refuse(refused);
-    const row = openSeen(eyes, args.proposal);
+    const row = untakenSeen(eyes, args.proposal);
     if (row === null) return refuse("proposal_unknown");
     const taken = judgeUptake(STEP_WORK, args.taken);
     if (!taken.ok) throw new TypeError(`steps: a proposed step was not to be taken up so (${taken.code})`);
@@ -243,7 +259,7 @@ export async function acceptRun(
     const { proposal } = args;
     runIn(
       tx,
-      sql`UPDATE ${PROPOSAL} SET decided_by = ${ctx.caller}, decided_at = ${state.instant()}, uptake = ${uptake}, became = ${step.value}, bundle = ${bundle} WHERE proposal = ${proposal}`,
+      sql`UPDATE ${PROPOSAL} SET aside_by = decided_by, aside_at = decided_at, decided_by = ${ctx.caller}, decided_at = ${state.instant()}, uptake = ${uptake}, became = ${step.value}, bundle = ${bundle} WHERE proposal = ${proposal}`,
     );
     runIn(tx, sql`UPDATE ${PROPOSAL_WORDS} SET bundle = ${bundle} WHERE proposal = ${proposal}`);
     return step;
@@ -289,7 +305,8 @@ export async function declineRun(
   return state.transact(ctx, (tx) => {
     const refused = actRefused(state, ctx);
     if (refused !== null) return refuse(refused);
-    if (openSeen(new Eyes(state, ctx), args.proposal) === null) return refuse("proposal_unknown");
+    const row = untakenSeen(new Eyes(state, ctx), args.proposal);
+    if (row === null || row.decided_at !== null) return refuse("proposal_unknown");
     const at = state.instant();
     const { proposal, reason } = args;
     runIn(tx, sql`UPDATE ${PROPOSAL} SET decided_by = ${ctx.caller}, decided_at = ${at} WHERE proposal = ${proposal}`);

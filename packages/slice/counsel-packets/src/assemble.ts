@@ -261,7 +261,7 @@ function write(
   takeProposals(
     state,
     tx,
-    packet,
+    { packet, by: ctx.caller, at },
     given.theories.map(({ proposal }) => proposal),
   );
   return { packet, version };

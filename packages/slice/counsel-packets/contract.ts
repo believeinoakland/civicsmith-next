@@ -61,7 +61,8 @@
 // | It is | Moved by | It comes to |
 // |---|---|---|
 // | open | a packet's version that names it | taken into that packet, whose later versions may name it again; in no other |
-// | open | `setTheoryAside` | set aside, for good |
+// | open | `setTheoryAside` | set aside, kept apart with who set it aside, when and why |
+// | set aside | a packet's version that names it | taken, as an open one is; that it was set aside stays kept |
 //
 // What a theory's draft mark and `machine` say is read from the proposal as it is held, and never from the caller.
 //
@@ -115,9 +116,9 @@ import type {
 import type {
   DraftMark,
   OpenProposal,
-  OpenProposalsAsked,
   ProposalHeld,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   SettingAside,
   WorkHold,
@@ -631,13 +632,16 @@ export const proposeTheory: Op<
   | TooMany,
   "propose"
 > = proposeTheoryImpl;
-/** Answers the proposals still open (rule: how a proposed theory stands), of projects the call sees and that name
- *  nothing it may not see; of what is held no longer, by the rule of what a version holds. */
+/** Answers the proposals still open (rule: how a proposed theory stands), or with `aside` those set aside, of projects
+ *  the call sees and that name nothing it may not see; of what is held no longer, by the rule of what a version holds.
+ *  By `about`, it answers those alone for a project, or about a question, that is named. One set aside that a packet
+ *  took since is told of to whoever may know of the packet, and to nobody else, since `taken` would tell of it. */
 // canon:3c03sk — Proposal
-export const openTheories: Op<OpenProposalsAsked, readonly OpenProposal<TheoryProposal>[], ArgumentsMalformed, "look"> =
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const openTheories: Op<ProposalsAsked, readonly OpenProposal<TheoryProposal>[], ArgumentsMalformed, "look"> =
   openTheoriesImpl;
-/** Takes a proposed theory and why, or `null`, and sets it aside for good. It asks for no password, since the proposal
- *  is kept. Rung: terminal. */
+/** Takes a proposed theory and why, or `null`, and sets it aside: it is no longer open, and a packet may still
+ *  take it. Rung: reversible. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const setTheoryAside: Op<
   SettingAside,
