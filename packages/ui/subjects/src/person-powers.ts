@@ -2,13 +2,11 @@
 // acts that used it; and entering one.
 
 import type { Page, Removed } from "@civicsmith/substrate-entities";
-import type { NormRead } from "@civicsmith/substrate-norm-binding";
 import type { Obligation } from "@civicsmith/substrate-obligations";
 import {
   type Ask,
   act,
   called,
-  field,
   fold,
   form,
   layout,
@@ -24,7 +22,6 @@ import {
   type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { chooseLaw } from "./choosing.ts";
 import { forceSaid } from "./due-working.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -32,7 +29,6 @@ import {
   atTimes,
   bundled,
   inLine,
-  menu,
   note,
   pager,
   powerAt,
@@ -42,6 +38,7 @@ import {
   wentIn,
 } from "./parts.ts";
 import { type More, type Part, type PersonView, turning } from "./person-page.ts";
+import { byRule } from "./person-rule.ts";
 import { citations, normIn, provision } from "./standard-page.ts";
 
 const POWERS = 25;
@@ -102,78 +99,48 @@ export function powersOn({ entity, more, view }: Part): ViewPart {
   );
 }
 
-/** The places of the rule that the record holds by themselves, one of which may give the power. */
-const portionsOf = ({ portions }: NormRead): readonly string[] => [
-  ...new Set(portions.map(({ path }) => String(path))),
-];
-
 /** Entering a power: by which rule, in which words of it, and what it lets them decide. */
 // canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
 function entering(view: PersonView, office: string): View {
   const { memory, remember, readings, go } = view;
-  const rule = memory.powerLaw.chosen;
-  const whole = atTimes(readings.powerRule);
-  const [part, clause, what] = [`power-part-${rule?.id ?? ""}`, "power-clause", "power-what"];
+  const { fields, taken } = byRule({
+    key: "power",
+    stands: memory.powerLaw,
+    change: (powerLaw) => remember({ powerLaw }),
+    found: atTimes(readings.powerLaw),
+    whole: atTimes(readings.powerRule),
+    words: {
+      rule: "screen.person.power-rule",
+      part: "screen.person.power-part",
+      partHelp: "screen.person.power-part-help",
+      clause: "screen.person.power-clause",
+      clauseNeeded: "screen.person.power-clause-needed",
+      what: "screen.person.power-what",
+      whatHelp: "screen.person.power-what-help",
+      whatNeeded: "screen.person.power-what-needed",
+    },
+  });
   return form(
-    chooseLaw({
-      key: "power-law",
-      label: "screen.person.power-rule",
-      help: "screen.standard.law-help",
-      stands: memory.powerLaw,
-      change: (powerLaw) => remember({ powerLaw }),
-      found: atTimes(readings.powerLaw),
-      kinds: null,
-      but: null,
-    }),
-    rule === null
-      ? null
-      : state(whole ?? { is: "waiting" }, (read) =>
-          portionsOf(read).length === 0
-            ? null
-            : menu(
-                part,
-                "screen.person.power-part",
-                portionsOf(read).map((path) => ({ value: path, words: together(provision(path)) })),
-                "screen.person.power-part-help",
-              ),
-        ),
-    field({
-      name: clause,
-      label: "screen.person.power-clause",
-      help: "screen.person.power-clause-help",
-      takes: "lines",
-    }),
-    field({
-      name: what,
-      label: "screen.person.power-what",
-      help: "screen.person.power-what-help",
-      takes: "lines",
-      ownWords: true,
-    }),
+    ...fields,
     layout(
       "acts",
       act(OPS.declareObligation, {
         key: "power",
         label: "screen.person.enter-power",
         tone: "primary",
-        args: ({ typed, chosen }) => {
-          const [words, lets] = [typed(clause).trim(), typed(what).trim()];
-          if (rule === null) return { missing: "screen.standard.law-needed" };
-          if (words === "") return { missing: "screen.person.power-clause-needed" };
-          if (lets === "") return { missing: "screen.person.power-what-needed" };
-          // A place chosen of a rule whose places can't be read any more is asked for again, and never left out unseen.
-          if (whole?.is !== "read") return { missing: "screen.person.power-rule-waiting" };
-          const path = portionsOf(whole.value).find((one) => one === chosen(part)) ?? null;
+        args: (given) => {
+          const is = taken(given);
+          if ("missing" in is) return is;
           return {
-            clause: words,
+            clause: is.clause,
             fields: {
               modality: "power",
               obligor: office,
               obligee: null,
               actingFor: null,
-              performance: { act: lets, moneyFacts: [], reaches: [] },
-              source: { kind: rule.kind === "court" || rule.kind === "agency" ? "court" : "norm", norm: rule.id, path },
+              performance: { act: is.act, moneyFacts: [], reaches: [] },
+              source: is.source,
               commitsTo: null,
               // Every obligation has these two, and by a power's nothing ever falls due.
               trigger: { kind: "event", eventKind: "discretion", entity: office },
