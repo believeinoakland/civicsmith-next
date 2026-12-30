@@ -158,9 +158,13 @@ export const Cases = casesObject({
       const [first, second] = [await by("2009-12-03"), await by("2023-12-01")];
       const old = await made("policy", "HSO 5/21", STANDS, { ...its, ...first });
       const next = { ...its, ...second, supersedes: old.norm.id };
-      await made("policy", "HSO 5/24", ["2024-03-01", "2030-12-31"], next);
+      const { norm: newer } = await made("policy", "HSO 5/24", ["2024-03-01", "2030-12-31"], next);
       await undoes(enactedBy(second), enactedBy(first));
       assert.deepEqual(answers(old.norm), ["binds", "binds"]);
+      const [turning] = value(bindingTurnsOn(w.bindings, w.ctx.ann, old.norm.id, (body) => body === board, []));
+      assert.deepEqual([turning?.events, turning?.reversals.map((one) => one.next)], [[], [newer.id]]);
+      const open = "in_force_undetermined";
+      assert.deepEqual(answers(old.norm, [newer.id]), [open, open], "that version counts for nothing");
     },
 
   // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined

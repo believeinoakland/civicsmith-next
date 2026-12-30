@@ -430,7 +430,7 @@ export function bindingTurnsOn(
       ...takenBack(state, ctx, adoptions.flatMap(adoptionEvents)),
       ...[id, ...laws].flatMap((one) => enactmentTakenBack(state, ctx, one)),
     ];
-    const reversals = [...new Map(undone.map((one) => [one.relation, one])).values()];
+    const reversals = [...new Map(undone.map((one) => [`${one.relation} ${one.next ?? ""}`, one])).values()];
     const saying = [...impositions.map(imposedBy), ...acts, ...incorporating(state, ctx, id).map(takesIn)];
     const provisions = [
       ...new Map(
@@ -458,11 +458,11 @@ export function bindingTurnsOn(
       events: [
         ...new Set([
           ...[...adoptions, ...others].flatMap(adoptionEvents),
-          ...reversals.map(({ event }) => event),
+          ...reversals.flatMap(({ event, next }) => (next === null ? [event] : [])),
           ...reliances.map((row) => text(row.decision) as EventId),
         ]),
       ],
-      reversals: reversals.map(({ relation, event, documents }) => ({ relation, event, documents })),
+      reversals: reversals.map(({ relation, event, documents, next }) => ({ relation, event, documents, next })),
     });
   }
   return accept(found);
