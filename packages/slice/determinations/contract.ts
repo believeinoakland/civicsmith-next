@@ -204,6 +204,7 @@ import type {
   Value,
 } from "@civicsmith/substrate-analysis";
 import type { CitedPassage, Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
+import type { LikeCases } from "@civicsmith/substrate-like-cases";
 import type { FactStanding, FactUnknown, FactWithdrawn, Money, MoneyFactId } from "@civicsmith/substrate-money";
 import type { NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { NormId, Norms, NormUnknown, PortionNotInText, PortionUnknown } from "@civicsmith/substrate-norms";
@@ -308,6 +309,7 @@ export type DeterminationsStart = {
   readonly entities: Entities;
   readonly organisations: Organisations;
   readonly analysis: Analysis;
+  readonly likeCases: LikeCases;
   readonly money: Money;
   readonly capturing: Capturing;
   readonly held: HeldCases;
@@ -607,6 +609,12 @@ export type Row = {
 /** A row's calculation says nothing of what it is out of, so it is no measure of conduct. */
 // canon:rq3rct — Measuring conduct against a norm
 export type DenominatorMissing = "denominator_missing";
+/** The calculation, or one that it takes in, goes by a frozen table of what an office did (`ToldBy.ofActs`), or it can't be
+ *  told whether it does: until a case can say which of that may leave the team, it is named in no row and is no figure
+ *  here. One named already is read as it was. */
+// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
+// canon:75fk2q — A figure over how a duty's occurrences stand stays inside the team
+export type CalculationForTeam = "calculation_for_team";
 
 /** No norm is named, or the same norm and portion twice. */
 export type NormsMalformed = "norms_malformed";
@@ -681,6 +689,7 @@ export type DeterminationRefused =
   | PortionNotInText
   | CalculationUnknown
   | CalculationStale
+  | CalculationForTeam
   | DenominatorMissing
   | WordsAccuse
   | CauseUnshown
@@ -1046,6 +1055,7 @@ export const proposeComparison: Op<
   | PortionNotInText
   | CalculationUnknown
   | CalculationStale
+  | CalculationForTeam
   | DenominatorMissing
   | TextMalformed
   | NothingAsked
@@ -1216,9 +1226,9 @@ export type FigureRead = {
   readonly grade: Grade | null;
   readonly removed: readonly RemovedNote[];
 };
-/** Why a figure can't be named: a calculation not held, or too old to be read back, which is made again first; or a fact
- *  not held, or withdrawn. */
-export type FigureRefused = CalculationUnknown | CalculationStale | FactUnknown | FactWithdrawn;
+/** Why a figure can't be named: a calculation not held, too old to be read back, which is made again first, or for the team
+ *  alone; or a fact not held, or withdrawn. */
+export type FigureRefused = CalculationUnknown | CalculationStale | CalculationForTeam | FactUnknown | FactWithdrawn;
 /** What stood of a figure when a member named it or last looked, by the sight of the whole record, whoever they were;
  *  opaque and shown to nobody. What was said of its standing it holds under a secret of the team's copy alone, since that
  *  may go with a document. */
