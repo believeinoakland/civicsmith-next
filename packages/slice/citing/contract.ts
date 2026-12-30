@@ -848,8 +848,8 @@ export type SuggestionUnknown = "suggestion_unknown";
  *  and stays so wherever a member carries it on. The record keeps how it was taken up, and whoever sees the question
  *  sees the version from then on, without the project its run was over. One held to a hidden project that fewer see
  *  than see the question is refused (`opens_to_team`): the others would see it for good. Taken up without something
- *  that it said cuts against, and that the question holds nowhere so, the suggestion also stands as it stood, open
- *  or set aside, until that is decided on. Rung: reversible. */
+ *  that it said cuts against, and that the question doesn't hold so on its claim, the suggestion also stands as it
+ *  stood, open or set aside, until that is decided on. Rung: reversible. */
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:ak61a3 — A version is suggested, considering, accepted or rejected, and only a member moves it
@@ -887,25 +887,24 @@ export const setAsideSuggestedVersion: Op<
 // ---- what is suggested against a question's claim, and not connected to it ----
 
 // Rule: suggested against a claim. What counts is a find that cuts against, or a suggested version with a leg that does
-// and the finding's claim word for word, where the question doesn't hold the thing so already: in its live basis,
-// withdrawn from it, or in a version; a find on a document is held where such a leg is on any part of it. A
-// thing held as support alone doesn't end it. It is open while no member has decided on it, and then taken up, which
-// ends it once the question holds each such leg so, or set aside. Of the open ones only an AI's are told, since a
-// member's own holds nothing up. A question that the call may not see is left out, and so, without a word or a number,
-// is a suggestion that rests on anything the call may not see: a thing it names, a hidden project it was made for, or
-// what its AI had read, or was at work on, as it made it, of which its words may tell though no leg names it; and so is
-// one that rests on a document expunged since.
+// and the finding's claim word for word (a member's also with none), where the question doesn't hold the thing so on
+// that claim already: in its live basis, withdrawn from it, or in a version that states the claim; a find on a document
+// is held where such a leg is on any part of it. A thing held as support alone doesn't end it. It is open while no
+// member has decided on it, and then taken up, which ends it once the question holds each such leg so, or set aside. Of
+// the open ones only an AI's are told, since a member's own holds nothing up. A question that the call may not see is
+// left out, and so, without a word or a number, is a suggestion that rests on anything the call may not see: a thing it
+// names, a hidden project it was made for, or what its AI had read, or was at work on, as it made it, of which its
+// words may tell though no leg names it; and so is one that rests on a document expunged since.
 //
 // Rule: another answer. A version that an AI suggested and nobody took up, open or set aside, is another answer than a
 // finding's where its claim isn't word for word that of the version the finding stands on (one without a claim is
-// another too), and what supports it isn't all held as cutting against that claim: in the live basis, withdrawn from
-// it, or in a version that states the claim. What cuts against it says nothing of that claim. An owner of the case's
-// project says whether it speaks against the claim (`sayWhetherAgainst`). Until one has, it is undecided, one set aside
-// too. Said to, it is suggested against the claim: undecided while open, until what supports it is so held or it is set
-// aside; and taken up, its evidence counts against the claim (`takenUp`). Said not to, it is in none of the three
-// reads. The project's last word holds, for that claim in whichever version states it word for word; in another project
-// or of another claim it is asked anew, and so once the version it was said of is expunged. A word of a project whose
-// work the call may not read counts as not said.
+// another too), and what supports it isn't all held as cutting against that claim. What cuts against it says nothing of
+// that claim. An owner of the case's project says whether it speaks against the claim (`sayWhetherAgainst`). Until one
+// has, it is undecided, one set aside too. Said to, it is suggested against the claim: undecided while open, until what
+// supports it is so held or it is set aside; and taken up, its evidence counts against the claim (`takenUp`). Said not
+// to, it is in none of the three reads. The project's last word holds, for that claim in whichever version states it
+// word for word; in another project or of another claim it is asked anew, and so once the version it was said of is
+// expunged. A word of a project whose work the call may not read counts as not said.
 
 /** What exploring found that cuts against a question, as its owner tells the call: the find; the question; the thing
  *  found; how it was judged, or `null` where those words went; what the AI had read as it judged it, any of which
@@ -939,7 +938,7 @@ export type ProposalsReadReader = (
  *  another. */
 export type FindingAsked = { readonly question: string; readonly version: string };
 /** What an owner said of another answer: whether it speaks against the claim of that version. It is for whoever may read
- *  the project's work and see the answer; no case tells of it. */
+ *  the project's work and see all the answer rests on; no case tells of it. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export type WhetherAgainst = {
   readonly project: Id<string>;

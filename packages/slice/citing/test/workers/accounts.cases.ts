@@ -551,7 +551,9 @@ export const Cases = casesObject({
       const leg = (of: string, para: number, role: "supports" | "cuts_against", limited = false) =>
         ({ rests: { document: of, place: paragraph(para) }, role, note: `Of ${para}.`, limited }) as const;
       const suggest = async (who: "ai" | "ai in mine" | "ann", name: string, ...legs: ReturnType<typeof leg>[]) =>
-        (await w.done(who, suggestVersion, proposed(question, legs, { name }))).proposal ?? assert.fail("none");
+        // A member's that claims nothing is told by its legs, since nobody is asked about it.
+        (await w.done(who, suggestVersion, proposed(question, legs, who === "ann" ? { name, claim: null } : { name })))
+          .proposal ?? assert.fail("none");
       const ours = await cited(w, question, { document, place: paragraph(1) });
       await w.done("ann", writeVersion, await writing(w, question, "Ours", [ours]));
       const [finding, findings] = [{ question, version: "Ours" }, [{ question, version: "Ours" }]];
@@ -609,6 +611,13 @@ export const Cases = casesObject({
       const before = await whole();
       assert.deepEqual(before.suggestions.map(({ id }) => id).toSorted(), ["AFIND-1", both].toSorted());
       assert.deepEqual(await undecided(), [true, true]);
+      // Held against another claim, neither is decided on for this one, not even once it is taken up without that leg.
+      const elsewhere = [leg(document, 0, "cuts_against"), leg(other, 0, "cuts_against")];
+      const content = proposed(question, elsewhere, { name: "Otherwise", claim: "The port was billed thrice." });
+      const { proposal: otherwise } = await w.done("ann", suggestVersion, content);
+      assert.ok(otherwise !== null);
+      await w.done("ann", acceptSuggestedVersion, { proposal: otherwise, taken: { uptake: "as_proposed" } });
+      assert.deepEqual(await told("bo"), [["AFIND-1", both].toSorted(), none, false]);
       const without = async (proposal: typeof both, name: string) =>
         w.done("ann", acceptSuggestedVersion, {
           proposal,
@@ -765,6 +774,9 @@ export const Cases = casesObject({
         [true, "bo"],
       ]);
       assert.deepEqual(await said("cy"), [], "a project's word is for whoever may read its work");
+      w.hadRead.set(first, [secret]);
+      assert.deepEqual(await said("bo"), [], "and may see all that the answer rests on");
+      w.hadRead.set(first, []);
 
       // One set aside before anybody was asked is asked about too; and one said to speak against it can't leave the case by
       // being taken up in other words.

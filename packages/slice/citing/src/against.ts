@@ -82,13 +82,13 @@ function accountsOn(state: State, ctx: CallContext, question: HeldQuestion) {
 }
 
 /** What the judging of a finding's suggestions takes: its question; its claim, `null` where it has none; what was said in
- *  the case's project of that claim; and the legs that the question holds, all of them and those on that claim. */
+ *  the case's project of that claim; and the legs that the question holds on that claim, since what speaks for or
+ *  against another claim decides nothing of this one. */
 type Judging = {
   readonly question: HeldQuestion;
   readonly claim: string | null;
   readonly said: readonly Said[];
   readonly held: readonly HeldLeg[];
-  readonly onClaim: readonly HeldLeg[];
 };
 function judgingOf(state: State, ctx: CallContext, project: string, question: HeldQuestion, version: string): Judging {
   const alike = claiming(question, version);
@@ -96,8 +96,7 @@ function judgingOf(state: State, ctx: CallContext, project: string, question: He
     question,
     claim: question.versions.find(({ name }) => name === version)?.claim ?? null,
     said: saidOn(state, ctx, question.id).filter((one) => one.project === project && alike.has(one.version)),
-    held: legsHeld(question),
-    onClaim: legsHeld({ ...question, versions: question.versions.filter(({ name }) => alike.has(name)) }),
+    held: legsHeld({ ...question, versions: question.versions.filter(({ name }) => alike.has(name)) }),
   };
 }
 
@@ -106,14 +105,13 @@ function judgingOf(state: State, ctx: CallContext, project: string, question: He
  *  and whether it `counts`, against the claim or as one of which nobody has said.
  *
  *  What cuts against another answer says nothing of the finding's claim, so by its legs alone a version is judged only
- *  where it claims the same; and to connect another answer is to hold what supports it as cutting against. */
+ *  where it claims the same, or is a member's that claims nothing, since of that one nobody is asked; and to connect
+ *  another answer is to hold what supports it as cutting against. */
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
-function judged({ question, claim, said, held, onClaim }: Judging, one: Suggested) {
-  const isElse = one.claim === null || one.claim !== claim;
+function judged({ question, claim, said, held }: Judging, one: Suggested) {
+  const isElse = one.claim === null ? one.machine : one.claim !== claim;
   const word = said.findLast(({ proposal }) => proposal === one.proposal) ?? null;
-  const connected = one.legs.map(({ role, target }) =>
-    isElse ? isConnected(onClaim, "cuts_against", target) : isConnected(held, role, target),
-  );
+  const connected = one.legs.map(({ role, target }) => isConnected(held, isElse ? "cuts_against" : role, target));
   const matter = connected.filter((_, at) => one.legs[at]?.role === (isElse ? "supports" : "cuts_against"));
   const isDone = matter.every((is) => is) && (matter.length > 0 || !isElse);
   if (!isElse) {

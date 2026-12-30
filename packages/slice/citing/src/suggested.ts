@@ -127,17 +127,17 @@ export const legsHeld = ({ live, versions, withdrawn }: HeldQuestion): readonly 
 /** Whether a member has connected that very thing on that side. */
 export const isConnected = (held: readonly HeldLeg[], role: LegRole, target: LegTarget): boolean =>
   held.some((leg) => leg.role === role && sameThing(leg, target));
-/** Whether an account taken up with these legs leaves out something that it said cuts against, and that the question holds
- *  nowhere so: then nobody has decided on that yet. */
+/** Whether an account taken up with these legs leaves out something that it said cuts against, and that the question
+ *  doesn't hold so on the claim it was said of: then nobody has decided on that yet. */
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 export const leavesAgainst = (
   before: HeldQuestion,
   taken: readonly HeldLeg[],
-  { legs }: { readonly legs: readonly HeldLeg[] },
-): boolean =>
-  legs.some(
-    ({ role, target }) => role === "cuts_against" && !isConnected([...legsHeld(before), ...taken], role, target),
-  );
+  { claim, legs }: Pick<Account, "claim" | "legs">,
+): boolean => {
+  const held = legsHeld({ ...before, versions: before.versions.filter((one) => one.claim === claim) }).concat(taken);
+  return legs.some(({ role, target }) => role === "cuts_against" && !isConnected(held, role, target));
+};
 /** An account as it stands on its question. One taken up without what it said cuts against stands on until the question
  *  holds that so too; from then on it is taken up, by whoever made a version of it since it was last set aside. */
 function standing(question: HeldQuestion, one: Suggested): Suggested {
