@@ -155,7 +155,9 @@ export function amountsBehind(
   const { from = null, upTo = null } = (trigger.kind === "event" ? trigger.onlyWhere : undefined) ?? {};
   const limits = [from, upTo].flatMap((one) => (one === null ? [] : [one.limit]));
   // A limit corrected since is held against by its other states too, each read elsewhere.
-  const states = statesOf(state.given.money, who, limits).held.flatMap((one) => one?.states ?? []);
+  const { held: figures, unseen } = statesOf(state.given.money, who, limits);
+  if (unseen) return null;
+  const states = figures.flatMap((one) => one?.states ?? []);
   const facts = unique([...heldAgainst.facts, ...limits, ...states.map(({ fact }) => fact)]);
   const all = facts.map((id) => documentsOf(state, who, id as Id<string>));
   return all.every((one) => one !== null) ? unique(all.flat() as Id<string>[]) : null;
