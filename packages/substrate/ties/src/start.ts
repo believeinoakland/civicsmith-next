@@ -13,7 +13,7 @@ import {
 } from "@civicsmith/kernel-ops";
 import { type Edge, registerCheck, registerEdgeKind, registerRowKind } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
-import { parseAcceptance, parseProposed, parseSettingAside } from "@civicsmith/kernel-work";
+import { parseAcceptance, parseProposalsAsked, parseProposed, parseSettingAside } from "@civicsmith/kernel-work";
 import type { ConnectionKind, RegistrationRefused, ThemeProposal, Ties, TiesStart } from "../contract.ts";
 import { assertedRun, assertRun, connectionsOfRun, withdrawRun } from "./asserting.ts";
 import { HUB_BOUND, KINDS } from "./connections.ts";
@@ -30,6 +30,7 @@ import {
   judgeFileMembership,
   judgeSharedIdentifier,
   markFileMembershipsStale,
+  openThemeProposals,
   overlaps,
   parseAssert,
   parseAsserted,
@@ -74,6 +75,7 @@ import { TiesState } from "./state.ts";
 import {
   acceptRun,
   declareThemeRun,
+  openProposalsRun,
   placeRun,
   proposeRun,
   readThemeRun,
@@ -307,6 +309,13 @@ export function startTies(
       ops,
       withdrawFromTheme,
       served(parseWithdrawPlacement, (ctx, args) => withdrawPlacementRun(state, ctx, args)),
+      null,
+      null,
+    ),
+    provideOp(
+      ops,
+      openThemeProposals,
+      served(parseProposalsAsked, (ctx, args) => openProposalsRun(state, ctx, args)),
       null,
       null,
     ),

@@ -96,7 +96,14 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, registerRoute, type WorkHold, type WorkRequest } from "@civicsmith/kernel-work";
+import {
+  bindWorkPackage,
+  createWork,
+  registerRoute,
+  registerRunQuestions,
+  type WorkHold,
+  type WorkRequest,
+} from "@civicsmith/kernel-work";
 import {
   type CitedPassage,
   createEntity,
@@ -230,6 +237,9 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   operator: { caller: actor("operator"), class: "operator", actsFor: null, session: null },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
+
+/** The question that the runs of `ai-2` count as over, which Ann may not see. */
+export const QUESTION = id("QUES-2026-0000000000000001");
 
 /** Ann sees project A, Bo project B; Ada administers and sees every project, as the operator and the scheduler do. */
 const SIGHTS: Readonly<Record<string, Sight>> = {
@@ -478,6 +488,12 @@ export async function world(
         requests.push(request);
         return { ok: true, value: true };
       },
+    }),
+  );
+  value(
+    registerRunQuestions(workKernel, {
+      over: (by) => (by === "ai-2" ? QUESTION : null),
+      sees: ({ caller }) => caller !== "ann",
     }),
   );
   const work = value(bindWorkPackage(workKernel, TIES_PACKAGE.name, [THEME_PLACEMENT_WORK]));

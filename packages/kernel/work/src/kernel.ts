@@ -10,6 +10,8 @@ import type {
   RouteAbsent,
   RouteRegistered,
   RunNotMembers,
+  RunQuestions,
+  RunQuestionsRegistered,
   WorkHold,
   WorkKernel,
   WorkKind,
@@ -26,6 +28,7 @@ import { DeclaredKind } from "./kinds.ts";
 import { accept, refuse } from "./outcome.ts";
 
 type Owner = OpDescription["owner"];
+type Made = { readonly by: string; readonly project: string | null };
 type MemberRouteOffered = Extract<Route, { readonly route: "member" }>;
 type AssistantRouteOffered = Extract<Route, { readonly route: "assistant" }>;
 
@@ -38,6 +41,7 @@ export class Kernel {
   readonly #kinds: Map<WorkKindName, DeclaredKind> = new Map();
   #member: MemberRouteOffered | null = null;
   #assistant: AssistantRouteOffered | null = null;
+  #questions: RunQuestions | null = null;
   // Set at the first request, id drawn or hand-over, whatever its outcome: from then on the packages and routes are
   // fixed for the kernel's life. After a restart a hand-over or a proposal may well come before any request.
   #closed = false;
@@ -106,6 +110,24 @@ export class Kernel {
       throw new TypeError("work: a route is the member's or the assistant's");
     }
     return accept(true);
+  }
+
+  registerQuestions(questions: RunQuestions): Outcome<true, RunQuestionsRegistered> {
+    this.#assertOpen();
+    if (this.#questions !== null) return refuse("run_questions_registered");
+    this.#questions = questions;
+    return accept(true);
+  }
+
+  // The call's sight is asked last, of a question it named itself, so it learns of no other.
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  isMadeAbout(ctx: CallContext, { by, project }: Made, about: readonly string[] | null): boolean {
+    if (about === null) return true;
+    const { projects } = ctx.sight;
+    const isSeen = project !== null && (projects === "all" || (projects as readonly string[]).includes(project));
+    if (isSeen && about.includes(project)) return true;
+    const question = this.#questions?.over(by) ?? null;
+    return question !== null && about.includes(question) && this.#questions?.sees(ctx, question) === true;
   }
 
   /** Closes the kernel: called as it is first used, before anything about the use is checked. */
@@ -220,6 +242,10 @@ export class Hold {
     return this.#kernel.requestId();
   }
 
+  isMadeAbout(ctx: CallContext, made: Made, about: readonly string[] | null): boolean {
+    return this.#kernel.isMadeAbout(ctx, made, about);
+  }
+
   // The kernel closes at the first request, even one refused: startup ends when asking begins.
   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
   async ask(
@@ -266,6 +292,14 @@ export function newRequestId(hold: WorkHold): WorkRequestId {
 
 export function registerRoute(work: WorkKernel, route: Route): Outcome<true, RouteRegistered> {
   return Kernel.of(work).register(route);
+}
+
+export function registerRunQuestions(work: WorkKernel, questions: RunQuestions): Outcome<true, RunQuestionsRegistered> {
+  return Kernel.of(work).registerQuestions(questions);
+}
+
+export function isMadeAbout(hold: WorkHold, ctx: CallContext, made: Made, about: readonly string[] | null): boolean {
+  return Hold.of(hold).isMadeAbout(ctx, made, about);
 }
 
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started

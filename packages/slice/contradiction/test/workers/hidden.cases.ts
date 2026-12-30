@@ -18,7 +18,7 @@ async function answered(w: World, candidate: string, who: CallerName) {
     listed: await w.listed({}, who),
     marks: [await w.marks(asked(a), who), await w.marks(asked(b), who)],
     items: JSON.parse(JSON.stringify(await w.items(who))),
-    open: C.recommendationsOpen(w.acting, await w.as(who), { request: null, after: null, limit: 50 }),
+    open: C.recommendationsOpen(w.acting, await w.as(who), { request: null, after: null, limit: 50 }, w.work),
     judged: actedOn,
   };
 }

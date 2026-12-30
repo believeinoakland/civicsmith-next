@@ -1020,11 +1020,11 @@ export const readProposal: Op<
 > = readProposalImpl;
 
 /** Takes a project or `null` (proposals made for none), or 1 to 200 ids (`about`) in place of it, for those made for
- *  any project among them, one the viewer may not see finding nothing and not being told; a state (`open`, `adopted`,
- *  `set_aside`, one adopted since included, or `all`), a position and a limit (at most 50 by default, 200 at most), and
- *  answers a page of proposals the viewer may see as `readProposal` does; any other is neither listed nor counted. A
- *  position is the id of a proposal the viewer may see; any other is `position_malformed`, a hidden proposal's as one
- *  never made. */
+ *  any project, or in a run over any question, among them, one the viewer may not see finding nothing and not being
+ *  told; a state (`open`, `adopted`, `set_aside`, one adopted since included, or `all`), a position and a limit (at
+ *  most 50 by default, 200 at most), and answers a page of proposals the viewer may see as `readProposal` does; any
+ *  other is neither listed nor counted. A position is the id of a proposal the viewer may see; any other is
+ *  `position_malformed`, a hidden proposal's as one never made. */
 // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const proposals: Op<
