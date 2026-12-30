@@ -87,8 +87,8 @@ export const redactor: Redactor = async (original, read, removals, shownElsewher
   const places = removals.map(({ place }) => place);
   const made = await redactFile(source, places, { declaredType: original.mediaType, shownElsewhere });
   if (!made.ok) return { ...made, shownAt: made.shownAt as unknown as readonly JsonValue[] };
-  const { bytes, mediaType, leftOut, unsought, stillShown, unread } = made;
-  const value = { bytes, mediaType, leftOut, unsought, stillShown, unread };
+  const { bytes, mediaType, leftOut, unsought, stillShown, unread, followed } = made;
+  const value = { bytes, mediaType, leftOut, unsought, stillShown, unread, followed };
   return {
     ok: true,
     value: value as typeof value & { stillShown: readonly JsonValue[]; unread: readonly JsonValue[] },

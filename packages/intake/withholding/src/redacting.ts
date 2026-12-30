@@ -186,6 +186,12 @@ export const forgetFlagWords =
 
 // ---- what is told of redactions ----
 
+/** The places of a PDF's words, of whose width nothing was told with a copy made before it was looked for. */
+const perhapsFollowed = (removals: readonly C.Removal[]): readonly number[] =>
+  removals.flatMap(({ place }, at) =>
+    place.at === "extent" && (place.extent as { readonly kind?: unknown }).kind === "pdf-page" ? [at] : [],
+  );
+
 /** A redaction as the call may see it, whoever sees its document; `null` for one whose copy became a document that is
  *  held no more (`gone`, or with no approval once that was purged), or that the call may not see. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
@@ -193,12 +199,13 @@ function redactionSeen(state: State, ctx: CallContext, row: Row): C.Redaction | 
   const document = String(row.document) as Document;
   if (!isSeen(state, ctx, document)) return null;
   const copy = String(row.copy) as Sha256Hex;
+  const removals: readonly C.Removal[] = JSON.parse(String(row.removals));
   const told = {
     redaction: String(row.redaction),
     document,
-    removals: JSON.parse(String(row.removals)),
+    removals,
     made: String(row.made),
-    told: row.told === null ? null : JSON.parse(String(row.told)),
+    told: row.told === null ? null : { followed: perhapsFollowed(removals), ...JSON.parse(String(row.told)) },
     copy,
     bytes: Number(row.bytes),
     by: String(row.by_actor),
@@ -331,13 +338,13 @@ export async function redactRun(state: State, ctx: CallContext, args: Redacting)
       const { code, detail, place, shownAt } = redacted;
       return keepRefusal({ why: code, detail, place, shownAt });
     }
-    const { bytes, mediaType: type, leftOut, unsought, stillShown, unread } = redacted.value;
+    const { bytes, mediaType: type, leftOut, unsought, stillShown, unread, followed } = redacted.value;
     // More than can be kept with a copy: the member couldn't be told where to look.
-    if (bytesIn({ stillShown, unread, unsought }) > TOLD_BYTES_MAX)
+    if (bytesIn({ stillShown, unread, unsought, followed }) > TOLD_BYTES_MAX)
       return keepRefusal({ why: "file_unreadable", detail: "too_large", place: null, shownAt: [] });
     const kept = await files.keep(only(bytes), null);
     if (!kept.ok) return refuse(notMismatched(kept.code));
-    const said: C.CopyTold = { leftOut, unsought, stillShown, unread };
+    const said: C.CopyTold = { leftOut, unsought, stillShown, unread, followed };
     return accept<Made>({ file: kept.value, told: said, name: seen.name, mediaType: type });
   }
   /** Keeps why the copy was refused, for the member alone, unless the document has gone from them meanwhile. */

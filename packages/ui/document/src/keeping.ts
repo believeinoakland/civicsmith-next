@@ -713,12 +713,19 @@ type Redaction = Reads["redactions"]["redactions"][number];
 const placesOf = (all: readonly unknown[]): View => list(all.map((one) => placeOf(one as Placed)));
 
 /** What the redactor says of a copy, so that whoever judges it is told each thing that was not proved: where covered
- *  words still show, where the copy could not be read, which removals were not looked for in the rest of it, and what
- *  else it leaves out. */
+ *  words still show, where the copy could not be read, which removals were not looked for in the rest of it, of which the
+ *  page may still show how long the words were, and what else it leaves out. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 function toldOfCopy({ told, removals }: Redaction): View | null {
   if (told === null) return null;
-  const { stillShown, unread, unsought, leftOut } = told;
+  const { stillShown, unread, unsought, followed, leftOut } = told;
+  const covered = (indexes: readonly number[]): View =>
+    list(
+      indexes.flatMap((index) => {
+        const removal = removals[index];
+        return removal === undefined ? [] : [coverPlace(removal)];
+      }),
+    );
   return together(
     stillShown.length === 0
       ? null
@@ -732,17 +739,8 @@ function toldOfCopy({ told, removals }: Redaction): View | null {
           layout("note", said({ key: "screen.document.copy-unread", values: { count: unread.length } })),
           placesOf(unread),
         ),
-    unsought.length === 0
-      ? null
-      : together(
-          layout("note", said("screen.document.copy-unsought")),
-          list(
-            unsought.flatMap((index) => {
-              const removal = removals[index];
-              return removal === undefined ? [] : [coverPlace(removal)];
-            }),
-          ),
-        ),
+    unsought.length === 0 ? null : together(layout("note", said("screen.document.copy-unsought")), covered(unsought)),
+    followed.length === 0 ? null : together(layout("note", said("screen.document.copy-followed")), covered(followed)),
     alsoLeftOut(leftOut),
   );
 }

@@ -18,9 +18,14 @@ import { redactFile as redactFileImpl } from "./src/redact.ts";
  *   part outside the body, an item of the envelope, an image, or a page of a PDF or a region of one. In an office file
  *   or a text it takes the words it covers, a slide's with those of its boxes, notes and comments, and a picture there
  *   goes by its own extent; of a PDF it takes everything it covers. A rectangle of a page is held to be made to fit words,
- *   as `findPlaces` makes it: what was drawn to fit them too, as a line beneath, goes with them, and the black over them
- *   doesn't tell how wide they were: it goes along their line to the letter, picture, drawing or note that stays
- *   at either side, or to the page's edge, whatever words went. `chars`, for an extent that names one passage of text or one cell of a sheet (never a page of a PDF or a range of
+ *   as `findPlaces` makes it: what was drawn to fit them too, as a line beneath, goes with them, and the copy
+ *   doesn't tell how wide they were, or says that it does (`followed`). Where other words stand on their line, up to a
+ *   column, a drawing or a field beside them, that line is closed up: its words are written again one after another, each
+ *   as its font has it, with a black mark of one length for each place covered, and nothing on it stands where it stood,
+ *   nor is spaced as it was; blanks, dots and other signs that filled it up are fewer, and drawings, links and notes on it go. Where it
+ *   can't be so and still say what it said, as on a picture, with words struck out, or in a script written from the right,
+ *   all of it goes, and is black. Where no other words stand there, the black goes along the line as far, or to the page's
+ *   edge, whatever words went. `chars`, for an extent that names one passage of text or one cell of a sheet (never a page of a PDF or a range of
  *   cells), narrows it to the characters `[from, to)` of that passage's text as `found/formats` reads it, so that a
  *   name goes and its sentence stays; of a slide's extent, those of the slide's own words, without its boxes and notes.
  *   A cell of a workbook is cut so only where it holds plain words: a number, a date, a formula or what one gave, a
@@ -76,7 +81,8 @@ export type LeftOut =
   /** Data a program keeps for itself: private data, bound data stores, printer settings, calculation order, a drawing
    *  written a second time for a program, a picture that nothing an office file shows names; of a workbook in which a
    *  cell was removed, all that it keeps beside its cells and that isn't known to be harmless, such as its queries, its
-   *  scenarios, the cells it kept of other workbooks, and the fields or the picture that a cell holds beside its words; of a web
+   *  scenarios, the cells an XLSX kept of other workbooks (an OpenDocument one has them as a
+   *  sheet, which stays and is searched as any), and the fields or the picture that a cell holds beside its words; of a web
    *  page its comments, its templates, and the descriptions and attributes that nothing of the page is shown by. */
   | "program_data"
   /** Files attached or embedded, and sound and video; of a web page all that it carries in itself, its pictures too, and
@@ -91,14 +97,15 @@ export type LeftOut =
   /** Text a PDF or an office file states for those who cannot see its page, on the pages and in the passages changed,
    *  and the names of the drawings in those. */
   | "text_descriptions"
-  /** Lines, shapes and small pictures drawn in the page that reached into an area removed and went whole; what a picture
+  /** Lines, shapes and small pictures drawn in the page that reached into an area removed and went whole, or stood on a line
+   *  that was closed up, as what underlines its other words; what a picture
    *  that a PDF's words stood on showed beside them on their line, as far as the black over them goes; in an office
    *  file, pictures that went black with a marked one, or with words, since they stand in one drawing with it. */
   | "drawings"
   /** Comments, form fields and other notes laid on a page that reached into an area removed from beyond it, and went
-   *  whole. */
+   *  whole; and notes on a line that was closed up. */
   | "notes"
-  /** Links in the passages changed, and those of a page that reached into an area removed. */
+  /** Links in the passages changed, and those of a page that reached into an area removed or lay on a line closed up. */
   | "links"
   /** Words deleted with changes tracked, in the paragraphs changed; the whole log of an OpenDocument workbook's. */
   | "tracked_changes"
@@ -120,8 +127,8 @@ export type LeftOut =
    *  removed whole: bookmarks, properties, a field's code, a web page's title, styles and attributes. Of a workbook in
    *  which a cell was removed, what its form's controls were set to, and properties linked to a cell. And what a
    *  PDF still held that none of its pages leads to, whatever it says: pages taken out of it, and the form fields and
-   *  comments that no page lists; and the letters and annotations of a page marked by sight that show nothing
-   *  (`bySight`). */
+   *  comments that no page lists; and the letters and annotations that show nothing, of a page marked by sight
+   *  (`bySight`) and on a line that lost words. */
   | "hidden_words";
 
 /**
@@ -140,12 +147,19 @@ export type LeftOut =
  * page's copy holds nothing that was not read, and a text in which something can't be is refused.
  *
  * `followed` lists, by their index, the places of a PDF given by a rectangle of the page's own space by which the page
- * still shows how wide the words were, so that whoever knows them for one of a few could measure which: those right
- * after which a letter, or a drawing, a comment or a field no higher than a few lines, begins on the line, less than
- * about two letters' width on, to the left where a script written from the right stays, or right after which another
- * such place begins that is listed; and those on a line that isn't level, over which the black is the higher the longer
- * they were. One that nearly fills its column is among them, though the next may begin there anyway. A larger area
- * drawn there by hand hides it. Of any other file it is empty.
+ * still shows how wide the words were, or may, so that whoever knows them for one of a few could measure which. A line's
+ * own width is hidden by closing it up (`Place`). A place is listed unless its line is shown to stand free on the page, so
+ * that nothing which stays there can have been fitted to it; one in a layout that nobody thought of is listed too. Shown is
+ * that by all of these: nothing ends the line, on either side, but the sign before a part of a list; it is level, and its
+ * blanks are as wide as others of the page; it begins at the page's margin as others do, or is set to the right or the middle as two
+ * more are; its letters are as large as some on another line; nothing is drawn beneath the words or raised beside the line;
+ * the words aren't several parts of the file's structure; and on the rows around it, up and down to the first that runs on
+ * past its end as a sentence does, nothing begins behind that end, no column, no word by itself, and no side of a drawing, a field or a
+ * note, but words set by the sheet (to its middle or its right margin), and what is drawn beneath another line's words or, half as
+ * wide as the sheet, in its middle; nor does a column begin or end behind it both over the line and beneath it. So one in a sentence, a list or a
+ * letter's text is seldom listed; one in a table, a form, a box, a letterhead's block or a page of two columns nearly always
+ * is, whether or not the words did set the width, which nobody can tell. A larger area drawn there by
+ * hand hides it: of a column, the whole table or page. Of any other file it is empty.
  *
  * Not looked for: a passage of one word, or of fewer than eight letters or digits, where it is run on to another word
  * (any other is found run on too, but for a figure run on to a figure); a word or a figure among the format's own, such
@@ -157,9 +171,14 @@ export type LeftOut =
  *
  * Not proved, since no reading of the copy can tell: that a person cannot work out what was removed from what is left,
  * such as a total beside the other figures (but for what a workbook's formula gave, `whole_cells`), a sentence about it,
- * the place of a row in a list sorted by it, or, on a page of a PDF, the width of the gap before a letter that stays (`followed` says where), or where the words before it
- * stand in a line set to the right, to the middle or to both edges, and of a column or a box of several lines as wide as
- * the longest of them. Where no letter follows, the page says nothing of how many went, where each stood or how far they
+ * the place of a row in a list sorted by it, or, on a page of a PDF, of a place in `followed`, the width of a column, a box
+ * or a block, the size of letters shrunk to fit, or how many words of it were marked. Nor, of any place there: where its
+ * line broke, and over how many lines the words ran, which in a text that runs on from line to line tells how wide they were
+ * but for the width of the next line's first word, and is so of nearly every place in one; how small a program made a whole page to fit its widest row; whether its
+ * letters were set apart by more than a seventh of their height; by chance, what stands by it just as words of a sentence would: a line that begins as others
+ * do though a block beside it was as wide as it, or a column blank on the words' own row that on the rows around it stands
+ * off, to a sixteenth of a letter's height, by a blank between words; and what an area drawn
+ * by hand leaves in sight beside it. Else the page says nothing of how many letters went, where each stood or how far they
  * reached. Nor do the fonts
  * tell which letters went, or in which order they first came; nor a PNG's rows, by how they are written, what they
  * showed; nor an office file, by its runs, the marks of its spelling checker and of languages, the widths and
