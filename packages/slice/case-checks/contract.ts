@@ -897,6 +897,7 @@ export type RulesHad = {
  *    `unmentioned`, what was left out of a question and is not mentioned in the case;
  *    `unbroken`, the outcomes carried whose breach the case doesn't state as one, and the cures whose later act it doesn't
  *    state as having followed the rule;
+ *    `unshown`, the outcomes left out since the case carries nothing that shows them, though the record holds what does;
  *    `acts`, of each determination stated, the documents that give what is told of its act beside its kind and day, for
  *    whoever has a document's words left out of a copy; the zone in which its days are told, that of its outcome, `null`
  *    for none; and what of it would fit another act too (`ActFits`), `null` where
@@ -993,6 +994,7 @@ export type DeterminationsForCases = {
     readonly against: readonly (RuleOf & { readonly named: boolean; readonly part: ListPart | null })[];
     readonly unmentioned: readonly (RuleOf & { readonly question: string; readonly document: Id<string> })[];
     readonly unbroken: readonly string[];
+    readonly unshown: readonly string[];
     readonly acts: readonly {
       readonly determination: Id<string>;
       readonly from: readonly Id<string>[];

@@ -16,6 +16,8 @@ export const NOWHERE: Where = Object.freeze({
   axis: null,
   part: null,
   sentence: null,
+  exclusion: null,
+  contradiction: null,
 });
 export type TextAt = {
   readonly text: string;
