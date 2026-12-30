@@ -10,6 +10,7 @@ import {
   type Ask,
   act,
   called,
+  explained,
   facts,
   field,
   fold,
@@ -182,7 +183,7 @@ function whole(names: Names, proposal: StatementProposal): readonly ViewPart[] {
           layout("note", inLine(said(codeWord("office-acts", whose)), passageNamed(names, cites))),
         ),
       ],
-      ["screen.power.proposed-why", written(why)],
+      ["screen.power.proposed-why", explained(why)],
     ]),
   ];
 }
