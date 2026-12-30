@@ -224,9 +224,9 @@ export const changeSeen: typeof C.changeSeen = (obligations, ctx, change) =>
   changeSeenRead(ObligationsState.of(obligations).serve(), ctx, change);
 
 export const changesAt: typeof C.changesAt = (obligations, obligation, occurrence) =>
-  recordedOf(ObligationsState.of(obligations).serve(), obligation, occurrence).map(({ recorded_at }) =>
-    text(recorded_at),
-  ) as readonly Instant[];
+  recordedOf(ObligationsState.of(obligations).serve(), obligation, occurrence).map(
+    ({ recorded_at }) => text(recorded_at) as Instant,
+  );
 
 export const changeLimits: typeof C.changeLimits = (obligations, whole, change) =>
   changeLimitsRead(ObligationsState.of(obligations).serve(), whole, change);
