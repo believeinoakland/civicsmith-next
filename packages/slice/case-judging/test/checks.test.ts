@@ -1637,11 +1637,11 @@ test("what a contradiction, a person's basis or the timeline names is in the doc
   const person = (basis: CaseDocument["people"][number]["basis"], cites = [side.at], name = "Bo Chen") => ({
     people: [{ name, basis, cites }],
   });
-  for (const basis of ["act", "position", "tie", "interest"] as const) {
+  for (const basis of ["act", "position", "tie", "interest", "private_party"] as const) {
     clean("reference_unlisted", person(basis));
     has("reference_unlisted", person(basis, []), {});
   }
-  for (const basis of ["consent", "already_public", "private_party"] as const)
+  for (const basis of ["consent", "already_public"] as const)
     clean("reference_unlisted", person(basis, []));
   has("reference_unlisted", person("consent", [], " "), {});
   const item = { when: null, what: "It was signed", source: { material: MEMO } };

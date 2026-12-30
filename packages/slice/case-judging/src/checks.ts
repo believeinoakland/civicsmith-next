@@ -637,7 +637,7 @@ function saysWhence(material: Material): boolean {
 }
 
 // What a person may be named for that the case itself has to show.
-const SHOWN: readonly NamedPerson["basis"][] = ["act", "position", "tie", "interest"];
+const SHOWN: readonly NamedPerson["basis"][] = ["act", "position", "tie", "interest", "private_party"];
 
 const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Place[]>> = {
   no_relied_on_finding: ({ doc }) => (doc.findings.some(({ role }) => role === "relied_on") ? [] : [{}]),
