@@ -456,8 +456,9 @@ export type DocumentCheck =
   // canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
   | "reference_unlisted"
   /** A person is named beside their race, ethnicity, sex, age or the like (`NamedPerson.beside`), and nothing cited for
-   *  them is a leg that supports its finding and quotes a document's words. Which of those state the fact no program
-   *  reads: the owner cites the passage that does, and a reader of the case sees it with the reason. */
+   *  them is a leg that supports its finding and quotes a document's words, which a member's own account isn't. Which of
+   *  those state the fact no program reads: the owner cites the passage that does, and a reader of the case sees it with
+   *  the reason. */
   // canon:23w6jr — A person named for what they did is named without their race, ethnicity, sex, age or the like, unless it is material to the case and the words a finding rests on state it
   | "person_fact_not_quoted"
   /** The title, whom the case is addressed to and for what, the area of government, the words of a stake declared, what
@@ -872,9 +873,10 @@ export const wordOfOne: (
  *  calculation state that nothing they are held to holds, where a program can't tell that it isn't so, with the text and
  *  the words: an amount rounded without saying so, a count under a hundred, an amount that may be added up or a share that
  *  may be worked out from what is held; a rule's number; an office by its common name, or a name of which its last word or
- *  its word for an office stands there; a name that another part of the case holds; anything in an exclusion, unless it
- *  says that the team doesn't have what it names or left it out, or in a claim with a leg on another edition. It refuses
- *  nothing: an owner is shown each, and judges it. A text with something that is refused is not among them. Never throws. */
+ *  its word for an office stands there; a name that another part of the case holds, though for a finding's claim not where
+ *  another claim alone does; a day that is given in two places, or a quotation of what a member wrote of a calculation;
+ *  the names of what is said of a calculation, and of a title in capitals, where any word may be one; anything in an
+ *  exclusion, or in a claim with a leg on another edition. It refuses nothing: an owner is shown each, and judges it. A text with something that is refused is not among them. Never throws. */
 // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
 // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
 export const wordsToCheck: (document: CaseDocument) => readonly { readonly is: HeldText; readonly says: string }[] =

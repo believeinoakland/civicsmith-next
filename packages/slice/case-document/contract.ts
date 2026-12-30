@@ -1046,7 +1046,7 @@ export type TextHeld = {
 /** Takes a case document and returns every such text with what it is held to: a claim to its own legs; the title to the
  *  relied-on findings; words on a contradiction to its sides and findings; and words on a calculation to that and what
  *  its inputs were read from. A claim with a leg on another edition and an exclusion speak of what the case doesn't
- *  hold. A title each of whose longer words begins with a capital may use every name in it: none can be told there. */
+ *  hold. Of a title each of whose longer words begins with a capital no name can be told, so its words are only told. */
 // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 // canon:kz6rn4 — The disclosure is stated and attributed

@@ -154,7 +154,7 @@ test("an input that may not travel leaves the calculation in part and its findin
 });
 
 // canon:v9cwcd — A calculation that differs or is tied to no source isn't published, disclosed or not
-test("a recipe the case itself says differs is told as that, and counts against its finding, since no such case is published", async () => {
+test("a recipe the case itself says differs is told as stated, and a case with one isn't sound, whatever it says of it", async () => {
   const stated = calculation().results;
   const other = { ...stated, undeterminedRows: 2 };
   const { answer, finding } = await made(
@@ -167,7 +167,8 @@ test("a recipe the case itself says differs is told as that, and counts against 
       why: { on: "results", at: "undeterminedRows" },
     },
   ]);
-  assert.deepEqual([parts(answer), codes(answer.differs)], [[], ["check_fails"]]);
+  const refused = answer.differs.map((one) => (one.code === "check_fails" ? one.fault.check : one.code));
+  assert.deepEqual(refused, ["calculation_not_borne_out"]);
   assert.deepEqual([answer.result, finding.result], ["did_not_recreate", "did_not_recreate"]);
   // What it says covers its results, and no other place it could part.
   const keyed = await made(calculation({ resultKey: digest("another"), recomputed: "differs", disclosed: "Off." }));

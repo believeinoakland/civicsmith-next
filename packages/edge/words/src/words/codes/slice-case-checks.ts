@@ -170,7 +170,7 @@ export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "noti
   flag_open:
     "This sentence was flagged as not borne out by what it cites, and nobody has answered. Change it, cite what shows it, or set the flag aside.",
   words_to_check:
-    "Nothing found in the case holds these words, and a program can't tell whether they are so: an amount rounded or worked out, an office by another name, or something the case doesn't have. Check that what the case shows bears them out, or change them.",
+    "The evidence for this doesn't have these words as they stand, and a program can't tell whether they are right. They may be a rounded amount, a total you worked out, another name for an office, or something the case doesn't include. Check them against the evidence, or change them.",
   name_in_small_letters:
     "This may be the name of a person whom the case doesn't name. If it is, say why the case names them, or write it without the name. What a member signed or observed only that member can write anew.",
   left_out: "This is left out, since it would tell the hour.",

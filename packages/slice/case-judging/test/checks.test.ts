@@ -1545,7 +1545,9 @@ test("what no program can tell is not borne out is told to the owner, and refuse
   assert.deepEqual(wordsToCheck(caseOf(left("It bears on nothing here"))), [
     { is: { exclusion: 0 }, says: "$2 million" },
   ]);
-  assert.deepEqual(told(left("We never got it")), []);
+  assert.deepEqual(told(left("We never got it")), ["$2 million"]);
+  // In a title in capitals any word may be a name, so its words that nothing shows are told.
+  assert.deepEqual(told({ title: "What Dee Park Did" }), ["Dee Park Did"]);
 });
 
 // canon:ang3nk — Every finding in a case has at least one piece of evidence for it that counts
@@ -1894,6 +1896,11 @@ test("a fact about people has a reason and a finding, and nobody is named beside
   has("person_fact_not_quoted", { people, personFacts: [race] }, {});
   const quoted = [{ to: "leg", finding: "lease", leg: 0 }] as const;
   clean("person_fact_not_quoted", { people: [{ ...people[0], cites: quoted }], personFacts: [race] });
+  // Nor is a member's own account.
+  const [first, ...others] = caseOf().materials as [Material, ...Material[]];
+  const seen = { ...everyForm().materials.find(({ is }) => is === "observation"), sha256: first.sha256 } as Material;
+  const byAccount = { materials: [seen, ...others], people: [{ ...people[0], cites: quoted }], personFacts: [race] };
+  has("person_fact_not_quoted", byAccount, {});
   clean("person_fact_not_quoted", { people: [{ name: "Bo Chen", basis: "tie", cites }], personFacts: [race] });
   for (const wrong of [{ why: " " }, { cites: [] }, { cites: [{ to: "finding", finding: "none" }] }] as const)
     has("reference_unlisted", { personFacts: [{ ...race, ...wrong }] }, {});
