@@ -21,6 +21,7 @@ import * as datasets from "@civicsmith/substrate-datasets";
 import * as entities from "@civicsmith/substrate-entities";
 import * as judgments from "@civicsmith/substrate-judgments";
 import * as law from "@civicsmith/substrate-law";
+import * as likeCases from "@civicsmith/substrate-like-cases";
 import * as money from "@civicsmith/substrate-money";
 import * as moneySums from "@civicsmith/substrate-money-sums";
 import * as binding from "@civicsmith/substrate-norm-binding";
@@ -252,6 +253,7 @@ test("each op is asked for by its own name", () => {
     ...money,
     ...moneySums,
     ...datasets,
+    ...likeCases,
     ...analysis,
     ...analysisProposals,
     ...norms,
@@ -2667,6 +2669,7 @@ const UNSAID = {
   editionsRemoved: [],
   resolution: { undetermined: "not_stated", said: null },
   sourceDate: null,
+  frozen: null,
 };
 
 const EXACT = (value: string) => ({ value, sign: "+", precision: "exact" });
@@ -4068,4 +4071,315 @@ test("a duty is withdrawn with a reason, and then says who did and why, and asks
   // Withdrawn before its day it has no time, and that isn't said to have been corrected.
   assert.ok(!oneTime(gone, null).keys.includes("screen.due-date.no-occurrence"));
   assert.ok(oneTime(REPORT, null).keys.includes("screen.due-date.no-occurrence"));
+});
+
+const USES = {
+  ...{ of: "uses", powers: ["DUT-1"], office: "ENT-2", from: "2025-01-01", to: null, classBy: null },
+  ...{ undated: 2, canceled: 0, unlinked: 14 },
+};
+const ACT_COLUMNS = [
+  ...["event", "act", "provision", "covered", "decider", "subject", "subject_class", "relationship"],
+  ...["date", "month", "year", "reason_said", "reason", "decision_said", "decision"],
+];
+const ACT_CELLS = [
+  ...["EVT-1", "waiver", 'STD-1#"§ 4"', "yes", "ENT-3; ENT-4", "ENT-5", null, "none held"],
+  ...["2026-02-03", "2026-02", "2026", "not_looked_for", null, "stated", "granted"],
+];
+const actsTable = (more: object = {}) => ({
+  ...UNSAID,
+  ...{ key: "f".repeat(64), capture: null, extent: null, rows: 1, focus: "PROJ-1", frozen: USES, leftOut: null },
+  ...{ columns: ACT_COLUMNS.map((name) => ({ name, type: "string", resolves: null })), vintage: null },
+  ...{ undetermined: { count: 0, listed: [] }, supersededBy: null, unordered: null, ...byAna },
+  ...more,
+});
+/** What cells are named by: everybody by a name, an event by its kind, and the one rule by its citation. */
+const NAMING = {
+  names: {
+    ...NAMES,
+    event: () => ({ kind: "waiver", when: null, putOff: false, participants: [], concerns: [], within: null }),
+  },
+  rules: new Map([["STD-1", yes({ citation: "P.E.B.L." })]]),
+};
+/** The page of a table of acts. */
+const actsPage = (table: object = {}, memory: object = {}, readings: object = {}) => {
+  const given = { table: actsTable(table), rows: page({ row: 1, cells: ACT_CELLS }) };
+  const of = named([{ id: "DUT-1", name: { act: "waive the permit fee" } }]);
+  return drawn(calculation, {
+    subject: `table-${"f".repeat(64)}`,
+    memory,
+    readings: {
+      table: yes({ given, more: { rows: yes({ given, ...NAMING }), of, stands: yes({ now: "differ" }) } }),
+      ...readings,
+    },
+  });
+};
+/** What the first row of the first table of a view shows, by its columns. */
+function cellsShown(view: unknown): string {
+  if (typeof view !== "object" || view === null) return "";
+  const at = view as { rows?: readonly unknown[]; columns?: readonly { cell: (row: unknown) => unknown }[] };
+  if (Array.isArray(at.columns) && typeof at.columns[0]?.cell === "function")
+    return JSON.stringify(at.columns.map(({ cell }) => cell(at.rows?.[0])));
+  return Object.values(view).map(cellsShown).join("");
+}
+const COUNTED = {
+  ...{ all: 300, counted: 61, apart: [{ why: "reason_not_looked_for", acts: 239 }] },
+  beside: { undated: 2, canceled: 0, outside: null, unlinked: 14, takenBack: 1 },
+};
+const measuring = (measure: object, behind: unknown = null) =>
+  yes({ given: { measure: { by: "decision", within: [], ...measure }, acts: COUNTED, behind }, ...NAMING });
+const ALIKE = { measures: { kind: "consistency", alike: ["decider", "provision"] } };
+const group = (more: object) => ({
+  ...{ values: ["ENT-3", 'STD-1#"§ 4"'], acts: 20, commonest: "granted" },
+  endings: [
+    { ended: "granted", acts: 12 },
+    { ended: "denied", acts: 8 },
+  ],
+  ...more,
+});
+const like = (...groups: readonly object[]) => ({ like: groups, tied: { groups: 1, acts: 6 }, more: 0 });
+/** The page of a measure over a table of acts, with what is behind it. */
+const measured = (kind: string, behind: unknown, memory: object = {}, more: object = {}, readings: object = {}) =>
+  calculated(
+    {
+      ...{ kind, focus: "PROJ-1", inputs: [{ name: "acts", ref: { table: "f".repeat(64) } }] },
+      terms: { counts: "ended in one of these ways: Denied", population: "", definition: "" },
+    },
+    { measured: yes({ given: {}, more: { behind, ...more } }), ...readings },
+    memory,
+  );
+const ticking = (ticks: Readonly<Record<string, readonly string[]>>, typed: Readonly<Record<string, string>> = {}) => ({
+  ticked: (name: string) => ticks[name] ?? [],
+  typed: (name: string) => typed[name] ?? "",
+  chosen: () => null,
+});
+
+// canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
+// canon:af60xm — A table of a duty's occurrences gives their states, and never says whether the duty was followed
+test("a table of acts says what it is of and what it leaves out before any act, and one of a duty's acts is never called uses", () => {
+  const { keys, text, act } = actsPage();
+  const order = ["of-uses", "acts-of", "acts-undated", "acts-unlinked", "acts-linked-only", "acts-differ", "acts-rows"];
+  const places = order.map((key) => keys.indexOf(`screen.calculation.${key}`));
+  assert.ok(
+    places.every((at, nth) => at > (places[nth - 1] ?? -1)),
+    JSON.stringify(places),
+  );
+  assert.ok(text.includes("waive the permit fee") && !keys.includes("screen.calculation.acts-canceled"));
+  // It is made anew by the same asking, for the same project.
+  const again = { powers: ["DUT-1"], office: "ENT-2", from: "2025-01-01", to: null, classBy: null, focus: "PROJ-1" };
+  assert.deepEqual(act(OPS.freezeUses)?.args({}), again);
+  const { of: _, powers: __, unlinked: ___, office: ____, ...days } = USES;
+  const duty = { frozen: { ...days, of: "occurrences", obligation: "DUT-9", outside: 0 } };
+  const listed = drawn(calculation, { readings: { tables: yes({ given: page(actsTable(duty)), more: {} }) } }).keys;
+  for (const told of [actsPage(duty).keys, listed])
+    assert.ok(told.includes("screen.calculation.of-duty") && !told.includes("screen.calculation.of-uses"));
+  assert.ok(!actsPage(duty).keys.includes("screen.calculation.measure"));
+});
+
+// canon:7x50zn — Members see "obligation" for a duty or a prohibition, and "power" for what an office may do
+test("who acted, under which rule and how is told by name in a table's cells and in a group of like cases alike", () => {
+  const { view } = actsPage();
+  const row = `${cellsShown(view)}${JSON.stringify(panels(view))}`;
+  for (const said of ["Name of ENT-3", "Name of ENT-4", "Name of ENT-5", "office-acts.granted", "P.E.B.L."])
+    assert.ok(row.includes(said), said);
+  // An empty cell says why, by the cell beside it, and one that says that nothing is held says that.
+  assert.ok(row.includes("acts-table.not_looked_for") && row.includes("screen.calculation.acts-none-held"));
+  const { text } = measured("consistency", measuring(ALIKE, like(group({}))));
+  for (const said of ["Name of ENT-3", "P.E.B.L.", "§ 4", "acts-table.decider"]) assert.ok(text.includes(said), said);
+});
+
+// canon:9pqt3j — What is measured over uses of powers: outcome shares, consistency, change after a norm changed, reasons missing or repeated, waivers
+test("each of the six questions is asked with only what it needs, and worked out only once which acts count was looked at for it", async () => {
+  const table = "f".repeat(64);
+  const columns = yes({ by: "decision", columns: [{ column: "decider", called: null, ofPeople: false }] });
+  const form = (measure: object, readings: object = {}) =>
+    actsPage(
+      {},
+      { form: "measure", measuring: { kind: "", within: [], asked: null, ...measure } },
+      { columns, ...readings },
+    );
+  const FIELDS = ["measure-ended", "measure-day", "measure-alike"].map((key) => `screen.calculation.${key}`);
+  const needs = (kind: string) => FIELDS.filter((key) => form({ kind }).keys.includes(key));
+  assert.deepEqual(needs("outcome_share"), FIELDS.slice(0, 1));
+  assert.deepEqual(needs("before_after"), FIELDS.slice(0, 2));
+  assert.deepEqual(needs("consistency"), FIELDS.slice(2));
+  for (const kind of ["reasons_missing", "reasons_repeated", "waiver_share"]) {
+    assert.deepEqual(needs(kind), []);
+    const asking = form({});
+    choosing(asking.view, "measure-0")(kind);
+    assert.deepEqual(asking.remembered, [
+      { tried: null, measuring: { kind, within: [], asked: { table, measures: { kind }, within: [] } } },
+    ]);
+  }
+  const looked = (kind: string, given: object): unknown => {
+    const asking = form({ kind });
+    pressed(asking.view, "which-count")(given);
+    const [{ tried, measuring: now }] = asking.remembered as [{ tried: unknown; measuring: { asked: unknown } }];
+    return tried ?? now.asked;
+  };
+  const all = ["granted", "granted_in_part", "denied", "imposed", "not_imposed", "other"];
+  const asked = { table, measures: { kind: "outcome_share", ended: ["denied"] }, within: [] };
+  assert.deepEqual(looked("outcome_share", ticking({ "ended-0": ["denied"] })), asked);
+  assert.deepEqual(looked("outcome_share", ticking({ "ended-0": all })), {
+    missing: "screen.calculation.measure-ended-all",
+  });
+  assert.deepEqual(looked("before_after", ticking({ "ended-0": ["denied"] })), {
+    missing: "screen.calculation.measure-day-needed",
+  });
+  assert.deepEqual(looked("consistency", ticking({ "alike-0": ["decider"] })), {
+    ...{ table, measures: { kind: "consistency", alike: ["decider"] }, within: [] },
+  });
+  const ready = form({ kind: "outcome_share", asked }, { counted: measuring({ measures: asked.measures }) });
+  const work = ready.act(OPS.createCalculation);
+  assert.ok(work?.first);
+  const typed = { "question-0": "How often is a waiver denied?" };
+  assert.deepEqual(work.args(ticking({ "ended-0": ["granted"] }, typed)), {
+    missing: "screen.calculation.measure-look-needed",
+  });
+  const args = work.args(ticking({ "ended-0": ["denied"] }, typed)) as Record<string, unknown>;
+  assert.deepEqual([args.question, args.evidenceOf, args.focus], [typed["question-0"], [], "PROJ-1"]);
+  assert.equal((args.terms as { counts: string }).counts, "ended in one of these ways: Denied");
+  const give = { kind: "outcome_share", inputs: [{ name: "acts" }], recipe: { steps: [] }, period: { value: "2025" } };
+  const sent = await work.first(args, {}, async (op: { name: string }, to: unknown) => {
+    assert.deepEqual([op.name, to], ["compose_measure", { asked }]);
+    return { give };
+  });
+  assert.deepEqual(sent, { ...args, ...give });
+});
+
+// canon:k1agqy — Every measure over uses of powers states its denominator, its population and its derivation
+// canon:xw0xb7 — Groups in a measure of what offices did stand in no order of merit
+test("which acts count and which don't stands before the number, and a list behind it has counts and no share", () => {
+  const by = {
+    by: [
+      { value: "ENT-4", part: 3, of: 11 },
+      { value: "ENT-3", part: 9, of: 9 },
+    ],
+    ...{ before: null, untold: 4, ofPeople: false, more: 0 },
+  };
+  const shares = { measures: { kind: "outcome_share", ended: ["denied"] } };
+  const more = {
+    columns: yes({ by: "decision", columns: [{ column: "decider", called: null, ofPeople: false }] }),
+    shown: measuring(shares, by),
+  };
+  const { text, keys, act } = measured("outcome_share", measuring(shares), { shownBy: "decider" }, more);
+  const places = ["measure-counts", "reason_not_looked_for", '"part":"812"', "89.9%", "Name of ENT-4", "Name of ENT-3"];
+  const at = places.map((one) => text.indexOf(one));
+  assert.ok(
+    at.every((place, nth) => place > (at[nth - 1] ?? -1)),
+    JSON.stringify(at),
+  );
+  assert.ok(text.includes('"part":"3","whole":"11"') && keys.includes("screen.calculation.measure-by-untold"));
+  assert.equal(text.split("%").length, 2);
+  // Nor is it worked out again over another table.
+  assert.ok(!keys.includes("screen.calculation.work") && act(OPS.acceptCalculation));
+  // What counts can't be read, and the number still stands beneath that.
+  assert.ok(measured("outcome_share", UNREAD).keys.includes("screen.shell.could-not-read"));
+  // A member's own recipe under one of these kinds is a calculation like any other.
+  const own = measured("outcome_share", { is: "refused", refusal: { code: "not_a_measure" }, op: null });
+  assert.ok(own.keys.includes("screen.calculation.work") && !own.keys.includes("screen.calculation.measure-counted"));
+});
+
+// canon:5bxtm2 — How often like cases ended alike is counted among the acts that have a like
+test("those that ended otherwise are asked of one group by its values and every ending but its commonest and “something else”, and not of a tied one", () => {
+  const behind = measuring(ALIKE, like(group({}), group({ values: ["ENT-4", 'STD-1#"§ 4"'], commonest: null })));
+  const { view, text, remembered } = measured("consistency", behind);
+  assert.throws(() => pressed(view, `otherwise ${JSON.stringify(["ENT-4", 'STD-1#"§ 4"'])}`));
+  assert.ok(text.includes("Who decided: Name of ENT-3"));
+  pressed(view, `otherwise ${JSON.stringify(group({}).values)}`)({});
+  const [{ measuring: now }] = remembered as [{ measuring: object }];
+  const within = [
+    { column: "decider", value: "ENT-3" },
+    { column: "provision", value: 'STD-1#"§ 4"' },
+  ];
+  const measures = { kind: "outcome_share", ended: ["granted_in_part", "denied", "imposed", "not_imposed"] };
+  assert.deepEqual(now, { kind: "outcome_share", within, asked: { table: "f".repeat(64), measures, within } });
+  // Its form stands open beneath it, with nothing more to choose.
+  const open = measured(
+    "consistency",
+    behind,
+    { form: "measure", measuring: now },
+    {},
+    { counted: measuring({ measures, within }) },
+  );
+  assert.ok(open.keys.includes("screen.calculation.measure-otherwise-more"));
+  assert.ok(!open.keys.includes("screen.calculation.measure-look"));
+  const typed = { "question-0": "How often otherwise?" };
+  assert.ok("question" in (open.act(OPS.createCalculation)?.args(ticking({}, typed)) as object));
+});
+
+// canon:75fk2q — A figure over how a duty's occurrences stand stays inside the team
+// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
+test("a result or a table that has to stay in the team says so once, by the first reason that holds, on a member's own recipe too, and where that can't be read", () => {
+  const LINES = ["states", "people", "acts", "untold"].map((one) => `screen.calculation.team-${one}`);
+  const lines = (keys: readonly string[]) => keys.filter((key) => LINES.includes(key));
+  const goes = { states: false, people: [], measured: false, ofActs: false };
+  const column = [{ table: "f".repeat(64), column: "reason" }];
+  const told = (tells: object) => lines(calculated({}, { tells: yes({ ...goes, ...tells }) }).keys);
+  assert.deepEqual(told({}), []);
+  assert.deepEqual(told({ states: true, people: column, ofActs: true }), ["screen.calculation.team-states"]);
+  assert.deepEqual(told({ people: column, ofActs: true }), ["screen.calculation.team-people"]);
+  assert.deepEqual(told({ ofActs: true }), ["screen.calculation.team-acts"]);
+  assert.deepEqual(lines(calculated({}, { tells: UNREAD }).keys), ["screen.calculation.team-untold"]);
+  assert.deepEqual(lines(actsPage().keys), ["screen.calculation.team-acts"]);
+  const classBy = { by: "table", table: "e".repeat(64), column: "Race", ofPeople: true };
+  assert.deepEqual(lines(actsPage({ frozen: { ...USES, classBy } }).keys), ["screen.calculation.team-people"]);
+});
+
+// canon:1q03pn — People may be compared by race, ethnicity, sex, age or the like, inside the team
+// canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+// canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
+test("a table is made of whole powers, a column that gives a class is asked whether it is of people, and one that names its rows is declared with its identifiers", () => {
+  const resolves = { space: "person" };
+  const classes = {
+    ...{ key: "e".repeat(64), capture: "b", extent: { whole: "file" }, vintage: null, supersededBy: null },
+    ...{ unordered: null, rows: 3, ...UNSAID, ...byAna },
+    columns: [
+      { name: "Applicant", resolves },
+      { name: "Race", resolves: null },
+    ],
+  };
+  const power2 = { ...POWER, id: "DUT-2", fields: { ...POWER.fields, performance: { act: "grant a variance" } } };
+  const freeze = (memory: object) =>
+    powerWith([], {
+      memory: { form: "freeze", office: "ENT-2", ...memory },
+      readings: { powers: yes({ given: page(POWER, power2), more: {} }), projects: yes([]) },
+    });
+  const args = (memory: object, chosen: Readonly<Record<string, string>> = {}) =>
+    freeze(memory)
+      .act(OPS.freezeUses)
+      ?.args({ ...ticking({ "table-powers-0": ["DUT-1", "DUT-2"] }), chosen: (name: string) => chosen[name] ?? null });
+  assert.deepEqual(args({}), { missing: "screen.power.table-class-needed" });
+  assert.deepEqual(args({ classBy: "none" }), {
+    ...{ powers: ["DUT-1", "DUT-2"], office: "ENT-2", from: null, to: null, classBy: null, focus: null },
+  });
+  const byTable = { classBy: "table", table: classes, classColumn: "Race" };
+  assert.deepEqual(args(byTable), { missing: "screen.power.table-people-needed" });
+  const said = args(byTable, { [`table-people-${"e".repeat(64)}-Race-0`]: "yes" }) as { classBy: object };
+  assert.deepEqual(said.classBy, { by: "table", table: "e".repeat(64), column: "Race", ofPeople: true });
+  // The column that names whom each row is of gives no class.
+  assert.deepEqual(args({ ...byTable, classColumn: "Applicant" }), { missing: "screen.power.table-column-needed" });
+  assert.ok(freeze({}).keys.includes("screen.power.table-says"));
+
+  const from = { passage: PASSAGE, document: { name: "Applicants", address: null }, excerpt: null };
+  const form = drawn(calculation, {
+    memory: {
+      ...{ form: "table", columns: ["Applicant", "Race"] },
+      source: { ...calculation.memory.source, table: { words: "", chosen: from } },
+    },
+    readings: { chosen: yes({ document: "INFO-1", capture: "c".repeat(64) }), zone: yes("America/Los_Angeles") },
+  });
+  const chosen: Readonly<Record<string, string>> = {
+    ...{ "type-0-0": "string", "type-1-0": "string", "identifies-Applicant-0": "person" },
+  };
+  const declared = form.act(OPS.declareTable)?.args({
+    ...{ typed: () => "", ticked: () => [], picked: () => [] },
+    chosen: (name: string) => chosen[name] ?? null,
+  }) as { columns: readonly { role: unknown; resolves: unknown }[] };
+  assert.deepEqual(
+    declared.columns.map(({ role, resolves: by }) => [role, by]),
+    [
+      ["person_key", resolves],
+      [null, null],
+    ],
+  );
 });

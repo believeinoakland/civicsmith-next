@@ -48,11 +48,16 @@ const POWERS = 25;
 export type PowersRead = Page<Obligation> & Removed;
 
 // Asked by whom it is of, whatever that is: `powers_of` answers of an office alone, and a commission grants most waivers.
-export const askPowers = (entity: string, turned: Turned, now: () => number): Ask<NonNullable<More["powers"]>> =>
+export const askPowers = (
+  entity: string,
+  turned: Turned,
+  now: () => number,
+  limit = POWERS,
+): Ask<NonNullable<More["powers"]>> =>
   bundled(
     look(OPS.obligationsOf, {
       ...{ entity, as: "obligor", modalities: ["power"], at: utcDay(now()), withdrawn: false },
-      ...{ after: after(turned), limit: POWERS },
+      ...{ after: after(turned), limit },
     }),
     ({ items }) =>
       citations(items.flatMap(({ fields: { source } }) => ("norm" in source ? [source.norm] : []))) as Readonly<

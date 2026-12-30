@@ -68,11 +68,11 @@ export const askTables = (turned: Turned): Ask<TablesRead> =>
 /** What was read of the file a table is from; a list of uses has none. */
 const fileOf = (more: TablesRead["more"], { capture }: Table) => (capture === null ? undefined : more[capture]);
 
-/** Whether a table is a list of the held uses of powers, which was read from no document. */
-const isOfUses = ({ capture }: Table): boolean => capture === null;
+/** Whether a table is a list of what an office did, which was read from no document. */
+const isActs = ({ capture }: Table): boolean => capture === null;
 /** Whether a table is known to have no document that the member can see. */
 const hasNoFile = (table: Table, from: Reading<FileRead> | undefined): boolean =>
-  isOfUses(table) || (from?.is === "read" && from.value.given.items.length === 0);
+  isActs(table) || (from?.is === "read" && from.value.given.items.length === 0);
 
 /** What a table was read from, by its document's name; or that it is a list of uses, or has no document to be seen, and
  *  never that one is hidden. */
@@ -82,7 +82,8 @@ const fromFile = (
   from: Reading<FileRead> | undefined,
   name: (names: Names, id: string) => View,
 ): View => {
-  if (isOfUses(table)) return said("screen.calculation.of-uses");
+  if (table.frozen?.of === "occurrences") return said("screen.calculation.of-duty");
+  if (isActs(table)) return said("screen.calculation.of-uses");
   if (from?.is === "waiting") return said(UNTOLD.waiting);
   if (from?.is !== "read") return said(UNTOLD.unread);
   const [first] = from.value.given.items;
@@ -183,7 +184,7 @@ const tableRow = (table: Table, from: Reading<FileRead> | undefined, language: s
   });
 
 /** The tables as `asks` read them, a page at a time, the last read in first. */
-const listed = (view: CalculationView, end: (table: Table) => ViewPart): View => {
+const listed = (view: TableChoosing, end: (table: Table) => ViewPart): View => {
   const { readings, memory, remember } = view;
   return state(
     atTimes(readings.tables) ?? { is: "waiting" },
@@ -203,9 +204,16 @@ export const tablesHeld = (view: CalculationView): View =>
     listed(view, () => null),
   );
 
+/** What choosing a table needs of the screen it stands on. */
+export type TableChoosing = {
+  readonly readings: { readonly tables?: Reading<TablesRead | undefined> | Reading<TablesRead> };
+  readonly memory: { readonly table: Table | null; readonly turnedTables: Turned };
+  readonly remember: (more: { readonly table?: Table | null; readonly turnedTables?: Turned }) => void;
+  readonly liking: { readonly language: string };
+};
 /** Choosing one of them: each as a row with its way to choose it, and then the chosen one alone. */
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
-export function chooseTable(view: CalculationView, label: Phrase = "screen.calculation.table-which"): View {
+export function chooseTable(view: TableChoosing, label: Phrase = "screen.calculation.table-which"): View {
   const { readings, memory, remember } = view;
   const { table } = memory;
   const choose = (one: Table, isChosen: boolean): View =>

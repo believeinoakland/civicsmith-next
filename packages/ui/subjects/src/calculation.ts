@@ -3,6 +3,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { Calculation, Workbook } from "@civicsmith/substrate-analysis";
+import type { Table } from "@civicsmith/substrate-datasets";
 import {
   type Ask,
   act,
@@ -37,7 +38,9 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { actsOn, askActs, isOfDuty, usesIn } from "./acts-table.ts";
 import { askAboutRemark, askHow, askWhatColumnsHold, forWhichProject, whereItWaits } from "./calculation-asking.ts";
+import { askColumns, askMeasure, askMeasured, isMeasure, measureOn, tableMeasured } from "./calculation-behind.ts";
 import { dataOn } from "./calculation-data.ts";
 import { askDraw, askDrawsFrom, askSamples, cellSaid, drawsListed } from "./calculation-draw.ts";
 import { askLabels, chosenInLine, figureSaid, figuresShown } from "./calculation-figures.ts";
@@ -53,6 +56,7 @@ import {
   tieAnInput,
   workOut,
 } from "./calculation-forms.ts";
+import { comparing, otherwise } from "./calculation-measure.ts";
 import {
   type Acceptance,
   BEGUN,
@@ -72,6 +76,8 @@ import {
   type SourceKey,
   type SpotRead,
   TYPES,
+  teamLine,
+  teamOnly,
   valueSaid,
 } from "./calculation-page.ts";
 import { askProposed, proposedOn } from "./calculation-proposed.ts";
@@ -276,7 +282,8 @@ function method(view: CalculationView, given: Calculation, names: Names, from: F
       standing(view, given),
       layout(
         "acts",
-        opens(view, "work", "screen.calculation.work", accepted !== null),
+        // A measure is asked anew of a table made anew, and never worked out again over another.
+        isMeasure(view, given) ? null : opens(view, "work", "screen.calculation.work", accepted !== null),
         opens(view, "table", "screen.calculation.declare-table"),
         opens(view, "ask", "screen.calculation.ask"),
         accepting(view, given),
@@ -611,8 +618,20 @@ const overThis = ({ readings, memory, remember, liking }: CalculationView): View
 
 /** A table that was read in: its columns, its first rows, what could not be read of it and what was left out of it. */
 const tableOn = (view: CalculationView): View =>
-  state(atTimes(view.readings.table) ?? { is: "waiting" }, ({ given: { table, rows }, more: { from, says } }) =>
-    together(
+  state(atTimes(view.readings.table) ?? { is: "waiting" }, ({ given: { table, rows }, more }) => {
+    const { from, says } = more;
+    const uses = usesIn(table);
+    if (uses !== null || isOfDuty(table))
+      return together(
+        keptInTeam(table),
+        layout("note", sourceOf(table, from)),
+        layout("note", readInBy(table, from)),
+        removedSaid([...table.editionsRemoved, ...table.standingRemoved], view.liking.language),
+        // No page makes a table of a duty's acts, so none says more of one than that.
+        uses === null ? null : [actsOn(view, table, uses, more), comparingOn(view, table), underTable(view, table)],
+      );
+    return together(
+      keptInTeam(table),
       layout("note", sourceOf(table, from)),
       layout("note", readInBy(table, from)),
       table.vintage === null ? null : layout("note", vintageOf(table)),
@@ -652,23 +671,48 @@ const tableOn = (view: CalculationView): View =>
       ),
       formsOn(view, { table }),
       view.memory.form === "ask" ? askWhatColumnsHold(view, table) : null,
-      askedHere(view, { but: [] }),
-      overThis(view),
-      spotCheckOn(
-        view,
-        view.memory.draw,
-        [{ key: table.key, set: table.key, says: said("screen.calculation.every-row-of-it") }],
-        subsection(
-          "screen.calculation.draws",
-          drawsListed(
-            atTimes(view.readings.draws) ?? { is: "waiting" },
-            table.key,
-            view.memory.turnedDraws[table.key] ?? [],
-            turnDraws(view, table.key),
-          ),
+      underTable(view, table),
+    );
+  });
+/** What stands beneath any table: the work asked for on it, what was worked out over it, and the samples of its rows. */
+const underTable = (view: CalculationView, table: Table): View =>
+  together(
+    askedHere(view, { but: [] }),
+    overThis(view),
+    spotCheckOn(
+      view,
+      view.memory.draw,
+      [{ key: table.key, set: table.key, says: said("screen.calculation.every-row-of-it") }],
+      subsection(
+        "screen.calculation.draws",
+        drawsListed(
+          atTimes(view.readings.draws) ?? { is: "waiting" },
+          table.key,
+          view.memory.turnedDraws[table.key] ?? [],
+          turnDraws(view, table.key),
         ),
       ),
     ),
+  );
+/** That a table of acts can go nowhere, by what it was asked for. */
+const keptInTeam = ({ frozen, capture }: Table): ViewPart =>
+  teamLine({
+    states: frozen?.of === "occurrences",
+    people: frozen?.classBy?.by === "table" && frozen.classBy.ofPeople,
+    ofActs: capture === null,
+  });
+/** The way to compare the acts of a table, where it has any. */
+const comparingOn = (view: CalculationView, table: Table): View =>
+  together(
+    layout(
+      "acts",
+      table.rows === 0 ? null : opens(view, "measure", "screen.calculation.measure", true),
+      opens(view, "ask", "screen.calculation.ask"),
+    ),
+    view.memory.form === "measure"
+      ? section("screen.calculation.measure", comparing(view, table.key, table.focus))
+      : null,
+    view.memory.form === "ask" ? formsOn(view, { table }) : null,
   );
 
 /** The parts of a page that is of no calculation: a table, a trail, a sample, or nothing yet. */
@@ -740,6 +784,10 @@ function begin(view: CalculationView, of: ReturnType<typeof ofAddress>): View {
   );
 }
 
+const askActsOf = (table: Table, turned: Turned) => {
+  const uses = usesIn(table);
+  return uses === null ? {} : askActs(table, uses, turned);
+};
 const askSpot = (draw: string): Ask<SpotRead> => look(OPS.spotCheck, { draw, confidence: null });
 /** Of what a calculation counts, which it tells itself: the sample it rests on, where none was drawn here since, and the
  *  samples drawn from each table or set. */
@@ -791,6 +839,8 @@ export const calculation: Screen<Reads, Memory> = {
           documents: inputs.flatMap(({ ref }) => ("figure" in ref ? [ref.cites.document] : [])),
         })),
         rests: askRests(of.id, memory),
+        tells: look(OPS.whatCalculationTells, { calculation: of.id }),
+        measured: askMeasured(of.id, memory.shownBy),
         workbook: named(look(OPS.readWorkbook, { calculation: of.id }), ({ bindings }) => ({
           documents: bindings.flatMap(({ source: from }) => ("cites" in from ? [from.cites.document] : [])),
         })),
@@ -802,8 +852,13 @@ export const calculation: Screen<Reads, Memory> = {
             table.standing.passage !== null && {
               says: look(OPS.heldDocument, { document: table.standing.passage.document }),
             }),
+          ...askActsOf(table, memory.turnedActs),
         })),
         draws: askDrawsFrom(of.id, memory.turnedDraws[of.id] ?? []),
+      }),
+      ...(form === "measure" && {
+        ...(of.of === "table" && { columns: askColumns(of.id) }),
+        ...(memory.measuring.asked !== null && { counted: askMeasure({ asked: memory.measuring.asked }, null) }),
       }),
       ...(form === "visit" && {
         accounts: look(OPS.myObservations, { after: after(memory.turnedAccounts), limit: ACCOUNTS }),
@@ -870,8 +925,13 @@ export const calculation: Screen<Reads, Memory> = {
         return together(
           doubtOf(is) === null ? null : layout("note", doubtOf(is)),
           removedSaid(wentOf(is), view.liking.language),
-          is.engine === "workbook" ? note("screen.calculation.by-workbook") : cameTo(is),
-          countedApart(is),
+          teamOnly(view),
+          is.engine === "workbook"
+            ? note("screen.calculation.by-workbook")
+            : isMeasure(view, is)
+              ? measureOn(view, is, otherwise(view, is, tableMeasured(is) ?? ""))
+              : cameTo(is),
+          isMeasure(view, is) ? null : countedApart(is),
           againstTarget(is),
           is.engine === "workbook" ? null : method(view, is, names, { again: is }),
           spreadsheet(

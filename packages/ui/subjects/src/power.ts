@@ -43,6 +43,7 @@ import {
   timelineOf,
   UNTOLD,
 } from "./parts.ts";
+import { askFreezing, freezing } from "./power-freeze.ts";
 import {
   askBehind,
   askDone,
@@ -50,6 +51,7 @@ import {
   askUses,
   BEGUN,
   cleared,
+  FREEZE,
   formOf,
   LINK,
   linkedIn,
@@ -240,11 +242,18 @@ function usesOn(view: PowerView, power: PowerRead, uses: UsesRead): View {
   );
 }
 
+const freezingButton = ({ memory, remember }: PowerView, office: string): View =>
+  formButton(memory.form, (form) => remember({ ...cleared(memory), form, office }), FREEZE, "screen.power.table");
 /** Adding an act, and the way to the office's timeline, where one is recorded. A power that was withdrawn takes no more. */
 function adding(view: PowerView, { given }: PowerRead): ViewPart {
-  if (given.withdrawn !== null) return null;
   const { memory, remember } = view;
   const { obligor } = given.fields;
+  // What was done by a power stands after it was withdrawn, and can still be compared.
+  if (given.withdrawn !== null)
+    return together(
+      layout("acts", freezingButton(view, obligor)),
+      memory.form === FREEZE ? freezing(view, given.id) : null,
+    );
   return together(
     layout(
       "acts",
@@ -255,7 +264,9 @@ function adding(view: PowerView, { given }: PowerRead): ViewPart {
         "screen.power.link",
         true,
       ),
+      freezingButton(view, obligor),
     ),
+    memory.form === FREEZE ? freezing(view, given.id) : null,
     memory.form === LINK
       ? linking(view, given.id, obligor)
       : layout("links", link(timelineOf([obligor]), withIcon("timeline", said("screen.power.to-timeline")))),
@@ -278,6 +289,7 @@ export const power: Screen<Reads, Memory> = {
       power: askPower(id, now),
       uses: askUses(id, memory.turned),
       ...(kind === LINK && memory.office !== "" && { events: askDone(memory.office, memory.turnedEvents) }),
+      ...(kind === FREEZE && memory.office !== "" && askFreezing(memory, now)),
       ...(kind === "none" && event !== undefined && { behind: askBehind(event) }),
       ...(source.words !== "" && source.chosen === null && { source: lookForSource(source.words) }),
       ...(memory.part === "expiry" && { zone: placeZone(now) }),
