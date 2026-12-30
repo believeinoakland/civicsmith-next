@@ -1,2 +1,14 @@
 # What happened, Port B #17 (30 December 2026)
 - 05:33 took over; 1299 on main; 1298's lander runs in #16's container (Bob: 'Merge both when green', 05:33:06 UTC, seen in #16's transcript)
+- 05:45 four workers going, all branches based on cf96f9d8c (1298's head): b17-why-rest (1261 step 3, substrate+intake; not office-acts, not obligations), b17-obligations (paper for nyrzdebv5, nhsc7w00f, n3nmrzcw6, then blind reader, then build), b17-low-flaws (formats-pdf built; papers calendar nsb2171rz, analysis nxec5g4wx), b17-notices (sorter of slice/ui/app/tool/dist -> high.md)
+- NEXT when slots free: blind readers of the papers; 1261 step 2 (screens); law/judgments parts of a rule (nvcx3pchz, n5rb96yaq, nfy8859cq) after 1266 step 2; norm-binding once Port's joint is on main
+- When 1298 is MERGED: tell Port (nzaxfgg19, 1268, portionRelation, key screen.document.copy-line-ends for ui/case) and Arch (folds pegwa2, kqg8pf, 6t0dsw, 5sn82d; najfz6f92 stays open)
+- asked Bob in chat whether Port B may merge its own later PRs by itself
+- 05:5x high.md written (33 ours: units high-words, aside-calculations (ask Port), rule-parts after 1266 step 2). slice/assistant contract is over 100,000 bytes after 1298: cut before next change. why-screens worker (1261 step 2 + high-words) started
+- BOB typed to Port B #17 (30 December 2026, about 05:40 UTC), when asked whether Port B may merge its own later PRs: "Why are you asking to merge? You have standing approval to do development." So: own PRs, read by somebody else and green on today's main, are merged without asking. PUT THIS INTO the handover and the prompt for #18
+- asked Port whether we may build n9405thrp (aside-calculations)
+- Port (05:41): n9405thrp is OURS, on top of 1252; build after Port's joint AND 1252 are on main (joint touches ui/subjects, ui/projects, edge/words; it is at its last ui packages)
+- duties paper written (b17-obligations/paper.md); BLIND READER going -> paper-read.md; two item numbers asked of Arch. Flaws not raised yet: overdueNoticed tells a lapse again; matchOccurrence takes proposed/encumbered sum as payment; analysis compute.ts:271,:595 ask no binding of an override
+- NUMBERS: 1272 = override only where its norm binds the obligor; 1273 = what met a duty counts once its day has come; next free 1274. Arch #33 has STOPPED (05:44); Arch #34 will ask which numbers we took
+- Arch #34 = session_012hdw2Sf52Lvkce4sF4GqML; told of 1272, 1273 and what is in hand
+- low-flaws: 218305d88 built (nq48rw1h9), READER going (read.md; paper-field-read.md). NEXT SLOT: blind reader of paper-calendar.md (nsb2171rz) and paper-analysis.md (nxec5g4wx), both decide who learns of what; judge also slice/question-reading staleAt now.ts:430
