@@ -215,51 +215,46 @@ const daysAs = (said: string, ways: readonly RegExp[]): DaysWritten[] =>
       };
     });
 
-/** What a number is of that stands right after it in its line, and so no day: "Page 3", "Item No. 3", "página 3". A table's
- *  "Number" may head a column whose first row begins with a day. */
+/** What a number is of that stands right after it in its line, and so no day: "Page 3", "Item No. 3", "Page 1 of 3". A
+ *  table's "Number" may head a column whose first row begins with a day. */
 const LABEL =
-  /(?:(?<![\p{L}\p{N}])(?:pages?|pp?|pgs?|nos?|nrs?|numbers?|sections?|secs?|items?|exhibits?|exhs?|chapters?|articles?|art(?=\.)|paragraphs?|paras?|clauses?|appendix|annex|attachments?|volumes?|vol|lines?|tables?|figures?|fig(?=\.)|parts?|páginas?|págs?|números?|núms?|n\.o|artículos?|sección|secciones|puntos?|anexos?|capítulos?|apartados?|párrafos?|incisos?|cláusulas?|tomos?)\.?|[#§]) ?$/iu;
-/** A time of the day, whose hour is no day: "March 17, 9:30", "3 March 10 a.m." */
-const OF_TIME = /^(?::\d\d| ?[ap]\.?m\b)/i;
+  /(?:(?<![\p{L}\p{N}])(?:pages?|pp?|pgs?|nos?|nrs?|numbers?|sections?|secs?|items?|exhibits?|exhs?|chapters?|articles?|art(?=\.)|paragraphs?|paras?|clauses?|appendix|annex|attachments?|volumes?|vol|lines?|tables?|figures?|fig(?=\.)|parts?|páginas?|págs?|números?|núms?|n\.o|artículos?|sección|secciones|puntos?|anexos?|capítulos?|apartados?|párrafos?|incisos?|cláusulas?|tomos?)\.?|(?<!\p{L})(?:p|pages?|páginas?)\.? \d+ (?:of|de)|[#§]) ?$/iu;
+/** A month whose number after it has a year of its own. */
+const WITH_YEAR = new RegExp(`^(?:${MONTH})\\.? (?:0?[1-9]|[12]\\d|3[01])(?:st|nd|rd|th)?,? [12]\\d{3}\\b`);
 /** The months' names that are shortened, after which a period ends no sentence. */
 const SHORTENED = /^(?:jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec|ene|abr|ago|dic)$/i;
 
-/** The days written with their month's name where the two stand together as one day. A month takes one number: the one
- *  after it, or, where none follows, the one before it, unless that is a page's, an item's or the like: "Page 3 March 17"
- *  has 17 March alone. One line may end within a day, and an empty line may not. */
+/** The days written with their month's name where the two stand together: one line may end between them, and an empty line
+ *  may not. The number after a month counts, unless it is an hour, as in "3 March 9:30". The one before it counts too,
+ *  unless a label makes it a page's or an item's, or the number after has a year: "Minutes 3 March 17, 2024".
+ *  Known, and let be, since papers write days so too: "3 March 12 June" has 12 March beside its own two days, and a page's
+ *  number without a label counts where no year follows, as in "Minutes 3 March 17". */
 const daysTogether = (said: string, ways: readonly RegExp[]): DaysWritten[] => {
   const spaced = said.replaceAll("\n", " ");
-  const found = ways
+  return ways
     .flatMap((way) => [...spaced.matchAll(way)])
     .flatMap((match) => {
       const { days = "", month = "", year } = match.groups as { readonly [name: string]: string | undefined };
       const [from, to] = [match.index, match.index + match[0].length];
-      const isAfter = match[0].startsWith(month);
-      if (isAfter && said[from + month.length] === "." && !SHORTENED.test(month)) return [];
       let own: readonly string[] = days.match(DAY_WORD) ?? [];
-      if (isAfter && year === undefined && OF_TIME.test(said.slice(to, to + 5))) own = own.slice(0, -1);
-      if (!isAfter && /^\d/.test(days) && LABEL.test(said.slice(Math.max(0, from - 16), from)))
-        // "Pages 3 and 4 March" has no day, and "Page 3, 4 March" has one.
-        own = days.split(", ").slice(1).join(", ").match(DAY_WORD) ?? [];
-      if (own.length === 0) return [];
+      if (match[0].startsWith(month)) {
+        if (said[from + month.length] === "." && !SHORTENED.test(month)) return [];
+        if (/^:\d\d/.test(said.slice(to, to + 3))) own = own.slice(0, -1);
+      } else {
+        const monthAt = from + match[0].lastIndexOf(month);
+        if (WITH_YEAR.test(spaced.slice(monthAt, monthAt + 24))) return [];
+        // "Pages 3 and 4 March" has no day, and "Page 3, 4 March" and "Page 3 - 4 March" have one.
+        if (LABEL.test(said.slice(Math.max(0, from - 16), from)))
+          own =
+            days
+              .split(/, | - /)
+              .slice(1)
+              .join(", ")
+              .match(DAY_WORD) ?? [];
+      }
       const at = monthOf(month, year);
-      return [
-        {
-          ...{ from, to, isAfter, isNumber: /^\d/.test(days) },
-          monthAt: isAfter ? from : from + match[0].lastIndexOf(month),
-          days: own.map((day) => ({ day: dayOf(day), ...at })),
-        },
-      ];
+      return own.length === 0 ? [] : [{ from, to, days: own.map((day) => ({ day: dayOf(day), ...at })) }];
     });
-  const followed = new Set(
-    found
-      .filter(({ isAfter, isNumber, days: [first] }) => {
-        const day = first?.day ?? 0;
-        return isAfter && isNumber && day >= 1 && day <= 31;
-      })
-      .map(({ monthAt }) => monthAt),
-  );
-  return found.filter(({ isAfter, isNumber, monthAt }) => isAfter || !isNumber || !followed.has(monthAt));
 };
 
 /** One way of finding a text's days: each way of writing them there is, with each month of a year, and those that count. */
