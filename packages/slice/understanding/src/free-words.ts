@@ -94,6 +94,13 @@ export function tellingTo(state: State, ctx: CallContext): (one: ProposalWords) 
   };
 }
 
+/** Whether a call may be told whatever words a proposal of an AI's holds, or held. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export function readsAllOf(state: State, ctx: CallContext, { by, at }: Pick<ProposalWords, "by" | "at">): boolean {
+  const tells = proposalsTold(state.given.work, ctx, HYPOTHESIS_FREE_WORDS);
+  return tells({ by, machine: true, at }, { proposal: { statement: GONE } }) !== null;
+}
+
 /** The parts of a proposal of an AI's, by all that was decided of it, that go once something its run had read is expunged:
  *  every text that no member made theirs, and why it was set aside. */
 // canon:2fvj3r — Expunging

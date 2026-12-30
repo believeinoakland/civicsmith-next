@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { followQuestion } from "@civicsmith/slice-steps";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { type ArgsOf, at, TIPS, type Who, type World } from "@civicsmith/world";
+import { type ArgsOf, aiIn, at, DAY, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { opened } from "@civicsmith/world/slice-inquiry";
 import {
@@ -219,5 +219,33 @@ export const Cases = casesObject({
       // Asked again, as after a stop, it finds nothing.
       assert.deepEqual(await forgets(w, from, "unlawful_to_hold"), { ok: true, value: false });
       assert.equal(understandingExpungedUnderHold(understandingOf(w), null, 50).expunged.length, 1);
+    },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+  "an AI's own words that a member removes as confidential are kept while a hold stands anywhere in the team, and a member's go":
+    async (state, env) => {
+      const { w, question } = await begun(state, env);
+      const open = await sent(w, aiIn(TIPS), question, SECRET);
+      const left = await sent(w, aiIn(TIPS), question, "It went to the port.", "It was Zanzibar's.");
+      await w.done("bo", setHypothesisAside, { proposal: left, reason: "It came late." });
+      const content = { kind: "other", joins: null, about: [], statement: "It went to the port." } as const;
+      await w.done("ann", takeUpHypothesis, taking(left, { uptake: "edited", content }));
+      runsOf(w).seesAll = (caller) => caller !== "bo";
+
+      const removes = (who: Who, proposal: string) =>
+        w.refused(who, expungeFromHypotheses, { ...expunging(proposal), ground: { ground: "confidential" } });
+      const kept = (...says: readonly string[]) => says.map((one) => w.keeps(UNDERSTANDING_PACKAGE, one).length > 0);
+      w.here.hold = "elsewhere";
+      assert.equal(await removes("ann", open), "hold_in_place");
+      // Bo is told what Ann made hers, and his own reason; what the AI wrote beneath is told to nobody from then on.
+      assert.equal(await removes("bo", left), "accepted");
+      assert.deepEqual(kept("It came late.", "It was Zanzibar's."), [false, true]);
+      assert.deepEqual([await told(w, "bo", true), await told(w, "ann", true)], [[], []]);
+      w.here.hold = false;
+      await w.pass(2 * DAY);
+      assert.deepEqual(kept("It was Zanzibar's.", SECRET), [false, true]);
+      assert.equal(await removes("ann", open), "accepted");
+      assert.deepEqual(kept("Zanzibar"), [false]);
     },
 });

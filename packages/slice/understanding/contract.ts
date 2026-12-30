@@ -1322,7 +1322,9 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  go by an act there. A private note is no part of this: its author deletes it.
  *
  *  While a litigation hold stands the confidential ground waits, and the other three go on: a hold on the project,
- *  where all that is named was made for one project, and otherwise any in the team. It asks for the password. The
+ *  where all that is named was made for one project, and otherwise any in the team, as for an AI's own words that no
+ *  member made theirs, and why such a proposal was set aside. Of those, what the caller isn't told, or what lies beneath an
+ *  act named, is left as what the caller may not see is. It asks for the password. The
  *  reason is kept where nothing can cut it later, so one that begins with a web address is `text_malformed`. Rung:
  *  terminal; it can never be undone.
  *
