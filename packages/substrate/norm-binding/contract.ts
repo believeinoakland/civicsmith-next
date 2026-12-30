@@ -717,7 +717,8 @@ export type Binding =
 /** Whether a norm binds a body on a date, as a call reads it: the answer as the rest of the record bears it out, and
  *  `removed`, what the call is told went of what was recorded of the body (`removedNotes` of `kernel/passages`): that
  *  an adoption, an imposition or a reliance of the norm, or, where it doesn't bind by a ground of its own, of one that
- *  leads to it; or an adoption of either by a body it is part of, or may be; or what recorded the office, or a body it is part of, as outside; or, where the answer names a body above
+ *  leads to it; or an adoption of either by a body it is part of, or may be, or by one of these of another edition of
+ *  either, by which one may have ended; or what recorded the office, or a body it is part of, as outside; or, where the answer names a body above
  *  or a line, any line at the bodies gone through (`PartsReader`), was read in a letter a passage of which was removed
  *  since, or in a document that was, and the day. Of the first three it is told till a later one of that same norm for
  *  the body, which the call may see, stands; of an adoption above, till a later one above does; of an office as outside, till a later such record does. That one is outside all of

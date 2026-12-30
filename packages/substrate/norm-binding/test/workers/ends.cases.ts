@@ -24,6 +24,8 @@ import {
   captured,
   entity,
   event,
+  expunged,
+  givesWay,
   hiddenEvent,
   norm,
   on,
@@ -121,7 +123,7 @@ async function harbour(s: Parameters<typeof world>[0]) {
   const byVote = async (its: Norm, from: Effective = { date: "2020-01-01" }, body: string = board) => {
     const doc = captured(w);
     const vote = await attestedEvent(w, doc, "2019-12-01", "vote", [body]);
-    return { vote, adoption: await adopted(its, { event: vote.id }, whole(doc), body, from) };
+    return { doc, vote, adoption: await adopted(its, { event: vote.id }, whole(doc), body, from) };
   };
   const reversed = async (vote: { readonly id: string }, by: { readonly id: string }, kind = "reverses") =>
     wrote(w, relateEvents, {
@@ -420,6 +422,25 @@ export const Cases = casesObject({
       const start = await event(w, DAY, "vote");
       for (const one of [here, there]) await byVote(one, { event: start.id });
       assert.deepEqual([told(w, here, board, DAY), told(w, there, board, DAY)], [BINDS, BINDS]);
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  "once the letter by which another edition was adopted gave way, the one before binds again, and the answer says that something went":
+    async (s) => {
+      const { w, board, pier, code, byVote } = await harbour(s);
+      const [first, second] = [await code("MHS 250"), await code("MHS 250")];
+      await byVote(first);
+      const { doc } = await byVote(second, THEN);
+      const answers = () =>
+        [board, pier].map((body) => {
+          const { answer, removed } = read(w, first, body, DAY);
+          return [answer, removed.map(({ document }) => document)];
+        });
+      assert.deepEqual(answers(), Array(2).fill(["undetermined", []]));
+      const by = captured(w);
+      await expunged(w, by, { ground: "confidential" });
+      await givesWay(w, doc as Id<string>, by);
+      assert.deepEqual(answers(), Array(2).fill([BINDS, [doc]]));
     },
 
   // canon:gak90s — The adopting act is a held norm or a dated event the record holds, and the adoption starts at a date or an event

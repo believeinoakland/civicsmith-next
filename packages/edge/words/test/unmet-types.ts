@@ -1713,6 +1713,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "OverrideHeld",
       "RegistrationMalformed",
       "TextIn",
+      "VersionInForce",
     ],
   },
   "substrate/like-cases": {

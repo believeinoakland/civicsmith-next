@@ -9,6 +9,7 @@ import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { Norm, NormId } from "@civicsmith/substrate-norms";
 import { eventAttestedOnce, eventsRemoved } from "@civicsmith/substrate-time";
+import { editionsAdopted } from "./editions.ts";
 import { namedBy, rowSeen } from "./facts.ts";
 import type { FactKind } from "./feed.ts";
 import { json, text } from "./shapes.ts";
@@ -98,8 +99,9 @@ export const listRemoved = (
 
 /** The rows by which the answer whether a norm binds a body may turn, those that went among them: what was recorded of the
  *  norm for the body; the adoptions of it by a body above; what records either as outside; and the adoptions by a body
- *  that one is outside all of, though no line leads there. Each of the four is told of by itself, since none stands in
- *  for another. Of the last two, one bears on the norm by the other: neither is told to whom the other is hidden. */
+ *  that one is outside all of, though no line leads there; and the adoptions of another edition by the body or one above,
+ *  by which one of this may have ended. Each of the five is told of by itself, since none stands in
+ *  for another. Of the third and the fourth, one bears on the norm by the other: neither is told to whom the other is hidden. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function turningOn(
   state: BindingState,
@@ -141,6 +143,7 @@ function turningOn(
     isCarried ? by(isAbove) : [],
     outsideOf((body) => from.some((is) => is(body))),
     isCarried ? by((body) => !isEither(body) && allOf.some((is) => is(body))) : [],
+    of("adoption", editionsAdopted(state, ctx, norm, isCarried ? isEither : isBody)),
   ];
 }
 /** Whether a body is the one asked about, and whether it is one above it. */
