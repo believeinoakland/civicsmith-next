@@ -56,6 +56,7 @@ No case is published from a copy of the program, and no review link to a case wi
 | **`act-named`,** the half in the case (item 1157) | a case can't say which of two like acts it speaks of |
 | **`nn6p5zymg`** (notices unit 12b) | a case doesn't say that a cited duty's law had ended |
 | **Notices unit 14a** (item [1090](rulings/1090.md)) | one owner can publish alone, though all must agree |
+| **`n29t204p9`** (`found/redaction`) and **`nv8y23w3r`** (`ui/case`), left from 1224 | in some PDF layouts the width of the black still tells a covered address, and no screen warns of the places that the copy lists |
 
 ## What is left, in order
 
