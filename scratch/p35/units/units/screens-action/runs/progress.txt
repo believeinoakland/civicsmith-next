@@ -3,3 +3,17 @@
 02:44:33 found/rule-questions check passed
 02:44:33 slice/case-facts begins
 02:44:36 slice/case-facts once passed
+02:48:22 slice/case-facts check passed
+02:48:22 slice/case-document begins
+02:48:31 slice/case-document once passed
+02:52:47 slice/case-document check passed
+02:52:47 slice/case-judging begins
+02:57:55 slice/case-judging check passed
+02:57:55 slice/publication begins
+02:57:55 tool/case-checker begins
+02:58:46 tool/case-checker once passed
+02:59:44 slice/publication once passed
+03:03:39 tool/case-checker check passed
+03:06:45 slice/publication check passed
+03:06:45 slice/case-drafts begins
+03:06:45 slice/import-keeping begins

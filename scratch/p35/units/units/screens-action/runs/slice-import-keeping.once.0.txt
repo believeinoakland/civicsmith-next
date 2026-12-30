@@ -1,0 +1,11 @@
+(node:2250) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts once test/keeping.test.ts
+
+▶ files.cases.ts
+  ✔ a file put and never kept goes after a while, and one that is kept stands until every act has let it go (2588.317947ms)
+  ✔ bytes that are not a digest's are not held, nor one digest's for another that is held already (4601.669973ms)
+  ✔ a file broken off is taken up where it was put to, and is said to be as large as it is (3093.773241ms)
+✔ files.cases.ts (14638.860423ms)

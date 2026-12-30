@@ -12,6 +12,8 @@
 
 - **A case names what it leaves out** (`slice/case-checks`): each thing a member once connected as cutting against a claim it states, though withdrawn since, and each suggestion against one that was set aside, with the reason. It is worked out in the project's own sight, whoever asks: of what rests on anything limited the case says nothing, not even that there was something. What is open to the project and may not be named stands behind one sentence. The owners are told of each piece of evidence.
 - **A conclusion in conflict with something left out is refused** (`conclusion_contradicted`), named or not, and so is one that rests on it.
+- **However deep:** a case that rests on a finding, which rests on another, is refused too where that last one is contradicted by what was left out against it. The conflicts a case discloses still reach one level.
+- **The owners are shown evidence for a claim that is left out too** (`support_left_out`). The case says nothing of it, nothing is refused for it, and no prepared case falls by it.
 - **A prepared case is void, and a review copy taken back,** once any of it moves or goes.
 
 ## Decisions of the session, none Bob's words
@@ -29,13 +31,17 @@
 9. **A suggestion's words aren't given where they may repeat what may not be quoted:** a document partly covered, one that wasn't public and that nobody looked through, or a text that is sold. *Tradeoff:* then the reader learns only that something was set aside.
 10. **A suggestion that is found no more counts as removed for good.** *Tradeoff:* so does one that was connected since: a review copy that gave its words is taken back.
 
+11. **What was connected in support of a claim and is left out is told to the owners alone,** and its author names it if they wish (item 1112, reading 2). *Tradeoff:* a reader isn't told of it where the author doesn't say so.
+12. **Such support counts as in the case where the case cites a part of the same document as support.** *Tradeoff:* the owners aren't told of the rest of it.
+13. **A passage whose place can't be told any more isn't named, nor told as the whole document.** *Tradeoff:* the reader learns only that something was left out.
+
 ## What stays visible
 
 Whoever saw that an owner agreed, and sees now that they are asked again, can work out that something was suggested which that owner may see. `zsh6r9` has the agreement end, so this can't be hidden; nothing says it.
 
 ## For the canon
 
-- `q0306b`, `2jr8tk`, `zsh6r9`, `4v8k5m`, `tngehn`, `t8gkv3`, `bas156`: that a signature waits for a decision, and the naming in the case, are built now; the pages are not. Of `2jr8tk` the owners aren't yet shown what was connected in support of a claim and is left out.
+- `q0306b`, `2jr8tk`, `zsh6r9`, `4v8k5m`, `tngehn`, `t8gkv3`, `bas156`: that a signature waits for a decision, and the naming in the case, are built now; the pages are not. Of `2jr8tk`, that the owners are shown what was connected in support of a claim and is left out too.
 - `4jh774`: `slice/case-preparation` also asks what an owner has still to decide on.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

@@ -7,3 +7,6 @@ By reading alone; no test was run. Mended in the commit after it.
 
 ## Found sound
 The project's own sight; the marks and what is told by no caller; `saidHeld`; the form's own check beside `isRested` and `isStatedBy`; a suggestion of which every thing is connected is no more among those told, so "something was set aside" isn't said of it; the changed words; the tests' expected words, read line by line.
+
+## The joint with claude/ui-action
+Settled by hand: see left.md. Read besides: slice/case-checks (compose, moved, contract, calculations, CLAUDE.md), slice/case-check-forms, slice/success-records, the words, and every line either side added, by a program. Nothing lost or doubled. A calculation over a table of what an office did can go into no case (8b's `acts_table`); left out against a claim it stands behind "something was left out", as every calculation does.

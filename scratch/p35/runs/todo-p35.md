@@ -7,3 +7,6 @@
 - WIZARDS DRAWN (units/screens-wizards ground.md, design.md). Order: joint lands; A (shell additions, scripts, guide, Wizards page, ids in app/plane) beside P (plan screen in ui/matter); B (team's own wizards); C (five plan wizards). Before A: design read blind. For Arch at landing: 1zf3sf's acts, 8y34bx 316 chars, ketccy after the beta. "For the team / As myself" on Start and send not found: look.
 - P STARTED: claude/ui-plans ON claude/ui-action, worktree /home/user/ui-plans.
 - br-names READ (2nd) at 15bbb103b: real leaks mended; 7 commits unread; THIRD READER STARTED. For Bob (body.md): surname alone only warns; no program holds a title to a source or a day; an edition after one that named can't switch to the title.
+- 12a beneath the pages DONE at 71d9e072a (ui-action d13563eaa and main in; ndc21mhmk built; a conclusion contradicted two levels beneath mended). STARTED: worker reads 8bb4c4d10, 061b58509, bd9f77ae9, then draws B3 and nv8y23w3r. For Bob: body.md 11 to 13.
+- 03:00 next free item 1261 (1260 = Arch).
+- 03:03 br-names READ (3rd) fc3bdf9ce, main in: name matching written anew as ONE RULE (inside.ts). FOURTH READER STARTED (35e405a3a, fc3bdf9ce; the two 'who must act' lines of canon merged --dry-run).

@@ -1,0 +1,19 @@
+(node:2249) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts once test/declared.test.ts test/case-drafts.test.ts
+
+✔ no proposal still undecided leaves, nor on which days members worked, and all else has a reading (1.260817ms)
+✔ each act weighs what the contract says, and the assistant only looks and proposes (0.314912ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3211.764422
+ran and passed: packages/slice/case-drafts/test/declared.test.ts
+▶ states.cases.ts
+  ✔ each act does to the words, the evidence, the links and the versions what the table of a draft's states says (3012.133583ms)
