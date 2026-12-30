@@ -1360,6 +1360,10 @@ export const ACTS = {
     "It stays readable, marked as withdrawn. A withdrawn duty falls due no more.",
   ],
   accept_office_acts_proposal: ["Accept", "What the document states is entered as your own act."],
+  ask_for_office_acts: [
+    "Ask what this document says",
+    "It goes to your queue. Do it yourself, or start the assistant on it if you have one. If it is for a project, its members see it too, and one of them may take it. Nothing is held until a member takes up what comes back.",
+  ],
   propose_to_office_acts: ["Propose", "It waits until a member decides."],
   set_aside_office_acts_proposal: [
     "Set aside",

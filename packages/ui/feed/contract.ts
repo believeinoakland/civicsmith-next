@@ -946,6 +946,7 @@ export type AskedSays =
   | "recipe"
   | "table"
   | "lint"
+  | "office_acts"
   | "respects"
   | "judgments"
   | "drafting"
