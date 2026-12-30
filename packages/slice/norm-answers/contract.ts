@@ -35,7 +35,9 @@
 // (`wholeRestriction` of `kernel/record`), or recorded under this one; no other does, one purged among them. A norm, an
 // event's attestation, and what puts a norm in force or makes it bind count by the documents they rest on. Where their
 // owners' answer for the whole record rests on something that doesn't count here, and what the rest says can't be told,
-// it is not known, by the code of a thing of which nothing is recorded. So it is one outcome, whoever reads, and
+// it is not known, by the code of a thing of which nothing is recorded. So whether a version of the norm, a law or an order
+// was in force is said for certain only where the papers that count here say it too, and another version that these leave
+// standing is read beside the norm, whatever ended it in a paper that doesn't count. So it is one outcome, whoever reads, and
 // nobody's joining or leaving moves it. What doesn't count here counts for nothing, and nothing says so: it can't be
 // laid here either (`not_for_this_project`). And nothing that is laid in another project, hidden or not, moves anything
 // here or is told here, since whoever takes no part in a project is told nothing of its work. This rule alone says what
@@ -154,7 +156,8 @@
 // undetermined, are not known, with that reason. Each fact on which it turns, an adoption by a body that the office is
 // part of among them, and each line by which it is part of one, counts by the document that it was read in, and a reliance
 // by its decision's too; it is asked with those that don't count here left out (`bindsWithout`). So an office recorded as
-// outside by a paper that doesn't count here is bound here as any other, and nothing says that there is one. How the act compares is stated beside it (`compares`).
+// outside by a paper that doesn't count here is bound here as any other, and nothing says that there is one. That nothing
+// binds it isn't told where a law or a norm that may was out of force, or an adoption dated, by such a paper alone. How the act compares is stated beside it (`compares`).
 //
 // Rule: which list. By `ruleListFor` of `found/jurisdictions`, asked with the words of the norm, or of the portion at
 // issue; its citation, with the portion's path written after it, a blank between, where a portion is; and the office

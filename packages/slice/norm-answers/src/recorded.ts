@@ -6,7 +6,7 @@ import { documentFacts, gradeOf, transportOf } from "@civicsmith/intake-capture"
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import { bindingTurnsOn, bindsWithout, bodiesAbove } from "@civicsmith/substrate-norm-binding";
+import { adoptionsOf, bindingTurnsOn, bindsWithout, bodiesAbove } from "@civicsmith/substrate-norm-binding";
 import {
   inForce,
   inForceTurns,
@@ -47,6 +47,10 @@ export const documentsHeld = (state: State, norm: NormId) =>
   onceHeld(state, named("documents", norm), () => normDocuments(state.given.norms, state.given.whole(), norm));
 export const boundsHeld = (state: State, norm: NormId) =>
   onceHeld(state, named("bounds", norm), () => relationsAt(state.given.norms, state.given.whole(), norm, "temporal"));
+export const relatedHeld = (state: State, norm: NormId) =>
+  onceHeld(state, named("related", norm), () =>
+    relationsAt(state.given.norms, state.given.whole(), norm, "referential"),
+  );
 export const knownHeld = (state: State, norm: NormId) =>
   onceHeld(state, named("known through", norm), () => knownThroughOf(state.given.norms, state.given.whole(), norm));
 
@@ -90,6 +94,8 @@ export const turnsOnHeld = (state: State, norm: NormId, office: EntityId) =>
       aboveHeld(state, office),
     ),
   );
+export const adoptionsHeld = (state: State, norm: NormId) =>
+  onceHeld(state, named("adoptions", norm), () => adoptionsOf(state.given.bindings, state.given.whole(), norm));
 export const boundHeld = (
   state: State,
   of: { readonly norm: NormId; readonly body: EntityId; readonly date: string },
