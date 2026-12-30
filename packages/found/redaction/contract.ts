@@ -181,9 +181,10 @@ export type LeftOut =
  * letters were set apart by more than a seventh of their height; by chance, what stands by it just as words of a sentence would: a line that begins as others
  * do though a block beside it was as wide as it, or a column blank on the words' own row that on the rows around it stands
  * off, to a sixteenth of a letter's height, by a blank between words, or a hundredth of a point in where a line stands that a
- * program reached by rounded steps over the words; and what an area drawn
- * by hand leaves in sight beside it. Else the page says nothing of how many letters went, where each stood or how far they
- * reached. Nor do the fonts
+ * program reached by rounded steps over the words; what an area drawn by hand leaves in sight beside it; and in which of
+ * the file's fonts the words stood, so that one with a letter that the font of the rest hadn't may be known from one
+ * without, or what else the program that made the file wrote otherwise on account of such a letter. Else the page says
+ * nothing of how many letters went, where each stood or how far they reached. Nor do the fonts by themselves
  * tell which letters went, or in which order they first came; nor a PNG's rows, by how they are written, what they
  * showed; nor an office file, by its runs, the marks of its spelling checker and of languages, the widths and
  * heights that a program fits to a cell or a box, a column's filter, and where a removed cell's link leads.
@@ -256,9 +257,9 @@ export type RedactDetail =
   /** On a page marked by sight (`bySight`), whether some of its letters show could not be told, as where they are pale and
    *  stand on a picture. The whole page can be marked instead. */
   | "letters_unseen"
-  /** The font carried in the file would tell which letters were removed, and could not be cut down; or a form's field or
-   *  a note, which a reader draws itself, was in such a font and has letters or signs that no plain font of the reader's
-   *  surely shows. Marking the field too, by an area over it, answers the latter. */
+  /** A font of the file, by its program or by what lists its letters, would tell which were removed, and could not be cut
+   *  down; or a form's field or a note, which a reader draws itself, was in such a font and has letters or signs that no
+   *  plain font of the reader's surely shows. Marking the field too, by an area over it, answers the latter. */
   | "font_tells"
   /** What a page of a PDF paints is stored in a way not read here, so that what it shows, and hides, could not be told. */
   | "page_unread"

@@ -18,7 +18,6 @@ export interface GlyphMap {
 
 /** A TrueType program taken apart. */
 export interface TrueType {
-  readonly version: number;
   readonly tables: Map<string, Uint8Array>;
   readonly maps: readonly GlyphMap[];
 }
@@ -42,7 +41,7 @@ export function readTrueType(d: Uint8Array): TrueType | null {
     const glyphs = at < cmap.length ? readGlyphMap(cmap.subarray(at)) : null;
     if (glyphs) maps.push({ platform: u16(cmap, 4 + 8 * i), encoding: u16(cmap, 6 + 8 * i), glyphs });
   }
-  return { version, tables, maps };
+  return { tables, maps };
 }
 
 function readGlyphMap(d: Uint8Array): Map<number, number> | null {
@@ -109,13 +108,6 @@ export function isEmptyGlyph({ tables }: TrueType, glyph: number): boolean {
   return isLong ? u32(loca, 4 * g) >= u32(loca, 4 * g + 4) : u16(loca, 2 * g) >= u16(loca, 2 * g + 2);
 }
 
-/** A table with one of its numbers another. */
-function withNumber(table: Uint8Array, where: number, value: number): Uint8Array {
-  const own = table.slice();
-  own.set(bytes16(value), where);
-  return own;
-}
-
 /** The program with the glyphs of `order` alone, in that order after its first, and what they are made of after them, by
  *  the maps given. A glyph's number would tell how many of those used stood before it, or the order they first came in. */
 export function packGlyphs(f: TrueType, order: readonly number[], maps: readonly GlyphMap[]): Uint8Array {
@@ -149,13 +141,7 @@ export function packGlyphs(f: TrueType, order: readonly number[], maps: readonly
       ? [u16(hmtx, 4 * g), u16(hmtx, 4 * g + 2)]
       : [u16(hmtx, 4 * wide - 4), u16(hmtx, 4 * wide + 2 * (g - wide))],
   );
-  const own = (name: string, where: number, value: number): Uint8Array => withNumber(tables.get(name)!, where, value);
-  const head = own("head", 50, 1);
-  head.set([0, 0, 0, 0], 8);
-  const out = new Map([...tables].filter(([t]) => ["cvt ", "fpgm", "prep"].includes(t)));
-  out.set("head", head);
-  out.set("hhea", own("hhea", 34, to.size));
-  out.set("maxp", own("maxp", 4, to.size));
+  const out = new Map<string, Uint8Array>();
   out.set("hmtx", Uint8Array.from(bytes16(...metrics)));
   out.set("glyf", concat(parts));
   out.set("loca", Uint8Array.from(outlines.flatMap(bytes32)));
@@ -164,18 +150,33 @@ export function packGlyphs(f: TrueType, order: readonly number[], maps: readonly
     glyphs: new Map([...m.glyphs].flatMap(([c, g]) => (to.has(g) ? [[c, to.get(g)!] as const] : []))),
   }));
   if (named.length > 0) out.set("cmap", writeMaps(named));
-  return writeTrueType(f.version, measured(out));
+  return writeTrueType(withMeasures(out, to.size, tables));
 }
 
 /** The most glyphs one in another that are followed. */
 const DEEPEST = 8;
 
-/** A program's tables with its largest measures stated anew of the glyphs that it has: those of a glyph that went would
- *  tell of it. How much its programs need to run is of these and not of the glyphs, and stays. */
-function measured(tables: ReadonlyMap<string, Uint8Array>): ReadonlyMap<string, Uint8Array> {
-  const [head, hhea, maxp] = [tables.get("head")!.slice(), tables.get("hhea")!.slice(), tables.get("maxp")!.slice()];
+/** How much a program's instructions need to run, by where each is stated: how many zones, points of their own, places,
+ *  functions, instructions of their own and numbers at once. So much is stated for every font, and more where one asks it. */
+const ROOM = [
+  [14, 2],
+  [16, 2048],
+  [18, 2048],
+  [20, 1024],
+  [22, 256],
+  [24, 8192],
+] as const;
+
+/** The tables of a program's `count` glyphs with those that say of all of them how large they are, how high its lines are
+ *  and what it needs to run: of the glyphs that it has, or the same for every font. Of the tables as they `were` stay the
+ *  unit of its outlines, and, where a glyph left has instructions, those that all share, without which some fonts' letters
+ *  fall apart. */
+function withMeasures(
+  tables: ReadonlyMap<string, Uint8Array>,
+  count: number,
+  were: ReadonlyMap<string, Uint8Array>,
+): ReadonlyMap<string, Uint8Array> {
   const [loca, glyf, hmtx] = [tables.get("loca")!, tables.get("glyf")!, tables.get("hmtx")!];
-  const [count, wide] = [u16(maxp, 4), u16(hhea, 34)];
   const partOf = (g: number): Uint8Array =>
     g < count ? glyf.subarray(u32(loca, 4 * g), Math.max(u32(loca, 4 * g), u32(loca, 4 * g + 4))) : new Uint8Array(0);
   // One that several are made of is gone through once.
@@ -201,8 +202,7 @@ function measured(tables: ReadonlyMap<string, Uint8Array>): ReadonlyMap<string, 
   const atMost = (at: number, n: number): void => void most.set(at, Math.max(most.get(at) ?? 0, n));
   let isFirst = true;
   for (let g = 0; g < count; g++) {
-    const advance = u16(hmtx, 4 * Math.min(g, wide - 1));
-    const before = s16(hmtx, g < wide ? 4 * g + 2 : 4 * wide + 2 * (g - wide));
+    const [advance, before] = [u16(hmtx, 4 * g), s16(hmtx, 4 * g + 2)];
     reach[0] = Math.max(reach[0]!, advance);
     const part = partOf(g);
     if (part.length < 10) continue;
@@ -222,12 +222,31 @@ function measured(tables: ReadonlyMap<string, Uint8Array>): ReadonlyMap<string, 
     atMost(28, made.length);
     atMost(26, deep > 0 ? instructionsBehind(part, made.at(-1)! - 2) : u16(part, 10 + 2 * contours));
   }
-  head.set(bytes16(...box), 36);
-  hhea.set(bytes16(reach[0]!, beside[0]!, beside[1]!, reach[1]!), 10);
-  if (maxp.length >= 32)
-    for (const [at, n] of [6, 8, 10, 12, 26, 28, 30].map((k) => [k, most.get(k) ?? 0] as const))
-      maxp.set(bytes16(n), at);
-  return new Map([...tables, ["head", head], ["hhea", hhea], ["maxp", maxp]]);
+  const isInstructed = (most.get(26) ?? 0) > 0;
+  const [wasHead, wasMaxp] = [were.get("head")!, were.get("maxp")!];
+  const em = u16(wasHead, 18);
+  // By what the instructions go: that they hang on the size, that sizes are whole, and that they set widths.
+  const flags = isInstructed ? u16(wasHead, 16) & 0x1c : 0;
+  const head = [
+    ...[...bytes32(0x10000), ...bytes32(0x10000), ...bytes32(0), ...bytes32(0x5f0f3cf5), ...bytes16(flags, em)],
+    // No date; the glyphs' box; no style; the least size it reads at, its direction, and where its glyphs are listed.
+    ...[...bytes16(0, 0, 0, 0, 0, 0, 0, 0), ...bytes16(...box), ...bytes16(0, 8, 2, 1, 0)],
+  ];
+  // Lines as high as those of most fonts, and higher only where a letter left is.
+  const line = [Math.max(Math.round(0.8 * em), box[3]!), Math.min(Math.round(-0.2 * em), box[1]!), 0];
+  const hhea = [
+    ...[...bytes32(0x10000), ...bytes16(...line, reach[0]!, beside[0]!, beside[1]!, reach[1]!)],
+    ...bytes16(1, 0, 0, 0, 0, 0, 0, 0, count),
+  ];
+  const maxp = Uint8Array.from([...bytes32(0x10000), ...bytes16(count), ...bytes16(...Array<number>(13).fill(0))]);
+  for (const [at, n] of most) maxp.set(bytes16(n), at);
+  for (const [at, n] of ROOM) maxp.set(bytes16(isInstructed ? Math.max(n, u16(wasMaxp, at)) : n), at);
+  const shared = isInstructed ? [...were].filter(([t]) => ["cvt ", "fpgm", "prep"].includes(t)) : [];
+  const made = { head, hhea, maxp };
+  return new Map([
+    ...[...tables, ...shared],
+    ...Object.entries(made).map(([t, d]) => [t, Uint8Array.from(d)] as const),
+  ]);
 }
 /** How long the program of a glyph made of others is, which stands behind the last of them, at `i`. */
 const instructionsBehind = (part: Uint8Array, i: number): number => {
@@ -259,11 +278,11 @@ function writeMaps(maps: readonly GlyphMap[]): Uint8Array {
   return Uint8Array.from([...bytes16(0, maps.length), ...heads, ...written.flat()]);
 }
 
-function writeTrueType(version: number, tables: ReadonlyMap<string, Uint8Array>): Uint8Array {
+function writeTrueType(tables: ReadonlyMap<string, Uint8Array>): Uint8Array {
   const names = [...tables.keys()].sort();
   const search = 2 ** Math.floor(Math.log2(names.length));
   const head = [
-    ...bytes32(version),
+    ...bytes32(0x00010000),
     ...bytes16(names.length, 16 * search, Math.log2(search), 16 * (names.length - search)),
   ];
   let at = 12 + 16 * names.length;

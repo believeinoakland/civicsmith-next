@@ -1,8 +1,11 @@
 // What may stand in a font that a copy cut, entry by entry, and how each is made to say the same whatever was covered. A
 // font that a file carries mostly holds the letters used in the file alone, and many programs reckon its measures, its
 // numbers and its lists from them. So such a font is written anew from these tables, and an entry that isn't in them
-// doesn't stand. An entry is either `whole`: what the font's design, or the program that wrote the file, fixes whatever
-// letters were used; or it is reckoned here from the letters left. Nothing in this file is told which letters went.
+// doesn't stand. An entry is `left`: reckoned here from the letters left, or one value for every font; or it is `whole`,
+// as it was. `whole` is not for what a font's design ought to fix, since nobody can know of every program that it didn't
+// reckon it from the letters used. It is only for what the format has one or a few words for that a reader can't do
+// without, and for the unit that outlines are drawn in, which they would tell by themselves. Nothing in this file is told
+// which letters went.
 
 import { bytesOf, concat, decodeAs, latin1 } from "../platform.ts";
 import { unproven } from "../refusal.ts";
@@ -25,6 +28,7 @@ import {
   refOf,
   type Stream,
   steady,
+  text,
   valueText,
 } from "./graph.ts";
 import { operations } from "./syntax.ts";
@@ -53,24 +57,27 @@ export interface LeftFont {
 // ---- the tables ----
 
 /** What an entry is in the copy, by what it was, and by what was reckoned of the letters left. */
-type Rule = (was: PdfValue | undefined, left: Entries, key: string, tag: string) => PdfValue | undefined;
+type Rule = (was: PdfValue | undefined, left: Entries, key: string) => PdfValue | undefined;
 type Table = Readonly<Record<string, Rule>>;
 
 const whole: Rule = (was) => was;
 const left: Rule = (_was, made, key) => made[key];
-/** What the design fixes, but where it was reckoned anew. */
+/** As it was, but where it was made anew. */
 const either: Rule = (was, made, key) => made[key] ?? was;
-const TAG = /^[A-Z]{6}\+/;
-/** Some programs reckon the six letters before a name from the letters that the font had. */
-const retagged: Rule = (was, _made, _key, tag) => {
+/** What stands before a plus in a font's name. A program may reckon the six letters there from those that the font had, and
+ *  others put something else there. */
+const TAG = /^[^+]+\+(?=.)/;
+/** A font's own name, with the letters by which one that carries some glyphs alone is known, or none. Whether it had such
+ *  tells too: some programs give them only where few of a font's letters are used. */
+const calledBy = (was: PdfValue | undefined, tag: string): PdfValue | undefined => {
   const said = nameOf(was);
-  return said === null ? was : name(said.replace(TAG, tag));
+  return said === null ? undefined : name(tag + said.replace(TAG, ""));
 };
 
 const SIMPLE: Table = {
   Type: whole,
   Subtype: either,
-  BaseFont: retagged,
+  BaseFont: left,
   Encoding: left,
   FirstChar: left,
   LastChar: left,
@@ -78,11 +85,12 @@ const SIMPLE: Table = {
   ToUnicode: left,
   FontDescriptor: left,
 };
-/** A simple font that keeps its own program, and so its name and what describes it. */
+/** A simple font that keeps its own program, and so its name and what describes it: every letter of these is left. */
 const KEPT: Table = { ...SIMPLE, BaseFont: whole, FontDescriptor: whole };
 const TYPE3: Table = {
   Type: whole,
   Subtype: whole,
+  // The unit of the glyphs' outlines.
   FontMatrix: whole,
   FontBBox: left,
   Encoding: left,
@@ -96,7 +104,7 @@ const TYPE3: Table = {
 const COMPOSITE: Table = {
   Type: whole,
   Subtype: whole,
-  BaseFont: retagged,
+  BaseFont: left,
   Encoding: left,
   DescendantFonts: left,
   ToUnicode: left,
@@ -105,21 +113,17 @@ const COMPOSITE: Table = {
 const DESCENDANT: Table = {
   Type: whole,
   Subtype: either,
-  BaseFont: retagged,
-  CIDSystemInfo: whole,
+  BaseFont: left,
+  CIDSystemInfo: left,
   W: left,
   CIDToGIDMap: left,
   FontDescriptor: left,
 };
+/** Its family, weight and language say nothing that a reader draws by, and stand nowhere. */
 const DESCRIPTOR: Table = {
   Type: whole,
-  FontName: retagged,
-  FontFamily: whole,
-  FontStretch: whole,
-  FontWeight: whole,
+  FontName: left,
   ItalicAngle: left,
-  Lang: whole,
-  Style: whole,
   Flags: left,
   FontBBox: left,
   Ascent: left,
@@ -130,13 +134,13 @@ const DESCRIPTOR: Table = {
   FontFile3: left,
 };
 /** A map of the file's own from codes to a collection's numbers. */
-const CODES: Table = { Type: whole, CMapName: left, CIDSystemInfo: whole, WMode: left };
+const CODES: Table = { Type: whole, CMapName: left, CIDSystemInfo: left, WMode: left };
 
-function byTable(table: Table, was: Entries, made: Readonly<Record<string, PdfValue | undefined>>, tag = ""): Dict {
+function byTable(table: Table, was: Entries, made: Readonly<Record<string, PdfValue | undefined>>): Dict {
   const out = copyOf({});
   const reckoned = copyOf(Object.fromEntries(Object.entries(made).filter(([, v]) => v !== undefined)) as Dict);
   for (const [key, rule] of Object.entries(table)) {
-    const v = rule(was[key], reckoned, key, tag);
+    const v = rule(was[key], reckoned, key);
     if (v !== undefined && v !== null) out[key] = v;
   }
   return out;
@@ -165,15 +169,14 @@ export const isCarried = (g: Graph, d: Entries): boolean => {
 
 /** The font as the copy has it, or a refusal where it can't say the same whatever was covered. */
 export async function fontAnew(one: LeftFont): Promise<Dict> {
-  const { g, font, tag } = one;
+  const { g, font } = one;
   const was = font.dict;
   const ToUnicode = was.ToUnicode === undefined ? undefined : ref(await g.addStream(copyOf({}), lettersMap(one)));
-  if (font.kind === "composite") return byTable(COMPOSITE, was, { ...(await compositeOf(one)), ToUnicode }, tag);
+  if (font.kind === "composite") return byTable(COMPOSITE, was, { ...(await compositeOf(one)), ToUnicode });
   const widths = widthsOf(one);
-  if (font.kind === "type3") return byTable(TYPE3, was, { ...(await proceduresOf(one)), ...widths, ToUnicode }, tag);
-  if (one.isKept)
-    return byTable(KEPT, was, { Encoding: encodingOf(one, "as they were").value, ...widths, ToUnicode }, tag);
-  return byTable(SIMPLE, was, { ...(await simpleOf(one)), ...widths, ToUnicode }, tag);
+  if (font.kind === "type3") return byTable(TYPE3, was, { ...(await proceduresOf(one)), ...widths, ToUnicode });
+  if (one.isKept) return byTable(KEPT, was, { Encoding: encodingOf(one, "as they were").value, ...widths, ToUnicode });
+  return byTable(SIMPLE, was, { ...(await simpleOf(one)), ...widths, ToUnicode });
 }
 
 // ---- codes and letters ----
@@ -237,6 +240,13 @@ export function namedIn(g: Graph, encoding: PdfValue | undefined): ReadonlyMap<n
   return named;
 }
 
+const [WINDOWS, MACINTOSH] = ["WinAnsiEncoding", "MacRomanEncoding"] as const;
+/** The letter that a code is in one of these two; null for any other. */
+const placed = (base: string, code: number): string | null =>
+  base === WINDOWS || base === MACINTOSH
+    ? decodeAs(Uint8Array.of(code), base === WINDOWS ? "windows-1252" : "macintosh")
+    : null;
+
 /** What a simple font calls its glyphs: its encoding, and the name of each code by it; null where its codes alone tell. */
 interface Called {
   readonly value: PdfValue | undefined;
@@ -247,6 +257,8 @@ interface Called {
 // are made anew "by letters": each letter's own, and one of the font's own for a second glyph of a letter, or for none.
 // Without its program a reader shows the letters in a font of its own ("for a reader"), so that each must have its name.
 // A font that isn't carried, or that keeps its program, is asked for its glyphs by the names "as they were".
+// Which base an encoding rests on, and whether it lists any name beside that, may have been chosen by the letters used: so it
+// is Windows' wherever that says the same of the letters left, and lists only what the base doesn't say.
 function encodingOf(one: LeftFont, how: "by letters" | "for a reader" | "as they were"): Called {
   const { g, font, codes, to, isRenumbered } = one;
   const was = g.get(font.dict.Encoding);
@@ -256,6 +268,9 @@ function encodingOf(one: LeftFont, how: "by letters" | "for a reader" | "as they
   const listed: (readonly [number, string])[] = [];
   const met = new Map<string, number>();
   if (!isStated && how !== "for a reader") return { value: undefined, names };
+  const stated = isRenumbered || how === "for a reader" ? null : (nameOf(was) ?? g.name(g.dict(was)?.BaseEncoding));
+  const isAsWindows = codes.every((code) => own.has(code) || font.named(code) === placed(WINDOWS, code));
+  const base = stated === MACINTOSH && isAsWindows ? WINDOWS : stated;
   for (const code of codes) {
     const isBase = !own.has(code) && !isRenumbered && how !== "for a reader";
     const letters = isBase ? font.named(code) : font.told(code).letters;
@@ -274,16 +289,17 @@ function encodingOf(one: LeftFont, how: "by letters" | "for a reader" | "as they
       if (times > 1) n = `${n}.v${times}`;
     }
     names.set(code, n!);
-    listed.push([to(code), n!]);
+    // The glyphs that a font draws itself are all listed, as every reader asks.
+    const said = font.kind === "type3" || base === null ? null : placed(base, code);
+    if (said === null || nameOfLetter(said) !== n) listed.push([to(code), n!]);
   }
-  if (nameOf(was) !== null && listed.length === 0) return { value: name(nameOf(was)!), names };
+  if (listed.length === 0) return { value: base === null ? undefined : name(base), names };
   listed.sort(([a], [b]) => a - b);
-  const base = how === "for a reader" ? null : (nameOf(was) ?? g.name(g.dict(was)?.BaseEncoding));
   const value = dict(
     copyOf({
       Type: name("Encoding"),
       ...(base === null ? {} : { BaseEncoding: name(base) }),
-      ...(listed.length === 0 ? {} : { Differences: list(listed.flatMap(([code, n]) => [code, name(n)])) }),
+      Differences: list(listed.flatMap(([code, n]) => [code, name(n)])),
     }),
   );
   return { value, names };
@@ -310,19 +326,19 @@ function widthsOf({ g, font: { dict: was }, codes, to }: LeftFont): Dict {
 /** What a program without a word of its own for it is taken to reach, in thousandths of an em; no letter goes past it. */
 const LINE = [800, -200] as const;
 const WIDEST = [-1000, -1000, 3000, 2000] as const;
-/** Of what a descriptor's flags say, what the design fixes: handwriting, and a weight that is forced. Whether letters have
- *  serifs, lean, are all as wide, are capitals or are signs, some programs tell by the letters used: Ghostscript by how
- *  wide an "I" is beside a full stop, and by where a colon stands. */
-const DESIGN = 8 | 0x40000;
-/** Whether a font's letters have serifs, or lean, by its name alone. */
+/** Whether a font's letters have serifs, lean, or are as written by hand, by its name alone. What the file says of it may be
+ *  reckoned from the letters used, as from how wide an "I" is beside a full stop, or from where a colon stands. */
 export const hasSerifs = (base: string): boolean =>
-  /times|georgia|garamond|cambria|palat|bookman|century|schoolbook|baskerville|caslon|minion|nimbusrom|termes|pagella|charter|utopia|constantia|didot|bodoni/i.test(
+  /times|georgia|garamond|cambria|palat|bookman|century(?!.?gothic)|schoolbook|baskerville|caslon|minion|nimbusrom|termes|pagella|charter|utopia|constantia|didot|bodoni/i.test(
     base,
   ) ||
   /^(?:[A-Z]{6}\+)?(?:cm(?:r|b|ti|sl|csc)|sf(?:rm|bx|ti|sl)|lmroman)/i.test(base) ||
   (/serif/i.test(base) && !/sans/i.test(base));
 const isLeaning = (base: string): boolean =>
-  /italic|oblique|slanted|It$/.test(base) || /^(?:[A-Z]{6}\+)?(?:cm(?:ti|sl|bxti|mi)|sf(?:ti|sl))/i.test(base);
+  /italic|oblique|slanted/i.test(base) ||
+  /It$/.test(base) ||
+  /^(?:[A-Z]{6}\+)?(?:cm(?:ti|sl|bxti|mi)|sf(?:ti|sl))/i.test(base);
+const isByHand = (base: string): boolean => /script|brush|handwrit/i.test(base);
 
 function descriptorOf(
   { font, codes, tag }: LeftFont,
@@ -339,9 +355,10 @@ function descriptorOf(
   const [ascent, descent] = of.reach?.line ?? LINE;
   const base = g.name(was.FontName) ?? "";
   const isItalic = isLeaning(base);
-  const flags = (isEven ? 1 : 0) | (hasSerifs(base) ? 2 : 0) | (of.isOfLetters ? 32 : 4) | (isItalic ? 64 : 0);
+  const looks = (hasSerifs(base) ? 2 : 0) | (isByHand(base) ? 8 : 0) | (isItalic ? 64 : 0);
   const made = {
-    Flags: ((g.number(was.Flags) ?? 0) & DESIGN) | flags,
+    ...(base === "" ? {} : { FontName: calledBy(name(base), of.program ? tag : "") }),
+    Flags: (isEven ? 1 : 0) | (of.isOfLetters ? 32 : 4) | looks,
     ItalicAngle: isItalic ? -12 : 0,
     FontBBox: list([...(of.reach?.box ?? WIDEST)]),
     Ascent: ascent,
@@ -350,7 +367,7 @@ function descriptorOf(
     StemV: /bold|black|heavy/i.test(base) ? 140 : 80,
     ...(of.program ? { [of.program.key]: ref(g.add(of.program.stream)) } : {}),
   };
-  return ref(g.add(dict(byTable(DESCRIPTOR, was, made, tag))));
+  return ref(g.add(dict(byTable(DESCRIPTOR, was, made))));
 }
 
 const trueType = async (cut: Uint8Array): Promise<{ key: "FontFile2"; stream: Stream }> => ({
@@ -361,12 +378,14 @@ const trueType = async (cut: Uint8Array): Promise<{ key: "FontFile2"; stream: St
 // ---- simple fonts ----
 
 async function simpleOf(one: LeftFont): Promise<Record<string, PdfValue | undefined>> {
-  const { g, font } = one;
+  const { g, font, tag } = one;
   const descriptor = g.dict(font.dict.FontDescriptor);
+  const BaseFont = calledBy(font.dict.BaseFont, "");
   if (!isCarried(g, font.dict)) {
     const { value } = encodingOf(one, "as they were");
-    const isOfLetters = value !== undefined;
+    const isOfLetters = value !== undefined || one.codes.every((code) => font.named(code) !== null);
     return {
+      BaseFont,
       Encoding: value,
       FontDescriptor: descriptor ? descriptorOf(one, descriptor, g, { isOfLetters }) : undefined,
     };
@@ -380,12 +399,14 @@ async function simpleOf(one: LeftFont): Promise<Record<string, PdfValue | undefi
     const cut = packGlyphs(parts, order, maps);
     const reach = reachIn(readTrueType(cut)!);
     const FontDescriptor = descriptorOf(one, descriptor!, g, { isOfLetters, program: await trueType(cut), reach });
-    return { Encoding: called.value, FontDescriptor };
+    const made = { Subtype: name("TrueType"), BaseFont: calledBy(font.dict.BaseFont, tag) };
+    return { ...made, Encoding: called.value, FontDescriptor };
   }
   // The glyphs of the older programs are named by their letters, all through the program. Without it a reader shows the
   // letters in a font of its own, by their names.
   return {
     Subtype: name("Type1"),
+    BaseFont,
     Encoding: encodingOf(one, "for a reader").value,
     FontDescriptor: descriptorOf(one, descriptor!, g, { isOfLetters: true }),
   };
@@ -566,12 +587,19 @@ function usualBox(g: Graph, was: Entries, areBlank: boolean): number[] {
 
 // ---- composite fonts ----
 
-/** Whether a composite font's codes are those of a language's own collection of letters. */
-export function isOfLanguage(g: Graph, d: Entries): boolean {
+/** The collections of a language's letters, each with its latest supplement: a program may state the first that has the
+ *  letters used. */
+const LANGUAGES: Readonly<Record<string, number>> = {
+  ...{ Japan1: 7, Japan2: 0, GB1: 5, CNS1: 7, Korea1: 2, KR: 9, Manga1: 0 },
+};
+/** The language's collection that a composite font's codes are of, or null. */
+function languageOf(g: Graph, d: Entries): string | null {
   const ordering = g.get(g.dict(describedBy(g, d).inner?.CIDSystemInfo)?.Ordering);
   const said = ordering !== null && typeof ordering === "object" && ordering.t === "str" ? latin1(ordering.raw) : "";
-  return /^(?:Japan|GB|CNS|Korea|KR|Manga)/.test(said);
+  return Object.keys(LANGUAGES).find((one) => said.startsWith(one)) ?? null;
 }
+/** Whether a composite font's codes are those of a language's own collection of letters. */
+export const isOfLanguage = (g: Graph, d: Entries): boolean => languageOf(g, d) !== null;
 
 /** Whether a map of codes of the file's own writes its letters from top to bottom. */
 const isUpright = (said: string, { dict: d }: Stream, g: Graph): boolean =>
@@ -582,19 +610,23 @@ async function compositeOf(one: LeftFont): Promise<Record<string, PdfValue | und
   const was = font.dict;
   const described = describedBy(g, was);
   const [inner, descriptor] = [described.inner ?? {}, described.descriptor];
+  const ordering = languageOf(g, was) ?? "Identity";
+  const supplement = LANGUAGES[ordering] ?? 0;
+  const said = (words: string): PdfValue => text(bytesOf(words));
+  const CIDSystemInfo = dict(copyOf({ Registry: said("Adobe"), Ordering: said(ordering), Supplement: supplement }));
   let Encoding = was.Encoding;
   let isDown = /-V$/.test(g.name(Encoding) ?? "");
   const own = g.get(Encoding);
   if (isStream(own)) {
     const plain = await g.plain(own);
-    const said = plain ? latin1(plain) : "usecmap";
+    const maps = plain ? latin1(plain) : "usecmap";
     // What another map says that it rests on isn't read here.
-    if (own.dict.UseCMap !== undefined || /\busecmap\b/.test(said)) throw unproven("font_tells");
-    isDown = isUpright(said, own, g);
+    if (own.dict.UseCMap !== undefined || /\busecmap\b/.test(maps)) throw unproven("font_tells");
+    isDown = isUpright(maps, own, g);
     const lines = [...codes].sort((a, b) => to(a) - to(b)).map((c) => `<${hex(to(c), 2 * size(c))}> ${cid(c)}`);
     const head = `/CMapName /Codes def\n/CMapType 1 def\n/WMode ${isDown ? 1 : 0} def`;
     const spaces = spacesOf(codes.map((code) => [to(code), size(code)] as const));
-    const says = byTable(CODES, own.dict, { CMapName: name("Codes"), WMode: isDown ? 1 : 0 });
+    const says = byTable(CODES, own.dict, { CMapName: name("Codes"), CIDSystemInfo, WMode: isDown ? 1 : 0 });
     Encoding = ref(await g.addStream(says, mapText(head, spaces, "cidchar", lines)));
   }
   // How high each letter is, in lines from top to bottom, by its code; and how high most are.
@@ -611,8 +643,9 @@ async function compositeOf(one: LeftFont): Promise<Record<string, PdfValue | und
     }),
   );
   const W = list([...kept].sort(([a], [b]) => a - b).flatMap(([c, { width }]) => [c, list([steady(width * 1000)])]));
-  const made: Record<string, PdfValue | undefined> = { W };
   const files = PROGRAMS.filter((k) => descriptor !== null && k in descriptor);
+  const named = files.length > 0 ? tag : "";
+  const made: Record<string, PdfValue | undefined> = { W, CIDSystemInfo, BaseFont: calledBy(inner.BaseFont, named) };
   if (descriptor && files.length > 0) {
     const file = g.get(descriptor[files[0]!]);
     const program = isStream(file) ? await g.plain(file) : null;
@@ -643,7 +676,9 @@ async function compositeOf(one: LeftFont): Promise<Record<string, PdfValue | und
       made.FontDescriptor = descriptorOf(one, descriptor, g, of);
     } else {
       const left = [...kept].map(([to, { from }]) => ({ from, to }));
-      const cut = isStream(g.get(inner.CIDToGIDMap)) ? null : packCompactGlyphs(program, left);
+      const cut = isStream(g.get(inner.CIDToGIDMap))
+        ? null
+        : packCompactGlyphs(program, left, { ordering, supplement, base: nameOf(made.BaseFont) ?? tag });
       if (!cut) throw unproven("font_tells");
       made.Subtype = name("CIDFontType0");
       const stream = await compressed({ Subtype: name("CIDFontType0C") }, cut);
@@ -651,5 +686,6 @@ async function compositeOf(one: LeftFont): Promise<Record<string, PdfValue | und
       made.FontDescriptor = descriptorOf(one, descriptor, g, of);
     }
   } else if (descriptor) made.FontDescriptor = descriptorOf(one, descriptor, g, { isOfLetters: false });
-  return { Encoding, DescendantFonts: list([ref(g.add(dict(byTable(DESCENDANT, inner, made, tag))))]) };
+  const DescendantFonts = list([ref(g.add(dict(byTable(DESCENDANT, inner, made))))]);
+  return { BaseFont: calledBy(was.BaseFont, named), Encoding, DescendantFonts };
 }

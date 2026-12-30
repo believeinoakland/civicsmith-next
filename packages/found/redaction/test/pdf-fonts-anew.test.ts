@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readPdf } from "@civicsmith/found-formats-pdf";
 import { redactFile } from "../contract.ts";
-import { area, type Body, copied, holds, pages, squares } from "./support.ts";
+import { area, type Body, copied, holds, line, pages, squares } from "./support.ts";
 
 const WORD = area(0, 132.5, 91, 202, 103);
 /** Of the latter's letters one is the last, as "Z" is the first, and the two have not as many. */
@@ -33,16 +33,19 @@ const toUnicode = (word: string, bytes: number): Body => {
       `${used.length} beginbfchar ${lines.join(" ")} endbfchar`,
   };
 };
+/** A font's name, with letters before it reckoned from its own, or with none where many are used. */
+const called = (word: string): string => (word === "Zo" ? "ZZZZZZ+Zed" : "Zed");
 /** What a program tells of a font by the largest and smallest of the letters used. */
 const descriptor = (word: string, program: string): string => {
   const most = Math.max(...[...usedOf(word)].map(at));
   return (
-    `<</Type /FontDescriptor /FontName /${word[0]!.repeat(6).toUpperCase()}+Zed /Flags ${word === "Zo" ? 4 : 0x10047} ` +
+    `<</Type /FontDescriptor /FontName /${called(word)} /FontFamily (${word}) /FontWeight ${100 * word.length} ` +
+    `/FontStretch /${word} /Lang /${word} /Style <</Panose <${hex(word.length, 12)}>>> /Flags ${word === "Zo" ? 4 : 0x10047} ` +
     `/FontBBox [0 0 ${most} ${most}] /Ascent ${most} /Descent -${word.length} /CapHeight ${most} /XHeight ${most} ` +
     `/StemV ${word.length} /AvgWidth ${most} /MissingWidth ${most} /ItalicAngle -${word.length} /CharSet (${word}) ${program}>>`
   );
 };
-const name = (word: string): string => `/BaseFont /${word[0]!.repeat(6).toUpperCase()}+Zed /Name /${word}`;
+const name = (word: string): string => `/BaseFont /${called(word)} /Name /${word}`;
 const widthsOf = (word: string): string =>
   `/FirstChar 1 /LastChar ${usedOf(word).length} /Widths [${usedOf(word)
     .map(() => 600)
@@ -52,7 +55,7 @@ const composite = (word: string, more: string, program: string, file: Body): Rec
   90: `<</Type /Font /Subtype /Type0 ${name(word)} /Encoding /Identity-H /DescendantFonts [111 0 R] /ToUnicode 91 0 R>>`,
   91: toUnicode(word, 2),
   111:
-    `<</Type /Font ${more} ${name(word)} /CIDSystemInfo <</Registry (Adobe) /Ordering (Identity) /Supplement 0>> ` +
+    `<</Type /Font ${more} ${name(word)} /CIDSystemInfo <</Registry (Adobe) /Ordering (Identity) /Supplement ${word.length}>> ` +
     `/DW ${word === "Zo" ? 600 : 500} /W [1 [${usedOf(word)
       .map(() => 600)
       .join(" ")}]] /FontDescriptor 112 0 R>>`,
@@ -93,11 +96,20 @@ function compact(word: string, isByCodes: boolean): Buffer {
   const parts = used.map((c) => [...line(-at(c)), 11]);
   const text = (s: string): number[] => [...s].map(at);
   const header = [1, 0, 4, 2];
-  const names = index([text(`${word[0]!.repeat(6).toUpperCase()}+Zed`)]);
+  const names = index([text(called(word))]);
   const strings = index([...(isByCodes ? ["Adobe", "Identity"] : []), ...used.map((c) => `own${at(c)}`)].map(text));
   const charset = [0, ...used.flatMap((_, i) => u16(isByCodes ? i + 1 : 391 + i))];
   const outlines = index([[...number16(used.length), ...number16(0), 22, 14], ...glyphs]);
-  const inPrivate = (subrs: number): number[] => [...number(wide), 20, ...number(wide), 21, ...number(subrs), 19];
+  const stem = [...number(used.length), 10];
+  const inPrivate = (subrs: number): number[] => [
+    ...stem,
+    ...number(wide),
+    20,
+    ...number(wide),
+    21,
+    ...number(subrs),
+    19,
+  ];
   const hints = inPrivate(inPrivate(0).length);
   const select = isByCodes ? [0, ...[...used, 0].map(() => 0)] : [];
   const top = (places: readonly number[]): number[] =>
@@ -140,6 +152,12 @@ function number16(n: number): number[] {
 
 const trueType = (word: string, platform: number, encoding: number, places: readonly number[]): Body => {
   const data = squares(platform, encoding, places, usedOf(word).map(at));
+  // Its version, bits, dates, style and least size, and how high its lines are and how they lean, as if by its letters.
+  const says = { head: [4, 6, 16, 20, 30, 44, 46, 48], hhea: [4, 6, 8, 18, 20] };
+  for (let i = 12; i < 12 + 16 * data.readUInt16BE(4); i += 16)
+    for (const [table, within] of Object.entries(says))
+      if (data.toString("latin1", i, i + 4) === table)
+        for (const n of within) data.writeUInt16BE(word.length, data.readUInt32BE(i + 8) + n);
   return { dict: `/Length1 ${data.length}`, data };
 };
 const ranks = (word: string): readonly number[] => usedOf(word).map((_, i) => i + 1);
@@ -214,6 +232,26 @@ test("a font written anew is the same whatever was covered, and its letters stil
     assert.ok(read.ok, how);
     assert.equal(read.text.pages[0]!.text.trim(), LEFT, how);
   }
+});
+
+test("which encoding a font rests on, and that it named more letters beside it, says nothing", async () => {
+  const [one, other] = await Promise.all(
+    [
+      ["Zo", "<</Type /Encoding /BaseEncoding /MacRomanEncoding /Differences [90 /Z 111 /o]>>"] as const,
+      ["dig", "/WinAnsiEncoding"] as const,
+    ].map(async ([word, encoding]) => {
+      const file = pages([{ content: line(133, 700, word) + line(100, 600, LEFT) }], {
+        90:
+          `<</Type /Font /Subtype /TrueType ${name(word)} /Encoding ${encoding} /FirstChar 0 /LastChar 255 ` +
+          `/Widths [${"600 ".repeat(256)}] /ToUnicode 91 0 R /FontDescriptor 112 0 R>>`,
+        112: descriptor(word, "/FontFile2 113 0 R"),
+        113: trueType(word, 3, 1, usedOf(word).map(at)),
+      });
+      return copied(await redactFile(file, [WORD]));
+    }),
+  );
+  assert.equal(holds(one!.bytes), holds(other!.bytes));
+  assert.deepEqual(one!.bytes, other!.bytes);
 });
 
 test("a letter that was a program's first, by the code nought, says so no longer", async () => {

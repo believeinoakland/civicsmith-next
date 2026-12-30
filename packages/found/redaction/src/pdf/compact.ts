@@ -1,6 +1,7 @@
 // A compact (CFF) program of a composite font, written anew with the glyphs of the letters left alone. Everything in it is
 // made here, but for how its outlines are drawn: a program cut to a file's letters keeps for each the parts that it calls
-// (subroutines), the kinds of letters and the names, and may reckon its usual widths and its box from them.
+// (subroutines), the kinds of letters and the names, and may reckon its usual widths and its box from them. So may one the
+// heights and stems by which letters are fitted to a coarse screen: these are left out, and the letters are as they were.
 
 import { bytesOf, concat, latin1 } from "../platform.ts";
 import { bytes16, bytes32, s16, u16, u32 } from "./font-file.ts";
@@ -15,7 +16,8 @@ interface Entry {
 const [CHARSET, STRINGS, PRIVATE, SUBRS, USUAL, NOMINAL, COLLECTION, CODES, FONTS, FONT_OF] = [
   15, 17, 18, 19, 20, 21, 1230, 1234, 1236, 1237,
 ] as const;
-/** Those that say of a program how its outlines are drawn, and stay; and by which kind of code. */
+/** Those that say of a program how its outlines are drawn, and stay: their unit, and whether they are filled or drawn as
+ *  lines, and how wide those are. And by which kind of code its glyphs are written. */
 const HOW_DRAWN = new Set([1205, 1207, 1208]);
 const KIND = 1206;
 
@@ -218,18 +220,20 @@ function unwrapped(d: Uint8Array): Uint8Array {
   return d;
 }
 
-/** One of a program's fonts: how it is drawn, in its dictionaries' entries, and what its glyphs are read by. */
+/** One of a program's fonts: how it is drawn, in its dictionary's entries, and what its glyphs are read by. */
 interface Part extends Within {
   readonly says: readonly Entry[];
-  readonly hints: readonly Entry[];
 }
+/** What each of a program's fonts keeps to itself: that both its usual widths are nought, since every glyph states its own. */
+const OWN = Uint8Array.of(139, USUAL, 139, NOMINAL);
 
 /** A compact program written anew with the glyphs of `kept` alone, in their order, each by the code it has now (`to`) and
- *  no more by its name; `from` is its code in the program's collection, or its place where that names its glyphs. Null
- *  where it isn't understood. */
+ *  no more by its name; `from` is its code in the program's collection, or its place where that names its glyphs. It is
+ *  called as the file calls the font. Null where it isn't understood. */
 export function packCompactGlyphs(
   file: Uint8Array,
   kept: readonly { readonly from: number; readonly to: number }[],
+  called: { readonly base: string; readonly ordering: string; readonly supplement: number },
 ): Uint8Array | null {
   const d = unwrapped(file);
   if (d[0] !== 1) return null;
@@ -250,7 +254,6 @@ export function packCompactGlyphs(
     const first = (op: number): number => inner.find((e) => e.op === op)?.args[0] ?? 0;
     return {
       says: says.filter(({ op }) => HOW_DRAWN.has(op)),
-      hints: inner.filter(({ op }) => op !== SUBRS && op !== USUAL && op !== NOMINAL),
       ...{ shared, own: first(SUBRS) > 0 ? indexAt(d, from + first(SUBRS)).items : [] },
       ...{ usual: first(USUAL), nominal: first(NOMINAL) },
     };
@@ -287,24 +290,19 @@ export function packCompactGlyphs(
   const strings = writeIndex(outlines);
   const charset = Uint8Array.from([0, ...left.flatMap(({ to }) => bytes16(to))]);
   const select = Uint8Array.from([0, ...order.map((g) => used.indexOf(fontOf[g] ?? 0))]);
-  const hints = used.map((n) => writeEntries(parts[n]!.hints, new Map()));
   // The collection is named by the two texts that the program has.
-  const collection = top[0]!.args;
-  const named = [0, 1].map((k) => (isByCodes ? texts.items[(collection[k] ?? 0) - OWN_TEXTS] : undefined));
-  const said = named.every((one) => one !== undefined)
-    ? (named as Uint8Array[])
-    : [bytesOf("Adobe"), bytesOf("Identity")];
+  const said = [bytesOf("Adobe"), bytesOf(called.ordering)];
   const drawn = top.filter(({ op }) => HOW_DRAWN.has(op));
   const topWith = (at: readonly number[]): Uint8Array => {
     const numbers: readonly (readonly [number, readonly number[]])[] = [
-      [COLLECTION, [OWN_TEXTS, OWN_TEXTS + 1, isByCodes ? (collection[2] ?? 0) : 0]],
+      [COLLECTION, [OWN_TEXTS, OWN_TEXTS + 1, called.supplement]],
       [CODES, [Math.max(0, ...left.map(({ to }) => to)) + 1]],
       ...[CHARSET, FONT_OF, STRINGS, FONTS].map((op, i) => [op, [at[i] ?? 0]] as const),
     ];
     const entries = numbers.map(([op, args]) => ({ op, args, raw: new Uint8Array(0) }));
     return writeIndex([writeEntries([entries[0]!, ...drawn, ...entries.slice(1)], new Map(numbers))]);
   };
-  const before = [Uint8Array.of(1, 0, 4, 4), writeIndex([withoutTag(names.items[0] ?? new Uint8Array(0))])];
+  const before = [Uint8Array.of(1, 0, 4, 4), writeIndex([bytesOf(called.base.slice(0, 100))])];
   const after = [writeIndex(said), writeIndex([])];
   // Where all of it stands is known once the first dictionary's length is, which its numbers don't change.
   let end = [...before, topWith([]), ...after].reduce((n, one) => n + one.length, 0);
@@ -313,23 +311,20 @@ export function packCompactGlyphs(
     return end - length;
   };
   const at = [charset, select, strings].map((one) => next(one.length));
-  const inFonts = hints.map((one) => next(one.length));
+  const ownAt = next(OWN.length);
   const list = writeIndex(
-    used.map((n, i) => {
-      const where = [hints[i]!.length, inFonts[i]!];
+    used.map((n) => {
+      const where = [OWN.length, ownAt];
       return writeEntries(
         [...parts[n]!.says, { op: PRIVATE, args: where, raw: new Uint8Array(0) }],
         new Map([[PRIVATE, where]]),
       );
     }),
   );
-  return concat([...before, topWith([...at, next(list.length)]), ...after, charset, select, strings, ...hints, list]);
+  return concat([...before, topWith([...at, next(list.length)]), ...after, charset, select, strings, OWN, list]);
 }
 /** The number of the first text that a program states itself: those below are every program's. */
 const OWN_TEXTS = 391;
-
-/** A program's name without the letters before it that a program may have reckoned from those the font had. */
-const withoutTag = (said: Uint8Array): Uint8Array => bytesOf(latin1(said).replace(/^[A-Z]{6}\+/, ""));
 
 /** Of which of the program's fonts each glyph is, or null where that is written in a way not known. */
 function fontsOf(d: Uint8Array, count: number): readonly number[] | null {

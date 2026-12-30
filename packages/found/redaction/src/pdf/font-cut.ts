@@ -78,6 +78,8 @@ export async function cutFonts(
     const sizes = new Set(codes.map(size));
     // Where its codes are written in a way of the file's own they can't be given others.
     if (!isOwn && (sizes.size > 1 || !isNumberable(g, font))) throw unproven("font_tells");
+    // One of the codes is for none.
+    if (!isOwn && kind === "composite" && codes.length >= 256 ** size(codes[0]!)) throw unproven("font_tells");
     const to = isOwn ? null : numbered(codes, kind, (code) => font.told(code));
     if (to) recoded.set(key, { to, bytes: size(codes[0]!) });
     // The numbers that a map of the file's own leads to may be given as those of codes are.
@@ -129,8 +131,8 @@ function areOwn(g: Graph, font: Font, codes: readonly number[], isKept: boolean)
   const encoding = g.get(d.Encoding);
   const listed = namedIn(g, d.Encoding);
   const hasBase = nameOf(encoding) !== null || g.name(g.dict(encoding)?.BaseEncoding) !== null;
-  // The program of a font that names no glyph by itself is asked by the codes as they are.
-  const isAsked = (kind === "simple" && !isCarried(g, d)) || hasBase || (isKept && listed.size === 0);
+  // A program that stays is asked for a glyph that the font doesn't name by the code as it is.
+  const isAsked = (kind === "simple" && !isCarried(g, d)) || hasBase || isKept;
   return codes.every((code) => (isAsked && !listed.has(code)) || isPlace(font.told(code).letters, code));
 }
 /** Whether a font's codes can be given other numbers: a map that every reader has can't be changed. */
