@@ -19,6 +19,7 @@
 // | | kept, given to nobody | the case is neither, and not yet cleared, or a litigation hold stands or can't be told | `clearText`: in the act that ends it, by the consumer, or as the hold is released |
 // | | cleared | no row | nothing: it is for good |
 // | An owner's agreement (`standsBy` of `owners.ts`, by the contract's table) | `asked` | they have answered nothing | `agreeToCase`: agreed; `withholdAgreement`: objects |
+// | | `asked` too | their last act agrees, and something suggested against a claim waits for their decision (`isUndecidedFor`) | an owner's decision, which `slice/citing` keeps: agreed; `withholdAgreement`: objects |
 // | | `agreed` | their last act agrees | `withholdAgreement`: objects |
 // | | `objects` | their last act doesn't | `agreeToCase`: agreed |
 // | The outcomes of a published edition (`outcomes_owed`) | owed | the mark stands, written in the commit that closed the case | `tellOutcomes` answers that none is left: the mark goes |

@@ -53,6 +53,7 @@
     "@civicsmith/substrate-entities": "workspace:*",
     "@civicsmith/substrate-money": "workspace:*",
     "@civicsmith/substrate-norm-binding": "workspace:*",
+    "@civicsmith/substrate-norms": "workspace:*",
     "@civicsmith/substrate-obligations": "workspace:*",
     "@civicsmith/substrate-office-acts": "workspace:*",
     "@civicsmith/substrate-organisations": "workspace:*",

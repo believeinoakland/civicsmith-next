@@ -46,6 +46,8 @@ export const CHECKED: typeof C.CHECKED = Object.freeze({
     ["determination_changed"],
     ["determinations", "file_use", "removals", "now"],
   ),
+  left_out_misstated: line([], ["left_out_changed"], ["sources", "file_use", "removals", "norms", "now"]),
+  conclusion_contradicted: line([], ["conflict_moved", "left_out_changed"], ["conflicts", "now"]),
   outcome_misstated: line([], ["determination_changed"], ["determinations"]),
   determination_overstated: line([], ["determination_changed"], ["determinations", "now"]),
   rule_words_differ: lineAs([], ["determination_changed"], ["determinations", "now"], "now", false),

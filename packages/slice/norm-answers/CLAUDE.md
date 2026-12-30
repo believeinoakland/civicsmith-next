@@ -56,6 +56,8 @@ Rules a change must keep.
 - **An act notes twice:** before it writes, so that what went is judged by what was left, and after.
 - **The consumer goes round all that is held,** a batch at a firing: owed by what the feeds beneath tell, and once a day whatever they told, since none tells of a line between bodies, an attestation added, an office corrected, a text checked or a correction of the calendar.
 - **`once.ts`** finds again within a call what counts and how a text reads, by `onceInCall` of `kernel/ops`: plain data alone, and never what a call may see. A `State` carries the call it answers (`during`), also where the whole record's own context reads for it (`within`). `recorded.ts` asks the owners beneath so, of a norm, an event, a line and a copy; what counts or may go is judged of their answers and is never kept with them.
+- **How a rule stood is asked on every day of the act on which it may turn** (`daysInForce`, `daysBinding`, `list.ts`), and no further once it isn't known (`overDays`). The days and their number are never kept or told (`2fvj3r`).
+- **An override displaces a rule only for an office that the overriding norm binds** (`displacing`). `NormThen` gives the norm's own answer, whomever it is of.
 - **An instant is cut to whole seconds before a day is asked of it** (`dayOfInstant`): `localDay` refuses a fraction, and a refusal read as "no day" hides a whole record.
 
 ## Dependencies

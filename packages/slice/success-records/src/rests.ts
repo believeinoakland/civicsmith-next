@@ -1,6 +1,7 @@
 // What a determination, or an outcome of one, rests on, by which `slice/case-checks` judges whether a reader outside the
 // team may be told of it. It is read by the sight of the whole record, says nothing of who may see any of it, and is
 // `null` where not all of it can be told.
+import { portionRelation } from "@civicsmith/found-passages";
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import { consequenceOf, cureOf } from "@civicsmith/slice-breach-effects";
 import type { RuleOf } from "@civicsmith/slice-case-check-forms";
@@ -8,13 +9,21 @@ import type { DeterminationsForCases } from "@civicsmith/slice-case-checks";
 import { type DeterminationHeld, type Evidence, type NormShown } from "@civicsmith/slice-determinations";
 import { daysGiven, type LaidShown } from "@civicsmith/slice-norm-answers";
 import type { EntityId } from "@civicsmith/substrate-entities";
-import { adoptionsOf, type BindingBasis, bindingTurnsOn, bodiesAbove } from "@civicsmith/substrate-norm-binding";
 import {
+  adoptionsOf,
+  type BindingBasis,
+  bindingTurnsOn,
+  bodiesAbove,
+  daysToAsk,
+} from "@civicsmith/substrate-norm-binding";
+import {
+  inForceTurns,
   type Norm,
   type NormId,
   normDocuments,
   normOf,
   overridesAt,
+  portionOf,
   relationsAt,
   roleKinds,
   versionInForce,
@@ -63,16 +72,30 @@ function eventRests({ given }: State, event: string): readonly RestedOn[] | null
 
 // ---- a norm on the day of the act ----
 
-/** The days that a norm is read at, each once: those its outcome goes by, else both ends of what the event gives by what
- *  counts in the project; none where neither gives any. */
+/** The first and the last day that an act may have been on: those its outcome goes by, else both ends of what the event gives
+ *  by what counts in the project; `null` where neither gives any. */
+type Span = { readonly first: string; readonly last: string } | null;
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-function daysOf(state: State, { project, act }: DeterminationHeld, { dated }: NormShown): readonly string[] {
+function spanOf(state: State, { project, act }: DeterminationHeld, { dated }: NormShown): Span {
   const event = act.event === null ? null : eventIn(state, project, act.event);
   const when = event === null ? null : dateGiven(event);
   const zone = dated?.zone ?? zoneOf(state) ?? when?.zone;
-  const days = dated?.days ?? (when === null || zone === undefined ? null : daysGiven(when, zone));
-  return days === null ? [] : [...new Set([days.first, days.last])];
+  return dated?.days ?? (when === null || zone === undefined ? null : daysGiven(when, zone));
+}
+/** The days of an act that a norm, or a portion of it, is read at: the first, the last, and each between on which it may
+ *  turn whether it was in force or overridden. What stood between the two alone had its part in the answer. They are asked
+ *  at each read, and neither kept nor told. */
+// canon:84kats — An imprecise date is held as a band, graded, and never guessed
+function daysAt(
+  { given: { norms, whole } }: State,
+  norm: NormId,
+  portion: NormShown["portion"],
+  span: Span,
+): readonly string[] {
+  if (span === null) return [];
+  const turns = span.first === span.last ? null : inForceTurns(norms, whole(), { norm, path: portion });
+  return daysToAsk(span, turns?.ok ? [turns.value] : []);
 }
 const standard = (norm: NormId): RestedOn => ({ kind: "standard", norm, portion: null });
 
@@ -95,22 +118,32 @@ function statedRests(state: State, { id, period, basis, copy }: Norm): readonly 
     copy.currentThrough === null ? [] : papers(copy.currentThrough.cites),
   ]);
 }
-/** All that says whether a version was in force on the days given: what it states itself; each relation by which another
- *  norm begins, changes or ends it, or the portion named; each record that it was known in force through a later day;
- *  and, past the day its copy is current through, the later versions of its instrument. */
+/** The kinds of norm that are laws, whose sections are numbered apart: "5.1" isn't in "5". */
+const LAWS: readonly Norm["kind"][] = ["statute", "regulation", "ordinance"];
+/** All that says whether a version was in force on the days of an act: what it states itself; each relation by which
+ *  another norm begins, changes or ends it, or, of a portion, one that holds it or lies in it; each record that it was
+ *  known in force through a later day; and, past the day its copy is current through, the later versions of its
+ *  instrument. */
 function versionRests(
   state: State,
   norm: NormId,
   portion: NormShown["portion"],
-  days: readonly string[],
+  span: Span,
 ): readonly RestedOn[] | null {
   const { given } = state;
   const { norms } = given;
   const whole = given.whole();
   const [read, relations] = [normOf(norms, whole, norm), relationsAt(norms, whole, norm, "temporal")];
-  const on = days.map((date) => versionInForce(norms, whole, { norm, date }));
+  const on = daysAt(state, norm, portion, span).map((date) => versionInForce(norms, whole, { norm, date }));
   if (!read.ok || !relations.ok) return null;
-  const acting = relations.value.filter(({ to }) => to.norm === norm && (to.path === null || to.path === portion));
+  // What was done to section 5 was done to 5(a) too, and nothing of it to section 6. Where the numbering doesn't say
+  // whether one lies in the other it is told, since a paper too many does no harm.
+  const isLaw = LAWS.includes(read.value.kind);
+  const acting = relations.value.filter(
+    ({ to }) =>
+      to.norm === norm &&
+      (to.path === null || (portion !== null && portionRelation(portion, to.path, isLaw) !== "apart")),
+  );
   return together([
     statedRests(state, read.value),
     ...acting.flatMap(({ from, cites, effective }) => [
@@ -127,35 +160,70 @@ function versionRests(
     ),
   ]);
 }
-/** The same of a norm as a determination names it, with each override of its portion that may have displaced it then:
- *  one that was over by the day, or itself out of force, leaves the answer as it would be without it; and with every
- *  other version of it that the answer names. */
+/** The same, with each override of the portion that may have displaced it then: one that was over on each day, or itself
+ *  out of force, leaves the answer as it would be without it, unless a paper that doesn't count in the project is among
+ *  what says so: by what counts there it may have displaced it. */
 // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
-function forceRests(
+function stoodRests(
   state: State,
-  { norm, portion, inForce }: NormShown,
-  days: readonly string[],
+  project: Id<string>,
+  norm: NormId,
+  portion: NormShown["portion"],
+  span: Span,
 ): readonly RestedOn[] | null {
-  if (inForce === null) return null;
   const { norms, whole } = state.given;
-  const over = portion === null ? [] : days.map((date) => overridesAt(norms, whole(), { norm, path: portion, date }));
+  const over =
+    portion === null
+      ? []
+      : daysAt(state, norm, portion, span).map((date) => overridesAt(norms, whole(), { norm, path: portion, date }));
   const bearing = over
     .flatMap((all) => (all.ok ? all.value : []))
-    .filter(({ own, ends }) => own !== "not_in_force" && !ends.some(({ ended }) => ended === "yes"));
-  const { reason } = inForce;
-  const named =
-    "versionsCover" in reason ? reason.versionsCover : "noVersionDecides" in reason ? reason.noVersionDecides : [];
+    .map(({ override, own, ends }) => {
+      const counts = (all: readonly RestedOn[] | null) => countingIn(state, project, all)?.length === all?.length;
+      const rests = together([
+        papers(override.cites),
+        versionRests(state, override.by.norm, override.by.path, span),
+        ...ends.map(({ by }) =>
+          "event" in override.until ? eventRests(state, by) : versionRests(state, by as NormId, null, span),
+        ),
+      ]);
+      const isOver = own === "not_in_force" || ends.some(({ ended }) => ended === "yes");
+      // One that is itself told by a paper of another project is as none there.
+      return isOver && (counts(rests) || !counts(papers(override.cites))) ? [] : rests;
+    });
   return together([
     ...(over.some(({ ok }) => !ok) ? [null] : []),
-    versionRests(state, norm, portion, days),
-    ...named.filter((one) => one !== norm).map((one) => versionRests(state, one, null, days)),
-    ...bearing.flatMap(({ override, ends }) => [
-      papers(override.cites),
-      versionRests(state, override.by.norm, override.by.path, days),
-      ...ends.map(({ by }) =>
-        "event" in override.until ? eventRests(state, by) : versionRests(state, by as NormId, null, days),
-      ),
-    ]),
+    versionRests(state, norm, portion, span),
+    ...bearing,
+  ]);
+}
+/** The norms by which an answer leaves it undetermined whether one was in force. */
+const leavingOpen = (inForce: NormShown["inForce"]): readonly NormId[] => {
+  if (inForce === null) return [];
+  const { reason } = inForce;
+  if ("versionsCover" in reason) return reason.versionsCover;
+  return "noVersionDecides" in reason ? reason.noVersionDecides : [];
+};
+/** The act, the office and a rule, as `stoodAll` is asked of them. */
+const pairOf = ({ project, act }: DeterminationHeld, { norm, portion }: NormShown): Parameters<typeof stoodAll>[1] => ({
+  ...{ project, event: act.event ?? "", office: act.office, norm, portion },
+});
+/** The same of a norm as a determination names it, and of every other version of it that the answer names, by the
+ *  portion too where that one holds it; so too of one named by what counts in the project alone, as where only a paper of
+ *  another project says that it was over by then. */
+function forceRests(state: State, of: DeterminationHeld, shown: NormShown, span: Span): readonly RestedOn[] | null {
+  const { norm, portion, inForce } = shown;
+  if (inForce === null) return null;
+  const { project } = of;
+  const { norms, whole } = state.given;
+  const here = (stoodAll(state, pairOf(of, shown))?.by ?? []).map((one) => one.inForce);
+  const named = [...new Set([inForce, ...here].flatMap(leavingOpen))];
+  const isIn = (one: NormId): boolean => portion !== null && portionOf(norms, whole(), one, portion).ok;
+  return together([
+    stoodRests(state, project, norm, portion, span),
+    ...named
+      .filter((one) => one !== norm)
+      .map((one) => stoodRests(state, project, one, isIn(one) ? portion : null, span)),
   ]);
 }
 
@@ -177,12 +245,7 @@ const factsNamed = (restsOn: readonly BindingBasis[]): readonly string[] =>
  *  An answer that names something found for no body of that id
  *  was made of an office that was corrected since, and what shows it can't be told here. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
-function bindingRests(
-  state: State,
-  office: string,
-  norm: NormShown,
-  days: readonly string[],
-): readonly RestedOn[] | null {
+function bindingRests(state: State, office: string, norm: NormShown, span: Span): readonly RestedOn[] | null {
   const { given } = state;
   const { bindings, norms } = given;
   const above = bodiesAbove(bindings, given.whole(), { body: office as EntityId, date: null });
@@ -202,7 +265,7 @@ function bindingRests(
       );
       const taking = relationsAt(norms, given.whole(), by, "referential");
       return [
-        ...[by, ...laws].map((one) => versionRests(state, one, null, days)),
+        ...[by, ...laws].map((one) => versionRests(state, one, null, span)),
         // The norms it takes in are among those told of here, and the passage that does so is its own.
         taking.ok
           ? papers(
@@ -231,7 +294,7 @@ const findingRests = (on: DeterminationHeld["rests"][number]): readonly RestedOn
  *  left out, with what shows why; and what says how the rule stood and of which bodies the office is part, whatever list
  *  it has or lacks. Held back from a case or not, each is among them. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
-function answersRests(state: State, { project, act }: DeterminationHeld, norm: NormShown): readonly RestedOn[] {
+function answersRests(state: State, held: DeterminationHeld, norm: NormShown): readonly RestedOn[] {
   const laid = (one: LaidShown): readonly string[] =>
     one.is === "stands" ? one.documents.flatMap(({ document }) => document ?? []) : [];
   const answers = norm.answers.flatMap((one) => [
@@ -241,10 +304,9 @@ function answersRests(state: State, { project, act }: DeterminationHeld, norm: N
       ...by.map(({ document }) => document),
     ]),
   ]);
-  const of = { project, event: act.event ?? "", office: act.office, norm: norm.norm, portion: norm.portion };
-  const stood = stoodAll(state, of);
+  const stood = stoodAll(state, pairOf(held, norm));
   const all = new Set<string>([...answers, ...(stood?.rests ?? []), ...(stood?.partOf ?? [])]);
-  return [...all].filter((one) => countsIn(state, project, one)).map((one) => ({ document: one as Id<string> }));
+  return [...all].filter((one) => countsIn(state, held.project, one)).map((one) => ({ document: one as Id<string> }));
 }
 /** Leaves out what is held and doesn't count in the project: another project's paper moves nothing here, and nothing says
  *  so. */
@@ -284,8 +346,8 @@ export function determinationRests(
     ...rests.map(findingRests),
     ...norms.flatMap((norm) => [
       answersRests(state, read, norm),
-      inProject(forceRests(state, norm, daysOf(state, read, norm))),
-      inProject(bindingRests(state, act.office, norm, daysOf(state, read, norm))),
+      inProject(forceRests(state, read, norm, spanOf(state, read, norm))),
+      inProject(bindingRests(state, act.office, norm, spanOf(state, read, norm))),
       norm.questions.map((inquiry) => ({ kind: "inquiry", inquiry }) as const),
       norm.rows.flatMap(({ requires, did }): readonly RestedOn[] => [
         { document: requires.document },

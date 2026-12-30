@@ -297,8 +297,9 @@ export type RegistrationRefused = "registration_refused";
  *    each edition that is in the published record (rule: what follows publishing), and shows again the stake that
  *    `showStake` could not read, which takes nothing back, since the signed text states it. It stops each signing whose
  *    check is void, whose hours are over (`GaveUp`) or whose owners don't all agree (`OwnersNotAgreed`), and drops the files of one that was stopped (rule: a file
- *    carried). Its wake asks of each live signing whether its check is void or an agreement is missing
- *    (`heldStateOf` and `ownersAwaited` of `slice/case-preparation`), and is at once where that is so: so an end to the hold, after which that package's own
+ *    carried). Its wake asks of each live signing whether its check is void or an agreement was not given
+ *    or taken back (`heldStateOf` and `ownersAwaited` of `slice/case-preparation`), and is at once where that is so; what an
+ *    owner has still to decide on it finds as it next looks at the signing, within the hour: so an end to the hold, after which that package's own
  *    consumer has a text to clear and the alarm is armed, stops it at the next firing, and any other cause within the
  *    hour. From the instant the check is void or an agreement missing nothing of the case is carried or published, whether or not the stop is
  *    written yet. *Cost:* a read of the signings that aren't done, and one request to the file store for each file to
@@ -369,8 +370,11 @@ export type SigningRef = Branded<string, "SigningRef">;
  *    day. It refuses nothing;
  *  - `requests`: the requests for comment still open on any finding of the case, each as one line of fact, `null`
  *    where they can't be read. They hold nothing back;
- *  - `awaits`: each owner who is asked to agree to the case and hasn't, in order of handle. Until that is empty nobody
- *    can sign, and `readPrepared` tells where each stands and what they object to;
+ *  - `awaits`: each owner whose agreement is awaited (rule: the owners' agreement, of `slice/case-preparation`), in order
+ *    of handle, and last this owner themself while something that an AI suggested against a claim of the case waits for
+ *    a decision (`suggestedAgainst` of `slice/citing` tells them what). Until that is empty nobody can sign. `readPrepared`
+ *    tells where each of the others stands and what they object to, and why the agreement of one who doesn't object is
+ *    awaited nothing tells;
  *  - and either that the case stands and every owner agrees, with what the key signs, or what fails and is wanted, each
  *    as `slice/case-checks` gives it, and then nothing to sign. Where neither has anything, agreements alone are
  *    awaited. What the published record would refuse is among the faults (`not_publishable`,
@@ -485,8 +489,8 @@ export type Signatures = {
 // canon:343836 — A write over a stale base is never silently applied
 export type SigningMoved = "signing_moved";
 
-/** Not every owner of the project agrees to the case: one who is asked hasn't agreed, or objects; or, of a case already
- *  signed, one took their agreement back since, though they have agreed again, or somebody who hasn't agreed is an owner
+/** Not every owner of the project agrees to the case: one who is asked hasn't agreed, or objects; somebody, the signer
+ *  among them, has something to decide on first, of which nobody else is told; or, of a case already signed, one took their agreement back since, though they have agreed again, or somebody who hasn't agreed is an owner
  *  now. The case itself is as it was: while its check is held it can be signed again once all agree. Who is awaited is
  *  told by `ToSign`. */
 // canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it

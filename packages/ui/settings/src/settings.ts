@@ -102,7 +102,10 @@ export const settings: Screen<Reads, Nothing> = {
       yours(view),
       // canon:ey2qg5 — An act the member may not perform is absent, never grayed, and no act is drawn before the member is known
       me?.administrator === true ? theTeams : null,
-      section("screen.settings.everyone", waysTo(["bias", "screen.bias.title", "flagged"])),
+      section(
+        "screen.settings.everyone",
+        waysTo(["bias", "screen.bias.title", "flagged"], ["wizards", "screen.wizards.title", "wizard"]),
+      ),
       section(
         "screen.settings.help",
         layout(

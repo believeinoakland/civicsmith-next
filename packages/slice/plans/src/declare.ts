@@ -176,8 +176,7 @@ const optionAsked: Check = shaped({
   lobbies: orNull(shaped({ restores: orNull(text) })),
   takesUp: orNull(oneOf("document", "chance_to_fix", "recognition")),
 });
-/** What an action states but for its project, which is the plan's, and a claim that a norm was broken, which no start of
- *  an option makes. */
+/** What an action states but for its project, which is the plan's. */
 const actionAsked: Check = shaped(
   {
     kind: text,

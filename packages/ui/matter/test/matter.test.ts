@@ -17,6 +17,8 @@ import * as find from "@civicsmith/slice-find";
 import * as imported from "@civicsmith/slice-import";
 import * as inquiry from "@civicsmith/slice-inquiry";
 import * as answers from "@civicsmith/slice-norm-answers";
+import * as replies from "@civicsmith/slice-plan-replies";
+import * as plansOf from "@civicsmith/slice-plans";
 import * as stances from "@civicsmith/slice-project-stances";
 import * as publicRead from "@civicsmith/slice-public-read";
 import * as reading from "@civicsmith/slice-question-reading";
@@ -26,6 +28,7 @@ import * as entities from "@civicsmith/substrate-entities";
 import * as money from "@civicsmith/substrate-money";
 import * as binding from "@civicsmith/substrate-norm-binding";
 import * as norms from "@civicsmith/substrate-norms";
+import * as duties from "@civicsmith/substrate-obligations";
 import * as organisations from "@civicsmith/substrate-organisations";
 import * as time from "@civicsmith/substrate-time";
 import { misnamed } from "@civicsmith/ui-shell";
@@ -189,6 +192,8 @@ test("each op is named as its owner names it", () => {
     ...organisations,
     ...text,
     ...publicRead,
+    ...replies,
+    ...plansOf,
     ...stances,
     ...reading,
     ...analysis,
@@ -197,6 +202,7 @@ test("each op is named as its owner names it", () => {
     ...entities,
     ...binding,
     ...norms,
+    ...duties,
     ...time,
   };
   assert.deepEqual(misnamed(OPS, all as never), []);
@@ -766,7 +772,7 @@ test("while a finding fell each rule reads undetermined, and the statement stand
 
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
-test("the form says how a rule reads by what was laid already, but not in the place of one whose finding fell, and that one overridden that day can't be named", () => {
+test("the form says how a rule reads by what was laid already, but not in the place of one whose finding fell, and that one overridden that day may not be", () => {
   const shown = { is: "text", text: "the lease" };
   const rule = { key: "r0", norm: "STD-1", shown, texts: [], portion: "7.2", rows: [], found: [] };
   const made = {

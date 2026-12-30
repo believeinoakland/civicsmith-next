@@ -101,7 +101,7 @@
 // |---|---|---|
 // | when it was | the day of the attestation that governs among them, where one that may go gives that day, in the words of that one, or none that rests on a document gives any | `null` |
 // | its kind | where the attestation that states it is among them and may go, or rests on no document while none of these that does may not go | "An act" |
-// | who took part | each whom an attestation among them that may go names; and each whom a member's word alone names, where none of these that rests on a document names them | that one is left out |
+// | who took part | each whom an attestation among them that may go names; and each whom a member's word alone names, where none of these that rests on a document names them; once each, and as the case's owners chose to tell of them (`toldAs` of `CarriedInCase`) | that one is left out |
 //
 // So a member's word tells nothing that a paper which can't be published tells too: it may have been read there. And an
 // attestation may go only where its passages can be given as they travel (`asCarried`): a day, a kind or a name that the

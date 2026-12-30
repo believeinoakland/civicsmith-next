@@ -142,7 +142,6 @@ import {
   actionsHeld as actionsHeldImpl,
   actionsNaming as actionsNamingImpl,
   caseStating as caseStatingImpl,
-  claimStands as claimStandsImpl,
   deedsOf as deedsOfImpl,
   determinationShown as determinationShownImpl,
   entriesOf as entriesOfImpl,
@@ -326,8 +325,8 @@ export type ActionKeepingStart = {
 export type RegistrationRefused = "registration_refused";
 
 /** Takes what this package is given; registers with the record its type, the edge kinds `action_basis`,
- *  `responds_to` and `references`, an entry as a kind of row, the checks that no action claiming a breach is held
- *  without a ground, and that neither one that does nor one that tells of one is held to anyone but an office, and the project each action names as the reader of its focus;
+ *  `responds_to` and `references`, an entry as a kind of row, the check that no action that tells of a breach is held to
+ *  anyone but an office, and the project each action names as the reader of its focus;
  *  provides the ops below, which admit a member's session and the assistant; and returns the two holds, or refuses.
  *  Called once by the composition root, at startup, before `slice/action` starts.
  *
@@ -666,35 +665,14 @@ export type StatementShown = Omit<StatementKept, "gave" | "part"> & {
   readonly stands: StatementStands | null;
 };
 
-/** The same as it is read. */
-// canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
-export type OverrideGround =
-  | { readonly ground: "legal_deadline"; readonly cites: Written; readonly day: string }
-  | { readonly ground: "irreversible_act"; readonly what: Written; readonly when: Written };
-
-/** The same as it is read: who, when, and whether a determination made since carries the claim, when it stays as
- *  history. */
-// canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
-// canon:mpqwbt — An action sent on the override grounds may join its escalation once a determination is made, the override staying in its history
-export type OverrideShown = {
-  readonly ground: OverrideGround;
-  readonly reason: Written;
-  readonly by: Actor;
-  readonly at: Instant;
-  readonly carriedSince: boolean;
-};
-
-/** What everything prepared from an action says of what it rests on, as far as it can be answered at once: the
- *  ground and reason of an override, for as long as the action claims the breach, a determination made since or not;
+/** What everything prepared from an action says of what it rests on, as far as it can be answered at once:
  *  that a finding was checked for publication on a day and is not yet published; or that a determination rests on
  *  another team's finding, by the determination alone, whose that is, and their stake, being told by `Disclosure` of
  *  `slice/action-dates`; or that a statement it carries stands by another team's case (`caseStating`), with whose that is
  *  and their stake. Published findings of the team's own add none. */
-// canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
 export type DisclosureHeld =
-  | ({ readonly discloses: "override" } & OverrideShown)
   | { readonly discloses: "checked_not_published"; readonly checkedAt: Instant }
   | { readonly discloses: "another_team"; readonly determination: DeterminationId }
   | ({ readonly discloses: "another_teams_case" } & AcceptedCase);
@@ -743,8 +721,7 @@ export type WhoseMove = "ours" | "theirs" | "nobody";
 /** An action as a list has it, but for its dates and holds: its id; its project, or `null`; its kind, with what the
  *  profiles call that (`label` of `KindShown`), and its name; whom it speaks to; how it stands and whose move it is;
  *  how it was resolved, or `null`; its risk; whether it is confidential; whether something it rests on, that the call
- *  may see, is undetermined or superseded or no longer finds a breach the action claims, or a statement it carries stands
- *  no more, of anything withheld from the call `withheld` alone being said; whether any part is withheld; and who started it, and when. */
+ *  may see, is undetermined or superseded, or a statement it carries stands no more, of anything withheld from the call `withheld` alone being said; whether any part is withheld; and who started it, and when. */
 // canon:mydh7q — Action
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 // canon:9egx2d — The Action dashboard
@@ -787,13 +764,11 @@ export type ThanksFor =
 
 /** An action whole, but for its dates and holds, which `slice/action-dates` and `slice/litigation-holds` keep: what
  *  a list shows; what it asks; whom it copies, its partners, its contact and its press terms; its laws; what it
- *  rests on; the statements it carries, in the order a member gave them; whether a member claims a breach by it, with the
- *  override or `null`; what everything prepared from it discloses; for a kind that thanks, what for, and `null` too where
+ *  rests on; the statements it carries, in the order a member gave them; what everything prepared from it discloses; for a kind that thanks, what for, and `null` too where
  *  that turns on what is withheld from the call, a norm that may read `not_followed` among it; what a records request seeks; whether a reply is owed, `null` until a member says; its stake; the
  *  action it follows and those that follow it; the step it was started for; the plan and option it came from; its
  *  promises; what came of it, in words; and how it read. All of it is answered at once, as the call may see it. */
 // canon:xh9rrm — Action
-// canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
 // canon:kcwkwe — Recognition is an action, resting on a compliant determination, a success record, or a cure by which the office undid the act
 export type ActionHeld = ActionBrief & {
   readonly asks: Written | null;
@@ -804,8 +779,6 @@ export type ActionHeld = ActionBrief & {
   readonly laws: readonly LawShown[];
   readonly rests: readonly BasisShown[];
   readonly states: readonly StatementShown[];
-  readonly claimsBreach: boolean;
-  readonly override: OverrideShown | null;
   readonly discloses: readonly DisclosureHeld[];
   readonly thanksFor: ThanksFor | null;
   readonly seeks: readonly Seeks[];
@@ -1114,20 +1087,6 @@ export const actionOfAct: (
 // canon:j4zh0b — A response that may itself be an infraction becomes a new suspected matter, linked both ways
 export const linkedTo: (held: HeldActions, project: Id<string>) => readonly Id<string>[] = linkedToImpl;
 
-/** Takes the hold and an action, and returns what carries its claim that a norm was broken, the first that fits: a
- *  determination it rests on that stands and finds a breach; the ground of an override; or nothing, `ungrounded`, as
- *  after a determination fell, which stops no recording; and `null` for an action that claims none, or isn't held.
- *  What it only advances carries nothing. A statement of Civicsmith's that it carries is no claim: how that stands is told by
- *  `statementsCarried`. It is the one judge of this, for the start and every change, for what is
- *  published, and for `slice/filings`, which approves nothing ungrounded. Internal: it applies no sight. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
-// canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
-// canon:xqks2a — Start and send
-export const claimStands: (
-  held: HeldActions,
-  action: Id<string>,
-) => "determination" | "override" | "ungrounded" | null = claimStandsImpl;
-
 /** Takes the hold, an action, and the context of the call in which it is asked, `null` or absent for none, by which only
  *  what that call worked out is found again; and returns each statement that the action carries, with how it stands (rule:
  *  what an action carries of Civicsmith's own statements), none where it carries none or isn't held. It is the one judge
@@ -1216,8 +1175,6 @@ export type ActionSays = AsWritten<
   })[];
   readonly rests: readonly BasisKept[];
   readonly states?: readonly StatementKept[];
-  readonly claimsBreach: boolean;
-  readonly override: AsWritten<Pick<OverrideShown, "ground" | "reason">> | null;
   readonly tier: RiskTier;
   readonly seeks: readonly Seeks[];
   readonly replyOwed: boolean | null;
@@ -1331,7 +1288,6 @@ export type ActionField =
   | "rests"
   | "tier"
   | "laws"
-  | "claims_breach"
   | "states"
   | "confidential"
   | "reply_owed";

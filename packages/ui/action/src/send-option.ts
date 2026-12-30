@@ -321,7 +321,7 @@ function starting(view: OptionView, plan: Plan, option: Option, given: Bundle<To
           const isAsJudged =
             JSON.stringify(whole) === JSON.stringify(statesOf(start, undefined, optionsTo(told, memory.start)));
           if (refused.length > 0 && isAsJudged) return missing("screen.start-action.refused-now");
-          const { project: _, claimsBreach: _claims, override: _override, ...states } = whole;
+          const { project: _, ...states } = whole;
           return {
             ...{ plan: String(plan.plan), seen: plan.seen, option: String(option.option), states },
             whyFirst: wantsWhy ? wordedOrNone(why) : null,

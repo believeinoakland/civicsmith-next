@@ -36,6 +36,8 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
   {
     no_relied_on_finding: "The case rests on no finding.",
     finding_below_bar: "A finding falls short of the project's bar.",
+    finding_unsupported:
+      "A finding has nothing for it that counts. Compare the text of a passage that supports it with its page, and say that it matches; or add other evidence for it, or leave it out. Text that nobody has compared doesn't count.",
     strength_differs: "A finding's strength, worked out again, is not the one the case gives.",
     chain_incomplete: "Something a finding rests on is missing from the case.",
     evidence_unreached: "The case holds evidence that no finding rests on.",
@@ -65,22 +67,31 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
     self_attested_undisclosed: "A member vouched for their own work, and the case doesn't say so.",
     capture_grade_differs: "A document's grade, worked out again, is not the one the case gives.",
     acceptance_incomplete: "Another team's work is used, and it isn't said on what it was accepted.",
+    left_out_inconsistent:
+      "What the case says was left out or set aside doesn't fit its own findings: one of them isn't in the case, or rests on that very thing.",
     determination_unsupported: "A determination rests on nothing the case shows.",
     determination_overstated: "A determination says more than its findings show.",
     outcome_unsupported: "An outcome is told with nothing that shows it.",
     hour_told: "The case tells at what hour an unnamed source gave something.",
-    calculation_undisclosed:
-      "A calculation comes out otherwise than the case gives it, or can't be worked out again, and the case doesn't say so.",
+    calculation_not_borne_out:
+      "A calculation gives another result than the case says, or uses numbers tied to no source. Correct it, tie it to its source, or leave it out: saying so in the case isn't enough.",
     searched_inconsistent: "What the case says was searched does not fit together.",
     lens_inconsistent: "What the case says of its declared bias does not fit together.",
     machine_drafts_inconsistent: "What the case says of machine drafts does not fit its text.",
     reference_unlisted: "The case points to something it does not list.",
+    person_fact_not_quoted:
+      "Somebody is named beside their race, sex, age or the like, and no document's own words are cited for them. Cite the passage of a finding that states it.",
     metadata_missing: "Something every case must state is missing.",
     previous_edition_missing: "The case is a new edition and doesn't name the one before.",
     statement_missing: "One of the statements every case makes about itself is missing.",
     tie_unattested: "A tie is told that nobody vouched for.",
     sentence_framed: "A sentence is framed by the declared bias.",
-    sentence_unsupported: "A sentence states a fact and cites nothing, or cites something that isn't there.",
+    claim_not_shown:
+      "A finding gives a quotation, date, figure or name that none of its evidence has. Change the claim, or add evidence that shows it.",
+    words_not_shown:
+      "The title, or what the team says of a contradiction or a calculation, gives a quotation, date, figure or name that the evidence for it doesn't have.",
+    sentence_unsupported:
+      "A sentence states a fact and cites nothing that shows it: nothing at all, something that isn't there, or only what a member wrote.",
     sentence_fact_not_cited: "A quotation, date, figure or name in a sentence is in nothing it cites.",
     sentence_contradicted: "A sentence says something other than what the record holds.",
     counsel_matter: "The project is a counsel matter, so nothing of it is published.",
@@ -91,7 +102,8 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
     withheld_source_misstated: "What the case says of an unnamed source is not what the record holds.",
     self_attested_misstated: "What the case says of who vouched for a document is not what the record holds.",
     withdrawal_waiting: "A source has taken back their agreement, and nobody has dealt with it.",
-    person_without_basis: "A person is named with no reason that allows it.",
+    person_without_basis:
+      "A person is named with no reason that allows it, or is told of by title and named all the same; or one title is said of two people who share a name.",
     acceptance_lapsed: "Another team's work is no longer accepted.",
     statement_repeated: "A statement is the same as in the edition before, word for word.",
     copy_outdated:
@@ -112,6 +124,10 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
     calculation_misstated: "What the case says of a calculation is not what the record holds.",
     actions_misstated: "What the case says of the team's actions is not what the record holds.",
     determination_misstated: "What the case says of a determination is not what the record holds.",
+    left_out_misstated:
+      "What the case says was left out, or suggested and set aside, is not what the record holds. Prepare it again.",
+    conclusion_contradicted:
+      "A finding's conclusion contradicts evidence that the case leaves out. Bring that evidence in as speaking against it, word the conclusion anew, leave the finding out, or resolve the contradiction.",
     outcome_misstated: "What the case says of an outcome is not what the record holds.",
     lens_misstated: "What the case says of its declared bias is not what the record holds.",
     searched_misstated: "What the case says was searched is not what the record holds.",

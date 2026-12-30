@@ -289,7 +289,7 @@ const guide: Guide = {
   begin(desk) {
     window.guideDesk = desk;
     window.toldGuide = [];
-    desk.onScreen((screen) => window.toldGuide.push(screen));
+    desk.onScreen((screen, { subject }) => window.toldGuide.push(subject === null ? screen : `${screen} ${subject}`));
     desk.onAct((op, answered) => window.toldGuide.push(`${op} ${answered}`));
   },
 };

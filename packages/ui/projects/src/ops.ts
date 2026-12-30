@@ -40,6 +40,7 @@ import type * as calendar from "@civicsmith/substrate-calendar";
 import type * as entities from "@civicsmith/substrate-entities";
 import type * as money from "@civicsmith/substrate-money";
 import type * as norms from "@civicsmith/substrate-norm-binding";
+import type * as rules from "@civicsmith/substrate-norms";
 import type * as obligations from "@civicsmith/substrate-obligations";
 import type * as officeActs from "@civicsmith/substrate-office-acts";
 import type * as organisations from "@civicsmith/substrate-organisations";
@@ -126,6 +127,8 @@ type Owned = Pick<typeof actionDates, "actions"> &
     | "tieToClaim"
     | "withdrawAccount"
   > &
+  Pick<typeof rules, "namesOfNorms"> &
+  Pick<typeof plansOf, "plans" | "readActionPlan" | "whereItStands"> &
   Pick<typeof stancesOf, "declareBar" | "drawOn" | "projectBar" | "stances" | "whereEvidenceStands"> &
   Pick<
     typeof projects,
@@ -169,7 +172,6 @@ type Owned = Pick<typeof actionDates, "actions"> &
   Pick<typeof guides, "openGuideProposals"> &
   Pick<typeof operations, "proposedWatches"> &
   Pick<typeof replies, "optionProposals"> &
-  Pick<typeof plansOf, "plans"> &
   Pick<typeof registers, "openRegisterProposals"> &
   Pick<typeof sweeps, "openStandingProposals"> &
   Pick<typeof scripts, "openScriptProposals"> &
@@ -251,6 +253,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   memberFacts: opRef("member_facts"),
   membersByHandle: opRef("members_by_handle"),
   milestones: opRef("milestones"),
+  namesOfNorms: opRef("names_of_norms"),
   newerCopiesNoticed: opRef("newer_copies_noticed"),
   notes: opRef("notes"),
   noticedFindings: opRef("noticed_findings"),
@@ -294,6 +297,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   proposedWatches: opRef("proposed_watches"),
   pursuit: opRef("pursuit"),
   questions: opRef("questions"),
+  readActionPlan: opRef("read_action_plan"),
   readContent: opRef("read_content"),
   readFeed: opRef("read_feed"),
   readLens: opRef("read_lens"),
@@ -341,6 +345,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   withdrawFromTheme: opRef("withdraw_from_theme"),
   withdrawRequest: opRef("withdraw_request"),
   wordsKept: opRef("words_kept"),
+  whereItStands: opRef("where_it_stands"),
 };
 
 /** What the op of a name answers; of an act, what it wrote. */

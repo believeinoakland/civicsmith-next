@@ -22,7 +22,7 @@ export const Cases = casesObject({
     const office = await entity(w, "office", "Harbour Master");
     const count = async () => value(actionsHeld(actions, await w.as("ann"), EVERY, null, 10)).items.length;
     const refused = await above(w, "ann", (tx, ctx) =>
-      createFor(actions, tx, ctx, states(office, { claimsBreach: true }), PLAN),
+      createFor(actions, tx, ctx, states(office, { kind: "grand_jury" }), PLAN),
     );
     assert.equal(refused.ok, false);
     const later = await above(w, "ann", (tx, ctx) => {

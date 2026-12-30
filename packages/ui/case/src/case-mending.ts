@@ -302,6 +302,9 @@ export function faultMended(view: CaseView, draft: Draft, fault: Fault) {
     if (document === null) return small(said("screen.case.contact-told"));
     return small(said(isObservation(document) ? "screen.case.contact-observed" : "screen.case.contact-of-document"));
   }
+  // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
+  if (fault.check === "person_without_basis" && document !== null && "name" in fault && fault.name !== null)
+    return small(said(isObservation(document) ? "screen.case.person-observed" : "screen.case.person-of-document"));
   if (document === null) return null;
   if (fault.check === "home_details_unchecked" || fault.check === "home_detail_told")
     return mayWrite(view, draft) ? looking(view, document, fault.check) : null;

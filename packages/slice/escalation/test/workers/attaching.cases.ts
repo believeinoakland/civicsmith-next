@@ -72,10 +72,8 @@ export const Cases = casesObject({
         { determination: one.determination, norm: one.norm, portion: null, gave: "not_followed", part: PART },
       ] as never;
       for (const kind of ["records_request", "recognition_letter"])
-        await refused(w, at, await started(w, one, { kind, claimsBreach: false, states }), ["not_of_this_breach"]);
-      const ground = { ground: "legal_deadline", cites: wrote("The appeal is due."), day: "2026-12-24" } as const;
-      const override = { ground, reason: wrote("It can't wait.") };
-      await refused(w, at, await started(w, one, { rests: [], override }), ["not_of_this_breach"]);
+        await refused(w, at, await started(w, one, { kind, states }), ["not_of_this_breach"]);
+      await refused(w, at, await started(w, one, { rests: [] }), ["not_of_this_breach"]);
       const absent = attaching(at, "ACTN-2026-aaaaaaaaaaaaaaaa");
       assert.equal(await w.refused("ann", attachAction, absent), "action_unknown");
       assert.equal(await w.refused("dee", attachAction, attaching(at, notice)), "escalation_unknown");
@@ -85,7 +83,7 @@ export const Cases = casesObject({
       // The office that a corrected one is read as is the office that acted.
       await w.done("ann", correctOffice, { office: one.office, to: other });
       const rests = [{ on: { determination: one.determination }, as: "rests_on" }] as const;
-      const early = await started(w, { ...one, office: other }, { rests, claimsBreach: false, states });
+      const early = await started(w, { ...one, office: other }, { rests, states });
       at = await attached(w, at, early);
       const [held] = at.attached;
       assert.deepEqual(

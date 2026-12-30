@@ -160,6 +160,19 @@ export function outcomeShownBy(state: State, { kind, id, statement }: Subject): 
   const own = actShownBy(state, { ...later, norms });
   return (own.length > 0 ? own : actShownBy(state, later)).map((piece) => ({ piece }));
 }
+/** What was laid before the norm that was broken for the later act of a cure, whatever was named for that act; none for
+ *  any other outcome. A case that states how that act kept the rule carries these papers, and by them it can show the
+ *  cure, where it doesn't carry what was named. */
+// canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+export function cureLaid(state: State, { kind, id }: Subject): readonly Evidence[] {
+  const cure = kind === "cure" ? cureOf(state.given.effects, state.given.whole(), id) : null;
+  if (!cure?.ok || "undone" in cure.value.by) return [];
+  const { by, norm, portion } = cure.value;
+  const later = heldWhole(state, by.followed);
+  if (later === null) return [];
+  const norms = later.norms.filter((one) => one.norm === norm && one.portion === portion);
+  return actShownBy(state, { ...later, act: { ...later.act, shownBy: [] }, norms }).map((piece) => ({ piece }));
+}
 /** Why an outcome is none to publish, by the sight of the whole record, or `null` where it is one: `carryOutcome`
  *  refuses by this alone, and one that waits holds while this is `null`. Where nothing held shows it any more that is
  *  told by no item. */

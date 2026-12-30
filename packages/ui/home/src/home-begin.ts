@@ -41,40 +41,65 @@ const ACTION = way("/app/start-action", "outward", "screen.home.way-action", "sc
 const HELD = way("/app/find", "search", "screen.home.way-find", "screen.home.way-find-says");
 const REGISTERS = way("/app/registers", "money", "screen.home.way-registers", "screen.home.way-registers-says");
 
+/** One of the wizards that `ui/wizards` keeps, at its address there. */
+type Walk = { readonly at: string; readonly name: Phrase };
+const walk = (at: string, name: Phrase): Walk => ({ at: `/app/wizards/${at}`, name });
+const [FIRST, RECORD, CLAIM, MONEY, TIMELINE, PROCEEDING, OTHER] = [
+  walk("first-question", "screen.wizards.first-question"),
+  walk("get-record", "screen.wizards.get-record"),
+  walk("check-claim", "screen.wizards.check-claim"),
+  walk("money", "screen.wizards.money"),
+  walk("timeline", "screen.wizards.timeline"),
+  walk("proceeding", "screen.wizards.proceeding"),
+  walk("other-case", "screen.wizards.other-case"),
+];
+
 /** What a member may come with, and the places it may lead to beside a project of its own, the likeliest first. A step is
- *  planned on the page of the question it serves, which Find leads to. */
+ *  planned on the page of the question it serves, which Find leads to. `walks` are the wizards that begin from each. */
 // canon:p7434p — One door, "What happened?", leads a first message to one of six places, and the member decides
+// canon:s3azyf — The wizards each of the door's choices offers
 const STARTS: readonly {
   readonly of: Happened;
   readonly name: Phrase;
   readonly says: Phrase;
   readonly ways: readonly Way[];
+  readonly walks: readonly Walk[];
 }[] = [
   {
     of: "problem",
     name: "screen.home.problem",
     says: "screen.home.problem-says",
     ways: [EXISTING, DOCUMENT, LEAD, WATCH, STEP, ACTION],
+    walks: [FIRST, RECORD, CLAIM],
   },
   {
     of: "person",
     name: "screen.home.person",
     says: "screen.home.person-says",
     ways: [PERSON, EXISTING, LEAD, WATCH, STEP, ACTION],
+    walks: [FIRST, MONEY, TIMELINE],
   },
   {
     of: "payment",
     name: "screen.home.payment",
     says: "screen.home.payment-says",
     ways: [HELD, REGISTERS, DOCUMENT, EXISTING, LEAD, STEP, ACTION],
+    walks: [MONEY, RECORD],
   },
   {
     of: "read",
     name: "screen.home.read",
     says: "screen.home.read-says",
     ways: [DOCUMENT, WATCH, EXISTING, LEAD, STEP, ACTION],
+    walks: [CLAIM, PROCEEDING, OTHER],
   },
-  { of: "tip", name: "screen.home.tip", says: "screen.home.tip-says", ways: [LEAD, DOCUMENT, EXISTING, STEP, ACTION] },
+  {
+    of: "tip",
+    name: "screen.home.tip",
+    says: "screen.home.tip-says",
+    ways: [LEAD, DOCUMENT, EXISTING, STEP, ACTION],
+    walks: [CLAIM, TIMELINE],
+  },
 ];
 
 const wayRow = ({ to, icon, name, says }: Way): View =>
@@ -122,6 +147,8 @@ export function whatHappened(view: HomeView): ViewPart {
             open.name,
             layout("small", said("screen.home.you-decide")),
             layout("sheet", ...open.ways.map(wayRow)),
+            layout("small", said("screen.home.walks")),
+            layout("links", ...open.walks.map(({ at, name }) => link(at, withIcon("wizard", said(name))))),
           ),
       starting(view),
     ),
@@ -137,6 +164,7 @@ export const welcome = ({ me }: HomeView): View =>
     layout("note", said("screen.home.welcome-says")),
     layout(
       "links",
+      link("/app/wizards/welcome", withIcon("wizard", said("screen.home.welcome-wizard"))),
       link("/app/account", withIcon("settings", said("screen.home.welcome-account"))),
       link(address(AT.glossary), withIcon("standard", said("screen.home.welcome-glossary"))),
     ),

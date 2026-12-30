@@ -23,7 +23,7 @@ import type {
   MemberAttestation,
   RecipeCalculation,
 } from "@civicsmith/slice-case-facts";
-import { CHECKS, checkCaseDocument, type DocumentCheck } from "../contract.ts";
+import { CHECKS, checkCaseDocument, type DocumentCheck, wordsToCheck } from "../contract.ts";
 import {
   ANA,
   CALCULATION,
@@ -159,17 +159,17 @@ test("the version names one set of checks, each once and in one of the two lists
   assert.deepEqual(all, LISTED.trim().split(/\s+/));
 });
 const LISTED = `
-  no_relied_on_finding finding_below_bar strength_differs chain_incomplete evidence_unreached grounds_malformed finding_text_differs
+  no_relied_on_finding finding_below_bar finding_unsupported strength_differs chain_incomplete evidence_unreached grounds_malformed finding_text_differs
   hunch_uncleared anonymous_uncorroborated independence_overstated material_unlisted passage_misstated
   material_not_presentable original_carried original_fingerprint_told cover_unexplained private_list_told extract_differs standard_text_carried standard_passage_unrelied benchmark_called_violation
   office_finding_unsupported calculation_incomplete custody_incomplete withheld_source_unexplained self_attested_undisclosed
-  capture_grade_differs acceptance_incomplete determination_unsupported determination_overstated outcome_unsupported hour_told calculation_undisclosed searched_inconsistent
-  lens_inconsistent machine_drafts_inconsistent reference_unlisted metadata_missing previous_edition_missing
-  statement_missing tie_unattested sentence_framed sentence_unsupported sentence_fact_not_cited sentence_contradicted
+  capture_grade_differs acceptance_incomplete left_out_inconsistent determination_unsupported determination_overstated outcome_unsupported hour_told calculation_not_borne_out searched_inconsistent
+  lens_inconsistent machine_drafts_inconsistent reference_unlisted person_fact_not_quoted metadata_missing previous_edition_missing
+  statement_missing tie_unattested sentence_framed claim_not_shown words_not_shown sentence_unsupported sentence_fact_not_cited sentence_contradicted
   counsel_matter finding_moved contradiction_undisclosed material_not_in_use source_not_consented withheld_source_misstated
   self_attested_misstated withdrawal_waiting
   person_without_basis acceptance_lapsed statement_repeated copy_outdated home_details_unchecked home_detail_told person_fact_unsaid unpublished_reference independence_misstated
-  edition_misstated tie_undisclosed standard_misstated stake_misstated extract_misstated calculation_misstated actions_misstated determination_misstated outcome_misstated lens_misstated
+  edition_misstated tie_undisclosed standard_misstated stake_misstated extract_misstated calculation_misstated actions_misstated determination_misstated left_out_misstated conclusion_contradicted outcome_misstated lens_misstated
   searched_misstated machine_drafts_misstated framing_carried`;
 
 // canon:jy8w2s — A case has at least one load-bearing finding
@@ -1354,7 +1354,7 @@ test("what an act was, in words, and what came of it call nothing a violation of
   has(check, on({ says: "The violation has ended" }), { outcome: 0 });
   clean(check, on({ says: "Leases now go to a vote" }));
   clean(check, on({ says: "The letter says that \u201cthe violation has ended\u201d" }));
-  // What the case doesn't carry may be of a norm that binds, which can't be told from the case.
+  // Whether what the case doesn't carry is of a norm that binds can't be told from the case; nothing else is judged here.
   clean(check, on({ says: "The violation has ended", shownBy: [{ notCarried: true }] }));
   clean(check, {
     ...measured,
@@ -1378,11 +1378,13 @@ test("an outcome is shown by something, a success by more than the team's own ac
   has(check, on(success({ says: "" })), at);
   has(check, on(cure({ shownBy: [] })), at);
   has(check, on(success({ shownBy: [{ to: "action", item: 4 }] })), at);
+  has(check, on(success({ shownBy: [{ notCarried: true }] })), at);
   has(check, on(success(), success()), { outcome: 1 });
-  // The team's own act shows what it did, and not that anything changed; beside other evidence it may stand.
+  // The team's own act shows what it did, and not that anything changed; beside other evidence in the case it may stand.
   const letter = { to: "action", item: 0 } as const;
   has(check, on(success({ shownBy: [letter] })), at);
-  clean(check, on(success({ shownBy: [letter, { notCarried: true }] })));
+  has(check, on(success({ shownBy: [letter, { notCarried: true }] })), at);
+  clean(check, on(success({ shownBy: [letter, ...success().shownBy] })));
   clean(check, on(harmAddressed({ shownBy: [letter] })));
 
   has(check, on(harmAddressed({ breach: { determination: 1, norm: 0 } })), at);
@@ -1430,8 +1432,13 @@ test("the words of an outcome and of a determination state nothing that what sho
   clean(lacking, outcome("Leases now go to a vote"));
   has(lacking, outcome("Leases now go to a vote, as Dee Park asked"), came);
   has(lacking, outcome("The Port was paid $9,000 on May 4, 2026"), came);
-  // What something the case doesn't carry shows can't be told from the case.
-  clean(lacking, outcome("Leases now go to a vote, as Dee Park asked", [...success().shownBy, { notCarried: true }]));
+  // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+  // What the case doesn't carry shows no word of it.
+  has(
+    lacking,
+    outcome("Leases now go to a vote, as Dee Park asked", [...success().shownBy, { notCarried: true }]),
+    came,
+  );
   const beyond = [...success().shownBy, { notCarried: true }] as const;
   has("sentence_contradicted", outcome("The lease was not approved without a vote", beyond), came);
 
@@ -1443,20 +1450,137 @@ test("the words of an outcome and of a determination state nothing that what sho
   has(lacking, done("The Port Board approved it on March 4, 2024"), breach);
   const cause = { says: "Dee Park left the vote out", shownBy };
   has(lacking, { determinations: [determination({ cause })] }, breach);
+  const partly = { ...cause, shownBy: [...shownBy, { notCarried: true }] } as const;
+  has(lacking, { determinations: [determination({ cause: partly })] }, breach);
 });
 
+// canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
+// canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+test("a claim states no figure, date, name or quotation that its own legs lack, whatever its question says", () => {
+  const check = "claim_not_shown";
+  const on = (claim: string, over: Partial<ChainFinding> = {}) => ({ chain: [finding({ claim, ...over })] });
+  // By what a leg quotes, and by what the document says of itself.
+  clean(check, on("The Board approved the lease on March 3, 2024, for $4,200"));
+  clean(check, on("The lease came from Port Counsel"));
+  has(check, on("The Port paid $4 million"), { finding: "lease" });
+  has(check, on("The Port paid $4 million", { question: "Did the Port pay $4 million?" }), { finding: "lease" });
+  has(check, on("The lease was approved for Dee Park"), { finding: "lease" });
+  // An amount may say that it is rounded, and then is what the paper has.
+  for (const amount of ["about $4,000", "more than $4,000", "almost $4,300"])
+    clean(check, on(`The Board approved the lease for ${amount}`));
+  has(check, on("The Board approved the lease for about $5,000"), { finding: "lease" });
+  // What another edition claims isn't in the case, so a claim that rests on it is told of and not refused.
+  const accepted = everyForm().chain[0]?.legs.find((one) => "accepted" in one);
+  assert.ok(accepted);
+  clean(check, on("The Port paid $4 million", { legs: [...finding().legs, accepted] }));
+});
+
+// canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
+// canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
+// canon:kz6rn4 — The disclosure is stated and attributed
+test("the title, an exclusion, and words on a contradiction and on a calculation are held to what they speak of", () => {
+  const check = "words_not_shown";
+  clean(check, { title: "A harbor lease for $4,200" });
+  has(check, { title: "How the harbor lost $9 million" }, {});
+  has(check, { title: "What Dee Park did at the harbor" }, {});
+  // In a title all in capitals no name can be told, and a figure can.
+  clean(check, { title: "What Dee Park Did" });
+  has(check, { title: "What Dee Park Did With $9 Million" }, {});
+
+  const left = (what: string, why: string) => ({ exclusions: [{ what, why }] });
+  clean(check, left("A letter", "It bears on nothing here"));
+  clean(check, left("An invoice for $2 million", "It bears on nothing here"));
+  clean(check, left("An invoice for $2 million", "We never got it"));
+
+  const [side] = [{ at: { to: "leg", finding: "lease", leg: 0 }, says: "Approved" }] as const;
+  const disclosed = (publisherSays: string) => ({
+    contradictions: [
+      {
+        findings: ["lease"],
+        standing: "not_shown",
+        sides: [side],
+        publisherSays,
+        acknowledged: { by: ANA, at: instant() },
+      },
+    ] as CaseDocument["contradictions"],
+  });
+  clean(check, disclosed("We go by the $4,200 that the minutes state"));
+  has(check, disclosed("The true rent was $9,999"), { contradiction: 0 });
+
+  const one = calculation({ recomputed: "differs", disclosed: "It is off by $77,777" });
+  has(check, { calculations: [one] }, { calculation: one.calculation });
+  clean(check, { calculations: [{ ...one, disclosed: "It is off" }] });
+});
+
+// canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+test("what no program can tell is not borne out is told to the owner, and refuses nothing", () => {
+  const told = (over: Partial<CaseDocument>) => wordsToCheck(caseOf(over)).map(({ says }) => says);
+  const quoting = (claim: string, quoted: string) => ({
+    chain: [finding({ claim, legs: [contentLeg(MINUTES, MINUTES_ID, quoted)] })],
+  });
+  const paid = "The council paid Acme $1,200,000 on May 3, 2024, and $813,455 on June 4, 2024";
+  for (const [claim, says] of [
+    ["The city paid Acme $0.8 million in June 2024", ["$0.8 million"]],
+    ["In all the city paid Acme $2,013,455", ["$2,013,455"]],
+    ["The second payment was 68% of the first", ["68%"]],
+    ["The city paid Acme in 17 parts", ["17"]],
+    ["Oakland City Council paid Acme", ["Oakland City Council"]],
+    ["The City Attorney saw what was paid to Acme", ["City Attorney"]],
+    ["The city paid Acme about $2 million", ["$2 million"]],
+    ["The council paid Acme over $1,000,000 in May", []],
+  ] as const) {
+    const over = quoting(claim, paid);
+    assert.deepEqual(told(over), says, claim);
+    clean("claim_not_shown", over);
+  }
+  const wrong = quoting("The city paid Acme $4 million", paid);
+  assert.deepEqual(told(wrong), []);
+  has("claim_not_shown", wrong, { finding: "lease" });
+
+  const accepted = everyForm().chain[0]?.legs.find((one) => "accepted" in one);
+  assert.ok(accepted);
+  const resting = [finding({ claim: "The Port paid $4 million", legs: [...finding().legs, accepted] })];
+  assert.deepEqual(wordsToCheck(caseOf({ chain: resting })), [{ is: { claim: "lease" }, says: "$4 million" }]);
+  const left = (why: string) => ({ exclusions: [{ what: "An invoice for $2 million", why }] });
+  assert.deepEqual(wordsToCheck(caseOf(left("It bears on nothing here"))), [
+    { is: { exclusion: 0 }, says: "$2 million" },
+  ]);
+  assert.deepEqual(told(left("We never got it")), ["$2 million"]);
+  // In a title in capitals any word may be a name, so its words that nothing shows are told.
+  assert.deepEqual(told({ title: "What Dee Park Did" }), ["Dee Park Did"]);
+});
+
+// canon:ang3nk — Every finding in a case has at least one piece of evidence for it that counts
+test("a finding of a case, a supporting one too, has a leg for it that counts, with a bar and without", () => {
+  const check = "finding_unsupported";
+  clean(check, {});
+  const against = finding().legs.map((one) => ({ ...one, role: "cuts_against" }) as CaseLeg);
+  for (const role of ["relied_on", "supporting"] as const)
+    for (const bar of [null, caseOf().bar])
+      for (const theirs of [against, []]) {
+        const doc = { chain: [finding({ legs: theirs })], bar };
+        has(check, { ...doc, findings: [member(caseOf(doc), "lease", role)] }, { finding: "lease" });
+      }
+  clean(check, { chain: [finding({ legs: [minutesLeg, ...against] })], bar: null });
+});
+
+// canon:v9cwcd — A calculation that differs or is tied to no source isn't published, disclosed or not
 // canon:s6dgdk — Checks other parts assign to publication run with these
-test("a relied-on calculation that differs or is unbound is disclosed", () => {
+test("a calculation that differs or is unbound is refused, disclosed or not, and one not recomputed isn't", () => {
   for (const recomputed of ["differs", "unbound"] as const) {
     const on = (disclosed: string | null) => ({
       ...legs(minutesLeg, onCalculation),
       calculations: [calculation({ recomputed, disclosed })],
     });
-    for (const none of [null, " "])
-      has("calculation_undisclosed", on(none), { finding: "lease", leg: 1, calculation: calculation().calculation });
-    clean("calculation_undisclosed", on("The sheet was lost"));
+    for (const said of [null, "The sheet was lost"])
+      has("calculation_not_borne_out", on(said), { finding: "lease", leg: 1, calculation: calculation().calculation });
   }
-  clean("calculation_undisclosed", { calculations: [calculation({ recomputed: "differs" })] });
+  // One that no finding rests on, too.
+  has(
+    "calculation_not_borne_out",
+    { calculations: [calculation({ recomputed: "differs" })] },
+    { calculation: calculation().calculation },
+  );
   // A workbook differs by any of its bindings, or by what recomputing it found, whatever is said of it as a whole.
   const leg = { ...onCalculation, target: target({ kind: "calculation", calculation: workbook().calculation }) };
   const on = (over: Parameters<typeof workbook>[1], disclosed: string | null = null) => ({
@@ -1470,12 +1594,15 @@ test("a relied-on calculation that differs or is unbound is disclosed", () => {
     { bindings: [{ ...binding, agreed: false }] },
     { recompute: { at: instant(), outcome: "differs", engine } },
   ] as const) {
-    has("calculation_undisclosed", on(over), { finding: "lease", leg: 1, calculation: workbook().calculation });
-    clean("calculation_undisclosed", on(over, "One cell is off"));
+    for (const said of [null, "One cell is off"])
+      has("calculation_not_borne_out", on(over, said), {
+        ...{ finding: "lease", leg: 1 },
+        calculation: workbook().calculation,
+      });
   }
-  clean("calculation_undisclosed", on({}));
+  clean("calculation_not_borne_out", on({}));
   clean(
-    "calculation_undisclosed",
+    "calculation_not_borne_out",
     on({ recompute: { at: instant(), outcome: "not_recomputed_here", why: "no_worker" } }),
   );
 });
@@ -1574,12 +1701,11 @@ test("what a contradiction, a person's basis or the timeline names is in the doc
   const person = (basis: CaseDocument["people"][number]["basis"], cites = [side.at], name = "Bo Chen") => ({
     people: [{ name, basis, cites }],
   });
-  for (const basis of ["act", "position", "tie", "interest"] as const) {
+  for (const basis of ["act", "position", "tie", "interest", "private_party"] as const) {
     clean("reference_unlisted", person(basis));
     has("reference_unlisted", person(basis, []), {});
   }
-  for (const basis of ["consent", "already_public", "private_party"] as const)
-    clean("reference_unlisted", person(basis, []));
+  for (const basis of ["consent", "already_public"] as const) clean("reference_unlisted", person(basis, []));
   has("reference_unlisted", person("consent", [], " "), {});
   const item = { when: null, what: "It was signed", source: { material: MEMO } };
   has("reference_unlisted", { timeline: { theyDid: [], weDid: [item] } }, { material: MEMO });
@@ -1765,6 +1891,17 @@ test("a fact about people has a reason and a finding, and nobody is named beside
   const people = [{ name: "Bo Chen", basis: "tie", beside: "He asked to be named.", cites }] as const;
   clean("reference_unlisted", { people, personFacts: [race] });
   has("reference_unlisted", { people }, {});
+  // canon:23w6jr — A person named for what they did is named without their race, ethnicity, sex, age or the like, unless it is material to the case and the words a finding rests on state it
+  // A finding is no document's words: the passage that states the fact is cited.
+  has("person_fact_not_quoted", { people, personFacts: [race] }, {});
+  const quoted = [{ to: "leg", finding: "lease", leg: 0 }] as const;
+  clean("person_fact_not_quoted", { people: [{ ...people[0], cites: quoted }], personFacts: [race] });
+  // Nor is a member's own account.
+  const [first, ...others] = caseOf().materials as [Material, ...Material[]];
+  const seen = { ...everyForm().materials.find(({ is }) => is === "observation"), sha256: first.sha256 } as Material;
+  const byAccount = { materials: [seen, ...others], people: [{ ...people[0], cites: quoted }], personFacts: [race] };
+  has("person_fact_not_quoted", byAccount, {});
+  clean("person_fact_not_quoted", { people: [{ name: "Bo Chen", basis: "tie", cites }], personFacts: [race] });
   for (const wrong of [{ why: " " }, { cites: [] }, { cites: [{ to: "finding", finding: "none" }] }] as const)
     has("reference_unlisted", { personFacts: [{ ...race, ...wrong }] }, {});
 });

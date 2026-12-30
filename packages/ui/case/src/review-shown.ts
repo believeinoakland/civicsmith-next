@@ -30,6 +30,7 @@ import {
 import { placeSaid } from "./case-needs.ts";
 import { type Evidence, factsOf } from "./case-seen.ts";
 import { SENTENCE_MAX } from "./case-statements.ts";
+import { leftOutStated } from "./left-out-stated.ts";
 import { type Answer, OPS } from "./ops.ts";
 import {
   at,
@@ -157,6 +158,7 @@ function readings(view: ReviewView, { readings: { writer, read }, copy }: Read, 
 // canon:zds795 — The statement of what was left out leads the review copy
 export function leftOut(view: ReviewView, read: Read, draft: Draft | null): View {
   const { statement, removed } = read.copy;
+  const facts = factsOf(read.copy);
   return section(
     codeWord("case-document", "left_out"),
     layout(
@@ -179,6 +181,7 @@ export function leftOut(view: ReviewView, read: Read, draft: Draft | null): View
               }),
             ),
           ),
+      leftOutStated(facts, (key) => findingNamed(facts, key)),
     ),
     { means: "screen.case.left-out-means" },
   );
@@ -259,6 +262,7 @@ export function hidden(view: ReviewView, { copy }: Read): View | null {
             ),
           ),
       covered.some(({ why }) => why === "contact") ? small(said("screen.review-copy.covered-contact")) : null,
+      covered.some(({ why }) => why === "name_inside") ? small(said("screen.review-copy.covered-name")) : null,
       covered.some(({ why }) => why === "not_shown") ? small(said("screen.review-copy.covered-cites")) : null,
       ...unshown.map((one) => small(said(codeWord("review-copies", one)))),
       absent.length === 0 ? null : small(said({ key: "screen.review-copy.absent", values: { count: absent.length } })),
@@ -436,9 +440,9 @@ function peopleNamed(facts: Evidence | null): View | null {
     : subsection(
         codeWord("case-document", "people"),
         list(
-          all.map(({ name, basis, beside }) =>
+          all.map(({ name, title, basis, beside }) =>
             line(
-              written(name),
+              written([name, title].filter(Boolean).join(", ")),
               said(codeWord("case-document", basis)),
               beside == null ? null : sentences(said("screen.case.person-beside-is"), written(beside)),
             ),

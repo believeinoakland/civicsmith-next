@@ -66,7 +66,7 @@ const RECIPE_CELLS = 2 ** 28;
 const NOTHING: CalculationFound = { parts: [], asStated: [], notMade: null, uncompared: [] };
 
 /** Sorts where a recipe parts into what the case itself states and what it does not. */
-// canon:v9cwcd — Publication refuses only a load-bearing calculation that differs or is unbound and is not disclosed as such
+// canon:v9cwcd — A calculation that differs or is tied to no source isn't published, disclosed or not
 function againstStated(stated: RecipeCalculation["recomputed"], part: CalculationParts | null): CalculationFound {
   if (part === null) return stated === "agrees" ? NOTHING : { ...NOTHING, parts: [{ on: "stated_otherwise" }] };
   const unbound = part.on === "engine" && part.refused === "input_unbound";

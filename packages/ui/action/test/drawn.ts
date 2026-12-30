@@ -97,8 +97,6 @@ export const whole = (more: object = {}, beside: object = {}) =>
         ...{ asks: words("The logs"), copied: [], partners: [], contact: null, press: null, laws: [], rests: [] },
         ...{
           states: [],
-          claimsBreach: false,
-          override: null,
           discloses: [],
           thanksFor: null,
           seeks: [],

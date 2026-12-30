@@ -134,6 +134,9 @@
       "path": "../../substrate/norm-binding"
     },
     {
+      "path": "../../substrate/norms"
+    },
+    {
       "path": "../../substrate/obligations"
     },
     {

@@ -581,6 +581,10 @@ export const REFUSALS = {
     "This was suggested for that question before and dismissed, and nothing new connects them.",
     "Bring it in yourself if you now think it matters.",
   ],
+  suggestion_undecided: [
+    "The AI suggested something against a claim of this case, and nobody has decided on it yet.",
+    "Decide on it first: connect it or set it aside, or say whether another answer speaks against the claim. You can also say what you object to.",
+  ],
   suggestion_unknown: [
     "That suggestion is no longer open, or is not one you can see.",
     "Go back to the list of suggestions.",
@@ -1166,10 +1170,6 @@ export const REFUSALS = {
     "There is no statement of Civicsmith's to put here now.",
     "Send the facts and what you ask for without it, or see on the determination's page what is missing.",
   ],
-  breach_ungrounded: [
-    "This action would say that a rule was broken, and rests on no finding that says so and no stated ground.",
-    "Finish the determination first, or say what the ground is.",
-  ],
   clock_unknown: ["There is no such dated entry that you can see.", "Open the action to see its dates."],
   clock_settled: [
     "This date was met, waived or taken back, or it is open already.",
@@ -1491,7 +1491,7 @@ export const REFUSALS = {
   ],
   owners_not_agreed: [
     "Not every owner of the project agrees to this case, and nobody can sign it until they do.",
-    "See who is still asked and what they object to. Once all agree, sign it again.",
+    "See who is still asked and what they object to, and decide on what the AI suggested against a claim, if anything is left. Then sign it again.",
   ],
   ties_unattested: [
     "You haven't said that you have no undeclared tie to anyone this case concerns.",

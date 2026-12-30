@@ -24,7 +24,7 @@ const MOVED = must(
     id: "action-1",
     aboutBody: true,
     machineWork: false,
-    says: ["basis_undetermined", "basis_superseded", "breach_not_found", "statement_moved"],
+    says: ["basis_undetermined", "basis_superseded", "statement_moved"],
     class: "status",
   }),
   "the kind of item for an action whose basis moved",
@@ -35,7 +35,7 @@ type Moved = { readonly determination: string; readonly code: C.BasisMovedCode }
 /** The determinations an action rests on that no longer read as it needs, of those the caller sees: each once, by what
  *  first makes it so. Of a statement whose norm's answers are withheld from them nothing is said. */
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
-const movedUnder = ({ rests, states, claimsBreach }: ActionHeld): readonly Moved[] =>
+const movedUnder = ({ rests, states }: ActionHeld): readonly Moved[] =>
   rests.flatMap(({ on, as }): readonly Moved[] => {
     if (as !== "rests_on" || !("determination" in on)) return [];
     const { determination, breach } = on;
@@ -43,8 +43,7 @@ const movedUnder = ({ rests, states, claimsBreach }: ActionHeld): readonly Moved
     if (breach?.is === "superseded") return [{ determination, code: "basis_superseded" }];
     const isStated = ({ determination: of, stands }: C.StatementShown) =>
       of === determination && (stands === "moved" || stands === "gone");
-    if (states.some(isStated)) return [{ determination, code: "statement_moved" }];
-    return breach?.is === "no_breach" && claimsBreach ? [{ determination, code: "breach_not_found" }] : [];
+    return states.some(isStated) ? [{ determination, code: "statement_moved" }] : [];
   });
 /** When it moved, where that is told: a determination says by which it was superseded, and not since when it falls. */
 function raisedAt(state: State, ctx: CallContext, { determination, code }: Moved) {

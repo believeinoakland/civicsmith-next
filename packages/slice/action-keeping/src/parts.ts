@@ -49,10 +49,10 @@ export type EntryParts = {
   readonly arisen: Arisen;
   readonly taken_back: { readonly why: Slot };
 };
-/** The parts of an action, each as `said` keeps it. An override stands with the claim it carries, `asks` is `null` where
- *  nothing is asked, and `outcome` is an end's, which counts while the action stands ended by that move. */
+/** The parts of an action, each as `said` keeps it. `asks` is `null` where nothing is asked, and
+ *  `outcome` is an end's, which counts while the action stands ended by that move. */
 export type ActionParts = {
-  readonly [Part in Exclude<C.ActionField, "to" | "claims_breach" | "reply_owed" | "rests" | "states" | "tier">]: Kept<
+  readonly [Part in Exclude<C.ActionField, "to" | "reply_owed" | "rests" | "states" | "tier">]: Kept<
     C.ActionHeld[Part]
   >;
 } & {
@@ -63,10 +63,6 @@ export type ActionParts = {
   /** No words: those of a statement stand in the text that places it. */
   readonly states: readonly C.StatementKept[];
   readonly tier: C.ActionSays["tier"];
-  readonly claims_breach: {
-    readonly claims: boolean;
-    readonly override: Kept<Pick<C.OverrideShown, "ground" | "reason">> | null;
-  };
   readonly reply_owed: boolean | null;
   readonly outcome: Slot;
   readonly promise: { readonly kind: C.PromiseKind; readonly says: Slot };

@@ -1,5 +1,5 @@
 // The words of `slice/action-keeping`'s codes: an action's letters, and its short form for somebody invited. How an action
-// stands, the stage of what was sent and an override's ground have theirs under `slice/action`, which passes them on.
+// stands and the stage of what was sent have theirs under `slice/action`, which passes them on.
 
 import type * as ActionKeeping from "@civicsmith/slice-action-keeping";
 import { type At, type Codes, vocabulary } from "../../bind.ts";

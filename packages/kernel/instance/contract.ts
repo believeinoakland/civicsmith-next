@@ -31,6 +31,7 @@ import type {
   PackageDeclaration,
   PackageName,
   PackageStore,
+  Transaction,
 } from "@civicsmith/kernel-store";
 import {
   BAR_REASON_MAX as BAR_REASON_MAXImpl,
@@ -51,6 +52,7 @@ import {
 import {
   installInstance as installInstanceImpl,
   profilesReader as profilesReaderImpl,
+  recordTeamAtClaim as recordTeamAtClaimImpl,
   startInstance as startInstanceImpl,
   teamDefaultBarReader as teamDefaultBarReaderImpl,
   teamDescriptionReader as teamDescriptionReaderImpl,
@@ -188,8 +190,9 @@ export const producingTeam: Op<Record<never, never>, ProducingTeam, never, "look
 // canon:km2fmf — The team's slug is public, written once, and its identity in everything signed
 export type TeamRecorded = "team_recorded";
 
-/** Takes the team's slug, and records it as the instance's producing team, once. Admitted to an administrator's
- *  session; an update never performs it. The slug is taken as text and checked after the caller is found to
+/** Takes the team's slug, and records it as the instance's producing team, once: for a copy whose founder's claim did not
+ *  record it (`recordTeamAtClaim`), as one claimed before the claim did. Admitted to an administrator's session; an
+ *  update never performs it. The slug is taken as text and checked after the caller is found to
  *  administer, so a caller refused as not administering learns nothing of it. */
 // canon:xvg0vd — The store's recorded producing team governs
 // canon:462r48 — Where an older copy still owes recording which team produces its record, an update says so and never performs the act
@@ -199,6 +202,16 @@ export const recordTeam: Op<
   ArgumentsMalformed | TeamSlugMalformed | NotAnAdministrator | TeamRecorded,
   "authored"
 > = recordTeamImpl;
+
+/** Takes instance's hold, the transaction of the founder's claim, still open, the short name the copy was installed
+ *  under and the founder's handle, and records the name as the producing team in that transaction, so that it lands with
+ *  the claim or not at all. A team already recorded stays as it is. Called by the composition root within the claim
+ *  alone (`FoundingAct` of `kernel/members`, which instance does not import), never at a start or an update. */
+// canon:xvg0vd — The store's recorded producing team governs
+// canon:48g26k — Choose your team's short name, then install
+// canon:462r48 — Where an older copy still owes recording which team produces its record, an update says so and never performs the act
+export const recordTeamAtClaim: (root: InstanceRoot, open: Transaction, team: TeamSlug, founder: Actor) => void =
+  recordTeamAtClaimImpl;
 
 /** Reads the producing team recorded, answering `null` while none is recorded; read afresh at every call, never kept.
  *  The same shape as `kernel/record`'s `TeamReader`, which instance does not import. */

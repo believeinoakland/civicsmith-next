@@ -1,6 +1,6 @@
 // What rests on what: the legs on a thing asked about, a question's accounts for the packages that watch it, the readers
 // that packages beneath ask.
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { PieceNamed } from "@civicsmith/slice-content";
 import {
@@ -113,6 +113,43 @@ const legsHeld = (state: State, ctx: CallContext, legs: readonly HeldLeg[]): C.B
     at,
     seen: seen[place] === true,
   }));
+};
+
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+export const evidenceOn: typeof C.evidenceOn = (reading, ctx, asked) => {
+  const state = State.of(reading);
+  const known = heldQuestion(state.given.held, ctx, asked);
+  if (!known.ok) return known;
+  const { live, versions, withdrawn, cleared } = known.value;
+  const placed = (
+    from: C.EvidenceHeld["from"],
+    legs: readonly HeldLeg[],
+    of: Pick<C.EvidenceHeld, "version" | "claim" | "state"> = { version: null, claim: null, state: null },
+    went: readonly Instant[] = [],
+  ): readonly C.EvidenceHeld[] =>
+    legsHeld(state, ctx, legs).map(({ cited: _, ...leg }, place) => ({
+      ...leg,
+      ...of,
+      from,
+      went: went[place] ?? null,
+    }));
+  const without = cleared.filter(({ how }) => how === "holds_without");
+  return accept([
+    ...placed("basis", live.legs),
+    ...versions.flatMap(({ name: version, claim, state: stands, legs }) =>
+      placed("version", legs, { version, claim, state: stands }),
+    ),
+    ...(["withdrawn", "held_without"] as const).flatMap((from) => {
+      const gone = from === "withdrawn" ? withdrawn : without;
+      const legs = gone.map(({ leg }) => leg);
+      return placed(
+        from,
+        legs,
+        undefined,
+        gone.map(({ at }) => at),
+      );
+    }),
+  ]);
 };
 
 // ---- what packages beneath ask ----

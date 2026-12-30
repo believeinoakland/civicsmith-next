@@ -4,7 +4,7 @@
 import { canonicalJson } from "@civicsmith/kernel-grammar";
 import type { Cite, Evidence, NormJudged, Sentence, SentenceEvidence } from "@civicsmith/slice-case-document";
 import type { SentenceFault } from "../contract.ts";
-import { type Held, heldIn, namesHeld, notHeld, plain, statedIn } from "./stated.ts";
+import { allNotHeld, type Held, heldIn, namesHeld, plain, statedIn } from "./stated.ts";
 
 // ---- what a sentence says of a claim ----
 
@@ -217,6 +217,27 @@ function misstated(own: string, cited: readonly Evidence[]): readonly number[] {
     : [...cited.entries()].flatMap(([place, { determined }]) => (determined === undefined ? [] : [place]));
 }
 
+// ---- whether a sentence is of what the team says ----
+
+const TEAM =
+  "we|(?:the|this|our|its) (?:team|project|case|edition|publisher|calculation|workbook|count|sample|search)|(?:first|last|earlier|previous|older) edition|edition \\d+";
+const TELLS =
+  "sa(?:y|ys|id)|stat(?:e|es|ed)|claim(?:s|ed)?|wrote|writes?|written|hold|holds|held|leav(?:e|es|ing) out|left(?: \\p{L}+){0,8} out|omit(?:s|ted)?|exclud(?:e|es|ed)|(?:could|can|did|do|does|has|have|had|is|are|was|were) not|no|nothing|never|lacks?|search(?:es|ed)?|look(?:s|ed)?|sought|seek|ask(?:s|ed)?|request(?:s|ed)?|tried|wanted|chose|decided|corrected|changed|removed|withheld|kept|disclos(?:e|es|ed)|declar(?:e|es|ed)|explain(?:s|ed)?|not(?:e|es|ed)|counts?|counted|covers?|covered|measures?|measured|takes?|took|includes?|included";
+const OF_THE_TEAM = [
+  new RegExp(`(?<!\\p{L})(?:${TEAM})(?!\\p{L}).*(?<!\\p{L})(?:${TELLS})(?!\\p{L})`, "isu"),
+  /(?<!\p{L})(?:(?:is|are|was|were|been|being) (?:left out|omitted|excluded|not included)|not in (?:the|this|our) case)(?!\p{L})/iu,
+];
+/** Whether a sentence says of itself that it is of what the team says, counted, sought or left out, by a closed list of
+ *  English words. */
+const isOfTheTeam = (own: string): boolean => {
+  const read = plain(own).replace(/n't\b/gi, " not");
+  return OF_THE_TEAM.some((form) => form.test(read));
+};
+
+/** Whether a sentence says that a search came to nothing: `The archive holds nothing on Acme`. */
+const cameToNothing = (own: string): boolean =>
+  /(?<!\p{L})(?:no|not|nothing|none|nobody|never)(?!\p{L})/iu.test(plain(own));
+
 // ---- how a sentence reads what it cites ----
 
 const anyOf = (list: string): RegExp => new RegExp(`(?<!\\p{L})(?:${list})(?!\\p{L})`, "iu");
@@ -243,6 +264,8 @@ const ownIn = (own: string): Own => ({
 type Reading = {
   readonly evidence: Evidence;
   readonly held: Held;
+  /** What a member wrote there, which shows only a sentence of what the team says. */
+  readonly theirs: Held | null;
   readonly role: Evidence["role"];
   readonly claim: InBoth<Claim> | "not_adopted" | null;
 };
@@ -272,10 +295,11 @@ function reader(evidence: SentenceEvidence): (cite: Cite) => Reading | null {
     once(readings, canonicalJson(cite), () => {
       const found = evidence.of(cite);
       if (found === null) return null;
-      const { texts, claim, role } = found;
+      const { texts, claim, role, membersWords: theirs = [] } = found;
       return {
         evidence: found,
         held: once(helds, texts, () => heldIn(texts)),
+        theirs: theirs.length === 0 ? null : once(helds, theirs, () => heldIn(theirs)),
         role,
         claim:
           claim === null ? null : claim.adopted ? once(claims, claim.text, () => claimBoth(claim.text)) : "not_adopted",
@@ -300,7 +324,10 @@ export function checkSentences(sentences: readonly Sentence[], evidence: Sentenc
     const own = ownIn(stated.own);
     const faults: SentenceFault[] = [];
     const held: Held[] = [];
+    const theirs: Held[] = [];
     const cited: Evidence[] = [];
+    // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
+    const isTheirs = isOfTheTeam(stated.own);
     for (const cite of sentence.cites) {
       const found = reading(cite);
       if (found === null) {
@@ -308,6 +335,8 @@ export function checkSentences(sentences: readonly Sentence[], evidence: Sentenc
         continue;
       }
       held.push(found.held);
+      if (found.theirs !== null && (isTheirs || (cite.to === "look" && cameToNothing(stated.own))))
+        theirs.push(found.theirs);
       cited.push(found.evidence);
       if (contradicts(own, found)) faults.push(fault("sentence_contradicted", cite, null));
     }
@@ -315,8 +344,11 @@ export function checkSentences(sentences: readonly Sentence[], evidence: Sentenc
     if (held.length === sentence.cites.length) {
       for (const at of misstated(stated.own, cited))
         faults.push(fault("sentence_contradicted", sentence.cites[at] ?? null, null));
-      const missing = notHeld(stated, held, names);
-      if (missing !== null) faults.push(fault("sentence_fact_not_cited", null, missing));
+      // Members' words alone show nothing that happened.
+      if (sentence.as === "fact" && !isTheirs && cited.every((one) => one.texts.length === 0 && one.membersWords))
+        faults.push(...sentence.cites.map((cite) => fault("sentence_unsupported", cite, null)));
+      const [missing] = allNotHeld(stated, [...held, ...theirs], names);
+      if (missing !== undefined) faults.push(fault("sentence_fact_not_cited", null, missing.said));
     }
     return faults;
   });

@@ -51,9 +51,10 @@ import { account, type Cited, chainedOf } from "./cites.ts";
 import { evidenceOf } from "./evidence.ts";
 import type { Facts } from "./facts.ts";
 import { type AgainstOf, beneathOf, layersOf } from "./findings.ts";
+import { notInIt } from "./left-out.ts";
 import { OPS } from "./ops.ts";
 import { asked, joined, line, named } from "./parts.ts";
-import { actsOf, againstIn, type Shown as RuleShown, restingOn, rulesLeftOutOf, type Stated } from "./rules.ts";
+import { actsOf, againstIn, type Shown as RuleShown, restingOn, type Stated } from "./rules.ts";
 
 type Reads = { readonly copy?: CopyForReader };
 type Part = CopyForReader["copy"]["removed"][number];
@@ -119,12 +120,11 @@ function leftOut(
                 : "screen.review-outside.left-out-none",
             ),
           ),
-          rulesLeftOutOf(facts),
+          notInIt(facts),
         )
       : together(
           paragraph(account(facts, statement.sentences as never)),
           exclusionsOf(statement.exclusions as never),
-          rulesLeftOutOf(facts),
           acknowledged
             ? layout("sheet", row({ mark: withIcon("accepted"), words: said("screen.review-outside.acknowledged") }))
             : memory.acknowledged !== null
@@ -159,6 +159,8 @@ function leftOut(
                         then: ({ written: sent }) => remember({ acknowledged: sent }),
                       }),
                     ),
+          // Beneath what the reader says that they read, which is the author's statement alone.
+          notInIt(facts),
         ),
     { means: "screen.review-outside.left-out-means" },
   );

@@ -31,6 +31,7 @@ import { SIGNING_WORDS, signWith } from "@civicsmith/ui-signing";
 import { checkingAgain, onDocket } from "./case-mending.ts";
 import { faultRow, wantRow } from "./case-needs.ts";
 import { type Draft, type Evidence, findingHere, isOpenTo, questionByKey } from "./case-seen.ts";
+import { isDecided } from "./ceremony-against.ts";
 import { choosingKey, ending, keyGiven, keyMissing, waysToSign, wayTaken } from "./ceremony-key.ts";
 import {
   type CeremonyView,
@@ -209,6 +210,9 @@ function refusedNow(view: CeremonyView, draft: Draft, toSign: Extract<ToSign, { 
   // The places of these faults are of the prepared text, and the draft may have changed since.
   const text = wholeIn(view)?.text ?? null;
   const facts = text === null ? null : (factsIn(text) as unknown as Evidence);
+  const awaits = toSign.awaits.length === 0 ? null : awaited(view, toSign.awaits);
+  // Where nothing fails and nothing is wanted, agreements alone are awaited.
+  if (toSign.faults.length + toSign.wants.length === 0 && awaits !== null) return awaits;
   return layout(
     "stack",
     note("screen.publish.sign-not-now"),
@@ -217,6 +221,7 @@ function refusedNow(view: CeremonyView, draft: Draft, toSign: Extract<ToSign, { 
       ...toSign.wants.map((one, at) => wantRow(view, draft, one, at, null)),
       ...toSign.faults.map((one, at) => faultRow(view, one, at, onDocket(draft, one), facts)),
     ),
+    awaits,
   );
 }
 
@@ -287,6 +292,19 @@ function signing(view: CeremonyView, preparation: string, ready: Ready): View {
   );
 }
 
+/** Whose agreement is still awaited: the reader's own, who has something to decide on first; and others', of whom no more
+ *  is said, since nothing tells why, and what might explain it isn't the reader's to know. */
+// canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+function awaited(view: CeremonyView, all: ToSign["awaits"]): View {
+  const others = all.map(String).filter((one) => one !== view.me?.member);
+  return layout(
+    "stack",
+    others.length < all.length ? note("screen.publish.sign-decide-first") : null,
+    others.length === 0 ? null : note("screen.publish.sign-awaits"),
+    others.length === 0 ? null : list(others.map(member)),
+  );
+}
+
 /** Signing, once the case is prepared and held by the reader; and what keeps them from it before. */
 export function sign(view: CeremonyView, draft: Draft): View | null {
   if (!isOwner(view) || !isOpenTo(view, draft)) return null;
@@ -310,7 +328,10 @@ export function sign(view: CeremonyView, draft: Draft): View | null {
               : toSign.is === "refused"
                 ? together(unreadSaid(toSign), note("screen.publish.sign-again"))
                 : toSign.value.ready
-                  ? signing(view, prepared.preparation, toSign.value)
+                  ? // Something may have come since it was asked what the key would sign.
+                    isDecided(view) === false
+                    ? note("screen.publish.sign-decide-first")
+                    : signing(view, prepared.preparation, toSign.value)
                   : refusedNow(view, draft, toSign.value),
         // Apart from the signing itself, beside which no other act stands.
         isHeld

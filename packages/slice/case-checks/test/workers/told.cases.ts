@@ -17,6 +17,7 @@ import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { conflict } from "@civicsmith/world/slice-contradiction";
 import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
+import { checkedText } from "./checked-text.ts";
 import { composed, drafted, finding, wants } from "./support.ts";
 import { NOTHING_DETERMINED, slotsOf, world } from "./world.ts";
 
@@ -65,6 +66,7 @@ export const Cases = casesObject({
       result: null,
       words: "I asked the clerk.",
     });
+    await checkedText(w, document, null);
     const question = await finding(w, [document], { about: [{ entity }] as never });
     const draft = await drafted(w, [question], [document]);
     const cites = [
@@ -115,6 +117,7 @@ export const Cases = casesObject({
       const w = world(state, env);
       const { entity } = await w.done("ann", createEntity, { kind: "office", label: "Harbor Board", aliases: [] });
       const { document, bytes } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      await checkedText(w, document, null);
       const question = await finding(w, [document], { about: [{ entity }] as never });
       const first = await published(w, { project: TIPS, question, papers: [{ document, bytes }] });
       const bar = { capture: "B", connection: null };
@@ -133,7 +136,14 @@ export const Cases = casesObject({
       await w.pass(SECOND);
 
       const people = [
-        { key: "a", name: "Dana Ruiz", basis: "act", beside: null, cites: [{ to: "finding", question }] },
+        {
+          key: "a",
+          name: "Dana Ruiz",
+          basis: "act",
+          told: { is: "by_name" },
+          beside: null,
+          cites: [{ to: "finding", question }],
+        },
       ];
       const account = [
         { text: "The team wrote to the Board.", cites: [{ to: "action", action }], as: "fact", framedBy: null },

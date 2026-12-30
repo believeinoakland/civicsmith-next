@@ -179,16 +179,6 @@ export const PARSE = {
             as: oneOf("rests_on", "advances"),
           }),
         ),
-        claimsBreach: truth,
-        override: orNull(
-          holding({
-            ground: either(
-              holding({ ground: oneOf("legal_deadline"), cites: wording, day: text }),
-              holding({ ground: oneOf("irreversible_act"), what: wording, when: wording }),
-            ),
-            reason: reasonGiven,
-          }),
-        ),
         replyOwed: orNull(truth),
         follows: orNull(holding({ action: text, entry: orNull(text) })),
         forStep: orNull(text),

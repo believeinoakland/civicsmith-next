@@ -62,7 +62,8 @@ async function calculationStated(
   const read = calculationIn(making.state, { of: making.ctx }, id);
   const graded = calculationGraded(making.state, { of: making.ctx }, id);
   if (!read.ok || graded === null) return null;
-  // The table itself would travel, with acts and people that no rule here lets a case tell of yet.
+  // A table of acts would travel itself, with acts and people that no rule here lets a case tell of yet; and events that
+  // somebody picked say nothing of how an office acts.
   // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
   // canon:75fk2q — A figure over how a duty's occurrences stand stays inside the team
   const goesBy = whatItTells(likeCases, making.ctx, id);
@@ -104,7 +105,8 @@ async function calculationStated(
     inputs,
     method: calculation.method,
     recomputed: results.agrees ? "agrees" : "differs",
-    disclosed: results.agrees ? null : disclosedOf(making, id),
+    // No words let a recipe that doesn't come to the same into a case (`calculation_not_borne_out`).
+    disclosed: null,
     recipe,
     methodNote: calculation.methodNote,
     settings: {
@@ -141,8 +143,8 @@ function rested(making: Making, { id, status }: Held, inputs: readonly Calculati
   making.rests.calculations.push({ calculation: id, mark, stale: status === "stale" });
 }
 
-/** The publisher's words on a calculation that didn't come to the same again. */
-// canon:s6dgdk — Checks other parts assign to publication run with these
+/** The publisher's words on a workbook that wasn't recomputed, or that nobody could wholly. */
+// canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
 const disclosedOf = (making: Making, id: Calculation): string | null =>
   making.asked.draft.parts.disclosures.words?.find(({ of }) => "calculation" in of && of.calculation === id)?.says ??
   null;

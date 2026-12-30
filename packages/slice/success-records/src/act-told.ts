@@ -101,10 +101,11 @@ export type ActApart = Pick<ReturnType<typeof actNamed>, "lacks" | "from" | "ali
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 // canon:7qve85 — The determination judges the office's duty, and the people who acted are recorded as its actors
 // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
 export function actTold(
   state: State,
   { project, act }: Pick<DeterminationHeld, "project" | "act">,
-  can: Pick<CarriedInCase, "asCarried">,
+  can: Pick<CarriedInCase, "asCarried" | "toldAs">,
   goes: (document: Id<string>) => boolean,
   stated: readonly StatedOf[],
 ): { readonly told: ActTold; readonly apart: ActApart } {
@@ -157,10 +158,13 @@ export function actTold(
   const named = actors.filter(({ attestation, entity }) =>
     papers.has(attestation) ? going.has(attestation) : !inPapers.has(entity),
   );
-  const labels = named.flatMap(({ entity }) => {
-    const read = entityOf(state.given.entities, state.given.whole(), entity);
-    return read.ok ? [read.value.label] : [];
-  });
+  // Each person once, however many papers name them, and each by themselves, though several are told by one title.
+  const labels = new Map(
+    named.flatMap(({ entity }): (readonly [string, string])[] => {
+      const read = entityOf(state.given.entities, state.given.whole(), entity);
+      return read.ok ? [[read.value.id, can.toldAs(read.value.id) ?? read.value.label]] : [];
+    }),
+  );
   // Of days that differ none is told; the larger event goes by its day where the team is.
   const by = dated !== "several" ? dated : zone === undefined ? null : { zone, days: null };
   const {
@@ -175,7 +179,7 @@ export function actTold(
     mayGo,
   );
   return {
-    told: { what, named: details, when, actedBy: [...new Set(labels)] },
+    told: { what, named: details, when, actedBy: [...labels.values()] },
     apart: { ...apart, zone: by?.zone ?? null },
   };
 }

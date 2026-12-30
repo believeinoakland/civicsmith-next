@@ -2,6 +2,7 @@
 // waits for nothing: what the checks need that must be waited for was asked by `judgeCase`, and that nothing of it
 // moved since is asked here.
 import { type CaseFault, CHECKED } from "@civicsmith/slice-case-check-forms";
+import { draftHeld } from "@civicsmith/slice-case-drafts";
 import type * as C from "../contract.ts";
 import { type Found, JUDGED, OF_THE_TEXT, sourceNamed } from "./checks.ts";
 import { compositionOf } from "./compose.ts";
@@ -10,6 +11,7 @@ import { type Check, documentFaults, faultOf, recordFaults, statedFaults } from 
 import { LAPSED, type Look, type Looked, lookAt, lookedOf, movedOf, UNREADABLE } from "./moved.ts";
 import { isSession, State } from "./state.ts";
 import { stillOf } from "./still.ts";
+import { Telling } from "./told-as.ts";
 import { orElse } from "./values.ts";
 
 type Checked = keyof typeof CHECKED;
@@ -41,6 +43,8 @@ export const judgeCaseNow: typeof C.judgeCaseNow = (checking, ctx, of, after) =>
   const look = lookAt(state, looked, after, ctx);
   const { project } = draft;
   const asked = { state, ctx, project, document };
+  const people = draftHeld(state.given.caseDrafts, project, draft.draft)?.parts.people.words ?? null;
+  const telling = new Telling(state, people);
   const own: CaseFault[] = [];
   if ("asked" in of) {
     // Of one composed just now each check is asked what it finds that no composing can put right. What moved since then,
@@ -56,7 +60,11 @@ export const judgeCaseNow: typeof C.judgeCaseNow = (checking, ctx, of, after) =>
     };
     own.push(...LAST.flatMap((check) => recordFaults(check, judging)));
   } else
-    own.push(...LAST_OF_TEXT.flatMap((check) => foundBy(OF_THE_TEXT[check], asked).map((one) => faultOf(check, one))));
+    own.push(
+      ...LAST_OF_TEXT.flatMap((check) =>
+        foundBy(OF_THE_TEXT[check], { ...asked, telling }).map((one) => faultOf(check, one, document)),
+      ),
+    );
 
   const undrawn = "asked" in of ? compositionOf(of).undrawn : new Set<never>();
   // A case that fails its own checks, or has no text, the published record can't be asked of: each of those is a fault,

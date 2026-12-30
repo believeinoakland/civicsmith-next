@@ -26,6 +26,7 @@ import { publishedFamilyOf } from "@civicsmith/world/slice-publication";
 import { draftOn } from "@civicsmith/world-drafts";
 import { publishCase } from "@civicsmith/world-published/publishers";
 import { concludedFor } from "@civicsmith/world-stances/cases";
+import { checkedText } from "../../../case-checks/test/workers/checked-text.ts";
 import * as C from "../../contract.ts";
 import { evidenceOf } from "./world.ts";
 
@@ -42,6 +43,7 @@ export async function finding(
   others: readonly ArgsOf<typeof citeLeg>["rests"][] = [],
 ): Promise<string> {
   await pause();
+  await checkedText(w, document, paragraph(0));
   const question = await opened(w, "Was the lease put to a vote?");
   await cited(w, question, { document, place: paragraph(0) });
   for (const one of others) await cited(w, question, one);

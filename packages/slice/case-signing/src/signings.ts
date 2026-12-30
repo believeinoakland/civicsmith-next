@@ -13,7 +13,9 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CaseDraftId } from "@civicsmith/slice-case-drafts";
 import {
+  type OwnersLooks,
   ownersAwaited,
+  ownersLooked,
   type PreparationId,
   preparedWithheld,
   type VoidCause,
@@ -268,20 +270,28 @@ export function stop(
 }
 export const GAVE_UP: Reason = { why: "gave_up", changed: [], failed: [] };
 export const NOT_AGREED: Reason = { why: "owners_not_agreed", changed: [], failed: [] };
-/** Whether every owner asked agrees to a case now, and none took it back since it was signed, `null` for one not signed.
- *  It is asked in the very turn that goes by it. */
+/** What the owners of a project may see, taken right before a turn that asks whether they agree. */
+export const looksAt = (state: State, project: Id<string>): Promise<OwnersLooks> =>
+  ownersLooked(state.given.preparing, project);
+/** Whether every owner agrees to a case now, nothing being left for them to decide on, and none took it back since it was
+ *  signed, `null` for one not signed. It is asked in the very turn that goes by it. */
 // canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
-export const isAgreed = (state: State, { project, preparation }: Named, since: Instant | null): boolean =>
-  ownersAwaited(state.given.preparing, project, preparation, since)?.length === 0;
-/** Why nothing more of a signing that reads `publishing` may be done, though the stop isn't written yet, or `null`. */
-export function whyOver(state: State, signing: Signing, until: Instant): Reason | null {
+export const isAgreed = (
+  state: State,
+  { project, preparation }: Named,
+  since: Instant | null,
+  looks: OwnersLooks | null,
+): boolean => ownersAwaited(state.given.preparing, project, preparation, since, looks)?.length === 0;
+/** Why nothing more of a signing that reads `publishing` may be done, though the stop isn't written yet, or `null`.
+ *  Without looks, as where nothing can be waited for, it goes by the owners' acts alone. */
+export function whyOver(state: State, signing: Signing, until: Instant, looks: OwnersLooks | null): Reason | null {
   if (isOver(state, until)) return GAVE_UP;
-  return isAgreed(state, signing, signing.signedAt) ? null : NOT_AGREED;
+  return isAgreed(state, signing, signing.signedAt, looks) ? null : NOT_AGREED;
 }
 /** A signing as an act comes to it: one that is over is stopped by whoever comes first. */
-export function metBy(state: State, ctx: CallContext, signing: Signing): Signing {
+export function metBy(state: State, ctx: CallContext, signing: Signing, looks: OwnersLooks): Signing {
   const stands = standsOf(state, signing);
-  const over = stands.is === "publishing" ? whyOver(state, signing, stands.until) : null;
+  const over = stands.is === "publishing" ? whyOver(state, signing, stands.until, looks) : null;
   if (over !== null) stop(state, signing, over, ctx);
   return asItIs(state, signing);
 }

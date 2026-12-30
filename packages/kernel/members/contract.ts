@@ -47,6 +47,7 @@ import type {
   PackageName,
   PackageStore,
   Randomness,
+  Transaction,
 } from "@civicsmith/kernel-store";
 import { ACCESS_ITEMS as ACCESS_ITEMSImpl, registerAccessItems as registerAccessItemsImpl } from "./src/access.ts";
 import { administratorBallotsReader as administratorBallotsReaderImpl } from "./src/administrators.ts";
@@ -109,6 +110,7 @@ import {
   installClaim as installClaimImpl,
   registerDemandKinds as registerDemandKindsImpl,
   registerDepartureWatcher as registerDepartureWatcherImpl,
+  registerFoundingAct as registerFoundingActImpl,
   registerMemberSecrets as registerMemberSecretsImpl,
   startMembers as startMembersImpl,
 } from "./src/start.ts";
@@ -580,6 +582,22 @@ export type ClaimSecretEmpty = "claim_secret_empty";
 export const installClaim: (root: MembersRoot, oneTime: unknown) => Outcome<true, ClaimSpent | ClaimSecretEmpty> =
   installClaimImpl;
 
+/** What another package writes as the founder claims the copy: it takes the claim's transaction, still open, which a
+ *  handle of the head's scope may join, and the founder's handle. What it writes lands with the claim or not at all, and
+ *  if it throws, the claim is undone. A claim that is refused never comes to it. */
+// canon:fxd85v — Another package's handle may join a transaction open in the same scope
+export type FoundingAct = (claiming: Transaction, founder: Actor) => void;
+
+/** An act at the founder's claim is already registered. */
+export type FoundingActRegistered = "founding_act_registered";
+
+/** Takes this package's hold and the act done in the founder's claim, and registers it; there is one, filled by the
+ *  composition root, which records there which team the copy is. While none is registered the claim writes only what is
+ *  this package's own. */
+// canon:xvg0vd — The store's recorded producing team governs
+export const registerFoundingAct: (root: MembersRoot, act: FoundingAct) => Outcome<true, FoundingActRegistered> =
+  registerFoundingActImpl;
+
 /** Told of a member who was just deactivated, once that is committed. Not inside the deactivation's transaction, which
  *  no package of another scope can join. */
 // canon:fxd85v — Another package's handle may join a transaction open in the same scope
@@ -751,7 +769,8 @@ export const enroll: Op<
 export type ClaimUnusable = "claim_unusable";
 
 /** Takes the one-time password, the founder's handle and password; makes the founder the first member and its first
- *  administrator, has the password kept, and spends the claim. The founder may choose `admin`, the handle reserved
+ *  administrator, has the password kept, spends the claim, and does the act registered for it (`FoundingAct`) in the
+ *  same transaction. The founder may choose `admin`, the handle reserved
  *  for them. A wrong one-time password counts among the refused attempts to sign in, and too many pause the claim.
  *  Admitted to a caller with no credential. */
 // canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given

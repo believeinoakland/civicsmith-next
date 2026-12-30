@@ -30,6 +30,7 @@ import {
   asItIs,
   isGiven,
   isOwing,
+  looksAt,
   metBy,
   numberIn,
   ofPreparation,
@@ -65,11 +66,24 @@ async function openCase(state: State, ctx: CallContext, named: Named): Promise<R
   if (heldStateOf(state.given.preparing, named.project, named.preparation)?.is !== "undetermined") return held;
   const read = await call(state.given.ops, ctx, readPrepared, named);
   if (!read.ok || read.value.by !== ctx.caller) return held;
-  const { text, sha256: digest, unseen, preparation, draft, as, by, at, findings, opens, draftMoved } = read.value;
+  const {
+    text,
+    sha256: digest,
+    unseen,
+    preparation,
+    draft,
+    as,
+    by,
+    at,
+    findings,
+    beneath,
+    opens,
+    draftMoved,
+  } = read.value;
   if (text === null || digest === null || unseen) return held;
   const document = readCaseDocument(text);
   if (!document.ok) return held;
-  const its = { preparation, draft, as, by, at, findings, opens, draftMoved };
+  const its = { preparation, draft, as, by, at, findings, beneath, opens, draftMoved };
   return { ok: true, value: { ...its, project: named.project, sha256: digest, text, document: document.value } };
 }
 
@@ -98,11 +112,12 @@ export async function whatToSignRun(state: State, ctx: CallContext, args: C.Prep
   if (!held.ok) return refusedBy(held.fault);
   const prepared = held.value;
   const { document, sha256: text } = prepared;
+  let looks = await looksAt(state, named.project);
   /** Whether a signing still stands in the way of another: one that is over doesn't, though its stop isn't written yet. */
   const isLive = (one: Signing | undefined) => {
     if (one === undefined) return false;
     const stands = standsOf(state, one);
-    return stands.is === "publishing" && whyOver(state, one, stands.until) === null;
+    return stands.is === "publishing" && whyOver(state, one, stands.until, looks) === null;
   };
   if (isLive(ofPreparation(state, named)[0])) return refuse("already_signed");
   // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
@@ -129,7 +144,7 @@ export async function whatToSignRun(state: State, ctx: CallContext, args: C.Prep
     ),
   };
   /** Whose agreement is awaited at the instant that is told of. */
-  const awaited = () => ownersAwaited(given.preparing, named.project, named.preparation, null);
+  const awaited = () => ownersAwaited(given.preparing, named.project, named.preparation, null, looks);
   /** What stands in the way, to whoever may see it: what fails and is wanted, or that the case can't be told of. */
   const inTheWay = (stands: Extract<Awaited<ReturnType<typeof recheck>>, { readonly ok: false }>) => {
     const { code, faults = [], wants = [] } = stands;
@@ -141,6 +156,7 @@ export async function whatToSignRun(state: State, ctx: CallContext, args: C.Prep
     return accept({ ...told, awaits, ready: false, faults, wants } as const);
   };
   const again = await recheck(given.preparing, ctx, prepared);
+  looks = await looksAt(state, named.project);
   if (!again.ok) return inTheWay(again);
   // From here on nothing waits, so that all of it is told as it stands at one instant.
   const last = lastLook(given.preparing, ctx, prepared);
@@ -175,6 +191,10 @@ export async function signRun(
   ctx: CallContext,
   args: C.PreparationNamed & { readonly signing: string; readonly signatures: C.Signatures },
 ) {
+  // Asked before what waits too: one who may not enter waits for no owner of a project they can't learn of.
+  const entered = doorFor(state, ctx, args);
+  if (!entered.ok) return entered;
+  let looks = await looksAt(state, entered.value.project);
   const door = doorFor(state, ctx, args);
   if (!door.ok) return door;
   const named = door.value;
@@ -189,7 +209,7 @@ export async function signRun(
     const its = made.find((one) => one.number === number);
     if (its !== undefined)
       return args.signing === refOf(its, its.number) && isGiven(state, its, given)
-        ? accept(shown(state, ctx, metBy(state, ctx, its)))
+        ? accept(shown(state, ctx, metBy(state, ctx, its, looks)))
         : refuse("signing_moved");
     return number === (made[0]?.number ?? 0) + 1 ? null : refuse("signing_moved");
   };
@@ -215,6 +235,7 @@ export async function signRun(
   const references = await heldBack(state, ctx, prepared.document);
   const again = await checked(state, ctx, prepared);
   if (!again.ok) return waited(again.fault);
+  looks = await looksAt(state, named.project);
 
   // Nothing waits from here until the signing is recorded.
   const signedAt = state.instant();
@@ -223,7 +244,7 @@ export async function signRun(
   const withheld = withheldOf(state, ctx, prepared, "keep");
   if (!withheld.ok) return waited(withheld.fault);
   if (references === null) return waited(unread());
-  const still = stillStands(state, ctx, prepared, withheld.value, null);
+  const still = stillStands(state, ctx, prepared, withheld.value, null, looks);
   if (!still.ok) return waited(still.fault);
   const meanwhile = before();
   if (meanwhile !== null) return meanwhile;
@@ -232,7 +253,7 @@ export async function signRun(
   // which is over: that one is stopped by its own reason.
   for (const other of signingsOf(state, named.project))
     if (other.as.case === of.as.case && other.as.edition === of.as.edition) {
-      if (other.preparation === of.preparation) metBy(state, ctx, other);
+      if (other.preparation === of.preparation) metBy(state, ctx, other, looks);
       stop(state, other, REPLACED, ctx);
     }
   const recorded = state.transact(named.project, ctx, (tx) => {
@@ -297,7 +318,7 @@ async function goOn(
 }
 /** Carries the files and publishes, and carries again what the store is found to hold no more, as much as one call may. */
 async function carryOut(state: State, ctx: CallContext, signing: Signing, { prepared, cleared }: Begun) {
-  const call = callNow(state);
+  const call = await callNow(state, signing);
   for (;;) {
     const carried = await carryFiles(state, ctx, signing, prepared, cleared, call);
     if (carried !== "held") return carried;
@@ -309,13 +330,16 @@ async function carryOut(state: State, ctx: CallContext, signing: Signing, { prep
 }
 
 export async function goOnRun(state: State, ctx: CallContext, args: C.PreparationNamed & { readonly stamp: string }) {
+  const entered = doorFor(state, ctx, args);
+  if (!entered.ok) return entered;
+  const looks = await looksAt(state, entered.value.project);
   const door = doorFor(state, ctx, args);
   if (!door.ok) return door;
   const named = door.value;
   const [signing] = ofPreparation(state, named);
   if (signing !== undefined && signing.by !== ctx.caller) return refuse("prepared_by_another");
   if (signing === undefined || args.stamp !== stampOf(signing)) return refuse("signing_moved");
-  const later = metBy(state, ctx, signing);
+  const later = metBy(state, ctx, signing, looks);
   if (standsOf(state, later).is === "stopped" || !isOwing(state, later)) {
     await arm(state.given.scheduler);
     return accept(shown(state, ctx, later));
