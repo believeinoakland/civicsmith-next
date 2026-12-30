@@ -3882,7 +3882,8 @@ test("a power is entered on the office's page with its rule, its words and what 
 });
 
 /** The page of an office on which a duty is being entered, with what is chosen of it. */
-const enteringDuty = (duty: object, more: object = {}, readings: object = {}, source: object = CHOSEN) => {
+const enteringDuty = (duty: object, readings: object = {}, source: object = CHOSEN, held: object = page()) => {
+  const more = { duties: yes({ given: held, more: {} }) };
   const page = about({ id: "ENT-2", kind: "office", label: "City Clerk" }, more, readings, {
     duty: { ...person.memory.duty, ...duty },
     source: { ...person.memory.source, duty: source },
@@ -3899,8 +3900,7 @@ const DUTY_TYPED = { "duty-clause": "within five days of the award", "duty-what"
 test("a duty is entered on the office's page by a law or by a policy, each as whose days they are, and then opened", () => {
   const isRead = { dutyRule: yes(RULE) };
   const typed = { ...DUTY_TYPED, "duty-many": "5" };
-  const entered = (kind: string, due: string) =>
-    enteringDuty({ law: lawOf(kind), event: "award", due }, {}, isRead).enter;
+  const entered = (kind: string, due: string) => enteringDuty({ law: lawOf(kind), event: "award", due }, isRead).enter;
   const sent = (kind: string, due: string) =>
     entered(kind, due)?.args(typing(typed, { "duty-part-NRM-1": "§ 4" })) as {
       readonly clause: string;
@@ -3925,7 +3925,7 @@ test("a duty is entered on the office's page by a law or by a policy, each as wh
     });
   // What a rule forbids is told apart in the list, or it would read as what has to be done.
   const forbidden = { ...POWER, id: "DUT-3", fields: { ...POWER.fields, modality: "prohibition" }, uses: null };
-  const { text, keys, enter, gone } = enteringDuty({}, { duties: yes({ given: page(forbidden), more: {} }) });
+  const { text, keys, enter, gone } = enteringDuty({}, {}, CHOSEN, page(forbidden));
   assert.ok(text.includes("/app/due-date/DUT-3") && keys.includes("obligations.prohibition"));
   enter?.then?.({ written: { obligation: "DUT-7" } });
   assert.deepEqual(gone, ['"/app/due-date/DUT-7"']);
@@ -3935,7 +3935,7 @@ test("a duty is entered on the office's page by a law or by a policy, each as wh
 test("a duty due by a deadline rule of the places is sent by that rule's key, and nothing of a duty is chosen beforehand", () => {
   const law = lawOf("policy");
   const asked = (duty: object, source: object = person.memory.source.duty) =>
-    enteringDuty({ law, ...duty }, {}, { dutyRule: yes(RULE) }, source).enter?.args(typing(DUTY_TYPED));
+    enteringDuty({ law, ...duty }, { dutyRule: yes(RULE) }, source).enter?.args(typing(DUTY_TYPED));
   assert.deepEqual(asked({}), { missing: "screen.person.duty-event-needed" });
   assert.deepEqual(asked({ event: "award" }), { missing: "screen.person.duty-due-needed" });
   assert.deepEqual(asked({ event: "award", due: "same" }), { missing: "screen.subject.source-needed" });
