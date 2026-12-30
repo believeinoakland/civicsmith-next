@@ -49,6 +49,8 @@ const told = async (w: World, who: CallerName, aside = false) =>
   ]);
 const expunge = (w: World, who: CallerName, proposal: string) =>
   w.refused(who, expungeStandingWords, { item: { proposal }, ground: UNLAWFUL });
+const expungeAct = (w: World, who: CallerName, act: string) =>
+  w.refused(who, expungeStandingWords, { item: { act, instead: null }, ground: UNLAWFUL });
 
 export const Cases = casesObject({
   // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
@@ -103,7 +105,11 @@ export const Cases = casesObject({
       assert.deepEqual(await told(w, "ann", true), kept("Zanzibar asked for it.", "Zanzibar did not.", "bo"));
       assert.deepEqual(await told(w, "bo", true), kept("", null, "bo"));
       assert.equal(await expunge(w, "bo", watch), "nothing_to_expunge");
-      assert.equal(await expunge(w, "ann", watch), "accepted");
+      // By the act neither, and its history doesn't tell him that something went which he was told no word of.
+      assert.equal(await expungeAct(w, "bo", its.act), "nothing_to_expunge");
+      assert.equal(await expungeAct(w, "ann", its.act), "accepted");
+      const lines = (await w.done("bo", actHistory, its)).items.map(({ did }) => did);
+      assert.equal(lines.includes("words_expunged"), false);
       assert.deepEqual(await told(w, "ann", true), [[silent, "", "It says nothing.", null]]);
     },
 

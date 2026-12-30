@@ -23,6 +23,7 @@ import {
   type WordsForgetter,
   withoutFreeWords,
 } from "@civicsmith/kernel-work";
+import type { WordsBeneath } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { runIn, SweepsState } from "./state.ts";
@@ -85,6 +86,15 @@ export function tellingTo(state: SweepsState, ctx: CallContext): (row: Row) => S
 /** Whether any word stands in a proposal as it is told: what the proposer wrote, or why it was set aside. */
 export const isWordTold = ({ aside, proposal }: Said): boolean =>
   withoutFreeWords<JsonValue>(STANDING_FREE_WORDS, proposal) !== proposal || (aside?.reason ?? null) !== null;
+/** Who is told any word of a proposal that an act was taken up from, by what the call is told of it, `null` for none. */
+export function toldOf(row: Row, told: Said | null): WordsBeneath["told"] {
+  if (told === null || !isWordTold(told)) return "to_others";
+  const { proposal } = saidIn(row);
+  if (!isSet(row.machine)) return "to_all";
+  const how = howTaken(proposal, row) as Uptake<C.StandingProposal> | null;
+  const left = withoutFreeWords<C.StandingProposal>(STANDING_FREE_WORDS, proposal, how);
+  return left !== null && isWordTold({ proposal: left, aside: null }) ? "to_all" : "to_call";
+}
 
 // ---- whose the words are, once one was taken up ----
 

@@ -5,10 +5,7 @@ Step 4 of item [1261](../../../../harvest/rulings/1261.md) for `slice/understand
 ## Met
 
 - `slice/understanding` (`np883as6y`, `nbeat7mbt`), `slice/following` (`npfyk1sx5`, `nc19xrepe`), `slice/sweeps` (`n9gr15505`), `slice/guides` (`n72vfyg8h`, `nkrxch5ck`): the five things of the rule "on what a machine's words rest" of `kernel/work`.
-
-## Owes
-
-- `slice/standing-acts`: whoever removes the words of an act by its id takes along the proposal that it was taken up from, told its words or not, and where nothing else is left the answer tells that these stood (`expungeStandingWords`; a notice stands on it).
+- `slice/standing-acts` (`n8ycqs9v9`): whoever names an act no longer removes what it was taken up from where they are told no word of that, nor learns from the answer or the act's history that it stood.
 
 ## Must act
 
@@ -16,3 +13,4 @@ Step 4 of item [1261](../../../../harvest/rulings/1261.md) for `slice/understand
 - `slice/sweeps` `proposedWordsExpungedUnderHold` -> none: a new feed, read by `app/plane` here.
 - `slice/understanding` `UNDERSTANDING_ITEMS`, `HypothesisOfferedCode` -> none: the new code `no_explanation` has its words in `edge/words` here.
 - `slice/understanding` *, `slice/following` *, `slice/sweeps` *, `slice/guides` * -> none: a proposal that the caller isn't told of answers as one not there, as one of a hidden project did before; and why may be a text of nothing, which `ui/question` and `ui/projects` say already.
+- `slice/standing-acts` `WordsSource`, `WordsBeneath`, `expungeStandingWords` -> none: a source is given the call and says who is told any word; `slice/sweeps`, the only one that has any, does so here, and `slice/operations` has none beneath an act.

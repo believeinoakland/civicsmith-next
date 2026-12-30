@@ -104,6 +104,7 @@ import {
   setGoing,
   startStandingActs,
   stopAct,
+  type WordsBeneath,
   type WordsHeld,
 } from "../../contract.ts";
 
@@ -271,6 +272,8 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     hold: false as boolean | null,
     /** What one bundle, or the `whole` store, is answered instead. */
     holds: new Map<string, boolean | null>(),
+    /** Who is told any word of something proposed, by its name, where not everybody is. */
+    told: new Map<string, WordsBeneath["told"]>(),
     /** What happens while a hold is asked. */
     asked: null as (() => Promise<void>) | null,
     /** How many acts the package above takes up at once. */
@@ -548,7 +551,11 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
         const sees = row.project === null || projects === "all" || projects.includes(id(String(row.project)));
         return sees ? heldOf(row) : null;
       },
-      under: (act) => rows(sql`SELECT * FROM ${proposal} WHERE act = ${act} ORDER BY id`).map(heldOf),
+      under: (_ctx, act) =>
+        rows(sql`SELECT * FROM ${proposal} WHERE act = ${act} ORDER BY id`).map((row) => ({
+          ...heldOf(row),
+          told: here.told.get(String(row.id)) ?? "to_all",
+        })),
     }),
   );
   // Forgets a document as `slice/operations` is to: its address is closed, every act over it stopped, whoever made it,
