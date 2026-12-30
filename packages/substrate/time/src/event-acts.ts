@@ -71,6 +71,7 @@ import {
 import { dateHeld, movedEvent, movedSince, settleFirst, telling } from "./moved.ts";
 import { readersOf } from "./moves-seen.ts";
 import { accept, must, refuse } from "./outcome.ts";
+import { tellRelation } from "./relation-feed.ts";
 import { relationOf } from "./relations.ts";
 import { idText, isObject, LIST_MAX, memberReason, memberText, text, textOrNull } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
@@ -731,10 +732,15 @@ export async function mergeEventsRun(
     // (`upwardFrom`), so nothing is taken from whoever sees only a part of it.
     // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
     runIn(tx, sql`DELETE FROM ${WITHIN} WHERE event = ${keep} AND larger = ${keep}`);
+    const between = runIn(
+      tx,
+      sql`SELECT id FROM ${RELATION} WHERE from_event = ${keep} AND to_event = ${keep} AND withdrawn_at IS NULL ORDER BY seq`,
+    );
     runIn(
       tx,
       sql`UPDATE ${RELATION} SET withdrawn_by = ${ctx.caller}, withdrawn_at = ${now}, withdrawn_reason = ${reason} WHERE from_event = ${keep} AND to_event = ${keep} AND withdrawn_at IS NULL`,
     );
+    for (const { id } of between) tellRelation(tx, now, text(id), "withdrawn");
     runIn(tx, sql`UPDATE ${EVENT} SET absorbed_into = ${keep} WHERE id = ${absorb}`);
     runIn(tx, sql`DELETE FROM ${WHEN} WHERE event = ${absorb}`);
     logChange(state, tx, ctx, keep, "merged_in", absorb, reason);
@@ -887,10 +893,12 @@ export function relateEventsNow(
     const att = holdAttestation(state, tx, ctx, null, attestation, unchecked);
     const seq = nextSeq(tx, RELATION);
     const id = must(allocateId(tx, RELATION_ID, state.year(), null), "a relation's id");
+    const now = state.now();
     runIn(
       tx,
-      sql`INSERT INTO ${RELATION} (seq, id, kind, from_event, to_event, attestation, author, made_at) VALUES (${seq}, ${id}, ${kind}, ${from}, ${to}, ${att}, ${ctx.caller}, ${state.now()})`,
+      sql`INSERT INTO ${RELATION} (seq, id, kind, from_event, to_event, attestation, author, made_at) VALUES (${seq}, ${id}, ${kind}, ${from}, ${to}, ${att}, ${ctx.caller}, ${now})`,
     );
+    tellRelation(tx, now, id, "recorded");
     return answer(id);
   });
 }
@@ -921,10 +929,12 @@ export async function withdrawEventRelationRun(
   const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed");
   return inTransaction(state, ctx, (tx) => {
+    const now = state.now();
     runIn(
       tx,
-      sql`UPDATE ${RELATION} SET withdrawn_by = ${ctx.caller}, withdrawn_at = ${state.now()}, withdrawn_reason = ${reason} WHERE id = ${text(row.id)}`,
+      sql`UPDATE ${RELATION} SET withdrawn_by = ${ctx.caller}, withdrawn_at = ${now}, withdrawn_reason = ${reason} WHERE id = ${text(row.id)}`,
     );
+    tellRelation(tx, now, text(row.id), "withdrawn");
     return accept({ relation: text(row.id) as EventRelation["id"] });
   });
 }
