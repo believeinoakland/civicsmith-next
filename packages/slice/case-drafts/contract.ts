@@ -974,8 +974,8 @@ export type ProposedSentence = Omit<DraftSentenceAsked, "cites"> & { readonly ci
  *  - `flags`: sentences of the account, as it stood at `over`, that what they cite does not support, by place from
  *    zero, each with why. It proposes no words, and is closed for a sentence whose words or cites change; while any is
  *    left, `over` and the places it is read with are those of the account as it now stands.
- *  A drafted sentence is a fact, an opinion or a question; never a reason, which is a member's, nor commentary,
- *  narrative or framing. */
+ *  A drafted sentence is a fact or a question, and a member's proposal may hold an opinion, which the assistant never gives
+ *  of its own; never a reason, which is a member's, nor commentary, narrative or framing. */
 // canon:m115rj — The system may draft a case's account in more than one framing; the member writes the account, and it is published as theirs
 // canon:pkszen — The assistant may draft the statement of what changed, labeled as machine work
 // canon:581nzs — The assistant may draft the case's account and its drafting part's texts as labeled proposals, but never a member's reason
@@ -990,7 +990,8 @@ export type Drafting = { readonly project: string; readonly draft: string } & (
     }
 );
 
-/** A sentence proposed is stated as something a machine never drafts. */
+/** A sentence proposed is stated as something that no proposal holds, or as an opinion by the assistant. */
+// canon:581nzs — The assistant may draft the case's account and its drafting part's texts as labeled proposals, but never a member's reason
 // canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
 // canon:j08amc — A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
 export type StatedAsRefused = "stated_as_refused";

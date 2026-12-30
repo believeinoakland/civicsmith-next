@@ -619,8 +619,9 @@ export function judgePart(
   }
 }
 
-/** Sentences proposed for a part, as they are held: stated as a fact, an opinion or a question, with no framing, and
- *  citing only what the caller sees. */
+/** Sentences proposed for a part, as they are held: stated as a fact or a question, or by a member as an opinion too, with
+ *  no framing, and citing only what the caller sees. */
+// canon:581nzs — The assistant may draft the case's account and its drafting part's texts as labeled proposals, but never a member's reason
 // canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
 // canon:j08amc — A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
 export function judgeProposed(
@@ -629,7 +630,7 @@ export function judgeProposed(
   sentences: readonly C.ProposedSentence[],
 ): Judged<readonly C.DraftSentence[], C.StatedAsRefused | C.TextMalformed | C.TooMany | C.CiteUnknown> {
   const at = [partTold(part)];
-  const wrong = sentences.findIndex((one) => !isDrafted(one));
+  const wrong = sentences.findIndex((one) => !isDrafted(one, against.ctx.class === "assistant"));
   if (wrong >= 0) return refuse("stated_as_refused", tells(...at, placeTold(wrong)));
   const read = sentencesOf(against, at, sentences, []);
   if (read.ok) return read;
@@ -638,5 +639,5 @@ export function judgeProposed(
     throw new TypeError(`case-drafts: a sentence with no framing and nothing kept was refused (${code})`);
   return { ...read, code };
 }
-const isDrafted = ({ as, framedBy }: C.ProposedSentence): boolean =>
-  framedBy === null && (as === "fact" || as === "opinion" || as === "question");
+const isDrafted = ({ as, framedBy }: C.ProposedSentence, isMachines: boolean): boolean =>
+  framedBy === null && (as === "fact" || as === "question" || (as === "opinion" && !isMachines));
