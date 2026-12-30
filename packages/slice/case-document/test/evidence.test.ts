@@ -182,22 +182,16 @@ test("a calculation holds its result and what is printed with it, and no note of
     results: { ...calculation().results, undeterminedRows: 12 },
   });
   const { of } = caseEvidence(caseOf({ calculations: [made] }));
-  const texts = of({ to: "calculation", calculation: made.calculation })?.texts ?? [];
+  const { texts = [], membersWords } = of({ to: "calculation", calculation: made.calculation }) ?? {};
   const words = fixedWords(CASE_FORMAT);
   // Its share stands alone, as a value that a sentence may speak of as a percentage.
   assert.ok(texts.some((text) => Number(text) === 0.25));
-  for (const part of [
-    "USD 4200000",
-    "USD 93.5",
-    "All 40 berths",
-    "2024",
-    ": 12",
-    ": 7",
-    words["label.money_transfers"],
-  ])
+  for (const part of ["USD 4200000", "USD 93.5", "2024", ": 12", ": 7", words["label.money_transfers"]])
     assert.ok(
       texts.some((text) => text.includes(part)),
       part,
     );
   assert.ok(!texts.some((text) => text.includes("55")));
+  // What a member said that it counts is told apart from what it came to.
+  assert.deepEqual(membersWords, [made.question, "Rent", "All 40 berths"]);
 });
