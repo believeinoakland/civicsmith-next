@@ -628,7 +628,7 @@ function reading(document: CaseDocument) {
   };
   const names = [
     document.team.slug,
-    ...document.people.map((one) => one.name),
+    ...document.people.flatMap(({ name, title }) => [name, title ?? null].filter((one) => one !== null)),
     ...document.determinations.flatMap(({ act, norms, rules = [] }) => [
       act.office,
       ...thingsUnnamed(act.named),

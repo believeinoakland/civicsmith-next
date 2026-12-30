@@ -104,9 +104,10 @@ export const peopleOf = (facts: Some & Cited): ViewPart =>
           key: "people",
           over: codeWord("case-document", "people"),
           body: list([
-            ...people.map(({ name, basis, beside, cites }) =>
+            ...people.map(({ name, title, basis, beside, cites }) =>
               sentences(
-                strong(called(name)),
+                // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+                strong(called([name, title].filter(Boolean).join(", "))),
                 said(codeWord("case-document", basis)),
                 cites.length === 0
                   ? null

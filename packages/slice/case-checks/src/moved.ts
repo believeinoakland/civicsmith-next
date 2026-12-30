@@ -34,6 +34,7 @@ import { acknowledgedAct } from "./standing.ts";
 import { State } from "./state.ts";
 import { ACKNOWLEDGED } from "./tables.ts";
 import { personStood, stakesMark } from "./team.ts";
+import { Telling } from "./told-as.ts";
 import { bearsOnText, textsMark, textsOfNamed } from "./unfree.ts";
 import { asJson, isObject } from "./values.ts";
 
@@ -626,7 +627,8 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null, withi
     }
   }
   // The names the record holds of a person may be kept since, and so may that this is a member's own matter.
-  const judging = { state, ctx: given.whole(), project, document };
+  const telling = new Telling(state, held?.parts.people.words ?? null);
+  const judging = { state, ctx: given.whole(), project, document, telling };
   for (const found of looking.ask(() => OF_THE_TEXT.person_without_basis(judging), []))
     looking.move("person_without_basis", "check_fails", found);
   const isSaid = pins.acknowledged.some((act) => acknowledgedAct(state, project, act)?.kind === "own_matter");

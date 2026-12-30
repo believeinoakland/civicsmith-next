@@ -134,6 +134,12 @@ import {
   draftsStating as draftsStatingImpl,
 } from "./src/held.ts";
 import { CASE_DRAFT_ID as CASE_DRAFT_IDImpl } from "./src/ids.ts";
+import {
+  isNameOf as isNameOfImpl,
+  nameFinder as nameFinderImpl,
+  namesInside as namesInsideImpl,
+  nameWords as nameWordsImpl,
+} from "./src/inside.ts";
 import { textKept as textKeptImpl } from "./src/judge.ts";
 import {
   draftHoldReleased as draftHoldReleasedImpl,
@@ -238,9 +244,9 @@ export type DraftPublished = "draft_published";
 export type DraftAside = "draft_aside";
 
 /** A text is blank, longer than its bound in `DRAFT_LIMITS`, on more than one line where it is one line, or not one
- *  that can be kept as it stands: it holds a control character, or it names a person, or whom the case is addressed to,
- *  who may be one, and holds a telephone number or a street address, by `found/jurisdictions`' `contactFinder`. It is
- *  never cut (rule: what a refusal tells). */
+ *  that can be kept as it stands: it holds a control character; it is a title that has the person's name in it
+ *  (`PersonTold`); or it names a person, or whom the case is addressed to, who may be one, and holds a telephone number or
+ *  a street address, by `found/jurisdictions`' `contactFinder`. It is never cut (rule: what a refusal tells). */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export type TextMalformed = "text_malformed";
 
@@ -429,20 +435,72 @@ export type DraftDisclosure = {
   readonly says: string;
 };
 
-/** Why the case names a person: who, the recorded basis, and what bears it out. Whether the basis holds is judged as
- *  the case is composed. `beside` says why the case names a private person beside their race, ethnicity, sex, age or the
- *  like, `null` where nobody said: an owner alone writes it, and it is of the person as the entry then names them, so a
- *  write by anybody else that gives another reason, or another name or basis to an entry that has one, is
- *  `NotAnOwner`. */
+/** How the case tells of a person: by their name, by a title or a role in the team's own words ("the head of the building
+ *  department"), or by both. Where it is by title the name is for the team alone: neither the case nor a copy for a
+ *  reader outside has it, but in what a document that goes with them says itself; and a write by anybody but an owner that
+ *  changes the name, takes the person out or tells somebody new by a name that has a word of it, whoever that is, is
+ *  `NotAnOwner`; another name of theirs that has none isn't noticed. A title is one line, never blank, and doesn't hold
+ *  the name; else it is `TextMalformed`. */
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+export type PersonTold = { readonly is: "by_name" } | { readonly is: "by_title" | "by_both"; readonly title: string };
+
+/** Why the case tells of a person: who, how they are told of, the recorded basis, and what bears it out. Whether the
+ *  basis holds is judged as the case is composed, however they are told of. `beside` says why the case names a private
+ *  person beside their race, ethnicity, sex, age or the like, `null` where nobody said: an owner alone writes it, and it is
+ *  of the person as the entry then names them, so a write by anybody else that gives another reason, or another name, title
+ *  or basis to an entry that has one, is `NotAnOwner`. */
 // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
 // canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
 export type DraftPerson = {
   readonly key: EntryKey;
   readonly name: string;
+  readonly told: PersonTold;
   readonly basis: NamedPerson["basis"];
   readonly beside: string | null;
   readonly cites: readonly (DraftCite | Unseen)[];
 };
+
+/** Takes the persons a draft tells of, and returns the names that stay inside the team: of each told of by title alone,
+ *  unless another entry gives the same name. */
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+export const namesInside: (people: readonly Pick<DraftPerson, "name" | "told">[]) => readonly string[] =
+  namesInsideImpl;
+/** Where a name stands in a text. `whole`: it is the name; else it is one word of it by itself, which may be another's, or
+ *  no name at all. */
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+export type NameStands = { readonly from: number; readonly to: number; readonly whole: boolean };
+/** Takes names, and those that are given beside them, and returns what takes a text and returns where any of the first
+ *  stands in it, in their order and none within another. By one rule, whichever word is the surname:
+ *
+ *  - Two words of a name beside each other, each with a capital, are the name, in either order, one of them also by its
+ *    initial and a full stop: with only signs between, or with two words at most, each with a capital or a small one of
+ *    a surname, as "de". So is the whole name just as it is given, with its surname put last, or without "Jr.", "Dr."
+ *    and the like, in small letters too.
+ *  - One word of it by itself, of two letters or more and with a capital, may be the name; so may two run together.
+ *
+ *  Both sides are read in one plain form: without capitals but for that, accents, an e after a, o or u ("Mueller"),
+ *  apostrophes, hyphens and signs that nobody sees, also over the end of a line; and a surname may be parted after what
+ *  one begins with ("Mc Donald", "de la Cruz"). "de" or "van" within a name is no word of it by itself, and a number
+ *  counts as if with a capital. In an address small letters count, words run together are the name, one of four letters
+ *  or more counts within another, and before an "@" an initial run together with a word is the name. One has an "@",
+ *  "://", "%20" or a full stop as in "port.example", or begins with "/" or "#"; "and/or" and "10 a.m." are none. In a
+ *  script without capitals a word counts wherever its letters stand. What stands within a name given is that one's.
+ *
+ *  Not found: a nickname, another spelling, a word in small letters outside an address, initials alone ("A. R."), an
+ *  initial without a full stop, a part of a name written without a space ("王" of "王小明"), and a name of one letter.
+ *  The words beside them are. Whoever chooses a title is told so (`ui/case`). */
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+export const nameFinder: (
+  names: readonly string[],
+  given?: readonly string[],
+) => (text: string) => readonly NameStands[] = nameFinderImpl;
+/** Takes a name, and returns its words in the plain form in which `nameFinder` compares them. */
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+export const nameWords: (name: string) => readonly string[] = nameWordsImpl;
+/** Takes what is written where a person is named, and a name of somebody; returns whether all of it is that name, though a
+ *  word in the middle is left out or the surname stands first. An initial that the name doesn't have makes it another's. */
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+export const isNameOf: (written: string, name: string) => boolean = isNameOfImpl;
 
 /** A fact about people that this case may tell, since it is material to it: `fact` in the member's own words on one line,
  *  one fact an entry ("race"); why, never blank; and in `cites` the findings it is material to, one at least, and the
@@ -525,6 +583,7 @@ export type DraftWordsAsked = {
     | readonly {
         readonly key: string | null;
         readonly name: string;
+        readonly told: PersonTold;
         readonly basis: NamedPerson["basis"];
         readonly beside: string | null;
         readonly cites: DraftSentenceAsked["cites"];

@@ -25,6 +25,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { besideIt, readers } from "./case-left-out.ts";
 import { mending } from "./case-mending.ts";
+import { toldSaid } from "./case-people.ts";
 import { searched, timeline } from "./case-record.ts";
 import { type Draft, findingHere, isObservation } from "./case-seen.ts";
 import { statedAs } from "./case-statements.ts";
@@ -185,12 +186,13 @@ export function named(view: CeremonyView, draft: Draft): View {
           : null
         : layout(
             "sheet",
-            ...all.map(({ key, name, basis, beside }) =>
+            ...all.map(({ key, name, told, basis, beside }) =>
               row({
                 key,
                 mark: withIcon("subject"),
                 words: strong(called(name)),
                 beneath: line(
+                  toldSaid(told),
                   said(codeWord("case-document", basis)),
                   beside === null ? null : sentences(said("screen.case.person-beside-is"), written(beside)),
                 ),

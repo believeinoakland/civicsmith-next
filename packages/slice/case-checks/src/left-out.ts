@@ -25,7 +25,7 @@ import type { ChainMade } from "./chain.ts";
 import { addressOf } from "./legs.ts";
 import type { Making } from "./making.ts";
 import { contactsTold } from "./person-facts.ts";
-import { namedWithoutBasis } from "./persons.ts";
+import { hasNameInside, namedWithoutBasis } from "./persons.ts";
 import { addressGiven } from "./quoted.ts";
 import type { State } from "./state.ts";
 import { statedParts } from "./stated.ts";
@@ -328,12 +328,15 @@ class Naming {
     return (
       checkStated(document, statedParts(document)).filter(({ check }) => check === "words_accuse").length +
       checkCaseDocument(document).filter(({ check }) => check === "hour_told").length +
-      namedWithoutBasis(state, this.#making.ctx, document).length +
+      namedWithoutBasis(state, this.#making.ctx, document, this.#making.telling).length +
       contactsTold(state.given.jurisdiction().view, document, offices).length
     );
   }
-  /** Asked once of the same words: one thing may be connected in every version of a question. */
+  /** Asked once of the same words: one thing may be connected in every version of a question. Of a name that the owners
+   *  keep inside no word goes in, since nobody but Civicsmith writes this and no owner can write it otherwise. */
+  // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
   mayStand(words: readonly string[]): boolean {
+    if (hasNameInside(this.#making.telling, words)) return false;
     this.#sound ??= this.#found([]);
     const key = JSON.stringify(words);
     const known = this.#standing.get(key) ?? this.#found(words) === this.#sound;

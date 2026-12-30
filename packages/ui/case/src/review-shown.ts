@@ -262,6 +262,7 @@ export function hidden(view: ReviewView, { copy }: Read): View | null {
             ),
           ),
       covered.some(({ why }) => why === "contact") ? small(said("screen.review-copy.covered-contact")) : null,
+      covered.some(({ why }) => why === "name_inside") ? small(said("screen.review-copy.covered-name")) : null,
       covered.some(({ why }) => why === "not_shown") ? small(said("screen.review-copy.covered-cites")) : null,
       ...unshown.map((one) => small(said(codeWord("review-copies", one)))),
       absent.length === 0 ? null : small(said({ key: "screen.review-copy.absent", values: { count: absent.length } })),
@@ -439,9 +440,9 @@ function peopleNamed(facts: Evidence | null): View | null {
     : subsection(
         codeWord("case-document", "people"),
         list(
-          all.map(({ name, basis, beside }) =>
+          all.map(({ name, title, basis, beside }) =>
             line(
-              written(name),
+              written([name, title].filter(Boolean).join(", ")),
               said(codeWord("case-document", basis)),
               beside == null ? null : sentences(said("screen.case.person-beside-is"), written(beside)),
             ),

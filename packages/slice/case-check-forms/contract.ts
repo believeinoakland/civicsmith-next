@@ -110,8 +110,13 @@ type FaultPlace = Omit<CheckFault, "check" | "hour">;
  *  found where the record holds "José" alone. It counts where it is written as the record writes it: each word that
  *  begins there with a capital does in the case too, or, of a name kept all in capitals, the last. In a script that has
  *  capitals, words with none among them never count, though the record writes the name so. One of two to twelve words
- *  that doesn't count is told in a notice (`name_in_small_letters`), and one word in small letters, which may be any
- *  word, in none. A name that may mean several people is borne out where the case has a basis for one.
+ *  that doesn't count is told in a notice (`name_in_small_letters`), and one word in small letters, which may be any word,
+ *  in none. A name that may mean several people is borne out where the case has a basis for one.
+ *
+ *  Of whom the draft tells of by title alone, any name in the case's own words is one without a basis, and in a document's
+ *  words is not. One word of a name by itself, which may be anybody's, is told in that notice in each text that has it, for
+ *  the owners to judge before they sign (`nameFinder` of `slice/case-drafts`). Nor has a title a basis that the case says
+ *  of two persons who have the one name: the draft then names whom it means by a name that only they have.
  *
  *  In a member's own matter, a person named as a private party, or on their consent alone, is one named without a basis
  *  (`person_without_basis`).

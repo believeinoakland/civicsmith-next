@@ -179,7 +179,9 @@ export const Cases = casesObject({
       await w.pass(SECOND);
       const made = await composed(w, draft);
       assert.deepEqual([wants(made), (await judged(w, kept(made))).wants], [[], []]);
-      const people = [{ key: "a", name: "Dana Ruiz", basis: "private_party", beside: null, cites: [] }];
+      const people = [
+        { key: "a", name: "Dana Ruiz", basis: "private_party", told: { is: "by_name" }, beside: null, cites: [] },
+      ];
       const named = await composed(w, draft, {}, "ann", { people });
       assert.deepEqual(wants(named), ["own_matter_stated"]);
       const { faults } = await judged(w, named);
@@ -188,6 +190,35 @@ export const Cases = casesObject({
         [["Dana Ruiz", "owners"]],
       );
     },
+
+  // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+  "whom the owners tell of by title stands so in the case, and their name in its own words holds it back": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+    const question = await finding(w, [document]);
+    const draft = await drafted(w, [question], [document]);
+    const cites = [{ to: "finding", question }];
+    const told = { is: "by_title", title: "a speaker" };
+    const dana = { key: "a", name: "Dana Ruiz", told, basis: "act", beside: null, cites };
+    await written(w, draft, { people: [{ ...dana, key: null }] });
+    const namedFaults = ({ faults }: Awaited<ReturnType<typeof judged>>) =>
+      faults.flatMap(({ check, name }) => (check === "person_without_basis" ? [name] : []));
+    const named = async (title: string) =>
+      namedFaults(await judged(w, await composed(w, draft, {}, "ann", { title, people: [dana] })));
+    const { document: made } = await composed(w, draft, {}, "ann", { people: [dana] });
+    assert.deepEqual([made?.people[0]?.name, made?.people[0]?.title], [null, "a speaker"]);
+    assert.deepEqual(await named("What a speaker said"), []);
+    assert.deepEqual(await named("What Ruiz, Dana said"), ["Ruiz, Dana"]);
+    // Another choice ends a case prepared by this one.
+    const held = kept(await composed(w, draft, {}, "ann", {}));
+    assert.deepEqual(namedFaults(await judged(w, held)), []);
+    const both = { ...dana, key: null, told: { is: "by_both", title: "a speaker" } };
+    await written(w, draft, { people: [both] });
+    assert.deepEqual(namedFaults(await judged(w, held)), ["a speaker"]);
+  },
 
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   "an address in the case's own words holds it back, though a public document prints it, unless it is an office's":
@@ -239,7 +270,7 @@ export const Cases = casesObject({
       const question = await finding(w, [document]);
       const draft = await drafted(w, [question], [document]);
       const cites = [{ to: "finding", question }];
-      const dana = { key: "a", name: "Dana Ruiz", basis: "act", beside: null, cites };
+      const dana = { key: "a", name: "Dana Ruiz", basis: "act", told: { is: "by_name" }, beside: null, cites };
       const race = [{ key: "f", fact: "Race", why: "The rule is of it.", cites }];
       const made = (words: object) => composed(w, draft, {}, "ann", { ...words });
       assert.deepEqual(wants(await made({ people: [dana] })), []);
@@ -319,7 +350,14 @@ export const Cases = casesObject({
         ["home_detail_told", "123 Elm Street", "owners"],
       ]);
       const people = [
-        { key: "a", name: "Dana Ruiz", basis: "act", beside: null, cites: [{ to: "finding", question }] },
+        {
+          key: "a",
+          name: "Dana Ruiz",
+          basis: "act",
+          told: { is: "by_name" },
+          beside: null,
+          cites: [{ to: "finding", question }],
+        },
       ];
       assert.deepEqual(await found({ ...says, title: "Dana Ruiz and the lease", people }), []);
 
@@ -542,6 +580,7 @@ export const Cases = casesObject({
           key: name,
           name,
           basis: "act",
+          told: { is: "by_name" },
           beside: null,
           cites: [{ to: "finding", question }],
         }));
