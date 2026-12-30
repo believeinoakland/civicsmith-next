@@ -41,7 +41,8 @@ export const composerOf = (state: State): DraftComposer => ({
 });
 /** The evidence of a copy without the names of those told of by title alone, wherever the case itself would give one: a
  *  copy may be read before its owners put that right. In a member's signed account too, which the case prints as it
- *  stands: the owners are told of the name before they sign, and may yet do without the account. A code of the case, in small letters and one word, is no text. */
+ *  stands: the owners are told of the name before they sign, and may yet do without the account. A code of the case, in
+ *  small letters and one word, is no text. */
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
 function namesCut(telling: Telling, evidence: Composed["evidence"]): Composed["evidence"] {
   const finder = nameFinder(telling.names(), telling.given());

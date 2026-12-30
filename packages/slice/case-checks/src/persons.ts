@@ -30,7 +30,8 @@ const NOT_ITS_WORDS: ReadonlySet<string> = new Set([
 /** By which fields a member's signed account of a document is reached. */
 const SIGNED_ACCOUNT = "attestations.signed.statement";
 /** What the team itself says of a document: why it relies on one that nothing confirms, how a source it withholds knows,
- *  what shows a document genuine, why members released a file, and what a member signed of its capture. The rest is the document's own, or the record's. */
+ *  what shows a document genuine, why members released a file, and what a member signed of its capture. The rest is the
+ *  document's own, or the record's. */
 const SAID_OF_A_DOCUMENT: ReadonlySet<string> = new Set([
   "selfAttested.reason",
   "source.knows.words",
@@ -193,10 +194,10 @@ type Named = { readonly name: string; readonly at: Partial<Where> };
 type Text = Pick<TextAt, "text" | "at">;
 const observedTexts = (accounts: readonly Account[]): readonly Text[] =>
   accounts.flatMap(({ stated, words }) => (words === null ? [] : [{ text: words, at: { material: stated } }]));
-/** Each person whom the case names in its own words, or a member in an observation it carries (`accounts`), once, where first, and not among those it gives a basis for: those
- *  whose name is written as the registry writes it, and, with `small`, those of whom it is written in no place so. A name
- *  that may mean several people is borne out where one of them is; and one within a longer name of somebody's is a part
- *  of that. */
+/** Each person whom the case names in its own words, or a member in an observation it carries (`accounts`), once, where
+ *  first, and not among those it gives a basis for: those whose name is written as the registry writes it, and, with
+ *  `small`, those of whom it is written in no place so. A name that may mean several people is borne out where one of them
+ *  is; and one within a longer name of somebody's is a part of that. */
 function named(
   state: State,
   ctx: Ctx,

@@ -26,7 +26,7 @@ export const Cases = casesObject({
       const { observation } = await w.done("ann", recordObservation, {
         words: "Dana Ruiz let me in.\n\nNobody voted.",
         ...{ observedAt: "2026-12-01", where: null, basis: "I stood there.", relays: null, project: null, draft: null },
-      } as never);
+      });
       const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
       const question = await finding(w, [document, observation]);
       const draft = await drafted(w, [question], [document]);
