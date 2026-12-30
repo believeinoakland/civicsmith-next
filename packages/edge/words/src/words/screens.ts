@@ -12587,6 +12587,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.sentence-at": { en: "Sentence {n}" },
   "screen.case.sentence-needed": { en: "Write a sentence first." },
   "screen.case.set-aside": { en: "Set aside" },
+  "screen.case.duty-otherwise": {
+    en: "Something that not everyone in the project may see says otherwise of whether, or when, the law or the order behind this duty had ended. The case says only that a record it doesn't show contradicts the finding.",
+    protected: true,
+  },
   "screen.case.side-unseen": {
     en: "A record that you may not see says otherwise. The case says that much, and nothing about that record.",
     protected: true,
