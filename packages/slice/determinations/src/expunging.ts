@@ -26,7 +26,7 @@ import { answersWrote, removeAnswers } from "@civicsmith/slice-norm-answers";
 import type * as C from "../contract.ts";
 import { actOn, actOnProject } from "./acts.ts";
 import { renewBundle } from "./bundles.ts";
-import { contentKept } from "./comparisons.ts";
+import { comparisonsOfGone, contentKept } from "./comparisons.ts";
 import { type ArgsOf, act, type RunOf } from "./declare.ts";
 import { CAUSE_GONE, EFFECTS } from "./effects.ts";
 import { type ActorRefused, actorRefused, determinationSeen, type Eyes, eyesOn, mayAct } from "./eyes.ts";
@@ -41,7 +41,7 @@ type Asked = ArgsOf<typeof C.expungeFromDeterminations>;
 type What = Asked["what"][number];
 
 export const PARSE_EXPUNGING = parser<Asked>({
-  what: listOf(either(shape({ act: text }), shape({ comparison: text }))),
+  what: listOf(either(shape({ act: text }), shape({ comparison: text }), shape({ comparisonsOfGone: text }))),
   ground,
   reason: text,
 });
@@ -110,6 +110,21 @@ function ofComparison(state: State, ctx: CallContext, proposal: string): Target 
   const rows = table === null ? [] : [{ table, key: { proposal, project: eyes.project } }];
   return { eyes, over: eyes.project, rows, effect: null, answer: null };
 }
+/** Every comparison of a project that names something since gone, though nobody is shown one; none where there is none. */
+function ofGone(state: State, ctx: CallContext, project: string): Target | null {
+  const eyes = eyesOn(state, ctx, project);
+  const gone = eyes === null ? [] : comparisonsOfGone(state, ctx, eyes.project);
+  if (eyes === null || gone.length === 0) return null;
+  const rows = gone.map(({ proposal, table }) => ({ table, key: { proposal, project: eyes.project } }));
+  return { eyes, over: eyes.project, rows, effect: null, answer: null };
+}
+/** By what each thing named is named. */
+const nameOf = (one: What): string =>
+  "act" in one ? one.act : "comparison" in one ? one.comparison : one.comparisonsOfGone;
+function targetOf(state: State, ctx: CallContext, one: What): Target | null {
+  if ("act" in one) return ofAct(state, ctx, one.act);
+  return "comparison" in one ? ofComparison(state, ctx, one.comparison) : ofGone(state, ctx, one.comparisonsOfGone);
+}
 type Found = { readonly over: Id<string>; readonly asked: readonly What[] };
 /** Everything named, by the record it is of; or why it can't go: each that never held words here or that the caller may
  *  not see, and then the caller's place in the project of any. */
@@ -117,9 +132,9 @@ function found(state: State, ctx: CallContext, asked: readonly What[]) {
   const nothing: Id<string>[] = [];
   const targets = new Map<Id<string>, { readonly asked: What[]; readonly found: Target[] }>();
   for (const one of asked) {
-    const target = "act" in one ? ofAct(state, ctx, one.act) : ofComparison(state, ctx, one.comparison);
+    const target = targetOf(state, ctx, one);
     if (target === null) {
-      nothing.push(idOf("act" in one ? one.act : one.comparison));
+      nothing.push(idOf(nameOf(one)));
       continue;
     }
     const of = targets.get(target.over) ?? { asked: [], found: [] };

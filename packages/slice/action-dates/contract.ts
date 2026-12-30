@@ -73,7 +73,7 @@
 //
 // Rule: how a proposal stands. Held; taken up, for good; or set aside, with who, when and why, until a member takes it up
 // after all, which keeps both acts. One that names a thing since gone, or that the call may not see, is answered as
-// unknown, whichever it is.
+// unknown, whichever it is, and its words stay until a member removes them (`expungeFromAction`).
 //
 // Rule: how an act that writes in two packages is one. It judges, waits for what must be waited for, and opens one
 // transaction in the meaning scope; `slice/action` writes the letter or the change in it, and this package the date,
@@ -997,7 +997,11 @@ export const setActionProposalAside: Op<
 /** Takes the acts that wrote what is to go, on an action, its entries or its dates, a proposal held apart, or an entry,
  *  whose quoted words and names go with it; the ground and why; and removes those words for good wherever they show,
  *  leaving a tombstone, in an approved text's file that prints them too (`registerWordsCopied` of `slice/action`),
- *  which goes first. That something was sent or came, and when, stays. A document goes by its own package's act, and
+ *  which goes first. With an entry goes whatever was proposed about it, open, set aside or taken up. Of what was proposed
+ *  and names something since gone (rule: how a proposal stands) nobody is shown an id, so `proposalsOfGone` takes an action
+ *  and names all of that at once. One that also names what is hidden from the caller, or that they aren't told of, stays,
+ *  untold, for somebody who may see that; and where none goes there is nothing there, so that it is left out where the act
+ *  is repeated. That something was sent or came, and when, stays. A document goes by its own package's act, and
  *  pressure recorded outside any action, or a hold's words, by `expungeFromHolds` of `slice/litigation-holds`.
  *
  *  While a litigation hold reaches the action, or that can't be told, the confidential ground waits, and the other
@@ -1013,7 +1017,12 @@ export const setActionProposalAside: Op<
 // canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
 export const expungeFromAction: Op<
   {
-    readonly what: readonly ({ readonly act: string } | { readonly proposal: string } | { readonly entry: string })[];
+    readonly what: readonly (
+      | { readonly act: string }
+      | { readonly proposal: string }
+      | { readonly entry: string }
+      | { readonly proposalsOfGone: string }
+    )[];
     readonly ground: AsData<ExpungeGround>;
     readonly reason: string;
   },

@@ -564,7 +564,8 @@ export type StatesAsked = {
 /** The determination names no such norm and portion, for the call; the items name what was given. */
 export type StatementUnknown = "statement_unknown";
 
-/** Why a statement is not put on an action; the items name its determination and norm. For `no_statement` a fact gives the
+/** Why a statement is not put on an action; the items name its determination and norm, and a fact gives the
+ *  `portion` it was asked of, as given, and none where that was the whole norm. For `no_statement` a fact gives the
  *  `reason`: as `statementOf` of `slice/determinations` has it, asked with `mayStandOutside`, `not_live`, `not_stated`,
  *  `withheld` or `not_publishable`; or `another_project`, where the determination is of another project than the action, or
  *  the action of none, since whoever sees the action reads what it states; or, asked last, `no_case`, where the outcome is
