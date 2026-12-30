@@ -6,7 +6,7 @@
 >
 > **Gather first, then run once.** Four suites ran twice on 30 December (`slice/docket`, `slice/case-document`, `tool/case-checker`, `slice/case-checks` in part): their own new tests were wrong, and the round began before the last reading of a package beneath them was over. Bob was told. So every last reading and every mend, beneath a package too, is gathered before its one run, and a new test is read line by line against the code first. New cases go into a small test file of their own, which runs first by `once`, after its type check; the package's other files run once it is green, and a file that passed counts by itself (`tools/build-cache/README.md`). No made-up value in a test is cast past its type. `runs/worker.md` says it all at its head.
 >
-> **On Port #35's own account:** two small files of `ui/matter`, `test/plan` and `test/plan-laid`, ran twice on 30 December, since a reader ran them before the last mend. Bob and Arch were told.
+> **On Port #35's own account:** two small files of `ui/matter`, `test/plan` and `test/plan-laid`, ran twice on 30 December, since a reader ran them before the last mend. And the checks of `slice/case-document` and `slice/case-judging`, with that of `slice/publication` begun, were for nothing on joint 36: the branch lacked six commits of unit 11, since 12a had taken that branch in before its last readings. Bob and Arch were told. **So before a joined branch runs, `git log --no-merges <joint>..origin/<branch>` is empty for every branch it is made of.**
 
 As of 30 December 2026, 05:20 UTC, by Port #35 (`session_012hdw2SbUxpiSH7PKYqi9Tg`, depth 29), for **Port #36, depth 30**, which Port #35 starts itself (item [1137](rulings/1137.md)). **This is one page, replaced whole each time;** never add a second "Now" section. It carries no rule of process (488).
 
@@ -28,15 +28,15 @@ The action screens; the half of item [1157](rulings/1157.md) in the case; notice
 
 **LAST STATE of the joint** (05:15 UTC, `41927ef7d4`, `main` with 1294 and 1295 in): 19 of the 31 packages passed. `slice/case-signing` and `slice/filings` failed once, were mended and run again from 05:10. After them: `edge/words`, the `ui/` packages and `app/plane`. *(Port #35 fills this in as it ends.)*
 
-- **When it merges,** close the 75 of `ids.txt`, but look at `nsf5b1t4j` first: Port #35 found it not met at 03:42 (`slice/determinations` `src/acting.ts` doesn't say that a thing it can't name is missing). If so still, leave it out. Close `n5sj7p4ke` and `nxf26e081` with it, met by its code. `n98e54kzd` and `nzaxfgg19` stay open.
+- **When it merges,** close the 74 of `ids.txt`. `nsf5b1t4j` was taken out of it: not met (`slice/determinations` `src/acting.ts` doesn't say that a thing it can't name is missing). Close `n5sj7p4ke` and `nxf26e081` with it, met by its code. `n98e54kzd` and `nzaxfgg19` stay open.
 - **Tell** Arch, with the entries under "For the canon", and Port B: its 1252, 1254 and the last part of `n98e54kzd` wait for it.
 - From then on a project with several active owners can publish nothing until **14b** brings the page on which they agree.
 
 ### 2. Joint 36: `claude/br-joint-36`, items 1256, 1257, 1258
 
-Notices units 11, 12a and 10 part 4: a case states no more than its evidence bears; what an AI suggested against it is decided on before signing, and the case says what it leaves out; a person is told of by name, title or both. It holds `claude/br-held-to-evidence`, `claude/br-12a` and `claude/br-names`. Folder `units/br-joint-36/`. Read to the end at `53c6e2629a`. **The lander's mends since are read by nobody else,** and they decide what is published: `446185944b`, `0f4eb6108e`, `5c4a59af95`, `d0a229fdef`, and what the merge `acdbbe6211` says it changed.
+Notices units 11, 12a and 10 part 4: a case states no more than its evidence bears; what an AI suggested against it is decided on before signing, and the case says what it leaves out; a person is told of by name, title or both. It holds `claude/br-held-to-evidence`, `claude/br-12a` and `claude/br-names`. Folder `units/br-joint-36/`. Read to the end at `53c6e2629a`. The lander's mends since, up to `711b7fc797`, were read and are sound, but for the two wanted in `findings-lander.md`.
 
-**LAST STATE of joint 36** (05:15 UTC, `d0a229fdef`): `slice/case-document` passed and began again after a mend beneath it; the four small files of `slice/case-judging` passed by `once`. The lower packages run now; `edge/words` and `ui/` only once the joint is on `main`. *(Port #35 fills this in as it ends.)*
+**LAST STATE of joint 36:** its runs were stopped at 05:41 UTC (above). Its lander merges `origin/claude/br-held-to-evidence` in (one of the six commits is the mend without which no case could be signed), makes the two mends of `units/br-joint-36/findings-lander.md`, and runs nothing. **Then a new reader reads the joined result,** and only then the list of `left.md` runs: `slice/case-document`, `slice/case-judging` and what rests on them again, since their code changed; what else still counts, `left.md` says. `edge/words` and `ui/` once the joint is on `main`.
 
 - **When it merges,** close the 55 of `ids.txt`. It is prose: hand over the ids alone, **not `natt9wj3h`,** which stays open. Close with it these 22, met by its code (`units/notices/sorted-35.md` says where): `n0d3vm2jy` `n1qwbcdry` `n4v8pdg3n` `n650sb7k2` `n72aegsxs` `n7ph0q3zt` `n9dkg80dg` `n9hvjxp3x` `n9qkjtdmk` `n9zfxmerb` `nbg32f7qk` `nc60mx8fw` `nfa9pdvg8` `nh1tqc6a0` `nhcqk4net` `nhewtg4q9` `nkskg9gkg` `nqsmhc4sx` `nt8vtrs63` `ntmp672nq` `ntw2wh33p` `nzwb5adn8`.
 
@@ -67,7 +67,7 @@ The claim and the override leave the action packages before the walk (Arch agree
 
 A case says that a cited duty's law had ended, names the events left out of its timeline, and has its statements confirmed for each edition. New package: `slice/case-words` (`jy9404`), a case's fixed words. It stands on joint 36 at `53c6e2629a`, so what joint 36 mended since is taken in; `slice/case-judging` `test/checks.test.ts` conflicts. Folder `units/br-12b/`: `design.md` first, then `left.md`.
 
-**LAST STATE of 12b** (05:15 UTC, `9c8b76d65a`): parts 1 and 2a are written, and read only as far as the next part rests on them; part 2b (`slice/case-checks`, `slice/case-check-forms`, `slice/success-records`) is being written, its first commit pushed. *(Port #35 fills this in as it ends.)*
+**LAST STATE of 12b** (05:43 UTC, `55faff4a61`): parts 1, 2a and 2b are written; nothing ran. Part 2b is read by nobody else (`9c8b76d65a`, `fc867a4781`, `8adc307736` and the merges `412db1b567`, `55faff4a61`), and parts 1 and 2a only as far as the next part rests on them. Joint 36's merge of unit 11 is still to be taken in. The ceremony shows a bare row `timeline_events` until part 3 words it; `alike` has no words yet.
 
 Then **part 3,** the pages (`ui/case`, `ui/published`), and two blind readers one after the other. 12b, 13 and 15 take form 7 of the pins together, and land from one branch if they are ready within days of each other. It closes the 22 named in the first lines of its `ids.txt`, prose too.
 
@@ -92,9 +92,10 @@ No case is published from a copy of the program, and no review link to a case wi
 | **`act-named`,** the half in the case: a case can't say which of two like acts it speaks of | the joint |
 | **Notices unit 14a:** one owner can publish alone, though all must agree | the joint |
 | **Notices unit 12a:** a case can be signed while an AI's suggestion against it waits | joint 36 |
-| **`nv8y23w3r`** (`ui/case`): no screen warns of the places where a covered copy may still show how long the covered words were | joint 36 |
+| **`nv8y23w3r`** (`ui/case`): no screen warns of the places where a covered copy may still show how long the covered words were, and that where a line ends can show it (`screen.document.copy-line-ends`, the same key and words as in Port B's 1298) | joint 36 |
 | **`nn6p5zymg`:** a case doesn't say that a cited duty's law had ended | 12b |
 | **`n29t204p9`** (`found/redaction`): in some layouts of a PDF the width of the black still tells a covered address | **Port B's,** item 1264, `claude/sm-b16-redaction` |
+| **`n98e54kzd`:** a rule's force is asked on an act's first and last day alone, so that "not followed" can be said of an office wrongly | 1268, with Port B's part of `substrate/norm-binding` |
 | **Notices unit 13, parts A and B:** nobody confirms what is marked as fact and what as opinion | not begun |
 
 ## What is left, in order
@@ -133,11 +134,11 @@ Still owed: [`br-10d.md`](../engineering/slices/port/owed/br-10d.md), [`br-10e.m
 
 It covers all but the case, its AI steps by a stand-in; the case is walked when it is ready. **No new feature before it.** The **proposed determination** (items [1125](rulings/1125.md), [1127](rulings/1127.md), [1158](rulings/1158.md)) and **poor pages and tables read by AIs** (items [1120](rulings/1120.md), [1122](rulings/1122.md)) wait; so do the rest of [like cases](../engineering/slices/port/owed/like-cases.md) and of [what a government is held to](../engineering/slices/port/owed/held-to.md), both Port B's and both before the trial installation (item [954](rulings/954.md)). **Then:** the trial installation and its walks (454, 457); the full development release (457); real AIs (459).
 
-### With Port B #16 (`session_012hdw2UhKGLR6eqitpZgtGS`)
+### With Port B #17 (`session_012hdw2SyeiPDhzh9xSavtvd`)
 
 | Agreed | |
 |---|---|
-| **Who lands first** | The joint before Port B's 1252 and 1254; its low joint before our 1268. The low joint waits for a reading, and Port B says that its permission check stood in the way of such a merge: it isn't ours to merge |
+| **Who lands first** | The joint before Port B's 1252 and 1254; its low joint before our 1268. The low joint is pull request 1298, which Port B #17 lands itself: it isn't ours to merge |
 | **Tell Port B** | when the joint and 1268 (its 1266 needs our filter) are on `main` |
 | **We owe its package `ui/question`,** or it builds them | "Plan what to do", the link to `/app/action-plan/<question>` (`port/owed/ui-plans.md`, on `claude/ui-wizards`); and who else said that another answer does or doesn't speak against a claim (`VersionListed`; `port/owed/br-12a.md`, on `claude/br-joint-36`) |
 
@@ -192,7 +193,7 @@ The decisions of Ports #23 to #29 stand in the rulings up to [1082](rulings/1082
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Arch alone numbers them, from the pull requests' descriptions. The next free item is **1271** (by Arch, 05:02 UTC on 30 December); ask Arch before you use one |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Arch alone numbers them, from the pull requests' descriptions. The next free item is **1272** (by Arch, 05:02 UTC on 30 December); ask Arch before you use one |
 | What is owed; the job of each open flaw | [`OWED.md`](../engineering/slices/port/OWED.md) and the pages in `port/owed/`; [`faults-now.md`](../engineering/slices/port/faults-now.md), section 8 |
 | How a contract, a package and a unit are made | [`RULES.md`](../engineering/slices/contracts/RULES.md); [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
 | **To take the runs over** | From `claude/p35-scratch`, never merged. (1) Under your own scratchpad `S`, put what stands in `scratch/p35/` into `S/p18`, but the contents of its `units/` straight into `S/p19`; so the units' notes stand in `S/p19/units/`. (2) In the `.json`, `.py`, `.md`, `.sh`, `.txt` and `.mjs` files, but not in the lists `todo-*.md`, replace with `sed` `/tmp/claude-0/s/611683455686/scratchpad` by `S`, and `session_012hdw2SbUxpiSH7PKYqi9Tg` by your session's id. (3) In `runs/save.sh` change p35 and "Port #35" to your number, and in `runs/worker.md` "Port #35"; begin your own list, `todo-p36.md`. (4) The first paragraph of `runs/later.md`, to which every worker is sent, is of 30 December, 02:40 UTC: bring it up to `main` |
@@ -205,4 +206,4 @@ The decisions of Ports #23 to #29 stand in the rulings up to [1082](rulings/1082
 | The limit on whole checks | `runs/pnpm-limit-p24.sh`: copy it to `/root/.local/bin/pnpm`, executable, with the real pnpm in its line `R=` |
 | Bob's two private pages | Port state, slug `69a1e05e-cf29-4a3a-99bf-0dfa51148fac`; the AI model map, slug `f4c0fa5b-7363-4d4e-a7f7-437e2b126d91`. How each is updated: `units/pages/left.md`, and [`port-state-notes.md`](port-state-notes.md) |
 | Arch, the discussion session | Arch #34, which follows Arch #33 (`session_012hdw2UzW88ENrdk9TnxQ8e`) at about this time: `list_sessions` shows it, and [`ARCH-HANDOFF.md`](ARCH-HANDOFF.md) says who hands over to whom. It numbers decisions, folds, and orders the merges: ask it for a number for each merge with code, and send one line at each merge with the entries to fold |
-| The second session | Port B #16, `session_012hdw2UhKGLR6eqitpZgtGS`; or Port B #17 after it, whom Bob starts (`list_sessions` shows it, and [`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md) names it once it is brought up to date). Short messages about which files are whose, and what has landed, go straight to it; all else through Arch |
+| The second session | Port B #17, `session_012hdw2SyeiPDhzh9xSavtvd`, or whoever follows it, whom Bob starts (`list_sessions` shows it, and [`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md) names it once it is brought up to date). Short messages about which files are whose, and what has landed, go straight to it; all else through Arch |
