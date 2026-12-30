@@ -10,7 +10,7 @@ export type Act =
       readonly do: "run";
       readonly command: string;
       readonly mounts: readonly Mount[];
-      /** The arguments, which yield to what the base says of the same name, and what the Dockerfile says, which doesn't. */
+      /** The arguments, to which what the base says of the same name yields, and what the Dockerfile says, which doesn't. */
       readonly args: Readonly<Record<string, string>>;
       readonly env: Readonly<Record<string, string>>;
       /** Where it runs, `null` for where its base says. */
@@ -74,7 +74,7 @@ const linesOf = (text: string): readonly Line[] =>
 
 function writtenIn(text: string): readonly Written[] {
   // Two kinds of comment at the top are none: they have the rest read otherwise.
-  const [, otherwise] = /^(?:#[^\n]*\n)*?(#[ \t]*(?:escape|syntax)[ \t]*=[^\n]*)/i.exec(text) ?? [];
+  const [, otherwise] = /^(?:\s*#[^\n]*\n)*?\s*(#[ \t]*(?:escape|syntax)[ \t]*=[^\n]*)/i.exec(text) ?? [];
   if (otherwise !== undefined) return refuse(otherwise);
   const stages: { name: string | null; from: string; lines: Line[] }[] = [];
   for (const line of linesOf(text)) {
@@ -201,8 +201,10 @@ class Reader {
       switch (word) {
         case "ARG": {
           const [, name = "", , usual] = /^(\w+)(=([^\s"'\\$]*))?$/.exec(rest) ?? refuse(whole);
-          const value = this.#given[name] ?? usual;
-          if (value !== undefined) args[name] = value;
+          // One that nobody gives is empty, or something that Docker gives by itself. And of an argument and a variable of
+          // one name the later holds for Docker.
+          if (Object.hasOwn(says.env, name)) return refuse(whole);
+          args[name] = this.#given[name] ?? usual ?? refuse(whole);
           break;
         }
         case "ENV": {
@@ -226,7 +228,9 @@ class Reader {
         case "RUN": {
           const { flags, after } = flagsOf(rest);
           const mounts = flags.map(([flag, value]): Mount => {
-            const its = Object.fromEntries(value.split(",").map((one) => one.split("=", 2)));
+            const its = Object.fromEntries(
+              value.split(",").map((one) => /^([^=]*)=([^=]*)$/.exec(one)?.slice(1) ?? refuse(whole)),
+            );
             const { type, from: stage, source, target, ...more } = its as Record<string, string | undefined>;
             const isKnown = flag === "mount" && type === "bind" && Object.keys(more).length === 0;
             if (!isKnown || stage === undefined || source === undefined || target === undefined) return refuse(whole);
@@ -273,7 +277,7 @@ class Reader {
     if (!isInto && (sources.length > 1 || sources.some((source) => source.includes("*")))) return refuse(whole);
     if (from !== undefined)
       return sources.map((source): Act => {
-        if (source.includes("*")) return refuse(whole);
+        if (/[*?[\]]/.test(source)) return refuse(whole);
         return { do: "take", from: stageOf(from), source: placeIn("/", source, whole), to, isInto, mode };
       });
     const files = sources.flatMap((source) => {

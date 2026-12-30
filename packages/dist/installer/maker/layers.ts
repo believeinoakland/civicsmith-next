@@ -41,16 +41,41 @@ async function tarOver(file: string, args: readonly string[]): Promise<string> {
   return Buffer.concat(wrote).toString();
 }
 
+/** One line of what `tar` lists, each name in quotes: the place, and where it is a hard link what it is one to. */
+type Listed = { readonly name: string; readonly linked: string | null };
+
+const ESCAPED: Readonly<Record<string, number>> = { a: 7, b: 8, t: 9, n: 10, v: 11, f: 12, r: 13 };
+const byteOf = (escaped: string): number =>
+  /^\d/.test(escaped) ? Number.parseInt(escaped, 8) : (ESCAPED[escaped] ?? escaped.charCodeAt(0));
+
+function listedIn(line: string): Listed {
+  const [name, linked] = [...line.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map(([, quoted = ""]) =>
+    Buffer.concat(
+      [...quoted.matchAll(/\\([0-7]{3}|.)|[^\\]+/g)].map(([text, escaped]) =>
+        escaped === undefined ? Buffer.from(text) : Buffer.from([byteOf(escaped)]),
+      ),
+    )
+      .toString()
+      .replace(/^\.?\//, ""),
+  );
+  if (name === undefined || (line.startsWith("h") && linked === undefined))
+    throw new Unusable("a layer can't be listed");
+  return { name, linked: line.startsWith("h") ? (linked ?? null) : null };
+}
+
 /** Lays the layers of an image into an empty folder. A layer says by a file of a certain name what of those below it is
  *  gone (the image format's "whiteouts"). */
 export async function laidOut({ layers }: Fetched, root: string): Promise<void> {
   await mkdir(root, { recursive: true });
   for (const { file } of layers) {
-    const names = (await tarOver(file, ["-t", "--quoting-style=literal", "-f", "-"]))
+    const listed = (await tarOver(file, ["-tv", "--numeric-owner", "--quoting-style=c", "-f", "-"]))
       .split("\n")
-      .filter((name) => name !== "")
-      .map((name) => name.replace(/^\.?\//, ""));
-    if (names.some((name) => name.split("/").includes(".."))) throw new Unusable("a layer leads out of its image");
+      .filter((line) => line !== "")
+      .map(listedIn);
+    const names = listed.map(({ name }) => name);
+    // What a hard link is to is found by `tar` as a place that is written to is.
+    const all = [...names, ...listed.flatMap(({ linked }) => (linked === null ? [] : [linked]))];
+    if (all.some((name) => name.split("/").includes(".."))) throw new Unusable("a layer leads out of its image");
     for (const name of names.filter((one) => basename(one).startsWith(".wh."))) {
       const folder = await within(root, dirname(name));
       const gone = basename(name).slice(".wh.".length);
@@ -59,7 +84,7 @@ export async function laidOut({ layers }: Fetched, root: string): Promise<void> 
       else for (const one of await readdir(folder).catch(() => [])) await rm(join(folder, one), { recursive: true });
     }
     // A link of a lower layer that is written through is read here by `tar`, for which `/` is this machine's.
-    for (const folder of new Set(names.map((name) => dirname(name)))) await staysIn(root, folder);
+    for (const folder of new Set(all.map((name) => dirname(name)))) await staysIn(root, folder);
     const how = ["--numeric-owner", "--same-owner", "-p", "--xattrs", "--xattrs-include=*", "--exclude=.wh.*"];
     await tarOver(file, ["-x", ...how, "-C", root, "-f", "-"]);
   }

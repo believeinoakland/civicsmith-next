@@ -99,7 +99,7 @@ async function run(
     for (const mount of mounts) undo.push(await mounted(root, mount, there(stages.get(mount.from))));
     const where = dir ?? (base.config?.WorkingDir || "/");
     await folderIn(root, where);
-    const all = { PATH, HOME: "/root", ...args, ...envOf(base), ...env };
+    const all = { PATH, HOME: "/root", ...envOf(base), ...args, ...env };
     // `cd` is the image's own shell's, so that a link on the way is read as the image has it.
     const shell = ["/bin/sh", "-c", 'cd "$0" && exec /bin/sh -c "$1"', where, command];
     const code = await ran(program, [...first, ...shell], { env: all });
@@ -145,7 +145,10 @@ async function take(root: string, act: Extract<Act, { do: "take" }>, from: Made)
   if (!(await isFolder(source))) {
     const target =
       act.isInto || (await isFolder(await within(root, act.to))) ? `${act.to}/${basename(act.source)}` : act.to;
-    return copies(source, await fileIn(root, target));
+    const at = await fileIn(root, target);
+    // One written over would be another in each place that is a hard link to it.
+    await rm(at, { force: true });
+    return copies(source, at);
   }
   await merged(source, root, act.to, copies);
 }

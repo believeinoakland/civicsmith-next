@@ -64,6 +64,7 @@ test("a line that the maker doesn't know is refused, and named", () => {
     "RUN <<EOF",
     'RUN ["true"]',
     "ENV A=$B",
+    "ARG A",
     "CMD node",
     "WORKDIR /app/../etc",
     "COPY src/* /app",
