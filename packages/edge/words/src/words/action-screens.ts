@@ -87,10 +87,7 @@ export const ACTION_SCREEN_WORDS = {
   },
   "screen.action.decided": { en: "What kind of reply it is, and what it decided" },
   "screen.action.decided-says": { en: "Leave out what the reply doesn't say." },
-  "screen.action.discloses-another-team": { en: "That a finding it rests on is another team's." },
-  "screen.action.discloses-override": {
-    en: "That a member said, with no determination of it yet, that a rule was broken,",
-  },
+  "screen.action.discloses-another-team": { en: "That a finding it rests on is another team's:" },
   "screen.action.discloses-unpublished": {
     en: "That a finding it rests on was checked, and is not published yet:",
   },

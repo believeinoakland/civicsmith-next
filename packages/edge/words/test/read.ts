@@ -181,7 +181,7 @@ export const READ_AS: Readonly<
     refusal: ["ArgumentsMalformed", "DraftMarkMalformed", "OwnWordsRequired", "RouteAbsent"],
   },
   "slice/action": {
-    action: ["MoveAsked", "OverrideGroundAsked"],
+    action: ["MoveAsked"],
     "action-keeping": ["AddresseeAsked", "ReceivedAsked", "SaidByAsked"],
     // Told by the acts of `slice/action-dates` that record a letter, or remove words.
     refusal: ["AmountMalformed", "DemandKindUnlisted", "DocumentMissing", "StageRefused", "StatusUnknown"],
@@ -194,7 +194,6 @@ export const READ_AS: Readonly<
       "BasisShown",
       "ForOfficeUntold",
       "OfficeLevel",
-      "OverrideGround",
       "PressTerms",
       "PromiseKind",
       "Resolution",

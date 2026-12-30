@@ -1166,10 +1166,6 @@ export const REFUSALS = {
     "There is no statement of Civicsmith's to put here now.",
     "Send the facts and what you ask for without it, or see on the determination's page what is missing.",
   ],
-  breach_ungrounded: [
-    "This action would say that a rule was broken, and rests on no finding that says so and no stated ground.",
-    "Finish the determination first, or say what the ground is.",
-  ],
   clock_unknown: ["There is no such dated entry that you can see.", "Open the action to see its dates."],
   clock_settled: [
     "This date was met, waived or taken back, or it is open already.",
