@@ -13,6 +13,7 @@
 // | whose a thing was when it was pinned | the pin's `was` |
 // | whether a member's words accuse, or give themselves out as Civicsmith's | `accusing.ts`, by `wordsAccusing` of `slice/filings` |
 // | what Civicsmith states of a norm, or why nothing | `statesOf` (`stated.ts`), by `statementOutside` of `slice/filings` |
+// | to whom a proposed theory is told, and which words of one taken are still the AI's | `theoryTold` and `isMembers` (`theories.ts`) |
 // | whose a proposal is to remove: its project's, or the packet's that took it | `targetOf` (`remove.ts`) |
 // | what a member wrote, and whether it is gone | `WORDS`, by the act; read as `writtenAt` (`show.ts`) has it |
 // | how a packet read when a member looked, for an act over it (`seen`) | `State.readAs` |
@@ -38,7 +39,7 @@ import type { DraftMark } from "@civicsmith/kernel-work";
 import type { NormId } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { PACKET_ID, PRODUCED_BY } from "./declare.ts";
-import { KEPT, MARK_KEY, PACKET, PIN, PROPOSAL, PROPOSAL_WORDS, THEORY, VERSION, WORDS } from "./tables.ts";
+import { KEPT, MARK_KEY, PACKET, PIN, THEORY, VERSION, WORDS } from "./tables.ts";
 import { accept, keyOf, must, refuse } from "./values.ts";
 
 /** How a proposed theory stands, and what moves it on. Taken, it may be named again by the packet that took it, and
@@ -160,22 +161,17 @@ export class State {
   versions(packet: C.PacketId): readonly VersionRow[] {
     return this.rows(sql`SELECT * FROM ${VERSION} WHERE packet = ${packet} ORDER BY version`).map(versionOf);
   }
-  /** How a packet reads at one version, opaque: every version until that one, and of these, and of the theories the
-   *  packet took, those whose words are gone. So what a member wrote over words they read before these were expunged
-   *  is refused, and writes none of them back. */
+  /** How a packet reads at one version, opaque: every version until that one, and of these those whose words are gone. So
+   *  what a member wrote over words of the packet that they read before these were expunged is refused, and writes none of
+   *  them back. That a proposal's own words went is no part of it: the packet holds what it took, and somebody who isn't
+   *  told an AI's words would learn that they had stood. The list of nothing beside is where that once was. */
   // canon:343836 — A write over a stale base is never silently applied
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   readAs(packet: C.PacketId, version: number): C.PacketSeen {
     const acts = this.rows(
       sql`SELECT act, EXISTS (SELECT 1 FROM ${WORDS} w WHERE w.act = v.act) AS held FROM ${VERSION} v WHERE packet = ${packet} AND version <= ${version} ORDER BY version`,
     );
-    const gone = this.rows(
-      sql`SELECT proposal FROM ${PROPOSAL} p WHERE packet = ${packet} AND NOT EXISTS (SELECT 1 FROM ${PROPOSAL_WORDS} w WHERE w.proposal = p.proposal AND w.slot = 'proposal') ORDER BY n`,
-    );
-    const read = [
-      acts.map(({ act, held }) => [String(act), Number(held)]),
-      gone.map(({ proposal }) => String(proposal)),
-    ];
+    const read = [acts.map(({ act, held }) => [String(act), Number(held)]), []];
     return sha256(keyOf(read)) as string as C.PacketSeen;
   }
   versionOfAct(act: string): VersionRow | null {

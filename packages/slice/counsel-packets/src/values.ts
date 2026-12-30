@@ -120,6 +120,8 @@ export const utf8 = (said: string): Uint8Array => new TextEncoder().encode(said)
 
 const SHOWS = /[^\s\p{Cc}\p{Cf}]/u;
 const CARRIED_BY_NO_DOCUMENT = /(?![\n\t])\p{Cc}/u;
+/** Whether a text says nothing at all. */
+export const isBlank = (value: string): boolean => !SHOWS.test(value);
 /** A member's text in its one spelling, the space around it dropped; or why it can't be kept, which facts tell of. */
 export function spelled(value: string, field: Field, most: number, counted: "characters" | "bytes" = "characters") {
   const said = value.replace(/\r\n?/g, "\n").normalize("NFC").trim();

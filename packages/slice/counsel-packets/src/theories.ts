@@ -1,6 +1,6 @@
 // The theories proposed: asked for, held apart, listed, set aside, and taken into a packet by a member,
 // set aside before or not.
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
@@ -12,14 +12,16 @@ import {
   type Proposed,
   type SetAside,
   type SettingAside,
+  type Uptake,
   type WorkProposalId,
+  withoutFreeWords,
 } from "@civicsmith/kernel-work";
 import { ACTION_TEXT_MAX } from "@civicsmith/slice-action";
 import { gate } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import { accusing } from "./accusing.ts";
-import { THEORIES_WORK } from "./declare.ts";
-import { Eyes, type Named, type Pin, wasOf } from "./eyes.ts";
+import { THEORIES_WORK, THEORY_FREE_WORDS } from "./declare.ts";
+import { Eyes, type Named, type Pin, pinsOf, wasOf } from "./eyes.ts";
 import { actsIn, determinationsIn, mattersOf, normsOf, overOf, PACKET_MAX } from "./judge.ts";
 import {
   inSession,
@@ -32,7 +34,7 @@ import {
   theoryMoved,
 } from "./state.ts";
 import { PROPOSAL, PROPOSAL_WORDS } from "./tables.ts";
-import { accept, keyOf, refuse, refuseAt, spelled } from "./values.ts";
+import { accept, isBlank, keyOf, refuse, refuseAt, spelled } from "./values.ts";
 
 export type HeldProposal = {
   readonly n: number;
@@ -51,7 +53,7 @@ export type HeldProposal = {
   readonly aside: Omit<SetAside, "reason"> | null;
   readonly taken: Omit<SetAside, "reason"> | null;
 };
-const heldOf = (row: Row): HeldProposal =>
+export const heldOf = (row: Row): HeldProposal =>
   ({
     n: Number(row.n),
     proposal: row.proposal,
@@ -68,17 +70,86 @@ const heldOf = (row: Row): HeldProposal =>
   }) as unknown as HeldProposal;
 
 /** What a proposal says, or `null` once that is expunged. */
-const saidBy = (state: State, proposal: string) => {
+export const saidBy = (state: State, proposal: string) => {
   const [sent] = state.rows(
     sql`SELECT words FROM ${PROPOSAL_WORDS} WHERE proposal = ${proposal} AND slot = 'proposal'`,
   );
   return sent === undefined ? null : (JSON.parse(String(sent.words)) as C.TheoryProposal);
 };
-/** A proposal the call may see: its project by its own sight, and all it names, of what is held no longer by the rule of
- *  what a version holds, so that what it says can still be set aside and expunged; `null` for any other. */
+/** Why a proposal was set aside, or `null`. */
+const whyAside = (state: State, proposal: string): string | null => {
+  const [why] = state.rows(sql`SELECT words FROM ${PROPOSAL_WORDS} WHERE proposal = ${proposal} AND slot = 'reason'`);
+  return why === undefined ? null : String(why.words);
+};
+export const proposalHeld = (state: State, proposal: string): HeldProposal | null => {
+  const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE proposal = ${proposal}`);
+  return row === undefined ? null : heldOf(row);
+};
+
+/** How a packet first took a proposal, by which version, and whether what that version says is still held; `null` for
+ *  one that none took. A version holds what a theory says and its remedy, and no why. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function takenAs(state: State, { proposal, packet }: HeldProposal) {
+  const named = packet === null ? [] : state.theories(packet, null).filter((theory) => theory.proposal === proposal);
+  // The latest version stands first.
+  const version = named.at(-1)?.version;
+  const first = named.find((theory) => theory.version === version);
+  const act = packet === null ? undefined : state.versions(packet).find((one) => one.version === version)?.act;
+  if (first === undefined || act === undefined) return null;
+  const words = state.words(act);
+  const says = words.get(SLOTS.theory(first.n))?.words;
+  const remedy = words.get(SLOTS.remedy(first.n))?.words ?? null;
+  const content: JsonValue = says === undefined ? null : { says, remedy };
+  const uptake: Uptake<JsonValue> =
+    first.uptake === "as_proposed" ? { uptake: "as_proposed" } : { uptake: "edited", content };
+  return { version: first.version, uptake, isHeld: says !== undefined };
+}
+/** What is left of a proposal once the AI's own words are gone, whoever asks: the very same where a packet took it and
+ *  left nothing of them. */
+export const leftBy = (state: State, held: HeldProposal, said: C.TheoryProposal): C.TheoryProposal | null =>
+  withoutFreeWords(THEORY_FREE_WORDS, said, (takenAs(state, held)?.uptake ?? null) as Uptake<C.TheoryProposal> | null);
+/** Whether nothing that a proposal says is an AI's own any more. */
+export const isMembers = (state: State, held: HeldProposal, said: C.TheoryProposal): boolean =>
+  !held.machine || leftBy(state, held, said) === said;
+
+/** How a proposal was taken up, as far as it makes words of it the member's to this call: only to one that reads whole
+ *  the version that took it first, with nothing of that gone. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function takenFor(eyes: Eyes, held: HeldProposal): Uptake<JsonValue> | null {
+  const taken = held.machine ? takenAs(eyes.state, held) : null;
+  const known = held.packet === null ? null : eyes.packet(held.packet);
+  if (taken === null || !taken.isHeld || known === null) return null;
+  const pins = pinsOf(eyes.state, known.packet.packet, taken.version);
+  const made = eyes.made(known.versions);
+  return eyes.whole(pins, made) && pins.every((pin) => eyes.sees(pin, made) === "seen") ? taken.uptake : null;
+}
+/** Whether the call may be told of a proposal an AI's own words, whatever became of them. */
+export const mayReadAis = (eyes: Eyes, held: HeldProposal): boolean =>
+  eyes.tells(held, { proposal: { says: "words" } }) !== null;
+
+/** What a call is told of a proposal that it may see: what it says, `null` once that is expunged, and why it was set
+ *  aside; or `null` where a packet took it that the call may not know of, or where it isn't told what an AI says there.
+ *  Judged last of all, since a run that is told another's words has read what these rest on. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+function told(eyes: Eyes, held: HeldProposal) {
+  if (held.packet !== null && eyes.packet(held.packet) === null) return null;
+  const said = saidBy(eyes.state, held.proposal);
+  if (said === null) return mayReadAis(eyes, held) ? { held, said, reason: null } : null;
+  const aside = held.aside === null ? null : { ...held.aside, reason: whyAside(eyes.state, held.proposal) };
+  const is = eyes.tells(held, { proposal: said as JsonValue, aside }, takenFor(eyes, held));
+  return is === null ? null : { held, said: is.proposal as C.TheoryProposal, reason: is.aside?.reason ?? null };
+}
+/** A proposal that the call may see and is told of, by its id; `null` for any other, as for one never held. */
+export function theoryTold(eyes: Eyes, proposal: string) {
+  const held = proposalSeen(eyes, proposal);
+  return held === null ? null : told(eyes, held);
+}
+/** A proposal of which the call may see its project by its own sight, and all it names, of what is held no longer by the
+ *  rule of what a version holds, so that what it says can still be set aside and expunged; `null` for any other. */
 export function proposalSeen(eyes: Eyes, proposal: string): HeldProposal | null {
-  const [row] = eyes.state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE proposal = ${proposal}`);
-  return row === undefined ? null : seen(eyes, heldOf(row));
+  const held = proposalHeld(eyes.state, proposal);
+  return held === null ? null : seen(eyes, held);
 }
 function seen(eyes: Eyes, held: HeldProposal): HeldProposal | null {
   if (held.project !== null && !eyes.project(held.project)) return null;
@@ -137,9 +208,11 @@ export function proposalFor(
       ),
     );
   }
-  const held = proposalSeen(eyes, asked.proposal);
-  const sent = held === null || theoryMoved(held.state, "take") === null ? null : saidBy(state, held.proposal);
-  if (held === null || sent === null) return refuseAt("proposal_unknown", asked.proposal);
+  // Only whoever is told what a theory says takes it, so what they take as proposed is theirs, and why with it.
+  const one = theoryTold(eyes, asked.proposal);
+  const sent = one === null || theoryMoved(one.held.state, "take") === null ? null : one.said;
+  if (one === null || sent === null) return refuseAt("proposal_unknown", asked.proposal);
+  const { held } = one;
   const uptake = saysSame(sent.says, sent.remedy) && onSame(sent.norms) ? "as_proposed" : "edited";
   return accept({ by: held.by, machine: held.machine, proposal: held.proposal, uptake } satisfies From);
 }
@@ -217,7 +290,8 @@ export async function proposeRun(state: State, ctx: CallContext, sent: Proposed<
   if (!says.ok) return says;
   const remedy = asked.remedy === null ? null : spelled(asked.remedy, "remedy", long);
   if (remedy !== null && !remedy.ok) return remedy;
-  const why = spelled(asked.why, "why", long);
+  // An AI may give no why, since it is told only with the rest; a member says why.
+  const why = ctx.class === "assistant" && isBlank(asked.why) ? accept("") : spelled(asked.why, "why", long);
   if (!why.ok) return why;
   const accuses = accusing(eyes, null, determinationsIn(about.value), [
     ["says", says.value],
@@ -243,20 +317,12 @@ export async function proposeRun(state: State, ctx: CallContext, sent: Proposed<
   });
 }
 
-/** What became of a proposal that was set aside. */
-const asideOf = (state: State, { proposal, aside, taken }: HeldProposal) => {
-  const [why] = state.rows(sql`SELECT words FROM ${PROPOSAL_WORDS} WHERE proposal = ${proposal} AND slot = 'reason'`);
-  return {
-    aside: { ...aside, reason: why === undefined ? null : String(why.words) },
-    ...(taken === null ? {} : { taken }),
-  };
-};
-
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export async function openRun(state: State, ctx: CallContext, asked: ProposalsAsked) {
   const eyes = new Eyes(state, ctx);
-  const from = asked.after === null ? null : proposalSeen(eyes, asked.after);
-  // After one that isn't held, nothing follows, nor after one the call may not see, which so answers alike.
+  const from = asked.after === null ? null : theoryTold(eyes, asked.after);
+  // After one that isn't held, nothing follows, nor after one the call isn't told of, which so answers alike. One that has
+  // left the list since it was read is a place still.
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   if (asked.after !== null && from === null) return accept([]);
   const open: TheoryState = "open";
@@ -264,17 +330,16 @@ export async function openRun(state: State, ctx: CallContext, asked: ProposalsAs
   const isAbout = (held: HeldProposal): boolean =>
     isMadeAbout(state.given.work, ctx, held, about) ||
     held.names.some(({ named }) => named.is === "question" && about?.includes(named.question));
-  // One that a packet took is told of to whoever may know of that packet alone.
-  const isTold = ({ packet }: HeldProposal): boolean => packet === null || eyes.packet(packet) !== null;
   const found: OpenProposal<C.TheoryProposal>[] = [];
   for (const row of state.rows(
-    sql`SELECT * FROM ${PROPOSAL} WHERE iif(${aside ? 1 : 0}, aside_by IS NOT NULL, state = ${open}) AND n > ${from?.n ?? 0} AND (${asked.request} IS NULL OR request = ${asked.request}) ORDER BY n`,
+    sql`SELECT * FROM ${PROPOSAL} p WHERE iif(${aside ? 1 : 0}, aside_by IS NOT NULL, state = ${open}) AND n > ${from?.held.n ?? 0} AND (${asked.request} IS NULL OR request = ${asked.request}) AND EXISTS (SELECT 1 FROM ${PROPOSAL_WORDS} w WHERE w.proposal = p.proposal AND w.slot = 'proposal') ORDER BY n`,
   )) {
     const held = seen(eyes, heldOf(row));
-    const proposal = held === null ? null : saidBy(state, held.proposal);
-    if (held === null || proposal === null || !isAbout(held) || !isTold(held)) continue;
-    const { proposal: id, request, by, machine, at } = held;
-    const became = aside ? asideOf(state, held) : {};
+    const one = held === null || !isAbout(held) ? null : told(eyes, held);
+    if (held === null || one === null) continue;
+    const { said: proposal, reason } = one;
+    const { proposal: id, request, by, machine, at, taken } = held;
+    const became = aside ? { aside: { ...held.aside, reason }, ...(taken === null ? {} : { taken }) } : {};
     found.push({ id, request, proposal, by, machine, at, ...became } as OpenProposal<C.TheoryProposal>);
     if (found.length === asked.limit) break;
   }
@@ -284,9 +349,10 @@ export async function openRun(state: State, ctx: CallContext, asked: ProposalsAs
 export async function asideRun(state: State, ctx: CallContext, asked: SettingAside) {
   return state.transact(ctx, (tx) => {
     if (!inSession(ctx)) return refuse("not_a_session");
-    const held = proposalSeen(new Eyes(state, ctx), asked.proposal);
-    if (held !== null && !state.given.contribute(ctx)) return refuse("capability_missing");
-    const to = held === null || saidBy(state, held.proposal) === null ? null : theoryMoved(held.state, "set_aside");
+    const one = theoryTold(new Eyes(state, ctx), asked.proposal);
+    if (one !== null && !state.given.contribute(ctx)) return refuse("capability_missing");
+    const held = one?.held ?? null;
+    const to = one === null || one.said === null ? null : theoryMoved(one.held.state, "set_aside");
     if (held === null || to === null || actsIn(state, ctx, held.project) !== null)
       return refuseAt("proposal_unknown", asked.proposal);
     const at = state.instant();

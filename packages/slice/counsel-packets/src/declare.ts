@@ -23,6 +23,7 @@ import { type BundleType, declareBundleType } from "@civicsmith/kernel-record";
 import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
 import {
   declareWorkKind,
+  freeWordsOf,
   openProposalsShape,
   parseProposalsAsked,
   parseProposed,
@@ -258,6 +259,18 @@ export const expungeFromPackets: typeof C.expungeFromPackets = act(
   "terminal",
   { asksPassword: true },
 );
+
+/** What a theory says, and the remedy it would seek, are the proposal; why is beside it. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const THEORY_FREE_WORDS: typeof C.THEORY_FREE_WORDS = freeWordsOf<C.TheoryProposal>({
+  says: "whole",
+  remedy: "whole",
+  why: "beside",
+  project: null,
+  "about.*.determination": null,
+  "about.*.question": null,
+  "norms.*": null,
+});
 
 /** Accepting a theory makes a member vouch for nothing: it stays a candidate, for a lawyer to weigh. */
 export const THEORIES_WORK: typeof C.THEORIES_WORK = must(
