@@ -27,6 +27,7 @@ export const OCCURRENCE_STATES: readonly C.OccurrenceState[] = Object.freeze([
 export const TRANSITION_CAUSES: readonly C.TransitionCause[] = Object.freeze([
   "first_derived",
   "due_passed",
+  "due_may_have_passed",
   "matched",
   "evidence_read",
   "source_changed",
