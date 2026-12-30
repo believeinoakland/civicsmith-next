@@ -195,7 +195,7 @@ Goes in: `n2qxdsb3z` (this), `n5eqfrx7p` (`y3drm9`, the placement of 1237, which
 - `slice/steps` * -> none: as those of `slice/guides`; that one of a hidden project's run was set aside is told in that project alone, once it is taken up too.
 - `slice/understanding` * -> none: as those of `slice/guides`; each act is told to its own side.
 - `slice/counsel-packets` * -> none: as those of `slice/guides`; one that a packet took is told of to whoever may know of the packet.
-- `slice/docket-inbox` * -> none: as those of `slice/guides`.
+- `slice/docket-inbox` * -> none: as those of `slice/guides`; `ui/case` shows the responses set aside apart on Docket, with the form that files one, here.
 - `slice/plan-replies` * -> none: `optionProposals` says of one set aside by whom, when and why (`aside`), and once it is adopted by whom and when (`taken`); `became` stays as it was.
 - `slice/wizard-scripts` * -> none: as those of `slice/guides`.
 - `slice/operations` * -> none: `proposedWatches` answers what an owner declined where it is asked with `aside`, and `watchDocument` takes one up as before.

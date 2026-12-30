@@ -30,7 +30,7 @@ import { dateShown } from "./dates.ts";
 import { emptyRow, type Making, namedByComparisons, piecesLaid, WHOLE } from "./making-seen.ts";
 import type { MatterView } from "./matter-seen.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { asked, asText, byWhom, choosingAtOnce, joined, line, small, space, wentFrom } from "./parts.ts";
+import { asked, asText, byWhom, choosingAtOnce, joined, line, small, space, valueIn, wentFrom } from "./parts.ts";
 import { groundOf, grounds } from "./removing.ts";
 import { entityNamed, eventNamed, normNamed, pieceShown, type Things, thingsOf, whenIt } from "./things.ts";
 
@@ -256,7 +256,8 @@ export function waitingComparisons(view: MatterView, making: Making, project: st
     );
   const things = thingsOf(open.value, namedByComparisons);
   const { given } = open.value;
-  if (given.length === 0) return layout("stack", foot);
+  const isAside = (valueIn(view.readings.comparisonsAside)?.given.length ?? 0) > 0;
+  if (given.length === 0 && !isAside) return layout("stack", foot);
   return section(
     "screen.matter.compared-already",
     layout(

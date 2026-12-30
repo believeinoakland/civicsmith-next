@@ -362,7 +362,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.action.reminder-came": { en: "You asked to be reminded, and the day came:" },
   "screen.action.reminder-set": { en: "You asked to be reminded on" },
   "screen.action.remove-gone-says": {
-    en: "A suggestion that names something removed since is shown to nobody, so this page can't say whether there are any. All of them for this action go for good, those set aside or taken up too. If what one of them names comes back, the suggestion doesn't.",
+    en: "A suggestion that names something removed since is shown to nobody, so this page can't say whether there are any. All of them for this action go for good, those set aside or taken up too. One that also names something hidden from you stays, for a member who may see that. If what one of them names comes back, the suggestion doesn't.",
     protected: true,
   },
   "screen.action.remove-entry": {
@@ -1754,7 +1754,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.start-action.state-off-means": {
     en: "Nothing prepared from this action has the statement then. The action still rests on the determination.",
   },
-  "screen.start-action.statement-documents": { en: "In the way of it:" },
+  "screen.start-action.statement-documents": { en: "These documents stand in its way:" },
   "screen.start-action.statement-matter": { en: "Open the determination, to see what it lacks" },
   "screen.start-action.statement-case": { en: "Open the project's case, to have it state this" },
   "screen.request.carries-nothing": {

@@ -12210,7 +12210,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.strength-unread": { en: "because the evidence couldn't be read just now" },
   "screen.case.suggested-by-member": { en: "Suggested by a member" },
   "screen.case.remove-gone-says": {
-    en: "A suggestion that names something removed since is shown to nobody, so this page can't say whether there are any. All of them for this draft go for good, those set aside or taken up too. If what one of them names comes back, the suggestion doesn't.",
+    en: "A suggestion that names something removed since is shown to nobody, so this page can't say whether there are any. All of them for this draft go for good, those set aside or taken up too. One that also names something hidden from you stays, for a member who may see that. If what one of them names comes back, the suggestion doesn't.",
     protected: true,
   },
   "screen.case.aside-more": { en: "More was set aside than could be read here." },
@@ -14027,7 +14027,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.matter.side-other": { en: "The other one, shown as what was done" },
   "screen.matter.side-undated": { en: "because the record holds no date for it" },
   "screen.matter.remove-gone-says": {
-    en: "A comparison that names something removed since is shown to nobody, so this page can't say whether there are any. All of them in this project go for good, those set aside or begun from too. If what one of them names comes back, the comparison doesn't.",
+    en: "A comparison that names something removed since is shown to nobody, so this page can't say whether there are any. All of them in this project go for good, those set aside or begun from too. One that also names something hidden from you stays, for a member who may see that. If what one of them names comes back, the comparison doesn't.",
     protected: true,
   },
   "screen.matter.compared-already": { en: "Compared already" },

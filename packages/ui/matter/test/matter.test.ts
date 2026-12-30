@@ -857,7 +857,8 @@ test("a comparison set aside stands apart, still to be begun from, and those tha
   const aside = { by: "dev", at: AT, reason: "Another meeting." };
   const apart = making({}, { comparisonsAside: whole([{ ...one, aside }], namedByComparisons) });
   assert.ok(apart.says("screen.shell.aside-count") && apart.says("screen.matter.begin-from"));
-  assert.ok(!apart.acts.includes("set_comparison_aside") && !apart.says("screen.matter.compared-already"));
+  assert.ok(!apart.acts.includes("set_comparison_aside") && apart.says("screen.matter.compared-already"));
+  assert.ok(!making({}, {}).says("screen.matter.compared-already"));
   assert.ok(apart.says("screen.matter.remove-gone-says") && apart.acts.includes("expunge_from_determinations"));
 });
 
