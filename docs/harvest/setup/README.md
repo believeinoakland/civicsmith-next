@@ -47,15 +47,16 @@ End with a table of what is right, what is missing and what can wait. Then tell 
 | `CANON_TOKEN` | `proxy` | this very word: a placeholder, which the network secret replaces |
 | `NODE_USE_ENV_PROXY` | `1` | without it Node goes past the session's proxy, and the canon isn't reached |
 | `CLOUDFLARE_ACCOUNT_ID` | the id of the Cloudflare account of harvest map §6 item 97 | the record of passed tests. He finds it in that account's dashboard, or in the old environment's variables |
+| `FIRST_TESTS_GATEWAY` | `default` | the name of the AI gateway, which `canon ai-tests ready` asks for. It allows no AI run by itself |
 | `CIVICSMITH_ADMIN_TOKEN` | a GitHub token with administration of this repository | optional: only to change the repository's settings and rulesets. Without it such a change waits for him |
 
-**C and D. Network secrets.** Two, each with the header `Authorization` and the word `Bearer` before the value; and a third, only for AI runs, which waits until Bob allows one (harvest map §6 items 1135 and 1303):
+**C and D. Network secrets.** Two, each with the header `Authorization` and the word `Bearer` before the value; and a third, with another header and only for AI runs, which waits until Bob allows one (harvest map §6 items 1135 and 1303):
 
 | Host | Value |
 |---|---|
 | `civicsmith-canon.believeinoakland.workers.dev` | the canon's session token: the same as the secret `SESSION_TOKEN` of the Worker `civicsmith-canon` |
 | `api.cloudflare.com` | an API token of that Cloudflare account that may read and edit Workers scripts, D1 and R2 storage |
-| `gateway.ai.cloudflare.com`, **only for AI runs** | a token of that account that may only run its AI gateway; its header is `Authorization`, with the word `Bearer`, as it stood on the account before |
+| `gateway.ai.cloudflare.com`, **only for AI runs** | a token of that account that may only run its AI gateway; its header is `cf-aig-authorization`, not `Authorization`, with the word `Bearer`: on this host `Authorization` is the AI provider's own |
 
 Neither can be read back from where it is kept, so he takes it from where he stored it.
 
