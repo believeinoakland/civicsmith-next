@@ -100,7 +100,7 @@ export const Cases = casesObject({
       });
       const binds = (portion: string | null) =>
         stoodFor(answersOf(w), { ...act, norm, portion } as Parameters<typeof stoodFor>[1], null, null)?.binds;
-      const undated = open("not_recorded");
+      const undated = open("date_undetermined");
       assert.deepEqual([binds("3"), binds("5"), binds(null)], [{ reads: "no" }, undated, undated]);
     },
 });

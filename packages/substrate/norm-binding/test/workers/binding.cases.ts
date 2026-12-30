@@ -669,6 +669,7 @@ export const Cases = casesObject({
       // No portion of any is held, so each says it by the whole.
       provisions: [...laws, takenBy.id].map((by) => ({ norm: by, path: null })),
       events,
+      reversals: [],
     });
     const boards = [on(near, far, [own], [], [start, vote]), on(far, asked, [{ ...imposed, imposed: true }], [law.id])];
     assert.deepEqual(turns(board), [on(asked, near), ...boards]);
