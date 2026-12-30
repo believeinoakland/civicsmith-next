@@ -217,7 +217,17 @@ type Owned = Pick<
     | "usesOfPower"
     | "withdrawObligation"
   > &
-  Pick<typeof officeActs, "readOfficeActs" | "stateNoneOfAct" | "stateOfAct" | "withdrawStatement"> &
+  Pick<
+    typeof officeActs,
+    | "acceptOfficeActsProposal"
+    | "askForOfficeActs"
+    | "openOfficeActsProposals"
+    | "readOfficeActs"
+    | "setAsideOfficeActsProposal"
+    | "stateNoneOfAct"
+    | "stateOfAct"
+    | "withdrawStatement"
+  > &
   Pick<typeof traverse, "explore"> &
   Pick<typeof review, "heldAt" | "heldDocument"> &
   Pick<typeof find, "search"> &
@@ -228,6 +238,7 @@ type Owned = Pick<
 
 /** An op under each name its owner's contract has it by. */
 export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
+  acceptOfficeActsProposal: opRef("accept_office_acts_proposal"),
   acceptAnalysisProposal: opRef("accept_analysis_proposal"),
   acceptCalculation: opRef("accept_calculation"),
   acceptMoneyProposal: opRef("accept_money_proposal"),
@@ -239,6 +250,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   addWorkbook: opRef("add_workbook"),
   arisingIn: opRef("obligations_arising_in"),
   askForAnalysis: opRef("ask_for_analysis"),
+  askForOfficeActs: opRef("ask_for_office_acts"),
   attest: opRef("attest_event"),
   attestFigure: opRef("attest_money_figure"),
   authorityChain: opRef("authority_chain"),
@@ -314,6 +326,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   occurrencesOf: opRef("occurrences_of"),
   officesAsHeld: opRef("offices_as_held"),
   openAnalysisProposals: opRef("open_analysis_proposals"),
+  openOfficeActsProposals: opRef("open_office_acts_proposals"),
   outsideOf: opRef("what_office_is_outside"),
   ownProjects: opRef("own_projects"),
   personAt: opRef("person_at"),
@@ -371,6 +384,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   search: opRef("search"),
   sequence: opRef("event_sequence"),
   setAsideAnalysisProposal: opRef("set_aside_analysis_proposal"),
+  setAsideOfficeActsProposal: opRef("set_aside_office_acts_proposal"),
   setAsideMoneyProposal: opRef("set_aside_money_proposal"),
   setAsideNormsProposal: opRef("set_aside_norms_proposal"),
   setsOf: opRef("money_sets_of"),

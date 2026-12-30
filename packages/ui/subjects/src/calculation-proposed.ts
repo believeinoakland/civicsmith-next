@@ -61,6 +61,7 @@ import {
   documentNamed,
   gapless,
   inLine,
+  inOrder,
   menu,
   type Names,
   namesFrom,
@@ -251,13 +252,6 @@ const allDecided = (memory: Memory): readonly Held[] =>
 const noneDecided = (memory: Memory): Partial<Memory> =>
   Object.fromEntries(allDecided(memory).map(({ id }) => [`decided-${id}`, null]));
 type Content = { readonly content: Proposal; readonly own?: boolean } | { readonly missing: Phrase };
-/** The same value, whatever the order of its parts. */
-const inOrder = (value: unknown): string =>
-  JSON.stringify(value, (_, one) =>
-    typeof one === "object" && one !== null && !Array.isArray(one)
-      ? Object.fromEntries(Object.entries(one).sort(([a], [b]) => a.localeCompare(b)))
-      : one,
-  );
 const isSame = (one: Proposal, other: Proposal): boolean => inOrder(whole(one)) === inOrder(whole(other));
 /** A recipe with what it leaves unsaid of its figures said, as a form comes back with it. */
 const whole = (proposal: Proposal): unknown =>

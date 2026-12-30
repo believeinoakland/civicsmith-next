@@ -25,6 +25,8 @@ What an office said and decided on one act of its own, as documents state it, ea
 
 **Proposals** (`src/proposals.ts`) are held apart. `proposedIn` judges all that a call must see of one but its act, which is asked after, since an occurrence is waited for. Taking one up is marked in the transaction that states (`src/uptake.ts`), and refused there where its file gave way meanwhile.
 
+**Asking for work** (`src/asking.ts`): one document and at most 20 acts, judged in the member's sight and again in that of the run (`named`), which `officeActsWorkStands` asks once more as the request is handed over.
+
 **A document expunged, or a file that gave way** (`src/expunged.ts`, the consumer `office-acts-expunged`): a row keeps its act, part, document's id, who and when, and nothing of what was read; `says` is `NULL` then. A column that comes to hold what a document says is emptied there. `removedFrom` (`src/reading.ts`) hands the rows themselves to `removedNotes`, so no mark is kept. **Limiting** (`src/resting.ts`): an event or an obligation rests on a document by a standing row. Its phase is 28, before obligations' 29; whoever comes to read this package and follows expunging takes a lower one.
 
 No code here is one of how a rule was followed, and none may come to be: an occurrence takes a reason alone.

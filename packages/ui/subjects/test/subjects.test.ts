@@ -3828,6 +3828,8 @@ const powerWith = (
         },
         beside: acts.length === 0 ? [] : [yes({ given: { acts: acts.map(({ one }) => one) }, names: NAMES })],
       }),
+      askedWork: yes({ given: { asked: [] }, each: [] }),
+      proposed: named(page()),
       ...readings,
     },
   });
@@ -4014,6 +4016,82 @@ test("an act that can't be shown reads the same whatever the cause, and an empty
   const empty = powerWith([]).keys;
   assert.ok(empty.includes("screen.power.no-acts") && empty.includes("screen.power.to-timeline"));
   assert.ok(!hidden.keys.includes("screen.power.no-acts"));
+});
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+test("what a document says of acts is asked for by act and document, and what is proposed is taken up, changed or set aside", () => {
+  const read = { one: actOf({ is: "not_looked_for" }) };
+  const passage = { document: "INFO-1", extent: { kind: "document", ref: "document" } };
+  const chosen = { passage, document: { name: "Letter", address: null }, excerpt: null };
+  const asking = (source: object | null) =>
+    powerWith([read, { one: null }, { ...read, event: "unseen" }], {
+      memory: { form: "ask", source: { words: "", chosen: source } },
+      readings: { projects: yes([{ project: "PROJ-1", name: "Fees", position: "joined" }]) },
+    });
+  const form = asking(chosen);
+  assert.deepEqual(
+    [...form.text.matchAll(/"value":"(EVT-\d)"/gu)].map(([, id]) => id),
+    ["EVT-0"],
+  );
+  const given = (events: readonly string[]) => ({ ticked: () => events, chosen: () => "PROJ-1" });
+  const ask = form.act(OPS.askForOfficeActs);
+  assert.deepEqual(ask?.args(given([])), { missing: "screen.power.ask-acts-needed" });
+  assert.deepEqual(
+    asking(null)
+      .act(OPS.askForOfficeActs)
+      ?.args(given(["EVT-0"])),
+    {
+      missing: "screen.power.ask-document-needed",
+    },
+  );
+  assert.deepEqual(ask?.args(given(["EVT-0"])), {
+    ...{ project: "PROJ-1", document: "INFO-1", acts: [{ power: "DUT-1", event: "EVT-0" }] },
+  });
+
+  const proposal = {
+    ...{ act: { power: "DUT-1", event: "EVT-0" }, says: { part: "decision", decided: "granted" }, said: "by_office" },
+    ...{ words: "is waived", cites: passage, why: "It says that the fee was waived." },
+  };
+  const held = { id: "WP-1", request: null, proposal, by: "ai-1", machine: true, at: byAna.at };
+  const proposed = (memory: object, reading: unknown = named(page(held))) => {
+    const page_ = powerWith([read], { memory, readings: { proposed: reading } });
+    const by = (op: { readonly name: string }, key: string) =>
+      offered(page_.view).find((one) => one.op === op.name && one.options.key === key)?.options;
+    return { ...page_, by };
+  };
+  const { by, text, keys, remembered } = proposed({});
+  assert.ok(text.includes("is waived") && text.includes(proposal.why) && keys.includes("office-acts.granted"));
+  const asIs = { proposal: "WP-1", taken: { uptake: "as_proposed" } };
+  assert.deepEqual(by(OPS.acceptOfficeActsProposal, "WP-1")?.args({}), asIs);
+  const aside = by(OPS.setAsideOfficeActsProposal, "WP-1");
+  assert.deepEqual(
+    ["Not this act.", " "].map((typed) => aside?.args({ typed: () => typed })),
+    ["Not this act.", null].map((reason) => ({ proposal: "WP-1", reason })),
+  );
+  aside?.then?.({});
+  assert.deepEqual(remembered, [{ decided: [{ held, how: "aside" }] }]);
+
+  const change = proposed({ changing: "WP-1", part: "decision" }).by(OPS.acceptOfficeActsProposal, "changed-WP-1");
+  const changed = (words: string, decided: string) =>
+    change?.args({ typed: () => words, chosen: (name: string) => (name.startsWith("decided") ? decided : "") });
+  assert.deepEqual(changed("is waived", ""), asIs);
+  assert.deepEqual(changed("is waived in part", "granted_in_part"), {
+    proposal: "WP-1",
+    taken: {
+      uptake: "edited",
+      content: { ...proposal, says: { part: "decision", decided: "granted_in_part" }, words: "is waived in part" },
+    },
+  });
+
+  // Once decided on here it stays for its receipt, though it is listed no more.
+  const done = proposed({ decided: [{ held, how: "taken" }] }, named(page()));
+  assert.deepEqual(done.by(OPS.acceptOfficeActsProposal, "WP-1")?.args({}), {
+    missing: "screen.power.proposal-decided",
+  });
+  assert.ok(done.act(OPS.setAsideOfficeActsProposal) === undefined && !done.keys.includes("screen.power.change"));
+  const isTold = (reading: unknown) => proposed({}, reading).keys.includes("screen.power.proposed");
+  assert.deepEqual([isTold(named(page())), isTold(UNREAD)], [false, true]);
 });
 
 const TIME = {

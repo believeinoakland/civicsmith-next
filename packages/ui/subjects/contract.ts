@@ -52,9 +52,10 @@ export const dueDate: AnyScreen = defineScreen(dueDateImpl);
 /** What a law or a policy lets one office decide, at `/app/power/<obligation>`, the id being the obligation's that holds
  *  the power: the acts that used it, each with what documents say the office decided and why, whose document says so, or
  *  that somebody read one that states none, or that nobody has looked yet. A member states there what a document says or
- *  that it says nothing, takes a statement back, says that an act used the power or didn't, makes a table of all these acts, and withdraws the power. It
- *  says nothing of whether an act was within the power. It opens no kind of thing: How this date was worked out leads to
- *  it, and so does the page of the office. */
+ *  that it says nothing, takes a statement back, says that an act used the power or didn't, makes a table of all these acts, and withdraws the power. They ask there for what one document says of acts that they tick,
+ *  and take up, change or set aside what is proposed, which stands apart from what is stated. It says nothing of whether an
+ *  act was within the power. It opens what a view names as a `power`; How this date was worked out leads to it too, and so
+ *  does the page of the office. */
 // canon:a1s848 — Power
 export const power: AnyScreen = defineScreen(powerImpl);
 

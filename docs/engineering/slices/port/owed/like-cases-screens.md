@@ -18,7 +18,7 @@ Drawn by Port B #14, 29 December 2026, for [`like-cases.md`](like-cases.md), on 
 
 No member is asked whether a rule was followed, and none words a breach. What an office *decided* (granted, denied) is asked, in its document's words; how a duty stands is only shown.
 
-**Built:** 5a, 5b, and 5c with its gate (points 1 to 3 below, and of 6 the tables' own columns and codes); of 5d its first steps ([`like-cases-duties.md`](like-cases-duties.md)). 5e isn't built, nor the table of a duty's acts.
+**Built:** 5a, 5b, and 5c with its gate (points 1 to 3 below, and of 6 the tables' own columns and codes); of 5d its first steps ([`like-cases-duties.md`](like-cases-duties.md)). 5e is built too, for a power's acts (item 1254). The table of a duty's acts isn't.
 
 ## Missing beneath
 
@@ -26,7 +26,7 @@ No member is asked whether a rule was followed, and none words a breach. What an
 2. **No page can tell what a calculation goes by** (`substrate/like-cases`): `whatItTells` is for packages alone, and doesn't say of a harmless figure that it is over a table of acts, nor of one worked out from such a figure. It gains `ofActs`, and a look. With 5a.
 3. **Nothing stops a figure for the team alone from leaving** (`slice/case-checks`, `slice/determinations`, `slice/filings`): none reads `whatItTells`, and a case even carries the table, with each person's class in it. On `main` nothing falls through it: a table there has no state, class or reason, and no page makes one. It matters from the first page that freezes a table. So the gate is in 5c, or before it: until unit 6, what is `ofActs` is stated in no case, figure or letter. **Built,** at these three places; unit 6 replaces it with what may go.
 4. **A rule's own number of days can't be held** (`substrate/obligation-forms`, `nzsa10zvv`), and **no page lets a member say what met a duty, or withdraw one** (`ui/subjects`, `n6fm377m1`). Without both, a table of a duty's acts would read nearly all overdue. Before or with 5d.
-5. **Nobody can ask the assistant for what an office said** (`substrate/office-acts`): with 5e. Nine other kinds can't be asked for either: `nn913fa1k`, on `app/plane`, not this unit's.
+5. **Nine other kinds of work still can't be asked for:** money's facts, norms, time, obligations and powers, and people, their posts and matches: `nn913fa1k`, on `app/plane`, which stays open. What an office said can be, since 5e.
 6. **Words:** the tables' columns and the codes in them (`nk11dd1v5`, which closes with 5d).
 
 ## In parts, each a pull request of its own
@@ -45,6 +45,7 @@ No member is asked whether a rule was followed, and none words a breach. What an
 - `27322k` Person: the act "Enter a power", of an office or a body.
 - `43wr4h` How this date was worked out: of a power, only the way to its page.
 - `0ae5gx`: a power never falls due and is never overdue.
+- `71c24g` Power gains the acts "Ask what a document says of these acts" and "Take up, change or set aside what is proposed". It must show what is proposed apart from what is stated, and never how many are proposed, nor that one was left out.
 
 ## Must act
 
@@ -59,3 +60,7 @@ No member is asked whether a rule was followed, and none words a breach. What an
 - `ui/subjects` `calculation` -> none: the screen stays the same one, at the same addresses.
 - `edge/words` * -> none: words added, and three acts told so that they are true of a power too.
 - `ui/subjects` `power`, `person` -> none: `ui/interface` and `app/plane` have the new screen in this pull request.
+- `substrate/office-acts` `OFFICE_ACTS_WORK_KIND` -> none: it has a type of what is asked, and `app/plane` asks and hands it over in this pull request.
+- `substrate/office-acts` `openOfficeActsProposals`, `proposeToOfficeActs` -> none: the first takes `of`, which may be left out; of the second the comment alone is new.
+- `ui/feed` `AskedSays`, `AskedSaysOfOther` -> none: one member more, worded in `edge/words` in this pull request.
+- `slice/run-kinds` `ToolGiven` -> none: the comment alone says that `ofAsk` may put nothing in place of what wasn't asked for.

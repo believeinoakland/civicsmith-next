@@ -817,6 +817,14 @@ export function pager(key: string, turned: Turned, next: string | null, turn: (t
   );
 }
 
+/** A value as text, the same whatever the order of its parts. */
+export const inOrder = (value: unknown): string =>
+  JSON.stringify(value, (_, one) =>
+    typeof one === "object" && one !== null && !Array.isArray(one)
+      ? Object.fromEntries(Object.entries(one).sort(([a], [b]) => a.localeCompare(b)))
+      : one,
+  );
+
 /** A quiet sentence. */
 export const note = (word: Phrase): View => layout("note", said(word));
 
