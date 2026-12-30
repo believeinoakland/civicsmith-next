@@ -37,7 +37,8 @@ Drawn by Port B #14, 29 December 2026, on units 5a and 5b as built (`claude/sm-b
 - `DueBasis` takes `after` in the place of `date`: a whole number of days from 1 to 3,650, and whether every day counts or only those the office is open. `null` for `date` is the trigger's own day, and never "after no days".
 - A form says beforehand that where the office's closed days aren't known, nothing under calendar days ever comes overdue, and business days give no due date.
 - Whoever can't see a matched event is told what the duty comes to without it, as "Noticed" too, and whoever sees it by the match (`nsqbx2hye`, mended). Two like it are open, each a notice of its own: where the day that set the duty off is known by a document that a member can't see (`nggepjmh5`), and where a calculation that they can't see meets it (`nnk499dd7`), they are told nothing.
-- Whoever builds the reader of `overdueNoticed` begins again from `null` where a position is refused, and shows none that it showed before.
+- Whoever builds the reader of `overdueNoticed` begins again from `null` where a position is refused, and shows none that it showed before. It does so now and then besides: whoever joins a project, or comes to see a payment that doesn't tell whom it is limited to, goes by changes that may stand before their position.
+- Whoever stops seeing an event that all saw, its document being limited afterwards, may read one state twice in a row once the match was taken back, and be told of one lapse twice (told in `nggepjmh5`, at `transitionsOf`, open).
 
 **Entering a duty (part 3)** waits for nothing more.
 
