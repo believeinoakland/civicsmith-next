@@ -4142,7 +4142,7 @@ const measured = (kind: string, behind: unknown, memory: object = {}, more: obje
   calculated(
     {
       ...{ kind, focus: "PROJ-1", inputs: [{ name: "acts", ref: { table: "f".repeat(64) } }] },
-      terms: { counts: "ended in one of these ways: Denied", population: "", definition: "" },
+      terms: { counts: "ended in one of these ways: Denied", population: "", definition: "", figures: null },
     },
     { measured: yes({ given: {}, more: { behind, ...more } }), ...readings },
     memory,
