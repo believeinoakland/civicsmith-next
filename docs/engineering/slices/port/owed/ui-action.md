@@ -17,6 +17,10 @@ Its eight screens: the Action dashboard, Start an action, Request records, Start
 
 - `slice/counsel-packets`: the next version of a packet names the proposal that each theory was taken from (`nmhcyeg4s`), and a packet gives Civicsmith's statement of each rule in place of an outcome.
 - What the evidence shows of a rule is stated by Civicsmith (items 990, 991, 995): no screen here takes from a member that a rule was broken, nor a ground for saying so. An action carries statements, whole, chosen as it is started or on its page; a letter shows those it has beside what Civicsmith states now; and words of the team's own that accuse are told, with no way of letting them stand.
+- What went with a passage removed from a letter, or with a document, is said beside whoever holds an office (`nkwt7qdap`), the offices suggested and that there are none (`nv120jh7x`), every date, those a rule would give too (`nnz21vspy`), the events and rules to choose from, a determination an action rests on, a plan's dates, a counsel packet, and a letter whose file lost a passage since (`passageRemoved`). A date whose law ended says so, with the last day that was in force (`ended`).
+- A kind of action goes by its `label` (`n17t11jda`), on Project too, and a law offered tells on what day it was read (`bases`; `n66sn2186`).
+- What was asked for and is not done stands beside the buttons of `ask_about_action`, `ask_for_filings` and `ask_for_theories`, as [`asked-work.md`](../../contracts/asked-work.md) part 3 has it on other pages.
+- The file of a counsel packet names no member but as its stamp does, and gives no reason why a rule has no statement or a blank no value, as `exportPacket` of `slice/counsel-packets` promises of its text.
 
 ## Owed by others
 
@@ -24,9 +28,7 @@ Its eight screens: the Action dashboard, Start an action, Request records, Start
 
 ## Owes
 
-- `n5w88mr6x`, `nv120jh7x`, `nkwt7qdap`, `nnz21vspy`, `n17t11jda`, `n66sn2186`: what was removed beside a holder, offices suggested and a date; a kind by its `label`; how current a law offered is.
-- With `ui/matter`, from [`br-10f.md`](br-10f.md): attaching an action to a stage, judging a reply, and "Start a letter".
-- What was asked for and is not done, beside the buttons of `ask_about_action`, `ask_for_filings` and `ask_for_theories`, as [`asked-work.md`](../../contracts/asked-work.md) part 3 has it on other pages.
+- With `ui/matter`, from [`br-10f.md`](br-10f.md): what was removed beside the offices that oversee and a stage proposed (`n5w88mr6x`); attaching an action to a stage, judging a reply, and "Start a letter".
 
 - Of `slice/counsel-packets`: removing the words of a version of a packet or of a theory proposed (`expungeFromPackets`), which the canon gives to no act of Brief counsel; and proposing a theory as a member (`proposeTheory`), since a member writes it into the packet.
 - Help me write this, on Brief counsel: as below.
