@@ -18,6 +18,7 @@ import {
   statesNotFollowed,
 } from "@civicsmith/slice-case-document";
 import { type AcceptedWork, type CaseLeg, thingsUnnamed, type WhyUntold } from "@civicsmith/slice-case-facts";
+import type { CheckFault } from "../contract.ts";
 import { hasOutcome } from "./of-rules.ts";
 import { blank, plain } from "./stated.ts";
 
@@ -162,15 +163,42 @@ function isRestedOn(thing: LeftOutThing, leg: CaseLeg): boolean {
     }
   }
 }
-/** Each finding of which something is wrongly said to be left out or set aside, by its key, or `null` where the case has
- *  none by that key: it isn't of the case, it rests on the thing itself, it is said twice, or something is blank or names
- *  nothing. */
+/** Each duty whose law or order the case says had ended, by its finding and the place of its leg, where neither a document
+ *  of the case nor something named as left out shows it. */
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+function endedUnshown({ chain, leftOut }: CaseDocument): readonly { readonly finding: string; readonly leg: number }[] {
+  const named = new Set((leftOut?.ends ?? []).map(({ finding, leg }) => JSON.stringify([finding, leg])));
+  return chain.flatMap(({ key: finding, legs }) =>
+    legs.flatMap((one, leg) => {
+      const ended = "occurrence" in one ? one.occurrence.ended : undefined;
+      const isShownSo = ended?.shownIn.length !== 0 || named.has(JSON.stringify([finding, leg]));
+      return isShownSo ? [] : [{ finding, leg }];
+    }),
+  );
+}
+/** Each place at which the case says of something it leaves out what can't be so, by its finding, or `null` where the case
+ *  has none by that key.
+ *
+ *  - Evidence or a suggestion: it isn't of the case, it rests on the thing itself, it is said twice, or something is blank
+ *    or names nothing.
+ *  - What shows that a duty's law ended: the leg isn't there, its duty doesn't say so or says what in the case shows it, or
+ *    the thing is said twice, is blank or is a document of the case. And a duty that says so and is shown by nothing.
+ *  - An event: it stands in the timeline, is said twice, is blank, or its source is nothing the case has. */
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
-export function inconsistentLeftOut({ chain, leftOut }: CaseDocument): readonly { readonly finding: string | null }[] {
+// canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
+export function inconsistentLeftOut(document: CaseDocument): readonly LeftOutPlace[] {
+  return [...endedUnshown(document), ...wronglyNamed(document)];
+}
+type LeftOutPlace = Partial<Pick<CheckFault, "finding" | "leg" | "material">>;
+function wronglyNamed({ chain, leftOut, materials, timeline }: CaseDocument): readonly LeftOutPlace[] {
   if (leftOut === undefined) return [];
   const legs = new Map(chain.map((one) => [one.key, one.legs]));
   const again = repeated(leftOut.evidence.map((one) => canonicalJson(one as unknown as JsonValue)));
   const of = (finding: string) => ({ finding: legs.has(finding) ? finding : null });
+  const listed = new Set<string>(materials.map(({ sha256 }) => sha256));
+  const saying = (one: object): string => canonicalJson(one as JsonValue);
+  const [endsAgain, eventsAgain] = [repeated(leftOut.ends.map(saying)), repeated(leftOut.events.map(saying))];
+  const told = new Set([...timeline.theyDid, ...timeline.weDid].map(saying));
   return [
     ...leftOut.evidence.flatMap(({ finding, thing }, place) => {
       const its = legs.get(finding);
@@ -182,6 +210,18 @@ export function inconsistentLeftOut({ chain, leftOut }: CaseDocument): readonly 
       const words = [claim, reason, ...things.map(({ says }) => says)].filter((one) => one !== null);
       const isSound = legs.has(finding) && things.length > 0 && !things.some(({ thing }) => isBlankThing(thing));
       return isSound && !words.some(blank) ? [] : [of(finding)];
+    }),
+    ...leftOut.ends.flatMap(({ finding, leg, thing }, place) => {
+      const one = legs.get(finding)?.[leg];
+      const isUnshown = one !== undefined && "occurrence" in one && one.occurrence.ended?.shownIn.length === 0;
+      const isCarriedHere = thing.is === "document" && listed.has(thing.sha256);
+      const isSound = isUnshown && !isCarriedHere && !isBlankThing(thing) && !endsAgain.has(place);
+      return isSound ? [] : [one === undefined ? of(finding) : { finding, leg }];
+    }),
+    ...leftOut.events.flatMap((event, place) => {
+      const { material } = event.source;
+      const isSound = listed.has(material) && !blank(event.what) && !eventsAgain.has(place) && !told.has(saying(event));
+      return isSound ? [] : [{ material }];
     }),
   ];
 }

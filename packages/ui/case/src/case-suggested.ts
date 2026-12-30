@@ -116,7 +116,10 @@ const sentencesSaid = (view: CaseView, draft: Draft, proposal: Worded): View =>
         line(
           written(each.text),
           each.as === "fact" ? null : tag(codeWord("case-drafts", each.as)),
-          citesLine(view, draft, each.cites as unknown as readonly CiteShown[], null),
+          citesLine(
+            ...([view, draft, each.cites as unknown as readonly CiteShown[], null] as const),
+            each.as === "fact" ? undefined : "screen.published.speaks-of",
+          ),
         ),
       ),
     ),

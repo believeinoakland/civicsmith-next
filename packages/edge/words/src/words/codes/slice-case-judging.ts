@@ -15,6 +15,7 @@ type Met = Codes<
   | CaseJudging.HourToldBy
   | At<CaseJudging.CaseFileEntry, "is">
   | CaseJudging.PassageTextNotCarried
+  | CaseJudging.MarkedAs
 >;
 
 /** Codes of other packages among them, by the vocabulary that has their words. */
@@ -28,6 +29,10 @@ const ELSEWHERE = {
     "acknowledgment",
     "what_changed",
     "finding",
+    "fact",
+    "opinion",
+    "question",
+    "own_reason",
   ],
   "case-facts": ["timestamp"],
 } as const satisfies Elsewhere<Met>;
@@ -68,7 +73,7 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
     capture_grade_differs: "A document's grade, worked out again, is not the one the case gives.",
     acceptance_incomplete: "Another team's work is used, and it isn't said on what it was accepted.",
     left_out_inconsistent:
-      "What the case says was left out or set aside doesn't fit its own findings: one of them isn't in the case, or rests on that very thing.",
+      "What the case says was left out or set aside doesn't fit the rest of it: a finding isn't in the case or rests on that very thing, an event stands in the timeline too, or nothing shows that a duty's law ended.",
     determination_unsupported: "A determination rests on nothing the case shows.",
     determination_overstated: "A determination says more than its findings show.",
     outcome_unsupported: "An outcome is told with nothing that shows it.",
@@ -105,7 +110,8 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
     person_without_basis:
       "A person is named with no reason that allows it, or is told of by title and named all the same; or one title is said of two people who share a name.",
     acceptance_lapsed: "Another team's work is no longer accepted.",
-    statement_repeated: "A statement is the same as in the edition before, word for word.",
+    statement_unconfirmed:
+      "What was left out, or what the declared bias means here, was written before the last edition came out, and nobody confirmed it for this one.",
     copy_outdated:
       "A copy with something covered or cleaned is not the newest, or the case gives away the fingerprint of its original.",
     home_details_unchecked:
@@ -130,6 +136,8 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
       "A finding's conclusion contradicts evidence that the case leaves out. Bring that evidence in as speaking against it, word the conclusion anew, leave the finding out, or resolve the contradiction.",
     outcome_misstated: "What the case says of an outcome is not what the record holds.",
     lens_misstated: "What the case says of its declared bias is not what the record holds.",
+    marking_unconfirmed:
+      "Whoever prepares the case hasn't confirmed how each part of it is marked, as a fact or as an opinion.",
     searched_misstated: "What the case says was searched is not what the record holds.",
     machine_drafts_misstated: "What the case says of machine drafts is not what the record holds.",
     framing_carried: "A sentence is still framed by a bias statement.",
@@ -161,8 +169,18 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
       "A document doesn't say what the case quotes, or says something else that the case leaves out.",
     list_not_ours: "The questions the rule was worked out by are not any that Civicsmith published.",
     words_accuse:
-      "A member's own words say whether somebody followed or broke a rule. Only Civicsmith says that, from the evidence. Write what was done instead, without saying whether it kept to a rule, or quote the document that says so.",
+      "A member's own words, or a reviewer's, say whether somebody followed or broke a rule. Only Civicsmith says that, from the evidence. Write what was done instead, without saying whether it kept to a rule, or quote the document that says so.",
     passage_text_not_carried: "The case does not carry the text this passage stands in.",
+    comment: "A reviewer's comment",
   },
   ELSEWHERE,
 );
+
+/** Why a text of a case seems to be marked as what it isn't. */
+export const caseJudgingSeems = vocabulary<Codes<CaseJudging.SeemsWhy>>()({
+  states: "It gives a figure, a day, a quotation or the name of a person in the case.",
+  says_a_finding: "It says what a finding claims, or denies it.",
+  cause_or_motive: "It says why something happened, or what somebody knew, wanted or hid.",
+  reads_as_fact: "A sentence of it says something as a fact is said: it doesn't judge, wish, propose or ask anything.",
+  reads_as_view: "It judges, believes or asks something in its own words, so it reads as an opinion or a question.",
+});

@@ -144,7 +144,7 @@ test("the file says how each sentence is stated, what began as a machine's draft
   } as unknown as Parameters<typeof fileOf>[0]);
   const said = (key: WordKey, values?: object) => say((values === undefined ? key : { key, values }) as WordKey, null);
   for (const one of [
-    ...["The Lake Watch · lakeshore", said("screen.case.framed"), said(codeWord("case-drafts", "opinion"))],
+    ...["The Lake Watch · lakeshore", said("screen.case.framed"), said("screen.published.mark-opinion")],
     ...[said("screen.case.began-machine"), said("screen.shell.expunged"), said("screen.case.not-written")],
     said("screen.review-copy.absent", { count: 1 }),
     "Civicsmith states what the evidence shows: It was &lt;i&gt;followed&lt;/i&gt;.",

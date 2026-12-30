@@ -12,6 +12,7 @@ import { type AsShown, CASE_PREPARATION_TEXT_MAX } from "@civicsmith/slice-case-
 import { draftFor } from "@civicsmith/slice-review-copies";
 import { composedToLook, compositionOf, editionOf } from "./compose.ts";
 import { type Acknowledgeable, thingKey } from "./making.ts";
+import { markingBy } from "./marking.ts";
 import type { Thing } from "./standing.ts";
 import { isSession, keptUnder, nextAct, runIn, type State } from "./state.ts";
 import { ACKNOWLEDGED, ACKNOWLEDGED_SALT, ACKNOWLEDGED_WORDS } from "./tables.ts";
@@ -26,7 +27,8 @@ export type AcknowledgeArgs = {
     | { readonly conflict: string; readonly finding: string }
     | { readonly selfAttested: string; readonly reason: string }
     | { readonly ownMatter: true }
-    | { readonly personFacts: true };
+    | { readonly personFacts: true }
+    | { readonly marking: true };
 };
 
 /** The one door by which an owner comes to a draft, asked at the call and in the transaction (rule: who may act). */
@@ -41,12 +43,14 @@ function ownerOn(state: State, ctx: CallContext, { project, draft }: Acknowledge
   if (held.stands.as === "published") return refuse("draft_published");
   return held.aside ? refuse("draft_aside") : accept(held);
 }
-const thingOf = (of: AcknowledgeArgs["of"]): Thing =>
+const thingOf = (of: AcknowledgeArgs["of"], owner: string): Thing =>
   "conflict" in of
     ? { kind: "conflict", thing: of.conflict, finding: of.finding }
     : "selfAttested" in of
       ? { kind: "self_attested", thing: of.selfAttested, finding: "" }
-      : { kind: "ownMatter" in of ? "own_matter" : "person_facts", thing: "", finding: "" };
+      : "marking" in of
+        ? markingBy(owner)
+        : { kind: "ownMatter" in of ? "own_matter" : "person_facts", thing: "", finding: "" };
 
 /** How a thing stands in the case as it would be composed now, where that is how it was shown; else `null`. Nothing of
  *  how far the project's thinking is opened is known here, and it is among the words that an owner of a member's own
@@ -88,7 +92,7 @@ export async function acknowledgeRun(state: State, ctx: CallContext, args: Ackno
     // The case states it for good.
     if (beginsWithAddress(reason)) return refuseFor("text_malformed", { name: "field", code: "reason" });
   }
-  const of = thingOf(args.of);
+  const of = thingOf(args.of, ctx.caller);
   const stands = await standsAs(state, ctx, args, of);
   if (stands === null) return refuse("shown_moved");
   if (!stands.asked) return refuse("not_asked_again");

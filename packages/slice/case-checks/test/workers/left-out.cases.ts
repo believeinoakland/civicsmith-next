@@ -33,7 +33,7 @@ const MINUTES = "The Board met in May.\n\nThe lease was approved without a vote.
 const MEMO = "A vote was taken by letter.\n\nEach member answered.\n\nThe letters were counted.";
 const CLAIM = "The lease was approved without a vote";
 const REASON = "It is of another lease.";
-const NOTHING = { rules: [], evidence: [], suggestions: [], others: false, othersAside: false };
+const NOTHING = { rules: [], evidence: [], suggestions: [], events: [], ends: [], others: false, othersAside: false };
 const ground = { ground: "unlawful_to_hold" } as const;
 
 /** What an AI had read as it suggested, which a world has no assistant to tell: nothing but what its suggestion names. */
@@ -118,7 +118,7 @@ export const Cases = casesObject({
       assert.ok(last.faults.some(({ check }) => check === "left_out_misstated"));
       const second = await compose();
       const { evidence, ...rest } = leftOut(second) ?? assert.fail("it says nothing");
-      assert.deepEqual(rest, { rules: [], suggestions: [], others: false, othersAside: false });
+      assert.deepEqual(rest, { rules: [], suggestions: [], events: [], ends: [], others: false, othersAside: false });
       assert.deepEqual(
         evidence.map(({ finding: on, thing }) => [on, thing.is === "document" && thing.place === null]),
         [

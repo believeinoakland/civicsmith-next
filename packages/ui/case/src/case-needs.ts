@@ -153,6 +153,8 @@ const claimAt = (facts: Evidence, at: string | null): string | null => {
   const place = /^chain\[(\d+)\]\.claim$/.exec(at ?? "")?.[1];
   return place === undefined ? null : (facts.chain?.[Number(place)]?.inquiry ?? null);
 };
+/** What a reviewer said that the case would carry: nobody of the team words it anew. */
+const isComment = (fault: Fault): boolean => "of" in fault && /^comments\[\d+\]/.test(fault.of.at ?? "");
 const isClaim = (fault: Fault): boolean => "of" in fault && /^chain\[\d+\]\.claim$/.test(fault.of.at ?? "");
 
 /** One fault. `prepared` are the facts of the prepared text, for a fault found in that, `null` where it isn't read. */
@@ -179,7 +181,11 @@ export function faultRow(
     mark: withIcon("clock"),
     words: isUnmade ? undetermined(words) : words,
     beneath: isUnmade ? said("screen.case.check-unmade") : line(isPlaced ? place : null, stated),
-    says: isClaim(fault) ? layout("stack", small(said("screen.case.rule-claim-again")), says) : says,
+    says: isClaim(fault)
+      ? layout("stack", small(said("screen.case.rule-claim-again")), says)
+      : isComment(fault)
+        ? layout("stack", small(said("screen.case.comment-accuses")), says)
+        : says,
   });
 }
 

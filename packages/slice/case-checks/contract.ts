@@ -379,6 +379,10 @@ export type NotAskedAgain = "not_asked_again";
  *
  *  Or takes `personFacts`: that what was found (`PersonFactFound` of `slice/case-check-forms`) and the case's own words
  *  give nobody's race, ethnicity, sex, age or the like but as the case calls it material and says why.
+ *  Or takes `marking`: that this owner read how each part of the case is marked, as fact or as an opinion, a question, a
+ *  reason or a comment, and that it is right. It is the word of whoever prepares the case: another owner's neither serves
+ *  nor takes its place, and it says nothing of a case already prepared, whose text is fixed.
+ *
  *  It holds for this draft while the thing stands as it was shown, and ends when that moves. What came since by asking
  *  again ends no acknowledgment of a case already prepared, which states what it could show then. Acknowledged again,
  *  the later stands. It is no confirmation of anything, and nothing is acknowledged by default or all at once. Admitted
@@ -391,6 +395,7 @@ export type NotAskedAgain = "not_asked_again";
 // canon:10edsg — A member's own matter with a public body is helped in a hidden project of their own, and nothing about the private person is ever published
 // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
 // canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
+// canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
 export const acknowledgeForCase: Op<
   DraftNamed & {
     readonly shown: string;
@@ -398,7 +403,8 @@ export const acknowledgeForCase: Op<
       | { readonly conflict: string; readonly finding: string }
       | { readonly selfAttested: string; readonly reason: string }
       | { readonly ownMatter: true }
-      | { readonly personFacts: true };
+      | { readonly personFacts: true }
+      | { readonly marking: true };
   },
   Acknowledged,
   OwnerRefused | DraftPublished | DraftAside | ShownMoved | NotAskedAgain | TextMalformed,
@@ -933,7 +939,8 @@ export type RulesHad = {
  *    state as having followed the rule;
  *    `unshown`, the outcomes left out since the case carries nothing that shows them, though the record holds what does;
  *    `acts`, of each determination stated, the documents that give what is told of its act beside its kind and day, for
- *    whoever has a document's words left out of a copy; the zone in which its days are told, that of its outcome, `null`
+ *    whoever has a document's words left out of a copy; the event that its act is, by which one left out of the timeline
+ *    is known to bear on a claim, `null` where it is none that counts in the project; the zone in which its days are told, that of its outcome, `null`
  *    for none; and what of it would fit another act too (`ActFits`), `null` where
  *    nothing does: whichever other act it is, that one fits is told alike to every call;
  *    `causeless`, the determinations of which a cause is stated that the case can't show, though the record holds what
@@ -1034,6 +1041,7 @@ export type DeterminationsForCases = {
     readonly unshown: readonly string[];
     readonly acts: readonly {
       readonly determination: Id<string>;
+      readonly event: Id<string> | null;
       readonly from: readonly Id<string>[];
       readonly zone: string | null;
       readonly fits: ActFits | null;

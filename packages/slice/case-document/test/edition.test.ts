@@ -1,17 +1,17 @@
 // The complete edition, the fixed words and the method's words.
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type Axis, GRADING_VERSIONS, gradeFinding, type LegFacts } from "@civicsmith/slice-basis";
 import type { CalculationInput, CaseLeg, Material } from "@civicsmith/slice-case-facts";
+import { fixedWords, gradingMethodText } from "@civicsmith/slice-case-words";
 import {
   CASE_FORMAT,
   type CaseDocument,
   chainFacts,
   type DisclosedContradiction,
   EDITION_SECTIONS,
-  fixedWords,
-  gradingMethodText,
   writeCaseDocument,
   writeCompleteEdition,
 } from "../contract.ts";

@@ -36,8 +36,33 @@ const ICONS = {
   ...{ standard: "standard", occurrence: "due", derived_connection: "connection", calculation: null },
 } as const satisfies Readonly<Record<States["target"]["kind"], Parameters<typeof withIcon>[0] | null>>;
 
+type Ended = NonNullable<Extract<States, { readonly occurrence: unknown }>["occurrence"]["ended"]>;
+/** That the law or the order behind a duty ended first, in the words of the signed text, and the documents that show it. */
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+const endSaid = ({ lastDay, exact, shownIn }: Ended, materials: ImportedReason["materials"]["first"]): View =>
+  layout(
+    "stack",
+    said({
+      key: exact ? "screen.published.due-ended" : "screen.published.due-ended-latest",
+      values: { day: lastDay },
+    }),
+    shownIn.length === 0
+      ? null
+      : small(
+          sentences(
+            said("screen.published.ended-shown"),
+            line(
+              ...shownIn.map((shown) => {
+                const one = materials.find(({ sha256 }) => String(sha256) === String(shown));
+                return one === undefined ? identifier(String(shown)) : materialNamed(one);
+              }),
+            ),
+          ),
+        ),
+  );
+
 /** What a reason rests on, by its kind, and what more its publisher states of that. A document is named beneath it. */
-function onWhat({ states: leg, finding, calculates }: ImportedReason): readonly [View, ...(View | null)[]] {
+function onWhat({ states: leg, finding, calculates, materials }: ImportedReason): readonly [View, ...(View | null)[]] {
   if ("version" in leg)
     return [
       leg.version === "undetermined"
@@ -72,7 +97,7 @@ function onWhat({ states: leg, finding, calculates }: ImportedReason): readonly 
     ];
   }
   if ("occurrence" in leg) {
-    const { duty, owedBy, owedTo, due } = leg.occurrence;
+    const { duty, owedBy, owedTo, due, ended } = leg.occurrence;
     return [
       called(duty),
       line(
@@ -80,6 +105,7 @@ function onWhat({ states: leg, finding, calculates }: ImportedReason): readonly 
         owedTo === null ? null : together(said("screen.published.owed-to"), space, called(owedTo)),
         due === null ? null : together(said("screen.published.fell-due"), space, worldTime(due)),
       ),
+      ended === undefined ? null : endSaid(ended, materials.first),
     ];
   }
   if ("connection" in leg) {
