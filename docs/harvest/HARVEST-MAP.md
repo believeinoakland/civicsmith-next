@@ -2111,6 +2111,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1255** [Two screen packages first, then the open notices from the bottom up, then a first internal walk without the case; the AI measurements go on apart](rulings/1255.md). 30 December, Bob
 - **1259** [The three AI models reviewed so far aren't capable of any stage of the assistant; more capable ones are reviewed next](rulings/1259.md). 30 December, Bob
 - **1260** [The test `hard_history` tells the AI that quotation marks are only for a page's own words](rulings/1260.md). 30 December, Bob
+- **1267** [Every AI is told to put in quotation marks only words that a source has](rulings/1267.md). 30 December, Bob
 
 ### Leaning, not yet firm
 
