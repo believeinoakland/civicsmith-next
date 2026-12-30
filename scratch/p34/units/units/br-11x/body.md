@@ -7,5 +7,7 @@ What a case states is held to the evidence it carries (item 1086). A finding's c
 4. What a claim takes from another published case is shown to the owner and not refused, since this case doesn't state what that one claims.
 5. A finding whose evidence has no grade that can be told counts as having none, and isn't published.
 6. A calculation that differs stops the case even where no finding rests on it. A workbook that was worked out again only in part doesn't.
-7. Whoever is named beside their race, age or the like, a public official too, needs a cited passage; the owner judges that it states the fact.
+7. Whoever is named beside their race, age or the like, a public official too, needs a cited passage of a document, a member's own account not counting; the owner judges that it states the fact.
 8. What an earlier edition said is the team's word, and shows nothing by itself.
+9. Of a title written with a capital on every word no name can be told, so the owner is shown its words that no relied-on finding has, and nothing is refused for them.
+10. A stranger's checker counts a calculation that the case itself says differs against the finding on it: such a case should never have been published.
