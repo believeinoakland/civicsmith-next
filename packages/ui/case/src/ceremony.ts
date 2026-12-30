@@ -289,13 +289,17 @@ function anothersCase(given: CeremonyView, asDrafted: Draft, { unseen, draftMove
     held(view),
     thinking(view),
     preview(view),
-    open?.is === "read" ? requests(view, open.value.requests) : null,
+    // Whether something is open is told also where that couldn't be read.
+    open === undefined || open.is === "waiting"
+      ? null
+      : requests(view, open.is === "read" ? open.value.requests : null),
     agreement(view),
   );
 }
 
 function oneCase(given: CeremonyView, draft: Draft): View {
-  const theirs = isOpenTo(given, draft) ? theirsIn(given) : null;
+  // Also while the draft is set aside: what the page shows is still the case that was prepared, and not the draft.
+  const theirs = draft.stands.as === "published" ? null : theirsIn(given);
   const view = theirs === null ? given : asTheirs(given, draft);
   const { stands, aside, readers } = draft;
   const { project, draft: id } = which(view);

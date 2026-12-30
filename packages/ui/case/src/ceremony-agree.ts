@@ -109,6 +109,8 @@ const ownerRow = (view: CeremonyView, prepared: Prepared, one: Stands): View =>
 function kept(view: CeremonyView, { unseen, state, by }: Prepared): View | null {
   // What it is that they may not see isn't told, nor how much.
   if (unseen) return note({ key: "screen.publish.agree-unseen", values: { by } });
+  // What waits for a decision isn't shown while the draft is set aside, and nobody signs its case then.
+  if (valueIn(view.readings.draft)?.aside === true) return note("screen.publish.agree-aside");
   if (state.is === "undetermined") return note({ key: "screen.publish.agree-untold", values: { by } });
   // Nobody agrees to what this page couldn't show them.
   const whole = wholeIn(view);

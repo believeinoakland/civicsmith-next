@@ -13410,6 +13410,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.publish.agree-unread": {
     en: "Not all of this case could be shown to you yet, so you can't agree to it here. If it doesn't come by itself, open this page again.",
   },
+  "screen.publish.agree-aside": {
+    en: "The draft of this case was set aside, so nobody can agree to the case here, or sign it, until the draft is taken up again. You can say what you object to all the same.",
+  },
   "screen.publish.agree-untold": {
     en: "Whether this case still holds can't be told now, so nobody can agree to it. {by} has to check it again first. You can say what you object to all the same.",
   },

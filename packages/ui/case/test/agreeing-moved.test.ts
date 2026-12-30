@@ -2,8 +2,22 @@
 // says something else by now; and nobody agrees to a case that this page couldn't show them.
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { Reading } from "@civicsmith/ui-shell";
 import { ceremony } from "../src/ceremony.ts";
-import { beside, checked, copy, DRAFT, draft, PROJECT, page, part, sentence, standing, strength } from "./a-draft.ts";
+import {
+  beside,
+  checked,
+  copy,
+  DRAFT,
+  draft,
+  PROJECT,
+  page,
+  part,
+  refused,
+  sentence,
+  standing,
+  strength,
+} from "./a-draft.ts";
 import { AT, drawn, MEMBER, yes } from "./drawn.ts";
 
 const says = (text: string) => ({ text, cites: [], as: "opinion" });
@@ -33,15 +47,20 @@ const prepared = (more: object = {}) => ({
   ...{ text: `one\n${JSON.stringify(FACTS)}\n`, notices: [], documents: [], bar: null, weighed: [], objections: [] },
   ...more,
 });
-const at = (one: ReturnType<typeof prepared>) =>
+type Over = { readonly draft?: object; readonly sides?: readonly unknown[]; readonly requests?: Reading<never> };
+/** The page of it: with more of its draft, the two sides of what contradicts it as the record has them, and the requests. */
+const at = (one: ReturnType<typeof prepared>, { draft: more = {}, sides = [], requests }: Over = {}) =>
   drawn(ceremony, {
     ...{ subject: PROJECT, within: DRAFT, memory: { kept: { is: "read", held: null } } },
     readings: {
-      ...{ standing: standing("owner"), draft: yes(draft(NOW)), copy: copy(), drafts: yes(page([])) },
+      ...{ standing: standing("owner"), draft: yes(draft(NOW, more)), copy: copy(), drafts: yes(page([])) },
       ...{ court: yes({ tell: false, told: [] }), roster: yes([]), people: yes([]), signings: yes(page([])) },
       ...{ check: beside(checked({ replaces: "PREP-1", over: "o" })), lens: yes({ lens: { inForce: false } }) },
       prepared: beside(page([one]), [one]),
-      theirs: beside(page([one]), one.unseen ? [] : [{ given: one, each: [] }, { requests: [] }]),
+      theirs: yes({
+        given: page([one]),
+        each: one.unseen ? [] : [yes({ given: one, each: sides.map(yes) }), requests ?? yes({ requests: [] })],
+      }),
     },
   });
 const PREPARED = ["left out", "exclusion", "title", "fact", "event", "bias"];
@@ -71,4 +90,45 @@ test("whoever may not see the case is shown nothing of the draft in its place, a
   assert.ok(unread.says("screen.publish.agree-unread"));
   for (const one of [hidden, after, unread])
     assert.ok(!one.acts.includes("agree_to_case") && one.acts.includes("withhold_agreement"));
+});
+
+// canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+test("while the draft is set aside an owner reads the prepared words still, and nobody agrees until it is taken up", () => {
+  const aside = at(prepared(), { draft: { aside: true } });
+  const shown = JSON.stringify(aside.view);
+  assert.ok(shown.includes("PREPARED left out") && !shown.includes("DRAFTED"));
+  assert.ok(aside.says("screen.publish.agree-aside"));
+  assert.ok(!aside.acts.includes("agree_to_case") && aside.acts.includes("withhold_agreement"));
+});
+
+// canon:kz6rn4 — The disclosure is stated and attributed
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+test("the team's words on a contradiction are given though a side stands otherwise in the text, each beside its own", () => {
+  const side = (words: string) => ({ words, document: null, readInPart: false });
+  const read = (candidate: string, a: string, b: string) => ({ candidate, a: side(a), b: side(b), removed: [] });
+  const stated = (says: string, other: string, publisherSays: string | null) => ({
+    ...{ findings: ["two"], standing: "in_tension", acknowledged: null, publisherSays },
+    sides: [{ says }, { says: other }],
+  });
+  const notice = (conflict: string) => ({
+    ...{ notice: "conflict_stated", finding: "INQ-2", conflict, stated: "in_tension", unseen: false },
+    ...{ acknowledged: null, readInPart: false },
+  });
+  const texts = (first: string | null, second: string | null) => {
+    const contradictions = [stated("It met.", "It never met.", first), stated("It paid.", "Not given here.", second)];
+    return `one\n${JSON.stringify({ ...FACTS, contradictions })}\n`;
+  };
+  const sides = [read("CTD-1", "It met.", "It never met."), read("CTD-2", "It paid.", "Tom Davis was paid.")];
+  const both = { notices: [notice("CTD-1"), notice("CTD-2")] };
+  const told = (first: string | null, second: string | null) =>
+    at(prepared({ ...both, text: texts(first, second) }), { sides });
+  const count = ({ keys }: ReturnType<typeof at>, key: string) => keys.filter((one) => one === key).length;
+  const each = told("FIRST", "SECOND");
+  assert.equal(count(each, "screen.published.publisher-says"), 2);
+  assert.ok(!each.says("screen.case.explain-none"));
+  // The first has none, and what is said of the other doesn't pass for it.
+  const one = told(null, "SECOND");
+  assert.deepEqual([count(one, "screen.published.publisher-says"), count(one, "screen.case.explain-none")], [1, 1]);
+  // Requests for comment that couldn't be read are said to be so.
+  assert.ok(at(prepared(), { requests: refused("failed") }).says("screen.publish.requests-unread"));
 });

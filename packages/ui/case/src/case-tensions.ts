@@ -403,21 +403,23 @@ const publisherSaid = (all: readonly string[]): View =>
         ...all.map((one) => paragraph(strong(said("screen.published.publisher-says")), called(": "), written(one))),
       );
 /** The words of the prepared text on one contradiction, which that text knows by the finding it bears on and by the words
- *  of its sides; `null` where the sides can't be read, which is said in their place. */
+ *  of its sides; `null` where the sides can't be read, which is said in their place. A side of which something is covered,
+ *  or that has no words, stands in the text otherwise than in the record: then the words on whatever the text has on that
+ *  finding, and that is known for no other contradiction, are given, so that none is said to be unexplained that isn't. */
 function wordsStated(view: CaseView, { chain, contradictions }: CaseDocument, one: Conflict): View | null {
   const isHidden = one.stated === "record_not_shown";
-  const read = candidatesRead(view).find((each) => each.is === "read" && each.value.candidate === one.conflict);
-  const words = read?.is === "read" ? [read.value.a.words, read.value.b.words] : null;
-  if (words === null && !isHidden) return null;
+  const read = candidatesRead(view).flatMap((each) => (each.is === "read" ? [each.value] : []));
+  const its = read.find(({ candidate }) => candidate === one.conflict) ?? null;
+  if (its === null && !isHidden) return null;
   const key = chain.find(({ inquiry }) => String(inquiry) === String(one.finding))?.key;
   const all = contradictions.filter(
-    ({ findings, standing, sides: its }) =>
-      key !== undefined &&
-      findings.includes(key) &&
-      (standing === "not_shown") === isHidden &&
-      its.every((side) => words === null || !("says" in side) || words.includes(side.says)),
+    ({ findings, standing }) => key !== undefined && findings.includes(key) && (standing === "not_shown") === isHidden,
   );
-  return publisherSaid([...new Set(all.flatMap(({ publisherSays }) => publisherSays ?? []))]);
+  const isOf = ({ sides: both }: CaseDocument["contradictions"][number], { a, b }: Answer<"readCandidate">): boolean =>
+    both.every((side) => !("says" in side) || side.says === a.words || side.says === b.words);
+  const alike = its === null ? all : all.filter((each) => isOf(each, its));
+  const stated = alike.length > 0 ? alike : all.filter((each) => !read.some((other) => isOf(each, other)));
+  return publisherSaid([...new Set(stated.flatMap(({ publisherSays }) => publisherSays ?? []))]);
 }
 /** The same of a case that another owner prepared, for one who is asked to agree to it: what its check tells, with the
  *  team's words as that very text has them, and nothing to write. */
