@@ -93,7 +93,14 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, registerRunReads, type WorkRequestId } from "@civicsmith/kernel-work";
+import {
+  bindWorkPackage,
+  createWork,
+  type RunReads,
+  registerRunReads,
+  type WorkKernel,
+  type WorkRequestId,
+} from "@civicsmith/kernel-work";
 import { CALENDAR_PACKAGE, registerLiveDeadlines, startCalendar } from "@civicsmith/substrate-calendar";
 import {
   type ClauseRef,
@@ -137,6 +144,7 @@ import {
   type Norms,
   openNorms,
   registerLayer,
+  takenBackBy,
 } from "@civicsmith/substrate-norms";
 import {
   lineReader,
@@ -392,6 +400,9 @@ export type World = {
   readonly policies: LayerHold;
   /** The laws layer's hold, which writes an amendment or a repeal. */
   readonly laws: LayerHold;
+  readonly work: WorkKernel;
+  /** Who may see all that a run had read by an instant. */
+  readonly reads: { seen: RunReads["seen"] };
 };
 
 export type Options = {
@@ -510,8 +521,9 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ),
   );
   const work = createWork(randomness);
-  // Any call may see all that a run had read, or it would be told no word of a machine's.
-  value(registerRunReads(work, { seen: () => () => true }));
+  // Any call may see all that a run had read, or it would be told no word of a machine's; a case says otherwise.
+  const reads: World["reads"] = { seen: () => () => true };
+  value(registerRunReads(work, { seen: (ctx) => reads.seen(ctx) }));
   const time = value(
     startTime({
       store: value(bindPackage(store, TIME_PACKAGE)),
@@ -608,6 +620,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     provenance,
     entities,
     time,
+    takenBackBy: takenBackBy(time, reader),
     jurisdiction: () => current,
     clock,
   });
@@ -743,6 +756,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     litigation,
     policies,
     laws,
+    work,
+    reads,
   };
 }
 

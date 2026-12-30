@@ -13,7 +13,13 @@ import {
   type Weight,
 } from "@civicsmith/kernel-ops";
 import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
-import { declareWorkKind, parseProposalsAsked, parseProposed, parseSettingAside } from "@civicsmith/kernel-work";
+import {
+  declareWorkKind,
+  freeWordsOf,
+  parseProposalsAsked,
+  parseProposed,
+  parseSettingAside,
+} from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { modelUse } from "./model-uses.ts";
 import { PACKAGE_NAME } from "./names.ts";
@@ -251,4 +257,37 @@ export const RECOMMENDATION_WORK: typeof C.RECOMMENDATION_WORK = must(
   ),
   "the kind of work by which respects are recommended",
 );
+// The words quoted are held to the sides' own, word for word, and all else to what the record holds or to a closed list.
+// `slice/contradiction` keeps what is proposed, tells it and removes it, by the same two places.
+// canon:3c03sk — Proposal
+export const JUDGMENT_FREE_WORDS: typeof C.JUDGMENT_FREE_WORDS = freeWordsOf<C.JudgmentProposal>({
+  reason: "beside",
+  label: null,
+  "quoted.a": null,
+  "quoted.b": null,
+  "pair.key": null,
+  "pair.a.claim.question": null,
+  "pair.a.claim.version": null,
+  "pair.a.conclusion.question": null,
+  "pair.a.conclusion.project": null,
+  "pair.a.passage.document": null,
+  "pair.a.passage.address": null,
+  "pair.a.rule.norm": null,
+  "pair.a.rule.portion": null,
+  "pair.a.amount": null,
+  "pair.b.claim.question": null,
+  "pair.b.claim.version": null,
+  "pair.b.conclusion.question": null,
+  "pair.b.conclusion.project": null,
+  "pair.b.passage.document": null,
+  "pair.b.passage.address": null,
+  "pair.b.rule.norm": null,
+  "pair.b.rule.portion": null,
+  "pair.b.amount": null,
+});
+export const RECOMMENDATION_FREE_WORDS: typeof C.RECOMMENDATION_FREE_WORDS = freeWordsOf<C.RecommendationProposal>({
+  "respects.*.reason": "beside",
+  "respects.*.respect": null,
+  candidate: null,
+});
 export const CONTRADICTION_WORK = Object.freeze([JUDGMENT_WORK, RECOMMENDATION_WORK] as const);

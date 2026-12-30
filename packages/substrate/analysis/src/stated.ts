@@ -5,7 +5,7 @@ import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { bundleHeld } from "@civicsmith/kernel-record";
 import { type BindingBasis, whomItBinds } from "@civicsmith/substrate-norm-binding";
-import { type NormId, normOf, relationsAt, versionInForce } from "@civicsmith/substrate-norms";
+import { isTakenBack, type NormId, normOf, relationsAt, takenBack, versionInForce } from "@civicsmith/substrate-norms";
 import {
   type Attestation,
   type AttestationId,
@@ -43,6 +43,8 @@ const governingOf = (event: Event): Attestation | undefined =>
 
 /** The most events one page of time's listing answers. */
 const EVENTS_PAGE = 1_000;
+
+const NOTHING: ReadonlySet<string> = new Set();
 
 /** Gathers what the values told rest on, each once. */
 class Stated {
@@ -89,10 +91,12 @@ class Stated {
   /** Whether a norm was in force on a date: the norm; each bound of its period by its passage or its event; the
    *  captures it starts between; each amendment or repeal of the whole of it, which bounds it too; any one of the
    *  records that it is known in force through that date or a later one; and, past the date its codifier's copy is
-   *  current through, what says that date, or any one of the later versions held. `bySection`: a law imposes the norm, or
+   *  current through, what says that date, or any one of the later versions held; and what says that a vote that enacted
+   *  it, or that ended it, was taken back by then, with the next version where that enacted one, which tells what became of it. `bySection`: a law imposes the norm, or
    *  another takes it in, by one of its sections, so what was done to a part of it counts: a repeal of that section later
-   *  than the date may be what shows it in force then. Which section isn't asked: a paper too many does no harm. */
-  // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+   *  than the date may be what shows it in force then. Which section isn't asked: a paper too many does no harm. Of the
+   *  norm measured against, what was done to a part by the date leaves it not known, and is told with that (`BoundBy`). */
+  // canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
   // canon:e1j1fb — A version resting on two captures starts between them, and never takes an enactment date it does not have
   // canon:zpzwpr — A member may record that a held version is known to be in force through a date
   // canon:4wr2yx — A date past a codifier's current-through date, with no later version held, is undetermined, never in force
@@ -108,6 +112,18 @@ class Stated {
       this.by(one.from.norm);
       this.by(one.cites.document);
       if (one.effective !== null && "event" in one.effective) this.happened(one.effective.event);
+    }
+    for (const one of takenBack(this.#state.norms, this.#ctx, id)) {
+      // One that was canceled took nothing back, which whoever doesn't see what says so reads otherwise.
+      if (one.isCanceled === true) this.happened(one.event);
+      if (!isTakenBack([{ ...one, next: null }], date, NOTHING)) continue;
+      for (const document of one.documents) this.by(document);
+      this.happened(one.event);
+      for (const version of [one.next, one.link]) if (version != null) this.by(version);
+      if (one.next === null || one.until === undefined || one.link !== undefined) continue;
+      const { start } = must(normOf(this.#state.norms, this.#ctx, one.next), "a version that tells of a norm").period;
+      if ("event" in start) this.happened(start.event);
+      else if (start.stated) this.by(start.cites.document);
     }
     if (norm.basis !== null && "captures" in norm.basis) for (const one of norm.basis.captures) this.by(one.document);
     const read = must(versionInForce(this.#state.norms, this.#ctx, { norm: id, date }), "a norm's own answer");
@@ -161,8 +177,14 @@ class Stated {
 }
 
 /** The core's answer whether a target binds a body, as what it rests on is found: the norm and the date it was asked of
- *  (`null` where the calculation's period gives none, and nothing was asked), and what it names itself resting on. */
-export type BoundBy = { readonly norm: NormId; readonly on: string | null; readonly restsOn: readonly BindingBasis[] };
+ *  (`null` where the calculation's period gives none, and nothing was asked), and what it names itself resting on; and
+ *  `limit`, what must be seen to be told whether the limit stood for the body then, beside the norm's own bounds. */
+export type BoundBy = {
+  readonly norm: NormId;
+  readonly on: string | null;
+  readonly restsOn: readonly BindingBasis[];
+  readonly limit: readonly string[];
+};
 
 /** Everything a binding's basis names: each ground, and those that each incorporating norm's own answer rests on, once
  *  each, where the answer first names it. */
@@ -190,13 +212,13 @@ function namedIn(basis: readonly BindingBasis[]): { readonly facts: Set<string>;
   return { facts, lines };
 }
 
-/** What the core's answer whether a norm binds a body rests on: that the norm was in force; each norm that incorporates
- *  it, that it was in force, and what makes it bind in turn; each adoption, by the passage that states it, its act and
- *  the days its events give; each imposition, by its passage and that the law that imposes it was in force; each
- *  reliance, by its passage and the decision; each line by which the body is part of another, by the document it was read
- *  in and the events that bound it; and each record of an office as outside, by its passage. What
- *  puts nothing in force (the kind's default, a member's declaration of a benchmark) is told to whoever sees the
- *  norm. */
+/** What the core's answer whether a norm binds a body rests on, with what tells whether its limit stood (`BoundBy`): that
+ *  the norm was in force; each norm that incorporates it, that it was in force, and what makes it bind in turn; each
+ *  adoption, by the passage that states it, its act and the days its events give; each imposition, by its passage and
+ *  that the law that imposes it was in force; each reliance, by its passage and the decision; each line by which the body
+ *  is part of another, by the document it was read in and the events that bound it; and each record of an office as
+ *  outside, by its passage. What puts nothing in force (the kind's default, a member's declaration of a benchmark) is
+ *  told to whoever sees the norm. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
@@ -204,12 +226,13 @@ function namedIn(basis: readonly BindingBasis[]): { readonly facts: Set<string>;
 export async function bindingRests(
   state: AnalysisState,
   ctx: CallContext,
-  { norm, on, restsOn }: BoundBy,
+  { norm, on, restsOn, limit }: BoundBy,
 ): Promise<Rests> {
   const stated = new Stated(state, ctx);
   const basis = groundsIn(restsOn);
   if (on === null || basis.every((one) => "kindDefault" in one || "benchmark" in one)) return stated.all();
   stated.inForce(norm, on);
+  for (const id of limit) stated.by(id);
   const incorporating = basis.flatMap((one) => ("incorporatedBy" in one ? [one.incorporatedBy] : []));
   const norms = [norm, ...new Set(incorporating.map((one) => one.norm))];
   for (const one of norms) {

@@ -42,6 +42,7 @@ const DEPENDENCIES = [
   "kernel-authority",
   "kernel-grammar",
   "kernel-ops",
+  "kernel-passages",
   "kernel-scheduler",
   "kernel-store",
   "kernel-work",

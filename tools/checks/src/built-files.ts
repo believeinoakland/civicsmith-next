@@ -113,7 +113,7 @@ export function rebuild(root: string, name: string, format: (paths: readonly str
     throw new Error(`${name} is built from what Node ${node} holds, and this is Node ${process.versions.node}`);
   const [program, ...args] = each.rebuild.run;
   execFileSync(program, args, { cwd: join(root, each.rebuild.in), stdio: "inherit" });
-  format(each.built.filter((path) => !/\.(wasm|traineddata)$/.test(path)));
+  format(each.built.filter((path) => !/\.(wasm|traineddata|png)$/.test(path)));
   const digest = digestOf(root, [...each.built, ...each.from]);
   const text = JSON.stringify(
     list.map((one) => (one === each ? { ...one, digest } : one)),
@@ -128,9 +128,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
   const [act, name] = process.argv.slice(2);
   if (act === "rebuild") {
-    rebuild(root, name ?? "", (paths) =>
-      execFileSync("pnpm", ["exec", "biome", "format", "--write", ...paths], { cwd: root, stdio: "inherit" }),
-    );
+    rebuild(root, name ?? "", (paths) => {
+      if (paths.length > 0)
+        execFileSync("pnpm", ["exec", "biome", "format", "--write", ...paths], { cwd: root, stdio: "inherit" });
+    });
   } else {
     const list: Built[] = JSON.parse(readFileSync(join(root, LIST), "utf8"));
     const found = wrong(root, list);

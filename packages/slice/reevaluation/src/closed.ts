@@ -14,6 +14,7 @@ import type { Written } from "@civicsmith/slice-understanding";
 import { markedStale } from "@civicsmith/substrate-analysis";
 import type * as C from "../contract.ts";
 import { type Between, candidateIn, seesBoth } from "./conflicts.ts";
+import { dutyOf, isToldOfChange } from "./duties.ts";
 import type { Closings, EventKey } from "./events.ts";
 import { openFlags } from "./flags.ts";
 import { type HeldCause, idsOf, isTold, type LegHeld, shown } from "./found.ts";
@@ -231,6 +232,13 @@ async function toldNow(
         markedStale(state.given.analysis, ctx, one.thing as Id<"CALC">).some((at) => at === one.since)
         ? shown(again)
         : null;
+    // So it is of a duty: to whoever is told of that change of it.
+    case "gone":
+    case "occurrence_moved": {
+      const [duty] = one.legs.flatMap(({ target }) => dutyOf(target) ?? []);
+      const isTheirs = duty === undefined || by === ctx.caller || (await isToldOfChange(state, ctx, duty, one.since));
+      return isTheirs ? shown(again) : null;
+    }
     case "contested": {
       const filing = await call(state.given.ops, ctx, readFiling, { filing: String(says.filing) });
       return filing.ok ? shown(again) : null;

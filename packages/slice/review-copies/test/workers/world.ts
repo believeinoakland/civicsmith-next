@@ -76,7 +76,13 @@ import {
   parseStoreName,
   registerHoldCheck,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, registerRoute, type WorkRequest } from "@civicsmith/kernel-work";
+import {
+  bindWorkPackage,
+  createWork,
+  registerRoute,
+  registerRunReads,
+  type WorkRequest,
+} from "@civicsmith/kernel-work";
 import { BIAS_BUNDLE, BIAS_PACKAGE, POLICY_STATEMENTS_WORK, startBias } from "@civicsmith/slice-bias";
 import { CONTENT_PACKAGE, OBSERVATION, passageReader, registerCited, startContent } from "@civicsmith/slice-content";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
@@ -451,6 +457,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   );
   const traverse = value(startTraverse(holdOf(TRAVERSE_PACKAGE), dimensionsReader(dimensions)));
   const work = createWork(randomness);
+  // Every caller may see all that the assistant's runs had read.
+  value(registerRunReads(work, { seen: () => () => true }));
   const requests: WorkRequest[] = [];
   value(
     registerRoute(work, {

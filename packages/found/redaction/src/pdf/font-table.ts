@@ -10,7 +10,8 @@
 import { bytesOf, concat, decodeAs, latin1 } from "../platform.ts";
 import { unproven } from "../refusal.ts";
 import { letterOf, nameOfLetter, oneOf } from "./carried.ts";
-import { packCompactGlyphs } from "./compact.ts";
+import { type NamedGlyph, packCompactGlyphs, packNamedGlyphs } from "./compact.ts";
+import { standardName } from "./compact-names.ts";
 import { type GlyphMap, packGlyphs, reachIn, readTrueType, type TrueType } from "./font-file.ts";
 import type { Font } from "./fonts.ts";
 import {
@@ -257,12 +258,13 @@ interface Called {
 
 // The names as a carried font has them may be numbers in the order in which its letters came, or among those used, so they
 // are made anew "by letters": each letter's own, and one of the font's own for a second glyph of a letter, or for none.
+// So they are for a compact program written anew ("for a program"), which names its glyphs by them: all are listed there.
 // Without its program a reader shows the letters in a font of its own ("for a reader"), so that each must have its name.
 // A font that isn't carried, or that keeps its program, is asked for its glyphs by the names "as they were".
 // Which base an encoding rests on, and whether it lists any name beside that, may have been chosen by the letters used: so it
 // is Windows' wherever that says the same of the letters left, and lists only what the base doesn't say. Where none was
 // stated a program that is carried may have one of its own, so that each code left must have been listed.
-function encodingOf(one: LeftFont, how: "by letters" | "for a reader" | "as they were"): Called {
+function encodingOf(one: LeftFont, how: "by letters" | "for a program" | "for a reader" | "as they were"): Called {
   const { g, font, codes, to, isRenumbered } = one;
   const was = g.get(font.dict.Encoding);
   const isStated = nameOf(was) !== null || g.dict(was) !== null;
@@ -270,13 +272,15 @@ function encodingOf(one: LeftFont, how: "by letters" | "for a reader" | "as they
   const names = new Map<number, string>();
   const listed: (readonly [number, string])[] = [];
   const met = new Map<string, number>();
-  if (!isStated && how !== "for a reader") return { value: undefined, names };
-  const stated = isRenumbered || how === "for a reader" ? null : (nameOf(was) ?? g.name(g.dict(was)?.BaseEncoding));
-  const canBeWindows = stated === MACINTOSH || (stated === null && !isRenumbered && how !== "for a reader");
+  const isListed = how === "for a reader" || how === "for a program";
+  const isAlone = isRenumbered || isListed;
+  if (!isStated && !isListed) return { value: undefined, names };
+  const stated = isAlone ? null : (nameOf(was) ?? g.name(g.dict(was)?.BaseEncoding));
+  const canBeWindows = stated === MACINTOSH || (stated === null && !isAlone);
   const isAsWindows = (code: number): boolean => stated !== null && font.named(code) === placed(WINDOWS, code);
   const base = canBeWindows && codes.every((code) => own.has(code) || isAsWindows(code)) ? WINDOWS : stated;
   for (const code of codes) {
-    const isBase = !own.has(code) && !isRenumbered && how !== "for a reader";
+    const isBase = !own.has(code) && !isAlone;
     const letters = isBase ? font.named(code) : font.told(code).letters;
     const letter = letters === null ? null : nameOfLetter(letters);
     if (isBase) {
@@ -284,8 +288,9 @@ function encodingOf(one: LeftFont, how: "by letters" | "for a reader" | "as they
       continue;
     }
     let n = how === "as they were" ? (own.get(code) ?? letter) : letter;
-    if (n === null && how !== "by letters") throw unproven("font_tells");
-    if (how === "by letters") {
+    const isOwn = how === "by letters" || how === "for a program";
+    if (n === null && !isOwn) throw unproven("font_tells");
+    if (isOwn) {
       const point = letters !== null && [...letters].length === 1 ? letters.codePointAt(0)! : 0;
       n ??= point > 0 && point < 0x10000 ? `uni${hex(point, 4).toUpperCase()}` : `g${to(code)}`;
       const times = (met.get(n) ?? 0) + 1;
@@ -404,14 +409,44 @@ async function simpleOf(one: LeftFont): Promise<Record<string, PdfValue | undefi
     const made = { Subtype: name("TrueType"), BaseFont: calledBy(font.dict.BaseFont, tag) };
     return { ...made, Encoding: called.value, FontDescriptor };
   }
-  // The glyphs of the older programs are named by their letters, all through the program. Without it a reader shows the
-  // letters in a font of its own, by their names.
+  const compact = g.get(descriptor!.FontFile3);
+  const older = parts === null && isStream(compact) ? await g.plain(compact) : null;
+  if (older) {
+    const { value, names } = encodingOf(one, "for a program");
+    const cut = packNamedGlyphs(older, namedGlyphs(one, names), `${tag}${nameOf(BaseFont) ?? ""}`);
+    if (cut) {
+      const stream = await compressed({ Subtype: name("Type1C") }, cut);
+      const of = { isOfLetters: true, program: { key: "FontFile3" as const, stream } };
+      const made = { Subtype: name("Type1"), BaseFont: calledBy(font.dict.BaseFont, tag), Encoding: value };
+      return { ...made, FontDescriptor: descriptorOf(one, descriptor!, g, of) };
+    }
+  }
+  // The glyphs of the oldest programs, and of a compact one that isn't understood, are named by their letters, all through
+  // the program. Without it a reader shows the letters in a font of its own, by their names.
   return {
     Subtype: name("Type1"),
     BaseFont,
     Encoding: encodingOf(one, "for a reader").value,
     FontDescriptor: descriptorOf(one, descriptor!, g, { isOfLetters: true }),
   };
+}
+
+/** What a compact program is asked for each code left by: the name that the font lists for it, or that its base has; or the
+ *  code alone, where the font leaves it to the program. */
+function namedGlyphs({ g, font, codes, to }: LeftFont, names: ReadonlyMap<number, string>): readonly NamedGlyph[] {
+  const own = namedIn(g, font.dict.Encoding);
+  const was = g.get(font.dict.Encoding);
+  const base = nameOf(was) ?? g.name(g.dict(was)?.BaseEncoding);
+  const byBase = (code: number): string | null => {
+    if (base === null) return null;
+    // One that isn't known here is named as no glyph is.
+    if (base !== WINDOWS && base !== MACINTOSH) return (base === "StandardEncoding" && standardName(code)) || "";
+    return nameOfLetter(font.named(code) ?? "") ?? "";
+  };
+  return codes.map((code) => ({
+    ...{ from: code, called: own.get(code) ?? byBase(code), to: to(code), name: names.get(code)! },
+    isBlank: font.told(code).letters?.trim() === "",
+  }));
 }
 
 /** The places of letters in the older of a program's two maps, which is by the Macintosh's own encoding. */

@@ -203,7 +203,7 @@ export const Cases = casesObject({
   },
 
   // canon:s6q2d5 — Law is held at the version in force on the date of an act, at section level, with the standing of the copy
-  // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+  // canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
   "a repeal's effective date is the provision's first day out": async (s) => {
     const w = await world(s);
     const { norm: a } = await law(w, "P.E.B.L. § 12", ["12"]);
@@ -214,7 +214,7 @@ export const Cases = casesObject({
   },
 
   // canon:s6q2d5 — Law is held at the version in force on the date of an act, at section level, with the standing of the copy
-  // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+  // canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
   "on an amendment's effective date the amended version is read, and the day before the earlier one": async (s) => {
     const w = await world(s);
     const doc = captured(w);

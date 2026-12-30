@@ -34,7 +34,7 @@ import type { Contracts } from "@civicsmith/substrate-contracts";
 import type { CitedPassage, Entities } from "@civicsmith/substrate-entities";
 import type { Money } from "@civicsmith/substrate-money";
 import type { NormBindings } from "@civicsmith/substrate-norm-binding";
-import type { Norms } from "@civicsmith/substrate-norms";
+import type { Norm, Norms } from "@civicsmith/substrate-norms";
 import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { Time } from "@civicsmith/substrate-time";
 import type {
@@ -119,6 +119,23 @@ export class ObligationsState {
   joined(ctx: CallContext, project: string): boolean {
     const position = this.#position(ctx, project as Id<string>);
     return position === "joined" || position === "owner";
+  }
+
+  #listed: WeakMap<CallContext, Map<string, readonly Norm[]>> | null = null;
+  /** What a call lists of the norms of each kind (`endingNorms`), kept for this turn alone, while nothing else runs: some
+   *  thousands of acts are asked about in one. */
+  // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+  // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  listedBy(ctx: CallContext): Map<string, readonly Norm[]> {
+    if (this.#listed === null) {
+      this.#listed = new WeakMap();
+      void Promise.resolve().then(() => {
+        this.#listed = null;
+      });
+    }
+    const listed = this.#listed.get(ctx) ?? new Map<string, readonly Norm[]>();
+    this.#listed.set(ctx, listed);
+    return listed;
   }
 
   /** Marks that obligations has served a call, closing every slot. */

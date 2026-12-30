@@ -664,7 +664,7 @@ export function setOffOn({ when }: OccurrenceTrigger, answer: DueDate): Band | n
 }
 
 /** The days a due date may fall on; `null` where there is none. */
-function dueDays(answer: DueDate): Band | null {
+export function dueDays(answer: DueDate): Band | null {
   const value = dueValue(answer);
   const dues = value === null ? [] : typeof value === "object" && "candidates" in value ? value.candidates : [value];
   if (dues.length === 0) return null;

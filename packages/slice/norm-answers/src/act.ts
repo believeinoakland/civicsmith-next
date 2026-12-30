@@ -24,9 +24,9 @@ export type ActHeld = {
 };
 type Dated = Days & { readonly shown: WordsRead<Id<string>> | null; readonly unread: boolean };
 
-export type Ends = { readonly first: string | null; readonly last: string | null };
+type Ends = { readonly first: string | null; readonly last: string | null };
 /** Both ends of a when, as days of a zone, each `null` where it is open. */
-export function endsOf(when: Parameters<typeof bounds>[0], zone: string): Ends {
+function endsOf(when: Parameters<typeof bounds>[0], zone: string): Ends {
   const { earliest, latest } = { earliest: null, latest: null, ...bounds(when) };
   const dayAt = (instant: string): string | null => {
     const day = localDay(instant, zone);
@@ -36,6 +36,9 @@ export function endsOf(when: Parameters<typeof bounds>[0], zone: string): Ends {
   const before = latest === null ? null : `${new Date(Date.parse(latest) - 1000).toISOString().slice(0, 19)}Z`;
   return { first: earliest === null ? null : dayAt(earliest), last: before === null ? null : dayAt(before) };
 }
+/** A day some days after another, or before it. */
+export const dayBeside = (day: string, days: number): string =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 const isBounded = (ends: Ends | null): ends is Days => ends !== null && ends.first !== null && ends.last !== null;
 /** The first and the last day of a when in a zone. Whatever tells an act's day outside this package asks it too. */
 // canon:exh7c2 — Every world date-time is held with its precision and its zone

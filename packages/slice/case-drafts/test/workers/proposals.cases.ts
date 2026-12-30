@@ -83,7 +83,7 @@ export const Cases = casesObject({
     assert.equal(await w.refused("bo", C.askForDrafting, { ...at, is: "flags" }), "capability_missing");
   },
 
-  // canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
+  // canon:5sn82d — The assistant never writes a member's reason, and tells why it thought there was one only to a member who may see what that rests on
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
   // canon:581nzs — The assistant may draft the case's account and its drafting part's texts as labeled proposals, but never a member's reason
   "a proposal states facts and questions, and a member's an opinion, and of nothing the draft has not": async (
@@ -308,7 +308,10 @@ export const Cases = casesObject({
     assert.equal(code(await propose(w, "run", await flags(0, 0))), "too_many");
     assert.equal(code(await propose(w, "run", await flags())), "arguments_malformed");
     const blank = { ...(await flags()), flags: [{ sentence: 0, why: "" }] };
-    assert.equal(code(await propose(w, "run", blank)), "text_malformed");
+    // An AI may give no reason; a member may not, and a blank one is none.
+    assert.equal(code(await propose(w, "dee", blank)), "text_malformed");
+    const spaced = { ...blank, flags: [{ sentence: 0, why: " " }] };
+    assert.equal(code(await propose(w, "run", spaced)), "text_malformed");
     const flagged = await held(w, "run", await flags(0, 2));
     assert.deepEqual(await take(w, draft, flagged, AS_PROPOSED), { ok: false, code: "drafting_unknown" });
     const standing = async () => {

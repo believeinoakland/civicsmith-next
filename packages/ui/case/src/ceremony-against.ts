@@ -8,6 +8,7 @@ import type { CaseNotice } from "@civicsmith/slice-case-check-forms";
 import {
   act,
   called,
+  explained,
   field,
   fold,
   layout,
@@ -144,7 +145,7 @@ function suggestion(view: CeremonyView, here: AgainstHere, question: string, all
       layout(
         "stack",
         strong(thingHere(view, here, String(one.opens))),
-        one.note === null ? null : written(one.note),
+        explained(one.note),
         may ? connecting(view, question, one) : null,
       ),
     ),

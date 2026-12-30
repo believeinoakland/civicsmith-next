@@ -15,9 +15,8 @@ import {
   type NormBindings,
   type PartsReader,
   startNormBinding,
-  type TakenBackReader,
 } from "@civicsmith/substrate-norm-binding";
-import { NORM_BUNDLE, NORMS_PACKAGE, type Norms, startNorms } from "@civicsmith/substrate-norms";
+import { NORM_BUNDLE, NORMS_PACKAGE, type Norms, startNorms, type TakenBackReader } from "@civicsmith/substrate-norms";
 import type { Time } from "@civicsmith/substrate-time";
 
 /** One of the two packages, as a world is asked for its holds. */
@@ -73,6 +72,7 @@ export function startNormsFamily(given: NormsFamilyGiven): NormsFamily {
       ops: opsOf(NORMS.of),
       record: recordOf(NORMS.of, NORMS.bundles),
       dimension: dimensionOf(NORMS.of),
+      takenBackBy,
     }),
   );
   const bindings = made(
@@ -84,7 +84,6 @@ export function startNormsFamily(given: NormsFamilyGiven): NormsFamily {
       work: workOf(BINDING.of, BINDING.kinds),
       norms,
       partsOf,
-      takenBackBy,
       readAs,
     }),
   );

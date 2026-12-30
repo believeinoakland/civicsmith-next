@@ -4,8 +4,7 @@ Item 1277; the flaw notices `n10egwgh5` and `n7zjxhx41`.
 
 ## Owes
 
-- `ui/subjects`: whoever takes up a proposed adoption or imposition can say there that the whole was taken in, or that how much can't be told, and not which provision: that page doesn't read which provisions the rule has. They record it on the rule's own page instead. No page can add a provision to a rule yet (`n2455b02g`), so until one can, most laws that take in one chapter read as undetermined.
-- `ui/subjects`: whoever records that a law takes in a standard can't say there by which section of the law. For a body that the law binds whole nothing hangs on it; for one that adopted only a part of that law, whether the standard binds it reads as undetermined.
+- `ui/subjects`: whoever takes up a proposed adoption or imposition can say there that the whole was taken in, or that how much can't be told, and not which provision: that page doesn't read which provisions the rule has. They record it on the rule's own page instead.
 
 ## For the canon
 

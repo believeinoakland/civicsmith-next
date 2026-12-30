@@ -76,13 +76,15 @@ const PIECES = (t: Creating): readonly Statement[] => [
 ];
 /** The proposals no member has decided on, which never leave; and those decided, which were moved from the first:
  *  taken up (and how), set aside (and why), or closed since the sentences flagged were changed. Of one taken up after
- *  it was set aside, `aside` keeps who had done that, when and why, as JSON. */
+ *  it was set aside, `aside` keeps who had done that, when and why, as JSON. `theirs` is 1 where whoever took one up left
+ *  every word of it as it was, so that its words are theirs and no longer an AI's. */
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 export const PROPOSAL = table("proposal", ["proposal"], "never", PROPOSED);
 export const PROPOSAL_WORDS = table("proposal_words", ["owner", "piece"], "never", PIECES);
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const DECIDED = table("decided", ["proposal"], "exported", PROPOSED, [
   (t) => [sql`ALTER TABLE ${t} ADD COLUMN aside TEXT`],
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN theirs INTEGER`],
 ]);
 export const DECIDED_WORDS = table("decided_words", ["owner", "piece"], "exported", PIECES);
 

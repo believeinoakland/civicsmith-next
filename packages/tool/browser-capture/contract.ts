@@ -211,8 +211,9 @@ export type GivingCost =
   | "source_may_be_asked_again"
   /** The page's address is one over http, so anyone between the source and the member could have changed what came. */
   | "connection_unprotected"
-  /** The file is what the source answers now, which may differ from what the tab shows: a report renewed each day, or
-   *  what a form led to. The tool cannot compare the two. */
+  /** The file is what the browser holds of that address or what the source answers now, and either may differ from what
+   *  the tab shows: a report renewed each day, or what a form led to. The tool cannot tell which of the two it was given,
+   *  nor compare it with the tab. */
   | "file_may_differ";
 /** Every such cost for each kind of copy, in the order shown. Each holds all of fetch's `OWN_BROWSER_COSTS`;
  *  `file_may_differ` is of `as_sent` alone, and `connection_unprotected` of neither: `BeforeGiving` adds it, last, where
@@ -379,8 +380,8 @@ export const readPageSays: (value: unknown) => Outcome<PageSays, NotOurs> = read
 
 /** The browser lets no tool read this tab: one of its own pages, its store, or, in Firefox, a PDF. */
 export type ClosedToTools = "closed_to_tools";
-/** The tab the page was in was closed, or the browser took the access back; or the page answered nothing, as one that
- *  stands still does. */
+/** The tab the page was in was closed, or left that document where the browser tells documents apart, or the browser took
+ *  the access back; or the page answered nothing, as one that stands still does. */
 export type PageGone = "page_gone";
 
 /** Why nothing can be taken here. An address that `beginOwnBrowserFetch` would refuse is told here, by fetch's own
@@ -397,7 +398,10 @@ export type CannotTake =
   /** It is a page of the only team the member keeps, and a team takes no copy of its own pages. */
   | "teams_own_page"
   /** The window is a private one. */
-  | "private_window";
+  | "private_window"
+  /** The tool's own page was loaded again, or opened by no press, so it has no page to look at. Its entry shows this by
+   *  itself: `startTool` is for a press. */
+  | "not_pressed";
 
 /** The member stopped it, on the side that says so. */
 export type YouStopped = "you_stopped";
@@ -524,7 +528,7 @@ export type ToolHost = {
 
 /** No page that says it is a team's is shown, or the one shown is kept already. */
 export type NoTeamToKeep = "no_team_to_keep";
-/** The device's storage did not take the list of teams, which is as it was. */
+/** The device's storage did not give or did not take the list of teams, which is as it was. */
 export type TeamsNotWritten = "teams_not_written";
 /** There is no copy here to save, or no longer one. */
 export type NoCopy = "no_copy";
@@ -538,8 +542,8 @@ export type Tool = {
   /** The member's one act for this page. Takes a team they keep; opens its page, makes the copy, and passes it on once
    *  a member is signed in there and it asks. It does nothing unless `before` is shown and the team is one of those in
    *  it, and is spent by being called: another copy, of this page or the next, takes another press of the tool. A web
-   *  page's copy is of the document `before` spoke of, or nothing is taken (`page_changed`). A file is what the source
-   *  answers at that document's address when it is asked again (`file_may_differ`). */
+   *  page's copy is of the document `before` spoke of, or nothing is taken (`page_changed`). A file is what the browser
+   *  holds of that document's address, or what the source answers there when it is asked again (`file_may_differ`). */
   // canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
   // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
   readonly give: (team: TeamOrigin) => void;
@@ -654,6 +658,11 @@ export const receiveCopy: (host: ReceivingHost) => Receiving = receiveCopyImpl;
 /** The messages of the manifest: the tool's name and what it does, as a store and a browser show them. */
 export type ManifestWordKey = "tool_name" | "tool_description";
 
+/** What the tool's own page heads each list with: what is taken and what is not, the costs of acting, and what a copy
+ *  that was given left out. The words of a list say what is in it, and not which list it is. */
+// canon:r3y9ev — The browser tool reads one page at a press, asks for no site, holds no credential, and leaves out hidden text and what stands in fields
+export type ToolPart = "takes" | "leaves" | "costs" | "left_out";
+
 /** The keys of the words the tool's own page and manifest show, a closed list: every code it can meet. The team's page
  *  is Civicsmith's own, and its words are bound with that page's. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
@@ -669,6 +678,7 @@ export type ToolWordKey =
   | `cannot.${CannotTake}`
   | `stopped.${GivingStopped}`
   | `failed.${NoTeamToKeep | TeamsNotWritten | NoCopy | CopyNotWritten}`
+  | `part.${ToolPart}`
   | "largest"
   | "team.found"
   | "team.keep"

@@ -1300,7 +1300,9 @@ export const openFilingsProposals: Op<
 
 /** Takes the acts that wrote what is to go, a version of a text or a template, an approval, a review or a reason, or a
  *  proposal; the ground and why; and removes all that each wrote for good (rule: whose words): with a version, every
- *  approved file of it. It leaves a tombstone. What was sent is a document, its own package's to remove.
+ *  approved file of it. It leaves a tombstone. A proposal of which the caller isn't told why is as one not there, whether
+ *  the machine gave no reason or it is kept from them, its words gone or not. What was sent is a document, its own
+ *  package's to remove.
  *
  *  While a litigation hold reaches the text, by its action, an entry of it or its project, or that can't be told, the
  *  confidential ground waits and the other three go on; for a template, while any hold stands in the team. What is of

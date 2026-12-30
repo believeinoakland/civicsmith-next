@@ -16,7 +16,6 @@ import type * as C from "../contract.ts";
 import { must } from "./outcome.ts";
 import { within } from "./shapes.ts";
 import type { BindingState } from "./state.ts";
-import { enactmentTakenBack, isUndone } from "./taken-back.ts";
 
 /** Where a norm says something of another: the norm, the portion that a fact or a relation names, or `null`, and the
  *  passage that it cites. */
@@ -29,7 +28,8 @@ export const isLaw = (kind: Norm["kind"]): boolean => LAWS.includes(kind);
 
 /** The portions by which a norm says it: the one named, where the call is told that it is held; else each whose passage
  *  covers the one cited, but any within which another of these lies whose passage is the narrower; and where none does, the
- *  whole, for `null`, by which what was done to any part of it bears. */
+ *  whole, for `null`, by which what was done to any part of it bears. That one was found by its passage doesn't show that it
+ *  is the one: a portion that nobody entered may stand in the same passage (`says` of `forceOn`). */
 // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function provisionsOf(state: BindingState, ctx: CallContext, said: Said): readonly Provision[] {
@@ -70,8 +70,9 @@ function saysBy({ answer: { answer, reason }, ended }: VersionInForce, isAct: bo
 }
 
 /** How the norms that one answer turns on stood on its day, each asked once: a version by itself; and what one says of
- *  another. A norm that counts for nothing was not in force and says nothing. Of one whose enactment a later vote took
- *  back, neither is known from that vote on, though nothing else says that it ended. */
+ *  another. A norm that counts for nothing was not in force and says nothing. What a norm says by a portion that only its
+ *  passage tells is surely over with the whole norm alone. That a later vote took back the one by which a norm was enacted
+ *  is its owner's to judge, by what doesn't count here (`uncounted`). */
 export type Force = {
   readonly version: (norm: NormId) => InForceAnswer["answer"];
   readonly says: (said: Said, isAct: boolean) => Says;
@@ -83,30 +84,25 @@ export function forceOn(state: BindingState, ctx: CallContext, date: string, wit
   const asked = new Map<string, VersionInForce>();
   const read = (key: string, ask: Omit<Parameters<typeof versionInForce>[2], "date">): VersionInForce => {
     const known =
-      asked.get(key) ?? must(versionInForce(state.given.norms, ctx, { ...ask, date }), "a version's in-force answer");
+      asked.get(key) ??
+      must(versionInForce(state.given.norms, ctx, { ...ask, date, uncounted: without }), "a version's in-force answer");
     asked.set(key, known);
     return known;
   };
-  const undone = new Map<NormId, boolean>();
-  const isTakenBack = (norm: NormId): boolean => {
-    const known = undone.get(norm) ?? isUndone(enactmentTakenBack(state, ctx, norm), date, without);
-    undone.set(norm, known);
-    return known;
-  };
   return {
-    version: (norm) => {
-      if (without.has(norm)) return "not_in_force";
-      const { answer } = read(norm, { norm }).answer;
-      return answer === "in_force" && isTakenBack(norm) ? "undetermined" : answer;
-    },
+    version: (norm) => (without.has(norm) ? "not_in_force" : read(norm, { norm }).answer.answer),
     says: (said, isAct) => {
       if (without.has(said.norm)) return "gone";
-      const each = provisionsOf(state, ctx, said).map(({ norm, path }) =>
+      const found = provisionsOf(state, ctx, said);
+      const each = found.map(({ norm, path }) =>
         saysBy(read(`${norm} ${path ?? ""}`, { norm, path, asRule: true }), isAct),
       );
       const [first] = each;
       if (first === undefined || each.some((one) => one !== first)) return "not_known";
-      return first === "holds" && isTakenBack(said.norm) ? "not_known" : first;
+      const isNamed = found.every(({ path }) => path === said.path);
+      if (first === "gone" && !isNamed)
+        return saysBy(read(said.norm, { norm: said.norm }), isAct) === "gone" ? "gone" : "not_known";
+      return first;
     },
     removed: () => [...asked.values()].flatMap(({ answer }) => answer.removed ?? []),
   };

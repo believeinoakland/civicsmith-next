@@ -20,7 +20,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { isDocument } from "./against-seen.ts";
 import { calculationNamed } from "./case-needs.ts";
-import { findingHere, questionHere } from "./case-seen.ts";
+import { type CaseView, findingHere, questionHere } from "./case-seen.ts";
 import { type CeremonyView, materialNamed, noticesIn, which } from "./ceremony-seen.ts";
 import { thingCalled } from "./left-out-stated.ts";
 import { isOwner, line, sentences, small, way } from "./parts.ts";
@@ -34,7 +34,7 @@ const isEndLeft = (one: CaseNotice): one is Ended => one.notice === "duty_ended"
 export const isOfLeftOut = (one: CaseNotice): boolean => isLeft(one) || isEndLeft(one);
 
 /** The thing by the name that the case has or would have for it, else by its own page. */
-function thingHere(view: CeremonyView, { thing, of }: Pick<Left, "thing" | "of">): View {
+function thingHere(view: CaseView, { thing, of }: Pick<Left, "thing" | "of">): View {
   if (thing !== null) return thingCalled(thing as LeftOutThing);
   const id = String(of);
   if (isDocument(id)) return materialNamed(view, id);
@@ -43,9 +43,10 @@ function thingHere(view: CeremonyView, { thing, of }: Pick<Left, "thing" | "of">
   const name = said(id.startsWith("STD-") ? "screen.question.a-rule" : "screen.publish.against-thing");
   return id.startsWith("STD-") ? named({ kind: "norm", id, name, card: [name] }) : name;
 }
-const toQuestion = (view: CeremonyView, finding: string, words: Phrase): View =>
+const toQuestion = (view: CaseView, finding: string, words: Phrase): View =>
   small(way(`/app/question/${encodeURIComponent(finding)}/${encodeURIComponent(which(view).project)}`, words));
-const leftRow = (view: CeremonyView, one: Left, at: number): View =>
+/** One thing left out, with what the case says of it and the way in. */
+export const leftRow = (view: CaseView, one: Left, at: number): View =>
   row({
     key: `${one.notice}-${at}`,
     mark: withIcon("sever"),

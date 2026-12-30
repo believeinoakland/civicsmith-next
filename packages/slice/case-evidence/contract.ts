@@ -140,7 +140,7 @@ import type {
 import type { Analysis } from "@civicsmith/substrate-analysis";
 import type { BindingResolver, Money } from "@civicsmith/substrate-money";
 import type { Norms } from "@civicsmith/substrate-norms";
-import type { Obligations, OccurrenceRead } from "@civicsmith/substrate-obligations";
+import type { Obligations, OccurrenceRead, occurrenceAt, SourceEnded } from "@civicsmith/substrate-obligations";
 import type { Ties } from "@civicsmith/substrate-ties";
 import type { Time } from "@civicsmith/substrate-time";
 import { cannotCarry as cannotCarryImpl } from "./src/cannot-carry.ts";
@@ -174,6 +174,7 @@ import {
   connectionBehind as connectionBehindImpl,
   creditOf as creditOfImpl,
   creditsPublished as creditsPublishedImpl,
+  dutyBehind as dutyBehindImpl,
   evidenceExpungedUnderHold as evidenceExpungedUnderHoldImpl,
   evidenceMovedAfter as evidenceMovedAfterImpl,
   evidenceStill as evidenceStillImpl,
@@ -531,6 +532,19 @@ export const connectionBehind: (
   ctx: CallContext,
   target: ConnectionBehind["target"],
 ) => Outcome<ConnectionBehind, ConnectionUnderived | ConnectionUnseen | ConnectionUnread> = connectionBehindImpl;
+
+/** Takes the handle, the call's context, the project of a case, and an occurrence with the instant it is read as of, and
+ *  answers it as that case has it (`read`): as the call sees it; but where the call has none only because its law or order
+ *  had ended before the day that set it running (`ended`, by what the call sees), as the project's own papers have it, if
+ *  they have it, whoever asks. `reachOf` goes by it, and so does whoever states the leg. */
+// canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+export const dutyBehind: (
+  evidencing: Evidencing,
+  ctx: CallContext,
+  project: Id<string>,
+  asked: Parameters<typeof occurrenceAt>[2],
+) => Promise<{ readonly read: Awaited<ReturnType<typeof occurrenceAt>>; readonly ended: SourceEnded | null }> =
+  dutyBehindImpl;
 
 /** Takes the handle, the call's context and an occurrence as `occurrenceAt` of `substrate/obligations` reads it, and
  *  returns the documents that hold the amounts of its event and the limits of its duty: none where the duty states no

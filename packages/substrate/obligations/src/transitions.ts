@@ -2,7 +2,7 @@
 // `obligation-transitions` alone, and the reads of what was recorded: by date (`transitionsOf`,
 // `transitionsFor`, `stateKnownOn`), the feed of overdue occurrences that reaches members once as "Noticed"
 // (`overdueNoticed`), and the live deadlines time reads.
-import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { append, type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -33,6 +33,7 @@ import { obligorBinding } from "./fields.ts";
 import { type ForceReader, forceBehind, forceReader, withSight } from "./force.ts";
 import { fieldsOf, type Held, heldIds, obligationRow, seenHeld } from "./held.ts";
 import { lastAhead } from "./how-far.ts";
+import { documentsOfLine, type LineBy, limitsOfLine, linesAbove, linesFound, officeCounted } from "./lines.ts";
 import { givenNow, ofEvent, recorded } from "./named.ts";
 import {
   dayOf,
@@ -58,6 +59,7 @@ import {
   isTheirs,
   type Judged,
   limitsOf,
+  linesOf,
   metSeen,
   type Rests,
   recordedOf,
@@ -159,8 +161,9 @@ function limitsOfMatches(
 }
 
 /** Whether the days of an event that these recorded changes turned on are being worked out again, as between a purge and
- *  time's rebuild: one that their source, where it is the one given, was in force or ended by, or that dated what met them;
- *  or one that a match names or is dated by (`matched`), though no change rests on it.
+ *  time's rebuild: one that their source, where it is the one given, was in force or ended by, or that dated what met them
+ *  or bounds a line that they were counted by; or one that a match names or is dated by, or that bounds a line above the
+ *  office (`beside`), though no change rests on it.
  *  Beneath, such an event reads as one that nobody sees, so that an end that stands would read as none. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 function turnsOnStale(
@@ -168,14 +171,15 @@ function turnsOnStale(
   ctx: CallContext,
   source: unknown,
   changes: readonly Row[],
-  matched: readonly string[],
+  beside: readonly string[],
 ): boolean {
   const named = changes.flatMap((row) => {
-    const { force = null, dated = [], match } = json<Rests>(row.rests);
+    const { force = null, dated = [], lines = [], match } = json<Rests>(row.rests);
+    const counted = lines.flatMap((one) => one.dated);
     const isOfSource = force !== null && canonical(force.source) === canonical(source);
-    return [...(isOfSource ? [...force.by, ...force.events] : []), ...dated, match?.event ?? ""];
+    return [...(isOfSource ? [...force.by, ...force.events] : []), ...dated, ...counted, match?.event ?? ""];
   });
-  const events = new Set([...matched, ...named.map((one) => (typeof one === "string" ? one : one.event))]);
+  const events = new Set([...beside, ...named.map((one) => (typeof one === "string" ? one : one.event))]);
   return [...events].some((id) => {
     const event = id.startsWith("EVT-") ? eventOf(state.time, ctx, id) : null;
     return event !== null && !event.ok && event.code === "when_stale";
@@ -248,13 +252,16 @@ type Derived = Omit<ReturnType<typeof deriveOccurrence>, "unread"> & {
   readonly resting: Given["resting"];
   readonly outsiders: readonly Measured[];
 };
-/** By what two sights have one trigger: its day, and what gives that and its status. */
-const triggerKey = ({ trigger, resting }: Given): string =>
-  canonical([trigger, resting && { ...resting, removed: [] }]);
+/** By what two sights have one due date: its trigger's day, what gives that and its status, and the lines by which its
+ *  calendar is found. */
+const dueKey = ({ trigger, resting }: Given, lines: readonly LineBy[] | null): string =>
+  canonical([trigger, resting && { ...resting, removed: [] }, lines]);
 
 /** By which calculations an occurrence is told otherwise to some: one that who is in no project doesn't see (`measuredIn`),
  *  and each thing by which one is stale to some and not to all (the same, `by`), of those that count for anybody or that a
- *  change recorded before rests on. Any other is to each reading as it is to the whole record. */
+ *  change recorded before rests on. Any other is to each reading as it is to the whole record. A thing that leaves only
+ *  whether the duty's rule stands not known (`meets` of a staling) takes from its readings that the duty was met, and not
+ *  the calculation: it is then undetermined to them, and never overdue by that. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 // canon:m3nb22 — A count is a disclosure
 function entriesOf({ evidenceHeld: evidence, outsiders }: Derived, recorded: readonly Row[]) {
@@ -262,28 +269,31 @@ function entriesOf({ evidenceHeld: evidence, outsiders }: Derived, recorded: rea
     measuredIn(one.source, one.calculation);
   const rested = new Set(recorded.flatMap((row) => json<Rests>(row.rests).evidence ?? []).map((one) => named(one)));
   const open = new Set(outsiders.map(named));
-  const [limited, staling] = [new Set<string>(), new Map<string, readonly string[]>()];
+  type Staling = NonNullable<Measured["stalings"]>[number];
+  const isDoubt = (one: Staling) => one.meets !== undefined;
+  const [limited, staling] = [new Set<string>(), new Map<string, readonly Staling[]>()];
+  const keyOf = (one: Measured, { by }: Staling) => (by === null ? [] : [measuredIn(one.source, one.calculation, by)]);
   for (const one of evidence) {
     const standing = (one.stalings ?? []).filter(({ stands }) => stands);
-    const isBySight = standing.length > 0 && !standing.some(({ by }) => by === null);
+    const isBySight = standing.length > 0 && !standing.some((by) => by.by === null && !isDoubt(by));
     const mayCount = one.when !== null && one.meets !== false && (one.current || isBySight);
     if (!open.has(named(one)) && (mayCount || rested.has(named(one)))) limited.add(named(one));
-    if (mayCount && isBySight)
-      staling.set(
-        named(one),
-        standing.flatMap(({ by }) => (by === null ? [] : [measuredIn(one.source, one.calculation, by)])),
-      );
+    if (mayCount && isBySight) staling.set(named(one), standing);
   }
   const all = new Set(evidence.map(named));
   const sees = (key: string, set: readonly string[]) => all.has(key) && (!limited.has(key) || set.includes(key));
   return {
-    keys: [...limited, ...[...staling.values()].flat()],
+    keys: [...limited, ...evidence.flatMap((one) => (staling.get(named(one)) ?? []).flatMap((by) => keyOf(one, by)))],
     /** The evidence of a derivation as a reading has it. */
     of: ({ evidenceHeld }: Derived, set: readonly string[]): readonly Measured[] =>
       evidenceHeld.flatMap((one) => {
-        const by = staling.get(named(one));
-        const current = by === undefined ? one.current : !by.some((key) => set.includes(key));
-        return sees(named(one), set) ? [{ ...one, current }] : [];
+        if (!sees(named(one), set)) return [];
+        const all = staling.get(named(one));
+        if (all === undefined) return [one];
+        const its = all.filter((by) => by.by === null || keyOf(one, by).some((key) => set.includes(key)));
+        const said = all.find(isDoubt)?.meets;
+        const meets = its.some(isDoubt) ? null : said === undefined ? one.meets : said;
+        return [{ ...one, current: its.every(isDoubt), meets }];
       }),
     /** Whether a reading sees the calculation that a change rests on, stale to it or not. */
     isSeen: (one: Rests["evidence"], set: readonly string[]): boolean => one === null || sees(named(one), set),
@@ -297,7 +307,7 @@ function entriesOf({ evidenceHeld: evidence, outsiders }: Derived, recorded: rea
  *  otherwise since, lies outside the days looked in: what was recorded last would else stand though it is so no more. What
  *  is no occurrence, its event lying outside the condition or its source not having been in force, is recorded only where it
  *  once was one, as owed no more, and whatever it is once it is one again; what is owed no more for its source having ended before it was due is an
- *  occurrence, and recorded as any. Whether it was in force, how the event lies by the amounts
+ *  occurrence, and recorded as any. The day that sets it off, by which lines its office's calendar is found, whether it was in force, how the event lies by the amounts
  *  held of it, and what met it, is asked for each reading that the limited documents telling of these make (`readingsBy`), and what is
  *  recorded is told to those readings that lack it (`Rests.told`), one row for each state they come to, for each reason and
  *  each match or evidence that it rests on. A state that turns
@@ -353,14 +363,21 @@ async function recordPart(
   // Whoever sees every document found to tell of the source: one that was missed is told of by nobody.
   const force = isAsked ? readerOf(limiting).force : forceReader(state, ctx, fields);
   const version = Number(held.row.version);
-  /** What an instance comes to by its trigger as a sight has it, with the evidence as the whole record has it. */
-  const derive = (by: CallContext, { trigger, resting }: Given): Derived => {
+  /** What an instance comes to by its trigger and its lines as a sight has them, with the evidence as the whole record has
+   *  it. */
+  const derive = (by: CallContext, { trigger, resting }: Given, lines: readonly LineBy[] | null): Derived => {
     const one = deriveOccurrence(state, by, id, version, fields, trigger, asOf, force, resting, null, ctx);
-    return { ...one, resting, outsiders: evidenceFor(state, withSight(ctx, []), one.ask).evidence };
+    const rests = lines === null ? one.rests : { ...one.rests, lines };
+    return { ...one, rests, resting, outsiders: evidenceFor(state, withSight(ctx, []), one.ask).evidence };
   };
-  /** What an instance comes to for each of its readings, those that share its trigger sharing one derivation. */
+  const above = linesAbove(state, ctx);
+  const lining = above(officeCounted(fields));
+  const limitsOfLines = lining.flatMap((one) => limitsOfLine(state, ctx, one));
+  /** What an instance comes to for each of its readings, those that share its trigger and its lines sharing one
+   *  derivation. */
   const readBy = (given: Given) => {
-    const one = derive(ctx, given);
+    const found = linesFound(state, ctx, fields, given.trigger);
+    const one = derive(ctx, given, found);
     const { trigger } = given;
     const event = trigger.kind === "event" ? eventOf(state.time, ctx, trigger.ref) : null;
     const dating = event?.ok ? limitsOfEvent(state, event.value) : [];
@@ -372,6 +389,7 @@ async function recordPart(
       [
         // The day first, since all else hangs on it.
         dating,
+        limitsOfLines,
         one.rests.force === null && dating.length === 0 ? [] : limits,
         // Each event's own alone, since only so many projects are told apart.
         limitsOfFacts(state, ctx, one.lies?.by ?? []),
@@ -380,25 +398,31 @@ async function recordPart(
       ],
       recorded.map((one) => json<Rests>(one.rests)),
     );
-    const dated = new Set<string>(dating.flat());
-    const bySight = new Map<string, Derived | null>([[[...dated].sort().join(" "), one]]);
-    const byTrigger = new Map<string, Derived>([[triggerKey(given), one]]);
+    const moving = new Set<string>([...dating, ...limitsOfLines].flat());
+    const bySight = new Map<string, Derived | null>([[[...moving].sort().join(" "), one]]);
+    const byDue = new Map<string, Derived>([[dueKey(given, found), one]]);
     /** The derivation of who is in the projects; `null` where they don't see the event, or that it names the entity. */
     const derivedFor = (set: readonly string[]): Derived | null => {
-      const projects = set.filter((one) => dated.has(one)).sort();
+      const projects = set.filter((one) => moving.has(one)).sort();
       const key = projects.join(" ");
       const known = bySight.get(key);
       if (known !== undefined) return known;
       const by = withSight(ctx, projects);
-      const { trigger: its, resting } = ofEvent(state, by, held, trigger.ref);
-      const as = its?.ref === trigger.ref ? { trigger: its, resting } : null;
-      const found = as && (byTrigger.get(triggerKey(as)) ?? derive(by, as));
-      if (as !== null && found !== null) byTrigger.set(triggerKey(as), found);
-      bySight.set(key, found);
-      return found;
+      const { trigger: its, resting } = trigger.kind === "event" ? ofEvent(state, by, held, trigger.ref) : given;
+      if (its?.ref !== trigger.ref) {
+        bySight.set(key, null);
+        return null;
+      }
+      const as = { trigger: its, resting };
+      const lines = linesFound(state, by, fields, its);
+      const due = dueKey(as, lines);
+      const derived = byDue.get(due) ?? derive(by, as, lines);
+      byDue.set(due, derived);
+      bySight.set(key, derived);
+      return derived;
     };
     const bySet = sets.map((set) => ({ set, one: derivedFor(set) }));
-    return { ...one, among, matched, measured, recorded, bySet, isDated: dating.length > 0, count: byTrigger.size };
+    return { ...one, among, matched, measured, recorded, bySet, isDated: dating.length > 0, count: byDue.size };
   };
   const derived: ReturnType<typeof readBy>[] = [];
   const unreadNow: SourceUnread[] = [];
@@ -420,13 +444,16 @@ async function recordPart(
     read ??= forceReader(state, withSight(ctx, []), fields)({ earliest: today, latest: today }).read;
     return read;
   };
-  const matchedTo = derived.flatMap(({ matched }) => matched.events);
+  const turning = [
+    ...derived.flatMap(({ matched }) => matched.events),
+    ...lining.flatMap(({ dated }) => dated.map(({ event }) => event)),
+  ];
   const isStale = turnsOnStale(
     state,
     ctx,
     source,
     derived.flatMap(({ recorded }) => recorded),
-    matchedTo,
+    turning,
   );
   const missed = instances.unread ?? unreadNow[0];
   const refused = missed ?? (isStale ? { why: "refused" as const, code: null } : undefined);
@@ -476,7 +503,10 @@ async function recordPart(
           const { concerning = null, governing = null, status = null, ...on } = json<Rests>(one.rests);
           const isGiven =
             trigger.kind !== "event" || eventSeen(state, sight, trigger.ref, { entity: concerning, governing, status });
-          return isGiven && metSeen(state, sight, on, asks) && measured.isSeen(on.evidence, set) ? "seen" : "hidden";
+          const lines = linesOf(one, on, held.versions, above);
+          return isGiven && metSeen(state, sight, on, lines, asks) && measured.isSeen(on.evidence, set)
+            ? "seen"
+            : "hidden";
         };
         const last = changesTold(recorded, judge).at(-1)?.said;
         // An event outside the days, by a limited document, is one of theirs only where they were told of it.
@@ -567,9 +597,11 @@ async function recordPart(
                 },
               }),
         };
-        // What is owed no more goes with whatever said so; any other state with what its trigger's day was read from alone.
+        // What is owed no more goes with whatever said so; any other state with what its trigger's day and the lines by which
+        // its due date was counted were read from alone.
         const days = triggerFrom(state, ctx, id, { trigger }, rests);
-        const documents = [...new Set([...days, ...(saidBy(as) as readonly Id<string>[])])].sort();
+        const lines = (rests.lines ?? []).flatMap((one) => documentsOfLine(state, ctx, one));
+        const documents = [...new Set<string>([...days, ...lines, ...saidBy(as)])].sort();
         const { sourceInForce, sourceEnded } = derivation;
         const rested = {
           ...withoutSource(derivation),

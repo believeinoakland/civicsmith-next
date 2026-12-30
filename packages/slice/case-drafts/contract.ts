@@ -66,6 +66,7 @@ import type {
   RefusedWhy,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { DespiteHold } from "@civicsmith/kernel-passages";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -85,6 +86,7 @@ import type {
 import type {
   Acceptance,
   DraftMark,
+  FreeWords,
   OpenProposal,
   ProposalHeld,
   ProposalSetAside,
@@ -127,6 +129,10 @@ import {
   writeDraft as writeDraftImpl,
 } from "./src/declare.ts";
 import { draftsWorkedAfter as draftsWorkedAfterImpl } from "./src/drafts.ts";
+import {
+  DRAFTING_FREE_WORDS as DRAFTING_FREE_WORDSImpl,
+  draftingWordsExpungedUnderHold as draftingWordsExpungedUnderHoldImpl,
+} from "./src/free-words.ts";
 import {
   copyJoined as copyJoinedImpl,
   draftHeld as draftHeldImpl,
@@ -205,8 +211,8 @@ export type CaseDraftsStart = {
 /** A registration with another package was refused; the detail names the package and carries its code. */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes what case-drafts is given; registers its one consumer; provides every op below; and returns the handle, or
- *  refuses. Called once by the composition root, at startup.
+/** Takes what case-drafts is given; registers its one consumer and what removes an AI's words (`WordsForgetter` of
+ *  `kernel/work`); provides every op below; and returns the handle, or refuses. Called once by the composition root, at startup.
  *
  *  The consumer, `kept-versions`, removes the versions kept under a litigation hold that covers them no more, should
  *  `draftHoldReleased` never have been called. It wants no wake while nothing is kept that no hold covers. */
@@ -972,7 +978,7 @@ export type ProposedSentence = Omit<DraftSentenceAsked, "cites"> & { readonly ci
  *  - `what_changed`: what changed in this edition and, as far as can be told, why; a description and no list of
  *    differences. It is refused of a draft that would be a first edition;
  *  - `flags`: sentences of the account, as it stood at `over`, that what they cite does not support, by place from
- *    zero, each with why. It proposes no words, and is closed for a sentence whose words or cites change; while any is
+ *    zero, each with why, for which the assistant may give a text of nothing. It proposes no words, and is closed for a sentence whose words or cites change; while any is
  *    left, `over` and the places it is read with are those of the account as it now stands.
  *  A drafted sentence is a fact or a question, and a member's proposal may hold an opinion, which the assistant never gives
  *  of its own; never a reason, which is a member's, nor commentary, narrative or framing. */
@@ -990,9 +996,14 @@ export type Drafting = { readonly project: string; readonly draft: string } & (
     }
 );
 
+/** Where a machine's own words stand in what it proposes (`FreeWords` of `kernel/work`, and the rule of its head): the
+ *  sentences are the proposal itself; why a sentence is flagged stands beside it. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const DRAFTING_FREE_WORDS: FreeWords = DRAFTING_FREE_WORDSImpl;
+
 /** A sentence proposed is stated as something that no proposal holds, or as an opinion by the assistant. */
 // canon:581nzs — The assistant may draft the case's account and its drafting part's texts as labeled proposals, but never a member's reason
-// canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
+// canon:5sn82d — The assistant never writes a member's reason, and tells why it thought there was one only to a member who may see what that rests on
 // canon:j08amc — A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
 export type StatedAsRefused = "stated_as_refused";
 
@@ -1048,7 +1059,9 @@ export const askForDrafting: Op<
 
 /** Takes a project and what `kernel/work` asks of such a read, and answers the proposals no member has decided on, or
  *  with `aside` those set aside, the oldest first; by `about`, all where it names this project, else those made in a run
- *  over a question it names. One that cites what the caller may not see is left out, and one whose words were expunged. */
+ *  over a question it names. Left out are one that cites what the caller may not see, one whose words were expunged, and
+ *  sentences of a machine's whose run had read more than the caller may see; why such a machine flagged a sentence is
+ *  then a text of nothing, and why another member set it aside `null`. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -1060,7 +1073,7 @@ export const openDraftings: Op<
 > = openDraftingsImpl;
 
 /** No proposal of that id is in the project; it is taken up, or set aside where the act is to set it aside, or its words
- *  were expunged; or the caller may not see all it names; or, to be taken up, it is `flags`, which a member answers by
+ *  were expunged; or the caller may not see all it names, or all that a machine's sentences rest on; or, to be taken up, it is `flags`, which a member answers by
  *  changing the sentence. */
 export type DraftingUnknown = "drafting_unknown";
 
@@ -1375,12 +1388,16 @@ export type WordsPlace =
  *  check answered (`askHold` of `kernel/store`); and removes for good what stands there, leaving tombstones and, at a
  *  part, that it was done (`PartShown.removed`); or refuses, `place` telling which of the places given, from 0. With
  *  the account go the flags on its sentences, open and decided. A proposal that names what the caller may not see is as
- *  one not there, by its id, whether that is hidden from them or gone. Of `proposals_of_gone` go those alone of which
- *  the caller may see all that isn't gone (`CopyKeeper.gone`): one that names a hidden thing too stays, untold, for
- *  somebody who may see that; and where none goes there is nothing there. Where a part goes, the copy is dated by it, as
- *  a change of words; else the caller says what changed (`copyJoined`). Whether the member may expunge and whether the ground is complete and listed, the caller judges
- *  first, and the caller takes the evidence away, which `CopyKeeper` is not asked to do from here. A throw or a refusal
- *  undoes the whole act. */
+ *  one not there, by its id, whether that is hidden from them or gone; and so, by either place, is one whose sentences a
+ *  machine wrote that had read more than they may see. So too, by its id, is one that flags sentences of which they are
+ *  told no word, neither why nor why it was set aside, whether none stands there or it is kept from them. Of
+ *  `proposals_of_gone` go those alone of which the caller may see all that isn't gone (`CopyKeeper.gone`): one that names
+ *  a hidden thing too, or that a machine sent whose run had read what they may not see, whoever took it up since and
+ *  whether or not anything of it is kept from them, stays, untold, for somebody who may see that; and where none goes
+ *  there is nothing there. Where a part goes, the copy is dated by it, as a change of words; else the caller says what
+ *  changed (`copyJoined`). Whether the member may expunge and whether the ground is complete and listed, the caller
+ *  judges first, and the caller takes the evidence away, which `CopyKeeper` is not asked to do from here. A throw or a
+ *  refusal undoes the whole act. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -1397,6 +1414,20 @@ export const takeOutWords: (
   NothingThere | ChangedFirst | GroundIncomplete | HoldInPlace | HoldUnknown,
   Pick<RefusedWhy, "facts">
 > = takeOutWordsImpl;
+
+/** Takes the handle, a project, a position to read after (`null` for the start) and a limit, and returns, in order, what
+ *  went of a machine's own words in the project's proposals, since something that their run had read was expunged, while
+ *  a litigation hold stood in the team or could not be asked: one for each proposal, by the ground and the member of that
+ *  expunging, `over` always `null`, for the package that keeps the holds. What `takeOutWords` takes its caller tells of.
+ *  Internal: it applies no sight. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const draftingWordsExpungedUnderHold: (
+  drafts: CaseDrafts,
+  project: Id<string>,
+  after: number | null,
+  limit: number,
+) => { readonly expunged: readonly DespiteHold<number>[]; readonly next: number | null } =
+  draftingWordsExpungedUnderHoldImpl;
 
 /** Takes the handle, a text and what it is, and returns it as it is kept, without the space around it, or refuses it as
  *  a draft's own are (`TextMalformed`): `name` is a person's, on one line and with no telephone number or street
