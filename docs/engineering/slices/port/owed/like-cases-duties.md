@@ -73,7 +73,7 @@ Of part 1:
 
 Part 2 states here, in the form above and in its own pull request, whom it tells. Until then nothing of it has changed. By the contracts as drawn, all of it done in that pull request:
 
-1. `NoteCode`, `overdueOn`, `DueQuery`, `DueAnswer`, `StatedBy`, `DueSetBy`, `OwnDays`, `OwnDaysFrom` and `OwnDaysTrace` of `found/civil-time`: `substrate/calendar`, `edge/words` and `ui/subjects`. No other asks for such a count, so none is answered with one: `slice/action-dates`, `slice/plans` and `ui/matter` have nothing to do.
+1. `NoteCode`, `overdueOn`, `DueQuery`, `DueAnswer`, `StatedBy`, `DueSetBy`, `OwnDays`, `OwnDaysFrom` and `OwnDaysTrace` of `found/civil-time`: `substrate/calendar`, `substrate/obligations` (`overdueOn`), `edge/words` and `ui/subjects`. No other asks for such a count, so none is answered with one: `slice/action-dates`, `slice/plans` and `ui/matter` have nothing to do.
 2. `OwnDaysAsk`, `dueDate` and `LiveDeadline` of `substrate/calendar`: `substrate/obligation-forms` and `substrate/obligations`. `DueAsk` stays as it is, so the clocks of `slice/action-dates` do too.
 3. `DueBasis`, `dueAsked`, `Match`, `MatchTakenBack`, `Occurrence` and `TransitionCause` of `substrate/obligation-forms`: `substrate/obligations` and `ui/subjects`. Whoever else reads an occurrence is answered as before: with one taken back, `match` is `null`, as where nobody matched anything.
 4. `matchOccurrence`, `NothingMatched`, `MatchTakenBack`, `withdrawObligation` and `liveDeadlines` of `substrate/obligations`: `edge/words` and `ui/subjects`.
