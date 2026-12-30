@@ -36,17 +36,19 @@ const OF_SHEET = words(
     "pageMargins pageSetup headerFooter rowBreaks colBreaks drawing legacyDrawing legacyDrawingHF drawingHF picture " +
     "oleObjects controls tableParts extLst AlternateContent",
 );
-/** What later programs add to a sheet or a workbook. */
+/** What later programs add to a sheet or a workbook, or to a thing in one: a condition's number (`id`). */
 const ADDED = words(
-  "conditionalFormattings dataValidations sparklineGroups slicerList slicerCaches workbookPr calcFeatures extCalcPr",
+  "conditionalFormattings dataValidations sparklineGroups slicerList slicerCaches workbookPr calcFeatures extCalcPr id",
 );
-const isAdded = (x: Element): boolean =>
-  x.local !== "ext" || x.parent?.parent?.parent !== null || ADDED.has([...x.children()][0]?.local ?? "");
+const isAdded = (x: Element): boolean => x.local !== "ext" || ADDED.has([...x.children()][0]?.local ?? "");
 
 const clearSheet: Clear = (m, e) => {
   takeOut(m, e, (x) => (x.parent !== null && x.parent.parent === null && !OF_SHEET.has(x.local)) || !isAdded(x));
-  // What a cell keeps beside its words, the fields of a value or a picture, stands in parts that go: these name it.
-  for (const x of m.elements) if (x.local === "c") without(m, e, x, (name) => name === "vm" || name === "cm");
+  // What a cell keeps beside its words, the fields of a value or a picture, stands in parts that go: these name it. A
+  // link says what its cell said when it was made.
+  for (const x of m.elements)
+    if (x.local === "c") without(m, e, x, (name) => name === "vm" || name === "cm");
+    else if (x.local === "hyperlink") without(m, e, x, (name) => name === "display");
   return "program_data";
 };
 
@@ -102,13 +104,15 @@ const OF_OBJECT = words(
     "Default Help Cancel Dismiss MultiLine VScroll VTEdit WidthMin SelType JustLastX MapOCX RecalcAlways AutoScale",
 );
 
-/** A picture of cells refuses the copy unless they are clean; the words of a shape that shows one become a mark. */
+/** A picture of cells refuses the copy unless they are clean, and so does a shape as large as the words of one that it
+ *  shows; those of any other shape become a mark. */
 const clearDrawing: Clear = (m, e, isClean) => {
   for (const x of m.elements) {
     const pictured = /^Fmla(?:Pict|Txbx)$/.test(x.local) ? textIn(m, x) : valueOf(m, x, "cellRange");
     if (pictured?.trim() && !isClean(pictured)) throw unproven("picture_unread");
     const shows = valueOf(m, x, "textlink");
     if (!shows || isClean(shows)) continue;
+    for (let i = x.index; i < x.past; i++) if (m.elements.at(i)!.local === "spAutoFit") throw unproven("part_unread");
     [...m.textsIn(x.open, x.close)]
       .filter((t) => t.in?.local === "t")
       .forEach((t, i) => {
@@ -123,14 +127,15 @@ const clearDrawing: Clear = (m, e, isClean) => {
 /** A chart keeps its figures and words where every reference in it is clean and it has no figures of its own; else no
  *  word of it stays but its references, from which a program draws it again. */
 const clearChart: Clear = (m, e, isClean) => {
-  const from = m.elements.filter((x) => /^(?:f|sqref)$/.test(x.local));
+  const from = m.elements.filter((x) => /^(?:f|nf|sqref)$/.test(x.local));
   const isOwn = (x: Element): boolean => /Lit$/.test(x.local);
   const stays = from.length > 0 && from.every((x) => isClean(textIn(m, x))) && !m.elements.some(isOwn);
-  // A map keeps the places it asked for, of whatever cells.
+  // A map keeps the places it asked for, of whatever cells; and where a legend stands may tell how wide its words were.
   const goes = (x: Element): boolean =>
     x.local === "geoCache" ||
     (!stays &&
-      (/Cache$|^(?:lvl|extLst)$/.test(x.local) || (x.parent !== null && isOwn(x.parent) && x.local !== "ptCount")));
+      (/Cache$|^(?:lvl|extLst|layout)$/.test(x.local) ||
+        (x.parent !== null && isOwn(x.parent) && x.local !== "ptCount")));
   const isIn = (x: Element | null): boolean => x !== null && (goes(x) || isIn(x.parent));
   takeOut(m, e, goes);
   for (const t of stays ? [] : m.texts)
@@ -172,36 +177,52 @@ const OF_ODS = words(
   "calculation-settings content-validations label-ranges table named-expressions database-ranges forms variable-decls " +
     "sequence-decls user-field-decls dde-connection-decls",
 );
+/** What one of those holds. */
+const OF_ODS_SHEET = words(
+  "title desc table-source dde-source table-protection forms shapes table-column-group table-header-columns " +
+    "table-columns table-column table-row-group table-header-rows table-rows table-row soft-page-break " +
+    "named-expressions conditional-formats sparkline-groups",
+);
+const isOdsStray = ({ local, parent }: Element): boolean =>
+  (parent?.local === "spreadsheet" && !OF_ODS.has(local)) ||
+  (parent?.local === "table" && parent.parent?.local === "spreadsheet" && !OF_ODS_SHEET.has(local));
 
 const clearOdsBook: Clear = (m, e) => {
   // The words of a pivot table stand in cells as any others; a scenario is a sheet that says what cells would be.
   if (m.elements.some((x) => /^(?:data-pilot-tables?|scenario)$/.test(x.local))) throw unproven("part_unread");
-  takeOut(m, e, (x) => x.parent?.local === "spreadsheet" && !OF_ODS.has(x.local));
+  takeOut(m, e, isOdsStray);
   // A field of a form that is linked to a cell keeps what that says, and a list what the cells do that it offers.
   for (const x of m.elements) {
     if (!valueOf(m, x, "form:linked-cell") && !valueOf(m, x, "form:source-cell-range")) continue;
-    for (let i = x.index; i < x.past; i++)
+    for (let i = x.index; i < x.past; i++) {
+      const of = m.elements.at(i)!;
+      // Whatever else a program notes of it, by names of its own.
+      if (of.name === "form:properties") e.put(of.from, of.to, "");
       without(
         m,
         e,
-        m.elements.at(i)!,
+        of,
         (name) => /^form:(?:current-)?(?:value|state|selected)$/.test(name) || (i > x.index && name === "form:label"),
       );
+    }
     for (const t of m.textsIn(x.open, x.close)) e.put(t.from, t.to, "");
   }
   return "hidden_words";
 };
 
-/** By the same rule as `clearChart`; what it kept stands in a table of its own. */
+/** By the same rule as `clearChart`; what it kept stands in a table of its own, and where its legend, its title and its
+ *  axes stand was reckoned from how wide their words were. */
 const clearOdsChart: Clear = (m, e, isClean) => {
   const from: string[] = [];
   for (const x of m.elements)
     for (const a of x.attrs)
-      if (/cell-(?:range-)?address$/.test(a.name)) from.push(expand(m.source.slice(a.from, a.to)));
+      if (/cell-(?:range|(?:range-)?address)$/.test(a.name)) from.push(expand(m.source.slice(a.from, a.to)));
   if (from.length > 0 && from.every((one) => isClean(one))) return "chart_values";
   for (const t of m.texts) if (m.source.slice(t.from, t.to).trim() !== "") e.put(t.from, t.to, "");
+  takeOut(m, e, (x) => x.local === "coordinate-region");
   for (const x of m.elements)
     if (x.local === "table-cell") without(m, e, x, (name) => !/(?:-repeated|-spanned|:style-name)$/.test(name));
+    else if (/^chart:(?!chart$)/.test(x.name)) without(m, e, x, (name) => /:(?:x|y|width|height)$/.test(name));
   return "chart_values";
 };
 
