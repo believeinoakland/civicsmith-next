@@ -44,7 +44,7 @@ import {
   valueIn,
   valueOf,
 } from "./parts.ts";
-import { type Question, type QuestionView, removedKnown, type Shown, takenBack } from "./seen.ts";
+import { isUntaken, type Question, type QuestionView, removedKnown, type Shown, takenBack } from "./seen.ts";
 import { keyOf, type Leg, placeOf, quotedWhole, saidOf, type Told, targetOf, toldOf } from "./targets.ts";
 
 const missing = (what: Phrase): Missing => ({ missing: what });
@@ -527,7 +527,8 @@ function newerOf(view: QuestionView, question: Question, shown: Shown, leg: Leg)
 /** What a member can look into of a passage, each opened by a press and shown beneath it. */
 function lookingInto(view: QuestionView, question: Question, shown: Shown, leg: Leg): View | null {
   const target = targetOf(leg);
-  if (target.kind !== "content") return null;
+  // Nothing is written from a suggestion that nobody has taken up.
+  if (target.kind !== "content" || (shown.account !== null && isUntaken(shown.account))) return null;
   const { memory, remember } = view;
   const { version } = shown;
   const open = memory.doing?.leg === leg.leg && memory.doing.version === version ? memory.doing.what : null;

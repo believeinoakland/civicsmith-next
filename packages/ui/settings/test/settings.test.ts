@@ -834,6 +834,29 @@ test("taking a proposal up asks only for what is saved with it, and says what co
   assert.equal(taken.says("screen.bias.take-up-says"), 1);
 });
 
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+test("a proposal that was set aside stands apart, and taking it up begins a set with it", () => {
+  const kept: { readonly writing?: { readonly proposal: string | null } }[] = [];
+  const source = { name: "A paper", address: null };
+  const proposal = { title: "A set", project: null, source, statements: [], bars: [], doesNotEnforce: null };
+  const aside = { by: "rosa", at: AT, reason: "Not now." };
+  const one = { id: "PROP-1", request: null, proposal, by: "agent", machine: true, at: AT, aside };
+  const at = drawn(bias, {
+    readings: { ...lens(NONE_IN_FORCE), proposalsAside: yes({ items: [one], next: null }) },
+    memory: { view: "policy" },
+    remember: (what) => void kept.push(what as (typeof kept)[number]),
+  });
+  assert.equal(at.says("screen.shell.aside-count"), 1);
+  JSON.stringify(at.view, (_, part: { readonly options?: { readonly label?: string; readonly does?: () => void } }) => {
+    if (part?.options?.label === "screen.bias.take") part.options.does?.();
+    return part;
+  });
+  assert.deepEqual(
+    kept.map(({ writing }) => writing?.proposal),
+    ["PROP-1"],
+  );
+});
+
 // canon:2j6wq5 — Declare a bias set and adopt it
 // canon:y830vm — An administrator's powers beyond membership, and nothing else
 test("a contributing member offers a set, and only who decides accepts its words and adopts it", () => {

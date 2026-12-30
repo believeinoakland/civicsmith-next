@@ -167,6 +167,10 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
       look(OPS.openReadingProposals, { request: null, ...listed("proposals", ASKED_ABOUT) }),
       ({ items }) => items.map(({ proposal }) => proposal.proposes),
     ),
+    proposalsAside: withSubjects(
+      look(OPS.openReadingProposals, { request: null, aside: true, ...listed("proposalsAside", ASKED_ABOUT) }),
+      ({ items }) => items.map(({ proposal }) => proposal.proposes),
+    ),
     stated: withSubjects(look(OPS.statedReadings, listed("stated", ASKED_ABOUT)), ({ items }) =>
       items.map(({ holds }) => holds),
     ),
