@@ -1,4 +1,4 @@
-# Port B: where it stands (30 December 2026, 07:44 UTC)
+# Port B: where it stands (30 December 2026, 09:35 UTC)
 
 For a session that starts with nothing but this repository. Port B #17 (`session_012hdw2SyeiPDhzh9xSavtvd`) followed Port B #16, beside the main chain ([`HANDOFF.md`](HANDOFF.md)), and stops with this page at half its context (item [1137](rulings/1137.md)). Nothing here waits for Bob's word (item [1160](rulings/1160.md)) but what its reading (4) keeps held: asking an AI model (item [1135](rulings/1135.md)), money and accounts, the trial installation, and what CLAUDE.md reserves. Read heads, notices and pull requests again: what is said here is of the hour above.
 
@@ -14,7 +14,7 @@ For a session that starts with nothing but this repository. Port B #17 (`session
 
 **A. In hand**
 
-1. **claude/sm-b17-portions** (`b17-portions`: `read-1.md`, `left.md`, `pr.md`, `ids.txt`; head `7da207067`): 1266 step 2, what was done to "5" for "5(a)" (`nh6e832yy`), and 1272, an override drops a duty only where its norm is shown to bind whoever owes it (`n6hv17szk`). Read by one; that reader's mends (`f9bd2e6e1`, `7da207067`) are still to be read by another, and its suites are due. **It waits for Port's claude/br-joint-37**, which holds claude/br-every-day (1268): Port #36 tells when that is on `main`. Then `main` is taken in, and by Port's word we make two small changes in `slice/norm-answers` there: `displacing` (`src/list.ts`) goes by `own` of `overridesAt`, or a doubtful override would read as sure; and a rule judged whole is asked with `asRule`. After that a reading, the suites once, and the merge.
+1. **claude/sm-b17-portions** (`b17-portions`: `read-1.md`, `left.md`, `pr.md`, `ids.txt`; head `7da207067`): 1266 step 2, what was done to "5" for "5(a)" (`nh6e832yy`), and 1272, an override drops a duty only where its norm is shown to bind whoever owes it (`n6hv17szk`). Read by one; that reader's mends (`f9bd2e6e1`, `7da207067`) are still to be read by another, and its suites are due. **It waits for nothing any more:** Port's joints 36 and 37 (pull requests 1313 and 1314, with claude/br-every-day, 1268) are on `main` since 09:17 UTC. First `main` is taken in, and by Port's word we make two small changes in `slice/norm-answers` there: `displacing` (`src/list.ts`) goes by `own` of `overridesAt`, or a doubtful override would read as sure; and a rule judged whole is asked with `asRule`. After that a reading, the suites once, and the merge.
 2. **claude/sm-b17-ends** (`b17-ends`), on top of it: section B.
 3. Both decide what is said of a government: they are read by somebody new until a reading finds nothing that weighs. They land together, so that the suites run once.
 
@@ -40,7 +40,7 @@ Then **item 1277** (`n10egwgh5`, `substrate/standards` `incorporate`), by Arch b
 
 **F. After the first internal walk (item 1255):** the rest of like cases and of what a government is held to, by [`like-cases.md`](../engineering/slices/port/owed/like-cases.md) and [`held-to.md`](../engineering/slices/port/owed/held-to.md): duties step 4 (`nk11dd1v5`), the count in a project (9b: `b13-papers/unit-9b.md`; `nd557aecj`), rules asked of the assistant (`nn913fa1k`), 10a, 10b, 6, 11, 12, 13. An override that reaches only some offices can't be recorded yet (`nx4h7x`; Arch: it may wait). `na7yv3akp`, `n6xr883vv`, `nnmmqe64a`, `n7hc53vkf`, AIs that read poor pages and the proposed determination: as `b15-notices/work.md` has them.
 
-**With Port #36** (`session_012hdw2RmZueQtGHr6jm3b8v`): merges are told as each lands. Told to it for `slice/norm-answers`: go by `portionRelation` in its own `turnsOf`, heed `own` of an override, ask a rule judged whole with `asRule`. Its joint 36 closes `nzaxfgg19`, and joint 37 brings the wizards, 1268 and 1270. Comments in `determinations`, `case-checks` and `filings` still say "a frozen table of acts" alone.
+**With Port #37** (`session_012hdw2S8fAjPYSjakR6c27a`, after Port #36): merges are told as each lands. Told to it for `slice/norm-answers`: go by `portionRelation` in its own `turnsOf`, heed `own` of an override, ask a rule judged whole with `asRule`. Its joints 36 and 37 are on `main`, and `n98e54kzd` is closed; it lands claude/br-14b next. Comments in `determinations`, `case-checks` and `filings` still say "a frozen table of acts" alone.
 
 **What the assistant and its panel don't do yet** stands under "Owes" of [`ui-ai-panel.md`](../engineering/slices/port/owed/ui-ai-panel.md); no real AI has been called. `looksTested` stays `false` until its test (Arch's) and Bob's word on `mhtmea`.
 
