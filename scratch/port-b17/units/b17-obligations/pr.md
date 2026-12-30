@@ -8,6 +8,9 @@
 - **A recorded change goes with a document only where its state, or its day, was read there.** What its source was read to say is kept in a table of its own (`source_said`) and goes alone; the change stays in its place, so nobody is noticed of one lapse twice. Whoever saw the document keeps their "Overdue" too, with their own reading of the law beside it.
 - **That nothing is owed is told to each by the documents that they have it by.** Readers who have it by another document get a row of their own, a second later, so the expunging of one paper takes it from its own readers alone.
 
+- **Why it changed is told truly.** Where a figure that paid a duty is withdrawn, or the day of what met it becomes unsure, the change to "undetermined" says that what it rests on changed, and not that somebody matched something.
+- **What a duty left undetermined by a figure rests on names each figure that may count,** since the occurrence doesn't say which did. The page says of a calculation of days not over that it hasn't met the duty so far, and not that it doesn't say whether it is enough.
+
 ## Stored projects
 
 `source_said` is a new table with its own first step. Rows recorded before it hold the answer in their derivation, and are read and expunged as they were.

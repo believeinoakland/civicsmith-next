@@ -36,3 +36,13 @@
 - COUNT of avoidable runs: 8 (+ matched-to before its types passed; an old case of parted.cases.ts)
 - 1304 ON MAIN (8d38fa494). 1252+1254 joined on claude/sm-b17-acts (worktree sm-b17-acts), one PR. Port's joint 36 running (nzaxfgg19; opens slice/case-*, publication, docket, success-records, edge/words, ui/case, ui/published); 1268 being read
 - claude/sm-b17-acts: merged by me (27eb1dda7), types running; pr.md, ids.txt in b17-acts; NEEDS a short reader of the joining; then open17.sh acts, bg.sh <pr> nm7053877,nccjezva9,ng0zj11r1; tell Arch: folds x6e7zq, 71c24g/a1s848, m3dd1t; count of runs
+- why-rest: FIRST reader done (read-1.md): real leak mended (uptakeKept in kernel/work, d88e2b968). NEXT SLOT: SECOND new reader, who takes main in (1304 changed norm-binding), runs the suites once: kernel/work, money, norm-binding, ties, app/plane; raises a notice on an extent's `ref` (found/passages: text nothing holds to the document) if true. For Arch: 5qbxm3 clause (pr.md)
+- short reader of claude/sm-b17-acts going -> b17-acts/read.md
+- PR 1305 (1252+1254, claude/sm-b17-acts) OPEN, read, lander running: ids nm7053877,nccjezva9,ng0zj11r1. When merged: Arch (folds x6e7zq, 71c24g/a1s848, m3dd1t; count of avoidable runs); Port (comments "a frozen table of acts" alone in determinations, case-checks, filings; wording calculation_for_team changed)
+- why-rest SECOND reader going (read-2.md)
+- NEXT SLOTS in order: norm-binding of n98e54kzd (b16-norm-days/norm-binding.md) on claude/sm-b17-binding [wait: why-rest touches norm-binding, build on top of it]; obligations rest (1272, nsb2171rz half, 1261 share); office-acts' 1261 share after 1305; n10tadk81+n0dxbgh4n; aside-calculations n9405thrp after 1305
+- sight FIRST reader: 4 real faults mended (597ca1294); SECOND reader going (read-2.md)
+- duties read SOUND (5ffc7e085 read by me, sound). Its suites wait for its two parts still to come: needs sight + why-rest merged in first
+- binding BUILDER going (claude/sm-b17-binding on top of why-rest) for n98e54kzd's norm-binding part
+- THEN one worker on norms+obligations: 1266 step 2 (nh6e832yy) + 1272 (n6hv17szk): both need substrate/norms/contract.ts (99,989 bytes: shorten first)
+- 1305 MERGED, notices closed (06:4x); Arch + Port told

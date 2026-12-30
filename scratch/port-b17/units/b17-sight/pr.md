@@ -17,16 +17,17 @@ The lower half of `nsb2171rz`, and `nxec5g4wx`.
 - **Marks from before** say for nobody whom they concern. The first pass makes them anew. Whoever's day was wrong keeps it for that run, and whoever was never told of it isn't told now, though the calculation reads as stale to them wherever it is shown. To tell everybody anew would break "told once" for all the others.
 - A check of a calculation (`slice/case-checks`) is found void once more where a mark is made anew, since `standingMark` moves with each mark, whoever it is for. Its contract says so.
 - Whoever is in more than four of the projects, and not in all, may be told late, and never a hidden thing.
+- Where who sees a calculation can't be told by projects at all, only whoever is in every project that limits something of it is told by the pass. The feed and its label then say nothing to the others, though a case still carries it as stale to whoever reads it so. Nothing known comes to this: every document and hidden project by which a calculation is seen is asked.
 - Until the pass, up to an hour, a case already carries the calculation as stale to whoever reads it so (`calculationForCase`), as before.
 
 ## How
 
-- `substrate/analysis`: `src/read-apart.ts` (new), the column `reading` of `staled`, `judgedOtherwise` answers the papers too. `AnalysisStart` takes `organisations`, since a line that a payment concerns may be limited; `app/plane` and `tools/world-analysis` hand it over.
+- `substrate/analysis`: `src/read-apart.ts` (new), the column `reading` of `staled`, `judgedOtherwise` answers the papers too. A line that a payment concerns may be limited: that is asked by `lineSeenBy`, which `AnalysisStart` already has.
 - `substrate/datasets`: `papersOfTable`, the documents and the hidden projects by which readers of a table may be told apart.
 - `substrate/obligation-forms`: `setsOf`, `projectsIn`, `readingAmong`, `APART_MAX`, moved from `substrate/obligations` as they were.
 - `substrate/calendar`: `governingOffice` climbs level by level, `governingLines`.
 
-New cases: `calendar/test/governing-lines.test.ts` (3), `analysis/test/stale-for.test.ts` (9, the last with a duty that comes overdue to each on their day).
+New cases: `calendar/test/governing-lines.test.ts` (3), `analysis/test/stale-for.test.ts` (11, the last with a duty that comes overdue to each on their day).
 
 ## For the canon
 

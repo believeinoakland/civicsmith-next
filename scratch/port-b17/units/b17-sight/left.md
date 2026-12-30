@@ -2,9 +2,9 @@
 
 ## To run (each once, when the reader's findings are mended)
 
-packages/substrate/analysis, packages/substrate/obligations, packages/substrate/obligation-forms, packages/substrate/datasets, packages/edge/words (new types in contracts), packages/app/plane (compose.ts), and, since `staleSince` or a `dueDate` tells otherwise behind the same item: packages/slice/question-reading, packages/slice/reevaluation, packages/slice/case-checks, packages/slice/breach-effects, packages/substrate/analysis-proposals (its world is analysis's `support.ts`).
+packages/substrate/analysis, packages/substrate/obligations, packages/substrate/obligation-forms, packages/substrate/datasets, packages/edge/words (new types in contracts), and, since `staleSince` or a `dueDate` tells otherwise behind the same item: packages/slice/question-reading, packages/slice/reevaluation, packages/slice/case-checks, packages/slice/breach-effects, packages/substrate/analysis-proposals (its world is analysis's `support.ts`).
 packages/substrate/calendar has passed whole, once, and nothing it rests on changed since but its CLAUDE.md.
-Types are green for all named here. The old cases of analysis, and those of the slices that name a stale calculation or a line `part_of`, were read against the change: I found none that it makes untrue. That reading showed that `tools/world-analysis` lacked `organisations`; mended.
+Types are green for all named here. The old cases of analysis, and those of the slices that name a stale calculation or a line `part_of`, were read against the change: I found none that it makes untrue. main hands analysis `lineSeenBy` since, so `organisations` was taken out of `AnalysisStart` again; `app/plane` and `tools/world-analysis` are as on main.
 
 ## 1. The upper half of nsb2171rz: `substrate/obligations` (nothing of it is built)
 
@@ -26,7 +26,7 @@ It asks the limits of each reading too, until no project is added. I ask the who
 
 - `papersOfTable` answers the projects that a table was declared in beside its documents: a table of a hidden project is seen in it alone, whatever its paper.
 - A mark's papers take in the facts that a judgment waits for, which `kept.beside` doesn't name.
-- The projects by which the calculation itself is seen are asked too (`limitsBeneath`). Else a calculation upon a limited paper would never be marked. Where no reading sees it, whoever is in all of the projects goes by the whole record, and the mark concerns only who sees each of its papers.
+- The projects by which the calculation itself is seen are asked too (`limitsBeneath`). Else a calculation upon a limited paper would never be marked. Where no reading sees it, only whoever is in all of the projects is told, by the whole record (the reader's mend: read-1.md, 1).
 
 ## 5. As before, not mended
 
