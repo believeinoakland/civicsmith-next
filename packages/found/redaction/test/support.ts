@@ -234,3 +234,51 @@ export function pages(
 
 /** Text at a place on a page, in 10-point letters. */
 export const line = (x: number, y: number, words: string): string => `BT /F1 10 Tf ${x} ${y} Td (${words}) Tj ET\n`;
+
+/** A TrueType program of a square for each place of its one map, each as many units wide as `sizes` says: the glyph after
+ *  the first two, and so on. */
+export function squares(
+  platform: number,
+  encoding: number,
+  places: readonly number[],
+  sizes: readonly number[] = places.map((_, i) => i + 2),
+): Buffer {
+  const u16 = (...all: number[]): Buffer => Buffer.from(all.flatMap((n) => [(n >> 8) & 255, n & 255]));
+  const glyph = (n: number): Buffer =>
+    Buffer.concat([u16(1, 0, 0, n, n, 3, 0), Buffer.from([1, 1, 1, 1]), u16(0, n, 0, -n, 0, 0, n, 0)]);
+  const count = places.length + 1;
+  const glyphs = [1, ...sizes].map(glyph);
+  const size = glyphs[0]!.length;
+  const by = [...places.entries()].sort((a, b) => a[1] - b[1]);
+  const n = by.length + 1;
+  const map =
+    platform === 1
+      ? Buffer.concat([u16(0, 262, 0), Buffer.from(Array.from({ length: 256 }, (_, c) => places.indexOf(c) + 1))])
+      : Buffer.concat([
+          u16(4, 16 + 8 * n, 0, 2 * n, 0, 0, 0, ...by.map(([, c]) => c), 0xffff, 0, ...by.map(([, c]) => c), 0xffff),
+          u16(...by.map(([i, c]) => i + 1 - c), 1, ...Array.from({ length: n }, () => 0)),
+        ]);
+  const head = Buffer.alloc(54);
+  head.writeUInt16BE(1000, 18);
+  const hhea = Buffer.alloc(36);
+  hhea.writeUInt16BE(count, 34);
+  const tables: [string, Buffer][] = [
+    ["cmap", Buffer.concat([u16(0, 1, platform, encoding, 0, 12), map])],
+    ["glyf", Buffer.concat(glyphs)],
+    ["head", head],
+    ["hhea", hhea],
+    ["hmtx", u16(...glyphs.flatMap(() => [600, 0]))],
+    ["loca", u16(...Array.from({ length: count + 1 }, (_, i) => (i * size) / 2))],
+    ["maxp", u16(1, 0, count)],
+  ];
+  let at = 12 + 16 * tables.length;
+  const list = tables.map(([name, d]) => {
+    const entry = Buffer.alloc(16);
+    entry.write(name, "latin1");
+    entry.writeUInt32BE(at, 8);
+    entry.writeUInt32BE(d.length, 12);
+    at += d.length;
+    return entry;
+  });
+  return Buffer.concat([u16(1, 0, tables.length, 0, 0, 0), ...list, ...tables.map(([, d]) => d)]);
+}

@@ -8,7 +8,7 @@ import { weightOf } from "./object-table.ts";
 import { mapOf, type Obj } from "./values.ts";
 
 /** The lists of a page's or a form's resources that a walk keeps beside them. */
-type Kind = "Font" | "XObject";
+type Kind = "Font" | "XObject" | "ExtGState";
 
 /** What a form brought into scope: its own resources, null where it has none, and all that is to be let go with it. */
 export interface Entered {

@@ -198,6 +198,8 @@ export class Walk {
   /** The pictures and drawn groups met, and those still painted as they were, by their object. */
   readonly met = new Set<number>();
   readonly painted = new Set<number>();
+  /** The parts of fonts that were written anew or left out, by their object, once that is done. */
+  readonly spent = new Set<number>();
   /** Whether a content could not be read, so that what it paints is not known. */
   partial = false;
   /** What the contents that are being walked, one in another, may still hold. */
@@ -293,6 +295,23 @@ export class Walk {
   /** Whether a page shows text in the font `d`, whose object is `n` where it is one. */
   hasShown(n: number | null, d: Readonly<Dict>): boolean {
     return this.fonts.has(n ?? this.saidBy(d));
+  }
+
+  /** Whether every letter that was shown in the font `d`, written where it is used, was taken out. */
+  isGone(d: Readonly<Dict>): boolean {
+    const use = this.fonts.get(this.saidBy(d));
+    return use !== undefined && use.isCut && use.after.size === 0;
+  }
+
+  /** Counts the letters that `seen` met as shown here before, and taken out. */
+  takeOut(seen: Walk): void {
+    for (const [key, use] of seen.fonts) {
+      const held = this.fonts.get(key);
+      const into = held ?? { ...use, before: new Map<number, number>(), after: new Set<number>() };
+      if (!held) this.fonts.set(key, into);
+      into.isCut = true;
+      for (const [code, bytes] of use.before) this.note(into, code, bytes);
+    }
   }
 
   /** Counts a picture as painted as it is, and what masks it with it. */
@@ -833,6 +852,8 @@ class Content {
         this.walk.scope.give(STATE_WEIGHT);
         if (s.font) this.walk.letGo(s.font.font);
         this.state = was;
+        // Within a text, where the format has none, some programs put back the pen too: the copy says where it stands.
+        this.isMoved = true;
         // What was only set within it is undone with it.
         const saved = this.waiting.findLastIndex(({ is }) => is === "save");
         this.forget(Math.max(0, saved));
@@ -1181,7 +1202,7 @@ class Content {
   }
 
   // How letters are written as the copy was last told, once more: a program that takes the end of a state for the end of its
-  // place alone, as Civicsmith's reader does, would go on by the line's own and read what follows apart, letter by letter.
+  // place alone, as some do, would go on by the line's own and read what follows apart, letter by letter.
   private toldAgain(): readonly string[] {
     const [scale, spacing, wordSpacing, , rise, mode, as] = this.state.told;
     return [
