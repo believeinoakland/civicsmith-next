@@ -1,18 +1,11 @@
-// What is judged of an action for the packages above and beneath, whoever asks: whether something carries its claim, how
-// each statement of Civicsmith's that it carries stands, whether anything of it may be told outside, whom it is told to, and what it is linked to. None of it applies a call's
-// sight.
+// What is judged of an action for the packages above and beneath, whoever asks: how each
+// statement of Civicsmith's that it carries stands, whether anything of it may be told outside, whom it is told to, and
+// what it is linked to. None of it applies a call's sight.
 import { isSameAct, samePart } from "@civicsmith/found-rule-questions";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
-import {
-  actNamed,
-  type BreachStands,
-  breachStands,
-  type DeterminationHeld,
-  type DeterminationId,
-  type NormShown,
-} from "@civicsmith/slice-determinations";
+import { actNamed, type DeterminationHeld, type NormShown } from "@civicsmith/slice-determinations";
 import type * as C from "../contract.ts";
 import { type HeldAction, heldAction, restsHeld, standingOf } from "./held.ts";
 import { acceptedNow, judgedWhole } from "./once.ts";
@@ -22,25 +15,6 @@ import { NAMED, STANDING } from "./tables.ts";
 /** What an action rests on, without what it only advances. */
 export const restedOn = (held: HeldAction): readonly C.BasisKept["on"][] =>
   restsHeld(held).flatMap(({ on, as }) => (as === "rests_on" ? [on] : []));
-
-/** Whether a determination carries a claim of a breach now; `null` for one that is held no longer. It names every norm
- *  broken, whoever asks: what a call is shown of them is for `shown.ts` to judge. */
-export const breachOf = (state: State, determination: DeterminationId): BreachStands | null =>
-  breachStands(state.given.determinations, determination);
-
-/** What carries an action's claim, by the parts of it that are held. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
-// canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
-export function claimStands(state: State, action: string): ReturnType<typeof C.claimStands> {
-  const held = heldAction(state, action);
-  const claim = held?.part("claims_breach")?.value;
-  if (held === null || claim?.claims !== true) return null;
-  const isCarried = restedOn(held).some(
-    (on) => "determination" in on && breachOf(state, on.determination)?.is === "live",
-  );
-  if (isCarried) return "determination";
-  return claim.override === null ? "ungrounded" : "override";
-}
 
 /** The norm of a determination that a statement is of, as the determination was read. */
 export const normStated = (
