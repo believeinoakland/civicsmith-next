@@ -9332,6 +9332,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.due-date.to-event": { en: "The event it is counted from" },
   "screen.due-date.to-power": { en: "See the power and the acts that used it" },
   "screen.due-date.uncertain": { en: "because the rule can be read two ways, and each gives another day:" },
+  "screen.due-date.uncertain-office": {
+    en: "because it isn't certain whose closed days count for this office. The earliest and the latest day it may be:",
+  },
   "screen.due-date.uncertain-other": {
     en: "because what it rests on leaves the day open. The earliest and the latest day it may be:",
   },

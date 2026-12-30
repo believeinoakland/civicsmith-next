@@ -203,6 +203,7 @@ const RANGES: readonly string[] = [
   "start_may_be_later",
   "business_days_open",
   "office_closures_open",
+  "office_lines_open",
   "last_day_unknown",
 ];
 /** The day it is due, or, where that is left open, both days given for it, and why: one thing that can be read two ways
@@ -224,7 +225,9 @@ export function dueSaid(due: Settled["due"], notes: Trace["notes"]): View {
       : "screen.due-date.uncertain"
     : isSpan && open.length === 0
       ? "screen.due-date.uncertain-span"
-      : "screen.due-date.uncertain-other";
+      : !isSpan && open.length === 1 && open[0] === "office_lines_open"
+        ? "screen.due-date.uncertain-office"
+        : "screen.due-date.uncertain-other";
   return together(undetermined(said(why)), gapless, ...days);
 }
 
