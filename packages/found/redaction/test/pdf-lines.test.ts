@@ -86,6 +86,20 @@ test("a line that lost an address is closed up, and is the same whichever stood 
     (a, wide) => OTHERS + line(100, 700, `${a} ${".".repeat(Math.round((200 - wide) / wideOf(".")))} 5`),
     `${SAID} ... 5`,
   );
+  await same(
+    "a line filled up with stars",
+    (a, wide) => OTHERS + line(100, 700, `${a} ${"*".repeat(Math.floor((200 - wide) / wideOf("*")))}`),
+    `${SAID} ***`,
+  );
+  // What is reckoned by its width and taken back leaves a rest, 59.99999999999999 of 60, that differs with it.
+  await same(
+    "the next line, by a move back over it",
+    (a, wide) => {
+      const [to, back] = [(wide + 3).toFixed(3), (-wide - 3).toFixed(3)];
+      return `${OTHERS}BT /F1 10 Tf 60 700 Td (${a}) Tj ${to} 0 Td (Oakland) Tj ${back} -12 Td (and by day) Tj ET\n`;
+    },
+    `${SAID} Oakland and by day`,
+  );
 });
 
 test("nothing of a line's spacing stays that was reckoned with an address, however a program wrote it", async () => {
@@ -239,6 +253,21 @@ test("what a column holds is never moved: where one or a box ends the line the p
   }
   await told((a) => `${105 + wideOf(`Lee, ${a}`)} 600 0.5 150 re f\n${at(100, 700, `Lee, ${a}`)}`, []);
   await told((a, wide) => `95 670 ${wide + 40} 50 re S\n${at(100, 700, `Lee, ${a}`)}${at(100, 685, "Oak")}`, []);
+  // Sums stay by those of the one other row, however wide its cells.
+  const sums = (y: number, words: readonly string[], from: number, off: number): string =>
+    words.map((sum, i) => at(from + [0, 16.68, 41.7][i]! + i * off, y, sum)).join("");
+  const twoRows =
+    (off: number): By =>
+    (a, wide) => {
+      const from = 100 + Math.max(wide, wideOf("9 Magnolia Rd")) + off;
+      return (
+        at(100, 712, "9 Magnolia Rd") +
+        sums(712, ["700", "1,200", "50"], from, off) +
+        at(100, 700, a) +
+        sums(700, ["500", "900", "20"], from, off)
+      );
+    };
+  for (const off of [2.5, 6]) await told(twoRows(off), ["500", "900", "20"]);
   // A letterhead's block at the right keeps its beginning, and may be as wide as its longest line.
   await told(
     (a, wide) =>
@@ -260,7 +289,23 @@ test("what a column holds is never moved: where one or a box ends the line the p
 test("what stands off a line and may be fitted to it is told of, and stays where it was", async () => {
   const middle = (x: number, y: number, words: string): string => at(x - wideOf(words) / 2, y, words);
   const block = (x: number, words: string): string => at(x, 730, "Ann") + at(x, 718, words) + at(x, 706, "May 3");
+  const field = (x: number, y: number): string =>
+    `<</Type /Annot /Subtype /Widget /FT /Tx /T (f${y}) /Rect [${x.toFixed(2)} ${y} ${(x + 60).toFixed(2)} ${y + 12}]>>`;
+  const head = "What each of those who live by the lake was paid in the year by the city";
   const layouts: Readonly<Record<string, By>> = {
+    "fields to fill in, none on its own row": (a, wide) => ({
+      content: OTHERS + at(100, 712, "9 Oak") + at(100, 700, a),
+      extra: `/Annots [${field(110 + wide, 710)}]`,
+    }),
+    "a rule in the middle of the sheet, far wider than it": (a, wide) =>
+      `${(255 - wide / 2).toFixed(2)} 690 ${(wide + 90).toFixed(2)} 0.5 re f\n` +
+      at(60, 640, head) +
+      middle(300, 712, "Ann Lee") +
+      middle(300, 700, a),
+    "a table whose groups have heads that run across": (a, wide) =>
+      [724, 676].map((y) => at(100, y, "Oak") + at(140 + wide, y, "700")).join("") +
+      [712, 688].map((y) => at(100, y, head)).join("") +
+      at(100, 700, a),
     "a block at the right": (a, wide) => OTHERS + block(528 - wide, a),
     "a block in the middle of the sheet": (a) => block(300 - wideOf(`${a}, Oakland`) / 2, `${a}, Oakland`),
     "the head of a column over its middle": (a, wide) => OTHERS + middle(100 + wide / 2, 712, "Home") + at(100, 700, a),

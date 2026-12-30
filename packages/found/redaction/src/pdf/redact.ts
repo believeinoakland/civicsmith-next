@@ -36,9 +36,9 @@ import {
   list,
   name,
   nameOf,
-  numberText,
   type Obj,
   type PdfValue,
+  placeText,
   ref,
   refOf,
   type Stream,
@@ -424,8 +424,7 @@ const emptyIn = (areas: readonly Area[]): readonly Area[] => [
           ),
   ),
 ];
-const blackOver = ([x0, y0, x1, y1]: Rect): string =>
-  `q 0 g ${[x0, y0, x1 - x0, y1 - y0].map(numberText).join(" ")} re f Q\n`;
+const blackOver = ([x0, y0, x1, y1]: Rect): string => `q 0 g ${placeText([x0, y0, x1 - x0, y1 - y0])} re f Q\n`;
 
 function setPage(g: Graph, page: number, change: (d: Dict) => void): void {
   const d = copyOf(g.dict(ref(page))!);

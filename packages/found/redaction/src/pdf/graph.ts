@@ -425,6 +425,20 @@ export function numberText(n: number): string {
   return /e/i.test(s) ? n.toFixed(10).replace(/\.?0+$/, "") : s;
 }
 
+/** How far to the side and up something stands, in a space that `by` leads from to the page, to a hundredth of a point
+ *  there: what is reckoned by the widths of words that went, and taken back again, leaves a rest that differs with them. */
+export function placeText(at: readonly number[], [a, b, c, d]: readonly number[] = [1, 0, 0, 1]): string {
+  const unit = Math.max(Math.hypot(a!, b!), Math.hypot(c!, d!), 1e-9);
+  const least = 10 ** -Math.floor(Math.log10(0.02 / unit));
+  return at.map((n) => numberText(Number((Math.round(n * least) / least).toPrecision(12)))).join(" ");
+}
+/** A matrix as a PDF writes one, where it leads by `placeText`. */
+export const matrixText = (m: readonly number[], by?: readonly number[]): string =>
+  `${m
+    .slice(0, 4)
+    .map((n) => numberText(Number(n.toPrecision(9))))
+    .join(" ")} ${placeText(m.slice(4), by)}`;
+
 /** A name as a PDF writes one. */
 export function nameText(v: string): string {
   let s = "/";

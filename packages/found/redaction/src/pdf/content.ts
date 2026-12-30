@@ -16,9 +16,11 @@ import {
   type Graph,
   isStream,
   list,
+  matrixText,
   nameOf,
   nameText,
   numberText,
+  placeText,
   ref,
   refOf,
   type Stream,
@@ -738,6 +740,7 @@ class Content {
   private settle(): void {
     const { waiting } = this;
     this.waiting = [];
+    let by = this.told;
     for (const [i, one] of waiting.entries()) {
       this.walk.scope.give(STATE_WEIGHT + one.bytes.length);
       if (one.is === "text") this.isInText = true;
@@ -747,10 +750,12 @@ class Content {
           waiting[waiting.indexOf(next)] = { ...next, by: times(next.by, one.by) };
           continue;
         }
-        this.out.put(bytesOf(`${one.by.map(numberText).join(" ")} cm\n`));
+        this.out.put(bytesOf(`${matrixText(one.by, by)} cm\n`));
+        by = times(one.by, by);
         continue;
       }
       this.out.put(concat([one.bytes, NEWLINE]));
+      if (one.by) by = times(one.by, by);
     }
   }
 
@@ -1033,7 +1038,7 @@ class Content {
       this.tell();
       const isAnew = cut || onNext;
       const to = isAnew ? (first ?? from) : from;
-      if (this.isMoved || to !== from) this.put(`${to.map(numberText).join(" ")} Tm`);
+      if (this.isMoved || to !== from) this.put(`${matrixText(to, this.state.ctm)} Tm`);
       this.isMoved = this.isGone = isGone;
       if (!isAnew) return this.keep(o);
       const written = kept.map((k) =>
@@ -1306,7 +1311,7 @@ class Content {
     const { Metadata: _m, PieceInfo: _p, ...rest } = x.dict;
     // Its bounds would tell what they were fitted to, as a clip does.
     const wider = box && this.widened(box, ctm);
-    const of = wider ? { ...rest, BBox: list([...wider]) } : rest;
+    const of = wider ? { ...rest, BBox: list(wider.map((n) => Number(n.toPrecision(9)))) } : rest;
     use(await compressed({ ...of, Resources: dict(again.resources) }, again.bytes));
   }
 
@@ -1489,7 +1494,7 @@ class Content {
       const [x0, y0, x1, y1] = around(shapes.flatMap((s) => s.user));
       const wider = this.widened(around(shapes.flatMap((s) => s.points)), this.state.ctm);
       const [a, b, c, d] = wider ?? [x0, y0, x1, y1];
-      this.wait("clip", bytesOf(`${[a, b, c - a, d - b].map(numberText).join(" ")} re W n`));
+      this.wait("clip", bytesOf(`${placeText([a, b, c - a, d - b], this.state.ctm)} re W n`));
     }
     if (paint === "n" || !left.length) return;
     for (const s of left) this.keep(s);

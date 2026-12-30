@@ -22,7 +22,7 @@ import { redactFile as redactFileImpl } from "./src/redact.ts";
  *   doesn't tell how wide they were, or says that it does (`followed`). Where other words stand on their line, up to a
  *   column, a drawing or a field beside them, that line is closed up: its words are written again one after another, each
  *   as its font has it, with a black mark of one length for each place covered, and nothing on it stands where it stood,
- *   nor is spaced as it was; blanks and dots that filled it up are fewer, and drawings, links and notes on it go. Where it
+ *   nor is spaced as it was; blanks, dots and other signs that filled it up are fewer, and drawings, links and notes on it go. Where it
  *   can't be so and still say what it said, as on a picture, with words struck out, or in a script written from the right,
  *   all of it goes, and is black. Where no other words stand there, the black goes along the line as far, or to the page's
  *   edge, whatever words went. `chars`, for an extent that names one passage of text or one cell of a sheet (never a page of a PDF or a range of
@@ -154,8 +154,9 @@ export type LeftOut =
  * blanks are as wide as others of the page; it begins at the page's margin as others do, or is set to the right or the middle as two
  * more are; its letters are as large as some on another line; nothing is drawn beneath the words or raised beside the line;
  * the words aren't several parts of the file's structure; and on the rows around it, up and down to the first that runs on
- * past its end as a sentence does, nothing begins behind that end, no column, no word by itself and no side of a drawing, but what is
- * set by the sheet (to its middle or its right margin) or drawn beneath another line's words. So one in a sentence, a list or a
+ * past its end as a sentence does, nothing begins behind that end, no column, no word by itself, and no side of a drawing, a field or a
+ * note, but words set by the sheet (to its middle or its right margin), and what is drawn beneath another line's words or, half as
+ * wide as the sheet, in its middle; nor does a column begin or end behind it both over the line and beneath it. So one in a sentence, a list or a
  * letter's text is seldom listed; one in a table, a form, a box, a letterhead's block or a page of two columns nearly always
  * is, whether or not the words did set the width, which nobody can tell. A larger area drawn there by
  * hand hides it: of a column, the whole table or page. Of any other file it is empty.
@@ -172,7 +173,8 @@ export type LeftOut =
  * such as a total beside the other figures (but for what a workbook's formula gave, `whole_cells`), a sentence about it,
  * the place of a row in a list sorted by it, or, on a page of a PDF, of a place in `followed`, the width of a column, a box
  * or a block, the size of letters shrunk to fit, or how many words of it were marked. Nor, of any place there: where its
- * line broke, and over how many lines the words ran; how small a program made a whole page to fit its widest row; whether its
+ * line broke, and over how many lines the words ran, which in a text that runs on from line to line tells how wide they were
+ * but for the width of the next line's first word, and is so of nearly every place in one; how small a program made a whole page to fit its widest row; whether its
  * letters were set apart by more than a seventh of their height; by chance, what stands by it just as words of a sentence would: a line that begins as others
  * do though a block beside it was as wide as it, or a column blank on the words' own row that on the rows around it stands
  * off, to a sixteenth of a letter's height, by a blank between words; and what an area drawn
