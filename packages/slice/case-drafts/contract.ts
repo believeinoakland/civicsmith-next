@@ -437,7 +437,7 @@ export type DraftDisclosure = {
 /** How the case tells of a person: by their name, by a title or a role in the team's own words ("the head of the building
  *  department"), or by both. Where it is by title the name is for the team alone: neither the case nor a copy for a
  *  reader outside has it, but in what a document that goes with them says itself; and a write by anybody but an owner that
- *  gives the name, in another spelling too, changes it or takes the person out is `NotAnOwner`. A title is one line, never blank, and doesn't hold
+ *  gives the name or a word of it alone, in another spelling too, changes it or takes the person out is `NotAnOwner`. A title is one line, never blank, and doesn't hold
  *  the name; else it is `TextMalformed`. */
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
 export type PersonTold = { readonly is: "by_name" } | { readonly is: "by_title" | "by_both"; readonly title: string };
@@ -475,10 +475,12 @@ export type NameStands = { readonly from: number; readonly to: number; readonly 
  *    just as it is given, or with its surname put last, in small letters too.
  *  - One word of it by itself, of two letters or more and begun with a capital, may be the name.
  *
- *  Capitals but for that, accents, hyphens, apostrophes and signs that nobody sees tell no two words apart. In an address a
- *  word counts in small letters, as it escapes it, and of four letters or more within another; and in a script without
- *  capitals wherever its letters stand. "Jr.", "Dr.", "de" and the like are no words of a name. What stands within a name
- *  given is that one's. A spelling with other letters and a nickname aren't found, but the words beside them are. */
+ *  Capitals but for that, accents, hyphens, apostrophes and signs that nobody sees tell no two words apart, nor does an e
+ *  after a, o or u, as in "Mueller", or a space after what a surname may begin with, as in "Mc Donald". In an address a
+ *  word counts in small letters, as it escapes it, and of four letters or more within another; before or after an "@" an
+ *  initial run together with the other word is the name; and in a script without capitals a word counts wherever its
+ *  letters stand. "Jr.", "Dr." and the like are no words of a name, nor is "de" or "van" within one. What stands within a
+ *  name given is that one's. Another spelling and a nickname aren't found, but the words beside them are. */
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
 export const nameFinder: (
   names: readonly string[],

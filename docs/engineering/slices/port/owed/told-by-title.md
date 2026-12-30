@@ -15,13 +15,14 @@ Notices unit 10, part 4. Bob's item [1091](../../../../harvest/rulings/1091.md) 
 
 ## Left
 
-- A nickname, another spelling of a surname ("Mueller" for "Müller") or a word in small letters outside an address is found by nobody but a reader.
+- A nickname, another spelling of a surname (but "Mueller" for "Müller", "Mc Donald" and "Delacruz" are found) or a word in small letters outside an address is found by nobody but a reader.
 - No program can tell whether a title was theirs on the day of what they did. The form asks for that, and the page for checkers says that nobody can judge it from the file.
 - An edition that takes a title where the one before gave the name is held back while the earlier title or claims, which it repeats, hold the name.
 - An edition published before by name stays so.
 
 ## Must act
 
+- `slice/case-document` AgainstOfficeStated, DraftablePart, MachineDraft -> none: their comments are shorter and promise the same.
 - `slice/case-document` NamedPerson, CaseDocument, CaseAct -> none: `slice/case-judging`, `slice/docket`, `slice/review-copies`, `ui/case` and `ui/published` take it here.
 - `slice/case-drafts` DraftPerson, DraftWords, DraftWordsAsked, TextMalformed, writeDraft, nameFinder -> none: `told` is given by `ui/case`; no other package writes the part.
 - `slice/case-checks` CarriedInCase, StatedInCase, DeterminationsForCases -> none: `slice/success-records` asks `toldAs` here.
