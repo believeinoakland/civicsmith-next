@@ -25,6 +25,7 @@
 - `slice/case-signing` * -> none: the other items say when a signing stops for it.
 - `slice/question-reading` * -> none: `evidenceOn` is new, for `slice/case-checks`, which is this unit's.
 - `edge/words` * -> none: words are added.
+- `ui/case` `ceremony` -> none: its comment says what an owner decides on first.
 - `slice/case-document` `CaseDocument` -> none: `rulesLeftOut` became `leftOut` (`LeftOutOfCase`), in every package that reads it, by this change.
 - `slice/case-document` * -> none: the new types and fixed words are read by no other package yet.
 - `slice/case-judging` * -> none: all of a document may be said to be left out though a leg cites a place in it as support; `left_out_inconsistent` is new, with its words and its line in the checker's specification; a bare `others` is no fault of `determination_unsupported` any more.

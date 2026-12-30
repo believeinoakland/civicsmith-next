@@ -10,6 +10,7 @@ Notices unit 10, part 4. Bob's item [1091](../../../../harvest/rulings/1091.md) 
 - **A name kept inside** holds the case back where the case's own words give it, the title among them: any name the record has of that person, or the draft's own. One rule finds it (`nameFinder`, `slice/case-drafts`), and takes no word for the surname: two words of a name beside each other, each with a capital, are the name, one of them also by its initial and a full stop. Both sides are read in one plain form, without accents, hyphens, apostrophes and signs that nobody sees. What stands within the name of somebody whom the case names is that one's. A name of the record that is a part of the title and shares no word with the draft's name counts as a title.
 - **One word of a name by itself**, a surname or a first name with a capital, may be anybody's or no name, as "Banks". A reader outside is shown a mark in its place, so nothing gets out before the owners have judged. The owners are told of it in each text that has it before they sign, and the case isn't held back for it: what goes in is theirs to say (`0wm9wa`, `nw5e3w`), and a common word would hold a case for good.
 - **Two documents by one such person** are one source, whichever of their names each has (`wordOfOne`, `slice/case-judging`): said to be apart, they hold the case back, and only the owners are told why.
+- **What Civicsmith says a case leaves out** (`LeftOutOfCase`) has no word of a name kept inside, since no owner could write it otherwise: it says then only that something was left out or set aside.
 - **A reader outside** sees a mark in place of the name in the draft's words and in the evidence (`name_inside`). Where nobody can tell which names those are, they see none of the draft's words.
 - **What stays the documents':** their words, titles, authors and sources, a register's rows, and a member's signed account.
 
@@ -29,4 +30,5 @@ Notices unit 10, part 4. Bob's item [1091](../../../../harvest/rulings/1091.md) 
 - `slice/case-checks` CarriedInCase, StatedInCase, DeterminationsForCases -> none: `slice/success-records` asks `toldAs` here.
 - `slice/review-copies` DraftComposer, WordsCovered, ReviewCopy -> none: `slice/case-checks` gives `names`, and `ui/case` says the new reason.
 - `slice/case-check-forms` CaseFault, CaseNotice -> none: only what a name without a basis may be is said more fully.
+- `slice/case-document` LeftOutOfCase -> none: `slice/case-checks` keeps a name inside out of it here.
 - `slice/case-judging` wordOfOne, DocumentCheck -> none: `slice/case-checks` asks the first here; a person with neither name nor title is refused as one with no name was.

@@ -69,7 +69,7 @@ A letter and an action that stand by such a case name that team, the case, the e
 
 ## Must act
 
-- `found/rule-questions` `ActNamed` -> none: `settles` promises less; `isSameAct` compares as before.
+- `found/rule-questions` `ActNamed`, `ThingNamed`, `fitsToo` -> none: `settles` promises less; `isSameAct` compares as before.
 - `slice/determinations` `ActTold`, `actNamed` -> none: the same but for the days in the data (1) and when `settles` is true; all users are in step.
 - `slice/determinations` `actHeld` -> none: new, used by `slice/success-records`.
 - `slice/case-document` `CaseDetermination` -> none: every package that makes or reads one is in step.

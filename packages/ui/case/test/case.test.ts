@@ -344,6 +344,16 @@ test("what was found of where a person lives says that it stays covered, and wha
       one,
     );
   assert.ok(ofPublic.says("screen.case.home-public"));
+  // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+  // What whoever looked before answered is told beside the question, which starts empty.
+  const again = at({ ...wanted, home: yes({ ...shown, lists: true }) }, { looking });
+  const starts: unknown[] = [];
+  JSON.stringify(again.view, (_, one) => {
+    if (typeof one?.name === "string" && one.name.endsWith("-lists")) starts.push(one.starts ?? null);
+    return one;
+  });
+  assert.deepEqual([starts, again.says("screen.case.home-lists-before-yes")], [[null], true]);
+  assert.ok(!open.says("screen.case.home-lists-before"));
   // canon:343836 — A write over a stale base is never silently applied
   assert.ok(at(wanted, { looking: { ...looking, marks: [], over: "w" } }).says("screen.case.home-moved"));
   // What they marked and what they dropped both hold, and so does what somebody else did meanwhile.

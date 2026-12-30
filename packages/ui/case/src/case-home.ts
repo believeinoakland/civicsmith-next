@@ -423,8 +423,15 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
               ],
             },
             choices: "plain",
-            ...(lists === null ? {} : { starts: lists ? "yes" : "no" }),
           }),
+          lists === null
+            ? null
+            : small(
+                sentences(
+                  said("screen.case.home-lists-before"),
+                  said(lists ? "screen.case.home-lists-before-yes" : "screen.case.home-lists-before-no"),
+                ),
+              ),
         )
       : null,
     may

@@ -12355,6 +12355,9 @@ const INSIDE_SCREEN_WORDS = {
     en: "Yes. The case may name it as support for a finding, and quotes nothing from it.",
   },
   "screen.case.home-lists-no": { en: "No" },
+  "screen.case.home-lists-before": { en: "Whoever looked through it last answered:" },
+  "screen.case.home-lists-before-yes": { en: "It does." },
+  "screen.case.home-lists-before-no": { en: "It doesn't." },
   "screen.case.home-unchecked": { en: "No member has looked through it yet as it stands." },
   "screen.case.home-checked": { en: "Last looked through" },
   "screen.case.home-none": { en: "Nothing was found. Look through it yourself all the same." },
@@ -12401,7 +12404,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "The copy still shows how wide these addresses were, so somebody who knows it to be one of a few could tell which:",
   },
   "screen.case.home-copy-followed-do": {
-    en: "To hide that, mark a larger area there by hand, which covers the words after it too.",
+    en: "To hide that, cover the whole table, column or page by hand.",
   },
   "screen.case.home-copy-unread": { en: "Look at these places in it, whose words nobody could read:" },
   "screen.case.sold-open": { en: "Open this document first, and everything attached to it." },
