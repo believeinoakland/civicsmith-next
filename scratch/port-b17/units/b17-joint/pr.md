@@ -4,7 +4,7 @@ Six finished branches of the open notices (item 1255), landing together so that 
 
 # An AI's own words, beneath the screens (item 1261, step 3)
 
-Follows pull request 1298, which built the judge and the flags for redaction. Now each package beneath that receives proposals from a run tells the AI's own words only to a call that may see all that the run had read by then, and removes them for good once something it had read is expunged. Left out: `substrate/office-acts` and `substrate/obligations` (other branches were in them); both still owe it. The slice packages, the screens and the lock follow; the flaw notice on `kernel/work` stays open until then.
+Follows pull request 1298, which built the judge and the flags for redaction. Now each package beneath that receives proposals from a run tells the AI's own words only to a call that may see all that the run had read by then, and removes them for good once something it had read is expunged. Left out: `substrate/office-acts` and `substrate/obligations` (other branches were in them); both still owe it. The slice packages and the lock follow, and the screens are the next part here; the flaw notice on `kernel/work` stays open until then.
 
 | Package | The proposal is those words, so nothing is told | They stand beside, and are told as a text of nothing |
 |---|---|---|
@@ -50,11 +50,12 @@ New, each in a file of its own that ran first: `words.test.ts` in the seven pack
 
 An AI's reason isn't told to a member who may not see all that the AI had read (item 1261). The program then gives an empty text. Before this, some screens showed an empty line there, some showed nothing, and some said something of their own, so an attentive reader could tell that something was hidden. Now every screen of these packages says "No explanation is shown.", whether none was given or it isn't shown to this member.
 
-Pull request 1298, on main, holds step 1; step 3 (the packages beneath) is another pull request, and neither waits for the other.
+Pull request 1298, on main, holds step 1; step 3 (the packages beneath) is the part above.
 
 **What changed**
 - `ui/shell` has one function, `explained`, which shows a reason as it was written, or the sentence. The list of what was set aside uses it too, so every such list has it at once.
 - `ui/document`, `ui/projects`, `ui/question`, `ui/ai`, `ui/subjects`, `ui/intake` (why a held document was suggested for a question) and `ui/find` (the note of what was only proposed for a theme) use it wherever words of a proposal, a find, a machine's judgment or a question that a machine raised are shown.
+- The run in which a machine raised a question or suggested a reading is told to nobody on the page of a question (item 1274): it was left out only for whoever may not know of its project, so that its absence told of one. The word "run" (`screen.question.run`) is gone.
 - Four texts became one, `screen.shell.no-explanation`. Gone are "No explanation is shown." (`screen.document.no-explanation`), "No reason is given here." (`screen.shell.aside-no-reason`), "No reason was given." (`screen.themes.taken-out-no-reason`) and "How it was worked out can't be shown." (`screen.assistant.signal-untold`). The last told that something was hidden.
 - Comments alone in `slice/use-counts` and `slice/standing`: how often like cases ended alike isn't given outside the team by a column of people; `intake/source-parts` is also given what looks for a member who is away; every AI run starts at a member's act, with four exceptions.
 
@@ -67,7 +68,7 @@ Pull request 1298, on main, holds step 1; step 3 (the packages beneath) is anoth
 
 **For the canon** (for Arch to fold at the merge): in `b386fv`: "Wherever a screen shows why something was proposed, found, raised or set aside and no words are there, it says 'No explanation is shown.', the same whatever the cause, and nothing beside it tells that words are hidden."
 
-**Port's screens** are untouched and are named in a notice: `ui/action`, `ui/case`. A test of `ui/case` on claude/ui-action asserts the key `screen.shell.aside-no-reason`, and changes to the new one in one line for whichever of the two merges second.
+**Port's screens** are untouched and are named in a contract notice on `explained` of `ui/shell`, one for each package (`n7942f30c`, `ng6dx70pb`, `n0sfgaq6d`): `ui/action`, `ui/case`, and `ui/matter` to be looked at. One test of `ui/case` asserted the key that is gone, and asserts the new one now. What `ui/subjects` shows of why something was proposed of an office's act (pull request 1305, on main since that branch began) says the sentence too.
 
 **Tests.** New: `ui/shell/test/explained.test.ts`, `ui/question/test/unexplained.test.ts`, `ui/projects/test/unexplained.test.ts`. In three existing files the asserted keys and two made-up answers changed, since the keys are gone and one made-up step lacked its `why`.
 
@@ -75,7 +76,7 @@ Meets notices nscbtw8kt, nv9psjw2c and n1k9c6zty.
 
 # Whether a rule bound an office, over all the days of an act (n98e54kzd, our part)
 
-The last part of the flaw notice `n98e54kzd` that lies in `substrate/norm-binding`. Stands on `claude/sm-b17-why-rest` (item 1261), which merges first.
+The last part of the flaw notice `n98e54kzd` that lies in `substrate/norm-binding`.
 
 Of an act known only to several days, as to a year, whether a rule bound the office was asked on the first day, the last, and those between on which what the office is part of, or is recorded as outside, may turn. That the rule, or a law that imposes it, went out of force in between was missed. Of two laws that impose it, one through March and the next from July, the rule read as binding all year, so an act in May could be told as "not followed". The other way, a law that imposed it from April to June alone could be missed, and the rule read as firmly asking nothing.
 
@@ -126,7 +127,7 @@ New: `force-days`, `ahead` and `source-said` in `substrate/obligations`, `matche
 
 ### Raised, not mended here
 
-- `n6hv17szk` (`substrate/obligations`, `occurrenceAt`): part (2) of `nyrzdebv5`, which waits for `claude/ui-action`.
+- `n6hv17szk` (`substrate/obligations`, `occurrenceAt`): part (2) of `nyrzdebv5`. It waited for what `claude/ui-action` brought, which is on main now, and is still to build.
 - `nzffn05w9` (`substrate/analysis`, `TargetReading`): a figure is judged against a limit that another rule displaced.
 
 ### For the canon
@@ -137,7 +138,7 @@ The texts for `nee22w`, `kqg8pf` and `rqr2w3` stand in `docs/engineering/slices/
 
 The lower half of `nsb2171rz`, and `nxec5g4wx`.
 
-### Rulings for Arch (item ____)
+### Rulings for Arch (number by Arch at the merge)
 
 1. **A calculation is stale to each member from the day on which they came to read its figures otherwise, and each is told once.** A letter of one project corrects an amount on the 5th; an open one does on the 20th. Whoever is in the project is told the 5th, everybody else the 20th, and neither learns of the other's. Before, the second heard the 5th, or, where they had read the feed since, nothing.
 2. **Whom a mark concerns is settled as it is made.** The hourly pass reads the figures once for each reading that limited documents make, as a duty's changes are told since item 1265, and marks each reading that reads them otherwise. Whether the mark stands is asked again at each pass, of whoever is in its projects and no other, so that no paper of another project keeps it standing; and where a paper was shared with more projects since, it is made anew. So what somebody was told by stays theirs after the correction is withdrawn, and their "Overdue" stays with it.
@@ -154,7 +155,7 @@ The lower half of `nsb2171rz`, and `nxec5g4wx`.
 - Whoever is in more than four of the projects, and not in all, may be told late, and never a hidden thing.
 - **A calculation over a frozen set that names something of which nothing tells whom it is limited to** (an identity claim, a person fact, a participant of an event, a fact about a norm, a row of a slice): where not everybody sees that thing, the pass tells nobody that the figures read otherwise. The feed and the label then go on saying nothing, for as long as it is so, though a case carries the calculation as stale to whoever reads it so. Such an id moves no figure itself, and where everybody sees it nothing changes. Better silent than told to somebody by what they may not see.
 - That a calculation is stale to everybody who sees it is asked of who sees it at that moment, and not said where that can't be told, or where more than four projects make it doubtful; then each is told by their own marks alone.
-- **A mark stands as the last pass found it, so up to an hour too long.** (a) It names the papers by which it was made, and goes at once for whoever can't see one of them. It doesn't name a paper that an event or a line alone is seen by, nor one by which the figures came to read otherwise only after the mark was made. Once such a paper is limited, the mark may still be told until the next pass, also to somebody who joins the project meanwhile: that the calculation is stale and since when, and nothing of the paper. To name the first kind, each calculation would have to keep which events its maker saw. (b) Where a letter that somebody sees has just undone the staleness for them, a duty that the calculation met can still come overdue to them within that hour. The pass after takes it back; that it was told stays in their list, as every such notice does.
+- **A mark stands as the last pass found it, so up to an hour too long.** (a) It names the papers by which it was made, and goes at once for whoever can't see one of them. It doesn't name a paper that an event or a line alone is seen by, nor one by which the figures came to read otherwise only after the mark was made. Once such a paper is limited, the mark may still be told until the next pass, also to somebody who joins the project meanwhile: that the calculation is stale and since when, and nothing of the paper. To name the first kind, each calculation would have to keep which events its maker saw. (b) Where a letter that somebody sees has just undone the staleness for them, a duty that the calculation met can still come overdue to them within that hour. The pass after takes it back; that it was told stays in their list, as every such notice does. These delays are raised as a flaw by themselves: `n3d4cwks4`, on `Staled`.
 - Until the pass, up to an hour, a case already carries the calculation as stale to whoever reads it so (`calculationForCase`), as before.
 
 ### How

@@ -66,3 +66,7 @@
 - low-flaws SOUND (7 readers; 3ba53f46d read by me); every file of found/redaction green. Into the joint now with sight (one conflict: obligations src/rests.ts)
 - COUNT avoidable runs: 13 (pdf-lines' old case, twice)
 - JOINT f52db75c9 has all six; types + joining reader going (b17-joint/read.md; pr.md by joint17.py; ids.txt). Then open17.sh joint, bg.sh. Writing the handover (branch claude/sm-b17-handover)
+- portions SOUND (f9bd2e6e1, 7da207067 to be read by another: the reader's own mends); merges after Port's claude/br-every-day AND Port's one line (displacing by own of overridesAt); then its suites (left.md)
+- Port (07:07): br-every-day lands inside claude/br-joint-37 (runs begun); once it is on main, WE take it into portions and make in slice/norm-answers the one line in displacing (own) and asRule for a rule judged whole (Port agrees); turnsOf there goes by portionRelation already
+- joint types green (220). 1275/1276 PAPER written; BLIND READER going -> b17-ends/paper-read.md. Then #18 builds it: after portions and Port's joint 37
+- JOINT = PR 1308 (2da0d9bbd), read, lander running with b17-joint/ids.txt (11 ids). Notices raised by its reader: n3d4cwks4 (Staled), n7942f30c, ng6dx70pb, n0sfgaq6d (explained, for ui/action, ui/case, ui/matter: Port)

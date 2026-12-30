@@ -11,3 +11,5 @@ Nothing of the two pieces is left to build. No pull request is open.
 Changed old cases, not run by me: obligations force.cases, powers.cases, force-days.cases (each order is now issued by the office that owes).
 Run here and green: norms/test/portions.test.ts, obligations/test/displaced.test.ts (both before origin/main was taken in), ui/subjects/test/moved.test.ts. Types green after the merge: norms, obligations, analysis, law, norm-binding, following, norm-answers, success-records, determinations, ui/subjects, ui/matter, app/plane; edge/words before it.
 No avoidable run. One `once` was stopped by the tool before anything ran, main having moved.
+
+After reader 1 (read-1.md): run here and green, `portions` (norms) and `moved` (ui/subjects). Not run: `workers.test.ts` of obligations (force.cases has a new assertion) and `displaced` again (src/force.ts changed). Types green: norms, obligations, ui/subjects. One mistaken `pnpm once` named a file that doesn't exist; nothing ran.
