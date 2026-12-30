@@ -923,6 +923,7 @@ const CANDIDATE = {
   takenUp: null,
   dismissed: null,
   recommended: [],
+  setAside: [],
   facts: [],
   waitsFor: [],
   removed: [],
@@ -1002,6 +1003,50 @@ test("a first act, or taking a recommendation, weighs as for good and says what 
     says(false, true, ["scope"]),
     names.map((op) => (op === "say_how_they_differ" ? [op, taking] : [op])),
   );
+});
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+test("a respect ticked on a recommendation set aside is sent with that recommendation, while it is asked how they differ", () => {
+  const setAside = [
+    {
+      ...{ proposal: "WP-2", respects: [{ respect: "scope", reason: "One is a part." }], takingOpens: true, at: AT },
+      aside: { by: "ben", at: AT, reason: null },
+    },
+  ];
+  const given = (state: string): Given => ({ readings: { candidate: yes({ ...CANDIDATE, state, setAside }) } });
+  const ticked = (name: string) => (name === "accept-WP-2" ? ["scope"] : []);
+  const sent = optionsOf(given("open")).get("say_how_they_differ") as unknown as {
+    readonly forGood: (given: object) => readonly string[];
+    readonly args: (given: object) => { readonly respects: readonly object[] };
+  };
+  const from = { ticked, typed: () => "", chosen: () => null };
+  assert.deepEqual(sent.args(from).respects, [{ respect: "scope", accepted: "WP-2", shownBy: [] }]);
+  assert.deepEqual(sent.forGood(from), ["screen.contradictions.taking-opens"]);
+  const after = drawn(tension, given("dismissed")).keys;
+  assert.ok(after.includes("screen.shell.aside-count") && !after.includes("screen.contradiction.accept"));
+});
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+test("a proposed reading set aside stands apart with the act that takes it up, and one taken up since without", () => {
+  const acts = (over: object) =>
+    drawn(document, {
+      readings: {
+        document: holding(),
+        text: yes(TEXT),
+        proposals: yes(page()),
+        proposalsAside: yes(
+          page({
+            ...{ id: "P-1", proposal: { proposes: { of: "names", names: [] } }, machine: true, by: "agent", at: AT },
+            aside: { by: "ben", at: AT, reason: "The wrong column." },
+            ...over,
+          }),
+        ),
+      },
+    });
+  const open = acts({});
+  assert.ok(open.acts.includes("accept_reading") && open.keys.includes("screen.shell.aside-count"));
+  const since = acts({ taken: { by: "ana", at: AT } });
+  assert.ok(!since.acts.includes("accept_reading") && since.keys.includes("screen.shell.aside-taken"));
 });
 
 // canon:cvxbqn — Informing once, at the act, is respect
