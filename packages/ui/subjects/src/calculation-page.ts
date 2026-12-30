@@ -152,6 +152,8 @@ export type Memory = {
   readonly turnedOver: Turned;
   readonly turnedTables: Turned;
   readonly turnedProposed: Turned;
+  /** The same of what was proposed there and set aside. */
+  readonly turnedAside: Turned;
   readonly turnedSamples: Turned;
   readonly turnedThings: Turned;
   readonly turnedDraws: Readonly<Record<string, Turned>>;
@@ -201,6 +203,7 @@ export const BEGUN: Memory = {
   turnedOver: [],
   turnedTables: [],
   turnedProposed: [],
+  turnedAside: [],
   turnedSamples: [],
   turnedThings: [],
   turnedDraws: {},
@@ -281,6 +284,8 @@ export type Reads = {
   readonly draws?: Page<DrawMade>;
   /** What is proposed in analysis and waits for the member. */
   readonly proposed?: ProposedRead;
+  /** What was proposed there and members set aside. */
+  readonly proposedAside?: ProposedRead;
   /** Every sample that the member can see. */
   readonly samples?: Page<DrawMade>;
   readonly rests?: Bundle<Calculation, Readonly<Record<string, Rested>>>;
@@ -290,7 +295,7 @@ export type Reads = {
   /** The document chosen to be read in, for the fingerprint of its file. */
   readonly chosen?: HeldDocument;
 } & { readonly [K in SourceKey as `source-${K}`]?: SearchAnswer };
-/** One proposal in analysis that nobody has decided, as it is answered. */
+/** One proposal in analysis, open or set aside, as it is answered. */
 export type Held =
   (typeof OPS)["openAnalysisProposals"] extends OpRef<infer _A, infer T, infer _C, infer _N>
     ? T extends Page<infer P>
