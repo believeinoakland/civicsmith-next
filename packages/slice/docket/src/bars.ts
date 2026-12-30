@@ -242,8 +242,9 @@ export function documentBars(
 }
 
 /** What a document that the team adds prints of anyone's home, as far as that bars it, and that it lists private persons:
- *  nothing of either where it was public, by the record or as a member said, of a photo by its mark too. `covered` is taken for so of a
- *  redacted copy, and of a photo in whose copy something is covered; of anything else it says that something isn't. */
+ *  nothing of either where it was public, by the record or as a member said, of a photo by its mark too. `covered` is
+ *  taken for so of a redacted copy, and of a photo in whose copy something is covered; of anything else it says that
+ *  something isn't. */
 // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export function printedBar(
