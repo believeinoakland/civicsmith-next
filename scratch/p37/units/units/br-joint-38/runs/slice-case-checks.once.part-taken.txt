@@ -1,0 +1,18 @@
+(node:29938) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-38
+> node --no-warnings tools/build-cache/src/cli.ts once test/part-taken.test.ts
+
+▶ part-taken.cases.ts
+  ✔ a leg on a section isn't said to bind an office that adopted another one alone, and is once the office adopted that one too (8491.721263ms)
+✔ part-taken.cases.ts (12478.6433ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12931.360354
+ran and passed: packages/slice/case-checks/test/part-taken.test.ts

@@ -13,3 +13,13 @@ ran and passed: packages/slice/docket-signing/test/placing-files.test.ts
 ran and passed: packages/slice/docket-signing/test/owed.test.ts
 ran and passed: packages/slice/docket-signing/test/placing-filings.test.ts
 ran and passed: packages/slice/docket-signing/test/placing.test.ts
+ran and passed: packages/slice/docket-signing/test/preparing-filings.test.ts
+ran and passed: packages/slice/docket-signing/test/preparing.test.ts
+ran and passed: packages/slice/docket-signing/test/removed.test.ts
+ran and passed: packages/slice/docket-signing/test/saying.test.ts
+Passed: 115 tasks in 0.0 minutes
+  115 had passed before (0 from the shared cache, 115 from this machine's)
+  0 ran, 0 failed
+  15 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/slice-docket-signing#test: 1 of 14 test files had passed before by themselves, 13 ran
+  the whole output: .turbo/check-1798631176297.log
