@@ -4,7 +4,13 @@ import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, at, TIPS, type Who } from "@civicsmith/world";
 import { entity } from "@civicsmith/world/substrate-entities";
-import { FILINGS_PACKAGE, filingsExpungedUnderHold, openFilingsProposals, proposeForFilings } from "../../contract.ts";
+import {
+  expungeFromFilings,
+  FILINGS_PACKAGE,
+  filingsExpungedUnderHold,
+  openFilingsProposals,
+  proposeForFilings,
+} from "../../contract.ts";
 import { mark, readBy, stating } from "./cited.ts";
 import { forgets, runsOf } from "./runs.ts";
 import { filingsOf, opened, words, world } from "./world.ts";
@@ -83,5 +89,33 @@ export const Cases = casesObject({
       );
       assert.deepEqual(filingsExpungedUnderHold(filingsOf(w), next, 9), { removed: [], next });
       assert.deepEqual(await forgets(w, at(0), "unlawful_to_hold"), { ok: true, value: false });
+    },
+
+  // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+  "why an AI pointed a sentence out is removed by nobody who isn't told it, nor are they told whether it stands":
+    async (state, env) => {
+      const w = world(state, env);
+      const text = await stating(w, await opened(w, await entity(w, "office", "Harbour Master")), TEXT);
+      const propose = async (sentence: string, why: string) =>
+        (
+          await w.done(aiIn(TIPS), proposeForFilings, {
+            request: null,
+            proposal: { text, version: 1, sentences: [{ sentence, for: "asserts_breach", why }] },
+          })
+        ).proposal ?? assert.fail("it is held");
+      const [byAi, silent] = [await propose(FIRST, "The minutes say zanzibar."), await propose(SECOND, "")];
+      runsOf(w).seesAll = (caller) => caller !== "bo";
+      const removes = (who: Who, proposal: typeof byAi) =>
+        w.refused(who, expungeFromFilings, {
+          ...{ what: [{ proposal }], ground: { ground: "unlawful_to_hold" }, reason: "It may not be held." },
+        });
+      assert.deepEqual([await removes("bo", byAi), await removes("bo", silent)], ["nothing_there", "nothing_there"]);
+      assert.equal(await removes("ann", silent), "nothing_there", "there is none");
+      assert.equal((await readBy(w, text, "bo")).sentences[0]?.pointed.length, 1);
+      assert.equal(await removes("ann", byAi), "accepted");
+      assert.deepEqual(w.keeps(FILINGS_PACKAGE, "zanzibar"), []);
+      // Gone, it answers him as it did, and she may repeat the act.
+      assert.deepEqual([await removes("bo", byAi), await removes("ann", byAi)], ["nothing_there", "accepted"]);
     },
 });

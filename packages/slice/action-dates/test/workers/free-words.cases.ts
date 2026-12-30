@@ -8,6 +8,7 @@ import {
   ACTION_DATES_PACKAGE,
   type ActionProposal,
   acceptForAction,
+  actionHistory,
   datesExpungedUnderHold,
   expungeFromAction,
   openActionProposals,
@@ -15,8 +16,9 @@ import {
   setActionProposalAside,
 } from "../../contract.ts";
 import { forgets, runsOf } from "./runs.ts";
-import { datesOf, day, opened, shown, words, world } from "./world.ts";
+import { changed, datesOf, day, opened, shown, words, world } from "./world.ts";
 
+const UNLAWFUL = { ground: "unlawful_to_hold" } as const;
 const ASKED = { request: null, after: null, limit: 50 };
 const AS_PROPOSED = { uptake: "as_proposed" } as const;
 type Id = Awaited<ReturnType<typeof sent>>;
@@ -93,6 +95,89 @@ export const Cases = casesObject({
       assert.deepEqual(await told(w, "ann", { aside: true }), [
         [risky, "The minutes speak of a fine.", "No fine was set."],
       ]);
+    },
+
+  // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+  // canon:m3nb22 — A count is a disclosure
+  "whoever isn't told an AI's words can't remove them, and isn't told that they went; whoever did it goes on reading why":
+    async (state, env) => {
+      const w = world(state, env);
+      const action = await opened(w, (await oneOfEach(w)).office);
+      const AI = aiIn(TIPS);
+      const risky = await sent(w, AI, tier(action, "The minutes speak of a fine."));
+      const silent = await sent(w, AI, tier(action, ""));
+      const dated = await sent(w, AI, date(action, "Ask about the fine"));
+      const [hers, his] = [
+        await sent(w, AI, tier(action, "They speak of a lease.")),
+        await sent(w, AI, tier(action, "They speak of a pier.")),
+      ];
+      const own = await sent(w, "ann", tier(action, "The clerk said so."));
+      runsOf(w).seesAll = (caller) => caller === "ann";
+      await w.done("ann", setActionProposalAside, { proposal: hers, reason: "There is no lease." });
+      await w.done("bo", setActionProposalAside, { proposal: his, reason: "There is no pier." });
+      const removes = (who: Who, proposal: Id, reason: string) => {
+        w.clock.advance(1000);
+        return w.refused(who, expungeFromAction, { what: [{ proposal }], ground: UNLAWFUL, reason });
+      };
+      const went = async (who: Who) =>
+        (await w.done(who, actionHistory, { action, after: null, limit: 50 })).items
+          .filter(({ did }) => did === "expunged")
+          .map(({ by, wrote }) => [by, wrote?.words ?? null]);
+
+      for (const proposal of [risky, silent, dated, hers])
+        assert.equal(await removes("bo", proposal, "It may not be held."), "nothing_there");
+      assert.equal(await removes("ann", silent, "It may not be held."), "nothing_there", "there are none");
+      assert.equal(await removes("ann", risky, "It names the fine."), "accepted");
+      assert.equal(await removes("ann", hers, "It names the lease."), "accepted");
+      assert.deepEqual(await went("bo"), []);
+      // Gone, it answers him as it did, and she may repeat the act.
+      assert.equal(await removes("bo", risky, "It may not be held."), "nothing_there");
+      assert.equal(await removes("ann", risky, "It names the fine."), "accepted");
+      const two = [
+        ["ann", "It names the lease."],
+        ["ann", "It names the fine."],
+      ];
+      assert.deepEqual(await went("ann"), two);
+
+      // Whose own words went too is told that they did, and not why.
+      assert.equal(await removes("ann", his, "It names the pier."), "accepted");
+      assert.deepEqual(await went("bo"), [["ann", null]]);
+      // What a member proposed is told to everybody.
+      assert.equal(await removes("bo", own, "It names the clerk."), "accepted");
+      assert.deepEqual(await went("bo"), [
+        ["bo", "It names the clerk."],
+        ["ann", null],
+      ]);
+      const all = [["bo", "It names the clerk."], ["ann", "It names the pier."], ...two];
+      assert.deepEqual(await went("ann"), all);
+      runsOf(w).seesAll = () => false;
+      assert.deepEqual(await went("ann"), all);
+      assert.equal(await removes("ann", risky, "It names the fine."), "accepted");
+    },
+
+  // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+  "why another set an AI's proposal aside is removed by whoever wrote it, and what names something gone by whoever is told all of it":
+    async (state, env) => {
+      const w = world(state, env);
+      const city = (citation: string) => ({ level: "city", citation: words(citation), norm: null }) as const;
+      const action = await opened(w, (await oneOfEach(w)).office, { laws: [city("P.E.B.L. § 21")] });
+      const law = String((await shown(w, action)).laws[0]?.law);
+      const AI = aiIn(TIPS);
+      const aside = await sent(w, AI, tier(action, "The minutes speak of a fine."));
+      await sent(w, AI, { action, propose: "laws", laws: [{ law }], why: "It sets the fine." });
+      runsOf(w).seesAll = (caller) => caller === "ann";
+      await w.done("bo", setActionProposalAside, { proposal: aside, reason: "No fine was set." });
+      const removes = (who: Who, what: { readonly proposal: string } | { readonly proposalsOfGone: string }) =>
+        w.refused(who, expungeFromAction, { what: [what], ground: UNLAWFUL, reason: "It may not be held." });
+      assert.equal(await removes("bo", { proposal: aside }), "accepted");
+      assert.equal(await removes("bo", { proposal: aside }), "accepted", "what they removed is passed over");
+      assert.deepEqual(w.keeps(ACTION_DATES_PACKAGE, "minutes"), []);
+
+      await changed(w, action, { set: "laws", laws: [city("P.E.B.L. § 22")] });
+      const gone = { proposalsOfGone: action };
+      assert.equal(await removes("bo", gone), "nothing_there");
+      assert.deepEqual([await removes("ann", gone), await removes("ann", gone)], ["accepted", "nothing_there"]);
+      assert.deepEqual(w.keeps(ACTION_DATES_PACKAGE, "It sets the fine."), []);
     },
 
   // canon:2fvj3r — Expunging

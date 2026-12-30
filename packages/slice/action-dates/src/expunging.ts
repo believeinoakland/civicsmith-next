@@ -23,12 +23,13 @@ import {
   expungeActionWords,
 } from "@civicsmith/slice-action";
 import { ACTION_FREE_WORDS, PRODUCED_BY } from "./declare.ts";
-import { Eyes, isToldOf } from "./eyes.ts";
+import { Eyes } from "./eyes.ts";
+import { type Audience, audienceOf, wentTo } from "./gone.ts";
 import { SLOTS } from "./held.ts";
-import { proposalsOfGone, tellingTo } from "./proposals.ts";
+import { proposalsOfGone, saysWords, tellingTo } from "./proposals.ts";
 import { actRefused, isSession, runIn, type State } from "./state.ts";
 import { DEED, PROPOSAL, PROPOSED, UNDER_HOLD, WORDS } from "./tables.ts";
-import { accept, inField, jsonOf, must, refuse, textOf } from "./values.ts";
+import { accept, inField, jsonOf, must, refuse } from "./values.ts";
 import { did, put, wordsRefused } from "./write.ts";
 
 type Named =
@@ -36,11 +37,11 @@ type Named =
   | { readonly proposal: string }
   | { readonly entry: string }
   | { readonly proposalsOfGone: string };
-/** What is named of one action: acts on its dates, each with the date; proposals, each with the project that alone
- *  is told of it; and acts and entries of its own. */
+/** What is named of one action: acts on its dates, each with the date; proposals, each with what says who may be told
+ *  that it went; and acts and entries of its own. */
 type Of = {
   readonly dates: Map<string, string>;
-  readonly proposals: Map<string, string | null>;
+  readonly proposals: Map<string, Audience>;
   readonly acts: Set<string>;
   readonly entries: Set<string>;
 };
@@ -48,7 +49,7 @@ type Of = {
  *  gone already are found by the act that wrote them, and passed over later. */
 function located(eyes: Eyes, what: readonly Named[]): ReadonlyMap<string, Of> | { readonly nothing: string } {
   const { state, ctx } = eyes;
-  const told = tellingTo(state, ctx);
+  const [telling, isGoneTo] = [tellingTo(state, ctx), wentTo(state, ctx)];
   const found = new Map<string, Of>();
   const of = (action: string): Of => {
     const held = found.get(action) ?? { dates: new Map(), proposals: new Map(), acts: new Set(), entries: new Set() };
@@ -62,16 +63,18 @@ function located(eyes: Eyes, what: readonly Named[]): ReadonlyMap<string, Of> | 
       const [row] = state.rows(
         sql`SELECT p.*, d.content, d.why, d.made FROM ${PROPOSAL} p LEFT JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.proposal = ${one.proposal}`,
       );
-      // Of one whose words went already it is told by its project alone.
-      const isTold = row !== undefined && (row.content === null ? isToldOf(ctx, row) : told(row) !== null);
-      const action = isTold ? seen(row.action) : null;
+      if (row === undefined) return { nothing: one.proposal };
+      // One of which the call is told no word has none to remove, whether the machine gave none or it is kept from the call.
+      const told = row.content === null ? null : telling(row);
+      const isThere = row.content === null ? isGoneTo(row) : told !== null && saysWords(told);
+      const action = isThere ? seen(row.action) : null;
       if (action === null) return { nothing: one.proposal };
-      of(action).proposals.set(one.proposal, textOf(row?.project));
+      of(action).proposals.set(one.proposal, audienceOf(row));
     } else if ("proposalsOfGone" in one) {
       const action = seen(one.proposalsOfGone);
       const gone = action === null ? [] : proposalsOfGone(eyes, action);
       if (action === null || gone.length === 0) return { nothing: one.proposalsOfGone };
-      for (const { proposal, project } of gone) of(action).proposals.set(proposal, project);
+      for (const { proposal, audience } of gone) of(action).proposals.set(proposal, audience);
     } else if ("entry" in one) {
       const entry = eyes.entry(one.entry);
       if (entry === null) return { nothing: one.entry };
@@ -117,10 +120,14 @@ function removeIn(
   }
   const isToldThere = latest() !== before;
 
-  const from: { readonly clock: string | null; readonly project: string | null }[] = [];
+  const ofNone = { clock: null, project: null, proposal: null, asideBy: null };
+  const from: { readonly [K in keyof typeof ofNone]: string | null }[] = [];
   for (const [table, key, of] of [
-    ...[...dates].map(([act, clock]) => [WORDS, { act, action }, { clock, project: null }] as const),
-    ...[...proposals].map(([proposal, project]) => [PROPOSED, { proposal, action }, { clock: null, project }] as const),
+    ...[...dates].map(([act, clock]) => [WORDS, { act, action }, { ...ofNone, clock }] as const),
+    ...[...proposals].map(
+      ([proposal, { project, machine, asideBy }]) =>
+        [PROPOSED, { proposal, action }, machine ? { ...ofNone, project, proposal, asideBy } : ofNone] as const,
+    ),
   ]) {
     const gone = expunge(tx, table, key, ground, ctx.caller, hold);
     if (gone.ok) from.push(of);
@@ -140,10 +147,10 @@ function removeIn(
     if (!gone.ok) throw new TypeError(`action-dates: an expunging was refused (${gone.code})`);
   }
   // One line for each date that lost words, by which its readers are told; what was only proposed was of none, and one line
-  // tells of it, to each project alone of what its own runs proposed.
+  // tells of all that members proposed, and one of each that a machine did, told by what its run had read and was over.
   // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
   const ofDates = from.filter((one) => one.clock !== null);
-  const told = new Map((ofDates.length > 0 ? ofDates : from).map((one) => [one.clock ?? one.project, one]));
+  const told = new Map((ofDates.length > 0 ? ofDates : from).map((one) => [one.clock ?? one.proposal, one]));
   const lines = [...told.values()].map((of) => {
     const act = did(state, tx, ctx, { action, ...of }, { did: "expunged", wrote: SLOTS.reason });
     put(tx, action, act, SLOTS.reason, { words: reason, drafted: null });
