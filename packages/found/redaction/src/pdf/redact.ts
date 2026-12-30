@@ -25,6 +25,7 @@ import {
   Walk,
   walkContent,
 } from "./content.ts";
+import { Fields, fitFields } from "./fields.ts";
 import { cutFonts } from "./font-cut.ts";
 import {
   compressed,
@@ -359,7 +360,7 @@ export async function redactPdf(
   if (walk.cutDescriptions) leftOut.add("text_descriptions");
   removeFields(g, fields, passages);
   const recoded = new Map<number, NonNullable<ReturnType<Recoded["get"]>>>();
-  for (const n of await cutFonts(g, walk.fonts, leftOut, recoded)) gone.add(n);
+  const fonts = await cutFonts(g, walk.fonts, leftOut, recoded);
   await recodeContents(g, walk, recoded, annotationsDrawn(g), rest, {
     contentOf: (page) => contentOf(g, page),
     setContent: async (page, plain) => {
@@ -369,8 +370,16 @@ export async function redactPdf(
       });
     },
   });
-  for (const n of gone) g.objects.delete(n);
   const names = new Names(passages);
+  await fitFields(g, new Fields(g, walk, fonts, names, leftOut), rest, {
+    annotationsOf: (page) => annotationsOf(g, page),
+    setAnnotations: (page, own) =>
+      setPage(g, page, (d) => {
+        d.Annots = own;
+      }),
+    placeOn: (i) => cuts.get(i)?.areas[0]?.place ?? null,
+  });
+  for (const n of [...gone, ...fonts.gone]) g.objects.delete(n);
   await rest();
   const changed = new Set([...cuts.keys()].map((i) => g.pages[i]!));
   const annotations = (page: number): readonly PdfValue[] => annotationsOf(g, page);

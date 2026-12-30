@@ -751,9 +751,10 @@ test("a form, a structure and bookmarks that lead to the pages stay whole", asyn
     104: "<</Type /StructElem /S /Form /P 103 0 R /Pg 12 0 R /K <</Type /OBJR /Obj 100 0 R>>>>",
     105: "<</Type /Outlines /First 106 0 R /Last 106 0 R /Count 1>>",
     106: "<</Title (Page two) /Parent 105 0 R /Dest (two)>>",
+    107: "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>",
   };
   const catalog =
-    "/AcroForm <</Fields [101 0 R] /DR <</Font <</Helv 90 0 R>>>> /DA (/Helv 0 Tf)>> /StructTreeRoot 102 0 R /Outlines 105 0 R " +
+    "/AcroForm <</Fields [101 0 R] /DR <</Font <</Helv 107 0 R>>>> /DA (/Helv 0 Tf)>> /StructTreeRoot 102 0 R /Outlines 105 0 R " +
     "/Names <</Dests <</Names [(two) [12 0 R /Fit]]>>>> /PageLabels <</Nums [0 <</S /D>>]>> /Lang (en)";
   const r = copied(await redactFile(beside("", { extra: "/Annots [100 0 R]" }, more, catalog), [NAME]));
   assert.deepEqual(r.leftOut, []);

@@ -121,7 +121,8 @@ export type LeftOut =
    *  with both ends written in which nothing was removed and no formula lost its result. It stays, and a program draws
    *  it anew from the cells. */
   | "chart_values"
-  /** Fonts carried in the file, where they would have told which letters were removed. */
+  /** Fonts carried in the file, where they would have told which letters were removed, or where no page shows text in
+   *  them: what a form's field or a note says in one stays whole, in a plain font of the reader's. */
   | "fonts"
   /** Words where no reader is shown them, and so could not be marked, that repeated a passage removed or stood in one
    *  removed whole: bookmarks, properties, a field's code, a web page's title, styles and attributes. Of a workbook in
@@ -254,7 +255,9 @@ export type RedactDetail =
   /** On a page marked by sight (`bySight`), whether some of its letters show could not be told, as where they are pale and
    *  stand on a picture. The whole page can be marked instead. */
   | "letters_unseen"
-  /** The font carried in the file would tell which letters were removed, and could not be cut down. */
+  /** The font carried in the file would tell which letters were removed, and could not be cut down; or a form's field or
+   *  a note, which a reader draws itself, was in such a font and has letters or signs that no plain font of the reader's
+   *  surely shows. Marking the field too, by an area over it, answers the latter. */
   | "font_tells"
   /** What a page of a PDF paints is stored in a way not read here, so that what it shows, and hides, could not be told. */
   | "page_unread"
@@ -340,7 +343,8 @@ export interface RedactOptions {
  * Per format: a PDF's earlier revisions, attachments, actions, signatures and second set of properties never stay, nor a
  * picture or a drawing no page paints, nor a second form of a picture, nor a carried font no page shows text in. A PDF's
  * copy is made of what its pages lead to and of its bookmarks, labels, form, structure and layers, each with what the
- * format says it holds and nothing else; where something in one can't be read, and so not judged, no copy is made. An
+ * format says it holds and nothing else; where something in one can't be read, and so not judged, no copy is made. A
+ * field's value that a reader draws itself stays whole, in a plain font of the reader's where its own was cut or left out. An
  * office or OpenDocument file keeps its other parts as they were; macros, embedded files and stored copies of bound data
  * never stay. Of a web page only what it shows is kept, with the attributes and styles that say how: its scripts, templates
  * and comments, what it carries in addresses of its own, and all that is not known to be for its reader go, whatever they

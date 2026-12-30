@@ -18,7 +18,20 @@ import {
   type TrueType,
 } from "./font-file.ts";
 import type { Code, Font } from "./fonts.ts";
-import { compressed, copyOf, type Dict, dict, type Graph, isStream, list, name, nameOf, ref, text } from "./graph.ts";
+import {
+  compressed,
+  copyOf,
+  type Dict,
+  dict,
+  type Graph,
+  isStream,
+  list,
+  name,
+  nameOf,
+  ref,
+  refOf,
+  text,
+} from "./graph.ts";
 import { areInOrder, byLetters, numbered, type Recoded } from "./recode.ts";
 
 /** A font with the codes shown before, in the order in which each first came, and what it says of each; those shown
@@ -55,16 +68,25 @@ function namedIn(g: Graph, encoding: Readonly<Record<string, PdfValue>> | null):
   return named;
 }
 
+/** What a font that was cut still shows: the letters that a code of it stands for alone, and its codes. */
+export interface Left {
+  readonly letters: ReadonlySet<string>;
+  readonly codes: ReadonlySet<number>;
+}
+
 /** Cuts down every font that a letter was taken out in, also where it shows as many as it did: one left whole there would
- *  say that each letter that went stands elsewhere too; `recoded` is told of those whose codes are others now. Answers the fonts that show none, to be
- *  left out whole. */
+ *  say that each letter that went stands elsewhere too; `recoded` is told of those whose codes are others now. Answers
+ *  the fonts that show none (`gone`), to be left out whole, and those cut, each with what is left of it, or null where
+ *  it hangs on a program's own way whether it finds a letter there, since the codes or the glyphs are numbered anew. */
 export async function cutFonts(
   g: Graph,
   fonts: ReadonlyMap<number | string, FontUse>,
   leftOut: LeftOuts,
   recoded: Map<number, NonNullable<ReturnType<Recoded["get"]>>>,
-): Promise<Set<number>> {
+): Promise<{ readonly gone: ReadonlySet<number>; readonly cut: ReadonlyMap<number, Left | null> }> {
   const gone = new Set<number>();
+  const cut = new Map<number, Left | null>();
+  const shared = await alsoCut(g, fonts);
   for (const [key, held] of fonts) {
     if (!held.isCut) continue;
     const font = await held.font();
@@ -79,8 +101,8 @@ export async function cutFonts(
     const codes = [...before.keys()];
     const isByOrder = (carried || kind === "type3") && areInOrder(codes) && !areLetters(g, font, codes);
     const isPacked = isByOrder || (await areGlyphsInOrder(g, font, before, descriptor));
-    // One that loses no letter and can't be cut stays whole, and refuses no copy.
-    const isWhole = held.after.size === held.before.size && !isPacked;
+    // One that loses no letter and can't be cut stays whole, and refuses no copy, unless it has another's program.
+    const isWhole = !shared.has(held) && held.after.size === held.before.size && !isPacked;
     if (isWhole && typeof key !== "number") continue;
     // A font written where it is used, and not as an object of its own, is in no one place to be cut down.
     if (typeof key !== "number") throw unproven("font_tells");
@@ -110,8 +132,47 @@ export async function cutFonts(
       throw e;
     }
     g.objects.set(key, dict(made));
+    const isAnew = to !== null || (kind === "composite" && isPacked);
+    const alone = after.flatMap((code) => {
+      const letters = [...(before.get(code)!.letters ?? "")];
+      return letters.length === 1 ? letters : [];
+    });
+    cut.set(key, isAnew ? null : { letters: new Set(alone), codes: use.after });
   }
-  return gone;
+  return { gone, cut };
+}
+
+/** Counts as cut every font that shares its program or its map with one that is, whole or by others between them: by it the
+ *  letters that went in that one would still be told. Answers those that no letter was taken out in themselves. */
+async function alsoCut(g: Graph, fonts: ReadonlyMap<number | string, FontUse>): Promise<ReadonlySet<FontUse>> {
+  const queue = [...fonts.values()].filter((use) => use.isCut);
+  if (queue.length === 0) return new Set();
+  const parts = new Map<FontUse, readonly number[]>();
+  const by = new Map<number, FontUse[]>();
+  for (const [key, use] of fonts) {
+    const d = typeof key === "number" ? (g.dict(ref(key)) ?? {}) : (await use.font()).dict;
+    const descriptor = g.dict((g.dict(g.array(d.DescendantFonts)?.[0]) ?? d).FontDescriptor);
+    const own = [d.ToUnicode, descriptor?.FontFile, descriptor?.FontFile2, descriptor?.FontFile3];
+    const numbers = own.flatMap((v) => refOf(v) ?? []);
+    parts.set(use, numbers);
+    for (const n of numbers) {
+      const uses = by.get(n);
+      if (uses) uses.push(use);
+      else by.set(n, [use]);
+    }
+  }
+  const shared = new Set<FontUse>();
+  for (let one = queue.pop(); one !== undefined; one = queue.pop())
+    for (const n of parts.get(one)!) {
+      for (const use of by.get(n) ?? []) {
+        if (use.isCut) continue;
+        use.isCut = true;
+        shared.add(use);
+        queue.push(use);
+      }
+      by.delete(n);
+    }
+  return shared;
 }
 
 /** Whether a composite font's codes are those of a language's own collection of letters. */
