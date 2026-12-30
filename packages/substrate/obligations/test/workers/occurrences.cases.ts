@@ -634,6 +634,11 @@ export const Cases = casesObject({
     // Their answers weren't due yet when it was withdrawn, and nothing falls due under it since.
     const since = byRef(await occurrences(w, id, LATER));
     assert.deepEqual([since[e.req1]?.state, since[e.req2]?.state], ["pending", "pending"]);
+    // Nor does an answer of a later day make one late that was asked no more.
+    const met = { obligation: id, occurrence: since[e.req1]?.key, event: e.answer2, exception: null, payment: null };
+    const match = await wrote(w, matchOccurrence, { ...met, reason: "answered all the same" });
+    const answered = byRef(await occurrences(w, id, LATER))[e.req1];
+    assert.deepEqual([answered?.state, answered?.met, answered?.match], ["pending", null, match]);
   },
   // canon:rqr2w3 — A pay obligation cites money facts, and its discharge is recorded
   // canon:vvsgb4 — An occurrence is dated from an event's own date, never from when the team captured a document

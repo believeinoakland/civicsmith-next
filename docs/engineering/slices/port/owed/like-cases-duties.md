@@ -36,7 +36,7 @@ Drawn by Port B #14, 29 December 2026, on units 5a and 5b as built (`claude/sm-b
 
 - `DueBasis` takes `after` in the place of `date`: a whole number of days from 1 to 3,650, and whether every day counts or only those the office is open. `null` for `date` is the trigger's own day, and never "after no days".
 - A form says beforehand that where the office's closed days aren't known, nothing under calendar days ever comes overdue, and business days give no due date.
-- Whoever can't see a matched event isn't told as "Noticed" that the duty came overdue while the match stands: `nsqbx2hye`, open. Taking the match back doesn't tell them either; its last sentence, that it does, no longer holds.
+- Whoever can't see a matched event isn't told as "Noticed" that the duty came overdue while the match stands: `nsqbx2hye`, open. Taking the match back doesn't tell them either; its last sentence, that it does, no longer holds. Nor is a change recorded where such a member takes back an earlier match that they see, while the hidden one stands over it: their page then reads otherwise than their recorded changes. Whoever mends it mends both.
 
 **Entering a duty (part 3)** waits for nothing more.
 
