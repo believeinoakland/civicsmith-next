@@ -158,8 +158,8 @@ function flagOf({ state, eyes }: Reader, stance: Stance): readonly Named[] {
 
 /** Whether a cause may stand on a stance for some reader, whoever looked at it since, by eyes that see everything. A cause
  *  that a member settled may stand for another under another name, since each is told what they may see of it; and what
- *  a member of another team's case is told of a flag on it is told to nobody else (`causesOn`). So neither is taken for
- *  nothing here. */
+ *  a member of another team's case is told of a flag on it is told to nobody else (`causesOn`); and a calculation may
+ *  have gone stale to others only. So none of these is taken for nothing here. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 export async function mayStandForAnybody(reader: Reader, stance: Stance, question: Question): Promise<boolean> {
   const { causes, unread } = await foundOn(reader, question, stance.stands);
@@ -167,7 +167,9 @@ export async function mayStandForAnybody(reader: Reader, stance: Stance, questio
   if (stance.stands === null) return false;
   const chain = await reader.chain(question.id, stance.stands.name);
   const legs = chain.ok ? chain.value.findings.get(question.id)?.legs : undefined;
-  return legs === undefined || legs.some(({ target }) => target.kind === "imported_finding");
+  return (
+    legs === undefined || legs.some(({ target }) => target.kind === "imported_finding" || target.kind === "calculation")
+  );
 }
 
 export async function lookAgainAt(reader: Reader, stance: Stance, question: Question): Promise<C.LookAgain> {

@@ -5,12 +5,25 @@ import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { purgesSoFar } from "@civicsmith/kernel-store";
+import { basesOf } from "./bases.ts";
+import { calculationMoves, isNewSince, marksUnder } from "./calculations.ts";
 import { causeId } from "./causes.ts";
 import { editionsOf } from "./editions.ts";
 import { FEED_NAMES, hasTold, hear } from "./feeds.ts";
 import { flagsOn } from "./heard.ts";
 import { nextLeaving, removeLeaving } from "./leaving.ts";
-import { flaggedAtLastLook, forgetLooked, lookedAt, meet, nextLook, nextUp, owe, timesAsked, weigh } from "./met.ts";
+import {
+  flaggedAtLastLook,
+  forgetLooked,
+  lastLook,
+  lookedAt,
+  meet,
+  nextLook,
+  nextUp,
+  owe,
+  timesAsked,
+  weigh,
+} from "./met.ts";
 import { type Look, lookAt, Reading } from "./reading.ts";
 import { writeNamed, writeRests } from "./rests.ts";
 import { keep, type State } from "./state.ts";
@@ -71,6 +84,8 @@ const flagsMet = (state: State, question: string, legs: Look["legs"]) =>
 async function look(state: State, ctx: CallContext, question: string): Promise<void> {
   const asked = timesAsked(state, question);
   const at = state.instant();
+  const known = basesOf(state, ctx, question);
+  const marks = marksUnder(state, known.ok ? known.value : []);
   const looked = await lookAt(new Reading(state, ctx), question);
   state.transact(null, (tx) => {
     if (!looked.ok) {
@@ -78,7 +93,7 @@ async function look(state: State, ctx: CallContext, question: string): Promise<v
       forgetLooked(tx, question);
       return accept(true);
     }
-    const { question: its, legs, causes, unread, strengths, heldBack, unseen, flag } = looked.value;
+    const { question: its, bases, legs, causes, unread, strengths, heldBack, unseen, flag } = looked.value;
     writeRests(tx, question, legs, editionsOf(state, question));
     writeNamed(
       tx,
@@ -87,13 +102,18 @@ async function look(state: State, ctx: CallContext, question: string): Promise<v
     );
     for (const one of strengths) meetStrength(state, tx, question, one);
     const flagged = flagsMet(state, question, legs);
-    if (meet(state, tx, question, [...causes, ...flagged, ...unseen], state.instant()).length > 0)
+    // What went stale to others alone is no cause here, and each of them is told of it by `lookAt` in their own call.
+    const elsewhere = calculationMoves(state, tx, ctx, bases, marks, at);
+    const met = meet(state, tx, question, [...causes, ...flagged, ...unseen], state.instant());
+    if (met.length > 0 || isNewSince(elsewhere.moved, lastLook(state, question)))
       tell(state, tx, "finding_moved", question, null);
     lookedAt(state, tx, question, {
       at,
+      due: before(at),
       asked,
       newest: [
         ...[...causes, ...flagged].map(({ since }) => since),
+        ...elsewhere.stale,
         // Neither what couldn't be read nor a conflict whose other side the reader may not see is told with a date.
         ...[...unread, ...unseen].map(() => null),
       ],
@@ -114,12 +134,12 @@ export const movesConsumer = (state: State): ConsumerSpec => ({
     const wanted = [nextLook(state, now, CADENCE), nextLeaving(state, now, CADENCE)].filter((one) => one !== null);
     return wanted.sort()[0] ?? null;
   },
-  // The feed of the calculations can be read only in the call of a firing, so each firing reads it.
+  // No feed tells that a calculation moved, so each firing compares how those rested on stand.
   due: () => "every_firing",
   holdsItself: false,
   async run(ctx, began) {
     let ended = hearPurges(state, began);
-    for (const feed of FEED_NAMES) ended = hear(state, ctx, feed, TOLD_A_FIRING, began) || ended;
+    for (const feed of FEED_NAMES) ended = hear(state, feed, TOLD_A_FIRING, began) || ended;
     ended = (await removeLeaving(state, before(began))) || ended;
     for (const question of takes(state, began)) {
       await look(state, ctx, question);

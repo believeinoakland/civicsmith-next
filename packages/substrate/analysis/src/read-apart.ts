@@ -29,6 +29,14 @@ export function isConcerned(state: AnalysisState, ctx: CallContext, { among, set
   return mine.join(" ") === set.join(" ") && papers.every((one) => state.sees(ctx, one));
 }
 
+/** Whether the call sees all by which a mark was made: it is in each project of the mark's reading, in others too or not,
+ *  and sees each of its papers. A paper of another project may undo it for them, so it needn't concern them. */
+// canon:m3nb22 — A count is a disclosure
+export function seesMark(state: AnalysisState, ctx: CallContext, { among, set, joint, papers }: Concerned): boolean {
+  const mine = projectsIn({ projects: among, joint }, ctx.sight);
+  return set.every((one) => mine.includes(one)) && papers.every((one) => state.sees(ctx, one));
+}
+
 /** Those of the projects that tell readings apart: all but such as change no answer, whose places the others then take.
  *  Those of `named` stay whatever they change. */
 function telling(
