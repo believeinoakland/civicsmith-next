@@ -800,7 +800,7 @@ export type MarkedText = { readonly at: string; readonly as: MarkedAs; readonly 
  *  And of a sentence of fact, the title, a finding's
  *  claim, a ground, or the members' words on a finding, a determination, an outcome, a contradiction, an exclusion or a person, that
  *  it judges or believes in its own words, or, a sentence, asks; and of a statement on a rule's open words, that it tells
- *  what somebody knew, wanted or hid (`cause_or_motive`), which it may only quote. */
+ *  what somebody knew, wanted or hid (`cause_or_motive`), or what the rule is for (`reads_as_view`), which it may only quote. */
 // canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
 export type SeemsWhy = "states" | "says_a_finding" | "cause_or_motive" | "reads_as_fact" | "reads_as_view";
 export type SeemsMismarked = MarkedText & { readonly why: readonly [SeemsWhy, ...SeemsWhy[]] };

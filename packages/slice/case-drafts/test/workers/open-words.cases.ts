@@ -93,7 +93,7 @@ export const Cases = casesObject({
         { words: ["promptly\nor soon"] },
         { code: "text_malformed", ...at, field: "open_words", reason: "several_lines" },
       ],
-      [{ words: ["promptly", "promptly"] }, { code: "too_many", part: "rules", field: "open_words", place: 1 }],
+      [{ words: ["promptly", "Promptly"] }, { code: "too_many", part: "rules", field: "open_words", place: 1 }],
       [{ says: [said, said] }, { code: "too_many", part: "rules", field: "open_says", place: 1 }],
       [{ says: [did("It waited.", [])] }, { code: "text_malformed", ...at, field: "open_shown", reason: "blank" }],
       [{ unsettledOn: "2999-01-01" }, { code: "text_malformed", ...at, field: "unsettled_on", reason: "to_come" }],

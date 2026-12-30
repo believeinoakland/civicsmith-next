@@ -304,7 +304,10 @@ function openOf(
   );
   if (!texts.ok) return texts;
   const twice =
-    repeated(ofWords, pieces.value) ??
+    repeated(
+      ofWords,
+      pieces.value.map((one) => one.toLowerCase()),
+    ) ??
     repeated(
       ofSays,
       says.map(({ is }, place) => keyOf([is, texts.value[place]])),

@@ -64,7 +64,10 @@ test("no statement on open words says that a rule was broken, and one that gives
   assert.deepEqual(shown("The Board waited on purpose"), [["cause_or_motive"]]);
   assert.deepEqual(shown("The minutes say “the Board waited on purpose”"), []);
   assert.deepEqual(shown("The fee was lower because the Board waived it"), []);
+  assert.deepEqual(shown("The Board took advantage of these words"), [["cause_or_motive"]]);
   assert.deepEqual(shown("The Board should have asked"), [["reads_as_view"]]);
+  assert.deepEqual(shown("The Board went against the spirit of the bylaw"), [["reads_as_view"]]);
+  assert.deepEqual(shown("The minutes say “it is the purpose of the bylaw”"), []);
   const marked = textsMarked(saying()).filter(({ at }) => at.includes(".open."));
   assert.deepEqual(
     marked.map(({ at, as }) => [at, as]),
