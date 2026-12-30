@@ -1,11 +1,13 @@
-# Left of the joining: units 11, 12a and 10 part 4 (claude/br-joint-36)
-Worktree /home/user/br-joint-36, pushed at 07ed0618df. In it: origin/main b83b603a7e (later ones are papers alone), claude/ui-action a78325f65d, claude/br-held-to-evidence whole (its six commits were lacking until now), br-12a, br-names, br-joint-35: `git log --no-merges HEAD..origin/<branch>` is empty for each but claude/ui-action, which has one commit more since (seen by the joined reader, not taken in). Whole typecheck, biome and key lists clean. **No test has run on this commit.** The joined result was read by a new blind reader (findings-joined.md): the code is clean, the specification was mended. Later commits of main are papers alone. No pull request opened: body.md, ids.txt.
+# Left of joint 36: units 11, 12a and 10 part 4 (claude/br-joint-36)
+Worktree /home/user/br-joint-36, pushed at 3687a9aff4 (30 December, Port #36's reader and lander). In it: claude/ui-action a041d1865a (pull request 1304, with 1298 of main), br-held-to-evidence, br-12a, br-names, br-joint-35 whole. Whole typecheck, biome and key lists clean on this code. **No test has run on it.** Before the runs: fetch, take in origin/main (at 06:20 UTC only papers were lacking) and origin/claude/ui-action if it moved.
 
 ## Read by nobody but their writer
-- 07ed0618df, the joined reader's: words of the checker's specification, comments of two contracts, two sentences of edge/words. No code changed.
-- The merge commit bdb803f4d4 was read since: sound.
-- 446185944b, 0f4eb6108e, 5c4a59af95, d0a229fdef, 711b7fc797, e5797601ee were read since: findings-lander.md, sound. Of 53c6e2629a and before: findings.md.
-- The merges 50e4c3442c, acdbbe6211, d992137cf5 (docs, edge/words screens.ts, ui/projects ops.ts by hand) were looked at there too; acdbbe6211 also has the new words of `screen.case.home-copy-followed` and `-followed-do`, and takes `screen.assistant.aside` out, which nothing used.
+- 29630e607e, the merge of claude/ui-action: by hand only kernel/credentials contract.ts and CLAUDE.md (comments: who is given a member's credential while they are away).
+- 3687a9aff4: `isTurned` (nzaxfgg19) in slice/case-checks measured.ts and moved.ts, new cases test/turned.test.ts; one sentence of the checker's specification (`others`).
+07ed0618df was read since: sound, but for that sentence. Decision 7 of part 2, reading 6 of part 3 and decisions 14 to 16 were held against slice/contradiction, slice/case-drafts and ui/case: each stands there. The changed cases of beneath, moved and told in case-checks, and of case-preparation, case-signing, success-records, review-copies, question-reading, case-evidence, ui/case and ui/published, were read against the code: no wrong expectation found.
+
+## The runs
+`node S/p18/runs/run-br-joint-36-run.mjs` runs the list below with part 3 and the new file, two suites at a time where neither rests on the other (nearly all rest on each other, so it is mostly one), to runs-2/progress.txt with its own state.json; `plan` as its argument prints the order and runs nothing. ids-final.txt has the 78 ids: 55, the 22 of the handoff, and nzaxfgg19.
 
 ## Words that two branches add
 `screen.document.copy-line-ends` stands in edge/words exactly as in pull request 1298 of Port B, key, words and place, and ui/case draws it for every covered copy of a PDF. Nothing else of 1298 is here. Whoever lands second keeps one.
@@ -20,10 +22,10 @@ Worktree /home/user/br-joint-36, pushed at 07ed0618df. In it: origin/main b83b60
 **No pass made on this branch counts any more.** slice/case-document (checks at 05:08 and 05:26) and slice/case-judging (05:33) passed on code that br-held-to-evidence has changed since. slice/publication had begun and was stopped: no result. What the joint passed counts only for packages that rest on none of what is changed here (slice/case-document and all above it run again).
 
 ## The ONE list of runs, lowest first, at landing
-`node lander/run.mjs` of this folder runs it, one suite at a time, to runs/progress.txt, and stops at the first failure (`lander/wait.sh` waits for it). Take origin/main in first.
+The runner named above runs it, and begins nothing more after a failure. Take origin/main in first.
 1. `pnpm -w once`, before any check, since a fault found in case-judging may lie in case-document: slice/case-document rules, evidence; slice/case-judging checks, sentences, rules, told-by-title; tool/case-checker calculations.
 2. Then in this order, for each its files by `once` and then its one `pnpm check`:
-   slice/case-document; slice/case-judging; slice/publication; slice/question-reading (reads); slice/case-drafts (inside, letting-out, writing, case-drafts); tool/case-checker; slice/docket; slice/review-copies (word-alone, copies); slice/case-evidence (reach-amounts, hidden-limit); slice/case-check-forms; slice/case-checks (telling, told-left-out, named-in-accounts, left-out, supported, chosen, moved, judging, told, after, beneath); slice/case-preparation (agreeing); slice/success-records (act-told, for-cases, moved, outcomes, whole); slice/litigation-holds; slice/action-dates; slice/escalation.
+   slice/case-document; slice/case-judging; slice/publication; slice/question-reading (reads); slice/case-drafts (inside, letting-out, writing, case-drafts); tool/case-checker; slice/docket; slice/review-copies (word-alone, copies); slice/case-evidence (reach-amounts, hidden-limit); slice/case-check-forms; slice/case-checks (telling, told-left-out, turned, named-in-accounts, left-out, supported, chosen, moved, judging, told, after, beneath); slice/case-preparation (agreeing); slice/success-records (act-told, for-cases, moved, outcomes, whole); slice/litigation-holds; slice/action-dates; slice/escalation.
 3. Once claude/ui-action is on main: slice/case-signing (signing); slice/filings, plans, plan-replies, counsel-packets, one check each (only their test world changed, by a line); edge/words; ui/case (looked-before, with a new case; person-told, against, case, ceremony, ops); ui/published (left-out, published).
 slice/case-facts and kernel/credentials: comments alone, no run here. Left to `ci`: what worker.md names (CHECK_HOST).
 

@@ -1,0 +1,10 @@
+06:18:32 slice/case-document once rules passed
+06:18:38 slice/case-document once evidence passed
+06:18:54 slice/case-judging once checks passed
+06:19:07 slice/case-judging once sentences passed
+06:19:32 slice/case-judging once rules passed
+06:19:40 slice/case-judging once told-by-title passed
+06:19:54 tool/case-checker once calculations passed
+06:19:54 slice/case-document begins
+06:22:57 slice/case-document check passed
+06:22:57 slice/case-judging begins

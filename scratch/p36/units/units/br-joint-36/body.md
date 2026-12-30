@@ -97,6 +97,7 @@ It also takes in, for a case that rests on a duty with limits, the documents tha
 - The page of a case says that where a project has several owners each of the others agrees before one signs.
 - **Whether a document lists private persons by race, age or the like starts unanswered** each time somebody looks through it; what was answered before stands beside it (`6mfsp9`, `jszacq`).
 - A covered copy that may still show how long the covered words were says what hides that: covering the whole table or page by hand.
+- **A prepared case ends, too, where another office was read for a while as the one that a rule is measured against,** or as one above it, though the correction was taken back before anybody looked; and where one that was read so is parted from it and stays so (`nzaxfgg19`).
 - The contract of `kernel/credentials` says that `slice/case-preparation` is given a member's credential while they are away, and for what.
 
 # For the canon, to fold
