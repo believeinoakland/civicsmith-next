@@ -716,6 +716,10 @@ test("a formula keeps what it gave only where all of it is on the list and no ce
     ["SUM(Payments!C3#)", false],
     ["SUM({1,2})", false],
     ["_xlfn.CONCAT(Payments!C2)", false],
+    // Nor does what isn't a cell in every program: a name that looks like one, a sheet that begins with a number.
+    ["LEN(A0)", false],
+    ["LEN(TAX2020)", false],
+    ["SUM(2020Payments!B3)", false],
     ["", false],
   ];
   const cell = (at: string, f: string) => `<c r="${at}" t="str">${f}<v>gave</v></c>`;
@@ -724,7 +728,7 @@ test("a formula keeps what it gave only where all of it is on the list and no ce
       s.replace(
         "</sheets>",
         () =>
-          '</sheets><definedNames><definedName name="Who">Payments!$A$3</definedName><definedName name="ZIP1">1</definedName><definedName name="Proper">Payments!$A$2</definedName></definedNames>',
+          '</sheets><definedNames><definedName name="Who">Payments!$A$3</definedName><definedName name="ZIP1">1</definedName><definedName name="Tax2020">1</definedName><definedName name="Proper">Payments!$A$2</definedName></definedNames>',
       ),
     "xl/worksheets/sheet2.xml": (s) =>
       s.replace(
@@ -802,7 +806,7 @@ test("of what a workbook keeps beside its cells only what is on the list stays; 
     "xl/media/image9.png": png(2, 2, () => [0, 0, 0]),
     [sheet]: (s) =>
       beside(
-        '<scenarios><scenario name="s"><inputCells r="A2" val="Mari"/></scenario></scenarios><controls><control shapeId="1" r:id="rId75"/></controls>',
+        '<scenarios><scenario name="s"><inputCells r="A2" val="Mari"/></scenario></scenarios><controls><control shapeId="1" r:id="rId75"/></controls><hyperlinks><hyperlink ref="C3" location="Other!A1" display="Mar"/></hyperlinks><conditionalFormatting sqref="C3"><cfRule type="dataBar" priority="1"><extLst><ext uri="3"><id>{1}</id></ext><ext uri="4"><seen>Mar</seen></ext></extLst></cfRule></conditionalFormatting>',
       )(s.replace('<c r="C3"', '<c vm="1" cm="1" r="C3"')).replace(
         "</worksheet>",
         '<extLst><ext uri="1"><unknown>Mari</unknown></ext><ext uri="2"><sparklineGroups/></ext></extLst></worksheet>',
@@ -845,6 +849,8 @@ test("of what a workbook keeps beside its cells only what is on the list stays; 
   assert.match(textOf(now[sheet]!), /<c r="C3"/);
   assert.match(textOf(now[sheet]!), /<extLst><ext uri="2"><sparklineGroups\/><\/ext><\/extLst>/);
   assert.doesNotMatch(textOf(now[sheet]!), /scenario/);
+  assert.match(textOf(now[sheet]!), /<hyperlink ref="C3" location="Other!A1"\/>/);
+  assert.match(textOf(now[sheet]!), /<extLst><ext uri="3"><id>\{1\}<\/id><\/ext><\/extLst><\/cfRule>/);
   assert.match(textOf(now["docProps/custom.xml"]!), /^<Properties><property name="b">/);
 
   // A chart, and a shape that shows a cell, keep what they say where they are drawn from plain ranges in which nothing
@@ -863,13 +869,20 @@ test("of what a workbook keeps beside its cells only what is on the list stays; 
     `<a:t>${MARK}</a:t>`,
     "<a:t>gave</a:t>",
   ]);
-  const emptied = await of(book, covered, chart);
-  assert.doesNotMatch(emptied, /Maria|Marsh|Amount|98000/);
+  const layout = '<c:layout><c:manualLayout><c:x val="0.8"/></c:manualLayout></c:layout>';
+  const laid = changed(book, { [chart]: (s) => s.replace('<c:legendPos val="r"/>', `$&${layout}`) });
+  const emptied = await of(laid, covered, chart);
+  assert.doesNotMatch(emptied, /Maria|Marsh|Amount|98000|ayout/);
   assert.match(emptied, /<c:cat><c:strRef><c:f>Payments!\$A\$2:\$A\$3<\/c:f><\/c:strRef><\/c:cat>/);
   const note = cells("Payments", "C2");
   assert.equal(await of(book, note, chart), textOf(unzip(book)[chart]!));
-  const named = changed(book, { [chart]: (s) => s.replace("Payments!$A$2:$A$3", "who") });
-  assert.doesNotMatch(await of(named, note, chart), /Maria|Marsh|98000/);
+  for (const [from, to] of [
+    ["<c:f>Payments!$A$2:$A$3", "<c:f>who"],
+    ["Payments!B1</c:f>", "$&<c:nf>Payments!B:B</c:nf>"],
+  ] as const) {
+    const named = changed(book, { [chart]: (s) => s.replace(from, to) });
+    assert.doesNotMatch(await of(named, note, chart), /Maria|Marsh|98000/);
+  }
 
   const refusal = async (file: Uint8Array) => refused(await redactFile(file, [covered]));
   const unread = "removal_unproven/part_unread/null";
@@ -884,30 +897,48 @@ test("of what a workbook keeps beside its cells only what is on the list stays; 
     [sheet]: beside('<controls><control shapeId="1" r:id="rId76"/></controls>'),
   });
   assert.equal(await refusal(active), unread);
+  // Nor can a shape that is as large as the words of the cell it shows.
+  const fitted = (cell: string) =>
+    changed(book, {
+      [drawing]: (s) =>
+        s.replace(
+          "</xdr:wsDr>",
+          () => `${shape(cell).replace("<a:bodyPr/>", "<a:bodyPr><a:spAutoFit/></a:bodyPr>")}</xdr:wsDr>`,
+        ),
+    });
+  assert.equal(await refusal(fitted("Payments!$A$2")), unread);
+  copied(await redactFile(fitted("Payments!$C$3"), [covered]));
 
   // An OpenDocument workbook by the same rule.
   const open = fixture("payments.ods");
   const field = (says: string) => `<form:text form:linked-cell="Other.A1"${says}/>`;
   const list = (option: string) =>
     `<form:listbox form:source-cell-range="Payments.C2:Payments.C3"><form:option${option}/></form:listbox>`;
+  const noted = (more: string) => `<form:text form:linked-cell="Other.A1">${more}</form:text>`;
+  const properties =
+    '<form:properties><form:property form:property-name="Text" office:string-value="gave"/></form:properties>';
   const formed = changed(open, {
     "content.xml": (s) =>
       s
         .replace(
           /<office:forms([^>]*)\/>/,
           (_, attrs) =>
-            `<office:forms${attrs}>${field(' form:current-value="gave"')}${list(' form:label="first"')}</office:forms>`,
+            `<office:forms${attrs}>${field(' form:current-value="gave"')}${list(' form:label="first"')}${noted(properties)}</office:forms>`,
         )
+        .replace('<table:table-column table:style-name="co1"', '<table:kept table:value="Mari"/>$&')
         .replace("<table:named-expressions/>", "$&<table:dde-links><text:p>Mari</text:p></table:dde-links>"),
   });
   const ods = await of(formed, covered, "content.xml");
-  assert.ok(ods.includes(`${field("")}${list("")}`));
-  assert.doesNotMatch(ods, /dde-links/);
+  assert.ok(ods.includes(`${field("")}${list("")}${noted("")}`));
+  assert.doesNotMatch(ods, /dde-links|table:kept/);
   const object = "Object 1/content.xml";
   assert.match(await of(open, note, object), /Maria Gonzalez/);
   for (const from of ["Payments.A1:Payments.B3 Payments.C:Payments.C", "local-table.A1:.B3"]) {
     const other = changed(open, { [object]: (s) => s.replace("Payments.A1:Payments.B3", from) });
-    assert.doesNotMatch(await of(other, note, object), /Maria|Marsh|98000/);
+    const left = await of(other, note, object);
+    assert.doesNotMatch(left, /Maria|Marsh|98000|svg:x=|coordinate-region/);
+    // The chart is as large as it was; its legend and its axes are placed anew.
+    assert.match(left, /<chart:chart svg:width="15cm" svg:height="7.5cm"/);
   }
   for (const [name, from, to] of [
     ["content.xml", "<table:named-expressions/>", "$&<table:data-pilot-tables/>"],
