@@ -53,10 +53,12 @@ const saidOf = (held: Holds): C.Address["holds"] => {
   return held.less ? "part" : held.more ? "more" : "provision";
 };
 
-/** One move at a place: the relation, whether it led away from there, what was moved of it, and the end at the other. */
+/** One move at a place: the relation, whether it led away from there, at which version it is recorded there, what was moved
+ *  of it, and the end at the other. */
 type Move = {
   readonly relation: Relation;
   readonly isLeaving: boolean;
+  readonly at: NormId;
   readonly moved: PortionPath | null;
   readonly of: Holds;
   readonly end: Relation["to"];
@@ -71,6 +73,30 @@ const isDoubtful = (held: Holds, one: Move, all: readonly Move[]): boolean =>
     if (other.of === null || other.of.less) return other.of === null || held?.more === true;
     return other.moved !== null && (one.moved === null || portionRelation(one.moved, other.moved, true) === "within");
   });
+
+/** Whether something came to a place by the one move before anything left it by the other. */
+const cameBefore = (came: Relation, left: Relation): boolean =>
+  came.effective !== null &&
+  "date" in came.effective &&
+  left.effective !== null &&
+  "date" in left.effective &&
+  came.effective.date < left.effective.date;
+
+/** Whether of two moves of one number, or of what lies in it, one led away and the other there, but not first: it may have
+ *  been two provisions', as where "4" became "5" on the day that "5" became "6". */
+const isOfTwo = (one: Move, other: Move): boolean =>
+  one.isLeaving !== other.isLeaving &&
+  movedOf(one.moved, other.moved) !== undefined &&
+  !(one.isLeaving ? cameBefore(other.relation, one.relation) : cameBefore(one.relation, other.relation));
+
+/** Whether a move at a place may be another provision's than the one followed there. One that a move led there (`by`) goes
+ *  on only the same way, in the order of the days: two that came to one place are two. Of two at the place asked that can't
+ *  both be one provision's, the one recorded at the version asked is its own. */
+const isAnothers = (one: Move, all: readonly Move[], by: Move | null, asked: NormId): boolean =>
+  by === null
+    ? all.some((other) => isOfTwo(one, other) && !(one.at === asked && other.at !== asked))
+    : one.isLeaving !== by.isLeaving ||
+      !(one.isLeaving ? cameBefore(by.relation, one.relation) : cameBefore(one.relation, by.relation));
 
 /** A place reached: its instrument, its portion, and what it holds of the provision. */
 type Place = { readonly norm: Norm; readonly path: PortionPath | null; readonly holds: Holds };
@@ -141,18 +167,18 @@ export function addresses(
     return all.includes(at.id) ? all : [at.id, ...all];
   };
   /** Every move at a place, at each version of its instrument, but the one that led there. */
-  const movesAt = (place: Place, by: Relation | null): readonly Move[] =>
+  const movesAt = (place: Place, by: Move | null): readonly Move[] =>
     sameInstrument(place.norm).flatMap((version) => {
       const held = relationsAt(state.norms, ctx, version, "temporal");
       return (held.ok ? held.value : []).flatMap((relation) => {
-        if (!moves.has(relation.kind) || relation.id === by?.id) return [];
+        if (!moves.has(relation.kind) || relation.id === by?.relation.id) return [];
         const sides = [
           { isLeaving: false, here: relation.from, end: relation.to },
           { isLeaving: true, here: relation.to, end: relation.from },
         ];
         return sides.flatMap(({ isLeaving, here, end }) => {
           const of = here.norm === version ? movedOf(here.path, place.path) : undefined;
-          return of === undefined ? [] : [{ relation, isLeaving, moved: here.path, of, end }];
+          return of === undefined ? [] : [{ relation, isLeaving, at: version, moved: here.path, of, end }];
         });
       });
     });
@@ -160,18 +186,16 @@ export function addresses(
   const out: C.Address[] = [{ instrument: keyOf(start.value), path, norm, movedBy: null, holds: "provision" }];
   const reached: Place[] = [first];
   // What can't be told waits until all is reached that can.
-  type Waiting = { readonly place: Place; readonly by: Relation };
+  type Waiting = { readonly place: Place; readonly by: Move };
   const [sure, unsure]: [Waiting[], Waiting[]] = [[], []];
-  const lookAt = (place: Place, by: Relation | null): void => {
+  const lookAt = (place: Place, by: Move | null): void => {
     const all = movesAt(place, by);
     for (const one of all) {
       const other = normOf(state.norms, ctx, one.end.norm);
       if (!other.ok) continue;
-      const holds = isDoubtful(place.holds, one, all) ? null : heldAfter(place.holds, one.of);
-      (holds === null ? unsure : sure).push({
-        place: { norm: other.value, path: one.end.path, holds },
-        by: one.relation,
-      });
+      const isUntold = isDoubtful(place.holds, one, all) || isAnothers(one, all, by, norm);
+      const holds = isUntold ? null : heldAfter(place.holds, one.of);
+      (holds === null ? unsure : sure).push({ place: { norm: other.value, path: one.end.path, holds }, by: one });
     }
   };
   lookAt(first, null);
@@ -181,7 +205,7 @@ export function addresses(
     if (out.length === ADDRESSES_MAX) return accept({ addresses: out, truncated: true });
     reached.push(place);
     const address = { instrument: keyOf(place.norm), path: place.path, norm: place.norm.id };
-    out.push({ ...address, movedBy: by, holds: saidOf(place.holds) });
+    out.push({ ...address, movedBy: by.relation, holds: saidOf(place.holds) });
     lookAt(place, by);
   }
   return accept({ addresses: out, truncated: false });

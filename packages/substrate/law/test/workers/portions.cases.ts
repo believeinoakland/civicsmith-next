@@ -7,10 +7,10 @@ import { addressesOf, readProvision, relateLaw } from "../../contract.ts";
 import { act, captured, norm, on, value, type World, whole, world, wrote } from "./support.ts";
 
 /** A law whose section is numbered as given, in force from 2020 through 2030, holding a portion at each path. */
-async function law(w: World, section: number, paths: readonly string[]): Promise<Norm> {
+async function law(w: World, section: number, paths: readonly string[], over = {}): Promise<Norm> {
   const doc = captured(w);
   const period = { start: on("2020-01-01", whole(doc)), end: on("2030-12-31", whole(doc)) };
-  const held = await norm(w, { citation: `P.E.B.L. § ${section}`, period }, doc);
+  const held = await norm(w, { citation: `P.E.B.L. § ${section}`, period, ...over }, doc);
   for (const path of paths) await wrote(w, holdPortion, { norm: held.id, path, passage: whole(doc), requires: [] });
   return held;
 }
@@ -96,17 +96,39 @@ export const Cases = casesObject({
     ]);
   },
 
+  // canon:psn3md — Recodification is followed across addresses, and a provision answers every key and portion it was held under
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "what came to a number as the provision left it, or beside it, is not said to be the provision": async (s) => {
+    const w = await world(s);
+    // One more section is put in: "4" becomes "5" on the day that "5" becomes "6".
+    const was = await law(w, 1, ["4", "5"]);
+    const now = await law(w, 1, ["5", "6"], { supersedes: was.id });
+    await relate(w, "renumbers", [now, "5"], [was, "4"], "2021-01-01");
+    await relate(w, "renumbers", [now, "6"], [was, "5"], "2021-01-01");
+    const [before, after] = [`${was.id} 4`, `${now.id} 6`];
+    const of = async (end: End) => (await addressesAt(w, end)).slice(1);
+    assert.deepEqual(await of([was, "5"]), [`${before} undetermined`, `${after} provision`].sort());
+    assert.deepEqual(await of([now, "5"]), [`${before} provision`, `${after} undetermined`].sort());
+    // Two that became one.
+    const [a, b, c] = [await law(w, 20, ["20"]), await law(w, 21, ["21"]), await law(w, 22, ["22"])];
+    await relate(w, "renumbers", [c, "22"], [a, "20"], "2021-01-01");
+    await relate(w, "renumbers", [c, "22"], [b, "21"], "2021-01-01");
+    assert.deepEqual(await of([a, "20"]), [`${c.id} 22 provision`, `${b.id} 21 undetermined`].sort());
+  },
+
   // canon:9s14ee — Definitions, cross-references and exceptions are referential relations, so a requirement is read with its exceptions
   "what is recorded on a section is read with what lies in it; the part that excepts itself from it is no exception to itself":
     async (s) => {
       const w = await world(s);
-      const [a, x] = [await law(w, 5, ["5", "5(a)", "5(b)"]), await law(w, 30, ["30"])];
+      const [a, x] = [await law(w, 5, ["5", "5(a)", "5(b)", "5(1)"]), await law(w, 30, ["30"])];
       const except = await relate(w, "excepts", [x, "30"], [a, "5"]);
       const own = await relate(w, "excepts", [a, "5(b)"], [a, "5"]);
       const define = await relate(w, "defines", [x, "30"], [a, "5"]);
       const refer = await relate(w, "refers_to", [a, "5"], [x, "30"]);
       assert.deepEqual(await readAt(w, a, "5(a)"), [[except, own], [define], [refer], []]);
       assert.deepEqual(await readAt(w, a, "5(b)"), [[except], [define], [refer], []]);
+      // "5(1)" may lie in "5(b)", and so be of the exception itself.
+      assert.deepEqual(await readAt(w, a, "5(1)"), [[except, own], [define], [refer], ["related_undetermined"]]);
     },
 
   // canon:9s14ee — Definitions, cross-references and exceptions are referential relations, so a requirement is read with its exceptions

@@ -111,10 +111,14 @@ export async function readProvisionRun(
     if (bears !== "all") limited = true;
     return true;
   };
-  // "5(b)", which is an exception to "5", is none to itself.
-  const isOwn = ({ from, to }: Relation): boolean =>
-    from.path !== null && bearing(from, read.norm, path) === "all" && bearing(to, read.norm, from.path) === "all";
-  const exceptions = relations.filter((one) => one.kind === kinds.excepts && !isOwn(one) && isRead(one));
+  // "5(b)", which is an exception to "5", is none to itself; nor may it be to "5(1)", which may lie in it.
+  const ownOf = ({ from, to }: Relation): ReturnType<typeof bearing> =>
+    from.path !== null && bearing(to, read.norm, from.path) === "all" ? bearing(from, read.norm, path) : null;
+  const exceptions = relations.filter((one) => {
+    if (one.kind !== kinds.excepts || ownOf(one) === "all" || !isRead(one)) return false;
+    if (ownOf(one) === "unsettled") limited = true;
+    return true;
+  });
   const definitions = relations.filter((one) => one.kind === kinds.defines && isRead(one));
   const references = relations.filter((one) => {
     const bears = one.kind === kinds.refers_to ? bearing(one.from, read.norm, path) : null;

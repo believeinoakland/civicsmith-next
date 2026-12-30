@@ -156,8 +156,9 @@ export const lawKinds: (law: Law) => Readonly<Record<LawRole, RelationshipKindNa
  *  `holds`: what lies there, by how the numbers of what was moved and of what was asked stand to each other
  *  (`portionRelation` of `found/passages`). `provision`: the provision itself. `more`: a section, or a whole law, that it
  *  lay in when that was moved; the provision's own number there isn't stated. `part`: a part of the provision, at least.
- *  `undetermined`: it can't be told that any of it was held there, since the numbering doesn't say so, or since a part
- *  of what was moved had a move of its own that may have been the provision's. */
+ *  `undetermined`: it can't be told that any of it was held there: the numbering doesn't say so; a part of what was moved
+ *  had a move of its own that may have been the provision's; or the number may have been another provision's then, since
+ *  something else came to it, or left it, on a day that doesn't tell the two apart. */
 // canon:psn3md — Recodification is followed across addresses, and a provision answers every key and portion it was held under
 export type Address = {
   readonly instrument: InstrumentKey | null;
@@ -178,7 +179,8 @@ export const ADDRESSES_MAX: 50 = ADDRESSES_MAXImpl;
 
 /** Takes a norm and a portion's path (or `null` for the whole), and answers every key and portion the provision has
  *  been held under, following renumbering and recodification both ways, each with the relation that moved it, up to
- *  the bound. A move of what the provision lies in moves it too, and one of a part of it that part. A notice that cited law changed follows the provision across these addresses. */
+ *  the bound. A move of what the provision lies in moves it too, and one of a part of it that part. A notice that cited
+ *  law changed follows the provision across these addresses. */
 // canon:psn3md — Recodification is followed across addresses, and a provision answers every key and portion it was held under
 // canon:m2e783 — A notice that cited law changed follows the provision across addresses
 export const addressesOf: Op<
