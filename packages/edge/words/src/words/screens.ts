@@ -5,6 +5,7 @@
 // canon:tb0cph — Every sentence a screen draws is read by key from the word list, and a screen's count of unkeyed sentences may only fall
 // canon:gy6n52 — A sentence that carries a screen's data is keyed when the screen is built, as screen.<id>.<part>, with placeholders
 
+import { ACTION_SCREEN_WORDS } from "./action-screens.ts";
 import { OUTSIDE_SCREEN_WORDS, type ScreenWord } from "./outside/screens.ts";
 
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
@@ -394,7 +395,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.documents.words-wider": { en: "Some of these words may stand outside the place marked." },
   "screen.filings.immediate-first-words": {
-    en: "The words that ask for immediate disclosure stand at the top of the page, above everything printed before a letter.",
+    en: "This first line stands at the top of the page, above everything printed before a letter. Some laws give a faster answer only where certain words stand there, such as those that ask for immediate disclosure.",
   },
   "screen.looks.web-search-found": { en: "The assistant searched the web and was given results." },
   "screen.looks.web-search-nothing": { en: "The assistant searched the web and was given no results." },
@@ -3122,6 +3123,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.question.as-of": { en: "as of" },
   "screen.question.as-published": { en: "As edition {edition} of {case} published it" },
   "screen.question.as-the-team": { en: "The question is shown as the whole team has it." },
+  "screen.question.aside-cite": { en: "To use it, cite it on this page." },
   "screen.question.aside-defer": { en: "Put it off: come back to it later" },
   "screen.question.aside-dismiss": { en: "Dismiss it: it is not worth pursuing" },
   "screen.question.aside-drawn-on": {
@@ -3132,6 +3134,8 @@ const INSIDE_SCREEN_WORDS = {
   "screen.question.aside-here-says": {
     en: "The project alone decides this. The question stays as it is, nobody else's view of it changes, and nothing is deleted.",
   },
+  "screen.question.aside-look": { en: "Look at it again" },
+  "screen.question.aside-look-means": { en: "Shows what it rests on, and the way to accept it." },
   "screen.question.aside-rested-on": {
     en: "Another question rests on this one, so it can be put off, but not dismissed.",
   },
@@ -3714,7 +3718,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.question.reinstate": { en: "Reinstate" },
   "screen.question.reject-reading": { en: "Reject this reading" },
   "screen.question.reject-published": {
-    en: "This suggestion says that something speaks against the claim. If a case with this question is published, the case may name what you set aside, with your reason.",
+    en: "If a case with this question is published, the case may name what you set aside, with your reason.",
   },
   "screen.question.reject-suggestion": { en: "Set this suggestion aside" },
   "screen.question.relies": { en: "What relies on this" },
@@ -6883,6 +6887,11 @@ const INSIDE_SCREEN_WORDS = {
   "screen.themes.test-needed": { en: "Say what belongs in it first." },
   "screen.themes.title": { en: "Themes" },
   "screen.themes.words": { en: "Words in a theme's name or test" },
+  "screen.project-dashboard.actions-means": {
+    en: "The actions that go on: those that wait for this team first, then those that wait for somebody else.",
+  },
+  "screen.project-dashboard.actions-more": { en: "More are on the page of all actions." },
+  "screen.project-dashboard.actions-unread": { en: "The actions could not be read just now." },
   "screen.project-dashboard.compare": { en: "Compare the two" },
   "screen.project-dashboard.compare-close": { en: "Leave it for now" },
   "screen.project-dashboard.compare-close-means": { en: "Closes this without changing the citation." },
@@ -7166,6 +7175,12 @@ const INSIDE_SCREEN_WORDS = {
   "screen.objective.worked-out": { en: "Worked out" },
   "screen.project.a-passage": { en: "(a passage of it)" },
   "screen.project.a-step": { en: "A step" },
+  "screen.project.action-day-untold": { en: "its day isn't settled" },
+  "screen.project.actions": { en: "Actions" },
+  "screen.project.actions-means": {
+    en: "What this project asked of offices and others, records requests among them, and whose move each is.",
+  },
+  "screen.project.to-actions": { en: "See every action and date" },
   "screen.project.add-document": { en: "Add a document" },
   "screen.project.an-account": { en: "What a member recalled or reported" },
   "screen.project.answered-by": { en: "Answered by {member}" },
@@ -7507,6 +7522,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.project.remind-not": { en: "Don't remind me" },
   "screen.project.remind-set": { en: "Your reminder" },
   "screen.project.remove-member": { en: "Remove from the project" },
+  "screen.project.remove-gone": { en: "Remove suggestions that name something gone" },
   "screen.project.remove-not": { en: "Leave these words" },
   "screen.project.remove-not-means": { en: "Closes this without removing anything." },
   "screen.project.remove-weigh": { en: "Remove from the project…" },
@@ -8031,7 +8047,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.person.outside-needed": { en: "Say what it is outside of: one rule, or the rules of a body." },
   "screen.person.outside-rule": { en: "One rule" },
   "screen.person.outside-says": {
-    en: "Each is recorded once, with the passage that shows it. It doesn't change yet what is said here of whether a rule binds this office or body.",
+    en: "Each is recorded once, with the passage that shows it. By it, what is made or adopted for the body's parts doesn't bind this office, unless it took it on itself.",
   },
   "screen.person.outside-what": { en: "What is it outside of?" },
   "screen.person.outside-which": { en: "The rule" },
@@ -8727,7 +8743,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.calculation.take-up": { en: "Take it up as proposed" },
   "screen.calculation.take-up-changed": { en: "Take it up with your changes" },
   "screen.calculation.target-benchmark": {
-    en: "a comparison only: a member declared the target a benchmark for this body, which doesn't settle whether it binds it",
+    en: "a comparison only: this body is recorded as outside the target, or a member declared the target a benchmark for it, which doesn't settle whether it binds it",
   },
   "screen.calculation.test": { en: "How is it judged?" },
   "screen.calculation.test-between": { en: "is between" },
@@ -9939,7 +9955,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.standard.apart": { en: "Who relied on it, and who is outside it" },
   "screen.standard.apart-none": { en: "None is recorded that you can see." },
   "screen.standard.apart-says": {
-    en: "Each is recorded with the passage that shows it. Neither changes yet what is said here of whether this rule binds an office.",
+    en: "Each is recorded with the passage that shows it. An office that relied on it is held to it, and one that is outside it isn't, unless it took it on itself.",
   },
   "screen.standard.asked-by": { en: "Asked for by the request" },
   "screen.standard.before-start": { en: "It had not begun yet." },
@@ -9948,6 +9964,12 @@ const INSIDE_SCREEN_WORDS = {
     en: "A member declared this, so that the body can be compared with it. It doesn't settle whether the rule binds the body.",
   },
   "screen.standard.benchmark-for": { en: "Benchmark, not binding on" },
+  "screen.standard.binds-parts": {
+    en: "It also binds the departments and offices of a body that made or adopted it, but not one recorded as outside it.",
+  },
+  "screen.standard.binds-parts-adopted": {
+    en: "It also binds the departments and offices of a body that adopted it, but not one recorded as outside it.",
+  },
   "screen.standard.body": { en: "The body" },
   "screen.standard.body-help": { en: "The office or public body it is about." },
   "screen.standard.body-needed": { en: "Choose the body." },
@@ -10071,11 +10093,11 @@ const INSIDE_SCREEN_WORDS = {
   "screen.standard.outside-every": { en: "Every kind of rule, but not decisions of courts or agencies" },
   "screen.standard.outside-first": { en: "The first day it is outside" },
   "screen.standard.outside-first-help": {
-    en: "Only where the passage states one. Where it states a month or a year, give that one's last day.",
+    en: "Only where the passage states one, and only as exact as it says: 2022-03-15, 2022-03 or 2022.",
   },
   "screen.standard.outside-last": { en: "The last day it is outside" },
   "screen.standard.outside-last-help": {
-    en: "Only where the passage states one. Where it states a month or a year, give that one's first day.",
+    en: "Only where the passage states one, and only as exact as it says: 2022-03-15, 2022-03 or 2022.",
   },
   "screen.standard.outside-no-days": { en: "no first or last day stated" },
   "screen.standard.outside-office-help": {
@@ -10183,8 +10205,12 @@ const INSIDE_SCREEN_WORDS = {
     en: "Say whether this entry corrects the earlier one, or is a later edition or a newer copy.",
   },
   "screen.standard.whom": { en: "Whom it binds, and until when" },
-  "screen.standard.whom-none": { en: "Nothing recorded here says whom it binds." },
-  "screen.standard.whom-none-else": { en: "Nothing recorded here says that it binds anybody else." },
+  "screen.standard.whom-none": {
+    en: "Nobody is recorded here as having adopted it, and no law as imposing it or taking it in.",
+  },
+  "screen.standard.whom-none-else": {
+    en: "Nobody else is recorded here as having adopted it, and no law as imposing it or taking it in.",
+  },
   "screen.standard.whom-says": {
     en: "An office has to follow a rule only while it is in force and binds that office. Record here what the documents show.",
   },
@@ -10305,7 +10331,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.subject.zone-needed": {
     en: "A day can't be recorded without a time zone, and none is known for your team's place. An administrator sets it in the team's settings.",
   },
-  // Beside the litigation holds on a plan, an empty list too, to every member alike (`WhereItStands` of `slice/plans`).
   "screen.plan.other-holds": { en: "There may be other litigation holds, which you can't see.", protected: true },
   // Beside a plan whose run a reply was to start, where nothing was answered (`ReplyRun` of `slice/plan-replies`).
   "screen.plan.run-cut-short": {
@@ -10679,6 +10704,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.home.way-registers-says": {
     en: "See which lists of payments, contracts or filings your team has brought in.",
   },
+  "screen.home.way-action": { en: "Ask or tell an office something" },
+  "screen.home.way-action-says": {
+    en: "Start an action: a letter, a request for records, a complaint. Civicsmith helps you prepare it, and you send it yourself.",
+  },
   "screen.home.way-step": { en: "Plan a step to learn more" },
   "screen.home.way-step-says": {
     en: "Look up the question it belongs to, and write down on its page what somebody could do next to learn more.",
@@ -10696,6 +10725,13 @@ const INSIDE_SCREEN_WORDS = {
   "screen.home.you-decide": { en: "These are the places it can go. You decide which, and nothing is started for you." },
   "screen.more.purpose": { en: "The other places in Civicsmith." },
   "screen.more.says": { en: "The places that the tabs at the foot of a phone don't hold." },
+  "screen.shell.aside": { en: "Set aside" },
+  "screen.shell.aside-by": { en: "Set aside by" },
+  "screen.shell.aside-count": { en: "Set aside: {count}" },
+  "screen.shell.aside-more": { en: "There may be more than these." },
+  "screen.shell.aside-no-reason": { en: "No reason is given here." },
+  "screen.shell.aside-says": { en: "These count for nothing here." },
+  "screen.shell.aside-taken": { en: "Taken up since by" },
   "screen.shell.asked-anothers": { en: "Another member has it." },
   "screen.shell.asked-besides": { en: "Work asked for about this" },
   "screen.shell.asked-copies": {
@@ -12188,6 +12224,12 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.strength-not-drawn": { en: "because the evidence isn't drawn into the draft" },
   "screen.case.strength-unread": { en: "because the evidence couldn't be read just now" },
   "screen.case.suggested-by-member": { en: "Suggested by a member" },
+  "screen.case.remove-gone-says": {
+    en: "A suggestion that names something removed since is shown to nobody, so this page can't say whether there are any. All of them for this draft go for good, those set aside or taken up too. One that also names something hidden from you stays, for a member who may see that. If what one of them names comes back, the suggestion doesn't.",
+    protected: true,
+  },
+  "screen.case.aside-more": { en: "More was set aside than could be read here." },
+  "screen.case.aside-unread": { en: "Whether something was set aside couldn't be read just now." },
   "screen.case.suggested-more": { en: "There may be more suggestions than are shown here." },
   "screen.case.suggested-unread": { en: "Whether something was suggested couldn't be read just now." },
   "screen.case.take-out": { en: "Take out" },
@@ -13999,6 +14041,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.matter.side-asks": { en: "The one shown first, which states the rule" },
   "screen.matter.side-other": { en: "The other one, shown as what was done" },
   "screen.matter.side-undated": { en: "because the record holds no date for it" },
+  "screen.matter.remove-gone-says": {
+    en: "A comparison that names something removed since is shown to nobody, so this page can't say whether there are any. All of them in this project go for good, those set aside or begun from too. One that also names something hidden from you stays, for a member who may see that. If what one of them names comes back, the comparison doesn't.",
+    protected: true,
+  },
   "screen.matter.compared-already": { en: "Compared already" },
   "screen.matter.compared-already-says": {
     en: "What each rule asks, beside what was done. It says no outcome, and nothing in it counts until a member brings it to a question.",
@@ -14042,7 +14088,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.matter.note": { en: "Note:" },
   "screen.matter.published-form": { en: "As a case would publish it" },
   "screen.matter.published-form-says": {
-    en: "Whether a case can state this depends on which of these documents may be published. The case says so as it is prepared.",
+    en: 'Whether a case can state this depends on which of these documents may be published. The case says so as it is prepared. A person whom the act concerned is told there as "a person", with no name.',
   },
   "screen.matter.criteria": { en: "What the office had to do" },
   "screen.matter.condition": { en: "What was done" },
@@ -14218,6 +14264,39 @@ const INSIDE_SCREEN_WORDS = {
   "screen.matter.met-by-letter": { en: "By a letter sent or a reply that came" },
   "screen.matter.met-by-date": { en: "By a date that passed" },
   "screen.matter.met-by-judgment": { en: "By what a member found of the reply" },
+  "screen.matter.start-letter": { en: "Start a letter, or another action" },
+  "screen.matter.attach": { en: "Attach an action" },
+  "screen.matter.attach-means": { en: "Opens a form here. Nothing is attached until you press its button." },
+  "screen.matter.attach-close-means": { en: "Closes this form. Nothing is attached." },
+  "screen.matter.attach-which": { en: "Which action" },
+  "screen.matter.attach-which-help": {
+    en: "One that rests on this determination, and asks for something to be put right. One that only asks for records or comment, or thanks, isn't attached.",
+  },
+  "screen.matter.attach-none": { en: "This project has no action that isn't here already. Start one first." },
+  "screen.matter.attach-needed": { en: "Choose the action first." },
+  "screen.matter.purpose-needed": { en: "Say what the action is for first." },
+  "screen.matter.attach-norms": { en: "Which of these rules it is about" },
+  "screen.matter.attach-norms-needed": { en: "Say which of the rules it is about first." },
+  "screen.matter.an-office": { en: "An office" },
+  "screen.matter.office-is": {
+    en: "Your team's record or the profile of your place says that this office is elected, or oversees the one that acted, as this purpose asks.",
+  },
+  "screen.matter.overseen-by": { en: "By your team's record, the office that acted is overseen by:" },
+  "screen.matter.overseen-by-none": { en: "Your team's record names no office that oversees the one that acted." },
+  "screen.matter.legal-tools": { en: "What can be filed or asked for in your places, by how careful to be" },
+  "screen.matter.judge": { en: "Judge what came back" },
+  "screen.matter.judge-found": { en: "What the office did" },
+  "screen.matter.judge-found-needed": { en: "Say what the office did first." },
+  "screen.matter.judge-replies-help": {
+    en: "Tick each reply that you judge. One you leave out still waits. Where nothing came back, tick none.",
+  },
+  "screen.matter.judge-replies-needed": { en: "Tick the replies that you judge first." },
+  "screen.matter.judge-none-named": { en: "Tick no reply where nothing came back in time." },
+  "screen.matter.judge-no-replies": {
+    en: "No reply in the office's own words is recorded on the actions attached here.",
+  },
+  "screen.matter.reply-of": { en: "The reply of" },
+  "screen.matter.reply-waits": { en: "waits to be judged" },
   "screen.matter.an-action": { en: "An action" },
   "screen.matter.its-actions": { en: "Its actions" },
   "screen.matter.attached-by": { en: "Attached by" },
@@ -14417,6 +14496,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.matter.mend-citation": { en: "Check how it is cited." },
   "screen.matter.mend-body": { en: "Record which body it was part of that day." },
   "screen.matter.mend-unread": { en: "Open the rule's document below and see whether it has been read." },
+  "screen.matter.outside": {
+    en: "It doesn't bind the office. The record shows that the office, or one it is part of, is outside this rule.",
+  },
   "screen.matter.compared-only": {
     en: "Compared only: a member declared it a benchmark for the office. That doesn't settle whether it binds.",
   },
@@ -14709,11 +14791,14 @@ const INSIDE_SCREEN_WORDS = {
   "screen.matter.waits-for": { en: "Waits for the next edition of" },
   "screen.matter.waits-no-more": { en: "No case can state this as things stand now." },
   "screen.matter.waits-unread": { en: "Whether it waits for a case can't be told:" },
-} as const satisfies Record<string, ScreenWord> & { readonly [K in keyof typeof OUTSIDE_SCREEN_WORDS]?: never };
+} as const satisfies Record<string, ScreenWord> & {
+  readonly [K in keyof typeof ACTION_SCREEN_WORDS | keyof typeof OUTSIDE_SCREEN_WORDS]?: never;
+};
 
-/** Every sentence of a screen. Its type names the two lists apart, since one type that spells out all the words is longer
+/** Every sentence of a screen. Its type names the three lists apart, since one type that spells out all the words is longer
  *  than the compiler writes down. */
-export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS & typeof OUTSIDE_SCREEN_WORDS = {
+export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS & typeof ACTION_SCREEN_WORDS & typeof OUTSIDE_SCREEN_WORDS = {
   ...INSIDE_SCREEN_WORDS,
+  ...ACTION_SCREEN_WORDS,
   ...OUTSIDE_SCREEN_WORDS,
 };

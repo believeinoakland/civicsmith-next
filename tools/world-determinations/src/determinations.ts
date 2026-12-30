@@ -28,6 +28,7 @@ import { organisationsOf } from "@civicsmith/world/substrate-organisations";
 import { bindingsOf, normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
 import { stancesOf } from "@civicsmith/world-stances";
+import { likeCasesOf } from "@civicsmith/world-stances/like-cases";
 import { importingOf, reevaluatingOf } from "@civicsmith/world-stances/reevaluating";
 
 /** The prepared cases, which a test changes at any moment. */
@@ -96,6 +97,7 @@ export const determinationsOf = starter("slice-determinations", (w) => {
   const prepared = preparedOf(w);
   return value(
     startDeterminations({
+      likeCases: likeCasesOf(w),
       store: own.store,
       ops: own.ops,
       record: own.record(DETERMINATIONS_TYPES),

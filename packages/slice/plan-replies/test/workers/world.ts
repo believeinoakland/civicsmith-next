@@ -1,6 +1,7 @@
 // The world of this package's tests: what stands beneath the actions by the shared starters; the packages of actions,
 // escalation, filings, what members follow, and plans, each by its own start; and this one over them. What nothing here
 // asks is stood in for: a project's journal, what gathers and checks a case being prepared, and the public door.
+
 import { registerRestingReader } from "@civicsmith/intake-withholding";
 import { AUTHORITY_PACKAGE, type ProjectId, projectMarks } from "@civicsmith/kernel-authority";
 import type { Id } from "@civicsmith/kernel-grammar";
@@ -65,6 +66,7 @@ import {
   successesOf,
 } from "@civicsmith/world-actions";
 import { FOLLOWING_FAMILY_FORGETTERS, startFollowingFamily } from "@civicsmith/world-following";
+import { likeCasesOf } from "@civicsmith/world-stances/like-cases";
 import { STANDING_ACTS_FAMILY_FORGETTERS, startStandingActsFamily } from "@civicsmith/world-standing-acts";
 import {
   PLAN_REPLIES_ITEMS,
@@ -233,6 +235,7 @@ export const plansOf = starter("slice-plans", (w) => {
   );
   const filings = value(
     startFilings({
+      likeCases: likeCasesOf(w),
       ...gives,
       ...ownOf(w, FILINGS_PACKAGE, { types: FILINGS_TYPES, work: [FILINGS_WORK], items: FILINGS_ITEMS }),
       templates,

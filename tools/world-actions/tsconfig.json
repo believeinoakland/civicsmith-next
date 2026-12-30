@@ -135,6 +135,9 @@
       "path": "../../packages/slice/publication"
     },
     {
+      "path": "../../packages/substrate/like-cases"
+    },
+    {
       "path": "../../packages/substrate/analysis"
     },
     {

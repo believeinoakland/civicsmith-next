@@ -309,13 +309,14 @@ export type Wanted =
    *  now, or does without. */
   | { readonly want: "cited_again"; readonly finding: QuestionId; readonly leg: number }
   /** A calculation can't be stated until a member acts: nobody has had its workbook recomputed, or its file couldn't be
-   *  read then; the workbook can't travel whole; no cell of it gives a result; or it comes to something else now, what it
-   *  came to is kept only in part, and it is made again. */
+   *  read then; the workbook can't travel whole; no cell of it gives a result; it comes to something else now, what it
+   *  came to is kept only in part, and it is made again; or a frozen table of what an office did lies beneath it, or that
+   *  can't be told, by which it goes into no case yet: the finding rests on something else. */
   // canon:fp4kz9 — What the case file holds
   | {
       readonly want: "calculation_stated";
       readonly calculation: Id<"CALC">;
-      readonly why: "not_recomputed" | "not_whole" | "no_result" | "kept_in_part";
+      readonly why: "not_recomputed" | "not_whole" | "no_result" | "kept_in_part" | "acts_table";
     }
   /** A part of the case could not be read from the record, so it cannot be stated, nor stated to be empty. It stands
    *  beside what else is wanted of a part that isn't stated. */

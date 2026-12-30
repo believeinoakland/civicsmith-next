@@ -199,7 +199,7 @@ export async function breach(w: World, datedIn: string | null = null) {
   const documents = [its.document, its.by.document, minutes.document as string, ...dating(act)];
   const shown = { adopting: its.by.norm, documents };
   return {
-    office,
+    ...{ office, withdraw: its.withdraw },
     ...{ id, act, findings, determined, kept, shown, dating, found, minutes },
     ...{ norm: its.norm, citation: its.citation, case: found.edition.case as string },
   };

@@ -62,7 +62,17 @@ export const BINDING_NOW = {
   adoption: "the record holds that it adopted this",
   incorporatedBy: "another norm the record holds makes this part of itself",
   imposition: "the record holds a law that imposes this on it",
+  reliance: "the record holds that it relied on this for a decision of its own",
+  partOf: "it is part of a body that issued or adopted this",
+  outside: "the record holds that it, or a body it is part of, is outside this",
   benchmark: "a member of the team set this down as a benchmark for it",
+} as const;
+/** When a binding is told of: the day of the look, or that of the acts that the case sets beside a rule. Of these no day is
+ *  given, since the copy of the paper that shows it may cover it. Whether two looks say the same goes by the words after
+ *  the first alone (`saidBy`, and the check of a standard). */
+export const ASKED_ON = {
+  today: (day: string) => `as of ${day}, `,
+  acts: "when it did what this case sets beside a rule on this finding, ",
 } as const;
 /** Of whatever isn't known of how a norm stands, whatever the reason: one wording, since another for what is held back
  *  would tell that something is. */

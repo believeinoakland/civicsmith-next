@@ -51,6 +51,7 @@ import { proposalRow } from "./proposal-sight.ts";
 import { outsideRefused, relianceRefused, textRefused, toldPart } from "./refusals.ts";
 import type { Sees } from "./seen-once.ts";
 import {
+  boundDays,
   calendarDate,
   canonical,
   isObject,
@@ -494,8 +495,9 @@ function outsideJudged(
     return refuse("arguments_malformed");
   const kinds = ofNorm ? null : kindsGiven(state, of.kinds);
   if (kinds === undefined) return refuse("arguments_malformed");
-  if ([from, to].some((day) => day !== null && !calendarDate(day))) return refuse("date_malformed");
-  if (from !== null && to !== null && to < from) return refuse("period_inverted");
+  const [first, last] = [boundDays(from), boundDays(to)];
+  if ((from !== null && first === null) || (to !== null && last === null)) return refuse("date_malformed");
+  if (first !== null && last !== null && last.last < first.first) return refuse("period_inverted");
   const reason = memberReason(words);
   if (reason === null) return textRefused("reason", words, REASON_MAX);
   const norm = ofNorm ? state.norm(ctx, of.norm) : null;

@@ -75,6 +75,8 @@ export type Reads = {
   /** For a member the case isn't checked for: the contradictions in what the project draws on. */
   readonly conflicts?: Answer<"candidates">;
   readonly suggested?: Answer<"openDraftings">;
+  /** What was suggested for the project's drafts and set aside. */
+  readonly suggestedAside?: Answer<"openDraftings">;
   readonly credits?: Answer<"credits">;
   /** Asked while a member looks through a document for where a person lives: what was found in it, and the words of the
    *  page they went to. */
@@ -295,6 +297,9 @@ export function asks(address: Address, memory: Memory): Asks {
         ruled: askRules(project, draft),
         lens: look(OPS.readLens, { project, after: null, limit: MOST }),
         suggested: refreshed(look(OPS.openDraftings, { project, request: null, after: null, limit: MOST })),
+        suggestedAside: refreshed(
+          look(OPS.openDraftings, { project, request: null, after: null, limit: MOST, aside: true }),
+        ),
         credits: refreshed(look(OPS.credits, { project, draft, after: null, limit: MOST })),
         ...(memory.looking !== null && {
           home: look(OPS.homeDetails, { project, draft, document: memory.looking.document }),

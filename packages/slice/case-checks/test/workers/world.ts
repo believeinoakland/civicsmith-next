@@ -1,6 +1,7 @@
 // The world of this package's tests: what it rests on, started by the shared starters where there is one and by hand
 // where there is none, `slice/case-evidence` over it for real, and itself over all of that. The two slots are filled by
 // hand, with what a test puts in `SLOTS`.
+
 import { registerRegisterFiles } from "@civicsmith/intake-text";
 import { bindSecretsPackage } from "@civicsmith/kernel-credentials";
 import { CASE_EVIDENCE_ITEMS, CASE_EVIDENCE_PACKAGE, startCaseEvidence } from "@civicsmith/slice-case-evidence";
@@ -52,6 +53,7 @@ import {
   reviewCopiesOf,
 } from "@civicsmith/world-drafts";
 import { stancesOf } from "@civicsmith/world-stances";
+import { likeCasesOf } from "@civicsmith/world-stances/like-cases";
 import { docketOf, docketSigningOf, importingOf } from "@civicsmith/world-stances/reevaluating";
 import * as C from "../../contract.ts";
 
@@ -275,6 +277,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
   );
   const checking = value(
     C.startCaseChecks({
+      likeCases: likeCasesOf(w),
       store: own.store,
       ops: own.ops,
       evidencing: evidenceOf(w),

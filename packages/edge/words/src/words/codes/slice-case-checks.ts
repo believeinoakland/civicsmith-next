@@ -67,6 +67,7 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     covered: "Something in it is covered, and what is left doesn't give, or show, the same.",
     not_recomputed: "because nobody has had its workbook recomputed, or its file couldn't be read then",
     no_result: "because no cell of its workbook gives a result",
+    acts_table: "because it goes by a table of what an office did, which no case can carry yet",
     kept_in_part: "because it comes to something else now, and only part of what it came to is kept. Make it again.",
     signed_account: "A signed account",
     observation: "What a member saw or heard",

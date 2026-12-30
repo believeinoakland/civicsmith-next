@@ -98,32 +98,39 @@ export type SetAsideShown = {
   readonly key: string;
   readonly words: ViewPart; // what was suggested
   readonly mark?: ViewPart; // the machine's, or none
-  readonly by: View;
-  readonly at: Instant;
+  readonly by: { readonly who: View; readonly at: Instant } | null; // null: a held document dismissed before that was kept
   readonly reason: string | null;
   readonly says?: ViewPart; // what it rests on
   readonly taken?: { readonly by: View; readonly at: Instant }; // taken up since: said, uncounted, without the act
   readonly takeUp?: ViewPart; // the act or form that takes up an open one
 };
-export const setAside: (name: string, given: readonly SetAsideShown[], options?: { readonly cut?: ViewPart }) => View | null;
+export const setAside: (name: string, given: readonly SetAsideShown[], options?: { readonly heading?: Phrase; readonly rest?: ViewPart }) => View | null;
 ```
 
-It says "Set aside (3)", without a number where more pages follow; "These count for nothing here. You can still take one up."; and on each row "Set aside by ana, 3 March: 'not the bridge we meant'", or "no reason given". `null` where there is none. The contract has 98,690 bytes, so the item is short.
+It says "Set aside: 3", without a number where `rest` is given, which says that there is more or that it couldn't be read; "These count for nothing here."; and on each row "Set aside by ana, 3 March: 'not the bridge we meant'", or "No reason is given here", since one removed for good reads the same. With `heading` the rows stand open under it, for the project's list. `null` where there is none. The contract has 98,690 bytes, so the item is short.
 
 **Where one is taken up:** at the foot of the list where the open ones of its kind stand, with the same act or form.
 
 | Screen | What | Lines |
 | --- | --- | --- |
 | `ui/shell` | the piece, five words | 80 |
-| `ui/question` | suggested answers, out of the rejected and hidden ones, their count and the menu to compare; hunches; proposed steps; held documents turned down; that a reason may be published | 200 |
+| `ui/question` | suggested answers, out of the rejected and hidden ones, their count and the menu to compare; hunches; proposed steps; held documents turned down; finds, with the reason, no act (one is used by citing it); beside an AI's reading, that an owner said that it doesn't speak against the claim (1244); at the reason of each reading that an AI suggested, that it may be published | 325 |
 | `ui/document` | readings proposed; on a conflict, recommendations | 80 |
 | `ui/settings` | statements read from a policy | 40 |
-| `ui/ai` | finds, out of the one list, with the reason; no act, as one is used by citing it; that a reason may be published | 40 |
+| `ui/ai` | those set aside leave the panel, which isn't there for a member whom no account reaches | 25 less |
 | `ui/projects` | a theme's set-aside hunches, out of "Taken out"; and the project's list | 260 |
 | `ui/interface` | the list's screen named | 5 |
 | Port's: `ui/subjects` (calculations, figures of a trail, norms), `ui/case` (draftings, responses), `ui/matter` (comparisons) | the same piece | 150 |
 
-**The project's list, a screen of `ui/projects`,** "Set aside", linked from the project's page (item 1232): the notes of what the project once put aside, to come back to. It is one table, a row a kind: the read, how a row is named, where it leads. It asks each receiving package's read with `aside` and `about` (the project, and up to 199 of the questions it draws on, more by pages), and shows them by kind, each row by the same piece with a link to where it is taken up. It takes nothing up itself, or it would need the form of every kind. It holds a held document turned down for a question, and a watch an owner declined, too; not a noticed pattern, a step or a question set aside, nor a sentence of a filing, which keep their own rules. So a kind that has no screen yet for its open ones either (follows, sweeps, guides, theories, options of a plan, register searches, duties, dates, organisations) is still seen in the project; taking one of these up comes with the screen of its kind.
+**The project's list, a screen of `ui/projects`,** "What was set aside", linked from the project's page (item 1232): the notes of what the project once put aside, to come back to. It is one table, a row a kind: the read, how a row is named, where it leads. It asks each receiving package's read with `aside` and `about` (the project, and up to 199 of the questions it draws on, more by pages), but for five that are asked otherwise: `finds` and `dismissedSuggestions` by the questions, `proposals` of `substrate/norm-binding` by its state, `proposedWatches` by the project, and `optionProposals` plan by plan and run by run. It takes nothing up itself, or it would need the form of every kind. A row links to where it stands only where that page shows it among those set aside; of any other kind it is said once that no page takes these up yet. It holds a held document turned down for a question, and a watch an owner declined, too; not a noticed pattern, a step or a question set aside, nor a sentence of a filing, which keep their own rules.
+
+Where all was read and nothing is there it says "Nothing that you can see was set aside in this project", in these words to everybody, so that it is true and tells of nothing hidden. A kind that couldn't be read is named, and then that isn't said. Port's three (drafts of a case's account, dates of an action, comparisons) are named as not listed yet until they are.
+
+**Missing beneath, before the list tells the truth:**
+- **What was proposed in a run over a question isn't found by it.** Sixteen packages find by the project of a run alone: the eight of `substrate/`, and `guides`, `wizard-scripts`, `following`, `sweeps`, `register-imports`, `bias`, `counsel-packets` and `contradiction` of `slice/`. No column is needed. Each run has a credential of its own (`kernel/credentials`), and each package keeps that as who proposed. So `kernel/credentials` tells what the run of a credential was over; `kernel/work` gets a reader of it from the composition root, which also judges whether the call may see the question, and offers one function by which each package's filter asks whether a proposal is about the ids given. What was proposed before is found too. Flaws: `nc23kf9ca`, `nzcs8ydz5`, `n2xz2zzgr`, `nkcdbyckc`, `naf0jaa38`, `n3ma5r8b9`, `nwjgjzsbz`.
+- **`substrate/ties` answers what was set aside by theme alone.** It gets a read in the shape of the others. Flaw: `n3h4ytmfa`.
+
+**A suggested reading can't be taken up on `ui/question` as it stands:** the page asks for it by its name, and `slice/citing` and `slice/question-reading` know a suggestion by its proposal's id alone. Part 3 mends it.
 
 What was made in no run over a project and on no question, such as a reading of a document, is the whole team's: it stands on its own page, and in no project's list.
 
@@ -134,7 +141,7 @@ What was made in no run over a project and on no question, such as a reading of 
 | 1 | `kernel/work` with `intake/interpretation`, `intake/review` and the eight of `substrate/`, the six flaws, and their words: one pull request, one commit a package | 850 |
 | 2a | `slice/citing`, `slice/question-keeping`, `slice/assistant`: the two reads against a claim, which Port waits for | 330 |
 | 2b | the other packages of `slice/` | 750 |
-| 3 | `ui/shell`, the screens, the project's list | 740 |
+| 3 | `ui/shell` and the question's page (480), the document, a conflict, declared bias, a theme (235), what is missing beneath (240), the project's list (560) | 1,515 |
 | Port | its packages after 1, the case after 2a, its screens after 3 | 400, and the case's naming |
 
 `kernel/work` and what is lowest above it go in one pull request because each of them alone runs nearly every suite; so it lands once, after 1221. 2a and 2b don't rest on each other. 2 was one pull request of over 1,000 lines; split so, Port has its reads sooner and each is read whole.
@@ -172,7 +179,7 @@ Goes in: `n2qxdsb3z` (this), `n5eqfrx7p` (`y3drm9`, the placement of 1237, which
 - `slice/citing` `CitingStart`, `openSuggestedVersions` -> `ui/case`: shows an owner before signing what `suggestedAgainst` answers, to connect or set aside, and how many were set aside, with the way to them (items 1234, 1239). Of its `others` it shows nothing before Bob has answered `qrpw1x5ws`.
 - `slice/citing` `openSuggestedVersions`, `acceptSuggestedVersion`, `setAsideSuggestedVersion` -> `ui/question`: shows those set aside in a place of their own, with the act that takes one up (item 1228, the third pull request of this unit).
 - `slice/citing` * -> none: the other items' comments say that one set aside may be taken up.
-- `slice/assistant` `finds`, `Find` -> `ui/ai`: shows with a find set aside the reason, which is told now (item 1228, the third pull request of this unit).
+- `slice/assistant` `finds`, `Find` -> `ui/question`: shows the finds set aside, with the reason, which is told now; they leave the panel of `ui/ai` (item 1228, the third pull request of this unit).
 - `slice/assistant` * -> none: `ui/ai` asks for those set aside apart already.
 - `slice/question-keeping` * -> none: a comment says that one set aside may be taken up.
 - `slice/question-reading` * -> none: a comment says that one taken up after it was set aside is still answered, for its line in the history.
@@ -188,25 +195,26 @@ Goes in: `n2qxdsb3z` (this), `n5eqfrx7p` (`y3drm9`, the placement of 1237, which
 - `slice/steps` * -> none: as those of `slice/guides`; that one of a hidden project's run was set aside is told in that project alone, once it is taken up too.
 - `slice/understanding` * -> none: as those of `slice/guides`; each act is told to its own side.
 - `slice/counsel-packets` * -> none: as those of `slice/guides`; one that a packet took is told of to whoever may know of the packet.
-- `slice/docket-inbox` * -> none: as those of `slice/guides`.
+- `slice/docket-inbox` * -> none: as those of `slice/guides`; `ui/case` shows the responses set aside apart on Docket, with the form that files one, here.
 - `slice/plan-replies` * -> none: `optionProposals` says of one set aside by whom, when and why (`aside`), and once it is adopted by whom and when (`taken`); `became` stays as it was.
 - `slice/wizard-scripts` * -> none: as those of `slice/guides`.
 - `slice/operations` * -> none: `proposedWatches` answers what an owner declined where it is asked with `aside`, and `watchDocument` takes one up as before.
 - `slice/register-imports` * -> none: as those of `slice/guides`; a search is told to its asker alone, and a match whose row was removed to nobody.
 - `slice/contradiction` * -> none: a candidate tells those set aside apart (`setAside`), and `slice/contradiction-acts` lets a respect be taken from one.
 - `slice/contradiction-acts` * -> none: as those of `slice/guides`; that one of a hidden project's run was set aside is told in that project alone.
-- `slice/case-drafts` `openDraftings`, `takeUpDrafting`, `setDraftingAside`, `DraftingUnknown` -> `ui/case`: shows the draftings set aside in a place of their own, with the act that takes one up (item 1228, the third pull request of this unit).
-- `slice/determinations` `openComparisons`, `setComparisonAside`, `ComparisonUnknown` -> `ui/matter`: shows the comparisons set aside in a place of their own, each to be drawn on still (item 1228, the third pull request of this unit).
+- `slice/case-drafts` `openDraftings`, `takeUpDrafting`, `setDraftingAside`, `DraftingUnknown` -> none: `ui/case` shows the draftings set aside apart, with the act that takes one up, here.
+- `slice/determinations` `openComparisons`, `setComparisonAside`, `ComparisonUnknown` -> none: `ui/matter` shows the comparisons set aside apart, each to be begun from still, here.
 - `slice/determinations` * -> none: the other items' comments promise the same.
-- `slice/action-dates` `openActionProposals`, `acceptForAction`, `setActionProposalAside`, `ProposalUnknown` -> none: as those of `slice/guides`; no screen shows these proposals yet.
-- `slice/action-dates` `beforeStarting` -> `ui/action`: takes each of `refusedFor` with its `code`, `items` and `facts`, no more a code alone, and says beside the statement it is of the reason and the way on from that; two statements on one rule are told apart by the fact `portion`.
+- `slice/action-dates` `openActionProposals`, `acceptForAction`, `setActionProposalAside`, `ProposalUnknown` -> none: `ui/action` shows those set aside apart, here.
+- `slice/action-dates` `beforeStarting` -> none: `ui/action` takes each of `refusedFor` whole, and says the reason and the way on beside the statement it is of, here.
 - `slice/action` `StatementRefused` -> none: `beforeStarting` of `slice/action-dates` hands the fact on, and `edge/words` has its name.
 - `slice/action` * -> none: no other item says more or less than before.
-- `slice/action-dates` `expungeFromAction` -> `ui/action`: offers, where words of an action are removed, to remove for good everything proposed for it that names something since gone (`proposalsOfGone`), saying that nobody can be shown it.
+- `slice/action-dates` `expungeFromAction` -> none: `ui/action` offers `proposalsOfGone` where words of an action are removed, here.
 - `slice/action-dates` * -> none: of the other items only words were changed.
-- `slice/determinations` `expungeFromDeterminations` -> `ui/matter`: offers, where the comparisons set aside are shown, to remove for good every comparison of the project that names something since gone (`comparisonsOfGone`), saying that nobody can be shown them.
+- `slice/determinations` `expungeFromDeterminations` -> none: `ui/matter` offers `comparisonsOfGone` where the comparisons set aside are shown, here.
 - `slice/case-drafts` `WordsPlace`, `takeOutWords` -> none: `slice/review-copies` takes the new place here.
-- `slice/review-copies` `ExpungedPlace` -> `ui/case`: offers, where the draftings set aside are shown, to remove for good every suggestion for the draft that names something since gone (`proposals_of_gone`), saying that nobody can be shown them.
+- `slice/review-copies` `ExpungedPlace` -> none: `ui/case` offers `proposals_of_gone` where the draftings set aside are shown, here.
 - `slice/case-drafts` `CopyKeeper` -> none: `slice/review-copies` tells what is `gone`; a keeper that leaves it out is as before.
 - `slice/case-drafts` * -> none: of the other items only words were changed.
 - `slice/review-copies` * -> none: `slice/case-checks` gives `gone` of `DraftComposer` here.
+- `ui/shell` `setAside`, `SetAsideShown` -> none: new; `ui/action`, `ui/matter` and `ui/case` use them here.

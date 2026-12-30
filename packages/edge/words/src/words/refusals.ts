@@ -1599,6 +1599,10 @@ export const REFUSALS = {
     "One of these amounts isn't a plain number, the most is less than the least, or the currency isn't a three-letter code.",
     "Write each amount in figures, the least first, and a currency such as USD.",
   ],
+  calculation_for_team: [
+    "This calculation goes by a table of what an office did, or whether it does can't be told now, and no case, letter or filing can carry that yet.",
+    "Keep it for your team, and choose another here.",
+  ],
   calculation_stale: [
     "This calculation was made too long ago to be read back whole.",
     "Make it again, and choose the new one.",

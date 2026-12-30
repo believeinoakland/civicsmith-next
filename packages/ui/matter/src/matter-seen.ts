@@ -14,6 +14,7 @@ import {
   type ScreenView,
   taken,
 } from "@civicsmith/ui-shell";
+import { type Attaching, type AttachRead, askAttaching, type Beside, besideIn } from "./acting-seen.ts";
 import { askSeeking, type Seeking } from "./choosing-seen.ts";
 import { askOpen, type Open, type OpenReads } from "./laying-seen.ts";
 import { askMaking, type Making, type MakingReads, type Picked } from "./making-seen.ts";
@@ -70,6 +71,8 @@ export type Reads = {
   readonly waiting?: Waiting;
   /** The work that members asked for about the determination, or about the act that is being set beside its rules. */
   readonly askedWork?: AskedRead;
+  /** What a member needs who attaches an action to an escalation. */
+  readonly attach?: AttachRead;
   /** Of one that names an escalation. */
   readonly pursued?: { readonly given: Answer<"readEscalation">; readonly each: readonly Reading<OfPursued>[] };
 } & MakingReads &
@@ -87,6 +90,7 @@ export type Memory = {
   readonly open: Open | null;
   readonly count: number;
   readonly naming: Naming;
+  readonly attaching: Attaching;
   /** The lists that the member asked to see whole. */
   readonly whole: Whole;
   /** How each rule read as the page was opened, and after each act of the member's own, by its key; `null` while that
@@ -238,6 +242,7 @@ export const asks = (
     }),
     ...askMaking(address, memory.making),
     ...askOpen(memory),
+    ...askAttaching(memory.attaching),
     ...askSeeking(memory.open ?? memory.causing ?? memory.making),
   } as { readonly [K in keyof Reads]: Ask<Reads[K]> };
 };
@@ -323,11 +328,17 @@ export function pursuitOn(view: MatterView): {
   readonly left: readonly Answer<"readNormAnswers">["norm"][];
   /** Its determination, with those before it. */
   readonly back: Reading<Back> | undefined;
+  /** The letters and the kinds of action that its stage asks for. */
+  readonly beside: Beside;
+  /** The actions attached to it and those beside it, as far as they are read. */
+  readonly actions: readonly Answer<"readAction">["action"][];
 } {
   const all = readOf(view, "escalations");
-  const [it, history, left, back] = valueIn(all)?.each ?? [];
+  const [it, history, left, back, besides, named] = valueIn(all)?.each ?? [];
   const before = valueIn(back);
   const leftOut = valueIn(left);
+  const beside = valueIn(besides);
+  const actions = valueIn(named);
   const whole = valueIn(it);
   const isThere = all.is === "read" && all.value.each.length > 0;
   const shown = whole?.of === "it" ? whole.is : null;
@@ -339,6 +350,11 @@ export function pursuitOn(view: MatterView): {
     others: (valueIn(all)?.given.items ?? []).filter(
       (one) => escalation !== null && String(one.escalation) !== String(escalation.escalation),
     ),
+    beside:
+      escalation === null
+        ? { letters: null, kinds: null }
+        : besideIn(beside?.of === "beside" ? beside.is : null, escalation),
+    actions: actions?.of !== "actions" ? [] : actions.is.each.flatMap((one) => valueIn(one)?.action ?? []),
     back: before?.of === "back" ? before.is.each[0] : undefined,
     left:
       leftOut?.of !== "left"

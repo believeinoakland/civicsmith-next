@@ -8,6 +8,7 @@ import {
   declareBenchmark,
   recordAdoption,
   recordImposition,
+  recordOutside,
   withdrawBinding,
 } from "@civicsmith/substrate-norm-binding";
 import { declareNorm, recordKnownThrough } from "@civicsmith/substrate-norms";
@@ -968,6 +969,23 @@ export const Cases = casesObject({
         refusedWith(await act(w, readCalculation, { calculation: made.id }, w.ctx.bo), "calculation_unknown");
         refusedWith(calculationForCase(w.analysis, w.ctx.bo, made.id), "calculation_unknown");
       }
+      // Of a city's pledge, the paper that shows the board to be part of the city, and the one by which it is outside.
+      const city = await entity(w, "body", "Port Ellery");
+      const its = { issuer: { entity: city } };
+      const cityPledge = await targetPolicy(w, harbour, "at_least", figure("0.4"), true, false, undefined, its);
+      const asked = targetArgs(part, whole, cityPledge.id);
+      const [list, charter] = [captured(w, true), captured(w, true)];
+      w.fakes.parts.push({ line: "REL-2026-0001", from: harbour, of: city, document: list });
+      const reads = async (reading: object) => {
+        const made = await wrote(w, createCalculation, asked);
+        assert.deepEqual(made.target?.reading, reading);
+        refusedWith(await act(w, readCalculation, { calculation: made.id }, w.ctx.bo), "calculation_unknown");
+      };
+      await reads({ binds: true, met: "not_met" });
+      await wrote(w, recordOutside, {
+        ...{ of: { allOf: city, kinds: null }, body: harbour, cites: page(charter), from: null, to: null, reason },
+      });
+      await reads({ binds: false, comparison: "below", notBindingOn: harbour });
     },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility

@@ -53,7 +53,12 @@
 // `determinations` is unread, and the case waits.
 //
 // Whether a standard that a leg names binds the body is told by the same: read by what counts in the project, and told
-// only where what may go leads to the same. Its papers are judged in the rounds.
+// only where what may go leads to the same. Its papers are judged in the rounds. Where the finding's determinations are of
+// that office alone, and what may go gives the day of each act (`acted` of `DeterminationsForCases`), it is read on every
+// day on which it may turn for one of these acts, and told as of them alone: where it isn't the same on each, or can't be
+// told, it is undetermined, whatever holds today. Else it is read on the day the case is prepared, which it names, and on
+// which hardly any record shows still what an office is part of. Of the grounds looked at only those that make the answer
+// are given.
 //
 // A document is held back from every rule where `cannotCarry` says why; where it was deleted for cause from what is
 // public (`unlawfulOver`), and no finding needs it; where its source is withheld and the case comes not to carry it, since
@@ -198,6 +203,7 @@ import type { Renditions } from "@civicsmith/slice-renditions";
 import type { Composed, DemandKindReader, DraftWhole, ReviewCopies } from "@civicsmith/slice-review-copies";
 import type { Analysis } from "@civicsmith/substrate-analysis";
 import type { Entities, EntityId } from "@civicsmith/substrate-entities";
+import type { LikeCases } from "@civicsmith/substrate-like-cases";
 import type { Money } from "@civicsmith/substrate-money";
 import type { NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { Norms } from "@civicsmith/substrate-norms";
@@ -299,6 +305,7 @@ export type CaseChecksStart = {
   readonly time: Time;
   readonly money: Money;
   readonly analysis: Analysis;
+  readonly likeCases: LikeCases;
   readonly norms: Norms;
   readonly bindings: NormBindings;
   readonly standards: Standards;
@@ -935,7 +942,10 @@ export type RulesHad = {
  *    which the case waits for an owner who may see its act, its findings or its rules (`unseen`), isn't among them; one of
  *    which only what shows a row or a cause is out of the call's sight is, since what the case can state isn't known yet
  *    and a tie would else be told of by who prepares it. By this a leg on a rule is measured against the office whose act is
- *    judged there, and a tie to it is disclosed. `null` where it can't be told, when what was determined is unread.
+ *    judged there, on the days of that act, and a tie to it is disclosed: `acted` is the first and the last day on which
+ *    the act may have been, by what counts in the project (`actsHere` of `slice/norm-answers`), and `shownBy`, each
+ *    document that attests it and counts there, whatever day it gives; `null` where no day is known. No day is stated by
+ *    it. `null` for all where it can't be told, when what was determined is unread.
  *  - `sees` answers at once whether a call may be told of each determination, or outcome by the act that carried it,
  *    with all that it rests on, for `had` `null`, as for a sentence that cites it; or, by what a prepared case has of it,
  *    with that alone, as `read` asks for `unseen`: never of what only an outcome was worked out from, held back or not,
@@ -1036,6 +1046,11 @@ export type DeterminationsForCases = {
         readonly determination: Id<string>;
         readonly office: EntityId;
         readonly findings: readonly QuestionId[];
+        readonly acted: {
+          readonly first: string;
+          readonly last: string;
+          readonly shownBy: readonly Id<string>[];
+        } | null;
       }[]
     | null;
   // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first

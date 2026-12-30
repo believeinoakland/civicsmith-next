@@ -9,8 +9,9 @@ import type { NormRead } from "@civicsmith/slice-norm-answers";
 import { officesReadFor } from "@civicsmith/substrate-organisations";
 import { eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { aboveOf, upwardMark } from "./above.ts";
 import { heldFor, isBroken, partOf, readFor, readWhole, spokenOf, untold } from "./answers.ts";
-import { unsteadyBodies } from "./bodies.ts";
+import { turnedSince, unsteadyBodies } from "./bodies.ts";
 import { normChanges } from "./changed.ts";
 import { foundToLay } from "./comparisons.ts";
 import { look } from "./declare.ts";
@@ -21,6 +22,7 @@ import { findingNow } from "./findings.ts";
 import { changesSince } from "./forces.ts";
 import type { HeldShown, WholeShown } from "./forms.ts";
 import { isNews } from "./gone.ts";
+import { holdersOf } from "./grounds.ts";
 import {
   type DeterminationKept,
   latestLook,
@@ -31,7 +33,7 @@ import {
   stoodOf,
   supersededBy,
 } from "./kept.ts";
-import { since, undone, workThing } from "./moves.ts";
+import { carried, lastOf, OUTSIDE_ALL, since, undone, workThing } from "./moves.ts";
 import { actDay, boundBy } from "./norms.ts";
 import { causesRead } from "./questions.ts";
 import { answerTo, eventGone, unnoted } from "./removed.ts";
@@ -310,7 +312,11 @@ function boundSince(state: State, kept: DeterminationKept, one: NormKept, stood:
   const both = [stood.bound, now];
   const leads = both.flatMap(({ by }) => by);
   const bound = new Set<string>(leads.map(({ norm }) => norm));
+  const upTo = new Set(stood.grounds.upward.lines.map(({ to }) => to));
   const isOurs = isOffice(state, kept.office);
+  const above = new Set<string>([...aboveOf(state, state.given.whole(), kept.office).map(({ body }) => body), ...upTo]);
+  const isAbove = (body: string): boolean => above.has(officeNow(state, body)) && !isOurs(body);
+  const upward = upwardMark(state, kept.office);
   const acted = since(state, "dates", stood.mark).of(new Set([kept.event])).length > 0;
   const changed = changesSince(state, stood.mark, day, acted);
   const moved = new Set([
@@ -328,15 +334,30 @@ function boundSince(state: State, kept: DeterminationKept, one: NormKept, stood:
   ]);
   const factsTold = (feed: "bindings" | "benchmarks" | "unbound"): readonly number[] => {
     const told = since(state, feed, stood.mark);
-    return told.of(bound, isOurs).filter(isNews(told, stood.gone));
+    // What was recorded of a body above bears here too, and so may whatever one of them, or the office, is outside of.
+    const further = [
+      ...told.entries(new Set([...bound].map(carried)), isAbove),
+      ...told.within(OUTSIDE_ALL).filter(({ thing }) => isOurs(lastOf(thing)) || isAbove(lastOf(thing))),
+    ].map(({ position }) => position);
+    return [...new Set([...told.of(bound, isOurs), ...further])]
+      .sort((one, other) => one - other)
+      .filter(isNews(told, stood.gone));
   };
   const ofFacts = [...factsTold("bindings"), ...factsTold("benchmarks")];
   const incorporations = since(state, "incorporations", stood.mark);
   // Every office read in the place of this one is told of beside this (`markOf`).
-  const corrected = new Set(unsteadyBodies(state, kept.office, one.norm, stood.offices).flatMap(({ acts }) => acts));
+  const eyes = { state, ctx: state.given.whole() };
+  const holders = () => holdersOf(state, eyes.ctx, one.norm);
+  const corrected = new Set(
+    [
+      ...unsteadyBodies(state, kept.office, one.norm, stood.offices),
+      ...turnedSince(eyes, kept.office, upTo, holders, stood.offices.act),
+    ].flatMap(({ acts }) => acts),
+  );
   const count = moved.size + ofFacts.length + incorporations.of(bound).length + corrected.size;
   const told = [[...moved], factsTold("unbound"), incorporations.of(new Set([...bound].map(undone))), [...corrected]];
-  return count > 1 && told.some((places) => places.length > 0) ? told : [];
+  const lines = upward === stood.upward ? [] : [upward];
+  return [...(count > 1 && told.some((places) => places.length > 0) ? told : []), ...lines];
 }
 /** Where, since the last look, things moved by which a determination that stands read otherwise for a while, though they
  *  were put back: the words of its questions; whom its norms bind; and what is said of another team's work it rests on.

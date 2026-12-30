@@ -137,7 +137,7 @@ function survival(survives: Survives): View {
 }
 
 /** Moving a citation to the newer copy, where the passage was found there, or keeping the version cited. */
-// canon:07z04q — When a new version arrives for something cited, whoever cited it is told how the passage stands
+// canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
 function choosing(view: DashboardView): View {
   const { comparing, isLimited } = view.memory;
   if (comparing === null) return layout("stack");
@@ -233,14 +233,30 @@ function comparing(view: DashboardView, item: Item, question: string): View {
 const isHere = (project: string, { homes }: Item): boolean =>
   homes.cases.some(({ kind, id }) => kind === "project" && id === project);
 
+/** The page of the action that an item is about, or, for a text approved and not sent, of what that action sends. */
+const actionOf = ({ subject, basis }: Item): string | null => {
+  const action = [subject, ...basis.rests].find(({ kind }) => kind === "action");
+  return action === undefined
+    ? null
+    : `/app/${subject.kind === "outgoing_text" ? "start-and-send" : "action"}/${encodeURIComponent(action.id)}`;
+};
+
 /** Where an item is seen to when it isn't here: what it is about, opened from this project; else the project itself. */
-function whereOf(project: string, { subject: { kind, id } }: Item): string {
+function whereOf(project: string, item: Item): string {
+  const { kind, id } = item.subject;
+  // A legal threat waits for an answer where a hold is placed, whatever it came with.
+  if (String(item.kind) === "hold_unsaid") return `/app/litigation-hold/${encodeURIComponent(project)}`;
   switch (kind) {
     case "question":
     case "document":
       return from(kind, project, id);
     case "contradiction":
       return `/app/contradiction/${encodeURIComponent(id)}`;
+    case "action":
+    case "outgoing_text":
+      return actionOf(item) ?? from("project", project);
+    case "litigation_hold":
+      return `/app/litigation-hold/${encodeURIComponent(id)}`;
     case "standing_act":
       return `/app/watched/${encodeURIComponent(id)}`;
     default:
@@ -249,7 +265,7 @@ function whereOf(project: string, { subject: { kind, id } }: Item): string {
 }
 
 /** The acts of an item that can be taken here, by those it says it leads to, or `null` for none. */
-// canon:mfwwz0 — An item leads to its act
+// canon:mfwwz0 — The options on an item come from the part of the system that raised it, never from the screen
 function actsOf(view: DashboardView, project: string, item: Item): View | null {
   const doors = [...(Array.isArray(item.door) ? item.door : []), ...item.options].map(({ op }) => op.name);
   const leads = ({ name }: { readonly name: string }): boolean => doors.includes(name);

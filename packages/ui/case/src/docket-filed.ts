@@ -1,5 +1,5 @@
 // What the team has on its own shelf of a case's docket: what was filed and how it stands, filing something, what somebody
-// outside sent and waits, and what was suggested.
+// outside sent and waits, and what was suggested, with what was set aside of it, apart.
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { FilingStated } from "@civicsmith/slice-docket";
@@ -15,12 +15,14 @@ import {
   link,
   machineWork,
   moment,
+  origin,
   type Phrase,
   paragraph,
   press,
   row,
   said,
   section,
+  setAside,
   state,
   strong,
   subsection,
@@ -31,6 +33,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import {
+  asideIn,
   caseIdOf,
   type DocketView,
   documentsBeside,
@@ -41,6 +44,7 @@ import {
   finished,
   fromIn,
   itemNamed,
+  MOST,
   mayFile,
   owns,
   pickedIn,
@@ -510,56 +514,107 @@ function takingUp(view: DocketView, one: Suggested): View {
   );
 }
 
-/** What was suggested as a response to this case and waits; and asking for some to be looked for, where that is
- *  offered. */
+type SuggestedRead = Parameters<typeof documentsBeside>[0];
+/** What is suggested: from whom, as what, and to which edition. */
+const suggestionNamed = (one: Suggested): View => {
+  const its = suggestionOf(one);
+  const from = its.from as unknown as { readonly name: string };
+  return line(strong(called(from.name)), said(codeWord("docket", its.kind)), editionSaid(its.edition));
+};
+/** Its document, why it may be one, and the summary that was drafted. */
+function suggestionSaid(read: SuggestedRead, one: Suggested): View {
+  const its = suggestionOf(one);
+  return together(
+    small(documentAmong(documentsBeside(read), its.document)),
+    layout("small", said("screen.docket.suggested-why"), called(" "), written(its.why)),
+    its.summary === null ? null : written(its.summary),
+  );
+}
+const suggestedBy = (one: Suggested): View =>
+  small(said("screen.case.suggested-by-member"), called(" "), byAndWhen(null, one.at));
+/** Filing one, open or set aside, whose form opens beneath; setting an open one aside; and removing its words for good. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function deciding(view: DocketView, one: Suggested): View {
+  const at = `take-${one.id}`;
+  return together(
+    mayFile(view) && one.taken === undefined
+      ? layout(
+          "acts",
+          opening(view, at, "screen.docket.take-up", "screen.docket.take-up-means"),
+          one.aside !== undefined
+            ? null
+            : act(OPS.setResponseAside, {
+                ...{ key: one.id, tone: "quiet", reason: "asked" },
+                args: ({ reason }) => ({ proposal: one.id, reason: orNull(reason) }),
+                ...told(view, OPS.setResponseAside),
+              }),
+        )
+      : null,
+    view.memory.opened === at && one.taken === undefined ? takingUp(view, one) : null,
+    removingInbox(view, { at: "suggestion", suggestion: one.id }),
+  );
+}
+/** Those that members set aside, apart, each still to be filed, whose words can go for good even once it was. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function asideHere(view: DocketView, read: SuggestedRead, here: readonly Suggested[], isCut: boolean): View | null {
+  if (here.length === 0) return null;
+  return setAside(
+    "responses",
+    here.map((one) => {
+      const { aside, taken } = one;
+      return {
+        key: one.id,
+        ...(one.machine && { mark: origin({ by: "machine" }) }),
+        words: suggestionNamed(one),
+        by: aside === undefined ? null : { who: member(String(aside.by)), at: aside.at },
+        reason: aside?.reason ?? null,
+        says: together(
+          suggestionSaid(read, one),
+          one.machine ? null : suggestedBy(one),
+          taken === undefined ? null : deciding(view, one),
+        ),
+        ...(taken !== undefined && { taken: { by: member(String(taken.by)), at: taken.at } }),
+        act: deciding(view, one),
+      };
+    }),
+    { rest: isCut ? small(said("screen.shell.aside-more")) : null },
+  );
+}
+
+/** What was suggested as a response to this case and waits; at its foot what was set aside; and asking for some to be
+ *  looked for, where that is offered. */
 // canon:3r4djs — How responses are found and placed after publication
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:3f1ekm — Every journey and screen is designed both ways, with and without the assistant
 export function suggested(view: DocketView): View | null {
   const read = asked(view.readings.suggested);
+  const apart = asideIn(view);
   const all = valueIn(read)?.given ?? [];
-  const here = all.filter((one) => suggestionOf(one).case === caseIdOf(view));
+  const allApart = valueIn(apart)?.given ?? [];
+  const ofCase = (one: Suggested): boolean => suggestionOf(one).case === caseIdOf(view);
+  const [here, hereApart] = [all.filter(ofCase), allApart.filter(ofCase)];
+  const isCut = allApart.length >= MOST;
   const asks = mayFile(view) && view.offers(OPS.askForResponses);
-  if (here.length === 0 && !asks && !isUnread(read)) return null;
+  const isAny = here.length + hereApart.length > 0;
+  if (!isAny && !asks && !isCut && !isUnread(read) && !isUnread(apart)) return null;
   return section(
     "screen.docket.suggested",
     layout(
       "stack",
-      here.length > 0 && mayFile(view) ? courtOver(view, OPS.takeUpResponse, OPS.setResponseAside) : null,
+      isAny && mayFile(view) ? courtOver(view, OPS.takeUpResponse, OPS.setResponseAside) : null,
       isUnread(read) ? note("screen.case.suggested-unread") : null,
       ...here.map((one) => {
-        const its = suggestionOf(one);
-        const at = `take-${one.id}`;
-        const from = its.from as unknown as { readonly name: string };
-        const body = [
-          paragraph(line(strong(called(from.name)), said(codeWord("docket", its.kind)), editionSaid(its.edition))),
-          small(documentAmong(documentsBeside(read), its.document)),
-          layout("small", said("screen.docket.suggested-why"), called(" "), written(its.why)),
-          its.summary === null ? null : written(its.summary),
-          mayFile(view)
-            ? layout(
-                "acts",
-                opening(view, at, "screen.docket.take-up", "screen.docket.take-up-means"),
-                act(OPS.setResponseAside, {
-                  ...{ key: one.id, tone: "quiet", reason: "asked" },
-                  args: ({ reason }) => ({ proposal: one.id, reason: orNull(reason) }),
-                  ...told(view, OPS.setResponseAside),
-                }),
-              )
-            : null,
-          view.memory.opened === at ? takingUp(view, one) : null,
-          removingInbox(view, { at: "suggestion", suggestion: one.id }),
-        ];
-        return one.machine
-          ? machineWork(byAndWhen(null, one.at), ...body)
-          : layout(
-              "box",
-              small(said("screen.case.suggested-by-member"), called(" "), byAndWhen(null, one.at)),
-              ...body,
-            );
+        const body = [paragraph(suggestionNamed(one)), suggestionSaid(read, one), deciding(view, one)];
+        return one.machine ? machineWork(byAndWhen(null, one.at), ...body) : layout("box", suggestedBy(one), ...body);
       }),
-      all.length >= 200 ? small(said("screen.case.suggested-more")) : null,
-      asks && here.length === 0 ? courtOver(view, OPS.askForResponses) : null,
+      all.length >= MOST ? small(said("screen.case.suggested-more")) : null,
+      asideHere(view, apart, hereApart, isCut),
+      isUnread(apart)
+        ? small(said("screen.case.aside-unread"))
+        : isCut && hereApart.length === 0
+          ? small(said("screen.case.aside-more"))
+          : null,
+      asks && !isAny ? courtOver(view, OPS.askForResponses) : null,
       asks
         ? layout(
             "acts",

@@ -1,6 +1,6 @@
 // What was suggested for a draft and waits for a member: a drafted account or what changed, labeled, with taking it up as
-// it is, changed, or setting it aside; asking for one; sentences that may say more than what they cite; and the versions
-// of its parts that a hold keeps.
+// it is, changed, or setting it aside; what was set aside, apart; asking for one; sentences that may say more than what
+// they cite; and the versions of its parts that a hold keeps.
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { Drafting, DraftPart } from "@civicsmith/slice-case-drafts";
@@ -12,13 +12,16 @@ import {
   layout,
   list,
   machineWork,
+  origin,
   press,
   row,
   said,
   section,
+  setAside,
   state,
   strong,
   tag,
+  together,
   type View,
   withIcon,
   written,
@@ -35,9 +38,11 @@ import {
   formOf,
   isUnread,
   line,
+  member,
   missing,
   orNull,
   small,
+  space,
   told,
   turning,
   valueIn,
@@ -102,73 +107,146 @@ function changing(view: CaseView, draft: Draft, part: OfPart, one: Open, all: re
   );
 }
 
-/** What was drafted for one part, beside the part it would take the place of. */
+type Worded = Exclude<Drafting, { readonly is: "flags" }>;
+/** The sentences proposed, each with what it cites, and of an account in which framing. */
+const sentencesSaid = (view: CaseView, draft: Draft, proposal: Worded): View =>
+  together(
+    list(
+      proposal.sentences.map((each) =>
+        line(
+          written(each.text),
+          each.as === "fact" ? null : tag(codeWord("case-drafts", each.as)),
+          citesLine(view, draft, each.cites as unknown as readonly CiteShown[], null),
+        ),
+      ),
+    ),
+    proposal.is === "account" ? small(said(codeWord("case-drafts", proposal.framing))) : null,
+  );
+/** Taking one up as it is or changed, whether it is open or was set aside; and setting aside one that is open. */
+function deciding(view: CaseView, draft: Draft, one: Open, proposal: Worded): View {
+  const { memory, remember } = view;
+  const part: OfPart = proposal.is;
+  const isOpen = memory.editing === one.id;
+  return layout(
+    "stack",
+    draft.parts[part].words === null ? null : small(said("screen.case.take-up-replaces")),
+    layout(
+      "acts",
+      act(OPS.takeUpDrafting, {
+        key: `as-${one.id}`,
+        reason: "none",
+        args: () => ({
+          project: projectOf(view.address),
+          proposal: one.id,
+          over: draft.parts[part].stamp,
+          taken: { uptake: "as_proposed" as const },
+        }),
+        ...told(view, OPS.takeUpDrafting),
+      }),
+      press({
+        key: `edit-${one.id}`,
+        label: isOpen ? "screen.case.leave-it" : "screen.case.change-first",
+        means: isOpen ? "screen.case.leave-it-means" : "screen.case.change-first-means",
+        tone: "quiet",
+        does: () => remember({ editing: isOpen ? null : one.id }),
+      }),
+      one.aside === undefined ? settingAside(view, one) : null,
+    ),
+    isOpen ? changing(view, draft, part, one, proposal.sentences) : null,
+  );
+}
+
+/** What somebody said of sentences of the account that aren't borne out. Which sentence it was is told only while the
+ *  account stands as it did then. */
+const flagsSaid = (draft: Draft, { over, flags }: Extract<Drafting, { readonly is: "flags" }>): View =>
+  list(
+    flags.map(({ sentence, why }) =>
+      line(
+        over === draft.parts.account.stamp
+          ? said({ key: "screen.case.sentence-at", values: { n: sentence + 1 } })
+          : null,
+        written(why),
+      ),
+    ),
+  );
+/** What was suggested for a part and set aside, apart: still to be taken up, but for what was said of a sentence, which is
+ *  answered by changing the sentence. Its words can go for good. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function asideHere(view: CaseView, draft: Draft, part: OfPart): View | null {
+  const read = valueIn(view.readings.suggestedAside) ?? [];
+  const isCut = read.length >= MOST;
+  const all = read.filter((one) => {
+    const { draft: of, is } = proposalOf(one);
+    return of === draftOf(view.address) && (is === "flags" ? "account" : is) === part;
+  });
+  if (all.length === 0) return null;
+  return setAside(
+    `suggested-${part}`,
+    all.map((one) => {
+      const proposal = proposalOf(one);
+      const { aside, taken } = one;
+      const removes = removingHere(view, { at: "proposal", proposal: one.id });
+      const act =
+        proposal.is === "flags" || taken !== undefined || !mayWrite(view, draft)
+          ? null
+          : layout("stack", deciding(view, draft, one, proposal), removes);
+      return {
+        key: one.id,
+        ...(one.machine && { mark: origin({ by: "machine" }) }),
+        words: strong(said(codeWord("case-drafts", proposal.is))),
+        by: aside === undefined ? null : { who: member(String(aside.by)), at: aside.at },
+        reason: aside?.reason ?? null,
+        says: together(
+          proposal.is === "flags" ? flagsSaid(draft, proposal) : sentencesSaid(view, draft, proposal),
+          one.machine ? null : small(said("screen.case.suggested-by-member"), space, byAndWhen(String(one.by), one.at)),
+          act === null ? removes : null,
+        ),
+        ...(taken !== undefined && { taken: { by: member(String(taken.by)), at: taken.at } }),
+        act,
+      };
+    }),
+    { rest: isCut ? small(said("screen.shell.aside-more")) : null },
+  );
+}
+
+/** What was drafted for one part, beside the part it would take the place of; at its foot what was set aside; and, with
+ *  the account, removing what nobody can be shown any more. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export function suggested(view: CaseView, draft: Draft, part: OfPart): View | null {
-  const { memory, readings, remember } = view;
+  const { suggested: open, suggestedAside: apart } = view.readings;
   const may = mayWrite(view, draft);
-  const all = openHere(view).filter((one) => proposalOf(one).is === part);
-  const unread = isUnread(readings.suggested)
+  const all = openHere(view).flatMap((one) => {
+    const proposal = proposalOf(one);
+    return proposal.is === part ? [{ one, proposal }] : [];
+  });
+  const unread = isUnread(open)
     ? small(said("screen.case.suggested-unread"))
-    : (valueIn(readings.suggested)?.length ?? 0) >= MOST
+    : (valueIn(open)?.length ?? 0) >= MOST
       ? small(said("screen.case.suggested-more"))
       : null;
-  if (all.length === 0) return unread;
+  const asideUnread = isUnread(apart)
+    ? small(said("screen.case.aside-unread"))
+    : (valueIn(apart)?.length ?? 0) >= MOST
+      ? small(said("screen.case.aside-more"))
+      : null;
+  const aside = asideHere(view, draft, part);
   return layout(
     "stack",
-    may ? courtOver(view, OPS.takeUpDrafting, OPS.setDraftingAside) : null,
-    ...all.map((one) => {
-      const proposal = proposalOf(one);
-      if (proposal.is === "flags") return null;
-      const isOpen = memory.editing === one.id;
+    may && (all.length > 0 || aside !== null) ? courtOver(view, OPS.takeUpDrafting, OPS.setDraftingAside) : null,
+    ...all.map(({ one, proposal }) => {
       const body = [
-        list(
-          proposal.sentences.map((each) =>
-            line(
-              written(each.text),
-              each.as === "fact" ? null : tag(codeWord("case-drafts", each.as)),
-              citesLine(view, draft, each.cites as unknown as readonly CiteShown[], null),
-            ),
-          ),
-        ),
-        proposal.is === "account" ? small(said(codeWord("case-drafts", proposal.framing))) : null,
-        !may
-          ? null
-          : layout(
-              "stack",
-              draft.parts[part].words === null ? null : small(said("screen.case.take-up-replaces")),
-              layout(
-                "acts",
-                act(OPS.takeUpDrafting, {
-                  key: `as-${one.id}`,
-                  reason: "none",
-                  args: () => ({
-                    project: projectOf(view.address),
-                    proposal: one.id,
-                    over: draft.parts[part].stamp,
-                    taken: { uptake: "as_proposed" as const },
-                  }),
-                  ...told(view, OPS.takeUpDrafting),
-                }),
-                press({
-                  key: `edit-${one.id}`,
-                  label: isOpen ? "screen.case.leave-it" : "screen.case.change-first",
-                  means: isOpen ? "screen.case.leave-it-means" : "screen.case.change-first-means",
-                  tone: "quiet",
-                  does: () => remember({ editing: isOpen ? null : one.id }),
-                }),
-                settingAside(view, one),
-              ),
-              removingHere(view, { at: "proposal", proposal: one.id }),
-              isOpen ? changing(view, draft, part, one, proposal.sentences) : null,
-            ),
+        sentencesSaid(view, draft, proposal),
+        may ? deciding(view, draft, one, proposal) : null,
+        may ? removingHere(view, { at: "proposal", proposal: one.id }) : null,
       ];
       return one.machine
         ? machineWork(byAndWhen(null, one.at), ...body)
         : layout("box", small(said("screen.case.suggested-by-member"), byAndWhen(null, one.at)), ...body);
     }),
     unread,
+    aside,
+    part === "account" ? together(asideUnread, removingGone(view)) : null,
   );
 }
 
@@ -280,9 +358,25 @@ function versionSays(kept: Answer<"keptVersions">["items"][number]): View {
 
 /** Removing for good words of this draft that no other act on this page takes away. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-const removingHere = (view: CaseView, place: Taken<"expungeFromDraft">["places"][number]): View | null =>
-  expunging(view, { project: projectOf(view.address), draft: draftOf(view.address) ?? "" }, place, (stillInInbox) =>
-    view.remember({ removing: null, ground: null, stillInInbox }),
+const removingHere = (
+  view: CaseView,
+  place: Taken<"expungeFromDraft">["places"][number],
+  given: Parameters<typeof expunging>[4] = {},
+): View | null =>
+  expunging(
+    view,
+    { project: projectOf(view.address), draft: draftOf(view.address) ?? "" },
+    place,
+    (stillInInbox) => view.remember({ removing: null, ground: null, stillInInbox }),
+    given,
+  );
+/** The same for every suggestion for this draft that names something since gone. Nobody can be shown one, so that is
+ *  said, and never whether there is any. */
+const removingGone = (view: CaseView): View | null =>
+  removingHere(
+    view,
+    { at: "proposals_of_gone" },
+    { label: "screen.project.remove-gone", says: "screen.case.remove-gone-says" },
   );
 
 /** The earlier versions of this draft's parts. They are kept only while a litigation hold covers it, and it says so. */
