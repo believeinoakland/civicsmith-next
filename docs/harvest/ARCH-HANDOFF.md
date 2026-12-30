@@ -22,7 +22,7 @@ Both models were asked all 144 tests, ten items each. All answers that need a re
 | Of 1,440 | without fault | misleading | jobs within both marks so far | jobs clearly short |
 |---|---|---|---|---|
 | `gpt-6-luna` | 1,199 | 106 | 9 | 13 |
-| `claude-haiku-5-5` | 1,194 | 78 | 8 | 20 |
+| `claude-haiku-5-5` | 1,191 | 78 | 8 | 20 |
 
 **No job is shown to reach a mark** (item [1119](rulings/1119.md)): that takes about 300 answers with none misleading, and a job has 10 to 120. [`ai-map.md`](../engineering/ai-map.md) (pull request 1281) and Bob's page "Civicsmith AI model map" (slug `f4c0fa5b-7363-4d4e-a7f7-437e2b126d91`) are up to date. **He was told** that more answers for the promising jobs would cost money beyond this run, and that the cost can be worked out if he wants it; he hasn't answered.
 
@@ -30,14 +30,14 @@ Both models were asked all 144 tests, ten items each. All answers that need a re
 
 Two remarks for whoever mends next. The question of `table_roles` doesn't say that its ids aren't in the columns' order; its confirmer holds that this is no fault, and that saying so would be a hint, so it needs Bob's yes. In `web_standard@4` one more sentence was made plainer than the question to Bob described (that papers handed in before use don't count); it turns no key. Bob was told, and it stays unless he says otherwise; he hasn't answered.
 
-**In hand: `gpt-6.2-sol`** (items [1259](rulings/1259.md), [1271](rulings/1271.md)). Bob has raised the store's limit for OpenAI himself and said: "Eyes wide open! Don't needlessly spend any of the tokens I've allocated if you find the model not capable." **Nothing had been asked yet when this was written.** The branch that asks is `claude/ai-tests-answers`; its `README.md` in `tools/ai-first-tests` has the commands. `model.ts` has `--first=5` there now.
+**In hand: `gpt-6.2-sol`** (items [1259](rulings/1259.md), [1271](rulings/1271.md)), **paused until Bob answers on the mends of the tests.** He said: "Eyes wide open! Don't needlessly spend any of the tokens I've allocated if you find the model not capable."
 
-0. **First, at no cost: the tests of batches 1 and 2 are registered with gate 34.1** (`register.ts`) and confirmed by somebody who didn't write them. The store's versions carry marks from before item 1267, so a run from the branch's head is refused: a dry run refused 38 of 39 tests. Don't go round it by the older commit `9219165f1c`: the AI would be asked under the old rules, and the answers paid for wouldn't count. Look then with `--dry` that none is refused. The guard holds the most that calls could cost, so tests may be passed over while money is left; one asker at a time, and keep the folder with its `ledger/`.
-1. **One single question** of `clean_text`, then one of `investigate_address`, which uses tools. Stop and tell Bob if the key is refused, another model answers, or the cost is out of line with the plan. OpenAI's own page on the model couldn't be reached from here.
-2. **Batch 1,** items 0 to 4 of each: `real_fact`, `real_worth_citing`, `link_case`, `hard_policy`, `office_copy`, `draft_request`, `note_silent`, `real_borne_out`. Read by somebody who didn't ask them (`readers-2` below) before anything more is paid for, and without telling the reader the count.
-3. **The run ends** where 4 of these 40 mislead, or 5 of the first 80, and by the same standard after that; one test counts for 2 at most. The rule would have ended it for Luna and Haiku in batch 1. A mistake that the cheap models made too is looked at first, as the same one in `link_case`. Passing means "worth more questions", not "capable".
-4. **Batch 2,** if it goes on: `hard_rule`, `web_absent`, `real_lines`, `hard_differ`, `real_explore`, `hard_accusing`, `cover_more`, `theories_remedy`. Then the hardest test of each job left, then the second-hardest. A job is dropped at its second misleading answer.
-5. Tell Bob after each batch: what it cost, what it showed, with examples. The answers' figures go on [the map](../engineering/ai-map.md) and his page; money figures stay out of the repository.
+- **Done on 30 December: batches 1 to 3,** the first five questions of the hardest test of each of the 40 jobs, but one alone for `clean_text`, `investigate_address` and `real_trail`. All are read, by `arch34-reader` to `arch34-reader-4`, who didn't ask them.
+- **Of 188 answers:** 155 without fault, 4 misleading, 1 that left something out, 27 faults of form, 1 where our key was wrong (`web_standard` item 3). On the same questions `gpt-6-luna` had 141, 23, 12 and 12, and `claude-haiku-5-5` 128, 21, 15 and 24. [The map](../engineering/ai-map.md#gpt-62-sol-a-first-look-30-december) has them job by job, and his page too. It proves no job: passing means "worth more questions".
+- **Job 20 is dropped** (`web_standard`), at its second misleading answer. The run's end (5 misleading of the first 80, and by the same standard after that) wasn't reached.
+- **Three answers of `claude-haiku-5-5`** (`a39y0wncf`, `anfzwmsxj`, `afsjfjqmg`) went from none to form, for a full stop inside a cut-off quote, as Sol's were judged.
+- **The tests of these batches stand in the store at gate 34.1,** confirmed by `arch34-confirm` and `arch34-confirm-3`; `office_copy@2` needed no new version. Any other test must be registered (`register.ts`) and confirmed by somebody who didn't write it before it is asked; look with `--dry` that none is refused.
+- **Next, once he has answered:** the second-hardest test of each job left, five questions each, read before more is paid for. A job is dropped at its second misleading answer. One asker at a time; the commands are in `tools/ai-first-tests/README.md` on `claude/ai-tests-answers`, and the folder with its `ledger/` is kept. Tell Bob after each batch what it cost and showed; money figures stay out of the repository.
 
 `claude-sonnet-5-6` waits for his answer on `qr4qt9eas`. Two small things go to him with the next results, since mending them lets an answer pass that fails now: in `real_worth_citing` item 6 the insurance quotes were counted as misleading wrongly, and in `wizard_script` the readers' rule 20 asks for more than the question says.
 
