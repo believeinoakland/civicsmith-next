@@ -103,7 +103,7 @@ function takenFrom(state: State, leg: LegTraced): Taken {
           ...(startedBy === null ? [] : [from("event", startedBy)]),
         ],
         documents: textOf(leg),
-        spoken: "norm" in source,
+        spoken: "norm" in source && leg.earns.amountsPlaced,
       };
     }
     case "derived_connection": {

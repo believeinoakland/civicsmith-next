@@ -8,7 +8,7 @@ import { OBSERVATION_ID, observationsNamed, type PieceNamed } from "@civicsmith/
 import type { HeldLeg, Subject } from "@civicsmith/slice-question-keeping";
 import type * as C from "../contract.ts";
 import { type Earns, earnsOf, type Look } from "./earns.ts";
-import { type Now, type Raised, raisedOn, weightOf } from "./now.ts";
+import { isNone, type Now, type Raised, raisedOn, weightOf } from "./now.ts";
 import { calculationFrom } from "./origins.ts";
 import { must } from "./values.ts";
 
@@ -30,7 +30,7 @@ export type LegRead = {
 
 /** What of a leg read is enough to tell what it comes from. */
 export type LegTraced = Pick<LegRead, "held"> & {
-  readonly earns: Pick<Earns, "now" | "rows" | "startedBy">;
+  readonly earns: Pick<Earns, "now" | "rows" | "startedBy" | "amountsPlaced">;
   readonly facts: Pick<LegFacts, "inherits">;
 };
 
@@ -87,7 +87,7 @@ function standsAs(now: Now, occurrence: Earns["occurrence"]): readonly C.LegCond
     case "calculation":
       return now.computed === null ? ["gone"] : [];
     case "occurrence":
-      if (now.obligation === null || occurrence === "unknown") return ["gone"];
+      if (now.obligation === null || isNone(occurrence)) return ["gone"];
       return now.obligation.withdrawn === null ? [] : ["obligation_withdrawn"];
     case "derived_connection":
       return now.derived === null ? ["underived"] : [];
@@ -165,8 +165,9 @@ function withheldAs(look: Look, target: LegTarget, earns: Earns): Withheld {
   }
   return { as, told };
 }
-/** The documents that what a leg names is taken from: a passage's own, those a law or an occurrence stands in, and
- *  those that a calculation's inputs were taken from; and whether they are all of them. */
+/** The documents that what a leg names is taken from: a passage's own, those a law or an occurrence stands in,
+ *  the amounts that the latter is judged by among them, and those that a calculation's inputs were taken from; and whether
+ *  they are all of them. */
 function documentsUnder(
   look: Look,
   target: LegTarget,
@@ -179,7 +180,7 @@ function documentsUnder(
   if (target.kind === "content")
     return { documents: parseId(OBSERVATION_ID, target.document).ok ? [] : [target.document], whole: true };
   const isText = target.kind === "standard" || target.kind === "occurrence";
-  return { documents: isText ? earns.rows.filter((row) => row !== earns.startedBy) : [], whole: true };
+  return { documents: isText ? earns.rows.filter((row) => row !== earns.startedBy) : [], whole: earns.amountsPlaced };
 }
 
 /** The level at which whoever stands behind a leg is credited. Where a source is withheld and nobody vouches for them,

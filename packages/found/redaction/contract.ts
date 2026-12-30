@@ -74,7 +74,9 @@ export type LeftOut =
    *  picture within a document go only where they may repeat what was removed. */
   | "file_details"
   /** Data a program keeps for itself: private data, bound data stores, printer settings, calculation order, a drawing
-   *  written a second time for a program, a picture that nothing an office file shows names; of a web
+   *  written a second time for a program, a picture that nothing an office file shows names; of a workbook in which a
+   *  cell was removed, all that it keeps beside its cells and that isn't known to be harmless, such as its queries, its
+   *  scenarios, the cells it kept of other workbooks, and the fields or the picture that a cell holds beside its words; of a web
    *  page its comments, its templates, and the descriptions and attributes that nothing of the page is shown by. */
   | "program_data"
   /** Files attached or embedded, and sound and video; of a web page all that it carries in itself, its pictures too, and
@@ -101,16 +103,22 @@ export type LeftOut =
   /** Words deleted with changes tracked, in the paragraphs changed; the whole log of an OpenDocument workbook's. */
   | "tracked_changes"
   /** What else stood in a workbook's cells of which only some characters were named, and which could only go whole: a
-   *  number, a date, a formula or what one gave, a table's heading. And what a formula anywhere in the workbook gave
-   *  that reads a cell in which something was removed, straight or by names and other formulas, or of which it can't be
-   *  told that it doesn't: a mark stands for it, and the formula stays, so that a program works it out anew. */
+   *  number, a date, a formula or what one gave, a table's heading. And what formulas anywhere in the workbook gave: a
+   *  mark stands for it, and the formula stays, so that a program works it out anew. A result stays only where the
+   *  formula is made of numbers, texts, signs of reckoning and comparison, single cells and ranges with both ends
+   *  written, and functions of a short list, such as SUM, AVERAGE, COUNT, ROUND, IF and LEFT, and where none of those
+   *  cells had anything removed or lost its own result. So every other formula loses it, whatever it reads: one with a
+   *  name, a look-up, a sum by a condition, an array, a table's column, a whole column or row, or another workbook. */
   | "whole_cells"
-  /** Values a chart kept of cells that were removed, or whose formulas read one, and words a drawing showed of such. */
+  /** What a chart kept, its titles too, and the words of a shape that shows a cell, unless all it is drawn from is ranges
+   *  with both ends written in which nothing was removed and no formula lost its result. It stays, and a program draws
+   *  it anew from the cells. */
   | "chart_values"
   /** Fonts carried in the file, where they would have told which letters were removed. */
   | "fonts"
   /** Words where no reader is shown them, and so could not be marked, that repeated a passage removed or stood in one
-   *  removed whole: bookmarks, properties, a field's code, a web page's title, styles and attributes. And what a
+   *  removed whole: bookmarks, properties, a field's code, a web page's title, styles and attributes. Of a workbook in
+   *  which a cell was removed, what its form's controls were set to, and properties linked to a cell. And what a
    *  PDF still held that none of its pages leads to, whatever it says: pages taken out of it, and the form fields and
    *  comments that no page lists; and the letters and annotations of a page marked by sight that show nothing
    *  (`bySight`). */
@@ -230,12 +238,13 @@ export type RedactDetail =
   /** What a page of a PDF paints is stored in a way not read here, so that what it shows, and hides, could not be told. */
   | "page_unread"
   /** A picture that reaches into the area is coded in a way that cannot be rewritten here; or a workbook keeps a picture
-   *  of a cell that was removed, or whose formula reads one. */
+   *  of cells, unless they are a range with both ends written in which nothing was removed and no result was lost. */
   | "picture_unread"
   /** A drawing in the area is made in a way whose parts cannot be told apart (a pattern, a mask or a mesh). */
   | "drawing_unread"
-  /** The file holds a part whose content cannot be judged here: an embedded object, a control, a pivot table's own copy
-   *  of its data, the fields of a value that a removed cell shows only in part; in a text, JSON, XML or a delimited file, a file written in its characters, or an address of its own
+  /** The file holds a part whose content cannot be judged here: an embedded object, a control; in a workbook in which
+   *  a cell was removed a pivot table, a scenario's sheet (OpenDocument), and any other thing that isn't known to be
+   *  harmless and that the file would be damaged without; in a text, JSON, XML or a delimited file, a file written in its characters, or an address of its own
    *  (`data:`) that holds no text. */
   | "part_unread"
   /** The copy read back differs from the original where nothing was to change, or does not read back whole. */

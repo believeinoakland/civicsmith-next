@@ -1,16 +1,17 @@
-// The cells of a workbook, found by their address in its markup and taken out with their formulas, their stored strings
-// and what a chart kept of them.
+// The cells of a workbook, found by their address in its markup and taken out with their formulas and their stored
+// strings; and with them the results of formulas that can't be shown to read none of them (`formulas.ts`). What a workbook
+// keeps beside its cells is judged by `beside-cells.ts`.
 
 import { readSheets, readWorkbook } from "@civicsmith/found-formats";
 import type { SheetCellExtent, SheetRangeExtent } from "@civicsmith/found-passages";
 import { boundOf } from "@civicsmith/found-runtime-limits";
-import { type Area, columnOf, keyOf, lettersOf, meets, type Reached, References, reachedFrom } from "./formulas.ts";
-import { decoded, isLeftOut, relsOf, targetOf } from "./office-parts.ts";
+import { type Area, columnOf, keyOf, type Lost, lettersOf, lostIn, meets, References } from "./formulas.ts";
+import { decoded, relsOf, targetOf } from "./office-parts.ts";
 import { widenFitted, without } from "./office-telling.ts";
 import type { OfficeFormat, Parts } from "./package.ts";
 import { noPlace, unproven, unreadable } from "./refusal.ts";
 import { type LeftOuts, MARK, withoutStretches } from "./words.ts";
-import { type Edits, type Element, escapeXml, expand, type Markup, textIn, valueOf } from "./xml.ts";
+import { type Edits, type Element, escapeXml, type Markup, valueOf } from "./xml.ts";
 
 /** A range of one sheet's cells, 1-based and inclusive, and the place that names it. */
 export interface CellRange extends Area {
@@ -128,19 +129,20 @@ export async function readSheetsOf(format: OfficeFormat, parts: Parts): Promise<
   return (part) => read.has(decoded(part).toLowerCase());
 }
 
-/** What of a workbook is asked before anything of it is taken out: what its formulas read, and which of their results
- *  could tell of a covered cell. */
+/** What of a workbook is asked before anything of it is taken out. */
 export interface Telling {
   /** Each formula by its cell, `keyOf`, a shared one as it stands there. */
   readonly formulas: ReadonlyMap<string, string>;
-  readonly reached: Reached;
-  readonly references: References;
+  /** The formulas whose results go. */
+  readonly lost: Lost;
+  /** Whether all that is drawn from a reference is plain areas in which nothing is covered or lost its result. */
+  isClean(reference: string): boolean;
 }
 
 /** What a formula weighs in memory as it is followed, in bytes about. */
 const FORMULA_WEIGHT = 300;
 
-/** Finds the formulas whose results could tell of a cell that `ranges` name. */
+/** Finds the formulas whose results go with the cells that `ranges` name. */
 export async function tellingOf(
   bytes: Uint8Array,
   format: OfficeFormat,
@@ -150,13 +152,11 @@ export async function tellingOf(
   // An OpenDocument sheet without a formula has none to follow.
   const isPlain =
     format === "ods" && !(await parts.read("content.xml", (m) => /:(?:formula|expression)\s*=/.test(m.source)));
-  const book = isPlain ? null : await readWorkbook(bytes);
-  if (book === null) {
-    const sheets = [...(await sheetsOf(format, parts)).keys()].map((name) => ({ name }));
-    const references = new References({ format: "ods", sheets, names: [], macros: { parts: [] } });
-    return { formulas: new Map(), reached: { has: () => false, areas: [] }, references };
-  }
+  const book = isPlain
+    ? { ok: true as const, format, sheets: [...(await sheetsOf(format, parts)).keys()].map((name) => ({ name })) }
+    : await readWorkbook(bytes);
   if (!book.ok) throw unproven("part_unread");
+  const { formulas, names } = "formulas" in book ? book : { formulas: [], names: [] };
   // A table of what a formula gives for one input after another says nowhere which cells it reads.
   const tables: Area[] = [];
   if (format !== "ods")
@@ -169,50 +169,22 @@ export async function tellingOf(
           if (over) tables.push({ sheet, ...over });
         }
       });
-  parts.room.take(FORMULA_WEIGHT * book.formulas.length);
-  const references = new References(book);
+  parts.room.take(FORMULA_WEIGHT * formulas.length);
+  const references = new References({ format: book.format, sheets: book.sheets, names });
+  const lost = lostIn(formulas, references, ranges, tables);
+  const gone = [...ranges, ...lost.areas];
   return {
-    formulas: new Map(book.formulas.map((f) => [keyOf(f.sheet, f.cell), f.formula])),
-    reached: reachedFrom(book, references, ranges, tables),
-    references,
+    formulas: new Map(formulas.map((f) => [keyOf(f.sheet, f.cell), f.formula])),
+    lost,
+    isClean: (reference) => references.isClean(reference, gone),
   };
 }
 
-/** The parts of a workbook that a copy with cells removed carries, by their outermost element: of each it is known what
- *  it keeps of what a cell says, and that is taken out or looked for. */
-const CARRIED = new Set(
-  (
-    "Types Relationships Properties coreProperties labelList workbook worksheet chartsheet dialogsheet sst styleSheet " +
-    "FeaturePropertyBags theme themeOverride wsDr userShapes xml svg chartSpace chartStyle colorStyle dataModel layoutDef " +
-    "styleDef colorsDef drawing table queryTable connections MapInfo singleXmlCells comments ThreadedComments personList " +
-    "externalLink metadata rvData rvStructures rvTypesInfo richValueRels webImagesSrd arrayData supportingPropertyBags spbStructures " +
-    "richStyleSheet formControlPr slicers slicerCacheDefinition"
-  ).split(" "),
-);
-/** Those that keep cells' words in an order or a form of their own, and that the workbook is damaged without. */
-const UNTOLD = /^(?:pivotCacheDefinition|pivotCacheRecords|pivotTableDefinition|macrosheet|ocx)$/;
-
-/** The parts of a workbook that its copy is to be without, since any may keep what a cell said: every one of a kind that
- *  isn't known, and a sheet that the workbook doesn't name. */
-export async function strayParts(format: OfficeFormat, parts: Parts): Promise<ReadonlySet<string>> {
-  const out = new Set<string>();
-  if (format === "ods") return out;
-  const isRead = await readSheetsOf(format, parts);
-  for (const name of parts.names())
-    await parts.read(name, (m) => {
-      const root = m.elements.at(0)?.local ?? "";
-      if (UNTOLD.test(root)) throw unproven("part_unread");
-      if (isLeftOut(format, name)) return;
-      if (!CARRIED.has(root) || (root === "worksheet" && !isRead(name))) out.add(name);
-    });
-  return out;
-}
-
-/** Takes the cells out, and what the formulas that read them last gave, and answers what those cells say of which a part
- *  stays. A cell of which only characters are named goes whole all the same where it holds no plain words of its own: a
- *  number, a date, a formula or what one gave, a table's heading. */
+/** Takes the cells out, and the results that go with them, and answers what those cells say of which a part stays. A
+ *  cell of which only characters are named goes whole all the same where it holds no plain words of its own: a number, a
+ *  date, a formula or what one gave, a table's heading. */
 export async function removeCells(
-  { formulas, reached, references }: Telling,
+  { formulas, lost, isClean }: Telling,
   format: OfficeFormat,
   parts: Parts,
   sheets: Sheets,
@@ -220,10 +192,7 @@ export async function removeCells(
   cuts: Cuts,
   leftOut: LeftOuts,
 ): Promise<Cuts> {
-  // A pivot table's own copy of its data holds the cells again, in an order of its own.
-  if (parts.names().some((n) => /pivotCache/i.test(n))) throw unproven("part_unread");
-  const gone = [...ranges, ...reached.areas];
-  if (reached.areas.length > 0) leftOut.add("whole_cells");
+  const gone = [...ranges, ...lost.areas];
   const whole = ranges.filter((r) => !r.chars);
   const kept = new Map<string, string>();
   // What a cell is to say of which a part may stay, or null where it goes whole.
@@ -239,7 +208,7 @@ export async function removeCells(
     if (saysMore(left)) leftOut.add("whole_cells");
     return null;
   };
-  if (format === "ods") await removeOdsCells(parts, sheets, ranges, reached, references, leftIn, leftOut);
+  if (format === "ods") await removeOdsCells(parts, sheets, ranges, lost, isClean, leftIn, leftOut);
   else {
     for (const sheet of new Set(gone.map((r) => r.sheet))) {
       const part = sheets.get(sheet)?.part ?? "";
@@ -248,7 +217,7 @@ export async function removeCells(
       const heads = await tableHeads(parts, part, sheet, own, leftOut);
       await parts.read(part, async (m) => {
         const e = parts.edits();
-        withoutCells(m, sheet, ranges, formulas, reached, heads, leftIn, e);
+        withoutCells(m, sheet, ranges, formulas, lost, heads, leftIn, e, leftOut);
         withoutLinks(
           m,
           ranges.filter((r) => r.sheet === sheet),
@@ -256,14 +225,12 @@ export async function removeCells(
           leftOut,
         );
         withoutFilters(m, own, e, leftOut);
-        withoutTrials(m, own, e, leftOut);
         widenFitted(m, (left, right) => own.some((r) => r.left <= right && left <= r.right), e);
         await parts.write(part, m, e);
       });
     }
     await forgetUnused(format, parts);
   }
-  await emptyCharts(format, parts, (reference) => references.isDrawnFrom(reference, gone), leftOut);
   return kept;
 }
 
@@ -298,17 +265,18 @@ function* cellsIn(m: Markup, sheet: string, ranges: readonly Area[]): Generator<
 }
 
 // Makes each named cell of the sheet a mark of its own. The formula a removed cell shares with others is written out in
-// each of them; an array it is one of keeps its values and loses its formula. A formula that is reached keeps itself and
-// has a mark for what it gave, which a program works out anew. A row as high as its longest cell asked says no height.
+// each of them; an array it is one of loses its formula. A formula that lost its result keeps itself and has a mark in
+// the place of that, which a program works out anew. A row as high as its longest cell asked says no height.
 function withoutCells(
   m: Markup,
   sheet: string,
   ranges: readonly CellRange[],
   formulas: ReadonlyMap<string, string>,
-  reached: Reached,
+  lost: Lost,
   heads: ReadonlyMap<string, string>,
   leftIn: LeftIn,
   e: Edits,
+  leftOut: LeftOuts,
 ): void {
   const shared = new Set<string>();
   const arrays = new Set<number>();
@@ -327,9 +295,6 @@ function withoutCells(
     if (!/^(?:1|true)$/.test(valueOf(m, row, "customHeight") ?? "")) without(m, e, row, (name) => name === "ht");
   };
   for (const { el, at, row, column, removed } of cellsIn(m, sheet, ranges)) {
-    // What a value of several fields says besides its words stands in a part of its own; so does a picture placed in a
-    // cell, or fetched by a formula from an address, which is written as an error.
-    if (valueOf(m, el, "vm") !== null && (removed || reached.has(sheet, row, column))) throw unproven("part_unread");
     if (removed) {
       fits(el.parent!);
       const style = valueOf(m, el, "s");
@@ -354,11 +319,12 @@ function withoutCells(
       const written = formulas.get(keyOf(sheet, at));
       own = written ? `<${f.name}>${escapeXml(written)}</${f.name}>` : "";
     }
-    if (reached.has(sheet, row, column) && el.child((x) => x.local === "v" || x.local === "is")) {
+    if (lost.has(sheet, row, column) && el.child((x) => x.local === "v" || x.local === "is")) {
       fits(el.parent!);
+      leftOut.add("whole_cells");
       const p = el.name.slice(0, el.name.length - 1);
       const attrs = el.attrs
-        .filter(({ name }) => name !== "t" && name !== "vm")
+        .filter(({ name }) => name !== "t")
         .map((a) => ` ${a.name}="${m.source.slice(a.from, a.to).replaceAll('"', "&quot;")}"`);
       e.put(
         el.from,
@@ -391,17 +357,6 @@ function withoutFilters(m: Markup, own: readonly Area[], e: Edits, leftOut: Left
     const column = (over?.left ?? 0) + Number(valueOf(m, x, "colId") ?? 0);
     if (over && !own.some((r) => meets(r, { ...over, left: column, right: column }))) continue;
     e.put(x.from, x.to, "");
-    leftOut.add("hidden_words");
-  }
-}
-
-// Takes out what a cell that went would say in a scenario.
-function withoutTrials(m: Markup, own: readonly Area[], e: Edits, leftOut: LeftOuts): void {
-  for (const x of m.elements) {
-    if (x.local !== "inputCells") continue;
-    const at = box(valueOf(m, x, "r") ?? "");
-    if (at && !own.some((r) => meets(r, at))) continue;
-    for (const a of x.attrs) if (a.name === "val") e.put(a.from, a.to, "");
     leftOut.add("hidden_words");
   }
 }
@@ -492,13 +447,12 @@ async function removeOdsCells(
   parts: Parts,
   sheets: Sheets,
   ranges: readonly CellRange[],
-  reached: Reached,
-  references: References,
+  lost: Lost,
+  isClean: (reference: string) => boolean,
   leftIn: LeftIn,
   leftOut: LeftOuts,
 ): Promise<void> {
-  const gone = [...ranges, ...reached.areas];
-  const isDrawn = (reference: string): boolean => references.isDrawnFrom(reference, gone);
+  const gone = [...ranges, ...lost.areas];
   if (!parts.isMarkup("content.xml")) throw unproven("part_unread");
   await parts.read("content.xml", async (m) => {
     const e = parts.edits();
@@ -512,26 +466,9 @@ async function removeOdsCells(
     for (const x of m.elements) {
       if (x.name !== "table:filter") continue;
       const over = valueOf(m, x.parent!, "table:target-range-address");
-      if (over !== null && !isDrawn(over)) continue;
+      if (over !== null && isClean(over)) continue;
       e.put(x.from, x.to, "");
       leftOut.add("hidden_words");
-    }
-    for (const x of m.elements) {
-      // A pivot table's words are written out as any others, and say of these cells what none of them says.
-      if (x.name === "table:source-cell-range" && isDrawn(valueOf(m, x, "table:cell-range-address") ?? ""))
-        throw unproven("part_unread");
-      // A field of a form keeps what its cell says, and a list what the cells do that it offers.
-      const linked = [valueOf(m, x, "form:linked-cell"), valueOf(m, x, "form:source-cell-range")];
-      if (!linked.some((one) => one !== null && isDrawn(one))) continue;
-      leftOut.add("hidden_words");
-      for (let i = x.index; i < x.past; i++)
-        without(
-          m,
-          e,
-          m.elements.at(i)!,
-          (name) => /^form:(?:current-)?(?:value|state|selected)$/.test(name) || (i > x.index && name === "form:label"),
-        );
-      for (const t of m.textsIn(x.open, x.close)) e.put(t.from, t.to, "");
     }
     // How wide or high the longest text asked a column or a row to be.
     for (const x of m.elements) {
@@ -560,7 +497,7 @@ async function removeOdsCells(
           const removed = (column: number, isPlain: boolean): Removed =>
             has(own, sheet, from, column)
               ? { left: leftIn(sheet, from, column, isPlain), isResult: false }
-              : reached.has(sheet, from, column) && { left: null, isResult: true };
+              : lost.has(sheet, from, column) && { left: null, isResult: true };
           const cells = cellsOf(m, r, removed, last, leftOut);
           const count = edges[i + 1]! - from;
           const tag = m.source.slice(r.from, r.open).replace(/\s[\w-]+:number-rows-repeated="\d+"/, "");
@@ -647,91 +584,10 @@ function cellsOf(
         .filter((x) => x.name !== "text:p" && x.local !== "detective")
         .map((x) => m.source.slice(x.from, x.to))
         .join("");
+      if (gone.isResult) leftOut.add("whole_cells");
       if (gone.left !== null && /<text:a\b/.test(raw)) leftOut.add("links");
       out += `<${c.name}${keep} office:value-type="string">${beside}${inParagraphs(gone.left ?? MARK)}</${c.name}>`;
     }
   }
   return changed ? out : null;
-}
-
-// ---- charts ----
-
-// Empties what each chart kept of the cells removed, and marks a drawing that shows one. A program draws both again from
-// the cells.
-async function emptyCharts(
-  format: OfficeFormat,
-  parts: Parts,
-  isDrawn: (reference: string) => boolean,
-  leftOut: LeftOuts,
-): Promise<void> {
-  for (const name of parts.names()) {
-    if (format === "ods" && !name.endsWith("/content.xml")) continue;
-    await parts.read(name, async (m) => {
-      const e = parts.edits();
-      // A part is told by what it is, whatever it is called.
-      const root = m.elements.at(0)?.local ?? "";
-      if (format === "ods") emptyOdsChart(m, isDrawn, e);
-      else if (root === "chartSpace") emptyChart(m, isDrawn, e);
-      else if (/^(?:wsDr|userShapes|xml)$/.test(root)) markDrawings(m, isDrawn, e);
-      else if (root === "formControlPr") forgetState(m, isDrawn, e);
-      if (!e.any) return;
-      leftOut.add(/^(?:xml|formControlPr)$/.test(root) ? "hidden_words" : "chart_values");
-      await parts.write(name, m, e);
-    });
-  }
-}
-
-function emptyChart(m: Markup, isDrawn: (reference: string) => boolean, e: Edits): void {
-  let any = false;
-  for (const f of m.elements) {
-    // A series that a filter hides says where it is drawn from in an extension, further in than what it kept.
-    if (!/^(?:f|sqref)$/.test(f.local) || !isDrawn(textIn(m, f))) continue;
-    any = true;
-    let of = f.parent;
-    if (f.local === "sqref") while (of && !/^(?:str|num|multiLvlStr)Ref$/.test(of.local)) of = of.parent;
-    for (const c of of?.children() ?? []) if (/Cache$|^(?:lvl|v)$/.test(c.local)) e.put(c.from, c.to, "");
-  }
-  // A map keeps the places it asked for, in a form of its own.
-  for (const x of any ? m.elements : []) if (x.local === "geoCache") e.put(x.from, x.to, "");
-  // A label may say what a cell does.
-  for (const x of any ? m.elements : [])
-    if (x.local === "fld") for (const t of m.textsIn(x.open, x.close)) if (t.in?.local === "t") e.put(t.from, t.to, "");
-}
-
-function emptyOdsChart(m: Markup, isDrawn: (reference: string) => boolean, e: Edits): void {
-  // A sheet within the sheet has cells of its own.
-  if (!m.elements.some((x) => x.name === "chart:chart")) return;
-  const drawn = m.elements.some((x) =>
-    x.attrs.some(
-      (a) => /cell-range-address$|cell-address$/.test(a.name) && isDrawn(expand(m.source.slice(a.from, a.to))),
-    ),
-  );
-  for (const x of drawn ? m.elements : [])
-    if (/^(?:table-cell|data-label)$/.test(x.local)) e.put(x.from, x.to, `<${x.name}></${x.name}>`);
-}
-
-/** What a control of a form keeps of the cell that it is linked to. */
-const STATE = /^(?:val|sel|multiSel|checked)$/i;
-
-function forgetState(m: Markup, isDrawn: (reference: string) => boolean, e: Edits): void {
-  const root = m.elements.at(0)!;
-  if ([valueOf(m, root, "fmlaLink"), valueOf(m, root, "fmlaRange")].some((one) => one !== null && isDrawn(one)))
-    without(m, e, root, (name) => STATE.test(name));
-}
-
-function markDrawings(m: Markup, isDrawn: (reference: string) => boolean, e: Edits): void {
-  for (const x of m.elements) {
-    // A picture of cells shows them, and so does what an older drawing says of one.
-    const pictured = /^Fmla(?:Pict|Txbx)$/.test(x.local) ? textIn(m, x) : valueOf(m, x, "cellRange");
-    if (pictured?.trim() && isDrawn(pictured)) throw unproven("picture_unread");
-    if (/^Fmla(?:Link|Range)$/.test(x.local) && isDrawn(textIn(m, x)))
-      for (const c of x.parent?.children() ?? []) if (STATE.test(c.local)) e.put(c.from, c.to, "");
-    const shows = valueOf(m, x, "textlink");
-    if (!shows || !isDrawn(shows)) continue;
-    [...m.textsIn(x.open, x.close)]
-      .filter((t) => t.in?.local === "t")
-      .forEach((t, i) => {
-        e.put(t.from, t.to, i === 0 ? MARK : "");
-      });
-  }
 }

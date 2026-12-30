@@ -20,6 +20,7 @@ import { contentsOf } from "./slice-content.ts";
 import { publicationOf } from "./slice-publication.ts";
 import { analysisOf } from "./substrate-analysis.ts";
 import { entitiesOf } from "./substrate-entities.ts";
+import { moneyOf } from "./substrate-money.ts";
 import { obligationsOf } from "./substrate-obligations.ts";
 import { organisationsOf } from "./substrate-organisations.ts";
 import { normsOf } from "./substrate-policies.ts";
@@ -49,6 +50,7 @@ const started = starter("slice-inquiry", (w) => {
     organisations: organisationsOf(w),
     norms: normsOf(w),
     obligations: obligationsOf(w),
+    money: moneyOf(w),
     time: timeOf(w),
     analysis: analysisOf(w),
     rows: { EVT: (asked) => eventsOutside(timeOf(w), asked) },
