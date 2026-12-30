@@ -205,7 +205,11 @@ function toolsShown(reading: Reading<Answer<"actionKinds">>): View {
           .filter((one) => one.tier === tier)
           .map(({ kind, label }) =>
             line(
-              called(label ?? String(kind).replaceAll("_", " ")),
+              label !== null
+                ? called(label)
+                : kind === "other"
+                  ? said("screen.action.kind-other")
+                  : called(String(kind).replaceAll("_", " ")),
               tier === "undetermined"
                 ? undetermined(said("screen.action.tier-profile"))
                 : said(codeWord("case-facts", tier)),

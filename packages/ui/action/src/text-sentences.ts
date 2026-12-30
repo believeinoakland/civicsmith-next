@@ -227,7 +227,7 @@ function accusing({ accuses }: Sentence): View | null {
         "box",
         strong(said("screen.send.accuses")),
         space,
-        joined(accuses.map((words) => together(called("“"), written(words), called("”")))),
+        paragraph(joined(accuses.map((words) => together(called("“"), written(words), called("”"))))),
         paragraph(said("screen.send.accuses-instead")),
       );
 }
@@ -345,7 +345,8 @@ export function sentencesShown(view: TextView, text: Text, may: boolean): View |
             faults(one),
             accusing(one),
             ...one.pointed.map((why) => paragraph(pointed(view, one.words, why))),
-            one.pointed.length === 0 && resolved === null
+            // Of a sentence that accuses nothing can be said that lets it stand, so nobody is waited for.
+            (one.pointed.length === 0 && resolved === null) || isAccusing(one)
               ? null
               : resolved === null
                 ? small(said("screen.send.unresolved"))

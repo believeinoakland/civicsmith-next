@@ -112,7 +112,13 @@ export function carriedSaid(
       row({
         key: carriedKey(one),
         words: one.stands === null ? gap("withheld") : statementSaid(read(String(one.determination)), one),
-        beneath: one.stands === null ? null : tag(codeWord("action", one.stands), { as: STANDS[one.stands] }),
+        beneath:
+          one.stands === null
+            ? null
+            : together(
+                tag(codeWord("action", one.stands), { as: STANDS[one.stands] }),
+                one.stands === "moved" ? small(said("screen.action.states-moved")) : null,
+              ),
       }),
     ),
   );
@@ -192,22 +198,29 @@ export function statesToCarry({
         return row({
           key,
           words: ruleSaid(rule),
-          end: isOn(key)
-            ? press({
-                key: `state-off-${key}`,
-                label: "screen.start-action.state-off",
-                means: "screen.start-action.state-off-means",
-                tone: "quiet",
-                does: () => keep(carried.filter((other) => carriedKey(other) !== key)),
-              })
+          // Beneath it and not beside, where a narrow screen would leave the statement half its width.
+          says: isOn(key)
+            ? layout(
+                "acts",
+                press({
+                  key: `state-off-${key}`,
+                  label: "screen.start-action.state-off",
+                  means: "screen.start-action.state-off-means",
+                  tone: "quiet",
+                  does: () => keep(carried.filter((other) => carriedKey(other) !== key)),
+                }),
+              )
             : rule.says === null || judged.standing.is !== "live"
               ? null
-              : press({
-                  key: `state-on-${key}`,
-                  label: "screen.start-action.state-on",
-                  means: "screen.start-action.state-on-means",
-                  does: () => keep([...carried, one]),
-                }),
+              : layout(
+                  "acts",
+                  press({
+                    key: `state-on-${key}`,
+                    label: "screen.start-action.state-on",
+                    means: "screen.start-action.state-on-means",
+                    does: () => keep([...carried, one]),
+                  }),
+                ),
         });
       }),
     );

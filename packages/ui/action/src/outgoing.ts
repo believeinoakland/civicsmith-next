@@ -95,7 +95,7 @@ function disclosed(what: Disclosed): Printed {
   if (work === null) return [word("screen.letter.another-team-gone")];
   return [
     word("screen.letter.another-team"),
-    { name: String(work.team) },
+    { name: `${work.team},` },
     word({ key: "screen.letter.edition", values: { case: String(work.case), edition: Number(work.edition) } }),
     word("screen.letter.accepted"),
     { at: String(work.acceptedAt) },
@@ -167,7 +167,7 @@ export function stamped({ stamp }: Pick<Approval, "stamp">): readonly Printed[] 
             matterStake === "expunged" ? { theirs: null } : { theirs: matterStake.says },
           ] as Printed,
         ]),
-    [word("screen.letter.written-by"), creditSaid(author), { at: String(date) }],
+    [word("screen.letter.written-by"), creditSaid(author), { name: "·" }, { at: String(date) }],
     bar === null
       ? [word("screen.letter.no-bar")]
       : [

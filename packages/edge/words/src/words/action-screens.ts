@@ -469,7 +469,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.action.stake-help": {
     en: "What your team has to gain or lose here, beyond what it always tells. Everything prepared from the action says it. Leave it blank for none.",
   },
-  "screen.action.stands-for": { en: "What it claims, who sees it, and whether a reply is owed" },
+  "screen.action.stands-for": { en: "Who sees it, and whether a reply is owed" },
   "screen.action.start-day": { en: "The day it is counted from" },
   "screen.action.start-day-help": { en: "Nobody has recorded it yet. Without it the date can't be worked out." },
   "screen.action.start-wanted": { en: "because nobody has recorded what starts the time:" },
@@ -789,7 +789,7 @@ export const ACTION_SCREEN_WORDS = {
     en: "Rests on findings checked for publication and not published yet. They were checked on",
   },
   "screen.letter.words-gone": { en: "(words removed for good)" },
-  "screen.letter.written-by": { en: "Written by" },
+  "screen.letter.written-by": { en: "Its writer is named:" },
   "screen.send.a-letter": { en: "A letter of this action" },
   "screen.send.a-proposal": { en: "This is a proposal until a member approves it." },
   "screen.send.accepts": { en: "Grades accepted there:" },
@@ -1096,7 +1096,7 @@ export const ACTION_SCREEN_WORDS = {
   },
   "screen.send.sentences": { en: "Sentence by sentence" },
   "screen.send.sentences-says": {
-    en: "Each sentence is set beside what it cites. Only one that says something other than what it cites stops the letter.",
+    en: "Each sentence is set beside what it cites. One stops the letter where it says something other than what it cites, or says in your team's own words whether a rule was followed.",
   },
   "screen.send.show-it": { en: "Show it" },
   "screen.send.show-it-means": {
@@ -1721,6 +1721,9 @@ export const ACTION_SCREEN_WORDS = {
 
   // Beside the litigation holds on a plan, an empty list too, to every member alike (`WhereItStands` of `slice/plans`).
   "screen.action.enter-other": { en: "None of these is the one I mean" },
+  "screen.action.states-moved": {
+    en: "Above is what Civicsmith states now, and not what it stated when this was put on the action.",
+  },
   "screen.action.case-edition": { en: "case {case}, edition {edition}" },
   "screen.action.discloses-another-case": {
     en: "That another team's case, which your team accepted, states what it carries: the case is of",

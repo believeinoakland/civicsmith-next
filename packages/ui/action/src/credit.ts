@@ -29,7 +29,7 @@ export const creditField = ({ me }: Me, hasProject: boolean, label: Phrase, help
         words:
           value === "cover" || value === "name"
             ? together(
-                said(codeWord("basis", value)),
+                said(value === "name" ? "screen.case.credit-by-name" : codeWord("basis", value)),
                 called(": "),
                 called(String(value === "cover" ? me?.cover : me?.member)),
               )

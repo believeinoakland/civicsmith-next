@@ -118,7 +118,7 @@ export function judged(view: StartView): View {
                     return refusal({
                       refusal: { code },
                       op: START,
-                      ...(way !== null && { also: said(way) }),
+                      ...(way !== null && { also: together(space, said(way)) }),
                     });
                   }),
                 ),
