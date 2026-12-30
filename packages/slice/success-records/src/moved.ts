@@ -114,13 +114,13 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
   const questions = new Set<string>();
   const stands: unknown[] = [];
   let isActOther = false;
-  /** All that the record gives of an act; and it looks whether what the case told of it fits another otherwise than then. */
+  /** All that the record gives of an act, sealed, since a prepared case keeps it and an act has few days to try; and it looks whether what the case told of it fits another otherwise than then. */
   // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
   const actGiven = (determination: string, within: Id<string>, act: Parameters<typeof actNow>[2]) => {
     const { named, fitsAnother } = actNow(state, within, act);
     const its = of.acts.find((one) => one.determination === determination);
     if (its !== undefined && fitsAnother(its.told, its.zone) !== its.fitted) isActOther = true;
-    return named;
+    return state.sealed("act", JSON.stringify(named));
   };
   // One of another act changes nothing by being made; one of the same act may have to be named as left out.
   // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
