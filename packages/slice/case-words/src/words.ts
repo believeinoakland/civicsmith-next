@@ -27,7 +27,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "section.ties": "The ties of those who signed or worked on this case",
   "section.strength": "Strength",
   "section.thinking": "The project's own thinking",
-  "section.comments": "Reviewers' comments",
+  // canon:c5ryvs — A published case holds two kinds of content, each marked as what it is: what is based on facts, and opinion
+  "section.comments": "Reviewers' comments: their own views, and not what this case shows",
   "section.related_work": "Related work",
   "section.method": "How grades are worked out",
   "section.how_to_check": "How to check this case yourself",
@@ -131,7 +132,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   // canon:nh6ewp — The published form of an obligation-against-act finding
   "office.cause_not_established": "Cause: cause not established.",
   "office.effect": "Effect: {says}",
-  "office.recommendation": "Recommendation: {says}",
+  "office.recommendation": "Recommendation, which is an opinion: {says}",
 
   "lens.scrutiny": "A source this team checks more closely before relying on it",
   "lens.inference": "An inference this team allows or refuses to draw",
@@ -254,9 +255,15 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "origin.obligation": "an obligation",
   "origin.not_stated": "something this case may not state",
 
-  "sentence.opinion": "stated as opinion",
-  "sentence.question": "asked as a question",
-  "sentence.own_reason": "the team's own reason",
+  // canon:c5ryvs — A published case holds two kinds of content, each marked as what it is: what is based on facts, and opinion
+  "sentence.opinion": "Opinion of the author: {text}",
+  "sentence.question": "A question, which states nothing: {text}",
+  "sentence.own_reason": "The team's own reason: {text}",
+  "kinds.two":
+    "This case holds two kinds of content. An opinion, a question, a comment or a reason is marked as one: it is its author's own, and the evidence isn't said to show it. All else is stated as fact, on what the case gives for it.",
+  // canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+  "kinds.whose":
+    "The opinions and the questions are those of the publisher: {publisher}. Before signing, the publisher confirmed how each part is marked.",
 
   "level.meaning": "Meaning",
   "level.content": "Content",
@@ -922,6 +929,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.person_facts": "Facts about people that this case gives, since its owners say they are material to it:",
   "label.person_fact": "{fact}: {why}",
   "label.rests_on": "rests on {cites}",
+  "label.speaks_of": "speaks of {cites}",
   "label.matters_to": "matters to {cites}",
   "label.thinking_question": "A question the project drew on: {text}",
   "label.thinking_ruled_out": "Ruled out by {credit} at {at}: {text}",

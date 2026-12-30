@@ -303,6 +303,7 @@ export type FixedLabel =
   | "record_id"
   | "related"
   | "rests_on"
+  | "speaks_of"
   | "result_key"
   | "result_ratio"
   | "result_table"
@@ -535,8 +536,10 @@ export type FixedWordKey =
   | `origin.${OriginKind | "not_stated"}`
   | "grounds.asserted_enough"
   | "leg.needed"
-  // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
+  // canon:c5ryvs — A published case holds two kinds of content, each marked as what it is: what is based on facts, and opinion
   | `sentence.${"opinion" | "question" | "own_reason"}`
+  | "kinds.two"
+  | "kinds.whose"
   // canon:6y14ap — It publishes never looked, undetermined and no subjects as first-class answers
   | `level.${SearchLevel}`
   | `searched.${SearchOutcome}`
