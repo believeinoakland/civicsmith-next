@@ -85,12 +85,13 @@ import { laws, readProvision } from "@civicsmith/substrate-law";
 import {
   factsFromPassage,
   followFlow,
+  MONEY_FREE_WORDS,
   moneyOf,
   openMoneyProposals,
   proposeToMoney,
   readFact,
 } from "@civicsmith/substrate-money";
-import { bindsAt, proposals, proposeToNorms, readNorm } from "@civicsmith/substrate-norm-binding";
+import { bindsAt, NORMS_FREE_WORDS, proposals, proposeToNorms, readNorm } from "@civicsmith/substrate-norm-binding";
 import { inForceAt, normsIn } from "@civicsmith/substrate-norms";
 import {
   obligationsOf,
@@ -554,7 +555,12 @@ const PROPOSALS: readonly Proposal[] = [
         "Give each statement, each sentence of `bars` and `doesNotEnforce`, where it isn't null, as the policy has it, whole, and its name as the title.",
     },
   ],
-  [proposeToMoney, "propose_reading", listed(openMoneyProposals), { parts: [], quotes: ["words"], named: ["figure"] }],
+  [
+    proposeToMoney,
+    "propose_reading",
+    listed(openMoneyProposals),
+    { parts: [], quotes: ["words"], named: ["figure"], free: MONEY_FREE_WORDS },
+  ],
   [
     proposeToNorms,
     "propose_reading",
@@ -563,7 +569,13 @@ const PROPOSALS: readonly Proposal[] = [
       // They are listed by the project each was made for, which only a norm's own form says.
       args: (_sent, _run, project) => ({ project, state: "open", after: null, limit: PAGE }),
     },
-    { parts: [], ofProject: madeFor("norm", "project"), named: ["issuer.name"], worded: AS_NAMED },
+    {
+      parts: [],
+      ofProject: madeFor("norm", "project"),
+      named: ["issuer.name"],
+      worded: AS_NAMED,
+      free: NORMS_FREE_WORDS,
+    },
   ],
   [
     proposeToObligations,

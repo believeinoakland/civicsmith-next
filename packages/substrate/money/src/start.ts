@@ -12,8 +12,10 @@ import {
   provideOp,
 } from "@civicsmith/kernel-ops";
 import { registerRowKind } from "@civicsmith/kernel-record";
+import { registerWordsForgetter } from "@civicsmith/kernel-work";
 import type { Money, MoneyStart, RegistrationRefused } from "../contract.ts";
 import * as D from "./declare.ts";
+import { forgetMoneyWords } from "./expunged.ts";
 import { seenRow } from "./facts.ts";
 import { sayWhetherSameRun } from "./figures.ts";
 import { moneyFind } from "./find.ts";
@@ -105,6 +107,8 @@ export function startMoney(
       throw new TypeError("money: an op's provision does not match its declaration (standing_check_mismatch)");
     return refuse(provided.code);
   }
+  const forgets = registerWordsForgetter(state.work, forgetMoneyWords(state));
+  if (!forgets.ok) return refuse("registration_refused", { kernel: "work", kernelCode: forgets.code });
   const held: object = state;
   return accept(held as Money);
 }

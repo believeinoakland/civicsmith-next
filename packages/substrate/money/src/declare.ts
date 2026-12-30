@@ -447,6 +447,14 @@ export const setAsideMoneyProposal: typeof C.setAsideMoneyProposal = authoredOp(
   parseSettingAside,
 );
 
+/** Where a machine's own words stand in what it proposes: a label is no more than a text while no year is read for it,
+ *  and the words that say how settled a figure is are held to no document here. */
+// canon:3c03sk — Proposal
+export const MONEY_FREE_WORDS: typeof C.MONEY_FREE_WORDS = Object.freeze({
+  whole: ["fact.period.fiscal.label"],
+  beside: ["inclusion.reason", "fact.standing.words"],
+});
+
 /** The two kinds of work money asks for, each received by `proposeToMoney`: a fact read from a passage, and a fact's
  *  inclusion in a trail. Taking one up never has a member vouch for a legal or authored statement. */
 export const MONEY_WORK_KINDS: readonly [WorkKind<JsonValue, C.MoneyProposal>, WorkKind<JsonValue, C.MoneyProposal>] =
