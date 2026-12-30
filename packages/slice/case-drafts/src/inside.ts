@@ -66,6 +66,8 @@ type Word = {
   readonly isMail: boolean;
 };
 type Words = readonly Word[];
+/** An address: "@", "://", an escaped sign or a full stop within, or a path or a tag. Neither "and/or" nor "10 a.m." is one. */
+const ADDRESS = /@|:\/\/|%[0-9a-fA-F]{2}|[\p{L}\p{N}]\.[\p{L}\p{N}]{2}|^[^\p{L}\p{N}]*[/#]/u;
 function readOf(text: string): Words {
   const words: Word[] = [];
   let [before, wasCapital] = ["", false];
@@ -92,7 +94,7 @@ function readOf(text: string): Words {
     for (let at = 0; at < letters.length; at++) last.places.push(stands);
   };
   for (const { 0: run, index } of text.matchAll(/\s+|\S+/gu)) {
-    const isIn = /[@/%#]|[\p{L}\p{N}]\.[\p{L}\p{N}]/u.test(run);
+    const isIn = ADDRESS.test(run);
     const at = run.lastIndexOf("@");
     const isCalled = at >= 0 && !/[\p{L}\p{N}]/u.test(run.slice(0, at));
     for (const { 0: signs, index: within } of run.matchAll(SIGN)) {
@@ -125,14 +127,18 @@ type NameWords = {
   /** As said, without what only stands with it; and of these the ones that are its own. */
   readonly its: readonly string[];
   readonly own: readonly string[];
+  /** Those that may be written as one with the next: before a hyphen, and the small words of a surname. */
+  readonly runsOn: ReadonlySet<string>;
 };
 const isOwnAt = (its: readonly string[], at: number): boolean =>
   at === 0 || at === its.length - 1 || !SMALL.has(its[at] ?? "");
 function wordsOf(name: string): NameWords {
   const written: string[] = [];
+  const hyphened: string[] = [];
   let comma: number | null = null;
   for (const { letters, before } of readOf(name.replace(/\p{Default_Ignorable_Code_Point}/gu, ""))) {
     if (comma === null && before.includes(",")) comma = written.length;
+    if (/^[‐-]$/u.test(before)) hyphened.push(written.at(-1) ?? "");
     if (before === "'" && written.length > 0) written.push(`${written.pop()}${letters}`);
     else written.push(letters);
   }
@@ -140,7 +146,10 @@ function wordsOf(name: string): NameWords {
   const said = first.some((word) => !ASIDE.has(word)) ? [...first, ...last] : written;
   const but = said.filter((word) => !ASIDE.has(word));
   const its = but.length === 0 ? said : but;
-  return { written, said, its, own: its.filter((_, at) => isOwnAt(its, at)) };
+  const own = its.filter((_, at) => isOwnAt(its, at));
+  // A name of two words is never one: "also" is no "Al So".
+  const runsOn = its.length < 3 ? [] : [...hyphened, ...its.filter((word) => JOINS.has(word) && !own.includes(word))];
+  return { written, said, its, own, runsOn: new Set(runsOn) };
 }
 
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
@@ -179,6 +188,9 @@ export function letsOut(asked: readonly Person[], before: readonly Person[]): bo
 
 // ---- where a name stands ----
 
+/** How many signs may stand between two words of a name. */
+const MOST_BETWEEN = 20;
+
 /** Whether two words of a text that follow each other may be one: with nothing, an apostrophe, a hyphen or a sign that
  *  nobody sees between them; broken over a line; or after what a surname may begin with. */
 const isOneWord = (one: Word, { before }: Word): boolean =>
@@ -200,6 +212,22 @@ function endOf(words: Words, at: number, key: string): number | null {
   return null;
 }
 
+/** Where all the words of a name, in their order, end in a text; those that may be one with the next as one too. */
+function endOfAll(words: Words, at: number, order: readonly string[], runsOn: ReadonlySet<string>): number | null {
+  let letters = "";
+  for (const [place, word] of order.entries()) {
+    letters += word;
+    const end = endOf(words, at, fold(letters));
+    if (end !== null && place === order.length - 1) return end;
+    if (end !== null && (words[end]?.before.length ?? 0) <= MOST_BETWEEN) {
+      const last = endOfAll(words, end, order.slice(place + 1), runsOn);
+      if (last !== null) return last;
+    }
+    if (!runsOn.has(word)) return null;
+  }
+  return null;
+}
+
 /** Words of a name where a text has them: which, from which word of the text to which, and whether they begin and end where
  *  those do. `isLetter`: only an initial, or a word of one letter. */
 type Hit = Stands & {
@@ -210,7 +238,6 @@ type Hit = Stands & {
   readonly closes: boolean;
   readonly isLetter: boolean;
 };
-const MOST_BETWEEN = 20;
 /** Whether two hits stand beside each other: with nothing but signs between, or with two words at most, each with a capital,
  *  of an address or of those that stand with a name. */
 function areBeside(words: Words, one: Hit, other: Hit): boolean {
@@ -294,8 +321,8 @@ type Read = { readonly words: Words; readonly rows: readonly Row[] };
 /** Where the whole of a name stands, in small letters too: as written, as said, and without what only stands with it. In
  *  small letters a name of one word, or of single letters alone, may be anything; and one letter is never a name. */
 function wholesOf(name: string): (read: Read) => readonly (Stretch & { readonly isOne: boolean })[] {
-  const { written, said, its } = wordsOf(name);
-  const orders = [written, said, ...(its.length > 1 ? [its] : [])].map((all) => all.map(fold));
+  const { written, said, its, runsOn } = wordsOf(name);
+  const orders = [written, said, ...(its.length > 1 ? [its] : [])];
   const isOne = written.length === 1;
   if (written.length === 0 || (isOne && signsIn(written[0] ?? "") < 2)) return () => [];
   const mayBeSmall = !isOne && its.some((word) => signsIn(word) > 1);
@@ -304,12 +331,7 @@ function wholesOf(name: string): (read: Read) => readonly (Stretch & { readonly 
     const found: (Stretch & { readonly isOne: boolean })[] = [];
     for (const at of words.keys())
       for (const order of orders) {
-        let end: number | null = at;
-        for (const key of order) {
-          if (end !== at && (words[end]?.before.length ?? 0) > MOST_BETWEEN) end = null;
-          end = end === null ? null : endOf(words, end, key);
-          if (end === null) break;
-        }
+        const end = endOfAll(words, at, order, runsOn);
         if (end !== null && (mayBeSmall || words.slice(at, end).some(isNamely)))
           found.push({ ...stretch(words, at, end - 1), isOne });
       }
