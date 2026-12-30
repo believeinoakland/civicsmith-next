@@ -86,3 +86,4 @@ nhsc7w00f  flaw  changeSeen  (open)
 - LOW JOINT = PR 1298, open, ci runs; ids in b16-joint-low/ids.txt; merge only with Bob's word
 - HANDOVER = PR 1299 (claude/sm-b16-handover). #16 STOPS at 50%. FOR #17: Bob's word on 1298 and on 1299 first; then the page
 - BOB typed "Merge both when green" (2026-12-30T05:33 UTC), of 1298 and 1299 and 1298's eight notices. Landers of both run in #16's container. If either isn't merged when #17 begins, his word still covers these two: #17 lands them (bg.sh). For later ones ask him
+- 1298 MERGED 4e4eacbbf (05:51 UTC), 8 notices closed; 1299 MERGED. Arch and Port told. #17 begins at the page's A.2 (1252, 1254 after Port's joint) and B; this goes before the page's A.1
