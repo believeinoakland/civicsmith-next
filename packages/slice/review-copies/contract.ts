@@ -442,8 +442,8 @@ export const COVER_MARK: "▮▮▮" = COVER_MARKImpl;
  *  which sentence of it, or which entry of its list, from 0, and which text of that, by its name in `DraftWords`
  *  (`entry` is `null` in a part that is no list), or `null` for a part that is one text; and why. `contact`: a
  *  telephone number or a street address stands there, told by its form and not among the draft's `offices`, and it
- *  alone is covered. `name_inside`: the name of somebody whom the draft tells of by title alone stands there, and it alone
- *  is covered, or a telephone number too. `not_shown`: the sentence cites something that may not be shown now, or of which
+ *  alone is covered. `name_inside`: the name of somebody whom the draft tells of by title alone stands there, or one word
+ *  of it by itself with a capital, which may be another's; and it alone is covered, or a telephone number too. `not_shown`: the sentence cites something that may not be shown now, or of which
  *  that can't be told, or which names stay inside can't be, and no more is said. The last covers the text whole. A member
  *  rewords it, takes the cite out, or writes `offices`. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it

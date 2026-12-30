@@ -1,39 +1,82 @@
 // The names that a draft keeps inside: where a text has one, and which write lets one out.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type DraftPerson, nameFinder, namesInside, surnameOf } from "../contract.ts";
+import { type DraftPerson, isNameOf, nameFinder, namesInside, nameWords } from "../contract.ts";
 import { letsOut } from "../src/inside.ts";
 
 type Person = Pick<DraftPerson, "name" | "told">;
 const byName = (name: string): Person => ({ name, told: { is: "by_name" } });
 const byTitle = (name: string, title = "the clerk"): Person => ({ name, told: { is: "by_title", title } });
 
+/** What is found of the names in a text, and whether each is a whole name. */
+const found = (names: readonly string[], text: string, given: readonly string[] = []) =>
+  nameFinder(names, given)(text).map(({ from, to, whole }) => [text.slice(from, to), whole]);
+
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
-test("a name is found in the ways a person or a register writes it, and not within another's who is named", () => {
-  const found = (names: readonly string[], text: string, given: readonly string[] = []) =>
-    nameFinder(names, given)(text).map(({ from, to }) => text.slice(from, to));
+test("two words of a name beside each other are the name, however they are written", () => {
   for (const [name, text, its] of [
     ["Ana Ruiz", "What ANA  RUIZ signed", "ANA  RUIZ"],
+    ["Ana Ruiz", "what ana ruiz signed", "ana ruiz"],
     ["Ana Ruiz", "Ruiz, Ana: absent", "Ruiz, Ana"],
     ["Ana Ruiz", "https://port.example/ana%20ruiz", "ana%20ruiz"],
+    ["Ana Ruiz", "write to anaruiz@port.example", "anaruiz"],
+    ["Ana Ruiz", "Ana M. Ruiz signed", "Ana M. Ruiz"],
+    ["Ana Ruiz", "A. Ruiz signed", "A. Ruiz"],
+    ["Ana Ruiz", "Ruiz, A. signed", "Ruiz, A"],
+    ["Ana Ruiz", "Ana de la Ruiz signed", "Ana de la Ruiz"],
+    ["Ana Ruiz", "Ana Ru\u00ADiz signed", "Ana Ru\u00ADiz"],
+    ["Ana Ruiz", "Ana\u200BRuiz signed", "Ana\u200BRuiz"],
+    ["Ana Ruiz", "Ana Ru-\niz signed", "Ana Ru-\niz"],
     ["Ana Ruiz Jr.", "Ana Ruiz signed", "Ana Ruiz"],
-    ["Ana Ruiz, Jr.", "Ana Ruiz, Jr. signed", "Ana Ruiz, Jr"],
-    ["Ana Maria Ruiz", "Ana Ruiz signed", "Ana Ruiz"],
     ["RUIZ, ANA M", "Ana Ruiz signed", "Ana Ruiz"],
-    ["RUIZ, ANA M", "Ana M. Ruiz signed", "Ana M. Ruiz"],
+    ["Ana Ruiz Soto", "Ana Ruiz signed", "Ana Ruiz"],
+    ["Ana Ruiz-Soto", "Ana RuizSoto signed", "Ana RuizSoto"],
+    ["José Peña", "Jose Pena signed", "Jose Pena"],
+    ["Jose Pena", "Jose\u0301 Pen\u0303a signed", "Jose\u0301 Pen\u0303a"],
+    ["Søren O’Brien", "Soren OBrien signed", "Soren OBrien"],
+    ["Mr. Lee", "What mr. lee signed", "mr. lee"],
+    ["王小明", "局長王小明簽署", "王小明"],
+    ["김철수", "김철수는 서명했다", "김철수"],
   ] as const)
-    assert.deepEqual(found([name], text), [its], `${name} in ${text}`);
-  for (const text of ["Ana Ruizano signed", "Ana Lee signed", "Ruiz signed"])
-    assert.deepEqual(found(["Ana Ruiz"], text), [], text);
-  assert.deepEqual(found(["Ana Ruiz"], "Ana Ruiz Soto and Ana Ruiz", ["Ana Ruiz Soto"]), ["Ana Ruiz"]);
+    assert.deepEqual(found([name], text), [[its, true]], `${name} in ${text}`);
+});
+
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+test("one word of a name by itself is told of as that, and other words aren't", () => {
+  for (const [name, text, its] of [
+    ["Ana Ruiz", "Ruiz signed for Ana", ["Ruiz", "Ana"]],
+    ["Ana Ruiz", "Anita Ruiz’s file", ["Ruiz"]],
+    ["Ana Ruiz", "write to aruiz@port.example", ["ruiz"]],
+    ["Will Banks", "Will Town staff mow the Banks", ["Will", "Banks"]],
+    ["Will Banks", "The banks will close", []],
+    ["Will Banks", "What the banks will do", []],
+    ["Will Young", "They will hire young people", []],
+    ["Sukarno", "sukarno", []],
+    ["Ana Ruiz", "Ana’s sister and Bo Ruizano", ["Ana"]],
+    ["Ana de la Cruz", "The road de la Vega", []],
+  ] as const)
+    assert.deepEqual(
+      found([name], text),
+      its.map((one) => [one, false]),
+      `${name} in ${text}`,
+    );
+});
+
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+test("what stands within a name that the case gives is that person's", () => {
+  assert.deepEqual(found(["Ana Ruiz"], "Ana Ruiz Soto and Ana Ruiz", ["Ana Ruiz Soto"]), [["Ana Ruiz", true]]);
+  assert.deepEqual(found(["Ana Ruiz Soto"], "Ana Ruiz Soto and Ana Ruiz", ["Ana Ruiz"]), [["Ana Ruiz Soto", true]]);
+  assert.deepEqual(found(["Ana Ruiz"], "Bo Ruiz, Ana Lee", ["Bo Ruiz", "Ana Lee"]), []);
   assert.deepEqual(found([], "Ana Ruiz"), []);
-  assert.deepEqual(["Ana Ruiz", "Ana Ruiz Jr.", "RUIZ, ANA M", "de la Cruz, Ana", "Ana"].map(surnameOf), [
-    "Ruiz",
-    "Ruiz",
-    "RUIZ",
-    "Cruz",
-    null,
-  ]);
+});
+
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+test("whoever is named in a paper is one of the names inside only where all that is written is that name", () => {
+  for (const written of ["Ana Maria Ruiz", "RUIZ, ANA", "Ana Ruiz"])
+    assert.equal(isNameOf(written, "Ana Maria Ruiz"), true, written);
+  for (const written of ["Maria Ruiz", "A. Ruiz", "Ana Ruiz Jr.", "The office of Ana Ruiz", "Ruiz", ""])
+    assert.equal(isNameOf(written, "Ana Maria Ruiz"), false, written);
+  assert.deepEqual(nameWords("de la CRUZ, José Jr."), ["jose", "cruz"]);
 });
 
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
@@ -41,8 +84,19 @@ test("a name kept inside is let out by giving it, by another name and by taking 
   const before = [byTitle("Ana Ruiz"), byName("Bo Chen")];
   assert.deepEqual(namesInside(before), ["Ana Ruiz"]);
   assert.deepEqual(namesInside([...before, byName("ana  ruiz")]), []);
-  for (const asked of [[], [byName("Ana Ruiz")], [byTitle("Anna Ruiz")], [...before, byName("Ana Ruiz")]])
+  for (const asked of [
+    [],
+    [byName("Ana Ruiz")],
+    [byTitle("Anna Ruiz")],
+    [...before, byName("Ana Ruiz")],
+    [...before, byName("Ana M. Ruiz")],
+  ])
     assert.equal(letsOut(asked, before), true, JSON.stringify(asked));
-  for (const asked of [before, [byTitle("Ana Ruiz", "the head clerk")], [byTitle("Ana Ruiz"), byTitle("Bo Chen")]])
+  for (const asked of [
+    before,
+    [byTitle("Ana Ruiz", "the head clerk")],
+    [byTitle("Ana Ruiz"), byTitle("Bo Chen")],
+    [...before, byName("Bo Ruiz")],
+  ])
     assert.equal(letsOut(asked, before), false, JSON.stringify(asked));
 });

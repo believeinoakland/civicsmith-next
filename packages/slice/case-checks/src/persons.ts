@@ -1,7 +1,7 @@
 // Whom a case names. A person the record knows is found by any name it holds of them, wherever the team's own words
 // stand; what a document says in words quoted from it is that document's.
 import type { CaseDocument } from "@civicsmith/slice-case-document";
-import { nameFinder, surnameOf } from "@civicsmith/slice-case-drafts";
+import { nameFinder } from "@civicsmith/slice-case-drafts";
 import { isMembersText } from "@civicsmith/slice-case-judging";
 import { type Entity, entitiesNamed } from "@civicsmith/substrate-entities";
 import type { State } from "./state.ts";
@@ -188,25 +188,19 @@ type Named = { readonly name: string; readonly at: Partial<Where> };
  *  that may mean several people is borne out where one of them is; and one within a longer name of somebody's is a part
  *  of that. */
 function named(state: State, ctx: Ctx, document: CaseDocument, telling: Telling, small: boolean) {
-  const texts = textsOf(document).filter(({ path }) => isItsWords(path) || mayNotName(path));
+  const texts = textsOf(document).filter(({ path }) => isItsWords(path));
   const known = namesKnown(state, ctx, eachRun(texts, small));
   const based = new Set(basedIn(state, ctx, document));
+  // Whom the draft tells of by title alone is looked for by itself (`toldInside`), by more spellings than the registry's.
   const titled = telling.titled();
-  /** Whether a run that names somebody told of by title alone gives their name there: a document may, and their title does
-   *  not, though the record keeps it as a name of theirs. */
-  const isGiven = (id: string, name: string, path: readonly string[]): boolean => {
-    const its = titled.get(id);
-    if (its === undefined) return isItsWords(path);
-    return mayNotName(path) && its.names.some((one) => folded(one) === folded(name));
-  };
   const written = new Map<string, Named>();
   const otherwise = new Map<string, Named>();
   if (known.size === 0) return { written, otherwise };
-  for (const { text, at, path } of texts) {
+  for (const { text, at } of texts) {
     // The longest name so far: whatever begins within it and ends no later is a part of it.
     let whole = { from: -1, to: -1 };
     for (const { name, from, to, counts } of runsIn(text, small)) {
-      const all = (known.get(name) ?? []).filter(({ id }) => isGiven(id, name, path));
+      const all = (known.get(name) ?? []).filter(({ id }) => !titled.has(id));
       const meant = all.map((one) => ({ ...one, isWritten: counts && one.isWritten }));
       const isPart = to < whole.to || (to === whole.to && from > whole.from);
       if (meant.length === 0 || isPart) continue;
@@ -246,46 +240,40 @@ export const namedWithoutBasis = (
   ...named(state, ctx, document, telling, false).written.values(),
   ...toldInside(document, telling),
 ];
-/** Each name that the draft keeps inside, once, where first the case's own words have it, however it is written there and
- *  whether or not the record holds anybody by it. */
+/** Each person whom the draft tells of by title alone, once, where first the case's own words have a name of theirs, however
+ *  it is written there and whether or not the record holds anybody by it. */
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
 function toldInside(document: CaseDocument, telling: Telling): readonly Named[] {
-  const names = telling.inside();
-  if (names.length === 0) return [];
-  const texts = textsOf(document).filter(({ path }) => mayNotName(path));
-  return names.flatMap((name) => {
-    const finder = nameFinder([name], telling.given());
-    const [first] = texts.flatMap(({ text, at }) =>
-      finder(text).map(({ from, to }) => ({ name: text.slice(from, to), at })),
-    );
-    return first === undefined ? [] : [first];
+  const anyOf = nameFinder(telling.names(), telling.given());
+  const texts = textsOf(document).filter(
+    ({ text, path }) => mayNotName(path) && anyOf(text).some(({ whole }) => whole),
+  );
+  if (texts.length === 0) return [];
+  const found = telling.persons().flatMap((names) => {
+    const finder = nameFinder(names, telling.given());
+    for (const { text, at } of texts) {
+      const first = finder(text).find(({ whole }) => whole);
+      if (first !== undefined) return [{ name: text.slice(first.from, first.to), at }];
+    }
+    return [];
   });
+  return [...new Map(found.map((one) => [JSON.stringify(one), one])).values()];
 }
 /** Each person whom the case may name in words that don't count as their name, as in small letters, and whom it names
  *  nowhere else: whether it does, a reader judges. */
 // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
 export function smallNames(state: State, ctx: Ctx, document: CaseDocument, telling: Telling): readonly Named[] {
   const { written, otherwise } = named(state, ctx, document, telling, true);
-  return [...[...otherwise].flatMap(([id, one]) => (written.has(id) ? [] : [one])), ...surnames(document, telling)];
+  return [...[...otherwise].flatMap(([id, one]) => (written.has(id) ? [] : [one])), ...wordsAlone(document, telling)];
 }
-/** The surname of whom the case tells of by title alone, where it stands by itself with a capital in the case's own words,
- *  the title among them: it may be theirs, or a word that only reads as one. */
+/** Each word by itself, of a name of whom the case tells of by title alone, in every text of the case's own that has it, the
+ *  title among them: it may be theirs, another's or no name, which only its owners can tell. */
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
-function surnames(document: CaseDocument, telling: Telling): readonly Named[] {
-  const names = telling.names();
-  if (names.length === 0) return [];
-  const [whole, given] = [nameFinder(names), nameFinder(telling.given())];
-  // An initial is no surname.
-  const its = names.flatMap((name) => surnameOf(name)?.toLowerCase() ?? []).filter((word) => [...word].length > 1);
-  const last = new Set(its);
-  const found = new Map<string, Named>();
-  for (const { text, at, path } of textsOf(document)) {
-    if (!mayNotName(path)) continue;
-    const spans = [...whole(text), ...given(text)];
-    for (const { 0: word, index } of text.matchAll(WORD)) {
-      const is = word.toLowerCase();
-      const isWhole = spans.some(({ from, to }) => from <= index && index < to);
-      if (last.has(is) && isNamely(word) && !isWhole && !found.has(is)) found.set(is, { name: word, at });
-    }
-  }
-  return [...found.values()];
+function wordsAlone(document: CaseDocument, telling: Telling): readonly Named[] {
+  const finder = nameFinder(telling.names(), telling.given());
+  return textsOf(document).flatMap(({ text, at, path }) => {
+    if (!mayNotName(path)) return [];
+    const words = finder(text).flatMap(({ from, to, whole }) => (whole ? [] : [text.slice(from, to)]));
+    return [...new Set(words)].map((name) => ({ name, at }));
+  });
 }

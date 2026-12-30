@@ -387,7 +387,7 @@ function peopleOf(
     const title = placed(nameOf(against.shelf.state, how.title), ...at, placeTold(place), fieldTold("person_title"));
     if (!title.ok) return title;
     // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
-    if (nameFinder([names.value[place] ?? ""])(title.value).length > 0)
+    if (nameFinder([names.value[place] ?? ""])(title.value).some(({ whole }) => whole))
       return refuse(
         "text_malformed",
         tells(...at, placeTold(place), fieldTold("person_title"), faultTold("has_the_name")),

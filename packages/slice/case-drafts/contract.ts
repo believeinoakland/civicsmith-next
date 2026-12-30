@@ -135,9 +135,10 @@ import {
 } from "./src/held.ts";
 import { CASE_DRAFT_ID as CASE_DRAFT_IDImpl } from "./src/ids.ts";
 import {
+  isNameOf as isNameOfImpl,
   nameFinder as nameFinderImpl,
   namesInside as namesInsideImpl,
-  surnameOf as surnameOfImpl,
+  nameWords as nameWordsImpl,
 } from "./src/inside.ts";
 import { textKept as textKeptImpl } from "./src/judge.ts";
 import {
@@ -436,7 +437,7 @@ export type DraftDisclosure = {
 /** How the case tells of a person: by their name, by a title or a role in the team's own words ("the head of the building
  *  department"), or by both. Where it is by title the name is for the team alone: neither the case nor a copy for a
  *  reader outside has it, but in what a document that goes with them says itself; and a write by anybody but an owner that
- *  gives the name, changes it or takes the person out is `NotAnOwner`. A title is one line, never blank, and doesn't hold
+ *  gives the name, in another spelling too, changes it or takes the person out is `NotAnOwner`. A title is one line, never blank, and doesn't hold
  *  the name; else it is `TextMalformed`. */
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
 export type PersonTold = { readonly is: "by_name" } | { readonly is: "by_title" | "by_both"; readonly title: string };
@@ -462,19 +463,34 @@ export type DraftPerson = {
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
 export const namesInside: (people: readonly Pick<DraftPerson, "name" | "told">[]) => readonly string[] =
   namesInsideImpl;
+/** Where a name stands in a text. `whole`: it is the name; else it is one word of it by itself, which may be another's, or
+ *  no name at all. */
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+export type NameStands = { readonly from: number; readonly to: number; readonly whole: boolean };
 /** Takes names, and those that are given beside them, and returns what takes a text and returns where any of the first
- *  stands in it, whatever its capitals and whatever signs part its words: with its surname first too, without the names in
- *  the middle or what follows a name, as "Jr.", and as an address escapes it. One that is a part of a name given isn't
- *  found, nor is a surname alone, or a name with another first name. */
+ *  stands in it, in their order and none within another. By one rule, whichever word is the surname:
+ *
+ *  - Two words of a name beside each other, each begun with a capital, are the name, in either order, one of them also by
+ *    its initial and a full stop: with only signs between, or with two words at most, each with a capital. So is the name
+ *    just as it is given, or with its surname put last, in small letters too.
+ *  - One word of it by itself, of two letters or more and begun with a capital, may be the name.
+ *
+ *  Capitals but for that, accents, hyphens, apostrophes and signs that nobody sees tell no two words apart. In an address a
+ *  word counts in small letters, as it escapes it, and of four letters or more within another; and in a script without
+ *  capitals wherever its letters stand. "Jr.", "Dr.", "de" and the like are no words of a name. What stands within a name
+ *  given is that one's. A spelling with other letters and a nickname aren't found, but the words beside them are. */
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
 export const nameFinder: (
   names: readonly string[],
   given?: readonly string[],
-) => (text: string) => readonly { readonly from: number; readonly to: number }[] = nameFinderImpl;
-/** Takes a name, and returns the last word of its surname, before a comma where a register writes it so; `null` for a name
- *  that has no other. */
+) => (text: string) => readonly NameStands[] = nameFinderImpl;
+/** Takes a name, and returns its words by their letters alone, as `nameFinder` compares them. */
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
-export const surnameOf: (name: string) => string | null = surnameOfImpl;
+export const nameWords: (name: string) => readonly string[] = nameWordsImpl;
+/** Takes what is written where a person is named, and a name of somebody; returns whether all of it is that name, though a
+ *  word in the middle is left out or the surname stands first. An initial that the name doesn't have makes it another's. */
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+export const isNameOf: (written: string, name: string) => boolean = isNameOfImpl;
 
 /** A fact about people that this case may tell, since it is material to it: `fact` in the member's own words on one line,
  *  one fact an entry ("race"); why, never blank; and in `cites` the findings it is material to, one at least, and the

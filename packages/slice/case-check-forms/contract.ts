@@ -114,8 +114,9 @@ type FaultPlace = Omit<CheckFault, "check" | "hour">;
  *  in none. A name that may mean several people is borne out where the case has a basis for one.
  *
  *  Of whom the draft tells of by title alone, any name in the case's own words is one without a basis, and in a document's
- *  words is not; the surname alone is told in that notice. Nor has a title a basis that the case says of two persons who
- *  have the one name: the draft then names whom it means by a name that only they have.
+ *  words is not. One word of a name by itself, which may be anybody's, is told in that notice in each text that has it, for
+ *  the owners to judge before they sign (`nameFinder` of `slice/case-drafts`). Nor has a title a basis that the case says
+ *  of two persons who have the one name: the draft then names whom it means by a name that only they have.
  *
  *  In a member's own matter, a person named as a private party, or on their consent alone, is one named without a basis
  *  (`person_without_basis`).
