@@ -24,7 +24,7 @@ import {
   declareWorkKind,
   openProposalsShape,
   parseAcceptance,
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
   proposedShape,
@@ -330,7 +330,7 @@ export const PARSE = {
   askForRegisters: (input: unknown): Outcome<C.RegisterWork, "arguments_malformed"> =>
     WORK_ASKED_FOR(input) ? accept(input as C.RegisterWork) : refuse("arguments_malformed"),
   proposeForRegisters: parseProposed<C.RegisterProposal>,
-  openRegisterProposals: parseOpenProposalsAsked,
+  openRegisterProposals: parseProposalsAsked,
   acceptForRegisters: parseAcceptance<C.RegisterProposal>,
   declineForRegisters: parseSettingAside,
 };

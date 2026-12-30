@@ -4,9 +4,9 @@
 import { type DocumentUnknown, documentFacts, type InformationId } from "@civicsmith/intake-capture";
 import { keepBrowser } from "@civicsmith/intake-fetch";
 import type { CapabilityMissing, NotAnOwner, NotASession, NotJoined } from "@civicsmith/kernel-authority";
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
-import { sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
   addressKey,
   haltAct,
@@ -44,9 +44,9 @@ import {
   seesProject,
   stands,
 } from "./sight.ts";
-import { add, asked, fill, OperationsState, pauseNow } from "./state.ts";
-import { ADDRESS, DECLINED, SOURCE } from "./tables.ts";
-import { idOf, pageOf } from "./values.ts";
+import { add, asked, fill, OperationsState, pauseNow, runIn } from "./state.ts";
+import { ADDRESS, DECLINED, DECLINED_WHY, SOURCE } from "./tables.ts";
+import { idOf, pageOf, textOrNull } from "./values.ts";
 import { isLive, keyWithoutSight, standUp, type Watchable, watchAt, watchable } from "./watching.ts";
 
 const KINDS: readonly RestsOn[] = ["objective", "finding"];
@@ -103,15 +103,17 @@ export const isProposed = (state: OperationsState, project: string, document: st
   proposable(state, project, document) !== null &&
   KINDS.some((rests) => restingOn(state, rests)?.some((one) => one.document === document && one.project === project));
 
-/** What is proposed for watching, to the call, and the kinds that could not be read. */
-// canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
-export function proposedTo(
+type Resting = { document: string; project: string; rests: RestsOn[] };
+
+/** What something of the projects that the call sees rests on now, or of the one named, each by its place; and the
+ *  kinds that could not be read. */
+function restingFor(
   state: OperationsState,
   ctx: CallContext,
   project: string | null,
-): { readonly watches: readonly ProposedWatch[]; readonly unread: readonly RestsOn[] } {
+): { readonly found: ReadonlyMap<string, Resting>; readonly unread: readonly RestsOn[] } {
   const unread: RestsOn[] = [];
-  const found = new Map<string, { document: string; project: string; rests: RestsOn[] }>();
+  const found = new Map<string, Resting>();
   for (const rests of KINDS) {
     const all = restingOn(state, rests);
     if (all === null) unread.push(rests);
@@ -123,8 +125,17 @@ export function proposedTo(
       found.set(key, held);
     }
   }
+  return { found, unread };
+}
+
+type Watches = { readonly watches: readonly ProposedWatch[]; readonly unread: readonly RestsOn[] };
+
+/** What is proposed for watching, to the call, and the kinds that could not be read. */
+// canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
+export function proposedTo(state: OperationsState, ctx: CallContext, project: string | null): Watches {
+  const { found, unread } = restingFor(state, ctx, project);
   const watches = [...found.keys()].sort().flatMap((key): readonly ProposedWatch[] => {
-    const one = found.get(key) as { document: string; project: string; rests: RestsOn[] };
+    const one = found.get(key) as Resting;
     if (!seesDocument(state, ctx, one.document)) return [];
     const address = proposable(state, one.project, one.document);
     return address === null
@@ -134,22 +145,67 @@ export function proposedTo(
   return { watches, unread };
 }
 
+/** The project's own live watch of an address as one that took up what was declined there: who asked for it and when,
+ *  or `null` where there is none; or "unseen" where the call may not see it. */
+function takenAt(state: OperationsState, ctx: CallContext, project: string, address: string) {
+  const watch = watchAt(state, project, addressKey(address));
+  if (watch === null || !isLive(state, watch)) return null;
+  const set = seenAct(state, ctx, watch.act.act, "watch")?.set ?? null;
+  return set === null ? "unseen" : { by: set.by, at: set.at };
+}
+
+/** What an owner declined to have watched, to a call that sees the project and the document, in the order of the open
+ *  ones. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function declinedTo(state: OperationsState, ctx: CallContext, project: string | null): Watches {
+  const { found, unread } = restingFor(state, ctx, project);
+  const rows = state.rows(
+    sql`SELECT d.document, d.project, d.by, d.at, w.reason FROM ${DECLINED} d LEFT JOIN ${DECLINED_WHY} w ON w.document = d.document AND w.project = d.project WHERE ${project} IS NULL OR d.project = ${project} ORDER BY d.project, d.document`,
+  );
+  const watches = rows.flatMap((row): readonly ProposedWatch[] => {
+    const one = { document: String(row.document), project: String(row.project) };
+    if (!seesProject(ctx, one.project) || !seesDocument(state, ctx, one.document)) return [];
+    // One with no address could never be watched, so nothing was proposed.
+    const address = documentFacts(state.given.capturing, [one.document as Id<string>])[0]?.address ?? null;
+    if (address === null) return [];
+    const taken = takenAt(state, ctx, one.project, address);
+    // canon:m3nb22 — A count is a disclosure
+    if (taken === "unseen") return [];
+    return [
+      {
+        document: idOf<"INFO">(one.document),
+        address,
+        project: idOf(one.project),
+        rests: found.get(placeOf(one))?.rests ?? [],
+        declined: { by: String(row.by) as Actor, at: String(row.at) as Instant, reason: textOrNull(row.reason) },
+        ...(taken === null ? {} : { taken }),
+      },
+    ];
+  });
+  return { watches, unread };
+}
+
 const placeOf = ({ project, document }: { readonly project: string; readonly document: string }): string =>
   `${project} ${document}`;
 
-type ProposedAsked = { readonly project: string | null; readonly after: string | null; readonly limit: number };
+type ProposedAsked = {
+  readonly project: string | null;
+  readonly aside?: boolean;
+  readonly after: string | null;
+  readonly limit: number;
+};
 
 // canon:prrfbf — Watch the sources a finding rests on
 export async function proposedWatches(
   state: OperationsState,
   ctx: CallContext,
-  { project, after, limit }: ProposedAsked,
+  { project, aside = false, after, limit }: ProposedAsked,
 ): Promise<
   Outcome<OperationsPage<ProposedWatch> & { readonly unread: readonly RestsOn[] }, ProjectUnknown | PositionMalformed>
 > {
   if (project !== null && !seesHeldProject(state, ctx, project)) return refuse("project_unknown");
   if (after !== null && !/^PROJ-\S+ INFO-\S+$/.test(after)) return refuse("position_malformed");
-  const { watches, unread } = proposedTo(state, ctx, project);
+  const { watches, unread } = (aside ? declinedTo : proposedTo)(state, ctx, project);
   const page = pageOf(
     watches.filter((one) => after === null || placeOf(one) > after),
     limit,
@@ -175,9 +231,13 @@ export async function declineWatch(
   const wrong = unfitReason(reason);
   if (wrong !== null) return wrong;
   if (!isDeclined(state, project, document))
-    state.write(ctx.caller, (tx) =>
-      add(tx, DECLINED, { document, project, by: ctx.caller, at: state.instant(), reason }),
-    );
+    state.write(ctx.caller, (tx) => {
+      add(tx, DECLINED, { document, project, by: ctx.caller, at: state.instant(), reason: "" });
+      runIn(
+        tx,
+        sql`INSERT INTO ${DECLINED_WHY} (document, project, reason) VALUES (${document}, ${project}, ${reason})`,
+      );
+    });
   return accept({ document: document as InformationId, project: project as Id<string> });
 }
 

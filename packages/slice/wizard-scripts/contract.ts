@@ -74,8 +74,8 @@ import type {
   DraftMark,
   DraftMarkMalformed,
   OpenProposal,
-  OpenProposalsAsked,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   RouteAbsent,
   SettingAside,
@@ -675,22 +675,26 @@ export const proposeScript: Op<
   ArgumentsMalformed | ScriptUnknown | ScriptMalformed | Exclude<ScriptFaultCode, ActUnknown>,
   "propose"
 > = proposeScriptImpl;
-/** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a
- *  page of the proposals not yet decided that the caller may see, oldest first. Admitted to a member's session and to the assistant's class. */
+/** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
+ *  of the proposals not yet decided, or with `aside` of those set aside, that the caller may see, oldest first; by
+ *  `about`, those alone that came from runs over projects named. Admitted to a member's session and to the assistant's
+ *  class. */
 // canon:3c03sk — Proposal
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const openScriptProposals: Op<
-  OpenProposalsAsked,
+  ProposalsAsked,
   Page<OpenProposal<ScriptProposal>, WorkProposalId>,
   ArgumentsMalformed,
   "look"
 > = openScriptProposalsImpl;
-/** No proposal of that id is held; or it is already taken up or set aside, or its text was removed for good; or it
- *  came from a run over a project the caller does not see. */
+/** No proposal of that id is held; or it is already taken up, or set aside where the act is to set it aside, or its
+ *  text was removed for good; or it came from a run over a project the caller does not see. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type ProposalUnknown = "proposal_unknown";
-/** Takes the acceptance of a proposal, and keeps it as a draft: the first version of a new script, or a new version
- *  of the one it names. It is then put in use by a member, as any other. What a member writes in its place keeps to the
- *  proposal's own screens and acts, as a revision does to its version's. Admitted to a member's session. */
+/** Takes the acceptance of a proposal, set aside or not, and keeps it as a draft: the first version of a new script, or
+ *  a new version of the one it names. It is then put in use by a member, as any other. What a member writes in its
+ *  place keeps to the proposal's own screens and acts, as a revision does to its version's. Admitted to a member's
+ *  session. */
 // canon:ktrr5h — The assistant proposes; a member confirms, and no machine approves a wizard script
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:3f44sq — A script is refused if it names a screen or act that does not exist, lacks a step's why, or tells a member what to conclude
@@ -706,8 +710,8 @@ export const acceptScriptProposal: Op<
   | Exclude<ScriptFaultCode, StepUnexplained>,
   "authored"
 > = acceptScriptProposalImpl;
-/** Takes a proposal and a reason, or `null` for none, and sets the proposal aside: it is kept, is open no more and
- *  is never taken up. Admitted to a member's session. */
+/** Takes a proposal and a reason, or `null` for none, and sets the proposal aside: it is kept, is open no more, and
+ *  stands apart with who set it aside, when and why, until a member takes it up. Admitted to a member's session. */
 // canon:3c03sk — Proposal
 export const setAsideScriptProposal: Op<
   SettingAside,

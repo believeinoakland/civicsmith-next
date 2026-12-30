@@ -204,6 +204,8 @@ export const Cases = casesObject({
       await refuses(w, "ann", acceptGuideProposal, { ...as, proposal: open }, "proposal_unknown");
       await refuses(w, "ann", setAsideGuideProposal, { proposal: open, reason: null }, "proposal_unknown");
       await wipe(w, "ann", { proposal: aside });
+      assert.deepEqual((await look(w, "ann", openGuideProposals, { ...asked, aside: true })).items, []);
+      await refuses(w, "ann", acceptGuideProposal, { ...as, proposal: aside }, "proposal_unknown");
       await wipe(w, "ann", { proposal: taken });
       assert.deepEqual((await read(w, guide.id)).guide.body, body, "the guide taken up holds a text of its own");
       await wipe(w, "ann", { guide: guide.id });

@@ -56,12 +56,22 @@ export const SUGGESTION = table(
   ],
   { mode: "mutable", key: ["suggestion"], bundleColumn: "document", exportClass: "never" },
 );
-/** What was decided of one: taken up, how and as which filing, or set aside. */
+/** What was first decided of one: taken up, how and as which filing, or set aside. */
 export const DECIDED = table(
   "suggestion_decided",
   (t) => [
     sql`CREATE TABLE ${t} (suggestion TEXT PRIMARY KEY, request TEXT, document TEXT NOT NULL, case_id TEXT NOT NULL, edition INTEGER NOT NULL, kind TEXT NOT NULL, from_who TEXT NOT NULL, from_grant INTEGER, machine INTEGER NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, decided TEXT NOT NULL, uptake TEXT, filing TEXT, decided_by TEXT NOT NULL, decided_at TEXT NOT NULL, write_order INTEGER NOT NULL)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+    sql`CREATE INDEX ${t}_by_filing ON ${t} (filing)`,
+  ],
+  { key: ["suggestion"], bundleColumn: "document" },
+);
+/** That one set aside was taken up later, how, as which filing, by whom and when; its row of `DECIDED` stays. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const TAKEN = table(
+  "suggestion_taken",
+  (t) => [
+    sql`CREATE TABLE ${t} (suggestion TEXT PRIMARY KEY, document TEXT NOT NULL, uptake TEXT NOT NULL, filing TEXT NOT NULL, taken_by TEXT NOT NULL, taken_at TEXT NOT NULL, write_order INTEGER NOT NULL)`,
     sql`CREATE INDEX ${t}_by_filing ON ${t} (filing)`,
   ],
   { key: ["suggestion"], bundleColumn: "document" },
@@ -138,6 +148,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DECIDED,
   DECIDED_WORDS,
   DECIDED_OVER,
+  TAKEN,
   ACT_SESSION,
   EXPUNGED,
   TO_EXPUNGE,

@@ -1,5 +1,5 @@
-// What the assistant proposes: asked for through `kernel/work`, held apart from the scripts, and decided once by a
-// member's act.
+// What the assistant proposes: asked for through `kernel/work`, held apart from the scripts, and taken up or set
+// aside by a member's act; one set aside may be taken up later.
 
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import { canonicalJson } from "@civicsmith/kernel-grammar";
@@ -12,6 +12,7 @@ import {
   newRequestId,
   type OpenProposal,
   type ProposalSetAside,
+  type SetAside,
   type WorkProposalId,
 } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
@@ -19,7 +20,7 @@ import { type Act, type ArgsOf, type CodesOf, held, notApproved, words, write } 
 import { SCRIPT_WORK } from "./declare.ts";
 import { cleaned, drafted, usable, within } from "./judge.ts";
 import { actRefused, add, runIn, type State, standingOf } from "./state.ts";
-import { ASIDE_REASON, ASKED, DECISION, PROPOSAL, PROPOSED, SOURCE } from "./tables.ts";
+import { ASIDE_REASON, ASKED, DECISION, PROPOSAL, PROPOSED, SOURCE, TAKEN } from "./tables.ts";
 import { accept, must, refuse, SCRIPT_LIMITS, textOf } from "./values.ts";
 
 // ---- asking ----
@@ -107,11 +108,17 @@ export function proposalSeen(state: State, ctx: CallContext, id: string): Kept |
   );
   return row === undefined || !isSeen(ctx, row) ? null : kept(row);
 }
-function openOne(state: State, ctx: CallContext, id: string): (Kept & { readonly proposal: C.ScriptProposal }) | null {
+type Untaken = Kept & { readonly proposal: C.ScriptProposal; readonly isAside: boolean };
+/** A proposal that the call may see and take up, set aside or not. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function untakenOne(state: State, ctx: CallContext, id: string): Untaken | null {
   const one = proposalSeen(state, ctx, id);
   if (one === null || one.proposal === null) return null;
-  const decided = state.rows(sql`SELECT 1 AS decided FROM ${DECISION} WHERE proposal = ${one.id}`).length > 0;
-  return decided ? null : { ...one, proposal: one.proposal };
+  const [decided] = state.rows(
+    sql`SELECT ifnull(d.script, t.script) AS became FROM ${DECISION} d LEFT JOIN ${TAKEN} t ON t.proposal = d.proposal WHERE d.proposal = ${one.id}`,
+  );
+  if (decided !== undefined && decided.became !== null) return null;
+  return { ...one, proposal: one.proposal, isAside: decided !== undefined };
 }
 
 // canon:3c03sk — Proposal
@@ -146,19 +153,32 @@ export async function proposeRun(
   });
 }
 
+/** What became of a proposal that was set aside, from a row that has it; nothing of an open one. */
+function asideOf(row: Row): Pick<OpenProposal<C.ScriptProposal>, "aside" | "taken"> {
+  if (row.aside_by === null) return {};
+  const who = (by: Row[string] | undefined, at: Row[string] | undefined) => ({
+    by: String(by) as SetAside["by"],
+    at: String(at) as SetAside["at"],
+  });
+  const aside = { ...who(row.aside_by, row.aside_at), reason: row.reason === null ? null : String(row.reason) };
+  return { aside, ...(row.taken_by === null ? {} : { taken: who(row.taken_by, row.taken_at) }) };
+}
+
 const BATCH = 50;
 export async function openRun(state: State, ctx: CallContext, asked: ArgsOf<typeof C.openScriptProposals>) {
   const from = asked.after === null ? null : proposalSeen(state, ctx, asked.after);
   if (asked.after !== null && from === null) return refuse("arguments_malformed");
+  const { aside = false, about = null } = asked;
   let after = Number(from?.row.write_order ?? -1);
   const items: OpenProposal<C.ScriptProposal>[] = [];
   for (;;) {
     const batch = state.rows(
-      sql`SELECT p.*, t.body FROM ${PROPOSAL} p JOIN ${PROPOSED} t ON t.proposal = p.proposal LEFT JOIN ${DECISION} d ON d.proposal = p.proposal WHERE d.proposal IS NULL AND p.write_order > ${after} AND (${asked.request} IS NULL OR p.request = ${asked.request}) ORDER BY p.write_order LIMIT ${BATCH}`,
+      sql`SELECT p.*, t.body, d.by_actor AS aside_by, d.at AS aside_at, r.reason, k.by_actor AS taken_by, k.at AS taken_at FROM ${PROPOSAL} p JOIN ${PROPOSED} t ON t.proposal = p.proposal LEFT JOIN ${DECISION} d ON d.proposal = p.proposal LEFT JOIN ${ASIDE_REASON} r ON r.proposal = p.proposal LEFT JOIN ${TAKEN} k ON k.proposal = p.proposal WHERE iif(${aside ? 1 : 0}, d.proposal IS NOT NULL AND d.script IS NULL, d.proposal IS NULL) AND p.write_order > ${after} AND (${asked.request} IS NULL OR p.request = ${asked.request}) ORDER BY p.write_order LIMIT ${BATCH}`,
     );
     for (const row of batch) {
       const { id, proposal } = kept(row);
       if (proposal === null || !isSeen(ctx, row)) continue;
+      if (about !== null && !about.includes(String(row.project))) continue;
       const last = items.at(-1);
       if (last !== undefined && items.length === asked.limit) return accept({ items, next: last.id });
       items.push({
@@ -168,6 +188,7 @@ export async function openRun(state: State, ctx: CallContext, asked: ArgsOf<type
         by: String(row.by_actor) as CallContext["caller"],
         machine: Number(row.machine) === 1,
         at: String(row.at) as OpenProposal<C.ScriptProposal>["at"],
+        ...asideOf(row),
       });
     }
     const last = batch.at(-1);
@@ -178,9 +199,15 @@ export async function openRun(state: State, ctx: CallContext, asked: ArgsOf<type
 
 // ---- deciding ----
 
-const decide = (state: State, tx: Transaction, ctx: CallContext, one: Kept, script: string | null) => {
+const decide = (state: State, tx: Transaction, ctx: CallContext, one: Untaken, script: string | null) => {
   const at = state.instant();
-  add(tx, DECISION, { proposal: one.id, project: projectOf(one), script, by_actor: ctx.caller, at });
+  add(tx, one.isAside ? TAKEN : DECISION, {
+    proposal: one.id,
+    project: projectOf(one),
+    script,
+    by_actor: ctx.caller,
+    at,
+  });
   return at;
 };
 
@@ -194,7 +221,7 @@ export const acceptAct: Act<
   judge(state, ctx, args) {
     const refused = actRefused(state, ctx);
     if (refused !== null) return refuse(refused);
-    const one = openOne(state, ctx, args.proposal);
+    const one = untakenOne(state, ctx, args.proposal);
     if (one === null) return refuse("proposal_unknown");
     const taken = must(judgeUptake(SCRIPT_WORK[0], args.taken), "taking up a kind that vouches for nothing");
     const content = "content" in taken ? taken.content : one.proposal;
@@ -227,8 +254,8 @@ export const setAsideAct: Act<
   judge(state, ctx, args) {
     const refused = actRefused(state, ctx);
     if (refused !== null) return refuse(refused);
-    const one = openOne(state, ctx, args.proposal);
-    if (one === null) return refuse("proposal_unknown");
+    const one = untakenOne(state, ctx, args.proposal);
+    if (one === null || one.isAside) return refuse("proposal_unknown");
     const said = textOf(args.reason, SCRIPT_LIMITS.reason, true);
     if (!said.ok) return said;
     const reason = said.value;

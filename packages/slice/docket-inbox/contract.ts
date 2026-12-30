@@ -43,14 +43,14 @@
 // From that record on it may not be listed, and the docket says that one was withdrawn (`withdrawnOf`, by the rule of
 // `slice/docket`).
 //
-// Rule: what an AI suggested of a letter's old file. A document that the team sent as a letter stays while its file gives
-// way to a copy without a passage (`removePassage` of `intake/withholding`). What an AI wrote of the old file may quote
-// the passage: the name, why it suggested it and the summary. So from that moment a suggestion that an AI made until then
-// is answered to nobody, and nobody takes it up or sets it aside; whoever may see its document can still expunge it by its
-// id. The consumer then removes it, on the ground and in the name of the member of the act that this followed, asking the
-// litigation hold of the letter as for a document expunged. Of one decided on before, those words go, and that it was
-// decided stays, with why a member set it aside. What was suggested since stays, as does what a member suggested, and
-// what a filing states.
+// Rule: what an AI suggested of a letter's old file. A document that the team sent as a letter stays while its file
+// gives way to a copy without a passage (`removePassage` of `intake/withholding`). What an AI wrote of the old file may
+// quote the passage: the name, why it suggested it and the summary. So from that moment a suggestion that an AI made
+// until then is answered to nobody, set aside or not, and nobody takes it up or sets it aside; whoever may see its
+// document can still expunge it by its id. The consumer then removes it, on the ground and in the name of the member of
+// the act that this followed, asking the litigation hold of the letter as for a document expunged. Of one decided on
+// before, those words go, and that it was decided stays, with why a member set it aside. What was suggested since
+// stays, as does what a member suggested, and what a filing states.
 //
 // Rule: what a refusal tells. Beyond its code each says what it concerns, and nothing that the caller may not see: the
 // item, the document, the suggestion and the filing by their ids; and as facts (`RefusalFact` of `kernel/ops`) which
@@ -113,9 +113,9 @@ import type {
 import type {
   Acceptance,
   OpenProposal,
-  OpenProposalsAsked,
   ProposalHeld,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   SettingAside,
   WorkHold,
@@ -614,31 +614,35 @@ export const suggestResponse: Op<
   "propose"
 > = suggestResponseImpl;
 
-/** Takes what `kernel/work` asks of such a read, and answers the suggestions no member has decided on, oldest first.
- *  One whose document the caller may not see is left out, and one made of a letter's file that gave way since (rule: what
- *  an AI suggested of a letter's old file). */
+/** Takes what `kernel/work` asks of such a read, and answers the suggestions no member has decided on, or with `aside`
+ *  those set aside, oldest first. By `about`, it answers those alone of a case of a project that is named and that the
+ *  caller sees, or made in a run over such a hidden project. One whose document the caller may not see is left out, and
+ *  so is one whose words were expunged, and one made of a letter's file that gave way since (rule: what an AI suggested
+ *  of a letter's old file). That one made in a run over a hidden project was set aside is told in that project alone,
+ *  once it is taken up too. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const openSuggestedResponses: Op<
-  OpenProposalsAsked,
+  ProposalsAsked,
   readonly OpenProposal<ResponseSuggestion>[],
   ArgumentsMalformed,
   "look"
 > = openSuggestedResponsesImpl;
 
-/** No open suggestion has that id, the caller may not see it, or an AI made it of a letter's file that gave way since
- *  (rule: what an AI suggested of a letter's old file). */
+/** No suggestion of that id waits to be taken up, or, for the act that sets one aside, is open; the caller may not see
+ *  it; or an AI made it of a letter's file that gave way since (rule: what an AI suggested of a letter's old file). */
 export type SuggestionUnknown = "suggestion_unknown";
 
 /** What the member states is not of the document, the case or the edition suggested. */
 export type SuggestionOther = "suggestion_other";
 
-/** Takes a suggestion, how it is taken up, what the filing states in the member's own statement, and which arrival a
- *  response came by, `null` where the member wasn't asked, and files it, found by the assistant, in the commit in which
- *  the suggestion is taken up. It is judged by `foreseeFiling` of `slice/docket` before, and made by its `fileFor`. A
- *  member who takes up a response for somebody is told what its sender should have been told, by `subjectsOf`. A
- *  summary the machine drafted keeps its mark. Rung: reasoned. */
+/** Takes a suggestion, set aside or not, how it is taken up, what the filing states in the member's own statement, and
+ *  which arrival a response came by, `null` where the member wasn't asked, and files it, found by the assistant, in the
+ *  commit in which the suggestion is taken up. It is judged by `foreseeFiling` of `slice/docket` before, and made by
+ *  its `fileFor`. A member who takes up a response for somebody is told what its sender should have been told, by
+ *  `subjectsOf`. A summary the machine drafted keeps its mark. Rung: reasoned. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:3r4djs — How responses are found and placed after publication
 // canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
@@ -649,7 +653,8 @@ export const takeUpResponse: Op<
   "authored"
 > = takeUpResponseImpl;
 
-/** Takes a suggestion and why, or `null`, and sets it aside for good. Rung: terminal. */
+/** Takes a suggestion and why, or `null`, and sets it aside: it is no longer open, and it is kept apart with who set it
+ *  aside, when and why, until a member takes it up. Rung: reversible, by `takeUpResponse`. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const setResponseAside: Op<
   SettingAside,

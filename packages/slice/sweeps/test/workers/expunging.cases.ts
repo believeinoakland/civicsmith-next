@@ -40,14 +40,6 @@ const history = async (w: World, act: string, after: string | null = null, limit
   await w.done("ann", actHistory, { act, after, limit });
 const did = (items: readonly ActEntry[]) => items.map((one) => one.did);
 
-/** The tables, of any package, that hold a word anywhere in a row. */
-const holding = (w: World, word: string): readonly string[] =>
-  w.state.storage.sql
-    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\'")
-    .toArray()
-    .map(({ name }) => String(name))
-    .filter((name) => JSON.stringify(w.state.storage.sql.exec(`SELECT * FROM "${name}"`).toArray()).includes(word));
-
 const versionsOf = async (w: World, act: string): Promise<number> => {
   const read = bundleHistory(w.aboveRecord, await w.as("ann"), id(act), 0, 50);
   return read.ok ? read.value.revisions.length : assert.fail(read.code);
@@ -79,7 +71,7 @@ export const Cases = casesObject({
     assert.equal(await refused(w, { act, instead: lines }), "fields_refused");
     assert.equal(await refused(w, { act, instead: { title: "Agendas", description: "All." } }), "fields_refused");
     await expunge(w, { act, instead: { title: "Agendas", description: null } });
-    assert.deepEqual(holding(w, "Whistlejack"), []);
+    assert.deepEqual(w.holding("Whistlejack"), []);
     const [now] = (await w.done("ann", sweeps, page())).items;
     assert.deepEqual([now?.state, now?.ratified, now?.behind], ["in_force", force.ratified, force.behind]);
     await w.pass(DAY / 2);
@@ -111,7 +103,7 @@ export const Cases = casesObject({
     assert.deepEqual(await expunge(w, { proposal: second }), GONE);
     const { act } = await takeUp(w, third);
     assert.deepEqual(await expunge(w, { proposal: third }), { expunged: true, remains: act });
-    assert.deepEqual(holding(w, "Whistlejack said so"), []);
+    assert.deepEqual(w.holding("Whistlejack said so"), []);
     assert.equal(await refused(w, { proposal: third }), "nothing_to_expunge");
     // One taken up while the hold is asked names the act it became.
     const fourth = await propose(w, asking());

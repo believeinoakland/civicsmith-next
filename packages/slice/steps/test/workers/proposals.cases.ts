@@ -192,13 +192,44 @@ export const Cases = casesObject({
     assert.ok((await open(w, "bo")).some((one) => one.id === placed));
   },
 
-  "a member sets one aside for good, with why or without": async (state, env) => {
+  "one set aside stands apart with who and why, and may be taken up, both acts kept": async (state, env) => {
     const w = await world(state, env);
-    const proposal = await propose(w, step(WORK, on(await w.open(LEASE))));
+    const question = await w.open(LEASE);
+    const proposal = await propose(w, step(WORK, on(question)));
     const aside = await w.done("bo", C.declineStep, { proposal: proposal as never, reason: "It was done in May." });
     assert.deepEqual([aside.by, aside.reason], ["bo", "It was done in May."]);
     assert.deepEqual(await open(w, "bo"), []);
+    assert.equal(
+      await w.refused("ann", C.declineStep, { proposal: proposal as never, reason: null }),
+      "proposal_unknown",
+    );
+    const hidden = await propose(w, step("Walk the harbor", on(question)), "hidden");
+    await w.done("ann", C.declineStep, { proposal: hidden as never, reason: null });
+    const apart = async (who: Name, about: readonly string[] | null = null) =>
+      (await open(w, who, { aside: true, about })).map((one) => [
+        one.id,
+        one.aside?.by,
+        one.aside?.reason,
+        one.taken?.by,
+      ]);
+    const [first, second] = [
+      [proposal, "bo", "It was done in May."],
+      [hidden, "ann", null],
+    ];
+    const both = [
+      [...first, undefined],
+      [...second, undefined],
+    ];
+    assert.deepEqual([await apart("ann", [question]), await apart("bo")], [both, [both[0]]]);
+    assert.deepEqual([await apart("ann", [MINE]), await apart("bo", [MINE])], [[both[1]], []]);
+    for (const one of [proposal, hidden]) await w.done("ann", C.acceptStep, taking(one));
     assert.equal(await w.refused("ann", C.acceptStep, taking(proposal)), "proposal_unknown");
+    assert.deepEqual(await apart("ann"), [
+      [...first, "ann"],
+      [...second, "ann"],
+    ]);
+    // Though everybody sees the step, that a hidden project had set it aside is told there alone.
+    assert.deepEqual([await apart("bo"), await open(w, "ann")], [[[...first, "ann"]], []]);
   },
 
   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
