@@ -1,5 +1,5 @@
 # The action screens: what is left, cut into parts (Port #34, 30 December 2026)
-Branch claude/ui-action, worktree /home/user/ui-action. Part 1 is done (left.md). Sizes are a worker's whole use, reading included.
+Branch claude/ui-action, worktree /home/user/ui-action. Parts 1 to 4 are done (left.md); part 5 is left. Sizes are a worker's whole use, reading included.
 
 ## The screens
 | Screen | Stays | Changes |
@@ -18,13 +18,13 @@ New, all with ui/matter: attaching an action to a stage (`before_attaching`, `at
 | Part | What | Closes | Size |
 |---|---|---|---|
 | **1, done** | main taken in; compiles; Civicsmith's statement in place of a member's claim | nothing in the canon's list; meets `nmhcyeg4s`, and of owed/br-8a.md, `removed` of a determination on Action | about 400,000 |
-| **2. What went, and names** | `wentFrom` (parts.ts, there already) beside the holder (`heldBySaid`; subjectsOf's callers), offices suggested and none (whom.ts), `holder_at`, `events_for`, `norms_in` (choosing.ts, fl25-j.md), every date (`clockSaid`, `proposedSaid`); `kindSaid` takes `label`, so does ui/projects' `project-actions.ts`; `bases` by the way ui/subjects tells how current a law is | `nv120jh7x`, `nkwt7qdap`, `nnz21vspy`, `n17t11jda`, `n66sn2186` | 200,000 |
-| **3. The letter, the packet, the hold against today's contracts** | after pull request 1284. Read each answer's type in slice/filings, filing-templates, counsel-packets, litigation-holds, plan-replies against what its screen shows: codes and fields that no page draws. `askedHere` beside the three buttons. A reader's look at `c415b81c4`'s forms (below) | `n5w88mr6x` only with part 4 | 280,000 |
-| **4. With Matter** | attaching, judging a reply, "Start a letter", in ui/matter with links to ui/action; `removed` of `beforeAttaching` and `EdgeShown` (Matter may have the second: look). Not beside claude/br-act-case or whoever changes ui/matter | `n5w88mr6x`; owed/br-10f.md | 260,000 |
-| **5. Read and landed** | a blind reader of the whole; the drawings (`draw.ts` in the unit's folder was written for the old contracts); the checks of ui/action, ui/projects, ui/home, ui/interface, edge/words, app/plane; the pull request, pr.md written anew | all six at the merge | 300,000 |
+| **2, done. What went, and names** | `wentFrom` (parts.ts, there already) beside the holder (`heldBySaid`; subjectsOf's callers), offices suggested and none (whom.ts), `holder_at`, `events_for`, `norms_in` (choosing.ts, fl25-j.md), every date (`clockSaid`, `proposedSaid`); `kindSaid` takes `label`, so does ui/projects' `project-actions.ts`; `bases` by the way ui/subjects tells how current a law is | `nv120jh7x`, `nkwt7qdap`, `nnz21vspy`, `n17t11jda`, `n66sn2186` | 200,000 |
+| **3. The letter, the packet, the hold against today's contracts: done** | after pull request 1284. Read each answer's type in slice/filings, filing-templates, counsel-packets, litigation-holds, plan-replies against what its screen shows: codes and fields that no page draws. `askedHere` beside the three buttons. A reader's look at `c415b81c4`'s forms (below) | `n5w88mr6x` only with part 4 | 280,000 |
+| **4, done. With Matter** | attaching, judging a reply, "Start a letter", in ui/matter with links to ui/action; `removed` of `beforeAttaching` and `EdgeShown` (Matter may have the second: look). Not beside claude/br-act-case or whoever changes ui/matter | `n5w88mr6x`; owed/br-10f.md | 260,000 |
+| **5. Read and landed** | a blind reader of the whole; the drawings (`draw.ts` in the unit's folder was written for the old contracts); the checks of ui/action, ui/matter, ui/projects, ui/home, ui/interface, edge/words, app/plane; the pull request, pr.md written anew | all six at the merge | 300,000 |
 
 ## c415b81c4, as far as part 1 read it
-Kept: fields of a next version of their own (`begun`, `fieldIn`); a part begun again when somebody changed it (`readsAs`); an action's laws by what comes off and on; a proposal taken up with changes; `asDrafted`; `dayAt`; holds from the dashboard. Dropped, since main has its own: ui/projects' themes and project-people. Changed: a reason for a sentence that stands goes on without a draft's mark, since the contract takes none now. Not read closely: action-taking.ts, counsel-theories.ts, hold-*.ts: part 3 does.
+Kept: fields of a next version of their own (`begun`, `fieldIn`); a part begun again when somebody changed it (`readsAs`); an action's laws by what comes off and on; a proposal taken up with changes; `asDrafted`; `dayAt`; holds from the dashboard. Dropped, since main has its own: ui/projects' themes and project-people. Changed: a reason for a sentence that stands goes on without a draft's mark, since the contract takes none now. action-taking.ts, counsel-theories.ts and hold-*.ts were read closely in part 3; what was wrong is mended.
 
 ## Not this unit's
 ui/subjects, ui/ai, slice/plans, slice/counsel-packets (Port B); the member's claim in the slices (`claimsBreach`, `override`), which 12a takes out: then `CLAIMS_NOTHING` of start-seen.ts, the strip in send-option.ts and the arm `override` of `discloses` (start-judged.ts) go too.

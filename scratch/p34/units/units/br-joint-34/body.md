@@ -140,6 +140,12 @@ Somebody named in a member's signed account isn't held to a recorded basis (`277
 - Item 1217: the 21 on its entries, those on `wzpvt6` but for a public photo in HEIC, TIFF, AVIF or BMP, which still waits for another file.
 - `material-trait`: `nr9s9jwkg`, `nfvs6zsw7`, `nqek36sne`, `njed4bs98`, `npwxkjqzq`, `ncb3ntjbn`, `neya5d1wd`, `nhr7t5crd`. Open stay `njtb640mn`, `nsqz7c64f` and `nb8dm1wjw` (`23w6jr`), and `ny98cshqq`.
 
+## Checks
+
+Passed on this branch, once each, with main taken in: `found/redaction`, `found/jurisdictions`, `slice/case-facts`, `slice/public-docket`, `slice/case-document`, `slice/case-judging`, `slice/publication`, `slice/renditions`, `slice/docket`, `slice/docket-signing`, `slice/case-evidence`, `slice/case-drafts`, `slice/review-copies`, `slice/case-check-forms`, `slice/case-checks`, `slice/case-preparation`, `slice/case-signing`, `slice/success-records`, `tool/case-checker`, `edge/words`, `ui/document`, `ui/published` and `ui/case`. `found/images` passed on its own branch and hasn't changed since. Everything else is left to `ci`.
+
+Four suites failed at first, each by a fault in its own test and none in the code: `slice/case-document`, `slice/docket`, `slice/case-checks` and `tool/case-checker`. The two lists by which `edge/words` knows every code had to learn what photos bring.
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_012hdw2SVp9dCjskWunwVqj8

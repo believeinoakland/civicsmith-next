@@ -19,7 +19,7 @@ Head 6a5af3e7bf, on claude/br-joint-34 as of 0cded9f32f and origin/main as of 13
 | a register's number | always. A proceeding's entry goes under the proceeding's published number, and never with this copy's id |
 | a person as party or thing | neither name nor number, in words or data; a name with a registered person's in it, or one that accuses, by its number or not at all |
 | things past the third | the data and the page have them; they went through the same questions as the first three |
-| `settles` | false tells that something isn't told or another act fits, and never which (ActNamed). A reader who sees all details given can still infer one of the two. Left as A decided it |
+| `settles` | false tells that something isn't told or another act fits, and never which (ActNamed). A reader who sees all details given can still infer one of the two. The first reader narrowed it: true only where another case could be known by the details, so of other acts it tells nothing |
 | the published page, the checker's program | the signed text alone |
 | a review copy and its file | as the case; and by the office alone where a detail was read in a paper nobody looked through. The office's numbers go too |
 | the want and the notice (which other acts fit) | owners alone; an act the owner may not see is told as "there may be others" |
@@ -30,3 +30,5 @@ Not looked at by running: any of these but the letter.
 
 ## Run
 `once`: slice/case-facts test/acts.test.ts (passed), slice/filings test/imported.test.ts (passed after three causes found and mended: the world's option, the form of the number, the stake). No suite.
+
+The first reader's mends and judgements: findings.md.

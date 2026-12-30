@@ -32,3 +32,12 @@
 - 00:41 PORT B: 1244 = PR 1285, in ci. For 12a reread slice/citing's rules 'suggested against a claim', 'another answer', WhetherAgainst, acceptSuggestedVersion: a thing held as cutting against ANOTHER claim doesn't count as decided for this one.
 - 00:54 ui/action PART 1 WRITTEN (47a83343b; plan-34.md, left.md in units/screens-action); flaw n7jtqhner raised. PART 2 STARTED (and part 3's packet/hold as far as it goes).
 - 00:56 ARCH #33 = session_012hdw2UzW88ENrdk9TnxQ8e; told 1246-1249; next free 1250, numbers from it; one line at each merge with item and entries.
+- 01:04 small-p34-2 WRITTEN (e4f8c63dd): BLIND READER STARTED (also its point on expunging in case-drafts). Needs a number from Arch.
+- 01:05 1250 = small-p34-2; its body.md must name the ruling or mark it a reading (reader told). Next free 1251.
+- 01:05 worker.md: writers and readers run no whole check, the lander once (Arch's wish; needless runs are told to Arch in a line). act-case READ (7329f5fd7): SHORT 2nd READER STARTED for 7f05373dc, a992a7aac.
+- 01:05 ORDER with Port B: 1284, joint-34, THEN its 1287 (low; it holds it), then 8b with case-checks (sm-b14-binds b11d1a226 + case-checks, read by its own reader), then act-case, 14a, small-p34-2.
+- 01:09 ui/action PART 2 and most of 3 WRITTEN (ae30ae53e). NEXT WORKER STARTED: rest of 3 (letters, with small-p34-1 merged in), then 4; no test run before part 5.
+- 01:09 act-case READ twice (1425c1801); three known flaws left (findings-2.md): a worker mends them (no known flaws, 525) and reads 10866f0d8.
+- 01:10 JOINT = PR 1288 (506dcae43), all suites passed; but cells' 4th reading found SIX more ways out (mends c35c7311d unread): a question of shape. 5th WORKER STARTED: a small provable rule in found/redaction in place of following every function, on br-joint-34, then merge26. 1287 and 8b wait for it.
+- 01:10 small-p34-2 READ (480c0ef98; the docket's 'anybody can get it' is a session's READING, tell Bob; neeqbgg9j raised). STARTED: short reader of 480c0ef98, who mends neeqbgg9j (case-drafts) and n7jtqhner (action-dates) on the branch.
+- 01:19 ui/action PARTS 3, 4 WRITTEN (2bcc8cfcb). BLIND READER of the whole STARTED (5a); then drawing, checks, PR (5b).
