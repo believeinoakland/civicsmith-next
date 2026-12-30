@@ -46,6 +46,22 @@ export const Cases = casesObject({
     assert.equal(rowsHeld(s).length, 3, "one row of each, told to all");
   },
 
+  // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "where the closed days without the line aren't known a duty is told once as one that may have been due, and never as overdue":
+    async (s) => {
+      const { w, clerk, desk, duty } = await town(s, false);
+      await partOf(w, desk, clerk, captured(w), null);
+      await pass(w, THURSDAY);
+      await pass(w, SUNDAY);
+      await pass(w, SUNDAY, "18");
+      const { ann } = w.ctx;
+      assert.deepEqual(await changesOf(w, duty, ann), BETWEEN);
+      assert.equal((await told(w, duty, ann)).at(-1), "noticed 0");
+      const days = [SATURDAY, `${SATURDAY}/..`];
+      assert.deepEqual(await dueNow(w, duty, ann), { days, why: ["office_lines_unknown"] });
+    },
+
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   "of such a line that one project alone sees, nobody else learns that anything is uncertain": async (s) => {
     const { w, clerk, desk, duty } = await town(s);

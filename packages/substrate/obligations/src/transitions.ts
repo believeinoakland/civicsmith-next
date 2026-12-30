@@ -6,7 +6,7 @@ import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { append, type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { LiveDeadline } from "@civicsmith/substrate-calendar";
+import type { DueDate, LiveDeadline } from "@civicsmith/substrate-calendar";
 import type { Page } from "@civicsmith/substrate-entities";
 import { factOf } from "@civicsmith/substrate-money";
 import type { Norm } from "@civicsmith/substrate-norms";
@@ -38,9 +38,11 @@ import { givenNow, ofEvent, recorded } from "./named.ts";
 import {
   dayOf,
   deriveOccurrence,
+  dueValue,
   evidenceFor,
   type Instance,
   instancesOf,
+  isEndless,
   isWithin,
   limitsOfEvent,
   type MatchSight,
@@ -534,7 +536,11 @@ async function recordPart(
           ? { match: standing.match, dated: standing.dated, evidence: standing.evidence }
           : { match: null, dated: [], evidence: null };
         const reached: OccurrenceState = back === null ? stands : "discharged";
-        const isBetween = reached === "undetermined" && standing.reason === "due_between_days";
+        // Of the days that it may be due on the last has no end where the office's closed days aren't known.
+        const hasNoLast = isEndless(dueValue(its.occurrence.due as unknown as DueDate));
+        const isBetween =
+          reached === "undetermined" &&
+          (standing.reason === "due_between_days" || (hasNoLast && standing.reason === "due_not_computed"));
         const now: Said = {
           ...{ state: reached, ground: back, match: met.match, evidence: met.evidence, isBetween },
           ...{ lies: lies?.lies, isCalledOff: others.calledOff === true },

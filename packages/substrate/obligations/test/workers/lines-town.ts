@@ -27,10 +27,19 @@ import {
 // The desk's own calendar is the town's, open on Friday 14 August 2026; the town clerk's isn't, and nobody works on Sunday.
 export const [THURSDAY, FRIDAY, SATURDAY, SUNDAY] = ["2026-08-13", "2026-08-14", "2026-08-15", "2026-08-16"] as const;
 
+/** Whether closed days are those of offices named, or of a list, and not of every office of the town. */
+const isOfSome = (held: unknown): boolean =>
+  typeof held === "object" && held !== null && ("offices" in held || "list" in held);
+
 /** The town, whose offices' calendars are found as in the product, its clerk, and a desk; and a duty of the desk that is due
- *  one business day after Thursday, a date that the duty states. */
-export async function town(s: DurableObjectState) {
+ *  one business day after Thursday, a date that the duty states. Without `own`, nothing is held of the days on which the
+ *  town's other offices are closed. */
+export async function town(s: DurableObjectState, own = true) {
   const w = await world(s, {
+    profile: (given) => {
+      const holidays = Array.isArray(given.holidays) ? given.holidays : assert.fail("the profile holds closed days");
+      return own ? given : { ...given, holidays: holidays.filter(isOfSome) };
+    },
     before: (_, { calendar, organisations }) => {
       value(registerGoverningLines(calendar, [lineKinds(organisations).lines.part_of]));
       value(
