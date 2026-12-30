@@ -15,6 +15,7 @@ import {
 import { occurrenceAt } from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
 import { BASIS_NAME } from "./declare.ts";
+import { standsForAll } from "./duties.ts";
 import { type Earns, earnsOf, Look, stronger } from "./earns.ts";
 import { FOR_THE_TEAM } from "./legs.ts";
 import { compare, isNone, limitOf, type Now, namedBy, nowOf, type OccurrenceNow, reaches } from "./now.ts";
@@ -69,7 +70,9 @@ export const judgeLeg = (async (
   } else target = leg.leg.target;
   const held = leg.as === "cited" ? null : leg.leg;
   const about: readonly Subject[] = "id" in on ? on.about.map((one) => one.subject) : on.about;
-  const earns = await earnsOf(look, target, about);
+  const { limitedTo } = on;
+  const startedBy = held?.stood?.startedBy ?? null;
+  const earns = await earnsOf(look, target, { about, limitedTo }, startedBy);
   if (leg.as !== "standing") {
     const refused = refusalNow(state, ctx, {
       target,
@@ -79,7 +82,7 @@ export const judgeLeg = (async (
       startedBy: earns.startedBy,
       limited,
       question: "id" in on ? on.id : null,
-      limitedTo: on.limitedTo,
+      limitedTo,
     });
     if (refused !== null) return refused;
   }
@@ -87,6 +90,10 @@ export const judgeLeg = (async (
     earns.now.kind === "inquiry" && earns.now.question !== null
       ? await readsAs(look, earns.now.question, FOR_THE_TEAM)
       : null;
+  const stands =
+    target.kind === "occurrence"
+      ? await standsForAll(state, target, limitedTo, earns.startedBy ?? startedBy)
+      : undefined;
   const judged = new Judged({
     as: leg.as,
     target,
@@ -99,7 +106,7 @@ export const judgeLeg = (async (
       startedBy: earns.startedBy,
       cited,
       through: earns.rows,
-      compared: compare(state, target, earns.now, earns.occurrence, held?.stood?.compared),
+      compared: compare(state, target, earns.now, stands, held?.stood?.compared),
     },
   });
   return accept(judged as object as C.LegJudged);
@@ -133,7 +140,7 @@ export const citableStill: typeof C.citableStill = (reading, _tx, ctx, question,
     through: known?.through ?? [],
     // What was known as the leg was judged stays what a later reading is compared with, so that a move between the two
     // is told. Of a leg nobody could wait for, only how an occurrence stood stays as it was.
-    compared: before?.stood.compared ?? compare(state, target, now, null, known?.compared),
+    compared: before?.stood.compared ?? compare(state, target, now, undefined, known?.compared),
   };
   return accept({ leg: legKeyOf(target, role), target, role, stood });
 };

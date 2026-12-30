@@ -40,6 +40,15 @@ export async function chainRead(
   for (const [id, one] of walked.findings) {
     const { question, version, basis } = one;
     const known = sight.get(id)?.known ?? null;
+    const legs: C.FindingResolved["legs"][number][] = [];
+    for (const [place, read] of one.legs.entries())
+      legs.push({
+        leg: read.held.leg,
+        target: read.held.target,
+        by: read.held.by,
+        seen: seen.get(id)?.[place] === true,
+        conditions: await conditionsTold(state, ctx, read),
+      });
     all &&= known !== null && !isWithheld(state, ctx, known, one.legs, seen.get(id) ?? []);
     findings.set(id, {
       question: question.id,
@@ -47,13 +56,7 @@ export async function chainRead(
       version,
       claim: "claim" in basis ? (basis as C.SuggestedAccount).claim : null,
       seen: known !== null,
-      legs: one.legs.map((read, place) => ({
-        leg: read.held.leg,
-        target: read.held.target,
-        by: read.held.by,
-        seen: seen.get(id)?.[place] === true,
-        conditions: conditionsTold(state, ctx, read),
-      })),
+      legs,
       grounds: basis.grounds,
       origins: originsWithin(state, ctx, walked, id, seen),
       dividedFrom: dividedFrom(state, ctx, question.id),
