@@ -20,6 +20,7 @@ export const standards = vocabulary<Met>()({
   undetermined: "Undetermined",
   none_decides: "because nothing records which edition was adopted",
   two_decide: "because two editions were adopted for the same time",
+  part_undetermined: "because the record doesn't show whether this office was part of the body that adopted one",
   start_undetermined: "because it can't be told when an edition took effect",
   detail_malformed: "What is said about the standard is incomplete.",
   designation_malformed: "The standard's number is missing or too long.",

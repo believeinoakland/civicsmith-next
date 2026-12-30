@@ -688,8 +688,12 @@ function whomItBinds(view: StandardView, { given: { norm, whom, knownThrough }, 
   ];
   const under = Array.isArray(commitments) ? commitments : null;
   const { made } = memory;
-  // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+  // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
   const issued = "entity" in norm.issuer ? norm.issuer.entity : null;
+  // What holds for a body holds for its parts: by its issue but of a standard, by its adoption of any, and nothing decided.
+  const isDecided = norm.kind === "court" || norm.kind === "agency";
+  const isMade = issued !== null && !isDecided && norm.kind !== "standard";
+  const isAdopted = !isDecided && standing(adoptions).length > 0;
   const links = atTimes(readings.referential);
   const takenIn =
     links?.is === "read"
@@ -731,6 +735,7 @@ function whomItBinds(view: StandardView, { given: { norm, whom, knownThrough }, 
         view.liking.language,
       ),
       known.length + byItself.length === 0 ? null : layout("sheet", ...byItself, ...known),
+      isMade || isAdopted ? note(isMade ? "screen.standard.binds-parts" : "screen.standard.binds-parts-adopted") : null,
       // That a law takes it in is a link, read apart: until it is read, nobody can say that nothing binds.
       links === undefined || links.is === "waiting"
         ? note("screen.shell.loading")

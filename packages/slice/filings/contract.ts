@@ -330,6 +330,7 @@ import type { CoverReader, CreditNotYours } from "@civicsmith/slice-review-copie
 import type { Analysis } from "@civicsmith/substrate-analysis";
 import type { DueDate } from "@civicsmith/substrate-calendar";
 import type { AsJson, Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
+import type { LikeCases } from "@civicsmith/substrate-like-cases";
 import type { NormId, Norms } from "@civicsmith/substrate-norms";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { Organisations } from "@civicsmith/substrate-organisations";
@@ -444,6 +445,7 @@ export type FilingsStart = {
   readonly norms: Norms;
   readonly time: Time;
   readonly analysis: Analysis;
+  readonly likeCases: LikeCases;
   readonly obligations: Obligations;
   readonly entities: Entities;
   readonly organisations: Organisations;

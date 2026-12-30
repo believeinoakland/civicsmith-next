@@ -8,8 +8,9 @@ import type { EntityId, Page, PositionMalformed } from "@civicsmith/substrate-en
 import {
   type Adoption,
   type AdoptionHeld,
+  adoptionsFor,
   adoptionsOf,
-  type BindingFactId,
+  type BodyAbove,
   binds,
 } from "@civicsmith/substrate-norm-binding";
 import type * as N from "@civicsmith/substrate-norms";
@@ -133,8 +134,13 @@ export async function standardsByDesignationRun(
 
 // ---- the edition in force ----
 
-/** One of the body's adoptions, with the edition it adopted and the days it may have started. */
-type Dated = { readonly held: AdoptionHeld; readonly edition: C.StandardRead };
+/** An adoption that may hold for the body, its own or, `through` it, one of a body above it; with the edition adopted and
+ *  the days it may have started. */
+type Dated = {
+  readonly held: AdoptionHeld;
+  readonly through: BodyAbove | null;
+  readonly edition: C.StandardRead;
+};
 
 /** The edition in force, resting on one adoption: the lag from the edition's own date to the adoption's start, where
  *  both are single days. */
@@ -150,18 +156,23 @@ function decided(one: Dated): C.EditionInForce {
     standard: one.edition.norm.id,
     edition: one.edition.detail.edition,
     adoption: one.held.adoption.id,
+    through: one.through,
     lagDays: lag,
   };
 }
 
-const undetermined = (why: "none_decides" | "two_decide" | "start_undetermined", among: readonly Dated[]) =>
-  ({ answer: "undetermined", why, adoptions: among.map((one) => one.held.adoption.id) as BindingFactId[] }) as const;
+type Undetermined = Extract<C.EditionInForce, { readonly answer: "undetermined" }>;
+const undetermined = (why: Undetermined["why"], among: readonly Dated[]): Undetermined => ({
+  answer: "undetermined",
+  why,
+  adoptions: among.map((one) => one.held.adoption.id),
+});
 
-/** Which edition the body's adoptions put in force on the date: the adoption that started last on or before it decides.
+/** Which edition the adoptions of one body put in force on the date: the adoption that started last on or before it decides.
  *  A start the call cannot read as days, or a band holding the date, leaves it undetermined; so do two adoptions that
  *  may each have started last, unless both started that one day and adopted the same edition. */
 // canon:qseccr — Which edition was in force for a body on a date is answered from its adoptions, with the lag
-function inForceAmong(adoptions: readonly Dated[], day: number): C.EditionInForce {
+function inForceOf(adoptions: readonly Dated[], day: number): C.EditionInForce {
   const unread = adoptions.filter((one) => one.held.start === null);
   if (unread.length > 0) return undetermined("start_undetermined", unread);
   const days = (one: Dated) => {
@@ -186,6 +197,34 @@ function inForceAmong(adoptions: readonly Dated[], day: number): C.EditionInForc
   if (last.every((one) => one.edition.norm.id === first.edition.norm.id)) return decided(first);
   return undetermined("two_decide", last);
 }
+
+/** Which edition the adoptions of the body and of each body above it put in force, each body's read by themselves: where
+ *  they give different ones, two decide; and an edition of a body that this one is only perhaps part of leaves it open,
+ *  unless the rest give the same. */
+// canon:qseccr — Which edition was in force for a body on a date is answered from its adoptions, with the lag
+// canon:kbbgga — A law that a body passed and a standard that it adopted hold for its departments too, on the same terms as its policies
+function inForceAmong(adoptions: readonly Dated[], day: number): C.EditionInForce {
+  const whose = [...new Set(adoptions.map(({ through }) => through?.body ?? null))];
+  const by = whose.map((body) => adoptions.filter(({ through }) => (through?.body ?? null) === body));
+  const isCertain = ({ through }: Dated): boolean => through === null || through.part === "yes";
+  const told = by.map((all) => inForceOf(all.filter(isCertain), day)).filter(isTold);
+  const [open] = told.filter((one) => one.answer === "undetermined");
+  if (open !== undefined) return open;
+  const editions = told.filter((one) => one.answer === "edition");
+  const [first] = editions;
+  if (editions.some(({ standard }) => standard !== first?.standard))
+    return { answer: "undetermined", why: "two_decide", adoptions: editions.map(({ adoption }) => adoption) };
+  const perhaps = by
+    .filter((all) => !all.every(isCertain))
+    .map((all) => inForceOf(all, day))
+    .filter(isTold)
+    .filter((one) => one.answer === "undetermined" || one.standard !== first?.standard)
+    .flatMap((one) => (one.answer === "edition" ? [one.adoption] : one.adoptions));
+  if (perhaps.length > 0) return { answer: "undetermined", why: "part_undetermined", adoptions: perhaps };
+  return first ?? undetermined("none_decides", []);
+}
+/** Whether a body's own adoptions say anything: none that had begun by the day says nothing of what another's give. */
+const isTold = (one: C.EditionInForce): boolean => one.answer === "edition" || one.why !== "none_decides";
 
 /** One note for each letter, by its id, with the last day. */
 function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
@@ -219,9 +258,9 @@ export function editionAtOf(
       return refuse(bound.code);
     }
     removed.push(...bound.value.removed);
-    const held = adoptionsOf(state.bindings, ctx, edition.norm.id, ask.body);
+    const held = adoptionsFor(state.bindings, ctx, { norm: edition.norm.id, body: ask.body, date: ask.date });
     if (!held.ok) throw new TypeError("standards: an edition just read is unknown to the core");
-    for (const one of held.value) adoptions.push({ held: one, edition });
+    for (const { through, ...one } of held.value) adoptions.push({ held: one, through, edition });
   }
   return accept({ ...inForceAmong(adoptions, day), removed: oneEach(removed) });
 }

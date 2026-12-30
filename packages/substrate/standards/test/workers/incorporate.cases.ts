@@ -142,7 +142,7 @@ export const Cases = casesObject({
     });
   },
 
-  // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+  // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
   "a standard a binding law incorporates binds the body; with nothing recorded that is undetermined": async (s) => {
     const w = await world(s);
     const board = await entity(w);

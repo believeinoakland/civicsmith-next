@@ -8047,7 +8047,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.person.outside-needed": { en: "Say what it is outside of: one rule, or the rules of a body." },
   "screen.person.outside-rule": { en: "One rule" },
   "screen.person.outside-says": {
-    en: "Each is recorded once, with the passage that shows it. It doesn't change yet what is said here of whether a rule binds this office or body.",
+    en: "Each is recorded once, with the passage that shows it. By it, what is made or adopted for the body's parts doesn't bind this office, unless it took it on itself.",
   },
   "screen.person.outside-what": { en: "What is it outside of?" },
   "screen.person.outside-which": { en: "The rule" },
@@ -8743,7 +8743,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.calculation.take-up": { en: "Take it up as proposed" },
   "screen.calculation.take-up-changed": { en: "Take it up with your changes" },
   "screen.calculation.target-benchmark": {
-    en: "a comparison only: a member declared the target a benchmark for this body, which doesn't settle whether it binds it",
+    en: "a comparison only: this body is recorded as outside the target, or a member declared the target a benchmark for it, which doesn't settle whether it binds it",
   },
   "screen.calculation.test": { en: "How is it judged?" },
   "screen.calculation.test-between": { en: "is between" },
@@ -9955,7 +9955,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.standard.apart": { en: "Who relied on it, and who is outside it" },
   "screen.standard.apart-none": { en: "None is recorded that you can see." },
   "screen.standard.apart-says": {
-    en: "Each is recorded with the passage that shows it. Neither changes yet what is said here of whether this rule binds an office.",
+    en: "Each is recorded with the passage that shows it. An office that relied on it is held to it, and one that is outside it isn't, unless it took it on itself.",
   },
   "screen.standard.asked-by": { en: "Asked for by the request" },
   "screen.standard.before-start": { en: "It had not begun yet." },
@@ -9964,6 +9964,12 @@ const INSIDE_SCREEN_WORDS = {
     en: "A member declared this, so that the body can be compared with it. It doesn't settle whether the rule binds the body.",
   },
   "screen.standard.benchmark-for": { en: "Benchmark, not binding on" },
+  "screen.standard.binds-parts": {
+    en: "It also binds the departments and offices of a body that made or adopted it, but not one recorded as outside it.",
+  },
+  "screen.standard.binds-parts-adopted": {
+    en: "It also binds the departments and offices of a body that adopted it, but not one recorded as outside it.",
+  },
   "screen.standard.body": { en: "The body" },
   "screen.standard.body-help": { en: "The office or public body it is about." },
   "screen.standard.body-needed": { en: "Choose the body." },
@@ -10087,11 +10093,11 @@ const INSIDE_SCREEN_WORDS = {
   "screen.standard.outside-every": { en: "Every kind of rule, but not decisions of courts or agencies" },
   "screen.standard.outside-first": { en: "The first day it is outside" },
   "screen.standard.outside-first-help": {
-    en: "Only where the passage states one. Where it states a month or a year, give that one's last day.",
+    en: "Only where the passage states one, and only as exact as it says: 2022-03-15, 2022-03 or 2022.",
   },
   "screen.standard.outside-last": { en: "The last day it is outside" },
   "screen.standard.outside-last-help": {
-    en: "Only where the passage states one. Where it states a month or a year, give that one's first day.",
+    en: "Only where the passage states one, and only as exact as it says: 2022-03-15, 2022-03 or 2022.",
   },
   "screen.standard.outside-no-days": { en: "no first or last day stated" },
   "screen.standard.outside-office-help": {
@@ -10199,8 +10205,12 @@ const INSIDE_SCREEN_WORDS = {
     en: "Say whether this entry corrects the earlier one, or is a later edition or a newer copy.",
   },
   "screen.standard.whom": { en: "Whom it binds, and until when" },
-  "screen.standard.whom-none": { en: "Nothing recorded here says whom it binds." },
-  "screen.standard.whom-none-else": { en: "Nothing recorded here says that it binds anybody else." },
+  "screen.standard.whom-none": {
+    en: "Nobody is recorded here as having adopted it, and no law as imposing it or taking it in.",
+  },
+  "screen.standard.whom-none-else": {
+    en: "Nobody else is recorded here as having adopted it, and no law as imposing it or taking it in.",
+  },
   "screen.standard.whom-says": {
     en: "An office has to follow a rule only while it is in force and binds that office. Record here what the documents show.",
   },
@@ -14481,6 +14491,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.matter.mend-citation": { en: "Check how it is cited." },
   "screen.matter.mend-body": { en: "Record which body it was part of that day." },
   "screen.matter.mend-unread": { en: "Open the rule's document below and see whether it has been read." },
+  "screen.matter.outside": {
+    en: "It doesn't bind the office. The record shows that the office, or one it is part of, is outside this rule.",
+  },
   "screen.matter.compared-only": {
     en: "Compared only: a member declared it a benchmark for the office. That doesn't settle whether it binds.",
   },

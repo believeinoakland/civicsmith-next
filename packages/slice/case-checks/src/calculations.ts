@@ -31,6 +31,7 @@ import {
   readWorkbook,
   standingMark,
 } from "@civicsmith/substrate-analysis";
+import { whatItTells } from "@civicsmith/substrate-like-cases";
 import { citeKey, type Making } from "./making.ts";
 import { calculationGraded, calculationIn } from "./once.ts";
 import { asJson } from "./values.ts";
@@ -57,10 +58,15 @@ async function calculationStated(
   making: Making,
   id: Calculation,
 ): Promise<CaseDocument["calculations"][number] | null> {
-  const { analysis } = making.state.given;
+  const { analysis, likeCases } = making.state.given;
   const read = calculationIn(making.state, { of: making.ctx }, id);
   const graded = calculationGraded(making.state, { of: making.ctx }, id);
   if (!read.ok || graded === null) return null;
+  // The table itself would travel, with acts and people that no rule here lets a case tell of yet.
+  // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
+  // canon:75fk2q — A figure over how a duty's occurrences stand stays inside the team
+  const goesBy = whatItTells(likeCases, making.ctx, id);
+  if (!goesBy.ok || goesBy.value.ofActs) return wantedStated(making, id, "acts_table");
   const { calculation, inputs: given, settings: under } = read.value;
   // What a case is given has nothing of what went, so its owner is told of it apart.
   making.restsOnLeft({ calculation: id }, calculationRemoved(analysis, making.ctx, id));

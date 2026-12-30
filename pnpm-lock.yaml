@@ -5794,6 +5794,9 @@ importers:
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../../substrate/entities
+      '@civicsmith/substrate-like-cases':
+        specifier: workspace:*
+        version: link:../../substrate/like-cases
       '@civicsmith/substrate-money':
         specifier: workspace:*
         version: link:../../substrate/money
@@ -8039,6 +8042,9 @@ importers:
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../../substrate/entities
+      '@civicsmith/substrate-like-cases':
+        specifier: workspace:*
+        version: link:../../substrate/like-cases
       '@civicsmith/substrate-money':
         specifier: workspace:*
         version: link:../../substrate/money
@@ -9144,6 +9150,9 @@ importers:
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../../substrate/entities
+      '@civicsmith/substrate-like-cases':
+        specifier: workspace:*
+        version: link:../../substrate/like-cases
       '@civicsmith/substrate-norms':
         specifier: workspace:*
         version: link:../../substrate/norms
@@ -20906,6 +20915,15 @@ importers:
       '@civicsmith/slice-steps':
         specifier: workspace:*
         version: link:../../packages/slice/steps
+      '@civicsmith/substrate-analysis':
+        specifier: workspace:*
+        version: link:../../packages/substrate/analysis
+      '@civicsmith/substrate-datasets':
+        specifier: workspace:*
+        version: link:../../packages/substrate/datasets
+      '@civicsmith/substrate-like-cases':
+        specifier: workspace:*
+        version: link:../../packages/substrate/like-cases
       '@civicsmith/world':
         specifier: workspace:*
         version: link:../world

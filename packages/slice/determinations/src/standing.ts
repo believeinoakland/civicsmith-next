@@ -4,6 +4,7 @@ import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { upwardMark } from "./above.ts";
 import { answersPinned, heldFor, isBroken } from "./answers.ts";
 import { type BodiesPin, bodiesPinned } from "./bodies.ts";
 import type { Eyes } from "./eyes.ts";
@@ -25,7 +26,7 @@ import type { State } from "./state.ts";
  *  that tell what these turn on; what it turned on whether it was in force, and whether another version that the answer
  *  names was; what it turned on whether it bound the office; by what a change of it is told later (`grounds.ts`); by
  *  what a correction of an office is (`bodies.ts`); and the adoptions and impositions that were gone by then though no
- *  feed told it (`gone.ts`). It holds ids alone and no day, since a document that states one may go. */
+ *  feed told it (`gone.ts`); and a mark of what the office was part of (`upwardMark`). It holds ids alone and no day, since a document that states one may go. */
 // canon:2fvj3r — Expunging
 export type NormPin = {
   readonly mark: Mark;
@@ -33,6 +34,7 @@ export type NormPin = {
   readonly grounds: Grounds;
   readonly offices: BodiesPin;
   readonly gone: readonly string[];
+  readonly upward: string;
 };
 const jsonOf = (pin: NormPin | QuestionPin): string => canonicalJson(pin as unknown as JsonValue);
 export const pinIn = <T extends NormPin | QuestionPin>(pin: string): T => JSON.parse(pin) as T;
@@ -61,10 +63,11 @@ export const stoodNow: StoodNow = (eyes, tx, stated, rests, questions) => {
       const leads = [...new Set(grounds.grounds.map(({ lead }) => lead))];
       const offices = bodiesPinned(state, one.norm);
       const gone = goneFacts(state, stated.office, leads).map(({ thing }) => thing);
+      const upward = upwardMark(state, stated.office);
       return {
         what: "norm" as const,
         name: normKey(one.norm, one.portion),
-        pin: jsonOf({ mark: marked, bound, grounds, offices, gone }),
+        pin: jsonOf({ mark: marked, bound, grounds, offices, gone, upward }),
       };
     }),
     ...answersPinned(state, eyes.ctx, stated, stated.norms),

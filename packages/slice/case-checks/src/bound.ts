@@ -5,17 +5,19 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { openToAll, thingsSeen } from "@civicsmith/slice-project-stances";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import {
-  adoptionsOf,
   type BindingBasis,
   type BindingRead,
   type BindingTurnsOn,
   bindingTurnsOn,
   bindsWithout,
+  bodiesAbove,
+  daysToAsk,
 } from "@civicsmith/substrate-norm-binding";
 import { type NormId, normDocuments } from "@civicsmith/substrate-norms";
-import { officeReadAs } from "@civicsmith/substrate-organisations";
+import { lineSeenBy, officeReadAs } from "@civicsmith/substrate-organisations";
 import { eventDocuments, limitedTo } from "@civicsmith/substrate-time";
 import type { Making } from "./making.ts";
+import type { State } from "./state.ts";
 
 /** Whether a document counts in a project: it is held and in use, and every member may see it, or it is limited to projects of which
  *  this is one. What another project alone holds counts for nothing, and nothing says so. */
@@ -43,22 +45,20 @@ function restingElse({ state: { given } }: Making, leads: readonly BindingTurnsO
     const read = eventDocuments(given.time, whole, event as Id<string>);
     return read.ok ? read.value : null;
   };
+  const ofLine = (line: string) => {
+    const by = lineSeenBy(given.organisations, line as Id<string>);
+    if (by === null) return null;
+    const events = by.events.map(ofEvent);
+    return events.includes(null) ? null : [...by.documents, ...events.flatMap((one) => one ?? [])];
+  };
   return new Set(
-    leads.flatMap(({ norm, facts, laws, events }): string[] => {
-      const adoptions = adoptionsOf(given.bindings, whole, norm);
-      const cites = new Map(
-        adoptions.ok ? adoptions.value.map(({ adoption }) => [String(adoption.id), adoption.cites.document]) : [],
-      );
-      return [
-        ...facts.filter((fact) => {
-          const document = cites.get(fact);
-          return document !== undefined && isLost([document]);
-        }),
-        ...laws.filter((law) => isLost(ofNorm(law))),
-        ...events.filter((event) => isLost(ofEvent(event))),
-        ...(isLost(ofNorm(norm)) ? [norm] : []),
-      ];
-    }),
+    leads.flatMap(({ norm, facts, lines, laws, events }): string[] => [
+      ...facts.filter(({ document }) => isLost([document])).map(({ fact }) => fact),
+      ...lines.filter((line) => isLost(ofLine(line))),
+      ...laws.filter((law) => isLost(ofNorm(law))),
+      ...events.filter((event) => isLost(ofEvent(event))),
+      ...(isLost(ofNorm(norm)) ? [norm] : []),
+    ]),
   );
 }
 
@@ -67,30 +67,74 @@ function restingElse({ state: { given } }: Making, leads: readonly BindingTurnsO
 const isAnotherDays = (basis: BindingBasis): boolean =>
   "incorporatedBy" in basis
     ? basis.incorporatedBy.restsOn?.some(isAnotherDays) === true
-    : !("benchmark" in basis || "kindDefault" in basis);
-/** What a leg may say of a read. It is cited of an act whose day isn't told, so what binds the body on another day is no
- *  benchmark. */
-const answerOf = ({ answer, restsOn }: BindingRead): BindingRead["answer"] =>
-  answer === "benchmark" && restsOn.some(isAnotherDays) ? "undetermined" : answer;
+    : !("benchmark" in basis || "outside" in basis || "kindDefault" in basis);
+const isOutside = ({ restsOn }: BindingRead): boolean => restsOn.some((one) => "outside" in one);
+/** What a leg may say of a read: of what binds the body on another day it isn't said that it is a benchmark, but where, on
+ *  the day of its act, the record shows the body to be outside it. */
+const answerOf = (read: BindingRead, isActs: boolean): BindingRead["answer"] =>
+  read.answer === "benchmark" && read.restsOn.some(isAnotherDays) && !(isActs && isOutside(read))
+    ? "undetermined"
+    : read.answer;
 
-/** How a norm binds a body on a day by what counts in the project and may go, with its grounds; `undetermined` also where
- *  all that counts leads to anything else; and `null` where it can't be read. */
+type Ask = { readonly norm: NormId; readonly body: EntityId };
+/** What it turns on whether a norm binds a body, whatever counts; `null` where it can't be read. */
+export function turnsOn({ given }: State, { norm, body }: Ask): readonly BindingTurnsOn[] | null {
+  const { bindings, organisations, whole } = given;
+  const above = bodiesAbove(bindings, whole(), { body, date: null });
+  if (!above.ok) return null;
+  const isBody = (one: EntityId) => officeReadAs(organisations, one) === body;
+  const leads = bindingTurnsOn(bindings, whole(), norm, isBody, above.value.above);
+  return leads.ok ? leads.value : null;
+}
+/** Of the grounds that an answer of one day names, those that make it: where it binds the last alone, since those before
+ *  were looked at first and may not hold; and of a benchmark no ground that would make it bind. The body's own record of
+ *  being outside shows it by itself, and one on a way there may be of a body that it is only perhaps part of. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+function groundsMaking({ answer, restsOn }: BindingRead): readonly BindingBasis[] {
+  if (answer === "binds") return restsOn.slice(-1);
+  const isOwn = (one: BindingBasis): boolean => "outside" in one && one.outside.lines.length === 0;
+  const hasOwn = restsOn.some(isOwn);
+  return restsOn.filter((one) => "benchmark" in one || isOwn(one) || ("outside" in one && !hasOwn));
+}
+
+/** The days of an act, by what may go. */
+export type Span = { readonly first: string; readonly last: string };
+export type Bound = {
+  readonly answer: BindingRead["answer"];
+  /** The grounds that make the answer on any of the days; none where it is `undetermined`. */
+  readonly by: readonly BindingBasis[];
+};
+const UNTOLD: Bound = { answer: "undetermined", by: [] };
+/** How a norm binds a body by what counts in the project and may go: over the acts given, on every day on which that may
+ *  turn for one of them (`daysToAsk`), or on one day. `undetermined` where two days differ, and where all that counts
+ *  leads to anything else; and `null` where it can't be read. */
+// canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+// canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
-export function boundAs(
+export function boundOver(
   making: Making,
-  ask: { readonly norm: NormId; readonly body: EntityId; readonly date: string },
-): Pick<BindingRead, "answer" | "restsOn"> | null {
-  const { bindings, organisations, whole } = making.state.given;
-  const isBody = (one: EntityId) => officeReadAs(organisations, one) === ask.body;
-  const leads = bindingTurnsOn(bindings, whole(), ask.norm, isBody);
-  if (!leads.ok) return null;
+  ask: Ask,
+  leads: readonly BindingTurnsOn[],
+  on: { readonly acts: readonly Span[] } | { readonly day: string },
+): Bound | null {
+  const { bindings, whole } = making.state.given;
   const counts: Is = (document) => countsIn(making, document);
   const goes: Is = (document) => counts(document) && making.mayGo(document);
-  const [all, going] = [counts, goes].map((is) =>
-    bindsWithout(bindings, whole(), ask, restingElse(making, leads.value, is)),
-  );
-  if (all?.ok !== true || going?.ok !== true) return null;
-  const answer = answerOf(going.value);
-  return { answer: answer === answerOf(all.value) ? answer : "undetermined", restsOn: going.value.restsOn };
+  const [lost, lostGoing] = [restingElse(making, leads, counts), restingElse(making, leads, goes)];
+  const isActs = "acts" in on;
+  const days = isActs ? on.acts.flatMap((act) => daysToAsk(act, leads)) : [on.day];
+  const reads: BindingRead[] = [];
+  for (const date of new Set(days)) {
+    const [all, going] = [lost, lostGoing].map((without) => bindsWithout(bindings, whole(), { ...ask, date }, without));
+    if (all?.ok !== true || going?.ok !== true) return null;
+    const answer = answerOf(going.value, isActs);
+    if (answer !== answerOf(all.value, isActs)) return UNTOLD;
+    reads.push({ ...going.value, answer } as BindingRead);
+  }
+  const [first] = reads;
+  if (first === undefined || first.answer === "undetermined") return UNTOLD;
+  // Outside on one day and a benchmark by a member's word alone on another are two answers (`isOutside`).
+  const isSame = (one: BindingRead): boolean => one.answer === "binds" || isOutside(one) === isOutside(first);
+  const isAlike = reads.every((one) => one.answer === first.answer && isSame(one));
+  return isAlike ? { answer: first.answer, by: reads.flatMap(groundsMaking) } : UNTOLD;
 }

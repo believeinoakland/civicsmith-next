@@ -17,6 +17,8 @@ import { itsWords, pieceShown, plain } from "./things.ts";
 function againstBy({ standing }: Pick<Judged, "standing">, one: Rule): "had" | "compared" | null {
   if (standing.is === "undetermined" || one.says === null) return null;
   if (one.reads === "not_followed") return "had";
+  // A rule that the office is outside of is one that it is held to by nothing, and is compared with by nothing either.
+  if (one.binds?.restsOn.some((basis) => "outside" in basis) === true) return null;
   return one.binds?.answer === "benchmark" && workedOut(one)?.worked.states.compares === "not_as_it_asks"
     ? "compared"
     : null;

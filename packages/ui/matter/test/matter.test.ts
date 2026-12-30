@@ -803,6 +803,30 @@ test("a declared benchmark reads undetermined and compared only, with its differ
   assert.ok(says("screen.matter.criteria-compared") && !says("screen.matter.criteria"));
 });
 
+// canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
+// canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+test("a rule that the office stands outside of is said not to reach it and is set against it nowhere, though it was declared a benchmark; one that binds it as a part of another, or since it relied on it, binds", () => {
+  const outside = { outside: { fact: "NBF-2", lines: [] } };
+  const compares = { shows: shows("undetermined", { compares: "not_as_it_asks" }) };
+  const apart = matterOn({
+    norms: [
+      norm("undetermined", {
+        ...compares,
+        binds: { answer: "benchmark", restsOn: [outside, { benchmark: "NBF-1" }], removed: [] },
+      }),
+    ],
+  });
+  assert.ok(apart.says("screen.matter.outside") && !apart.says("screen.matter.compared-only"));
+  assert.ok(!apart.says("screen.matter.published-form"));
+  for (const by of [{ partOf: { body: "ENT-9", lines: ["L1"], by: { issued: true } } }, { reliance: "NBF-3" }]) {
+    const bound = matterOn({
+      norms: [norm("not_followed", { binds: { answer: "binds", restsOn: [outside, by], removed: [] } })],
+    });
+    assert.ok(bound.says("screen.matter.binds") && !bound.says("screen.matter.outside"));
+    assert.ok(bound.says("screen.matter.criteria"));
+  }
+});
+
 // canon:nh6ewp — The published form of an obligation-against-act finding
 test("why it happened is asked and told only while a rule wasn't followed, and what was said of it can still be removed", () => {
   const { says, acts } = matterOn();

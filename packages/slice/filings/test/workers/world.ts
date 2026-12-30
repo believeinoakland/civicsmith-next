@@ -34,6 +34,7 @@ import { normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
 import { aboveOf, breachEffectsOf, determinationsOf, importingOf, stancesOf } from "@civicsmith/world-actions";
 import { publicReadOf } from "@civicsmith/world-drafts";
+import { likeCasesOf } from "@civicsmith/world-stances/like-cases";
 import {
   FILINGS_ITEMS,
   FILINGS_PACKAGE,
@@ -64,6 +65,7 @@ export const filingsOf = starter("slice-filings", (w) => {
   const { withholding } = captureFamilyOf(w);
   const made = value(
     startFilings({
+      likeCases: likeCasesOf(w),
       store: own.store,
       ops: own.ops,
       scheduler: own.scheduler,

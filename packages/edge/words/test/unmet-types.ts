@@ -1689,7 +1689,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["AdjustedReader"],
   },
   "substrate/norm-binding": {
-    between_packages: ["BindingChanged", "BodyAbove"],
+    between_packages: ["BindingChanged", "BindingFact", "BodyAbove"],
     starting: ["RegistrationRefused"],
   },
   "substrate/norms": {

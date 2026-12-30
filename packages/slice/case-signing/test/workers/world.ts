@@ -2,6 +2,7 @@
 // `slice/projects`, each started by its own start, and this package over them. The two slots of `slice/case-checks` are
 // filled by hand, with what a test puts in `slotsOf`; and a test may have something happen, or fail, while a call waits:
 // as those slots are read, or as the file store is asked (`hooksOf`).
+
 import { registerRegisterFiles } from "@civicsmith/intake-text";
 import { CREDENTIALS_PACKAGE, type KeyEntry, keyRoster } from "@civicsmith/kernel-credentials";
 import { provideOp } from "@civicsmith/kernel-ops";
@@ -70,6 +71,7 @@ import {
   reviewCopiesOf,
 } from "@civicsmith/world-drafts";
 import { joiningOf, leaveLife, leaveOpened, stancesOf } from "@civicsmith/world-stances";
+import { likeCasesOf } from "@civicsmith/world-stances/like-cases";
 import { docketOf, docketSigningOf, importingOf, stepsOf } from "@civicsmith/world-stances/reevaluating";
 import { STANDING_ACTS_FAMILY_FORGETTERS, startStandingActsFamily } from "@civicsmith/world-standing-acts";
 import { CASE_SIGNING_ITEMS, CASE_SIGNING_PACKAGE, startCaseSigning } from "../../contract.ts";
@@ -294,6 +296,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
   );
   const checking = value(
     startCaseChecks({
+      likeCases: likeCasesOf(w),
       cover: authority.cover,
       store: own.store,
       ops: own.ops,

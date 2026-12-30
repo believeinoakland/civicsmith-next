@@ -3,6 +3,7 @@
 // finding that no case has published yet.
 import { type Id, instantAt } from "@civicsmith/kernel-grammar";
 import { type Calculation, type CalculationForCase, calculationForCase } from "@civicsmith/substrate-analysis";
+import { whatItTells } from "@civicsmith/substrate-like-cases";
 import { obligationOf, occurrenceAt } from "@civicsmith/substrate-obligations";
 import { dayOf, dueOf } from "./blanks.ts";
 import type { Eyes } from "./sight.ts";
@@ -50,14 +51,18 @@ function calculationTold({ calculation, inputs, workbook }: CalculationForCase):
     ...[counted(apart.undetermined, "rows set aside"), counted(apart.withdrawn, "withdrawn")],
   ];
 }
-/** What a calculation says, `null` where the call may not see it whole. */
+/** What a calculation says, `null` where the call may not see it whole; and of one that goes by a frozen table of acts, or
+ *  of which that can't be told, since nothing of it leaves the team yet. */
+// canon:75fk2q — A figure over how a duty's occurrences stand stays inside the team
 // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
 export function calculationTexts(eyes: Eyes, id: Id<"CALC">): Texts | null {
   if (!eyes.sees(id)) return null;
-  const { analysis, whole } = eyes.state.given;
+  const { analysis, likeCases, whole } = eyes.state.given;
   const read = (ctx: Eyes["ctx"]) => calculationForCase(analysis, ctx, id);
   const held = given(eyes, read(eyes.ctx), () => read(whole()));
-  return held === null ? null : calculationTold(held);
+  if (held === null) return null;
+  const goesBy = whatItTells(likeCases, eyes.ctx, id);
+  return !goesBy.ok || goesBy.value.ofActs ? null : calculationTold(held);
 }
 
 /** What an occurrence of a duty says as it stands now: what was owed, by whom and to whom, what set it running, when it

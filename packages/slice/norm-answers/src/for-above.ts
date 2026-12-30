@@ -13,6 +13,7 @@ import { actHeld } from "./act.ts";
 import { allCount, isGone, tellsProject } from "./counts.ts";
 import {
   boundOn,
+  daysBinding,
   forceOn,
   forceTold,
   listOf,
@@ -240,8 +241,8 @@ export const stoodFor: typeof C.stoodFor = (handle, of, mayGo, within) => {
   const over = "none" in list ? null : standsThen(going, within, pair, list, days).overriding;
   return {
     ...stoodThen(going, within, pair, days),
-    by: on.map((date) => ({
-      inForce: forceOn(going, within, pair, date) as C.NormThen["inForce"],
+    by: (days === null ? [] : daysBinding(going, pair, days)).map((date) => ({
+      inForce: on.includes(date) ? (forceOn(going, within, pair, date) as C.NormThen["inForce"]) : null,
       binds: boundOn(going, within, pair, date) as C.NormThen["binds"],
     })),
     overriddenBy: over?.flatMap(({ law, citation }) => (law === null ? [citation] : [])) ?? null,

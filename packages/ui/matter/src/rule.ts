@@ -105,7 +105,7 @@ function forceOf(things: Things, inForce: Rule["inForce"]): View {
     ? undetermined(because)
     : line(said(codeWord("norms.in-force-answer.answer", answer)), because);
 }
-/** Whether it binds the office. One that is only compared with says that a member's declaration alone makes it so, which
+/** Whether it binds the office. One that it is recorded as outside of doesn't. One that is only compared with says that a member's declaration alone makes it so, which
  *  doesn't settle whether it binds. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 const bindsOf = (things: Things, norm: string, binds: Rule["binds"]): View =>
@@ -115,7 +115,9 @@ const bindsOf = (things: Things, norm: string, binds: Rule["binds"]): View =>
       ? undetermined(said(codeWord("norm-binding", binds.why)))
       : binds.answer === "binds"
         ? said("screen.matter.binds")
-        : line(said("screen.matter.compared-only"), ...declaredBy(things, norm, binds.restsOn));
+        : binds.restsOn.some((one) => "outside" in one)
+          ? said("screen.matter.outside")
+          : line(said("screen.matter.compared-only"), ...declaredBy(things, norm, binds.restsOn));
 /** Who declared it a benchmark, and when. */
 function declaredBy(things: Things, norm: string, restsOn: NonNullable<Rule["binds"]>["restsOn"]): readonly View[] {
   const read = things.read("norm", norm);
