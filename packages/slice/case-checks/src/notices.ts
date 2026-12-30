@@ -396,8 +396,15 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
   left_out_others: ({ now: { ofRules, left } }) =>
     (left?.stated?.others ?? ofRules?.leftOut?.others) === true ? [{}] : [],
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
-  left_out_against: ({ now: { ofRules } }) =>
-    (ofRules?.against ?? []).map(({ named, part, ...rule }) => ({ ...ruleOf(rule), named, part })),
+  left_out_against: ({ now: { ofRules, left } }) => {
+    // One whose name has a word of a name kept inside is told by no name (`left-out.ts`).
+    const isNamed = ({ norm, portion }: RuleOf): boolean =>
+      left === null || left.stated?.rules.some((one) => one.norm === norm && one.portion === portion) === true;
+    return (ofRules?.against ?? []).map(({ named, part, ...rule }) => ({
+      ...ruleOf(rule),
+      ...{ named: named && isNamed(rule), part },
+    }));
+  },
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
   rule_reads_otherwise: ({ now: { ofRules } }) =>
     (ofRules?.otherwise ?? []).map(({ last, part, read, reads, ...rule }) => ({

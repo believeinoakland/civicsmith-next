@@ -13,6 +13,8 @@ import { paragraph } from "@civicsmith/world/slice-content";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import * as C from "../../contract.ts";
 import { findingKey } from "../../src/chain.ts";
+import { composerOf } from "../../src/composer.ts";
+import type { State } from "../../src/state.ts";
 import { CODE, composed, drafted, finding, judged, kept, normIn, wants, worded } from "./support.ts";
 import { checksOf, world } from "./world.ts";
 
@@ -21,10 +23,13 @@ const NOTHING = { rules: [], evidence: [], suggestions: [], events: [], ends: []
 const ENDED = { lastDay: "2026-11-15", exact: true } as const;
 
 /** A finding that rests on a duty due on 1 December, whose law ended on 15 November by the first paragraph of the paper
- *  given, `null` for the law's own; its draft, and the case composed of it as often as is asked. */
-async function begun(w: World, paper: string | null) {
+ *  given, `null` for the law's own; its draft, and the case composed of it as often as is asked. With `isUnlooked` the law
+ *  is in a paper that wasn't public and that nobody looked through. */
+async function begun(w: World, paper: string | null, isUnlooked = false) {
   const { entity: port } = await w.done("ann", createEntity, { kind: "office", label: "Port Office", aliases: [] });
-  const { document: code } = await capture(w, "https://port.example.gov/code", CODE);
+  const { document: code } = isUnlooked
+    ? await bring(w, CODE)
+    : await capture(w, "https://port.example.gov/code", CODE);
   const bound = (on: string, document: string) => ({
     ...{ stated: true, date: day(on), cites: { document, extent: paragraph(0) } },
   });
@@ -46,7 +51,7 @@ async function begun(w: World, paper: string | null) {
   const { occurrences } = await w.done("ann", occurrencesOf, { obligation, asOf, from: null, to: null });
   const occurrence = occurrences[0]?.key ?? assert.fail("the duty has no occurrence");
   const question = await finding(w, [{ target: { kind: "occurrence", obligation, occurrence } } as never]);
-  const draft = await drafted(w, [question], [code]);
+  const draft = await drafted(w, [question], isUnlooked ? [] : [code]);
   const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
   const compose = async (more: Readonly<Record<string, unknown>> = {}) => {
     await w.pass(SECOND);
@@ -119,6 +124,21 @@ export const Cases = casesObject({
       await w.settle();
       const { causes, expunged } = C.whatMoved(checksOf(w), of, null);
       assert.deepEqual([causes.includes("left_out_changed"), expunged], [true, true]);
+    },
+
+  // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+  "a copy for review says only that something was left out, where nobody looked through the paper that shows the end":
+    async (state, env) => {
+      const w = world(state, env);
+      const composer = composerOf(checksOf(w) as unknown as State);
+      const made = await (await begun(w, null, true)).compose();
+      const duty = ({ facts }: { readonly facts: { readonly chain: unknown } }) =>
+        (facts.chain as readonly ChainFinding[] | null)?.[0]?.legs[0] as OnDuty | undefined;
+      assert.equal(duty(made.evidence)?.occurrence.ended?.shownIn.length, 1);
+      const { evidence } = value(await composer.compose(await w.as("ann"), made.asked.draft));
+      const cut = duty(evidence)?.occurrence ?? assert.fail("the copy has no chain");
+      assert.deepEqual([cut.due, "ended" in cut], [null, false]);
+      assert.deepEqual(evidence.facts.leftOut, { ...NOTHING, others: true });
     },
 
   // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose

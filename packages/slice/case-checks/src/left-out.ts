@@ -335,9 +335,11 @@ class Naming {
    *  words, and a rule unless its name has a word of a name that is kept inside. */
   // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
   mayName(thing: LeftOutThing): boolean {
-    if (thing.is === "rule") return !hasNameInside(this.#making.telling, [thing.title, thing.citedAs]);
+    if (thing.is === "rule") return this.mayCite(thing);
     return this.mayStand(thing.is === "document" ? [thing.title] : []);
   }
+  mayCite = ({ title, citedAs }: Pick<LeftOutOfCase["rules"][number], "title" | "citedAs">): boolean =>
+    !hasNameInside(this.#making.telling, [title, citedAs]);
   /** How much the case's checks find that would keep words out of it, were these among the publisher's own: a person with
    *  no basis, a home's details, that somebody broke a rule, or an hour that would tell of a source. */
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
@@ -576,7 +578,8 @@ export async function leftOutStated(
     const papers = found.from.flatMap(({ document }) => (making.stated(document) === null ? [document] : []));
     for (const id of found.by === null ? papers : [found.by, ...papers]) names.add(id);
   }
-  const rules = ofRules?.named ?? [];
+  const rules = (ofRules?.named ?? []).filter(naming.mayCite);
+  if (rules.length < (ofRules?.named.length ?? 0)) others = true;
   const isAny =
     rules.length + evidence.length + suggestions.length + events.length + ends.length > 0 || others || othersAside;
   return {
