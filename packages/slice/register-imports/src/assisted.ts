@@ -310,8 +310,9 @@ export async function proposeRun(
 export async function openProposalsRun(
   state: State,
   ctx: CallContext,
-  { request, after, limit, aside = false, about = null }: ProposalsAsked,
+  asked: ProposalsAsked,
 ): Answered<RegistersPage<OpenProposal<C.RegisterProposal>>, "arguments_malformed" | "position_malformed"> {
+  const { request, after, limit, aside = false, about = null } = asked;
   // A place that names a proposal the call isn't told of is none, though it stands there: else the refusal would tell
   // of it.
   const from = after === null ? null : (proposalTold(state, ctx, after)?.held ?? null);
@@ -353,7 +354,10 @@ export async function openProposalsRun(
       ...(held.aside === null ? {} : { aside: held.aside }),
       ...(held.taken === null ? {} : { taken: held.taken }),
     }));
-  return accept({ items, next: found.length > limit ? (items.at(-1)?.id ?? after) : null });
+  const last = items.at(-1);
+  if (found.length <= limit) return accept({ items, next: null });
+  // All of a page went at once, as one run's may: with no place to read on from, the older ones would never be told.
+  return last === undefined ? openProposalsRun(state, ctx, asked) : accept({ items, next: last.id });
 }
 
 // ---- decided ----
