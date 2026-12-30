@@ -284,6 +284,8 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     /** Members who may not contribute. */
     idle: new Set<string>(),
     left: new Set<string>(),
+    /** Who owns every project they see, beside those who own one. */
+    owning: new Set<string>(),
     hold: false as boolean | null,
     /** Whether the team's scanner answers. */
     scans: true,
@@ -393,7 +395,11 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   const sight = (ctx: CallContext, project: Id<string>) =>
     ctx.sight.projects === "all" || ctx.sight.projects.includes(project);
   const position = (ctx: CallContext, project: Id<string>) =>
-    ctx.sight.projects === "all" || !ctx.sight.projects.includes(project) ? null : ("joined" as const);
+    ctx.sight.projects === "all" || !ctx.sight.projects.includes(project)
+      ? null
+      : OWNERS[project]?.includes(ctx.caller) || here.owning.has(ctx.caller)
+        ? ("owner" as const)
+        : ("joined" as const);
   const activeMember = (member: string) => CALLERS[member]?.class === "interface" && !here.left.has(member);
 
   const joined = (project: Id<string>, member: string) =>
