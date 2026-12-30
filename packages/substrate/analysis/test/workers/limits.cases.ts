@@ -33,10 +33,10 @@ import {
 const LEAST = { value: "0.4", sign: "+", precision: "exact" };
 const textOf = ({ held }: Norm) => (held.state === "text" ? held.text[0] : undefined) ?? assert.fail("it holds text");
 
-/** A policy of the body that wants at least 0.4, with portion 2; limited to project A where asked. */
-async function pledged(w: World, body: string, citation: string, restricted = false, more = {}): Promise<Norm> {
+/** A policy of the body that wants at least 0.4, or what is given, with portion 2; limited to project A where asked. */
+async function pledged(w: World, body: string, citation: string, restricted = false, more = {}, least = LEAST) {
   const over = { citation, ...more };
-  const held = await targetPolicy(w, body, "at_least", LEAST, false, restricted, undefined, over);
+  const held = await targetPolicy(w, body, "at_least", least, false, restricted, undefined, over);
   await wrote(w, holdPortion, { norm: held.id, path: "2", passage: textOf(held), requires: [] });
   return held;
 }
@@ -167,7 +167,7 @@ export const Cases = casesObject({
 
   // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
   // canon:8ghvb1 — Undetermined is a first-class answer
-  "one that measured a duty says no more whether its rule was met once that may not have stood, to whoever sees why":
+  "one that met a duty says so no more once its rule may not have stood, to whoever sees why, and one that didn't still doesn't":
     async (s) => {
       const w = await world(s);
       const harbour = await entity(w, "body", "Harbour Board");
@@ -176,21 +176,47 @@ export const Cases = casesObject({
       const [one] = (await looked(w, occurrencesOf, { obligation, ...at })).occurrences;
       if (one === undefined) assert.fail("the duty derives one occurrence");
       const { key: occurrence, trigger, due } = one;
-      const pledge = await pledged(w, harbour, "Harbour Pledge 12");
-      const { id: calculation } = await (await measuring(w))(pledge, { evidenceOf: [{ obligation, occurrence }] });
-      await wrote(w, acceptCalculation, { calculation, reason: "It is so." });
-      const rule = { norm: pledge.id, path: null, body: harbour };
-      const of: EvidenceAsk = { obligation: obligation as ObligationId, version: 1, occurrence, trigger, due, rule };
-      const says = (ctx: CallContext) =>
-        value(occurrenceEvidence(w.analysis)(ctx, of)).evidence.map(({ current, meets }) => [current, meets]);
-      assert.deepEqual([says(w.ctx.ann), says(w.ctx.bo)], [[[true, false]], [[true, false]]]);
+      const measured = await measuring(w);
+      const low = { ...LEAST, value: "0.2" };
+      const [met, missed] = [
+        await pledged(w, harbour, "Harbour Pledge 12", false, {}, low),
+        await pledged(w, harbour, "Harbour Pledge 13"),
+      ];
+      for (const pledge of [met, missed]) {
+        const { id: calculation } = await measured(pledge, { evidenceOf: [{ obligation, occurrence }] });
+        await wrote(w, acceptCalculation, { calculation, reason: "It is so." });
+      }
+      /** What the calculation judged by a rule is told to be of a duty of that rule. */
+      const says = (ctx: CallContext, { id: norm }: Norm) => {
+        const rule = { norm, path: null, body: harbour };
+        const of: EvidenceAsk = { obligation: obligation as ObligationId, version: 1, occurrence, trigger, due, rule };
+        const { evidence } = value(occurrenceEvidence(w.analysis)(ctx, of));
+        return evidence[norm === met.id ? 0 : 1] ?? assert.fail("both are evidence of it");
+      };
+      const each = () =>
+        [met, missed].map((norm) =>
+          [w.ctx.ann, w.ctx.bo].map((ctx) => [says(ctx, norm).current, says(ctx, norm).meets]),
+        );
+      const [isMet, isMissed] = [
+        [true, true],
+        [true, false],
+      ];
+      assert.deepEqual(each(), [
+        [isMet, isMet],
+        [isMissed, isMissed],
+      ]);
 
-      await displaces(w, await pledged(w, harbour, "Harbour Order 13", true), pledge);
+      const order = await pledged(w, harbour, "Harbour Order 14", true);
+      for (const pledge of [met, missed]) await displaces(w, order, pledge);
       await pass(w);
-      assert.deepEqual([says(w.ctx.ann), says(w.ctx.bo)], [[[true, null]], [[true, false]]]);
-      const [whole] = value(occurrenceEvidence(w.analysis)(w.ctx.scheduler, of)).evidence;
-      const causes = whole?.stalings?.map(({ by, stands, meets }) => [by === null, stands, meets]);
-      assert.deepEqual(causes, [[false, true, false]]);
+      assert.deepEqual(each(), [
+        [[true, null], isMet],
+        [[false, false], isMissed],
+      ]);
+      const causes = [met, missed].map((norm) =>
+        says(w.ctx.scheduler, norm).stalings?.map(({ by, stands, ...more }) => [by === null, stands, more]),
+      );
+      assert.deepEqual(causes, [[[false, true, { meets: true }]], [[false, true, {}]]]);
     },
 
   // canon:yb0qf8 — A norm not in force for the calculation's period is refused as a threshold, or stated undetermined with the reason

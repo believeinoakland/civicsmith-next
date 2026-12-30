@@ -271,8 +271,7 @@ function entriesOf({ evidenceHeld: evidence, outsiders }: Derived, recorded: rea
   for (const one of evidence) {
     const standing = (one.stalings ?? []).filter(({ stands }) => stands);
     const isBySight = standing.length > 0 && !standing.some((by) => by.by === null && !isDoubt(by));
-    const mayMeet = one.meets !== false || standing.some(isDoubt);
-    const mayCount = one.when !== null && mayMeet && (one.current || isBySight);
+    const mayCount = one.when !== null && one.meets !== false && (one.current || isBySight);
     if (!open.has(named(one)) && (mayCount || rested.has(named(one)))) limited.add(named(one));
     if (mayCount && isBySight) staling.set(named(one), standing);
   }
