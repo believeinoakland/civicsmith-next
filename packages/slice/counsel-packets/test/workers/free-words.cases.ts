@@ -151,6 +151,7 @@ export const Cases = casesObject({
         await proposed(w, AI, question, "The second writ."),
         await proposed(w, AI, question, "The third writ."),
       ];
+      await w.done("ann", setTheoryAside, { proposal: changed, reason: null });
       const theories = [
         theory("The first writ.", { proposal: same }),
         theory("Their own writ.", { proposal: changed }),
@@ -168,6 +169,7 @@ export const Cases = casesObject({
       await w.done("ann", expungeFromPackets, removing);
       const said = ["The first writ.", "The second writ.", "Their own writ."];
       assert.deepEqual(keeps(...said), ["The second writ."]);
+      assert.deepEqual(await w.done("ann", openTheories, { ...EVERY, aside: true }), []);
       const naming = (proposal: string) => ({ what: [{ proposal }], ...CONFIDENTIAL });
       assert.equal(await w.refused("ann", expungeFromPackets, naming(changed)), "hold_in_place");
       // Taken as proposed it is the member's, and their packet keeps it though the proposal went.

@@ -38,8 +38,8 @@
 //
 // Rule: whose words. What a member wrote, why the packet was made, counsel's name, a statement, a theory, a briefing,
 // is kept by the act that assembled that version, and is expunged with it, and so is what a proposal said that one of its
-// theories was taken from; but what of that is still an AI's own words waits while a hold on confidential material stands
-// anywhere in the team, and goes when the act is done again. It then reads `null`, and never as none given. That there was a packet, its versions, by whom
+// theories was taken from; but where any of that is still an AI's own words, all of it waits while a hold on confidential
+// material stands anywhere in the team, told to nobody from then on, and goes when the act is done again. It then reads `null`, and never as none given. That there was a packet, its versions, by whom
 // and when, stay.
 //
 // Rule: words that accuse. The reason, a theory, its remedy and a briefing in the member's own words or by a template of
@@ -680,7 +680,7 @@ export const setTheoryAside: Op<
  *  While a litigation hold reaches the packet, by its action, an entry of it or its project, or that can't be told,
  *  the confidential ground waits, and the other three go on; for one of neither, and so for a proposal that no packet took
  *  and for an AI's own words in any, it waits while any hold stands in the team. Of a version's act a member's words go all
- *  the same then, and the AI's own in the proposals that its theories were taken from stay until the act is done again. What is named of several goes one by one, each in one commit, and every hold is asked before anything goes.
+ *  the same then, and a proposal that one of its theories was taken from stays, told to nobody, where any of it is still an AI's own, until the act is done again; the answer is the same. What is named of several goes one by one, each in one commit, and every hold is asked before anything goes.
  *  What is gone already is passed over, so the act is repeated after an interruption. Its reason can't be cut later:
  *  one that begins with a web address is `text_malformed`. It asks for the member's password. Rung: terminal, and
  *  never undone. */

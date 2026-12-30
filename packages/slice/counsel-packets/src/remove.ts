@@ -147,7 +147,8 @@ async function removeOne(
   return removeAis(state, ctx, target, ground, reason);
 }
 /** Removes what is left of the proposals that an act's theories were taken from: the AI's own words, each by the hold's
- *  answer for the whole team. While a hold keeps them they stay, told to nobody else, and the act done again takes them. */
+ *  answer for the whole team. While a hold keeps them they stay, told to nobody (`isWaiting`), and the act done again takes
+ *  them: nothing repeats it by itself. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 async function removeAis(
   state: State,

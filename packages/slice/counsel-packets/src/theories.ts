@@ -76,6 +76,14 @@ export const saidBy = (state: State, proposal: string) => {
   );
   return sent === undefined ? null : (JSON.parse(String(sent.words)) as C.TheoryProposal);
 };
+/** Whether an act was expunged by which a packet took a proposal: what an AI said there then waits for a hold alone, and is
+ *  told as if it were gone. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+const isWaiting = ({ state }: Eyes, { proposal, packet }: HeldProposal): boolean => {
+  if (packet === null) return false;
+  const by = new Set(state.theories(packet, null).flatMap((one) => (one.proposal === proposal ? [one.version] : [])));
+  return state.versions(packet).some(({ version, act }) => by.has(version) && state.words(act).size === 0);
+};
 /** Why a proposal was set aside, or `null`. */
 const whyAside = (state: State, proposal: string): string | null => {
   const [why] = state.rows(sql`SELECT words FROM ${PROPOSAL_WORDS} WHERE proposal = ${proposal} AND slot = 'reason'`);
@@ -134,7 +142,7 @@ export const mayReadAis = (eyes: Eyes, held: HeldProposal): boolean =>
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 function told(eyes: Eyes, held: HeldProposal) {
   if (held.packet !== null && eyes.packet(held.packet) === null) return null;
-  const said = saidBy(eyes.state, held.proposal);
+  const said = isWaiting(eyes, held) ? null : saidBy(eyes.state, held.proposal);
   if (said === null) return mayReadAis(eyes, held) ? { held, said, reason: null } : null;
   const aside = held.aside === null ? null : { ...held.aside, reason: whyAside(eyes.state, held.proposal) };
   const is = eyes.tells(held, { proposal: said as JsonValue, aside }, takenFor(eyes, held));
@@ -336,7 +344,7 @@ export async function openRun(state: State, ctx: CallContext, asked: ProposalsAs
   )) {
     const held = seen(eyes, heldOf(row));
     const one = held === null || !isAbout(held) ? null : told(eyes, held);
-    if (held === null || one === null) continue;
+    if (held === null || one === null || one.said === null) continue;
     const { said: proposal, reason } = one;
     const { proposal: id, request, by, machine, at, taken } = held;
     const became = aside ? { aside: { ...held.aside, reason }, ...(taken === null ? {} : { taken }) } : {};
