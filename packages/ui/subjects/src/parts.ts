@@ -638,6 +638,7 @@ const SPACES: Readonly<Record<SchemeIdentifier["space"], WordKey>> = {
   office: "screen.subject.space-office",
   institution: "screen.subject.space-institution",
 };
+export const ALL_SPACES = Object.keys(SPACES) as readonly SchemeIdentifier["space"][];
 export const spaceWord = (space: SchemeIdentifier["space"]): View => said(SPACES[space]);
 
 /** What a line rests on: a passage, a place's own list, a row of a source's own system, or somebody's word. */

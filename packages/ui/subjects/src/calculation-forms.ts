@@ -55,6 +55,7 @@ import { chooseTable } from "./calculation-tables.ts";
 import type { FactLabels } from "./money-page.ts";
 import { OPS } from "./ops.ts";
 import {
+  ALL_SPACES,
   atTimes,
   bundled,
   calculationAt,
@@ -64,6 +65,7 @@ import {
   menuAtOnce,
   type Names,
   note,
+  spaceWord,
   spanGiven,
   tableAt,
   zoneIn,
@@ -108,6 +110,15 @@ const periodGiven = (
  *  one is never said of another that comes to stand in its place. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 const contactsAt = (view: CalculationView, name: string): string => at(view, `contacts-${encodeURIComponent(name)}`);
+
+/** What a column that names who or what each row is of is declared as, by the kind of its identifiers. */
+// canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
+const identified = (space: string | null) =>
+  space
+    ? { role: space === "person" ? "person_key" : "entity_key", resolves: { space } }
+    : { role: null, resolves: null };
+const identifiesAt = (view: CalculationView, name: string): string =>
+  at(view, `identifies-${encodeURIComponent(name)}`);
 
 /** Reading a table in: its document, the names of its columns, and then what each holds and what is said of the data.
  *  That the phone numbers and addresses in a column are nobody's own is said of it only where the member chooses so. */
@@ -166,6 +177,15 @@ export function aTable(view: CalculationView): View {
           [{ value: "not_personal", words: said(codeWord("analysis", "not_personal")) }],
           "screen.calculation.contacts-help",
         ),
+        menu(
+          identifiesAt(view, name),
+          "screen.calculation.identifies",
+          [
+            { value: "", words: said("screen.calculation.identifies-none") },
+            ...ALL_SPACES.map((value) => ({ value, words: spaceWord(value) })),
+          ],
+          "screen.calculation.identifies-help",
+        ),
       ),
     ),
     columns.length === 0 ? null : dataFields(view),
@@ -194,8 +214,7 @@ export function aTable(view: CalculationView): View {
                 columns: columns.map((name, nth) => ({
                   name,
                   type: types[nth],
-                  role: null,
-                  resolves: null,
+                  ...identified(of(identifiesAt(view, name))),
                   unit: typed(at(view, `unit-${nth}`)).trim() || null,
                   combinedMeasure: false,
                   locale: of(at(view, `locale-${nth}`)) || null,

@@ -18,7 +18,7 @@ Drawn by Port B #14, 29 December 2026, for [`like-cases.md`](like-cases.md), on 
 
 No member is asked whether a rule was followed, and none words a breach. What an office *decided* (granted, denied) is asked, in its document's words; how a duty stands is only shown.
 
-**Built:** 5a and 5b (points 1 and 2 below, and of 6 the tables' own columns and codes). Of 5c the gate alone, without which no page freezes a table of acts; the rest of 5c, 5d and 5e aren't.
+**Built:** 5a, 5b, and 5c with its gate (points 1 to 3 below, and of 6 the tables' own columns and codes); of 5d its first steps ([`like-cases-duties.md`](like-cases-duties.md)). 5e isn't built, nor the table of a duty's acts.
 
 ## Missing beneath
 
@@ -51,10 +51,11 @@ No member is asked whether a rule was followed, and none words a breach. What an
 - `substrate/obligation-forms` `Trigger` -> none: the comment says that a power's sets nothing running, which `substrate/obligations` does.
 - `substrate/obligations` `PowerRead` -> none: a power gives no occurrence any more, and every reader of occurrences goes by what is given.
 - `substrate/obligations` `everyDutyMet`, `overdueNoticed` -> none: a power, which owes nothing, no longer keeps the duties beside it from being all met (`slice/plans` asks that), and a duty that became a power leaves the feed.
-- `substrate/like-cases` `ToldBy`, `whatItTells`, `whatCalculationTells`, `startLikeCases` -> none: nothing reads them before 5c, which builds the gate by `ofActs` and the look.
+- `substrate/like-cases` `ToldBy`, `whatItTells`, `whatCalculationTells`, `startLikeCases` -> none: `ui/subjects` asks the look, and the gate goes by `ofActs`.
 - `slice/determinations` `CalculationForTeam`, `FigureRefused` -> none: `slice/breach-effects` and `slice/success-records` pass the code on by the type, and `edge/words` words it in the same pull request.
 - `slice/determinations` `startDeterminations`, `slice/case-checks` `startCaseChecks` -> none: each takes `likeCases`, given by `app/plane` and every test's world in the same pull request.
 - `slice/filings` `startFilings`, `FilingsStart` -> none: it takes `likeCases`, given by `app/plane` and every test's world in the same pull request.
 - `slice/case-check-forms` `CaseWant` -> none: `acts_table` is worded in `edge/words` in the same pull request.
+- `ui/subjects` `calculation` -> none: the screen stays the same one, at the same addresses.
 - `edge/words` * -> none: words added, and three acts told so that they are true of a power too.
 - `ui/subjects` `power`, `person` -> none: `ui/interface` and `app/plane` have the new screen in this pull request.

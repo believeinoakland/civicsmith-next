@@ -2,7 +2,9 @@
 // document tells of an act, that it tells none, and which acts used the power.
 
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
+import type { ProjectStanding } from "@civicsmith/kernel-authority";
 import type { SearchAnswer } from "@civicsmith/slice-find";
+import type { Table } from "@civicsmith/substrate-datasets";
 import type { Page, Removed } from "@civicsmith/substrate-entities";
 import type { NormRead } from "@civicsmith/substrate-norm-binding";
 import type { Obligation, PowerUse } from "@civicsmith/substrate-obligations";
@@ -26,11 +28,13 @@ import {
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
+import type { TablesRead } from "./calculation-tables.ts";
 import { chooseSource, type Looking, NOWHERE, type Source } from "./choosing.ts";
 import { OPS } from "./ops.ts";
 import {
   after,
   atTimes,
+  type Bundle,
   documentSaid,
   menu,
   menuAtOnce,
@@ -66,6 +70,12 @@ export type Memory = {
   /** Whether the words that say when a waiver ends give a day. */
   readonly ends: string;
   readonly source: Looking<Source>;
+  /** Of the table to be made: how those concerned are classed, empty where that isn't said; the table and the column
+   *  that give the class; and the page of the tables turned to. */
+  readonly classBy: string;
+  readonly classColumn: string;
+  readonly table: Table | null;
+  readonly turnedTables: Turned;
 };
 export const BEGUN: Memory = {
   turned: [],
@@ -76,6 +86,10 @@ export const BEGUN: Memory = {
   part: "",
   ends: "",
   source: NOWHERE,
+  classBy: "",
+  classColumn: "",
+  table: null,
+  turnedTables: [],
 };
 export type Reads = {
   readonly power: PowerRead;
@@ -85,6 +99,10 @@ export type Reads = {
   readonly behind?: Named<Event>;
   readonly source?: SearchAnswer;
   readonly zone?: string | null;
+  /** What a table of these acts is made from: the office's powers, the member's projects, and the tables read in. */
+  readonly powers?: Bundle<Page<Obligation> & Removed, Readonly<Record<string, unknown>>>;
+  readonly projects?: readonly ProjectStanding[];
+  readonly tables?: TablesRead;
 };
 export type PowerView = ScreenView<Reads, Memory>;
 
@@ -131,12 +149,17 @@ export const askBehind = (event: string): Ask<Named<Event>> =>
 type FormOf = "state" | "none";
 export const formOf = (kind: FormOf, event: string): string => `${kind} ${event}`;
 export const LINK = "link";
+export const FREEZE = "freeze";
 /** What is remembered once a form opens, closes or was sent. The form itself stays open after it was sent, with its act,
  *  or the receipt would go with it. */
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
-export const cleared = ({ made }: Memory): Partial<Memory> => ({ made: made + 1, part: "", ends: "", source: NOWHERE });
+export const cleared = ({ made }: Memory): Partial<Memory> => ({
+  ...{ made: made + 1, part: "", ends: "", source: NOWHERE },
+  ...{ classBy: "", classColumn: "", table: null, turnedTables: [] },
+});
 
-const DECIDED: readonly Decided[] = ["granted", "granted_in_part", "denied", "imposed", "not_imposed", "other"];
+/** What an office can have decided, in the order it is asked and told in. */
+export const DECIDED: readonly Decided[] = ["granted", "granted_in_part", "denied", "imposed", "not_imposed", "other"];
 const SAID: readonly SaidBy[] = ["by_office", "reported"];
 const partAsked = (view: PowerView, name: string, parts: readonly ActPart[]): View =>
   menuAtOnce(

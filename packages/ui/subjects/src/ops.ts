@@ -19,6 +19,7 @@ import type * as datasets from "@civicsmith/substrate-datasets";
 import type * as entities from "@civicsmith/substrate-entities";
 import type * as judgments from "@civicsmith/substrate-judgments";
 import type * as law from "@civicsmith/substrate-law";
+import type * as likeCases from "@civicsmith/substrate-like-cases";
 import type * as money from "@civicsmith/substrate-money";
 import type * as moneySums from "@civicsmith/substrate-money-sums";
 import type * as binding from "@civicsmith/substrate-norm-binding";
@@ -162,6 +163,8 @@ type Owned = Pick<
     | "drawsFrom"
     | "drawsHeld"
     | "freezeSet"
+    | "freezeUses"
+    | "frozenStands"
     | "readDraw"
     | "readTable"
     | "recordDraw"
@@ -170,6 +173,7 @@ type Owned = Pick<
     | "stateTableData"
     | "tablesHeld"
   > &
+  Pick<typeof likeCases, "composeMeasure" | "measureColumns" | "readMeasure" | "whatCalculationTells"> &
   Pick<
     typeof analysisProposals,
     "acceptAnalysisProposal" | "askForAnalysis" | "openAnalysisProposals" | "setAsideAnalysisProposal"
@@ -242,6 +246,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   calculationsOf: opRef("calculations_of"),
   checkCitations: opRef("check_citations"),
   claimIdentity: opRef("claim_identity"),
+  composeMeasure: opRef("compose_measure"),
   concerns: opRef("documents_concerning"),
   contractChecks: opRef("contract_checks"),
   correctProceeding: opRef("correct_proceeding"),
@@ -258,6 +263,8 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   declareProgression: opRef("declare_progression"),
   declareRelation: opRef("declare_relation"),
   declareTable: opRef("declare_table"),
+  measureColumns: opRef("measure_columns"),
+  readMeasure: opRef("read_measure"),
   stateTableData: opRef("state_table_data"),
   deriveThrough: opRef("derive_connections_through"),
   determinations: opRef("determinations"),
@@ -275,6 +282,8 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   follows: opRef("follows"),
   followSubject: opRef("follow_subject"),
   freezeSet: opRef("freeze_set"),
+  freezeUses: opRef("freeze_uses"),
+  frozenStands: opRef("frozen_stands"),
   fundTypeOf: opRef("fund_type_of"),
   giveReading: opRef("give_reading"),
   heldAt: opRef("held_at"),
@@ -382,6 +391,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   unbindWorkbookInput: opRef("unbind_workbook_input"),
   usesOfPower: opRef("uses_of_power"),
   versionsOf: opRef("norm_versions_of"),
+  whatCalculationTells: opRef("what_calculation_tells"),
   withdrawAlias: opRef("withdraw_alias"),
   withdrawBinding: opRef("withdraw_norm_binding"),
   withdrawIdentityClaim: opRef("withdraw_identity_claim"),

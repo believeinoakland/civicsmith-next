@@ -17,12 +17,15 @@ import type {
 } from "@civicsmith/substrate-analysis";
 import type { Column, DrawMade, Estimate, Table, TableRow, Visit } from "@civicsmith/substrate-datasets";
 import type { Page } from "@civicsmith/substrate-entities";
+import type { MeasureAsked, MeasureColumn, MeasureKind, MeasureRead, ToldBy } from "@civicsmith/substrate-like-cases";
 import type { MoneySet } from "@civicsmith/substrate-money";
 import {
   type AskedMemory,
   type AskedRead,
   called,
+  layout,
   link,
+  loading,
   NOTHING_ASKED,
   type OpRef,
   type Phrase,
@@ -31,7 +34,11 @@ import {
   said,
   undetermined,
   type View,
+  type ViewPart,
 } from "@civicsmith/ui-shell";
+import type { WithCells } from "./acts-cells.ts";
+import type { ActsMore } from "./acts-table.ts";
+import type { MeasuredRead } from "./calculation-behind.ts";
 import type { DrawnRead } from "./calculation-draw.ts";
 import type { FileRead, TablesRead } from "./calculation-tables.ts";
 import { type Looking, NOWHERE, type Source } from "./choosing.ts";
@@ -52,7 +59,19 @@ import {
 } from "./parts.ts";
 
 export type FormName =
-  "work" | "table" | "workbook" | "bind" | "check" | "note" | "draw" | "saw" | "visit" | "data" | "ask" | "remarks";
+  | "measure"
+  | "work"
+  | "table"
+  | "workbook"
+  | "bind"
+  | "check"
+  | "note"
+  | "draw"
+  | "saw"
+  | "visit"
+  | "data"
+  | "ask"
+  | "remarks";
 export type SourceKey = "table" | "workbook" | "cites" | "photo" | "sample" | "account" | "standing";
 /** An account of what the member saw, which a visit rests on: which it is, and when it was seen, as the account says. */
 export type Account = { readonly id: string; readonly observedAt: ObservationShown["observedAt"] };
@@ -66,6 +85,13 @@ export type Acceptance = {
 type FieldType = Column["type"];
 /** A period that figures are combined over. */
 export type Period = Extract<FiguresChosen["resolution"], { readonly over: unknown }>["over"];
+/** A measure as the form has it: which it is; the table it is of; the acts it is of alone, by the values of one group of
+ *  like cases; and what was asked as the member last looked at which acts count, `null` until then. */
+export type Measuring = {
+  readonly kind: MeasureKind | "";
+  readonly within: MeasureAsked["within"];
+  readonly asked: MeasureAsked | null;
+};
 /** What a form would be worked out from, tried and not kept. */
 export type Tried = Bundle<Trial, Labeled>;
 type Labeled = { readonly labels?: FactLabels };
@@ -100,6 +126,7 @@ export type Memory = {
   readonly cited: Readonly<Record<string, string>>;
   /** The cited figures of which all that was said before is taken back, by the same names. */
   readonly anew: readonly string[];
+  readonly measuring: Measuring;
   /** What the form said when the member last looked at its figures, as it is tried; or what it lacked. `sent` where
    *  it was worked out and not only looked at. */
   readonly tried: { readonly args: object; readonly sent?: true } | { readonly missing: Phrase } | null;
@@ -129,6 +156,10 @@ export type Memory = {
   readonly turnedThings: Turned;
   readonly turnedDraws: Readonly<Record<string, Turned>>;
   readonly turnedAccounts: Turned;
+  /** Of a table of acts, the page of its acts. */
+  readonly turnedActs: Turned;
+  /** The column that a measure is shown by; empty for none. */
+  readonly shownBy: string;
 };
 export const BEGUN: Memory = {
   askedWork: NOTHING_ASKED,
@@ -158,6 +189,7 @@ export const BEGUN: Memory = {
   named: null,
   cited: {},
   anew: [],
+  measuring: { kind: "", within: [], asked: null },
   tried: null,
   tied: "",
   table: null,
@@ -173,6 +205,8 @@ export const BEGUN: Memory = {
   turnedThings: [],
   turnedDraws: {},
   turnedAccounts: [],
+  turnedActs: [],
+  shownBy: "",
 };
 /** What a form leaves behind once it was sent or closed: nothing chosen or written for the next. */
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
@@ -193,6 +227,7 @@ export const cleared = ({ made }: Memory): Partial<Memory> => ({
   named: null,
   cited: {},
   anew: [],
+  measuring: BEGUN.measuring,
   tried: null,
   tied: "",
   table: null,
@@ -201,6 +236,8 @@ export const cleared = ({ made }: Memory): Partial<Memory> => ({
   turnedAccounts: [],
 });
 
+/** By what the acts of a table ended, and the columns a measure can go by. */
+export type ColumnsRead = { readonly by: "decision" | "state"; readonly columns: readonly MeasureColumn[] };
 export type TableRead = { readonly table: Table; readonly rows: Page<TableRow> };
 /** What is asked because of what a calculation counts: the sample it rests on, what members found of it, the samples
  *  drawn from a table or a set it counts, and what the money figures behind its result are called. */
@@ -216,7 +253,17 @@ export type Reads = {
   readonly read?: Named<Calculation>;
   readonly workbook?: Named<Workbook>;
   /** A table, with the documents that hold the file it was read from, and the one that says how settled its data is. */
-  readonly table?: Bundle<TableRead, { readonly from?: FileRead; readonly says?: HeldDocument }>;
+  readonly table?: Bundle<
+    TableRead,
+    { readonly from?: FileRead; readonly says?: HeldDocument } & { readonly [K in keyof ActsMore]?: ActsMore[K] }
+  >;
+  /** What a calculation goes by that keeps it in the team; and, where it may be a measure of what an office did, what is
+   *  behind it. */
+  readonly tells?: ToldBy;
+  readonly measured?: Bundle<Calculation, MeasuredRead>;
+  /** By which columns the table of the form can be asked, and which acts count of what was asked. */
+  readonly columns?: ColumnsRead;
+  readonly counted?: WithCells<MeasureRead>;
   /** The tables held, to go to or to choose from. */
   readonly tables?: TablesRead;
   /** The member's own accounts of what they saw, the newest first. */
@@ -279,6 +326,31 @@ export const opens = (
   primary = false,
 ): View =>
   formButton(view.memory.form, (form) => view.remember({ ...cleared(view.memory), form }), name, label, primary);
+
+/** What stands of a result, or of a table, that is for the team alone or can go into nothing: the first that holds. */
+// canon:75fk2q — A figure over how a duty's occurrences stand stays inside the team
+// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
+type Kept = { readonly states: boolean; readonly people: boolean; readonly ofActs: boolean };
+export const teamLine = ({ states, people, ofActs }: Kept): ViewPart => {
+  const word = states
+    ? "screen.calculation.team-states"
+    : people
+      ? "screen.calculation.team-people"
+      : ofActs
+        ? "screen.calculation.team-acts"
+        : null;
+  return word === null ? null : layout("box", said(word));
+};
+/** The same of a calculation, as it is read. Where that can't be read it is kept in the team, as nothing says it may
+ *  leave. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+export function teamOnly({ readings }: CalculationView): ViewPart {
+  const tells = readings.tells as Reading<ToldBy> | undefined;
+  if (tells === undefined || tells.is === "waiting") return loading;
+  return tells.is === "read"
+    ? teamLine({ ...tells.value, people: tells.value.people.length > 0 })
+    : layout("box", said("screen.calculation.team-untold"));
+}
 
 type Value = Calculation["results"]["value"];
 /** What came out, or why nothing did. */

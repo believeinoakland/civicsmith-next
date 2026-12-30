@@ -52,7 +52,7 @@ export const dueDate: AnyScreen = defineScreen(dueDateImpl);
 /** What a law or a policy lets one office decide, at `/app/power/<obligation>`, the id being the obligation's that holds
  *  the power: the acts that used it, each with what documents say the office decided and why, whose document says so, or
  *  that somebody read one that states none, or that nobody has looked yet. A member states there what a document says or
- *  that it says nothing, takes a statement back, says that an act used the power or didn't, and withdraws the power. It
+ *  that it says nothing, takes a statement back, says that an act used the power or didn't, makes a table of all these acts, and withdraws the power. It
  *  says nothing of whether an act was within the power. It opens no kind of thing: How this date was worked out leads to
  *  it, and so does the page of the office. */
 // canon:a1s848 — Power
@@ -93,6 +93,8 @@ export const standard: AnyScreen = defineScreen(standardImpl);
  *  the samples drawn from its rows, `/app/calculation/draw-<key>` a sample, with each thing drawn and every visit to it,
  *  and `/app/calculation/<id of a money trail>` works out a total of its figures; `/app/calculation` begins any of these,
  *  lists the tables held and every sample drawn, and shows what is proposed in analysis, for the member to take up, as it
- *  is or changed, or to set aside. It opens what a view names as a `calculation`. */
+ *  is or changed, or to set aside. It opens what a view names as a `calculation`. The page of a table of what an office did says what it is of and what it
+ *  leaves out and offers no sample of its acts, and there the member compares its acts; a comparison shows which acts count and which don't, and why,
+ *  before what it came to. */
 // canon:x6e7zq — Calculation
 export const calculation: AnyScreen = defineScreen(calculationImpl);
