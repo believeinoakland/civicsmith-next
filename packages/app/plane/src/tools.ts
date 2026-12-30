@@ -63,7 +63,7 @@ import { gapsOf, progressOf, readProject } from "@civicsmith/slice-projects";
 import { listCases, readCase } from "@civicsmith/slice-public-read";
 import { questions, readQuestion, restingOn, strengthOf } from "@civicsmith/slice-question-reading";
 import { reevaluationOf } from "@civicsmith/slice-reevaluation";
-import { openRegisterProposals, proposeForRegisters } from "@civicsmith/slice-register-imports";
+import { openRegisterProposals, proposeForRegisters, REGISTERS_FREE_WORDS } from "@civicsmith/slice-register-imports";
 import { REGISTERS_WAIT, registers } from "@civicsmith/slice-register-list";
 import { readRow, searchRegisters } from "@civicsmith/slice-registers";
 import { type ToolGiven } from "@civicsmith/slice-run-kinds";
@@ -745,7 +745,7 @@ const PROPOSALS: readonly Proposal[] = [
     proposeForRegisters,
     "propose_standing",
     listed(openRegisterProposals),
-    { ofProject: forProject },
+    { ofProject: forProject, free: REGISTERS_FREE_WORDS },
   ]),
   [proposeGuide, "propose_guide", listed(openGuideProposals), { worded: AS_TASK }],
   [

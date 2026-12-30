@@ -41,7 +41,7 @@ import { projectWorkExpungedUnderHold } from "@civicsmith/slice-projects";
 import type { PublishedPosition } from "@civicsmith/slice-public-docket";
 import { type Publication, publishedCases, publishedRemovedUnderHold } from "@civicsmith/slice-publication";
 import { reevaluationExpungedUnderHold } from "@civicsmith/slice-reevaluation";
-import { registerWordsExpungedUnderHold } from "@civicsmith/slice-register-imports";
+import { registerProposalsExpungedUnderHold, registerWordsExpungedUnderHold } from "@civicsmith/slice-register-imports";
 import { rowsRemovedUnderHold } from "@civicsmith/slice-registers";
 import { draftsExpungedUnderHold } from "@civicsmith/slice-review-copies";
 import { standingWordsExpungedUnderHold } from "@civicsmith/slice-standing-acts";
@@ -289,7 +289,10 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "slice/following": source(followWordsExpungedUnderHold, given.following),
   "slice/watches": source(notesExpungedUnderHold, given.watches),
   "slice/registers": source(rowsRemovedUnderHold, given.registers),
-  "slice/register-imports": source(registerWordsExpungedUnderHold, given.registerImports),
+  "slice/register-imports": both(
+    source(registerWordsExpungedUnderHold, given.registerImports),
+    source(registerProposalsExpungedUnderHold, given.registerImports),
+  ),
   "slice/import": source(importsRemoved, given.importing),
   "slice/import-lens": source(appliedExpungedUnderHold, given.lens),
   "slice/import-arrivals": source(entriesExpungedUnderHold, given.arrivals),

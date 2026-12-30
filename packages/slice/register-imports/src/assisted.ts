@@ -1,8 +1,9 @@
 // The assisted part: what a member asks for over the registers, what is proposed in answer, and a member's deciding it.
 // Until it has come (`REGISTERS_WAIT` of `slice/register-list`), `State.assistedWaits` holds all of it back: nothing is
 // asked for or held, so there is no proposal to list or to decide. One set aside is listed apart, and may be taken up.
-import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type ForeignCode, type OffendingItems } from "@civicsmith/kernel-ops";
+import { forgetsWords } from "@civicsmith/kernel-passages";
 import { type Actor, type Row, type Statement, sql } from "@civicsmith/kernel-store";
 import {
   type Acceptance,
@@ -18,6 +19,9 @@ import {
   type Proposed,
   type SetAside,
   type SettingAside,
+  type Uptake,
+  uptakeKept,
+  type WordsForgetter,
   type WorkProposalId,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
@@ -38,7 +42,8 @@ import {
 import { REASON_MAX } from "@civicsmith/slice-standing-acts";
 import { entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
-import { isProposal, REGISTER_WORK } from "./declare.ts";
+import { isProposal, PRODUCED_BY, REGISTER_WORK } from "./declare.ts";
+import { leftOf, tellingTo } from "./free-words.ts";
 import { subjectOf } from "./numbers.ts";
 import { lineRefused, reasonRefused } from "./settled.ts";
 import { inSession, keepIn, mayAct, runIn, type State, sees } from "./state.ts";
@@ -128,7 +133,8 @@ async function judge(
   // What a member writes here nothing could cut later; the assistant's own words are taken as they are, as it proposes
   // them and as a member takes them up.
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-  const refused = isOwn ? reasonRefused(proposal.why) : lineRefused(proposal.why);
+  // An AI may give no reason: if none could, one left out would tell that something is hidden.
+  const refused = isOwn ? reasonRefused(proposal.why) : proposal.why === "" ? null : lineRefused(proposal.why);
   if (refused !== null) return refused;
   switch (proposal.propose) {
     case "search": {
@@ -165,7 +171,9 @@ async function judge(
 
 // ---- held ----
 
-type Held = {
+/** How a member took a proposal up, as its row keeps it. */
+export type HowTaken = Uptake<C.RegisterProposal>;
+export type Held = {
   readonly n: number;
   readonly id: WorkProposalId;
   readonly request: WorkRequestId | null;
@@ -181,26 +189,35 @@ type Held = {
   /** That it was set aside, before it was taken up too. */
   readonly aside: SetAside | null;
   readonly taken: Omit<SetAside, "reason"> | null;
+  readonly how: HowTaken | null;
 };
 /** How a proposal was decided, as its row keeps it: set aside; or taken up and how, with the setting aside of one that
  *  had been set aside before. */
 type Decided =
   | SetAside
   | {
-      readonly taken: { readonly uptake: string; readonly content?: C.RegisterProposal };
+      readonly taken: HowTaken;
       readonly by: Actor;
       readonly at: Instant;
       readonly aside?: SetAside;
     };
 /** Whether an acceptance has it in hand, which ends by itself. */
 const isTaken = (row: Row, now: Instant): boolean => row.claimed_until !== null && String(row.claimed_until) > now;
-function decisionOf(row: Row): Pick<Held, "aside" | "taken"> {
+function decisionOf(row: Row): Pick<Held, "aside" | "taken" | "how"> {
   const decided = orNothing<Decided>(row.decided);
-  if (decided === null) return { aside: null, taken: null };
-  if (!("taken" in decided)) return { aside: decided, taken: null };
-  return { aside: decided.aside ?? null, taken: { by: decided.by, at: decided.at } };
+  if (decided === null) return { aside: null, taken: null, how: null };
+  if (!("taken" in decided)) return { aside: decided, taken: null, how: null };
+  return { aside: decided.aside ?? null, taken: { by: decided.by, at: decided.at }, how: decided.taken };
 }
-const heldFrom = (row: Row, now: Instant): Held => ({
+/** What a member wrote in a proposal's place, or `null`. */
+const madeOf = (how: HowTaken | null): C.RegisterProposal | null =>
+  how === null || how.uptake === "as_proposed" ? null : how.content;
+/** A proposal by its row; `null` where nothing of it is left but who sent and decided it, which nobody is told. */
+function heldFrom(row: Row, now: Instant): Held | null {
+  const proposal = parsed<C.RegisterProposal | null>(row.content);
+  return proposal === null ? null : { ...heldOf(row, now), proposal };
+}
+const heldOf = (row: Row, now: Instant): Omit<Held, "proposal"> => ({
   ...decisionOf(row),
   n: Number(row.n),
   id: String(row.proposal) as WorkProposalId,
@@ -209,7 +226,6 @@ const heldFrom = (row: Row, now: Instant): Held => ({
   machine: Number(row.machine) === 1,
   forMember: String(row.for_member) as Actor,
   project: textOrNull(row.project),
-  proposal: parsed(row.content),
   made: String(row.made) as Instant,
   state: String(row.state) as Held["state"],
   inHand: isTaken(row, now),
@@ -219,21 +235,35 @@ const heldFrom = (row: Row, now: Instant): Held => ({
 const seenBy = (ctx: CallContext, held: Held): boolean =>
   sees(ctx, held.project) &&
   (held.proposal.propose !== "search" || held.forMember === ctx.caller || held.by === ctx.caller);
-function proposalSeen(state: State, ctx: CallContext, id: string): Held | null {
+/** The only way from a proposal's id, as somebody names it, to the proposal: as it is held, and as the call is told of it
+ *  now, which is anew after each wait. One that the call isn't told of is none. */
+type Told = { readonly held: Held; readonly told: Held };
+function proposalTold(state: State, ctx: CallContext, id: string): Told | null {
   const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE proposal = ${id}`);
   const held = row === undefined ? null : heldFrom(row, state.instant());
-  return held !== null && seenBy(ctx, held) ? held : null;
+  if (held === null || !seenBy(ctx, held)) return null;
+  const told = tellingTo(state, ctx)(held);
+  return told === null ? null : { held, told };
 }
-/** Whether what a proposal rests on is still there: the row that a match names, unless it was removed. */
-async function isGrounded(state: State, ctx: CallContext, { proposal }: Held): Promise<boolean> {
-  if (proposal.propose !== "match") return true;
-  const held = await call(state.given.ops, ctx, readRow, { row: proposal.row, after: null, limit: 1 });
-  return held.ok || (held.code !== "row_removed" && held.code !== "row_unknown");
+/** What a proposal rests on, as a call finds it: `stands`, whether the row that a match names is there; and `own`, whether
+ *  all is there that a member named who took it up otherwise, without which what they left in it is told as the AI's. */
+type Ground = { readonly stands: boolean; readonly own: boolean };
+async function groundOf(state: State, ctx: CallContext, { proposal, how }: Held): Promise<Ground> {
+  if (proposal.propose !== "match") return { stands: true, own: true };
+  const isThere = async (row: string) => {
+    const held = await call(state.given.ops, ctx, readRow, { row, after: null, limit: 1 });
+    return held.ok || (held.code !== "row_removed" && held.code !== "row_unknown");
+  };
+  const stands = await isThere(proposal.row);
+  const own = madeOf(how);
+  if (own?.propose !== "match") return { stands, own: true };
+  const isRowThere = own.row === proposal.row ? stands : await isThere(own.row);
+  return { stands, own: isRowThere && entityOf(state.given.entities, ctx, own.entity).ok };
 }
-/** A proposal that the call sees, that nobody took up or has in hand, and whose ground is there; or `null`. */
-async function untaken(state: State, ctx: CallContext, id: string): Promise<Held | null> {
-  const held = proposalSeen(state, ctx, id);
-  return held === null || held.state === "taken" || held.inHand || !(await isGrounded(state, ctx, held)) ? null : held;
+/** A proposal that the call is told of, and that nobody took up or has in hand; or `null`. */
+function untaken(state: State, ctx: CallContext, id: string): Told | null {
+  const one = proposalTold(state, ctx, id);
+  return one === null || one.held.state === "taken" || one.held.inHand ? null : one;
 }
 
 /** The project that the assistant's run is over; `null` for a run over none, and for a member's own call. */
@@ -282,21 +312,38 @@ export async function openProposalsRun(
   ctx: CallContext,
   { request, after, limit, aside = false, about = null }: ProposalsAsked,
 ): Answered<RegistersPage<OpenProposal<C.RegisterProposal>>, "arguments_malformed" | "position_malformed"> {
-  // A place that names a proposal the call may not see is none, though it stands there: else the refusal would tell of it.
-  const from = after === null ? null : proposalSeen(state, ctx, after);
+  // A place that names a proposal the call isn't told of is none, though it stands there: else the refusal would tell
+  // of it.
+  const from = after === null ? null : (proposalTold(state, ctx, after)?.held ?? null);
   if (after !== null && from === null) return refuse("position_malformed");
-  const found: Held[] = [];
+  const isListed = (held: Held): boolean =>
+    (aside ? held.aside !== null : held.state === "open") &&
+    seenBy(ctx, held) &&
+    isMadeAbout(state.given.work, ctx, held, about);
+  const found: { readonly id: string; readonly how: Held["how"]; readonly ground: Ground }[] = [];
+  const tells = tellingTo(state, ctx);
   for (const row of state.rows(
     sql`SELECT * FROM ${PROPOSAL} WHERE ((${aside ? 1 : 0} = 0 AND state = 'open') OR (${aside ? 1 : 0} = 1 AND state <> 'open')) AND (${request} IS NULL OR request = ${request}) AND (${from?.n ?? null} IS NULL OR n < ${from?.n ?? null}) ORDER BY n DESC`,
   )) {
     const held = heldFrom(row, state.instant());
-    if ((held.aside !== null) !== aside || !seenBy(ctx, held)) continue;
-    if (!isMadeAbout(state.given.work, ctx, held, about)) continue;
-    if (await isGrounded(state, ctx, held)) found.push(held);
+    if (held === null || !isListed(held) || tells(held) === null) continue;
+    const ground = await groundOf(state, ctx, held);
+    if (ground.stands) found.push({ id: held.id, how: held.how, ground });
     if (found.length > limit) break;
   }
-  return accept({
-    items: found.slice(0, limit).map((held) => ({
+  // Once nothing is waited for any more, all is read and told as it stands now: words may have gone meanwhile.
+  const tellsNow = tellingTo(state, ctx);
+  const items = found
+    .flatMap(({ id, how, ground }) => {
+      const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE proposal = ${id}`);
+      const held = row === undefined ? null : heldFrom(row, state.instant());
+      if (held === null || !isListed(held)) return [];
+      // Taken up meanwhile, nobody looked at what the taker named.
+      const isOwn = ground.own && canonicalJson(how) === canonicalJson(held.how);
+      return tellsNow(held, isOwn ? held.how : null) ?? [];
+    })
+    .slice(0, limit)
+    .map((held) => ({
       id: held.id,
       request: held.request,
       proposal: held.proposal,
@@ -305,9 +352,8 @@ export async function openProposalsRun(
       at: held.made,
       ...(held.aside === null ? {} : { aside: held.aside }),
       ...(held.taken === null ? {} : { taken: held.taken }),
-    })),
-    next: found.length > limit ? (found[limit - 1]?.id ?? null) : null,
-  });
+    }));
+  return accept({ items, next: found.length > limit ? (items.at(-1)?.id ?? after) : null });
 }
 
 // ---- decided ----
@@ -331,7 +377,9 @@ function takesInHand(state: State, ctx: CallContext, id: string): string | null 
  *  one is set aside, and one taken up keeps beside that how it had been set aside. */
 function decides(state: State, ctx: CallContext, id: string, claim: string | null, decided: Decided): boolean {
   const as = "taken" in decided ? "taken" : "set_aside";
-  const aside = proposalSeen(state, ctx, id)?.aside ?? null;
+  // By the row, whoever is told what: the taker may not be told why another set it aside, and it stays kept.
+  const [row] = state.rows(sql`SELECT decided FROM ${PROPOSAL} WHERE proposal = ${id}`);
+  const aside = row === undefined ? null : decisionOf(row).aside;
   const kept = as === "taken" && aside !== null ? { ...decided, aside } : decided;
   return writes(
     state,
@@ -368,24 +416,32 @@ export async function acceptRun(
   const may = mayAct(state, ctx, null);
   if (!may.ok) return may;
   if (state.assistedWaits) return refuse("assisted_waits");
-  const held = await untaken(state, ctx, id);
-  if (held === null) return refuse("proposal_unknown");
+  const first = untaken(state, ctx, id);
+  if (first === null || !(await groundOf(state, ctx, first.held)).stands) return refuse("proposal_unknown");
+  // What is taken up is what the member is told, which may be without why.
+  const offered = first.told.proposal;
   const uptake = judgeUptake(REGISTER_WORK, taken);
   if (!uptake.ok) throw new TypeError("register imports: taking up a proposal here vouches for nothing");
-  const content = uptake.value.uptake === "as_proposed" ? held.proposal : uptake.value.content;
-  const judged = await judge(state, ctx, content, content.why !== held.proposal.why);
+  const content = uptake.value.uptake === "as_proposed" ? offered : uptake.value.content;
+  const judged = await judge(state, ctx, content, content.why !== offered.why);
   if (!judged.ok) return judged;
   // Another kind, or another project, is another proposal: one that others see would else leave their list for it.
   const isSame =
-    content.propose === held.proposal.propose &&
-    (content.propose !== "watch" || held.proposal.propose !== "watch" || content.project === held.proposal.project);
+    content.propose === offered.propose &&
+    (content.propose !== "watch" || offered.propose !== "watch" || content.project === offered.project);
   if (!isSame) return refuse("arguments_malformed");
+  // Judging it took its time: words that went meanwhile, or that the member may no longer be told, are not taken up.
+  const now = untaken(state, ctx, id);
+  if (now === null || canonicalJson(now.told.proposal) !== canonicalJson(offered)) return refuse("proposal_unknown");
   const claim = takesInHand(state, ctx, id);
   if (claim === null) return refuse("proposal_unknown");
   let done: Awaited<ReturnType<typeof does>> | null = null;
   try {
     done = await does(state, ctx, judged.value, content);
-    if (done.ok) decides(state, ctx, id, claim, { taken: uptake.value, by: ctx.caller, at: state.instant() });
+    if (done.ok) {
+      const how = uptakeKept(now.held.proposal, offered, uptake.value);
+      decides(state, ctx, id, claim, { taken: how, by: ctx.caller, at: state.instant() });
+    }
     return done;
   } finally {
     if (done?.ok !== true)
@@ -433,8 +489,10 @@ export async function declineRun(
 > {
   const may = mayAct(state, ctx, null);
   if (!may.ok) return may as Outcome<never, "not_a_session" | "capability_missing">;
-  const held = await untaken(state, ctx, id);
-  if (held === null || held.state !== "open") return refuse("proposal_unknown");
+  const first = untaken(state, ctx, id);
+  const isOpen = first?.held.state === "open" && (await groundOf(state, ctx, first.held)).stands;
+  // Read again after the wait, or a reason would be kept on words that went meanwhile.
+  if (!isOpen || untaken(state, ctx, id)?.held.state !== "open") return refuse("proposal_unknown");
   const refused = reason === null ? null : reasonRefused(reason);
   if (refused !== null) return refused;
   const at = state.instant();
@@ -447,10 +505,10 @@ export async function declineRun(
 /** Up to where the feed of rows was read for what is proposed of them. */
 const ROWS_READ = "rows_read_for_proposals";
 const FEED_PAGE = 200;
-/** The matches proposed that still say something of a row. */
+/** The matches proposed that still say something of a row: why one was proposed, set aside, or taken up otherwise. */
 const spoken = (state: State): readonly Row[] =>
   state.rows(
-    sql`SELECT * FROM ${PROPOSAL} WHERE json_extract(content, '$.propose') = 'match' AND json_extract(content, '$.why') <> ''`,
+    sql`SELECT * FROM ${PROPOSAL} WHERE json_extract(content, '$.propose') = 'match' AND (ifnull(json_extract(content, '$.why'), '') <> '' OR ifnull(json_extract(decided, '$.reason'), '') <> '' OR ifnull(json_extract(decided, '$.aside.reason'), '') <> '' OR ifnull(json_extract(decided, '$.taken.content.why'), '') <> '')`,
   );
 const movedSince = (state: State, limit: number) =>
   rowsMovedAfter(state.given.registers, orNothing<RowMovePosition>(state.kept(ROWS_READ)), limit);
@@ -464,14 +522,14 @@ export function forgetRowWords(state: State, ctx: CallContext): number {
   if (!isRowOwed(state)) return 0;
   const { moved, next } = movedSince(state, FEED_PAGE);
   const removed = new Set(moved.flatMap(({ row, did }): string[] => (did === "removed" ? [row] : [])));
-  const isGone = (content: C.RegisterProposal | undefined): boolean =>
+  const isGone = (content: C.RegisterProposal | null): boolean =>
     content?.propose === "match" && removed.has(content.row);
   const done = state.transact(ctx, (tx) => {
     let emptied = 0;
     for (const row of spoken(state)) {
       const content = parsed<C.RegisterProposal>(row.content);
       const decided = orNothing<Decided>(row.decided);
-      const own = decided !== null && "taken" in decided ? decided.taken.content : undefined;
+      const own = madeOf(decisionOf(row).how);
       if (!isGone(content) && !isGone(own)) continue;
       emptied += 1;
       runIn(
@@ -485,11 +543,45 @@ export function forgetRowWords(state: State, ctx: CallContext): number {
   return done.ok ? done.value : 0;
 }
 const wordless = (decided: Decided): Decided => {
-  if (!("taken" in decided)) return { ...decided, reason: null };
-  const { taken, aside } = decided;
-  return {
-    ...decided,
-    taken: taken.content === undefined ? taken : { ...taken, content: { ...taken.content, why: "" } },
-    ...(aside === undefined ? {} : { aside: { ...aside, reason: null } }),
-  };
+  const silent = reasonless(decided);
+  if (!("taken" in silent) || silent.taken.uptake === "as_proposed") return silent;
+  const { taken } = silent;
+  return { ...silent, taken: { ...taken, content: { ...taken.content, why: "" } } };
 };
+/** A decision without why a member had set the proposal aside. */
+const reasonless = (decided: Decided): Decided => {
+  if (!("taken" in decided)) return { ...decided, reason: null };
+  return decided.aside === undefined ? decided : { ...decided, aside: { ...decided.aside, reason: null } };
+};
+
+// ---- a document that an AI had read expunged ----
+
+/** Removes for good what an AI said in its proposals from an instant on, and why members set them aside, which may quote
+ *  it: an open one that is its words goes whole; of any other its row stays, with who did what and when. Where somebody
+ *  just has one in hand its row stays too, and takes what that member makes of it. What a member made theirs stays. */
+// canon:2fvj3r — Expunging
+export const forgetProposedWords = (state: State): WordsForgetter =>
+  forgetsWords({
+    store: state.given.store,
+    producedBy: PRODUCED_BY,
+    forget: (tx, { by, from }, { take, put }) => {
+      for (const row of runIn(
+        tx,
+        sql`SELECT * FROM ${PROPOSAL} WHERE by_actor = ${by} AND machine = 1 AND made >= ${from} ORDER BY n`,
+      )) {
+        const key = { proposal: String(row.proposal) };
+        const said = parsed<C.RegisterProposal | null>(row.content);
+        const decided = orNothing<Decided>(row.decided);
+        const left = said === null ? null : leftOf(said, decisionOf(row).how);
+        if (said !== null && left === null && decided === null && row.claim === null) {
+          take(PROPOSAL, key);
+          continue;
+        }
+        const silent = decided === null ? null : reasonless(decided);
+        const now = { content: canonicalJson(left), decided: silent === null ? null : canonicalJson(silent) };
+        if (now.content === canonicalJson(said) && (decided === null || now.decided === canonicalJson(decided)))
+          continue;
+        put(PROPOSAL, key, row, now);
+      }
+    },
+  });
