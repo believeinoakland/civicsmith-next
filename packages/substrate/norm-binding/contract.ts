@@ -44,7 +44,8 @@
 //
 // Rule: by which section, and until when. A law imposes a norm, a norm takes another in, and a held norm adopts one, by
 // the section that says so: the portion named, or, where none is, each portion held whose passage covers the one cited,
-// the innermost; and where none does, by the whole, so that whatever was done to any part of it since bears. What a law
+// the innermost, or each of two entered with one passage, though one lies within the other, and where these stand
+// differently that isn't known; and where none does, by the whole, so that whatever was done to any part of it since bears. What a law
 // imposes or a norm takes in holds by its section while that is in force, and not once it was repealed, though the law
 // stands; once it was amended, displaced, or followed by a later version, or where that can't be told otherwise, neither
 // can whether it holds: the new text may say the same still.
@@ -942,9 +943,11 @@ export type BindingFact = {
  *  each relation that takes the norm in, the portion by which it does (rule: by which section), `null` where none held is
  *  known to, so that what was done to any part of that norm bears: ask of it `asRule`; `events`, each at which such an
  *  adoption starts or by which it was made, that is the decision of such a reliance, or by which one of `reversals` was
- *  done; and `reversals`, each relation by which a later event reversed or amended one by which such an adoption was made
- *  or starts, or by which the norm or one of `laws` was enacted. How a norm, a law, a line or an event stands is their owners' to tell, and nothing of it is said here. What takes in another part than
- *  the one judged is among these too. A day may tell of what others may not see: none is ever kept or shown, nor how many there are. */
+ *  done that has no `next`; and `reversals`, each relation by which a later event reversed or amended one by which such an
+ *  adoption was made or starts, or by which the norm or one of `laws` was enacted, with that one's `next` version where the
+ *  later event enacted it: a sign only for whoever leaves that version out. How a norm, a law, a line or an event stands is
+ *  their owners' to tell, and nothing of it is said here. What takes in another part than the one judged is among these too.
+ *  A day may tell of what others may not see: none is ever kept or shown, nor how many there are. */
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 export type BindingTurnsOn = {
   readonly norm: NormId;
@@ -954,7 +957,7 @@ export type BindingTurnsOn = {
   readonly laws: readonly NormId[];
   readonly provisions: readonly { readonly norm: NormId; readonly path: PortionPath | null }[];
   readonly events: readonly EventId[];
-  readonly reversals: readonly TakenBack[];
+  readonly reversals: readonly (TakenBack & { readonly next: NormId | null })[];
 };
 
 /** Takes the handle and the call's context, and answers at once each standing record that an office is outside all of a
@@ -1020,7 +1023,7 @@ export const bodiesBound: (
 
 /** Answers as `binds` does, but as though each thing named in `without` put nothing in force for the body: an adoption,
  *  an imposition or a reliance; what records one as outside, a line, or one of `reversals`, each then as though it were not
- *  recorded; an event, which then gives no day; a law or a norm that leads to the one asked about, which then says nothing;
+ *  recorded; the `next` version of one, which then tells nothing of what that reversal did; an event, which then gives no day; a law or a norm that leads to the one asked about, which then says nothing;
  *  or a body, with all that was issued by it or recorded for it under that id. What it finds to bind is bound by the rest alone, so whoever names all that moved since a day
  *  learns whether something that stood unmoved bound the body all the while.
  *  A letter that isn't left out still tells what it does of an event or an act that is, and only when is not known: so by

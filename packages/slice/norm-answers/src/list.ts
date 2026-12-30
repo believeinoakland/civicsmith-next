@@ -638,7 +638,9 @@ export function boundOn(
     leads.value.flatMap(({ lines }) => lines.map((line) => [line, lineSeenHeld(state, line as LineId)] as const)),
   );
   const events = new Set([
-    ...leads.value.flatMap((lead) => lead.events as readonly string[]),
+    ...leads.value.flatMap(
+      (lead) => [...lead.events, ...lead.reversals.map(({ event }) => event)] as readonly string[],
+    ),
     ...[...seen.values()].flatMap((by) => by?.events ?? []),
   ]);
   const without = new Set<string>([
@@ -649,6 +651,8 @@ export function boundOn(
     ...leads.value.flatMap(({ facts, reversals }) => [
       ...facts.filter(({ document }) => !counts([document])).map(({ fact }) => fact),
       ...reversals.filter(({ documents }) => !counts(documents)).map(({ relation }) => relation),
+      // Where the version that the later vote enacted doesn't count here, nothing here tells what that vote left of this one.
+      ...reversals.flatMap(({ next }) => (next === null || counts(documentsOf(state, next)) ? [] : [next])),
     ]),
   ]);
   const read = boundHeld(state, { norm, path: portion as PortionPath | null, body: office, date }, without);

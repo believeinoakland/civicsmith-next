@@ -28,8 +28,8 @@ const LAWS: readonly Norm["kind"][] = ["statute", "regulation", "ordinance"];
 export const isLaw = (kind: Norm["kind"]): boolean => LAWS.includes(kind);
 
 /** The portions by which a norm says it: the one named, where the call is told that it is held; else each whose passage
- *  covers the one cited, but any within which another of these lies; and where none does, the whole, for `null`, by which
- *  what was done to any part of it bears. */
+ *  covers the one cited, but any within which another of these lies whose passage is the narrower; and where none does, the
+ *  whole, for `null`, by which what was done to any part of it bears. */
 // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function provisionsOf(state: BindingState, ctx: CallContext, said: Said): readonly Provision[] {
@@ -38,13 +38,20 @@ export function provisionsOf(state: BindingState, ctx: CallContext, said: Said):
   const portions = read.ok ? read.value : [];
   if (path !== null && portions.some((one) => one.path === path)) return [{ norm, path }];
   const kind = state.norm(ctx, norm)?.kind;
-  const holding = [...new Set(portions.filter(({ passage }) => within(cites, [passage])).map((one) => one.path))];
+  const law = kind !== undefined && isLaw(kind);
+  const holding = portions.filter(({ passage }) => within(cites, [passage]));
+  // One entered with the same passage as what lies within it isn't left out for that: the passage doesn't tell them apart.
   const nearest = holding.filter((one) =>
     holding.every(
-      (other) => one === other || portionRelation(one, other, kind !== undefined && isLaw(kind)) !== "within",
+      (other) =>
+        one.path === other.path ||
+        portionRelation(one.path, other.path, law) !== "within" ||
+        within(one.passage, [other.passage]),
     ),
   );
-  return nearest.length === 0 ? [{ norm, path: null }] : nearest.map((one) => ({ norm, path: one }));
+  return nearest.length === 0
+    ? [{ norm, path: null }]
+    : [...new Set(nearest.map(({ path: one }) => one))].map((one) => ({ norm, path: one }));
 }
 
 /** Whether what a norm says of another held on the day: it did; it did no more, or not yet; or that can't be told. */

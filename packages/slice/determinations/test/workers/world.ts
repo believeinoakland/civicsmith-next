@@ -23,13 +23,13 @@ import { stancesOf } from "@civicsmith/world-stances";
 import { likeCasesOf } from "@civicsmith/world-stances/like-cases";
 import { importingOf, reevaluatingOf } from "@civicsmith/world-stances/reevaluating";
 import {
-  COMPARISON_WORK,
   DETERMINATIONS_ITEMS,
   DETERMINATIONS_PACKAGE,
   DETERMINATIONS_TYPES,
   type HeldCases,
   startDeterminations,
 } from "../../contract.ts";
+import { workOf } from "./runs.ts";
 
 /** A place's own profile, as shipped, made once for all the cases. */
 const places = new Map<string, ReturnType<PlaceGiven["shipped"]>>();
@@ -101,7 +101,7 @@ export const determinationsOf = starter("slice-determinations", (w) => {
       ops: own.ops,
       record: own.record(DETERMINATIONS_TYPES),
       scheduler: own.scheduler,
-      work: own.work([COMPARISON_WORK]),
+      work: workOf(w),
       items: own.items(DETERMINATIONS_ITEMS),
       answers: answersOf(w),
       inquiries: inquiriesOf(w),

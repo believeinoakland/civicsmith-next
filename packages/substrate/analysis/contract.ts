@@ -1171,6 +1171,17 @@ export const staleSince: (
   { readonly items: readonly Staled[]; readonly next: StalePosition | null },
   ArgumentsMalformed | PositionMalformed
 > = handle.staleSince;
+/** Takes the handle, the call's context and a calculation, and answers each instant at which it was marked stale, the
+ *  earliest first, by what the call sees: every paper by which a mark was made, and each project whose members it was made
+ *  for. A mark that was lifted since is among them, and one that another paper undoes for the call, so an instant doesn't
+ *  say that the calculation is stale; once a paper of a mark is limited, whoever can't see it is told of that no longer.
+ *  Any `at` that `staleSince` tells the call is one of them. The scheduler's own call with every project in sight is
+ *  answered all, so with it no instant is left out that somebody may be told. None for a calculation that the call may not
+ *  see. Internal: what the scheduler is answered is told to nobody. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
+export const markedStale: (analysis: Analysis, ctx: CallContext, calculation: CalculationId) => readonly Instant[] =
+  handle.markedStale;
 /** Takes a calculation, and answers what the call is told went of it: as `Calculation` tells it, or `staleSince` of
  *  one that went. */
 // canon:tnxf4b — The removal of cited material is never silent

@@ -65,21 +65,17 @@ function ofCalculation(state: State, who: CallContext, id: Id<"CALC">): Behind |
     unread: rests.every((one) => one.whole || one.why === "word_alone") ? null : "calculations",
   };
 }
-/** What a case states of an occurrence, or stands on: what set it running, when it was due, whether what it rests on had
- *  ended by then, on which day, and whether its event lies within the limits of its duty. */
+/** What a case states of an occurrence, or stands on, and a call may see wrongly: what set it running, when it was due, and
+ *  whether its event lies within the limits of its duty. That what it rests on had ended by then, by something the call may
+ *  not see, keeps nothing out of its sight: the case itself says that a record not shown tells it otherwise. */
+// canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 const daysOf = ({ occurrence: { derivation } }: OccurrenceRead): string =>
-  json([
-    derivation.triggerDate,
-    derivation.dueDate,
-    derivation.sourceEnded ?? null,
-    derivation.heldAgainst?.lies ?? null,
-  ]);
+  json([derivation.triggerDate, derivation.dueDate, derivation.heldAgainst?.lies ?? null]);
 /** The documents that hold an occurrence's rule, the date that set it running, and the amounts and limits by which it is
  *  one. An amount that the call can't be told of leaves the leg unread. One that its duty gives no more has
  *  none, and whoever states the leg says so. One of which the record gives other days than the call sees is `null`, as
  *  one it may not see is: the days it sees are wrong by what it may not see. */
 // canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
-// canon:xpbt1b — What would fall due after its source ended is no longer owed
 async function ofOccurrence(
   state: State,
   who: CallContext,

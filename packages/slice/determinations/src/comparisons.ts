@@ -16,6 +16,7 @@ import type * as C from "../contract.ts";
 import { type ActOf, readFor } from "./answers.ts";
 import { type Eyes, eyesOn, wholeEyes } from "./eyes.ts";
 import { calculationRead } from "./figures.ts";
+import { type Tells, tellingTo } from "./free-words.ts";
 import { isGone } from "./gone.ts";
 import type { DeterminationKept, NormKept } from "./kept.ts";
 import { eventGone, notesOf, toldTo } from "./removed.ts";
@@ -101,32 +102,34 @@ export function holdApart(
   );
 }
 
-/** A comparison held apart, open or set aside, where the call may see all that it names; or `null`. */
-export function comparisonSeen(state: State, ctx: CallContext, proposal: string) {
+/** A comparison held apart, open or set aside, where the call may see all that it names, as it is told it; or `null`. A list
+ *  gives what tells all of its answer. */
+export function comparisonSeen(state: State, ctx: CallContext, proposal: string, tells: Tells = tellingTo(state, ctx)) {
   const row = state.row(
     sql`SELECT c.*, NULL AS taken, w.content, w.reason FROM ${COMPARISON} c JOIN ${COMPARISON_WORDS} w USING (proposal) WHERE c.proposal = ${proposal}`,
   );
-  return row === null ? null : seenIn(state, ctx, row);
+  return row === null ? null : seenIn(state, ctx, row, tells);
 }
-function seenIn(state: State, ctx: CallContext, row: Row) {
-  const kept = comparisonIn(row);
-  const eyes = eyesOn(state, ctx, kept.project, kept.content.norms);
-  return eyes !== null && seesAll(eyes, kept) ? { kept, eyes } : null;
+function seenIn(state: State, ctx: CallContext, row: Row, tells: Tells) {
+  const held = comparisonIn(row);
+  const eyes = eyesOn(state, ctx, held.project, held.content.norms);
+  const kept = eyes !== null && seesAll(eyes, held) ? tells(held) : null;
+  return eyes === null || kept === null ? null : { kept, eyes };
 }
 /** The same of one that was set aside, drawn on since or not. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-export function asideSeen(state: State, ctx: CallContext, proposal: string) {
-  const held = comparisonSeen(state, ctx, proposal);
+export function asideSeen(state: State, ctx: CallContext, proposal: string, tells: Tells = tellingTo(state, ctx)) {
+  const held = comparisonSeen(state, ctx, proposal, tells);
   if (held !== null) return held.kept.aside === null ? null : held;
   const row = state.row(
     sql`SELECT u.*, 'aside' AS state, w.content, w.reason FROM ${COMPARISON_USED} u JOIN ${COMPARISON_CONTENT} w USING (proposal) WHERE u.proposal = ${proposal} AND u.aside IS NOT NULL`,
   );
-  return row === null ? null : seenIn(state, ctx, row);
+  return row === null ? null : seenIn(state, ctx, row, tells);
 }
 /** The same of one no member has decided on. */
 // canon:3c03sk — Proposal
-export function openSeen(state: State, ctx: CallContext, proposal: string) {
-  const seen = comparisonSeen(state, ctx, proposal);
+export function openSeen(state: State, ctx: CallContext, proposal: string, tells: Tells = tellingTo(state, ctx)) {
+  const seen = comparisonSeen(state, ctx, proposal, tells);
   return seen?.kept.state === "open" ? seen : null;
 }
 /** Which table holds what a comparison says, held apart or drawn on, where the call may see all that it names, unless

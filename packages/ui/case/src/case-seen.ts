@@ -1,5 +1,6 @@
 // What Case reads and remembers, whose draft it shows, and what the draft's findings and documents are called.
 
+import type { EndToldOtherwise } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { DraftPart } from "@civicsmith/slice-case-drafts";
 import type { ToCover } from "@civicsmith/slice-renditions";
@@ -204,6 +205,8 @@ type Conflict = {
   readonly conflict: string;
   readonly stated: "in_tension" | "explained" | "held_irreconcilable" | "record_not_shown";
   readonly unseen: boolean;
+  /** Of one that is a duty of whose law's end something not open to all the project tells otherwise. */
+  readonly end?: EndToldOtherwise;
 };
 /** Each contradiction in the record that the case has to tell of: one that no owner has acknowledged, with the stamp of
  *  what is acknowledged; or one that somebody did, with who and when. */
@@ -221,6 +224,10 @@ export const conflictsIn = ({ wants, notices }: Pick<Answer<"checkCase">, "wants
   ),
 ];
 
+/** Those of them that stand in the record, by their ids, which words may be written on and a sentence may cite. */
+export const contradictionsIn = (checked: Parameters<typeof conflictsIn>[0]): readonly string[] =>
+  conflictsIn(checked).flatMap(({ conflict, end }) => (end === undefined ? [conflict] : []));
+
 /** The documents something is wanted of, each once. */
 export const wantedOf = ({ wants }: Pick<Answer<"checkCase">, "wants">): readonly string[] =>
   wants.flatMap((one) =>
@@ -234,7 +241,7 @@ export const wantedOf = ({ wants }: Pick<Answer<"checkCase">, "wants">): readonl
   );
 export const candidatesOf = (checked: Pick<Answer<"checkCase">, "wants" | "notices">): readonly string[] =>
   conflictsIn(checked)
-    .filter(({ unseen }) => !unseen)
+    .filter(({ unseen, end }) => !unseen && end === undefined)
     .map(({ conflict }) => conflict);
 /** The contradictions the case has to tell of, as they are read; and the documents something is wanted of. */
 export const candidatesRead = ({ readings: { check } }: CaseView): readonly Reading<Answer<"readCandidate">>[] => {

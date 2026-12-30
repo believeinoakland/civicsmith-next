@@ -30,18 +30,23 @@ import {
   SHORT_NAME_MOST as SHORT_NAME_MOSTImpl,
   shortNameFault as shortNameFaultImpl,
 } from "./src/cloudflare/names.ts";
+import { configuration as configurationImpl } from "./src/configuration.ts";
+import { releaseToEmbed as releaseToEmbedImpl } from "./src/embed.ts";
+import { installer as installerImpl } from "./src/installer.ts";
 import { INSTALLER_PATHS as INSTALLER_PATHSImpl } from "./src/paths.ts";
 import { PERMISSIONS as PERMISSIONSImpl } from "./src/permission.ts";
 
 // ---- the program ----
 
 /** What the build of the installer fixes: how the release embedded in it is read, and the keys it may be signed by,
- *  which are `RELEASE_KEYS` of `found/signatures` where none are given; the id Cloudflare gave Civicsmith for asking a
+ *  which are `RELEASE_KEYS` of `found/signatures` where none are given; how its own page is read, which is `index.html`,
+ *  and beside it each file that the page asks for, by its address without the first slash; the id Cloudflare gave Civicsmith for asking a
  *  person's permission, which is public; and the installer's own address, `https://` and a host. */
 // canon:15dxk7 — The installer carries the release embedded in it
 export type InstallerBuild = {
   readonly release: ReadFile;
   readonly keys?: readonly string[];
+  readonly page: ReadFile;
   readonly client: string;
   readonly address: string;
 };
@@ -60,10 +65,10 @@ export type InstallerReach = {
  *  No credential is ever in an address, a log or a refusal, and none is in an answer but where `Finished` says so. */
 // canon:dcq61x — The installer works under a scoped, short-lived permission the founder grants on the provider's own page, and keeps nothing
 // canon:c08514 — No credential travels in a URL
-export declare const installer: (
+export const installer: (
   build: InstallerBuild,
   reach: InstallerReach,
-) => { readonly fetch: (request: Request) => Promise<Response> };
+) => { readonly fetch: (request: Request) => Promise<Response> } = installerImpl;
 
 /** How the installer itself is deployed: with nothing bound, no log of requests, and its compatibility date. */
 // canon:6y1stn — The installer holds nothing of any team's; its configuration has an empty list of bindings, and a test asserts it
@@ -73,19 +78,20 @@ export type InstallerConfiguration = {
   readonly compatibilityDate: string;
   readonly compatibilityFlags: readonly string[];
 };
-export declare const installerConfiguration: InstallerConfiguration;
+export const installerConfiguration: InstallerConfiguration = configurationImpl;
 
-/** The embedded release is not one the installer will install: it does not open, or a file of it is not as it was
- *  signed. The program then serves its pages, which say so, and does nothing else; its build refuses it beforehand. */
+/** The embedded release is not one the installer will install: it does not open, a file of it is not as it was signed, or
+ *  its main program names no credential by which a copy is asked what it runs, or none by which it is claimed. The program then serves its pages, which say so, and does nothing else; its build refuses it beforehand. */
 // canon:ga2tfk — The installer refuses a release that no key on its list signed
 // canon:ef9gr8 — Each member reaches a team as one bundled, hashed, signed artifact, and the installer never skips its verification
 export type ReleaseRefused = "release_refused";
 
 /** Takes how a release's files are read, the version the installer is built for and the keys, and answers the release
  *  once it is signed, every file of it is as it was signed, and its version is that one. The build of the installer
- *  embeds nothing before this has accepted it. */
+ *  embeds nothing before this has accepted it, and then only what this read. `why` is the code by which it was refused,
+ *  with the file or the signature that it is about, or `credentials_unnamed`. */
 // canon:r15hwp — There is one version and one authority for it, for the main program and every fleet member
-export declare const releaseToEmbed: (
+export const releaseToEmbed: (
   read: ReadFile,
   version: string,
   keys?: readonly string[],
@@ -93,7 +99,7 @@ export declare const releaseToEmbed: (
   | { readonly ok: true; readonly value: OpenRelease }
   | Refused<ReleaseRefused, { readonly why: string }>
   | Refused<VersionOther, { readonly holds: string }>
->;
+> = releaseToEmbedImpl;
 
 // ---- its addresses ----
 

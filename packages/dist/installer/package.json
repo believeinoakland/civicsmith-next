@@ -7,7 +7,8 @@
   },
   "scripts": {
     "typecheck": "tsc -b test",
-    "test": "node ../../../tools/build-cache/src/suite.ts"
+    "test": "node ../../../tools/build-cache/src/suite.ts",
+    "installer": "node --no-warnings src/build/command.ts"
   },
   "dependencies": {
     "@civicsmith/app-plane": "workspace:*",
@@ -17,12 +18,14 @@
     "@civicsmith/kernel-grammar": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/slice-public-read": "workspace:*",
-    "@civicsmith/ui-shell": "workspace:*"
+    "@civicsmith/ui-assets": "workspace:*",
+    "@civicsmith/ui-shell": "workspace:*",
+    "esbuild": "0.28.2"
   },
   "devDependencies": {
-    "@civicsmith/ui-assets": "workspace:*",
+    "@civicsmith/found-signatures": "workspace:*",
     "@types/node": "^22",
-    "esbuild": "0.28.2",
+    "miniflare": "5.20261216.0",
     "typescript": "7.1.2"
   }
 }

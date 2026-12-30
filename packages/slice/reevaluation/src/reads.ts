@@ -107,8 +107,8 @@ function findingOf(state: State, ctx: CallContext, id: string, project: string |
   if (!asked.ok || !isFinding(state, ctx, asked.value)) return null;
   return project === null || isDrawnOnBy(state, id, project) ? asked.value : null;
 }
-/** The earliest time at which any finding the call may see was last looked at whole; `null` while one was not yet, one
- *  the consumer hasn't heard of among them. */
+/** The earliest time at which any finding the call may see was last looked at whole in its turn; `null` while one was not
+ *  yet, one the consumer hasn't heard of among them. */
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference
 function asOfNow(state: State, ctx: CallContext, project: string | null): Instant | null {
   const known = looks(state);
@@ -151,6 +151,8 @@ export async function reevaluationsRun(
     looked.set(id, told);
     return told;
   };
+  /** What a list lays a finding by: the instants of all that the call is told of it, or that something couldn't be read. */
+  const movesOf = ({ causes }: C.Reevaluation) => (causes.length === 0 ? [null] : causes.map(({ since }) => since));
   const newestOf = ({ causes }: C.Reevaluation): number => placeOf(causes[0]?.since ?? null);
   // What moved since the last look at a question lies nowhere yet, so those are looked at first, and laid among the
   // others by what is found.
@@ -175,7 +177,7 @@ export async function reevaluationsRun(
       while (!isFull() && rest[0] !== undefined && comesBefore(rest[0], place)) items.push(rest.shift() as Listed);
       if (isFull()) break;
       const found = isMoved.has(place.question) ? null : await foundOn(place.question);
-      if (found !== null && placeFor(state, place.question, newestOf(found)) === place.newest)
+      if (found !== null && placeFor(state, place.question, movesOf(found)) === place.newest)
         items.push({ ...place, found });
     }
     places = placesAfter(state, last, PAGE_MAX);

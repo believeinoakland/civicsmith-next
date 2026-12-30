@@ -54,8 +54,9 @@ function restingElse({ state: { given } }: Making, leads: readonly BindingTurnsO
       ...lines.filter((line) => isLost(ofLine(line)?.documents ?? null)),
       ...lines.flatMap((line) => ofLine(line)?.events ?? []).filter((event) => isLost(ofEvent(event))),
       ...laws.filter((law) => isLost(ofNorm(law))),
-      ...events.filter((event) => isLost(ofEvent(event))),
+      ...[...events, ...reversals.map(({ event }) => event)].filter((event) => isLost(ofEvent(event))),
       ...reversals.filter(({ documents }) => isLost(documents)).map(({ relation }) => relation),
+      ...reversals.flatMap(({ next }) => (next !== null && isLost(ofNorm(next)) ? [next] : [])),
       ...(isLost(ofNorm(norm)) ? [norm] : []),
     ]),
   );

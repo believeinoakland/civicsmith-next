@@ -196,20 +196,21 @@ export async function marksJudged(
   const { text, language } = of;
   const all = marks.flatMap((one) => one.cites.map(({ on }) => on));
   const pointed = pointedIn(eyes, { text, sentences, language, cites: all });
-  const projectOf = ({ by }: ReasonHeld) =>
-    typeof by === "string" ? null : (proposalHeld(state, by.proposal)?.project ?? null);
+  const proposalOf = ({ by }: ReasonHeld) => (typeof by === "string" ? null : proposalHeld(state, by.proposal));
   const before = of.before === null ? [] : marksHeld(state, of.before).filter((one) => one.resolved !== null);
   const covering = marks.map((one) => {
     if (one.resolved === null) return one;
     const reasons: readonly ReasonHeld[] = pointed.get(one.sentence) ?? [];
     // One that the version read was resolved for, and that this member isn't told of, stays resolved for those who are.
     const unseen = (before.find(({ sentence }) => sentence === one.sentence)?.covered ?? []).filter(
-      (reason) => !isToldOf(eyes.ctx, { project: projectOf(reason) }),
+      (reason) => !isToldOf(eyes.ctx, { project: proposalOf(reason)?.project ?? null }),
     );
-    // Why a project's own run proposed it stays with the proposal: this version is read by all who see the text.
+    // Why a machine proposed it stays with the proposal: this version is read by all who see the text, and outlives what
+    // the machine's words rest on.
     // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+    // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
     const covered = [...reasons, ...unseen].map((reason) =>
-      projectOf(reason) === null ? reason : { ...reason, phrase: null },
+      proposalOf(reason)?.machine === true ? { ...reason, phrase: null } : reason,
     );
     return { ...one, covered };
   });

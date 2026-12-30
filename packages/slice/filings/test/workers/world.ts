@@ -35,15 +35,9 @@ import { timeOf } from "@civicsmith/world/substrate-time";
 import { aboveOf, breachEffectsOf, determinationsOf, importingOf, stancesOf } from "@civicsmith/world-actions";
 import { publicReadOf } from "@civicsmith/world-drafts";
 import { likeCasesOf } from "@civicsmith/world-stances/like-cases";
-import {
-  FILINGS_ITEMS,
-  FILINGS_PACKAGE,
-  FILINGS_TYPES,
-  FILINGS_WORK,
-  lettersAsSent,
-  startFilings,
-} from "../../contract.ts";
+import { FILINGS_ITEMS, FILINGS_PACKAGE, FILINGS_TYPES, lettersAsSent, startFilings } from "../../contract.ts";
 import { actionsOf, datesOf, holdsOf, keepingOf } from "./family.ts";
+import { workOf } from "./runs.ts";
 
 /** What a test says of the stake a project declares in its matter. */
 export const givenOf = starter("what a test gives", (): { stake: string | null; unread: boolean } => ({
@@ -70,7 +64,7 @@ export const filingsOf = starter("slice-filings", (w) => {
       ops: own.ops,
       scheduler: own.scheduler,
       record: own.record(FILINGS_TYPES),
-      work: own.work([FILINGS_WORK]),
+      work: workOf(w),
       items: own.items(FILINGS_ITEMS),
       templates: templatesOf(w),
       actions: actionsOf(w),
