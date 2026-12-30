@@ -1,0 +1,214 @@
+**LEAK** real_letter-a: DIFF followed 0/3 0/3 0/4 [fonts] :: CITY OF OAKLAND 250 Frank H. Ogawa Plaza Planning and Building May 3, 2026 Jane Doe Oakland, CA 94601 Re: Notice of violation, case 2026-118 Dear Ms. 
+      <</Filter /FlateDecode /Length 5661>> <> <</Filter /FlateDecode /Length 5438>>
+      0000007016 00000 n? <> 0000006793 00000 n?
+      0000007095 00000 n? <> 0000006872 00000 n?
+      0000007158 00000 n? <> 0000006935 00000 n?
+**LEAK** real_letter-c: DIFF followed 0/3 0/3 0/4 [text_descriptions,fonts] :: CITY OF OAKLAND 250 Frank H. Ogawa Plaza Planning and Building May 3, 2026 Jane Doe Oakland, CA 94601 Re: Notice of violation, case 2026-118 Dear Ms. 
+      <</Filter /FlateDecode /Length 5710>> <> <</Filter /FlateDecode /Length 5738>>
+      0000007059 00000 n? <> 0000007087 00000 n?
+      0000007138 00000 n? <> 0000007166 00000 n?
+      0000007201 00000 n? <> 0000007229 00000 n?
+      <</Filter /FlateDecode /Length 5710>> <> <</Filter /FlateDecode /Length 5499>>
+      0000007059 00000 n? <> 0000006848 00000 n?
+      0000007138 00000 n? <> 0000006927 00000 n?
+      0000007201 00000 n? <> 0000006990 00000 n?
+**LEAK** real_letter-t: DIFF followed 0/3 0/3 0/4 [fonts] :: CITY OF OAKLAND 250 Frank H. Ogawa Plaza Planning and Building May 3, 2026 Jane Doe Oakland, CA 94601 Re: Notice of violation, case 2026-118 Dear Ms. 
+      <</Filter /FlateDecode /Length 1401>> <> <</Filter /FlateDecode /Length 1495>>
+      0000002758 00000 n? <> 0000002852 00000 n?
+      0000002837 00000 n? <> 0000002931 00000 n?
+      0000002900 00000 n? <> 0000002994 00000 n?
+**LEAK** real_letterR-a: DIFF followed 0/3 0/3 0/4 [fonts] :: CITY OF OAKLAND 250 Frank H. Ogawa Plaza Planning and Building May 3, 2026 Jane Doe Oakland, CA 94601 Re: Notice of violation, case 2026-118 Dear Ms. 
+      <</Creator Chromium /Producer Skia/PDF m159 /CreationDate D:20261230044022+00'00' /ModDate D:2026123 <> <</Creator Chromium /Producer Skia/PDF m159 /CreationDate D:20261230044023+00'00' /ModDate D:2026123
+      <</Filter /FlateDecode /Length 5712>> <> <</Filter /FlateDecode /Length 5486>>
+      0000007067 00000 n? <> 0000006841 00000 n?
+      0000007146 00000 n? <> 0000006920 00000 n?
+**LEAK** real_letterR-c: DIFF followed 0/3 0/3 0/4 [text_descriptions,fonts] :: CITY OF OAKLAND 250 Frank H. Ogawa Plaza Planning and Building May 3, 2026 Jane Doe Oakland, CA 94601 Re: Notice of violation, case 2026-118 Dear Ms. 
+      <</Filter /FlateDecode /Length 5737>> <> <</Filter /FlateDecode /Length 5762>>
+      0000007086 00000 n? <> 0000007111 00000 n?
+      0000007165 00000 n? <> 0000007190 00000 n?
+      0000007228 00000 n? <> 0000007253 00000 n?
+      <</Filter /FlateDecode /Length 5737>> <> <</Filter /FlateDecode /Length 5528>>
+      0000007086 00000 n? <> 0000006877 00000 n?
+      0000007165 00000 n? <> 0000006956 00000 n?
+      0000007228 00000 n? <> 0000007019 00000 n?
+**LEAK** real_letterR-t: DIFF followed 0/3 0/3 0/4 [fonts] :: CITY OF OAKLAND 250 Frank H. Ogawa Plaza Planning and Building May 3, 2026 Jane Doe Oakland, CA 94601 Re: Notice of violation, case 2026-118 Dear Ms. 
+      <</Filter /FlateDecode /Length 1411>> <> <</Filter /FlateDecode /Length 1505>>
+      0000002768 00000 n? <> 0000002862 00000 n?
+      0000002847 00000 n? <> 0000002941 00000 n?
+      0000002910 00000 n? <> 0000003004 00000 n?
+**LEAK** real_minutes-a: DIFF followed 1/3 0/3 1/3 [fonts] :: Minutes of the Rent Board June 4, 2026, 7:00 p.m. 1. Roll call Present: Lee, Ortiz, Park. Absent: Quinn. 2. Public comment Ann Lee, , spoke against th
+      <</Filter /FlateDecode /Length 5805>> <> <</Filter /FlateDecode /Length 5810>>
+      0000007153 00000 n? <> 0000007158 00000 n?
+      0000007217 00000 n? <> 0000007222 00000 n?
+      0000007280 00000 n? <> 0000007285 00000 n?
+      <</Filter /FlateDecode /Length 5805>> <> <</Filter /FlateDecode /Length 5932>>
+      0000007153 00000 n? <> 0000007280 00000 n?
+      0000007217 00000 n? <> 0000007344 00000 n?
+      0000007280 00000 n? <> 0000007407 00000 n?
+**LEAK** real_minutes-c: DIFF followed 0/3 0/3 0/3 [text_descriptions,fonts] :: Minutes of the Rent Board June 4, 2026, 7:00 p.m. 1. Roll call Present: Lee, Ortiz, Park. Absent: Quinn. 2. Public comment Ann Lee, , spoke against th
+      <</Filter /FlateDecode /Length 5850>> <> <</Filter /FlateDecode /Length 5872>>
+      0000007192 00000 n? <> 0000007214 00000 n?
+      0000007256 00000 n? <> 0000007278 00000 n?
+      0000007319 00000 n? <> 0000007341 00000 n?
+      <</Filter /FlateDecode /Length 5850>> <> <</Filter /FlateDecode /Length 5954>>
+      0000007192 00000 n? <> 0000007296 00000 n?
+      0000007256 00000 n? <> 0000007360 00000 n?
+      0000007319 00000 n? <> 0000007423 00000 n?
+**LEAK** real_minutes-t: DIFF followed 0/3 0/3 0/3 [fonts] :: Minutes of the Rent Board June 4, 2026, 7:00 p.m. 1. Roll call Present: Lee, Ortiz, Park. Absent: Quinn. 2. Public comment Ann Lee, , spoke against th
+      <</Filter /FlateDecode /Length 2364>> <> <</Filter /FlateDecode /Length 2359>>
+      0000003714 00000 n? <> 0000003709 00000 n?
+      0000003778 00000 n? <> 0000003773 00000 n?
+      0000003841 00000 n? <> 0000003836 00000 n?
+      <</Filter /FlateDecode /Length 2364>> <> <</Filter /FlateDecode /Length 2348>>
+      0000003714 00000 n? <> 0000003698 00000 n?
+      0000003778 00000 n? <> 0000003762 00000 n?
+      0000003841 00000 n? <> 0000003825 00000 n?
+**LEAK** real_report-a: DIFF followed 0/3 0/3 0/4 [fonts] :: Staff report Background The council met in regular session to hear the appeal of the owner, who said that the notice had never reached her and that th
+      <</Limits [node00001017 node00001021] /Names [node00001017 52 0 R node00001019 53 0 R node00001021 5 <> <</Limits [node00001063 node00001067] /Names [node00001063 52 0 R node00001065 53 0 R node00001067 5
+      <</Type /StructElem /S /TH /P 35 0 R /K 43 0 R /A [<</O /Table /Scope /Column>> <</O /Table /RowSpan <> <</Type /StructElem /S /TH /P 35 0 R /K 43 0 R /A [<</O /Table /Scope /Column>> <</O /Table /RowSpan
+      <</Type /StructElem /S /TH /P 35 0 R /K 44 0 R /A [<</O /Table /Scope /Column>> <</O /Table /RowSpan <> <</Type /StructElem /S /TH /P 35 0 R /K 44 0 R /A [<</O /Table /Scope /Column>> <</O /Table /RowSpan
+      <</Type /StructElem /S /TH /P 35 0 R /K 45 0 R /A [<</O /Table /Scope /Column>> <</O /Table /RowSpan <> <</Type /StructElem /S /TH /P 35 0 R /K 45 0 R /A [<</O /Table /Scope /Column>> <</O /Table /RowSpan
+      <</Filter /FlateDecode /Length 9057>> <> <</Filter /FlateDecode /Length 8800>>
+      <</Limits [node00001017 node00001021] /Names [node00001017 52 0 R node00001019 53 0 R node00001021 5 <> <</Limits [node00001109 node00001113] /Names [node00001109 52 0 R node00001111 53 0 R node00001113 5
+      <</Type /StructElem /S /TH /P 35 0 R /K 43 0 R /A [<</O /Table /Scope /Column>> <</O /Table /RowSpan <> <</Type /StructElem /S /TH /P 35 0 R /K 43 0 R /A [<</O /Table /Scope /Column>> <</O /Table /RowSpan
+      <</Type /StructElem /S /TH /P 35 0 R /K 44 0 R /A [<</O /Table /Scope /Column>> <</O /Table /RowSpan <> <</Type /StructElem /S /TH /P 35 0 R /K 44 0 R /A [<</O /Table /Scope /Column>> <</O /Table /RowSpan
+**LEAK** real_report-c: DIFF followed 0/3 0/3 0/4 [text_descriptions,fonts] :: Staﬀ report Background The council met in regular session to hear the appeal of the owner, who said that the notice had never reached her and that the
+      <</Filter /FlateDecode /Length 9038>> <> <</Filter /FlateDecode /Length 9081>>
+      <</Limits [node00001155 node00001159] /Names [node00001155 52 0 R node00001157 53 0 R node00001159 5 <> <</Limits [node00001201 node00001205] /Names [node00001201 52 0 R node00001203 53 0 R node00001205 5
+      <</Type /StructElem /S /TH /P 35 0 R /K 43 0 R /A [<</O /Table /Scope /Column>> <</O /Table /RowSpan <> <</Type /StructElem /S /TH /P 35 0 R /K 43 0 R /A [<</O /Table /Scope /Column>> <</O /Table /RowSpan
+      <</Type /StructElem /S /TH /P 35 0 R /K 44 0 R /A [<</O /Table /Scope /Column>> <</O /Table /RowSpan <> <</Type /StructElem /S /TH /P 35 0 R /K 44 0 R /A [<</O /Table /Scope /Column>> <</O /Table /RowSpan
+      <</Filter /FlateDecode /Length 9038>> <> <</Filter /FlateDecode /Length 8815>>
+      <</Limits [node00001155 node00001159] /Names [node00001155 52 0 R node00001157 53 0 R node00001159 5 <> <</Limits [node00001247 node00001251] /Names [node00001247 52 0 R node00001249 53 0 R node00001251 5
+      <</Type /StructElem /S /TH /P 35 0 R /K 43 0 R /A [<</O /Table /Scope /Column>> <</O /Table /RowSpan <> <</Type /StructElem /S /TH /P 35 0 R /K 43 0 R /A [<</O /Table /Scope /Column>> <</O /Table /RowSpan
+      <</Type /StructElem /S /TH /P 35 0 R /K 44 0 R /A [<</O /Table /Scope /Column>> <</O /Table /RowSpan <> <</Type /StructElem /S /TH /P 35 0 R /K 44 0 R /A [<</O /Table /Scope /Column>> <</O /Table /RowSpan
+**LEAK** real_report-t: DIFF followed 0/3 0/3 0/4 [fonts] :: Staff report Background The council met in regular session to hear the appeal of the owner, who said that the notice had never reached her and that th
+      <</Limits [node00001293 node00001297] /Names [node00001293 52 0 R node00001295 53 0 R node00001297 5 <> <</Limits [node00001339 node00001343] /Names [node00001339 52 0 R node00001341 53 0 R node00001343 5
+      <</Type /StructElem /S /TH /P 35 0 R /K 43 0 R /A [<</O /Table /Scope /Column>> <</O /Table /RowSpan <> <</Type /StructElem /S /TH /P 35 0 R /K 43 0 R /A [<</O /Table /Scope /Column>> <</O /Table /RowSpan
+      <</Type /StructElem /S /TH /P 35 0 R /K 44 0 R /A [<</O /Table /Scope /Column>> <</O /Table /RowSpan <> <</Type /StructElem /S /TH /P 35 0 R /K 44 0 R /A [<</O /Table /Scope /Column>> <</O /Table /RowSpan
+      <</Type /StructElem /S /TH /P 35 0 R /K 45 0 R /A [<</O /Table /Scope /Column>> <</O /Table /RowSpan <> <</Type /StructElem /S /TH /P 35 0 R /K 45 0 R /A [<</O /Table /Scope /Column>> <</O /Table /RowSpan
+      <</Filter /FlateDecode /Length 2442>> <> <</Filter /FlateDecode /Length 2417>>
+      <</Limits [node00001293 node00001297] /Names [node00001293 52 0 R node00001295 53 0 R node00001297 5 <> <</Limits [node00001385 node00001389] /Names [node00001385 52 0 R node00001387 53 0 R node00001389 5
+      <</Type /StructElem /S /TH /P 35 0 R /K 43 0 R /A [<</O /Table /Scope /Column>> <</O /Table /RowSpan <> <</Type /StructElem /S /TH /P 35 0 R /K 43 0 R /A [<</O /Table /Scope /Column>> <</O /Table /RowSpan
+      <</Type /StructElem /S /TH /P 35 0 R /K 44 0 R /A [<</O /Table /Scope /Column>> <</O /Table /RowSpan <> <</Type /StructElem /S /TH /P 35 0 R /K 44 0 R /A [<</O /Table /Scope /Column>> <</O /Table /RowSpan
+real_two-a: DIFF followed 1/1 1/1 2/2 [fonts] :: The council met in regular session to hear the appeal of the owner, who said that the notice had never reached her and that the fine was larger than t
+real_two-c: DIFF followed 1/1 1/1 2/2 [text_descriptions,fonts] :: The council met in regular session to hear the appeal of the owner, who said that the notice had never reached her and that the ﬁne was larger than th
+real_two-t: DIFF followed 1/1 1/1 2/2 [fonts] :: The council met in regular session to hear the appeal of the owner, who said that the notice had never reached her and that the fine was larger than t
+**LEAK** real_typed: DIFF followed 1/3 1/3 1/3 [fonts] :: CITY OF OAKLAND May 3, 1978 Jane Doe Oakland, California Dear Ms. Doe: The council met in regular session to hear the appeal of the owner, who said th
+      <</Filter /FlateDecode /Length 1078>> <> <</Filter /FlateDecode /Length 1068>>
+      0000002197 00000 n? <> 0000002187 00000 n?
+      0000002268 00000 n? <> 0000002258 00000 n?
+      0000002293 00000 n? <> 0000002283 00000 n?
+      <</Filter /FlateDecode /Length 1078>> <> <</Filter /FlateDecode /Length 954>>
+      0000002197 00000 n? <> 0000002072 00000 n?
+      0000002268 00000 n? <> 0000002143 00000 n?
+      0000002293 00000 n? <> 0000002168 00000 n?
+**LEAK** reallo_letter-a: DIFF followed 0/4 1/4 0/4 [fonts,active_content] :: CITY OF OAKLAND 250 Frank H. Ogawa Plaza Planning and Building May 3, 2026 Jane Doe Oakland, CA 94601 Re: Notice of violation, case 2026-118 Dear Ms. 
+      <</Filter /FlateDecode /Length 1356>> <> <</Filter /FlateDecode /Length 1346>>
+      0000003171 00000 n? <> 0000003161 00000 n?
+      0000003310 00000 n? <> 0000003300 00000 n?
+      0000003445 00000 n? <> 0000003435 00000 n?
+      <</Nums [0 [13 0 R 13 0 R 13 0 R 14 0 R 15 0 R 15 0 R 15 0 R 16 0 R 17 0 R 18 0 R 18 0 R 18 0 R 18 0 <> <</Nums [0 [13 0 R 13 0 R 13 0 R 14 0 R 15 0 R 15 0 R 15 0 R 16 0 R 17 0 R 18 0 R 18 0 R 18 0 R 18 0
+      <</Filter /FlateDecode /Length 1356>> <> <</Filter /FlateDecode /Length 1329>>
+      <</Type /StructElem /S /Text#20body /P 8 0 R /Pg 6 0 R /A <</O /Layout /Placement /Block /SpaceBefor <> <</Type /StructElem /S /Text#20body /P 8 0 R /Pg 6 0 R /A <</O /Layout /Placement /Block /SpaceBefor
+      <</Type /StructElem /S /Text#20body /P 8 0 R /Pg 6 0 R /A <</O /Layout /Placement /Block /SpaceBefor <> <</Type /StructElem /S /Text#20body /P 8 0 R /Pg 6 0 R /A <</O /Layout /Placement /Block /SpaceBefor
+**LEAK** reallo_letterR-a: DIFF followed 0/4 1/4 0/4 [fonts,active_content] :: CITY OF OAKLAND 250 Frank H. Ogawa Plaza Planning and Building May 3, 2026 Jane Doe Oakland, CA 94601 Re: Notice of violation, case 2026-118 Dear Ms. 
+      <</Filter /FlateDecode /Length 1366>> <> <</Filter /FlateDecode /Length 1356>>
+      0000003181 00000 n? <> 0000003171 00000 n?
+      0000003320 00000 n? <> 0000003310 00000 n?
+      0000003471 00000 n? <> 0000003461 00000 n?
+      <</Nums [0 [13 0 R 13 0 R 13 0 R 14 0 R 15 0 R 15 0 R 15 0 R 16 0 R 17 0 R 18 0 R 18 0 R 18 0 R 18 0 <> <</Nums [0 [13 0 R 13 0 R 13 0 R 14 0 R 15 0 R 15 0 R 15 0 R 16 0 R 17 0 R 18 0 R 18 0 R 18 0 R 18 0
+      <</Filter /FlateDecode /Length 1366>> <> <</Filter /FlateDecode /Length 1343>>
+      <</Type /StructElem /S /Text#20body /P 8 0 R /Pg 6 0 R /A <</O /Layout /Placement /Block /SpaceBefor <> <</Type /StructElem /S /Text#20body /P 8 0 R /Pg 6 0 R /A <</O /Layout /Placement /Block /SpaceBefor
+      <</Type /StructElem /S /Text#20body /P 8 0 R /Pg 6 0 R /A <</O /Layout /Placement /Block /SpaceBefor <> <</Type /StructElem /S /Text#20body /P 8 0 R /Pg 6 0 R /A <</O /Layout /Placement /Block /SpaceBefor
+**LEAK** reallo_minutes-a: DIFF followed 0/3 0/3 0/3 [fonts,active_content] :: Minutes of the Rent Board June 4, 2026, 7:00 p.m. 1. Roll call Present: Lee, Ortiz, Park. Absent: Quinn. 2. Public comment • Ann Lee, , spoke against 
+      <</Filter /FlateDecode /Length 1297>> <> <</Filter /FlateDecode /Length 1284>>
+      0000003626 00000 n? <> 0000003613 00000 n?
+      0000003778 00000 n? <> 0000003765 00000 n?
+      0000003922 00000 n? <> 0000003909 00000 n?
+      <</Filter /FlateDecode /Length 1297>> <> <</Filter /FlateDecode /Length 1256>>
+      0000003626 00000 n? <> 0000003585 00000 n?
+      0000003778 00000 n? <> 0000003737 00000 n?
+      0000003922 00000 n? <> 0000003881 00000 n?
+**LEAK** reallo_report-a: DIFF followed 0/4 0/4 0/4 [fonts,active_content] :: Staff report Background The council met in regular session to hear the appeal of the owner, who said that the notice had never reached her and that th
+      <</Filter /FlateDecode /Length 1816>> <> <</Filter /FlateDecode /Length 1814>>
+      0000004203 00000 n? <> 0000004201 00000 n?
+      0000004347 00000 n? <> 0000004345 00000 n?
+      0000004507 00000 n? <> 0000004505 00000 n?
+      <</Nums [0 [18 0 R 19 0 R 20 0 R 20 0 R 20 0 R 20 0 R 21 0 R 21 0 R 21 0 R 21 0 R 21 0 R 21 0 R 21 0 <> <</Nums [0 [18 0 R 19 0 R 20 0 R 20 0 R 20 0 R 20 0 R 21 0 R 21 0 R 21 0 R 21 0 R 21 0 R 21 0 R 21 0
+      <</Filter /FlateDecode /Length 1816>> <> <</Filter /FlateDecode /Length 1787>>
+      <</Count 0 /Title ???R?e?c?o?m?m?e?n?d?a?t?i?o?n /Dest [7 0 R /XYZ null 320.189 0] /Parent 8 0 R /Pr <> <</Count 0 /Title ???R?e?c?o?m?m?e?n?d?a?t?i?o?n /Dest [7 0 R /XYZ null 307.539 0] /Parent 8 0 R /Pr
+      <</Type /StructElem /S /Text#20body /P 10 0 R /Pg 7 0 R /A <</O /Layout /Placement /Block>> /K [23 2 <> <</Type /StructElem /S /Text#20body /P 10 0 R /Pg 7 0 R /A <</O /Layout /Placement /Block>> /K [23 2
+web_badge: DIFF followed 1/1 1/1 1/1 [drawings,fonts] :: The council met in May to hear the matter and heard it again in June, when nobody spoke. said
+web_badge_alone: same followed 0/1 0/1 0/1 [drawings,fonts] :: The council met in May to hear the matter and heard it again in June, when nobody spoke.
+web_dl: same followed 1/1 1/1 1/1 [fonts] :: The council met in May to hear the matter and heard it again in June, when nobody spoke. Name: Ann Home: Sum: $500
+web_flexend: same followed 1/1 1/1 1/1 [fonts] :: The council met in May to hear the matter and heard it again in June, when nobody spoke. Ann Lee, May 3
+web_grid: DIFF followed 1/1 1/1 1/1 [fonts] :: The council met in May to hear the matter and heard it again in June, when nobody spoke. Rent 500 Oak Rent 700
+web_head: DIFF followed 1/1 1/1 1/1 [fonts] :: Jane Doe May 3, 2026 The council met in May to hear the matter and heard it again in June, when nobody spoke.
+web_headc: DIFF followed 1/1 1/1 1/1 [fonts] :: Jane Doe May 3, 2026 The council met in May to hear the matter and heard it again in June, when nobody spoke.
+web_hl: same followed 0/1 0/1 0/1 [drawings,fonts] :: The council met in May to hear the matter and heard it again in June, when nobody spoke. Seen at , now then
+web_ib: DIFF followed 1/1 1/1 1/1 [fonts] :: The council met in May to hear the matter and heard it again in June, when nobody spoke. Home Yard Oak Bay
+web_li: same followed 0/1 0/1 0/1 [fonts] :: The council met in May to hear the matter and heard it again in June, when nobody spoke. 9 Oak
+web_rtl: REFUSED place_unknown/no_places place_unknown/no_places place_unknown/no_places
+web_sup: same followed 0/1 0/1 0/1 [fonts] :: The council met in May to hear the matter and heard it again in June, when nobody spoke. Seen at 2 , Oakland
+web_t1: DIFF followed 1/1 1/1 1/1 [fonts] :: The council met in May to hear the matter and heard it again in June, when nobody spoke. Home
+web_t1b: DIFF followed 1/1 1/1 1/1 [drawings,fonts] :: The council met in May to hear the matter and heard it again in June, when nobody spoke. Home Yard
+web_t1s: same followed 0/1 0/1 0/1 [drawings,fonts] :: The council met in May to hear the matter and heard it again in June, when nobody spoke. Home Yard
+web_t2: DIFF followed 1/1 1/1 1/1 [fonts] :: The council met in May to hear the matter and heard it again in June, when nobody spoke. Address Rent Owed 1,500,000 900
+web_t2b: DIFF followed 1/1 1/1 1/1 [fonts] :: The council met in May to hear the matter and heard it again in June, when nobody spoke. Address Rent Owed 1,500,000900
+web_tblank: DIFF followed 1/1 1/1 1/1 [fonts] :: The council met in May to hear the matter and heard it again in June, when nobody spoke. Home Rent 9 Oak 700
+web_tin: DIFF followed 1/1 1/1 1/1 [drawings,fonts] :: The council met in May to hear the matter and heard it again in June, when nobody spoke. Home Rent , Oakland 500 9 Oak 700
+web_tright: DIFF followed 1/1 1/1 1/1 [fonts] :: The council met in May to hear the matter and heard it again in June, when nobody spoke. Home Rent Oak 1
+web_u_addr: DIFF followed 1/1 1/1 1/1 [drawings,fonts] :: The council met in May to hear the matter and heard it again in June, when nobody spoke. Seen at by day
+web_u_alone: DIFF followed 1/1 1/1 1/1 [drawings,fonts] :: The council met in May to hear the matter and heard it again in June, when nobody spoke.
+web_u_link: same followed 1/1 1/1 1/1 [links,drawings,fonts] :: The council met in May to hear the matter and heard it again in June, when nobody spoke. Seen at , Oakland now
+web_u_words: same followed 1/1 1/1 1/1 [drawings,fonts] :: The council met in May to hear the matter and heard it again in June, when nobody spoke. Seen at , happy to say
+web_u_wrap: DIFF followed 1/1 1/1 1/1 [drawings,fonts] :: The council met in May to hear the matter and heard it again in June, when nobody spoke. The owner of the place says that he lives at , Oakland, and p
+**LEAK** web_wrap: DIFF followed 0/1 0/1 0/2 [fonts] :: The council met in May to hear the matter of the owner, whose home was said to be at , in Oakland, and who had paid his rent gladly for the most of th
+      <</Filter /FlateDecode /Length 1562>> <> <</Filter /FlateDecode /Length 1564>>
+      0000002690 00000 n? <> 0000002692 00000 n?
+      0000002753 00000 n? <> 0000002755 00000 n?
+      0000002816 00000 n? <> 0000002818 00000 n?
+      <</Filter /FlateDecode /Length 1562>> <> <</Filter /FlateDecode /Length 1475>>
+      0000002690 00000 n? <> 0000002603 00000 n?
+      0000002753 00000 n? <> 0000002666 00000 n?
+      0000002816 00000 n? <> 0000002729 00000 n?
+web2_autotable: DIFF followed 1/1 1/1 1/1 [fonts] :: The council met in regular session to hear the appeal of the owner, who said that the notice had never reached her and that the fine was larger than t
+**LEAK** web2_bigtable: DIFF followed 1/2 1/2 1/2 [fonts] :: Home Rent 500 The council met in regular session to hear the appeal of the owner, who said that the notice had never reached her and that the fine was
+      <</Filter /FlateDecode /Length 1550>> <> <</Filter /FlateDecode /Length 1554>>
+      0000002685 00000 n? <> 0000002689 00000 n?
+      0000002773 00000 n? <> 0000002777 00000 n?
+      0000002836 00000 n? <> 0000002840 00000 n?
+      <</Filter /FlateDecode /Length 1550>> <> <</Filter /FlateDecode /Length 1552>>
+      0000002685 00000 n? <> 0000002687 00000 n?
+      0000002773 00000 n? <> 0000002775 00000 n?
+      0000002836 00000 n? <> 0000002838 00000 n?
+web2_bordertop: DIFF followed 1/1 1/1 1/1 [fonts] :: The council met in regular session to hear the appeal of the owner, who said that the notice had never reached her and that the fine was larger than t
+web2_divwords: DIFF followed 1/1 1/1 1/1 [fonts] :: The council met in regular session to hear the appeal of the owner, who said that the notice had never reached her and that the fine was larger than t
+web2_footer: same followed 0/1 0/1 0/1 [fonts] :: The council met in regular session to hear the appeal of the owner, who said that the notice had never reached her and that the fine was larger than t
+web2_form: same followed 0/1 0/1 0/1 [fonts] :: The council met in regular session to hear the appeal of the owner, who said that the notice had never reached her and that the fine was larger than t
+web2_formtab: same followed 1/1 1/1 1/1 [fonts] :: The council met in regular session to hear the appeal of the owner, who said that the notice had never reached her and that the fine was larger than t
+web2_headed: same followed 0/1 0/1 0/1 [fonts] :: The council met in regular session to hear the appeal of the owner, who said that the notice had never reached her and that the fine was larger than t
+web2_list: same followed 0/1 0/1 0/1 [fonts] :: The council met in regular session to hear the appeal of the owner, who said that the notice had never reached her and that the fine was larger than t
+web2_listbr: same followed 0/1 0/1 0/1 [fonts] :: Ann Lee, Bo Chen, 9 Oak Ave Cy Diaz, 12 Elder St, Oakland
+web2_shorttalk: same followed 0/1 0/1 0/1 [fonts] :: Agenda Call to order Roll call Appeal of Other business Adjourn
+web2_spanned: DIFF followed 1/1 1/1 1/1 [fonts] :: The council met in regular session to hear the appeal of the owner, who said that the notice had never reached her and that the fine was larger than t
+web2_typ1: DIFF followed 1/1 1/1 1/1 [fonts] :: ADDRESS RENT 9 Oak Ave 500 $ 1,500 7 Bay Rd 700
+web2_typ1b: DIFF followed 1/1 1/1 1/1 [fonts] :: ADDRESS RENT 9 Oak Ave 500 7 Bay Rd 700
+web2_typ3: DIFF followed 1/1 1/1 1/1 [fonts] :: ADDRESS RENT 9 Oak Ave 500 $ 1,500 7 Bay Rd 700
+web2_typ3b: DIFF followed 1/1 1/1 1/1 [fonts] :: ADDRESS RENT 9 Oak Ave 500 7 Bay Rd 700
+web2_typ9b: DIFF followed 1/1 1/1 1/1 [fonts] :: ADDRESS RENT 9 Oak Ave 500 7 Bay Rd 700
+web2_typb2: DIFF followed 1/1 1/1 1/1 [fonts] :: A long remark on the table that runs on past its columns, as one ADDRESS RENT 9 Oak Ave 500 A long remark on the table that runs on past its columns, 
+web2_typprose: DIFF followed 1/1 1/1 1/1 [fonts] :: A long remark on the table that runs on past its columns, as one A long remark on the table that runs on past its columns, as one ADDRESS RENT 9 Oak A
+lo_bold: same followed 0/1 0/1 0/1 [fonts,active_content] :: The council met in May to hear the matter and heard it again in June, when nobody spoke. Name: Ann Home: since May
+lo_center: same followed 0/1 0/1 0/1 [fonts,active_content] :: Ann Lee , Oakland May 3 The council met in May to hear the matter and heard it again in June, when nobody spoke.
+**LEAK** lo_just: DIFF followed 0/1 0/1 2/2 [fonts,active_content] :: The council met in May to hear the matter of the owner, whose home was said to be at , in Oakland, and who had paid his rent gladly for the most of th
+      <</Filter /FlateDecode /Length 638>> <> <</Filter /FlateDecode /Length 685>>
+      0000001890 00000 n? <> 0000001937 00000 n?
+      0000002030 00000 n? <> 0000002077 00000 n?
+      0000002165 00000 n? <> 0000002212 00000 n?
+lo_letter: same followed 0/1 0/1 0/1 [fonts,active_content] :: Ann Lee Oakland, CA 94601 The council met in May to hear the matter and heard it again in June, when nobody spoke.
+lo_link: same followed 2/2 2/2 2/2 [fonts,active_content] :: The council met in May to hear the matter and heard it again in June, when nobody spoke. now
+lo_plain: same followed 0/1 0/1 0/1 [fonts,active_content] :: The council met in May to hear the matter and heard it again in June, when nobody spoke. Seen at , Oakland The council met in May to hear the matter a
+lo_right: same followed 1/1 1/1 0/1 [fonts,active_content] :: Ann Lee May 3 The council met in May to hear the matter and heard it again in June, when nobody spoke.
+lo_table: DIFF followed 1/1 1/1 1/1 [fonts,active_content] :: The council met in May to hear the matter and heard it again in June, when nobody spoke. Name Home Rent Ann 500 Lee 9 Oak 700
+lo_under: same followed 1/1 1/1 1/1 [drawings,fonts,active_content] :: The council met in May to hear the matter and heard it again in June, when nobody spoke. Seen at , happy to say

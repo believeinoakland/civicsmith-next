@@ -1,0 +1,31 @@
+{
+ "plan": "the small units of the handoff's order of work: flaws found on main are mended at once, and nothing lands over a fault beneath it (rulings 481, 525, 531 and 533).",
+ "scratch": "/tmp/claude-0/s/149517234607/scratchpad/p19/small-tel",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> and, on the next line, Claude-Session: https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o (and name no model anywhere else)",
+ "session": "https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o",
+ "chains": [
+  [
+   {
+    "check": "none",
+    "old": "none is needed; step 2 and the triage of old tests in step 4 don't apply",
+    "make": true,
+    "short": "flb2-tel",
+    "wt": "/home/user/sm-b3-tel",
+    "branch": "claude/sm-b3-tel",
+    "dir": "packages/slice/renditions",
+    "npm": "@civicsmith/slice-renditions",
+    "owed": "slice/renditions`",
+    "workers": true,
+    "base": "origin/main",
+    "name": "a number that looks just like figures is left readable where nobody has said that it is a telephone's",
+    "mode": "a flaw mended in a finished package",
+    "title": "A number that looks just like figures stays readable in a covered copy, unless a word or a member says that it is somebody's telephone",
+    "read": "the notice `nwa6p886w` whole (`canon notices slice/renditions`), with the change `cwg6mxpvw`; the entry `vkn739` as it stands now; docs/harvest/rulings/881.md, and 883.md, 894.md and 756.md beside it; `contactFinder` of found/jurisdictions and what it tells of how a number was known; how the packages that met item 881 already did it (docs/engineering/slices/port/owed/flb2-g.md, flb2-p.md, flb2-t2.md, whichever stand on main); a stopped worker's beginning, for its idea and its tests alone and never applied whole, since it also holds a mend that was dropped: /tmp/claude-0/s/149517234607/scratchpad/p18/runs/stopped-sm-b3-arch.txt (the parts on figures: src/covering.ts, src/viewer.ts, src/values.ts)",
+    "notes": "What holds for this unit: (1) No fault is written down and left (BUILDERS.md, rules 6 and 7): one you can mend at once in what this unit changes, you mend; any other gets a flaw notice at once, on the exact item. `nwa6p886w` is this unit's. (2) Add no test, check or report that this task doesn't name. (3) A changed contract item raises a notice for its users: change only the items this task names, and keep the words of the others. (4) A step that the permission check refuses is left alone and told of: not done in smaller steps, with another tool or by a script. (5) Push only your own branch, never force. Change no package that this task doesn't name, and run one `pnpm check` at a time. (6) A question that would be Bob's stops nothing: decide it by your recommendation, build it so, and give it in the account with its context, the options, their costs and the one chosen. Whoever lands the unit looks for his newest answers first (`canon questions answered`), and where none settles it raises it in the viewer, ending \"Do you agree, Bob?\". **What this unit starts from:** origin/main as it is; nothing is waited for. claude/sm-23-e is another session's branch, which uses this package.",
+    "task": "(Item 881 is Bob's, \"As recommended.\" on `qa6bjj7rd`; how it is built is technical, decided by the session, items 208 and 243.) Bring slice/renditions in line with `vkn739` as it now stands, as the notice `nwa6p886w` asks: what a covered copy covers by itself, or asks a member to look at, and what `printedDetails` and `tellsCovered` tell. Ask found/jurisdictions how the number was known, if it says so, and keep no second judgment of what a telephone number is here; if it doesn't say so, use what it offers and say in the account what is lacking. What a member said of a number, or the case, stands as before; whatever has a telephone's shape, code or word is covered as before; in doubt between the two the entry's words decide, and never leave a number readable that it wants covered. See each place of the package that asks the finder, and an old copy or answer made by the former rule.\nTests: a row or a case where the package's own suite holds what is covered; no other. The package: slice/renditions alone. \"Must act\" by package on docs/engineering/slices/port/owed/flb2-tel.md.",
+    "land": "What holds this unit back (it governs over step b): nothing but an open pull request that changes the same FILES as this branch, and then only until it has merged; whoever merges second merges the other in. Documents alone hold nobody, and 407 and 410 are open on purpose. In place of step e, by item 533: run `canon notices --below` for the packages the branch changes, and read each notice it names. The branch may land past a notice on a flaw, or on a changed requirement, that it doesn't touch and that can't be met at once: the description names each by its id and says in a few words why. This pull request closes `nwa6p886w` if it is met whole, and no other. Notices on packages that this branch doesn't change stay with their own jobs. Before the pull request is opened, and again after main is merged in, run `canon package-keys --check --since origin/main`, write each list it names with `canon package-keys <folder>`, and commit it: `ci` fails on one that is out of date.  As long as another open pull request that changes the same files has auto-merge on, end with \"WAITS TO LAND\" and its number.",
+    "probes": ""
+   }
+  ]
+ ]
+}

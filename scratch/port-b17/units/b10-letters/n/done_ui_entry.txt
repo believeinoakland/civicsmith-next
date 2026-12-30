@@ -1,0 +1,153 @@
+np28gv0yb  requirement  f02fb3  Set up your team's Civicsmith  (done)
+  change ckqb0fz8d: Two rewordings that building the first screens showed (harvest map §6 item 478): the walk-through's title spoke as the team, and setup kept an act for a founder there can no longer be.
+    body before:
+      The founder claims it, choosing their own handle, names the team, reviews offices and seats, offers the assistant and records the hosting account; a founder who claimed before handles were chosen picks one once, at the next sign-in.
+      
+      **Acts:** Claim with the one-time password; Choose this handle; Name the team; Verify the web address; Choose places and languages; Review offices and seats; Add an office yourself; Name a place not yet listed; Keep the team's material away from AI, with a reason; Hold the team's API key; Switch the team's key on or off; Set each member's daily use of the team's key; Choose whether members are told what a court can reach; Record who holds the hosting account; Add a security tool (optional); Invite a member or a second administrator; Show my recovery codes; Save the time zone.
+      
+      **It must show:**
+      - Setup in parts, each visually set apart, opening and closing as choices are made, and introducing what it asks before asking it.
+      - An acknowledgment beside each saved answer, the team's name included.
+      - Once the team keeps its material away from AI, everything else about AI is hidden.
+      - One line for the team in three states: recorded (display name with short name), none recorded, could not read.
+      - After sign-in, only the acts the session holds.
+      
+      **It must never show or do:**
+      - Never show 'none recorded' when the record did not answer.
+    body now:
+      The founder claims it, choosing their own handle, names the team, reviews offices and seats, offers the assistant and records the hosting account.
+      
+      **Acts:** Claim with the one-time password; Name the team; Verify the web address; Choose places and languages; Review offices and seats; Confirm the offices; Add an office yourself; Name a place not yet listed; Keep the team's material away from AI, with a reason; Hold the team's API key; Switch the team's key on or off; Set each member's daily use of the team's key; Choose whether members are told what a court can reach; Record who holds the hosting account; Add a security tool (optional); Invite a member or a second administrator; Show my recovery codes; Save the time zone.
+      
+      **It must show:**
+      - Setup in parts, each visually set apart, opening and closing as choices are made, and introducing what it asks before asking it.
+      - An acknowledgment beside each saved answer, the team's name included.
+      - Once the team keeps its material away from AI, everything else about AI is hidden.
+      - One line for the team in three states: recorded (display name with short name), none recorded, could not read.
+      - After sign-in, only the acts the session holds.
+      
+      **It must never show or do:**
+      - Never show 'none recorded' when the record did not answer.
+  cited at: packages/ui/entry/CLAUDE.md (package), packages/ui/entry/contract.ts ((file)), packages/ui/entry/src/parts.ts ((file)), packages/ui/entry/src/setup.ts (teamLine), packages/ui/entry/src/setup.ts ((file)), packages/ui/entry/test/entry.test.ts (setup offers a stranger the claim alone, a member nothing, and says to whoever claims who controls it), packages/ui/entry/test/entry.test.ts (the founder chooses how members reach the assistant, and nothing is asked about AI once it is kept away), packages/ui/entry/test/entry.test.ts (a line that sends a member to a screen of the team's work leads there), packages/ui/entry/test/entry.test.ts (setup says that AI accounts, and keeping the material away, are in AI providers, and leads there), packages/ui/entry/test/entry.test.ts (one press adds an office and confirms it, and where only confirming is left the same press sends nothing else)
+
+n6ac66ydh  contract  slice/public-read.CasesPage, listCases  (done)
+  from: report by ci 2026-12-24T14:30:02.073Z
+      In the contract of cjkatt:
+      Its author says who must act, and how (merge 811f047ec36f): `slice/public-read` `CasesPage`, `listCases` -> `ui/entry`: each case now carries `firstReliedOn`, its first relied-on finding in its own words, the order that withholds it or its key, or `null`; take it from there, and ask for the case's and the finding's page no more.
+      
+      CasesPage, changed.
+      Before:
+      /** The published cases, the most recently published first, each with the stake in its own matter; and the position the * page begins after, or `null` for the start. */ export type CasesPage = PageHead & { readonly at: "cases"; readonly after: string | null; readonly cases: readonly (PublishedCase & { readonly matterStake: MatterStake })[]; readonly next: string | null; };
+      After:
+      /** The published cases, the most recently published first, each with the stake in its own matter; and the position the * page begins after, or `null` for the start. `firstReliedOn` is the first finding the newest edition relies on, in * the case's order, in its own words; what an order withholds of it said in its place, as where it withholds whether * an earlier one is relied on, or its key, by which the words would tell which it is; and `null` where the case * relies on none, or that edition was deleted (`standing`). */ export type CasesPage = PageHead & { readonly at: "cases"; readonly after: string | null; readonly cases: readonly (PublishedCase & { readonly firstReliedOn: string | Withheld | null; readonly matterStake: MatterStake; })[]; readonly next: string | null; };
+
+ndf1hha2g  requirement  f02fb3  Set up your team's Civicsmith  (done)
+  change c7y9a6hjj: Four entries brought into step with what stands on main: what is still unbuilt of item 559 now that pull request #687 has merged (harvest map §6 item 704), the count of an obligation's kinds of source (item 283), and the acts on offices of two screens (item 591). Technical (items 208 and 243): nothing a member meets changes by this fold.
+    body before:
+      The founder claims it, choosing their own handle, names the team, reviews offices and seats, offers the assistant and records the hosting account.
+      
+      **Acts:** Claim with the one-time password; Name the team; Verify the web address; Choose places and languages; Review offices and seats; Add an office yourself; Name a place not yet listed; Keep the team's material away from AI, with a reason; Hold the team's API key; Switch the team's key on or off; Set each member's daily use of the team's key; Choose whether members are told what a court can reach; Record who holds the hosting account; Add a security tool (optional); Invite a member or a second administrator; Show my recovery codes; Save the time zone.
+      
+      **It must show:**
+      - Setup in parts, each visually set apart, opening and closing as choices are made, and introducing what it asks before asking it.
+      - An acknowledgment beside each saved answer, the team's name included.
+      - Once the team keeps its material away from AI, everything else about AI is hidden.
+      - One line for the team in three states: recorded (display name with short name), none recorded, could not read.
+      - After sign-in, only the acts the session holds.
+      
+      **It must never show or do:**
+      - Never show 'none recorded' when the record did not answer.
+    body now:
+      The founder claims it, choosing their own handle, names the team, reviews offices and seats, offers the assistant and records the hosting account.
+      
+      **Acts:** Claim with the one-time password; Name the team; Verify the web address; Choose places and languages; Review offices and seats; Confirm the offices; Add an office yourself; Name a place not yet listed; Keep the team's material away from AI, with a reason; Hold the team's API key; Switch the team's key on or off; Set each member's daily use of the team's key; Choose whether members are told what a court can reach; Record who holds the hosting account; Add a security tool (optional); Invite a member or a second administrator; Show my recovery codes; Save the time zone.
+      
+      **It must show:**
+      - Setup in parts, each visually set apart, opening and closing as choices are made, and introducing what it asks before asking it.
+      - An acknowledgment beside each saved answer, the team's name included.
+      - Once the team keeps its material away from AI, everything else about AI is hidden.
+      - One line for the team in three states: recorded (display name with short name), none recorded, could not read.
+      - After sign-in, only the acts the session holds.
+      
+      **It must never show or do:**
+      - Never show 'none recorded' when the record did not answer.
+  cited at: packages/ui/entry/CLAUDE.md (package), packages/ui/entry/contract.ts ((file)), packages/ui/entry/src/parts.ts ((file)), packages/ui/entry/src/setup.ts (teamLine), packages/ui/entry/src/setup.ts ((file)), packages/ui/entry/test/entry.test.ts (setup offers a stranger the claim alone, a member nothing, and says to whoever claims who controls it), packages/ui/entry/test/entry.test.ts (the founder chooses how members reach the assistant, and nothing is asked about AI once it is kept away), packages/ui/entry/test/entry.test.ts (a line that sends a member to a screen of the team's work leads there), packages/ui/entry/test/entry.test.ts (setup says that AI accounts, and keeping the material away, are in AI providers, and leads there), packages/ui/entry/test/entry.test.ts (one press adds an office and confirms it, and where only confirming is left the same press sends nothing else)
+
+nfd7h743k  requirement  p8gvwb  A team whose place Civicsmith does not hold yet chooses Other and adds its own  (done)
+  change cv33xeqqm: Harvest map §6 item 728 (Bob, 25 December 2026, on qkxjbs7xa): to correct an office that a member named is to say which office it really is. The entry said that an administrator corrects it, and not what becomes of it.
+    body before:
+      Places are researched rule sets, each with its sources. A team whose place Civicsmith does not hold yet chooses "Other", names its place and adds its offices itself, and is told when an update brings its place. Places come in layers (federal, state, county, city): the layers Civicsmith ships come filled in and read-only. The layers a team uses follow where its work is focused, never where the team is located, and its footprint may be any set of places at any level: state-wide, a region, several counties, one city, or none below the state. A team adds only the layers it lacks, as its own research, each rule with its source, marked as the team's own and serving only that team. When no listed office fits a records request, including a federal office, a member names the office inside the request; the office is kept for the team's next request and marked as named by a member until an administrator confirms or corrects it. Federal records offices are to come built in later, as time allows.
+    body now:
+      Places are researched rule sets, each with its sources. A team whose place Civicsmith does not hold yet chooses "Other", names its place and adds its offices itself, and is told when an update brings its place. Places come in layers (federal, state, county, city): the layers Civicsmith ships come filled in and read-only. The layers a team uses follow where its work is focused, never where the team is located, and its footprint may be any set of places at any level: state-wide, a region, several counties, one city, or none below the state. A team adds only the layers it lacks, as its own research, each rule with its source, marked as the team's own and serving only that team. When no listed office fits a records request, including a federal office, a member names the office inside the request; the office is kept for the team's next request and marked as named by a member until an administrator confirms or corrects it. To correct it is to say which office it really is: the wrong one is offered no more, and whoever meets it is shown the right one. Requests that already name it stay as they were written. Where the right office isn't on the team's list yet, the administrator adds it first. Either act can be taken back, and each earlier one is kept. Federal records offices are to come built in later, as time allows.
+  cited at: packages/ui/entry/src/setup.ts (choosePlaces)
+
+n7ssp72g3  requirement  e7sb3z  A source with no account consents by presenting their secret  (done)
+  change cq750h8f9: Harvest map §6 item 736 (Bob, 25 December 2026, on qmxtm1q7x): the key by which sources' secrets are known goes along in a complete copy, in its locked part alone, so that a source can still withdraw after the team moved. One narrow exception: this one key, a complete copy only, locked, never a reduced one. With it item 735 (Bob, the same day, on qkrdzdmzv): files still waiting in the inbox stay behind.
+    body before:
+      A source with no account may consent or withdraw by presenting the secret they knocked with. Every failure there gets the same answer. Consents, and answers whose secret is not recognized, are held to the published bound; a withdrawal by a known secret never is.
+    body now:
+      A source with no account may consent or withdraw by presenting the secret they knocked with. Every failure there gets the same answer. Consents, and answers whose secret is not recognized, are held to the published bound; a withdrawal by a known secret never is. After a team's complete copy is put back in another Civicsmith, a source from before is known there by the same secret once a member who may see them has opened their part of the copy; until then, and after a reduced copy, their secret is not recognized.
+  cited at: packages/ui/entry/src/doorbell.ts (answering)
+
+n39hs0rgv  requirement  j3d8gp  A copy is put back without its source part where nobody opens it, and members are told what is missing  (done)
+  change c92gsn3fh: Harvest map §6 item 749 (Bob, 25 December 2026, "As recommended." on q945n7yqb): the warning that earlier withdrawals may be missing stays for good once any copy was put back.
+    body before:
+      A complete copy can be put back without the passphrases of its source part. All else comes back; the source part stays closed in the new Civicsmith, and each member can open there, later too, what they may see. Members are shown what is missing. While any of it is closed, and always after a reduced copy, the place where a member states who gave a document, or records a consent, says that earlier withdrawals may be missing and must be recorded again first. Where a part that is opened holds a withdrawal, and a consent was recorded again meanwhile, the member is asked which holds, and until then the name isn't published.
+    body now:
+      A complete copy can be put back without the passphrases of its source part. All else comes back; the source part stays closed in the new Civicsmith, and each member can open there, later too, what they may see. Members are shown what is missing. Once a copy of either kind was put back, and for good, the place where a member states who gave a document, or records a consent, says that earlier withdrawals may be missing and must be recorded again first. Where a part that is opened holds a withdrawal, and a consent was recorded again meanwhile, the member is asked which holds, and until then the name isn't published.
+  cited at: packages/ui/entry/src/doorbell.ts (answering)
+
+ng7xfb4z9  requirement  693q64  A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why  (done)
+  change cy6wyrq05: Harvest map §6 items 727, 731 and 734 (Bob, 25 December 2026, "There's no need for Civicsmith to support this situation."): the rules on carrying out a court order about something published go, with the code on main that carried them out (docs/engineering/slices/port/owed/court-orders.md). Material that is unlawful to possess keeps its rules, by Bob's answer to qr37stc50 (item 772). The words of slice/docket on orders go with fold-529-w10-docket-2-pieces, which is applied before this one.
+    body before:
+      Where a court order requires that a document in a published edition be destroyed, or where a document there is unlawful to possess, an owner of the project may destroy that document in the team's copy, and it alone. The edition stays readable, with a note of what was done and why, and its conclusions aren't changed. Its fingerprint for that document stays, so that a reader can see that something was there; the edition can never again be checked whole. An order that only seals, redacts or removes from view is no ground for destroying. The captured copy that an entry of the case's docket carries may be destroyed on the same two grounds; the entry itself stays. A signed docket entry gives the ground. Before the owner acts, Civicsmith tells them what goes, and that the edition can't be checked whole afterward. It tells them too that destroying reaches the team's own copy alone, since a published case may already have been copied, imported by other teams, or referred to elsewhere; and that the hosting provider may be able, for a time, to restore what was destroyed.
+    body now:
+      Where a document in a published edition is unlawful to possess, an owner of the project may destroy that document in the team's copy, and it alone, but for any table or figure made from it, which goes too. The edition stays readable, with a note of what was done and why, and its conclusions aren't changed. Its fingerprint for that document stays, so that a reader can see that something was there; the edition can never again be checked whole. The captured copy that an entry of the case's docket carries may be destroyed on the same ground; the entry itself stays. A signed docket entry gives the ground. Before the owner acts, Civicsmith tells them what goes, and that the edition can't be checked whole afterward. It tells them too that destroying reaches the team's own copy alone, since a published case may already have been copied, imported by other teams, or referred to elsewhere; and that the hosting provider may be able, for a time, to restore what was destroyed.
+  cited at: packages/ui/entry/src/front.ts ((file)), packages/ui/entry/test/entry.test.ts (the front page says beside a case that something later may be missing, and that a document in it was destroyed)
+
+nhjxsbwfz  contract  substrate/organisations.Structure, HolderAt, Staffing, careerOf, proceedingLinks, linesOf, ProceedingParties  (done)
+  from: report by ci 2026-12-27T04:02:53.826Z
+      In the contract of 4c80v3:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `substrate/organisations` `Structure`, `HolderAt`, `Staffing`, `careerOf`, `proceedingLinks`, `linesOf`, `ProceedingParties` -> `ui/subjects`, `ui/settings`, `ui/entry`: show `removed`, and that of `sectorRemoved` beside the sector.
+      
+      careerOf, changed.
+      Before:
+      /** Takes a person, and answers their career: every `holds`, `belongs_to`, `educated_at` and `credentialed_by` line * from them, in the order of their validity's start (lines starting together by id), undated ones last; never a * member's declared tie (`LineEnd`). The position is the last line answered, so a line recorded between pages moves * no other. */ export const careerOf: Op< { readonly person: string; readonly after: string | null; readonly limit: number }, Page<Line>, ArgumentsMalformed | EntityRefused | PositionMalformed, "look" >;
+      After:
+      /** Takes a person, and answers their career: every `holds`, `belongs_to`, `educated_at` and `credentialed_by` line * from them, in the order of their validity's start (lines starting together by id), undated ones last; never a * member's declared tie (`LineEnd`). The position is the last line answered, so a line recorded between pages moves * no other. */ export const careerOf: Op< { readonly person: string; readonly after: string | null; readonly limit: number }, Page<Line> & Removed, ArgumentsMalformed | EntityRefused | PositionMalformed, "look" >;
+      
+      HolderAt, changed.
+      Before:
+      /** Who held an office on a date: the person, with the one `holds` line that covers the date; or undetermined, naming * the lines it read and why: no line covers the date, two cover it, a line may cover it but its validity neither * includes nor excludes the date (`line_undetermined`), or the read was cut. */ export type HolderAt = | { readonly holder: EntityId; readonly line: Line } | { readonly holder: null; readonly undetermined: "no_line_covers" | "lines_overlap" | "line_undetermined" | "read_truncated"; readonly lines: readonly LineId[]; };
+      After:
+      /** Who held an office on a date: the person, with the one `holds` line that covers the date; or undetermined, naming * the lines it read and why: no line covers the date, two cover it, a line may cover it but its validity neither * includes nor excludes the date (`line_undetermined`), or the read was cut. `removed` is of the office's `holds` lines, * whatever their dates, until one that covers the date is recorded after. */ export type HolderAt = | ({ readonly holder: EntityId; readonly line: Line } & Removed) | ({ readonly holder: null; readonly undetermined: "no_line_covers" | "lines_overlap" | "line_undetermined" | "read_truncated"; readonly lines: readonly LineId[]; } & Removed);
+      
+      linesOf, changed.
+      Before:
+      /** Takes an entity, the kinds (or `null` for all), the direction (from it, to it, or both), whether withdrawn lines * are listed, a position and a limit (at most 500), and answers a page of its lines, in the order recorded, never a * member's declared tie (`LineEnd`); the position is the last line answered, so it counts nothing withheld. Lines are * not walked here: a chain is a preset of the one exploration. */ export const linesOf: Op< { readonly entity: string; readonly kinds: readonly string[] | null; readonly direction: "from" | "to" | "both"; readonly withdrawn: boolean; readonly after: string | null; readonly limit: number; }, Page<Line>, ArgumentsMalformed | EntityRefused | VocabularyUnknown | PositionMalformed, "look" >;
+      After:
+      /** Takes an entity, the kinds (or `null` for all), the direction (from it, to it, or both), whether withdrawn lines * are listed, a position and a limit (at most 500), and answers a page of its lines, in the order recorded, never a * member's declared tie (`LineEnd`); the position is the last line answered, so it counts nothing withheld. Here, as * in each read below, `removed` is of every line at the entity asked and of the events that bound them, and on a page * the first alone gives it. */ export const linesOf: Op< { readonly entity: string; readonly kinds: readonly string[] | null; readonly direction: "from" | "to" | "both"; readonly withdrawn: boolean; readonly after: string | null; readonly limit: number; }, Page<Line> & Removed, ArgumentsMalformed | EntityRefused | VocabularyUnknown | PositionMalformed, "look" >;
+      
+      proceedingLinks, changed.
+      Before:
+      /** Takes a proceeding, and answers its links to other proceedings, each with its kind, direction and line. */ export const proceedingLinks: Op< { readonly proceeding: string }, Truncated & { readonly links: readonly { readonly kind: LineKind; readonly direction: "out" | "in"; readonly other: EntityId; readonly line: Line; }[]; }, ArgumentsMalformed | EntityRefused, "look" >;
+      After:
+      /** Takes a proceeding, and answers its links to other proceedings, each with its kind, direction and line. */ export const proceedingLinks: Op< { readonly proceeding: string }, Truncated & Removed & { readonly links: readonly { readonly kind: LineKind; readonly direction: "out" | "in"; readonly other: EntityId; readonly line: Line; }[]; }, ArgumentsMalformed | EntityRefused, "look" >;
+      
+      ProceedingParties, changed.
+      Before:
+      /** A proceeding's parties as read on a date: each party with its role and line, those undetermined on the date with * why, and whether the read was cut. */ export type ProceedingParties = Truncated & { readonly parties: readonly { readonly party: EntityId; readonly role: string | null; readonly line: Line }[]; readonly undetermined: readonly { readonly party: EntityId; readonly line: Line; readonly why: string }[]; };
+      After:
+      /** A proceeding's parties as read on a date: each party with its role and line, those undetermined on the date with * why, and whether the read was cut. */ export type ProceedingParties = Truncated & Removed & { readonly parties: readonly { readonly party: EntityId; readonly role: string | null; readonly line: Line }[]; readonly undetermined: readonly { readonly party: EntityId; readonly line: Line; readonly why: string }[]; };
+      
+      Staffing, changed.
+      Before:
+      /** Staffing of an organisation as of a date: the people holding a `holds` line to it or to its parts then (never a * member's declared employer tie, `LineEnd`), those undetermined, and beside them each roster's answer with its * level, or that the payroll is held as a table and not read for overlaps. */ export type Staffing = Truncated & { readonly organisation: EntityId; readonly at: AsJson<DateTime>; readonly units: readonly EntityId[]; readonly staff: readonly Line[]; readonly undetermined: readonly { readonly line: Line; readonly why: string }[]; readonly rosters: readonly ({ readonly source: string } & (RosterAnswer | { readonly refused: ForeignCode }))[]; readonly rostersRead: boolean; };
+      After:
+      /** Staffing of an organisation as of a date: the people holding a `holds` line to it or to its parts then (never a * member's declared employer tie, `LineEnd`), those undetermined, and beside them each roster's answer with its * level, or that the payroll is held as a table and not read for overlaps. */ export type Staffing = Truncated & Removed & { readonly organisation: EntityId; readonly at: AsJson<DateTime>; readonly units: readonly EntityId[]; readonly staff: readonly Line[]; readonly undetermined: readonly { readonly line: Line; readonly why: string }[]; readonly rosters: readonly ({ readonly source: string } & (RosterAnswer | { readonly refused: ForeignCode }))[]; readonly rostersRead: boolean; };
+      
+      Structure, changed.
+      Before:
+      /** The structure around an entity as of a date: the lines of the structure kinds asked that hold then, and those whose * validity neither includes nor excludes the date, each with why. */ export type Structure = Truncated & { readonly entity: EntityId; readonly at: AsJson<DateTime>; readonly held: readonly Line[]; readonly undetermined: readonly { readonly line: Line; readonly why: string }[]; };
+      After:
+      /** The structure around an entity as of a date: the lines of the structure kinds asked that hold then, and those whose * validity neither includes nor excludes the date, each with why. */ export type Structure = Truncated & Removed & { readonly entity: EntityId; readonly at: AsJson<DateTime>; readonly held: readonly Line[]; readonly undetermined: readonly { readonly line: Line; readonly why: string }[]; };

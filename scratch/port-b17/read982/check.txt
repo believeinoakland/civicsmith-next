@@ -1,0 +1,15 @@
+(node:1255) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b5-pdfjoin
+> node --no-warnings tools/build-cache/src/cli.ts check packages/found/formats-pdf packages/intake/file-safety packages/edge/words packages/intake/file-tools packages/intake/acquisition
+
+Passed: 188 tasks in 2.4 minutes
+  130 had passed before (0 from the shared cache, 130 from this machine's)
+  58 ran, 0 failed
+  slowest: @civicsmith/intake-file-safety#test 144 s, @civicsmith/world-drafts#typecheck 22 s, @civicsmith/ui-feed#typecheck 15 s, @civicsmith/slice-case-evidence#typecheck 11 s
+  52 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798340012678.log
+s#typecheck 12 s
+  52 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798339858119.log

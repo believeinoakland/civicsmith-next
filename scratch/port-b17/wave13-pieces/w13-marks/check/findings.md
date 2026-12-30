@@ -1,0 +1,5 @@
+V1 (gap) packages/slice/question-reading/contract.ts:1181-1196 (src/origins.ts:326-330; substrate/organisations src/above.ts:86)
+originsMark promises "Else it is the same" beside what it lists; of lines it lists only one "that puts the issuer of a law here, or a body above it, under another". linesAboveMark also moves when any other line that led from the body (contracts_with, holds, ...) is expunged, since line_removed keeps no kind. So originsMark moves though nothing it names happened. linesAboveMark's own comment says so; originsMark's does not. Harm: a held check is voided once without cause. Breaks: the contract's own promise (xh1y8s). Mend by words.
+
+V2 (standard) packages/substrate/organisations/src/above.ts:74-75
+"All three are only ever added to, so no mark comes again" is untrue: expunging deletes the line's row and its withdrawal (src/expunge.ts:88-90,110-112). The conclusion holds for another reason: what is kept of those expunged only grows, and between two expungings the lines and withdrawals only grow. Breaks 253mer.

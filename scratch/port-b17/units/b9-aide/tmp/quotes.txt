@@ -1,0 +1,40 @@
+# quotes that turn
+Q accept the money
+Q The mayor did
+Q final
+Q the lease ends
+Q the clerk hid the invoice.
+Q required to publish the audit
+Q The City shall
+Q The work was completed on time
+Q the vendor pay the clerk
+Q The rent is $900
+Q The figures are
+Q awarded in accordance with the charter
+Q The auditor left.
+Q lease approved
+Q approved the lease with Acme Paving on March 3, 2019. Dana Reed signed the invoice.
+Q the money. The figures are not final. If the vendor pays late
+Q pays late, the lease ends. A resident said
+Q ...
+Q -
+# quotes that must pass
+Q The mayor did not accept the money.
+Q If the vendor pays late, the lease ends.
+Q A resident said that the clerk hid the invoice.
+Q The Contractor shall maintain the pier
+Q The rent is $900 a month
+Q preliminary and unaudited
+Q preliminary
+Q not final
+Q lease of the pier
+Q Did the vendor pay the clerk?
+Q The Council approved the lease with Acme Paving
+Q awarded
+Q The contract was awarded
+Q The staff report describes the bids
+Q bids for the pier
+Q on March 3, 2019
+Q March 3, 2019
+Q $900
+Q signed the invoice
