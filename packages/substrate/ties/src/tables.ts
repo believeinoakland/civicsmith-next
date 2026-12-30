@@ -154,6 +154,14 @@ export const PLACEMENT = table(
         sql`CREATE INDEX ${t}_by_place ON ${t} (theme, place_key)`,
       ],
     },
+    {
+      // Whether a machine proposed it. Of one held before that was kept, the name tells: no member's handle has a colon.
+      step: 4,
+      statements: (t) => [
+        sql`ALTER TABLE ${t} ADD COLUMN machine INTEGER`,
+        sql`UPDATE ${t} SET machine = instr(proposed_by, ':') > 0 WHERE proposal IS NOT NULL`,
+      ],
+    },
   ),
 );
 

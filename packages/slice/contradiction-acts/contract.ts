@@ -648,7 +648,7 @@ export const recommendRespects: Op<
  *  a respect from it, sets it aside, or closes or takes up its candidate, by an act the call may see. With `aside` it
  *  answers those that a member set aside instead, however their candidates stand, each with who took a respect from it
  *  since; that one of a run over a hidden project was set aside is told in that project alone. By `about`, those alone
- *  that a run over a project named came to, or of a side that is of a question or project named. */
+ *  that a run over a project or question named came to, or of a side that is of a question or project named. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const openRecommendations: Op<

@@ -11,9 +11,10 @@ import type {
   QuestionCheck,
   QuestionCheckRegistered,
   RunBearers,
+  RunContext,
   SessionReader,
 } from "../contract.ts";
-import { bearersOf, exploringOf, provideAi } from "./ai.ts";
+import { bearersOf, exploringOf, provideAi, subjectOfRun } from "./ai.ts";
 import { Credentials } from "./credentials.ts";
 import { provideKeys } from "./keys.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -53,6 +54,10 @@ export function runBearers(root: CredentialsRoot): RunBearers {
 
 export function exploringRuns(root: CredentialsRoot): ExploringRuns {
   return exploringOf(Credentials.of(root));
+}
+
+export function runSubjectOf(root: CredentialsRoot, caller: string): RunContext | null {
+  return subjectOfRun(Credentials.of(root), caller);
 }
 
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it

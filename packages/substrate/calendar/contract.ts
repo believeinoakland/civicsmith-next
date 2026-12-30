@@ -26,6 +26,7 @@ import type {
   DueSetBy,
   FactStatus,
   Lead,
+  OwnDays,
   Instance as RecurrenceInstance,
   When,
 } from "@civicsmith/found-civil-time";
@@ -254,7 +255,7 @@ export const registerOfficeReader: (calendar: Calendar, reader: OfficeReader) =>
 
 /** One live deadline as its owner holds it: its id or key (the owner's, held opaque, such as an occurrence's key) and
  *  what its due date is counted from. */
-export type LiveDeadline = { readonly deadline: string; readonly ask: DueAsk };
+export type LiveDeadline = { readonly deadline: string; readonly ask: DueAsk | OwnDaysAsk };
 
 /** A source of live deadlines: takes the call's context, and answers the live deadlines its owner holds that the call
  *  may see, or refuses with its owner's code. */
@@ -889,6 +890,23 @@ export type DueAsk =
   | { readonly basis: "window"; readonly date: When }
   | { readonly basis: "dependency"; readonly precedes: EventId; readonly lead: Lead; readonly why: string };
 
+/** What a due date is counted from where a law or an order, the body itself, a report or a contract says in its own text
+ *  how many days after another it is due (`OwnDays` of `found/civil-time`): the day counted from, that text's passage, and
+ *  the office on whose calendar it is counted, as a rule is, `null` for the jurisdiction's own. Whose it is, is the
+ *  asker's word, as in `DueAsk`, and where the day is an event's, whether that was put off or canceled is the asker's to
+ *  judge first. An owner of duties alone asks this: `proposeDeadline` takes none. */
+// canon:f1g411 — Every due date carries its basis kind from the start
+// canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
+export type OwnDaysAsk = {
+  readonly after: OwnDays;
+  readonly from: When;
+  readonly cites: CitedPassage;
+  readonly office: EntityId | null;
+} & (
+  | { readonly basis: "rule"; readonly statedBy: "law" }
+  | { readonly basis: "commitment"; readonly statedBy?: "report" | "contract" }
+);
+
 /** No rule of that key is in the jurisdiction's deadlines. */
 export type RuleUnknown = "rule_unknown";
 
@@ -915,7 +933,9 @@ export type DueProposed = DueDate & { readonly removed: readonly RemovedNote[] }
  *  the governing calendar (the office's, found through the governing lines, or the venue's, with its hours), with each
  *  local fact's confirmation read from calendar's own record, and answers the due date with its basis kind, its trace
  *  and whether law sets it (only a rule does), or undetermined with why. A day stated is answered as it is, with whose
- *  it is (`statedBy`) and its citation in its trace: no rule, office or calendar is read for it. Counted from an event,
+ *  it is (`statedBy`) and its citation in its trace: no rule, office or calendar is read for it. One's own number of days
+ *  (`OwnDaysAsk`) is counted on the governing calendar, for no level, and may be uncertain by a last day that is closed,
+ *  or may be (`last_day_closed`, `last_day_unknown`). Counted from an event,
  *  or before one, it goes by that event's status as the call may see it: nothing is owed for one canceled, and for one
  *  put off the date is undetermined (`anchor_postponed`), whatever day it still holds, until its new day is known
  *  (`Event.putOff` of `substrate/time`). An office is one of the active profiles' by the entry it was made from
@@ -937,7 +957,7 @@ export type DueProposed = DueDate & { readonly removed: readonly RemovedNote[] }
 export const dueDate: (
   calendar: Calendar,
   ctx: CallContext,
-  ask: DueAsk,
+  ask: DueAsk | OwnDaysAsk,
 ) => Outcome<DueDate, RuleUnknown | EventUnknown | EntityUnknown | VenueUnknown | WhenStale> = dueDateImpl;
 
 /** The due date as an op for members and the assistant: proposed from a rule and the anchor named, or from any other

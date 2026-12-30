@@ -15,6 +15,7 @@ import {
   connectionKinds,
   declareTheme,
   editSystemRule,
+  openThemeProposals,
   placeInTheme,
   proposeForTheme,
   readTheme,
@@ -25,7 +26,7 @@ import {
   withdrawConnection,
   withdrawFromTheme,
 } from "../../contract.ts";
-import { act, actor, capture, onPage, refusedWith, value, type World, world } from "./support.ts";
+import { act, actor, capture, onPage, PROJECT_A, QUESTION, refusedWith, value, type World, world } from "./support.ts";
 
 const TIES = TIES_PACKAGE.name;
 /** The proposed placements, asked of a search. */
@@ -382,6 +383,27 @@ export const Cases = casesObject({
       );
       assert.deepEqual(atBo[2], ["mine", "it names water"]);
       assert.deepEqual(atAnn[2], ["A's own", "mine", "it names water", "it bears on A"]);
+
+      // What was set aside is found by the project of its run, or by the question it was over, where the call sees that.
+      const asked = { request: null, after: null, limit: 10 };
+      const found = async (ctx: CallContext, about: string) =>
+        value(await act(w, openThemeProposals, { ...asked, aside: true, about: [about] }, ctx)).items.map(
+          ({ proposal }) => proposal.note,
+        );
+      assert.deepEqual(
+        [
+          await found(ann, PROJECT_A),
+          await found(bo, PROJECT_A),
+          await found(bo, QUESTION),
+          await found(ann, QUESTION),
+        ],
+        [["it bears on A", "A's own"], [], ["it names water"], []],
+      );
+      const { items } = value(await act(w, openThemeProposals, asked, bo));
+      assert.deepEqual(
+        items.map(({ proposal, by, machine }) => [proposal.note, by, machine]),
+        [["for the team", "ann", false]],
+      );
     },
 
   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -389,7 +411,7 @@ export const Cases = casesObject({
   "one set aside is proposed again only once the text differs, by no document out of sight, and is taken up later with both acts told":
     async (state) => {
       const w = await world(state);
-      const { id: theme } = await declared(w);
+      const { id: theme, name } = await declared(w);
       const [document, twin, hidden] = [capture(w), capture(w), capture(w, { hidden: true })];
       for (const one of [document, twin, hidden]) w.marks.set(one, "as first read");
       const { ann, bo, assistant } = w.ctx;
@@ -441,6 +463,20 @@ export const Cases = casesObject({
       assert.deepEqual(told.get(second), ["hunch", "rejected", "bo", null, undefined]);
       assert.deepEqual(told.get(moved), ["hunch", "rejected", "bo", "Off by one.", "ann"]);
       assert.equal(told.size, 3);
+
+      const page = async (after: string | null) =>
+        value(await act(w, openThemeProposals, { request: null, after, limit: 2, aside: true }, bo));
+      const [begun, rest] = [await page(null), await page(second)];
+      assert.deepEqual([begun.next, rest.next], [second, null], "the one not public is neither listed nor counted");
+      assert.deepEqual(
+        [...begun.items, ...rest.items].map((one) => [one.id, one.aside?.by, one.aside?.reason, one.taken?.by]),
+        [
+          [first, "bo", "Another bridge.", "ann"],
+          [second, "bo", null, undefined],
+          [moved, "bo", "Off by one.", "ann"],
+        ],
+      );
+      assert.deepEqual([rest.items[0]?.themeName, rest.items[0]?.proposal.note], [name, "page 6"]);
     },
 
   // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is

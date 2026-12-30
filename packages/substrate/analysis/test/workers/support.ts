@@ -1195,20 +1195,18 @@ export async function statedEvent(
   });
 }
 
-/** An office holding a power under an ordinance in force (or, where asked, under a policy restricted to project A), and
- *  events of the kinds given, each a use of the power a member linked; answers the office, the events, the power and the document that holds the
- *  norm's text. */
-export async function heldUses(
+/** What sets an obligation of `declaredUnder` off, by the office given. */
+type TriggerOf = (clerk: EntityId) => unknown;
+const onDay: TriggerOf = () => ({ kind: "date", date: day("2026-02-02") });
+
+/** An office with a power or a duty under an ordinance in force (or, where asked, under a policy restricted to project
+ *  A); answers the office, the obligation and the document that holds the norm's text. */
+async function declaredUnder(
   w: World,
-  kinds: readonly string[],
-  restricted = false,
-  trigger: (clerk: EntityId) => unknown = () => ({ kind: "date", date: day("2026-02-02") }),
-): Promise<{
-  readonly clerk: EntityId;
-  readonly events: readonly Event[];
-  readonly power: string;
-  readonly ordinance: string;
-}> {
+  { modality, act, clause }: { readonly modality: "power" | "duty"; readonly act: string; readonly clause: string },
+  restricted: boolean,
+  trigger: TriggerOf,
+): Promise<{ readonly clerk: EntityId; readonly obligation: string; readonly ordinance: string }> {
   const clerk = await entity(w);
   const doc = captured(w, restricted);
   const stated = (value: string) => ({ stated: true, date: day(value), cites: page(doc) });
@@ -1226,13 +1224,13 @@ export async function heldUses(
     restrictedTo: restricted ? [PROJECT_A] : null,
     detail: null,
   });
-  const power = await wrote(w, declareObligation, {
+  const { obligation } = await wrote(w, declareObligation, {
     fields: {
-      modality: "power",
+      modality,
       obligor: clerk,
       obligee: null,
       actingFor: null,
-      performance: { act: "waive a fee", moneyFacts: [], reaches: [] },
+      performance: { act, moneyFacts: [], reaches: [] },
       source: { kind: "norm", norm: n.id, path: null },
       commitsTo: null,
       trigger: trigger(clerk),
@@ -1246,22 +1244,44 @@ export async function heldUses(
       reviews: null,
       focus: null,
     },
-    clause: "§ 12(1): may waive a fee",
+    clause,
   });
+  return { clerk, obligation, ordinance: doc };
+}
+
+/** An office holding a power (`declaredUnder`), and events of the kinds given, each a use of the power a member linked;
+ *  answers the office, the events, the power and the document that holds the norm's text. */
+export async function heldUses(
+  w: World,
+  kinds: readonly string[],
+  restricted = false,
+): Promise<{
+  readonly clerk: EntityId;
+  readonly events: readonly Event[];
+  readonly power: string;
+  readonly ordinance: string;
+}> {
+  const may = { modality: "power", act: "waive a fee", clause: "§ 12(1): may waive a fee" } as const;
+  const { clerk, obligation: power, ordinance } = await declaredUnder(w, may, restricted, onDay);
   const events: Event[] = [];
   for (const [i, kind] of kinds.entries()) {
     const one = await event(w, kind, `2026-02-${String(10 + i).padStart(2, "0")}`, [clerk]);
-    await wrote(w, linkUse, { obligation: power.obligation, event: one.id, linked: true, reason: "it cites § 12" });
+    await wrote(w, linkUse, { obligation: power, event: one.id, linked: true, reason: "it cites § 12" });
     events.push(one);
   }
-  return { clerk, events, power: power.obligation, ordinance: doc };
+  return { clerk, events, power, ordinance };
 }
 
-/** The one occurrence the power of `heldUses` derives, by its key. */
+/** An office with a duty (`declaredUnder`), which derives one occurrence, as a power does not. */
+// canon:a1s848 — Power
+export const heldDuty = (w: World, trigger = onDay) =>
+  declaredUnder(w, { modality: "duty", act: "answer a request", clause: "§ 12(2): shall answer" }, false, trigger);
+
+/** The one occurrence that a duty derives, by its key. */
 export async function occurrenceOf(w: World, obligation: string): Promise<string> {
   const read = await looked(w, occurrencesOf, { obligation, asOf: "2026-03-09T16:00:00Z", from: null, to: null });
   const [one, ...more] = read.occurrences;
-  if (one === undefined || more.length > 0) assert.fail("the power derives one occurrence");
+  if (one === undefined || more.length > 0) assert.fail("the duty derives one occurrence");
   return one.key;
 }
 

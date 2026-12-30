@@ -1,6 +1,6 @@
 // An occurrence's key, and what its due date is counted from: both by the obligation's fields and the trigger alone.
 import { canonicalJson, sha256 } from "@civicsmith/kernel-grammar";
-import type { DueAsk } from "@civicsmith/substrate-calendar";
+import type { DueAsk, OwnDaysAsk } from "@civicsmith/substrate-calendar";
 import type { EventId } from "@civicsmith/substrate-time";
 import type { ObligationFields, ObligationId, OccurrenceKey, OccurrenceTrigger, TriggerKind } from "../contract.ts";
 
@@ -16,11 +16,18 @@ export const isOccurrenceKey = (value: unknown): value is OccurrenceKey =>
 
 /** What an occurrence's due date is counted from: the obligation's basis applied to its trigger, as `dueDate` is
  *  asked; `null` where there is nothing to count from (no date stated and a trigger placed nowhere, or a dependency
- *  whose trigger is no event). */
+ *  whose trigger is no event). How many days after its trigger it is due is counted on the obligor's calendar. */
 // canon:f1g411 — Every due date carries its basis kind from the start
 // canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
-export function dueAsked(fields: ObligationFields, trigger: OccurrenceTrigger): DueAsk | null {
+export function dueAsked(fields: ObligationFields, trigger: OccurrenceTrigger): DueAsk | OwnDaysAsk | null {
   const basis = fields.due;
+  if ("after" in basis) {
+    if (trigger.when === null) return null;
+    const { after, cites } = basis;
+    const counted = { after, cites, from: trigger.when, office: fields.obligor };
+    if (basis.basis === "rule") return { ...counted, basis: "rule", statedBy: basis.statedBy };
+    return { ...counted, basis: "commitment", ...("statedBy" in basis ? { statedBy: basis.statedBy } : {}) };
+  }
   const event = trigger.kind === "event" ? (trigger.ref as EventId) : null;
   switch (basis.basis) {
     case "rule": {

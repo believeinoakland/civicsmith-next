@@ -40,7 +40,9 @@ import type {
 } from "@civicsmith/kernel-store";
 import type {
   Acceptance,
+  OpenProposal,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   SettingAside,
   WorkHold,
@@ -77,6 +79,7 @@ import {
   judgeFileMembership as judgeFileMembershipImpl,
   judgeSharedIdentifier as judgeSharedIdentifierImpl,
   markFileMembershipsStale as markFileMembershipsStaleImpl,
+  openThemeProposals as openThemeProposalsImpl,
   overlaps as overlapsImpl,
   PAIRS_DEFAULT as PAIRS_DEFAULTImpl,
   PAIRS_MAX as PAIRS_MAXImpl,
@@ -954,6 +957,26 @@ export const setAsideThemeProposal: Op<
   ArgumentsMalformed | NotAMember | TextMalformed | ProposalUnknown,
   "authored"
 > = setAsideThemeProposalImpl;
+
+/** A proposed placement as `openThemeProposals` answers it: the proposal, the name of its theme, and the level at which
+ *  the bound of its passage went unchecked. */
+export type OpenThemeProposal = OpenProposal<ThemeProposal> & { readonly themeName: string } & Unchecked;
+
+/** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
+ *  of the proposed placements that stand as hunches, in whatever theme, or with `aside` of those that a member set aside
+ *  or rejected, oldest first; by `about`, those alone of runs over projects or questions named. One in a document that
+ *  the call may not see, or of a project it doesn't see, is neither listed nor counted, and of the open ones neither is
+ *  one in whose place another stands for the call. A position is the id of a proposal that the call may be told of; any
+ *  other is `position_malformed`, a hidden one's as one never made. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+export const openThemeProposals: Op<
+  ProposalsAsked,
+  Page<OpenThemeProposal>,
+  ArgumentsMalformed | PositionMalformed,
+  "look"
+> = openThemeProposalsImpl;
 
 /** Takes a theme, a target and a reason, and withdraws a membership (its placer alone; an administrator may not) or
  *  rejects a hunch (any member), the act kept: `readTheme` tells who, when and why. */

@@ -54,9 +54,11 @@ import {
   askForWork as askForWorkImpl,
   bindWorkPackage as bindWorkPackageImpl,
   createWork as createWorkImpl,
+  isMadeAbout as isMadeAboutImpl,
   newProposalId as newProposalIdImpl,
   newRequestId as newRequestIdImpl,
   registerRoute as registerRouteImpl,
+  registerRunQuestions as registerRunQuestionsImpl,
 } from "./src/kernel.ts";
 import { declareWorkKind as declareWorkKindImpl } from "./src/kinds.ts";
 import { judgeUptake as judgeUptakeImpl } from "./src/uptake.ts";
@@ -185,6 +187,41 @@ export const parseProposalsAsked: (input: unknown) => Outcome<Required<Proposals
 /** What a read of proposals tells a model of its arguments. Of `aside` and `about` it says nothing: what a member
  *  set aside isn't offered to a machine to draw on. */
 export const openProposalsShape: RecordShape = openProposalsShapeImpl;
+
+/** How work learns on which question a proposal was made, of the run that sent it: `over` answers the question that the
+ *  one run of a caller was over, by the name a proposal is kept under, or `null` for a run over anything else and for a
+ *  member; `sees`, whether a call may see a question. Work asks `sees` before it finds anything by a question, and
+ *  tells nobody what `over` answered. */
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
+export type RunQuestions = {
+  readonly over: (by: string) => Id<string> | null;
+  readonly sees: (ctx: CallContext, question: Id<string>) => boolean;
+};
+
+/** The questions of runs are read already. */
+export type RunQuestionsRegistered = "run_questions_registered";
+
+/** Takes the work kernel and how the questions of runs are read, and registers it; there is one, filled by the
+ *  composition root at startup. Until it is, a proposal is found by its project alone. */
+export const registerRunQuestions: (
+  work: WorkKernel,
+  questions: RunQuestions,
+) => Outcome<true, RunQuestionsRegistered> = registerRunQuestionsImpl;
+
+/** Takes a package's hold, the call's context, by whom a proposal was sent and for which project it is held (or `null`),
+ *  and `about` as a read was asked it, and answers whether the proposal is about one of these ids: its project, where the
+ *  call sees that; or the question that the run which sent it was over, where the call may see that. For `about` left
+ *  out, `null`, it is. Every receiving package asks it here, so that none keeps the question of a run or judges who may
+ *  see one; it judges nothing else, and whether the call may see the proposal stays the package's to judge. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+export const isMadeAbout: (
+  hold: WorkHold,
+  ctx: CallContext,
+  made: { readonly by: string; readonly project: string | null },
+  about: readonly string[] | null,
+) => boolean = isMadeAboutImpl;
 
 // ---- kinds of work ----
 

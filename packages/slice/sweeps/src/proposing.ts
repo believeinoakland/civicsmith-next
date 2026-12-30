@@ -11,6 +11,7 @@ import {
   type Acceptance,
   type ArgumentsMalformed,
   askForWork,
+  isMadeAbout,
   judgeUptake,
   newProposalId,
   type OpenProposal,
@@ -160,7 +161,8 @@ export async function openStandingProposals(
     rows,
     limit,
     (row): OpenProposal<StandingProposal> | null =>
-      (about === null || about.includes(String(row.project))) && seesProposal(state, ctx, row)
+      isMadeAbout(state.given.work, ctx, { by: String(row.proposer), project: textOrNull(row.project) }, about) &&
+      seesProposal(state, ctx, row)
         ? {
             id: String(row.id) as WorkProposalId,
             request: textOrNull(row.request) as WorkRequestId | null,

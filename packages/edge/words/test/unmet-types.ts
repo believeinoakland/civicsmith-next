@@ -1136,6 +1136,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "kernel/work": {
     starting: [
       "RouteRegistered",
+      "RunQuestionsRegistered",
       "WorkKindMalformed",
       "WorkKindNotOwned",
       "WorkKindTaken",
@@ -1652,7 +1653,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "substrate/calendar": {
     starting: ["RegistrationRefused", "SlotClosed"],
-    between_packages: ["DueAsk", "InForce", "LateStageCase", "MeetingSight", "StageChanged"],
+    between_packages: ["DueAsk", "InForce", "LateStageCase", "MeetingSight", "OwnDaysAsk", "StageChanged"],
     names: ["CalendarField", "CalendarPart", "CalendarRecordType"],
     told_an_ai: ["DayStanding", "DeadlineTold"],
   },
