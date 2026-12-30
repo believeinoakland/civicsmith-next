@@ -424,4 +424,10 @@ test("a font that a program made for a file's letters says nothing of those that
   ];
   assert.equal(await wordsIn(one), "S P A C E D , Oakland");
   assert.deepEqual(one.bytes, other.bytes);
+  // One whose letters all stand elsewhere on the page too leaves no font whole that another would have cut.
+  await same(
+    "letters that stay",
+    (a) => OTHERS + line(100, 700, a) + line(100, 688, "Em St 4 tolls"),
+    `${SAID} Em St 4 tolls`,
+  );
 });
