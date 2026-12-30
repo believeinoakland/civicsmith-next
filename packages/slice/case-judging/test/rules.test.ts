@@ -530,7 +530,7 @@ test("a member's words that accuse are found wherever they stand, and quotation 
   });
   assert.deepEqual(accused(account("The clerk broke the law, I think.", "opinion")), ["account[1].text"]);
   assert.deepEqual(accused(account("The mayor “violated” the charter.")), ["account[1].text"]);
-  // The finding's question asks and says nothing; the rule's own words, and an outsider's, are nobody's here.
+  // The finding's question asks and says nothing; the rule's own words are nobody's here.
   const [one] = doc.chain;
   assert.ok(one);
   assert.deepEqual(accused({ chain: [{ ...one, question: "Did the board violate the charter?" }] }), []);
@@ -551,7 +551,7 @@ test("a member's words that accuse are found wherever they stand, and quotation 
   assert.deepEqual(opened({ why: null }), ["thinking[1].text"]);
   assert.deepEqual(opened({ ...leftOut, text: accuses }), ["thinking[1].text"]);
   const comment = (by: object) => [{ by, at: instant(), text: "The board violated its charter." }] as never;
-  assert.deepEqual(accused({ comments: comment({ recipient: "The Port Board" }) }), []);
+  assert.deepEqual(accused({ comments: comment({ recipient: "The Port Board" }) }), ["comments[0].text"]);
   assert.deepEqual(accused({ comments: comment(ANA) }), ["comments[0].text"]);
   // A document's words spare the same words quoted, and a member's own account spares none and is judged itself.
   const [leg] = one.legs;

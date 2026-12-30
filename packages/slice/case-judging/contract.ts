@@ -53,6 +53,7 @@ import {
   checkPassages as checkPassagesImpl,
   writeExtractedText as writeExtractedTextImpl,
 } from "./src/extracted-text.ts";
+import { seemsMismarked as seemsMismarkedImpl, textsMarked as textsMarkedImpl } from "./src/marking.ts";
 import { recordsNamed as recordsNamedImpl } from "./src/records.ts";
 import { checkStated as checkStatedImpl, readStatedParts as readStatedPartsImpl } from "./src/rules.ts";
 import { checkSentences as checkSentencesImpl } from "./src/sentences.ts";
@@ -674,6 +675,9 @@ export type RecordCheck =
   // canon:py1hj7 — A published case carries its manifest, stamped in before it is signed
   // canon:sa8jnn — Every statement in force is printed in the signed case with its reasons
   | "lens_misstated"
+  /** Whoever published the case hadn't confirmed, of its words as they stand, how each is marked (`textsMarked`). */
+  // canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+  | "marking_unconfirmed"
   /** What was searched is not what the record gives for the case's own subjects. */
   // canon:e54h9q — Its subjects are taken from the case downward, never from the log's own subjects
   | "searched_misstated"
@@ -731,7 +735,7 @@ export type StatedCheck =
    *  title, whom the case is addressed to and for what, the area, a finding's claim, falsifier or a ground's statement, a
    *  member's form of a finding against an office, a sentence however it is stated, an exclusion, what a suggestion set aside says, an AI's too, and why it
    *  was, a reason, a stake, a tie, the publisher's words on a contradiction, a
-   *  comment by a member, a calculation's terms or disclosure, an outward act, an item of the timeline,
+   *  comment, whoever wrote it, a calculation's terms or disclosure, an outward act, an item of the timeline,
    *  what is opened of the project's thinking but the words of a question, which says nothing, also where they stand for a conclusion that `why` says is left out, why a sum of money is another one, a bias statement printed, what a determination says the act was, was done, was the cause or came of it, why a
    *  document was left out, what a rule's force or binding rests on, how a source knows or what shows a document genuine,
    *  or an outcome; and in words quoted of a member's own account. Words in quotation marks are spared where they stand in
@@ -778,6 +782,32 @@ export const checkStated: (document: CaseDocument, parts: StatedParts) => readon
  *  they are. Never throws. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const isMembersText: (path: readonly string[]) => boolean = isMembersTextImpl;
+
+/** How a text of a case is marked: a sentence as its author states it; a finding, a term or a name as fact; a reason and a
+ *  recommendation as the team's own; and what a reviewer said as a comment. */
+// canon:c5ryvs — A published case holds two kinds of content, each marked as what it is: what is based on facts, and opinion
+export type MarkedAs = Sentence["as"] | "comment";
+/** One text with how it is marked, by the path at which it stands in the document, as `StatedFault` gives one. */
+export type MarkedText = { readonly at: string; readonly as: MarkedAs; readonly says: string };
+/** Why a text seems to be marked wrongly. Of one that isn't marked as fact: it `states` a quotation, a date, a figure or a
+ *  person whom the case names; it says or denies what a finding claims, in the claim's words; it tells a cause, or what
+ *  somebody knew, wanted or hid (never asked of a reason); or it is an opinion or a comment with no word by which one
+ *  judges, wishes or proposes, which "we believe" is not. And of a sentence of fact, a finding's claim or a ground, that it
+ *  judges in its own words. */
+// canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+export type SeemsWhy = "states" | "says_a_finding" | "cause_or_motive" | "reads_as_fact" | "reads_as_view";
+export type SeemsMismarked = MarkedText & { readonly why: readonly [SeemsWhy, ...SeemsWhy[]] };
+/** Takes a case document and returns every text of its members' and its reviewers' with how it is marked, in the document's
+ *  order. What was suggested and set aside, a declared bias and the project's opened thinking are left out: each stands
+ *  apart as what it is. Never throws. */
+// canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+export const textsMarked: (document: CaseDocument) => readonly MarkedText[] = textsMarkedImpl;
+/** Takes a case document and returns those of the same texts that seem to be marked wrongly. It reads English by lists of
+ *  words, so it misses some and shows harmless ones: it is no check, refuses nothing, and whoever publishes the case
+ *  corrects each or confirms it. Whoever shows it says that it doesn't find every claim put as an opinion. Never throws. */
+// canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+// canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
+export const seemsMismarked: (document: CaseDocument) => readonly SeemsMismarked[] = seemsMismarkedImpl;
 
 /** How far a document's text could be searched for what an answer may have passed over: `whole`; `in_part`, a part of it
  *  being covered; `too_long`, more being asked of it than one document is given, as no honest case does; or
