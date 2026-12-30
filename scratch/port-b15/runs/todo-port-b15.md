@@ -13,3 +13,6 @@
 - 8b READ BY PORT (p19/b14-binds/findings-port.md): not ready: two high, one middle, two more. The worker of sm-b15-small mends after its notices; then Port has somebody new read the mends: send it the hash
 - duties step 2 DRAWN c3cf4fa72 (sm-b15-duty-days; p19/b15-duty-days/unit.md), 390+170 lines; blind reader going -> read.md there. Flaw nsqbx2hye raised (overdueNoticed). NEXT free slot: blind reader of 1229 part 3
 - duties step 2 READ: ready (1a5d30389, 8c8371986); BUILDER going on sm-b15-duty-days. Canon folds on the owed page: ask Arch when it lands
+- 1244 DRAWN 5927a10da (p19/b15-contrary/unit.md); blind reader going; Port told that arguments change (project, {question, version}); Arch asked to confirm readings 3,4,9,12 + gap. After it: build on sm-b15-contrary
+- Arch CONFIRMED 1244's readings 3,4,9,12 and the gap (evidence of one said against and taken up counts against for the case's packages); passed to the reader
+- 1244 READ, ready; BUILDER going on sm-b15-contrary; signatures sent to Port; one point asked of Arch (an AI's other answer with a leg against ITSELF: ask about it too?)
