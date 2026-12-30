@@ -183,6 +183,12 @@ test("a value in letters or signs that no font of a reader's surely shows refuse
   const box = widget("/FT /Btn /T (f) /MK <</CA (4)>>");
   assert.equal(refused(await redactFile(made(box), [WORD])), "removal_unproven/font_tells/null");
   assert.doesNotMatch((await copy(made(box, { left: "4" }))).all, /\/Fn\d/);
+  // The signs of the one font of them that every reader has are shown by that.
+  const signs = String(carried(110)[110]).replace("ABCDEF+Zed110", "ABCDEF+ZapfDingbats");
+  const checked = await copy(made(box, { more: { 90: signs } }));
+  assert.equal(checked.look("/CA 4"), "/Fn1 10 Tf 0 g");
+  assert.equal(checked.font("Fn1"), "<</Type /Font /Subtype /Type1 /BaseFont /ZapfDingbats>>");
+  assert.deepEqual(checked.leftOut, ["fonts"]);
 });
 
 test("after a state restored within a text the copy says where the pen stands", async () => {

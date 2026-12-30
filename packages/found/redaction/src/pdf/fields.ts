@@ -42,6 +42,8 @@ const LATIN = new Set(
 );
 /** Fonts of signs, which show for a letter something else than it. */
 const OF_SIGNS = /ding(?:bat)?s|symbol|pistd/i;
+/** The one of them that every reader carries, by whose codes the signs of check boxes and radio buttons are written. */
+const DINGBATS = /^(?:[A-Z]{6}\+)?(?:ITC)?zapfdingbats/i;
 
 /** The fields above an annotation of one, which state for it what it doesn't state itself. */
 function aboveOf(g: Graph, d: Entries): readonly Entries[] {
@@ -169,12 +171,14 @@ export class Fields {
 
     this.leftOut.add("fonts");
     const base = g.name(g.dict(old)!.BaseFont) ?? "";
-    if (drawn.isSign || OF_SIGNS.test(base) || !drawn.letters.every((one) => LATIN.has(one))) {
+    const isDingbats =
+      drawn.isSign && DINGBATS.test(base) && drawn.letters.every((one) => one > " " && one <= "\u00fe");
+    if (!isDingbats && (drawn.isSign || OF_SIGNS.test(base) || !drawn.letters.every((one) => LATIN.has(one)))) {
       // A word that a program would show wrong is worse than no copy, but for one that nobody sees.
       if (this.isSeen(d)) throw unproven("font_tells", place);
       return null;
     }
-    const [to, font] = this.plainFor(old, kept);
+    const [to, font] = this.plainFor(old, kept, isDingbats);
     const own = this.g.dict(d.DR) !== null || this.form === null;
     if (this.form !== null) this.fonts[to] = font;
     return copyOf({
@@ -246,19 +250,30 @@ export class Fields {
 
   // The font for what `old` showed, as near to it as those that every reader carries are, and a name that none of `within`
   // has for another. The name is counted up and too short to repeat a passage, so it is the same whatever was covered.
-  private plainFor(old: PdfValue, within: readonly Entries[]): readonly [string, PdfValue] {
+  private plainFor(old: PdfValue, within: readonly Entries[], isDingbats: boolean): readonly [string, PdfValue] {
     const { g } = this;
     const d = g.dict(old)!;
     const base = g.name(d.BaseFont) ?? "";
     const inner = g.dict(g.array(d.DescendantFonts)?.[0]) ?? d;
     const flags = g.number(g.dict(inner.FontDescriptor)?.Flags) ?? 0;
     const bold = /bold/i.test(base) ? "Bold" : "";
-    const by =
+    // Its flag for letters all of a width isn't asked: some programs tell that by the letters used.
+    const nearest = (): string =>
       carriedFont(base) ??
-      (flags & 1 ? "Courier" : flags & 2 ? `Times-${bold || "Roman"}` : `Helvetica${bold && "-Bold"}`);
+      (/courier|mono|typewriter/i.test(base)
+        ? "Courier"
+        : flags & 2
+          ? `Times-${bold || "Roman"}`
+          : `Helvetica${bold && "-Bold"}`);
+    const by = isDingbats ? "ZapfDingbats" : nearest();
     let n = this.plain.get(by);
     if (n === undefined) {
-      const said = { Type: "Font", Subtype: "Type1", BaseFont: by, Encoding: "WinAnsiEncoding" };
+      const said = {
+        Type: "Font",
+        Subtype: "Type1",
+        BaseFont: by,
+        ...(isDingbats ? {} : { Encoding: "WinAnsiEncoding" }),
+      };
       n = g.add(dict(copyOf(Object.fromEntries(Object.entries(said).map(([k, one]) => [k, name(one)])))));
       this.plain.set(by, n);
     }

@@ -122,7 +122,8 @@ export type LeftOut =
    *  it anew from the cells. */
   | "chart_values"
   /** Fonts carried in the file, where they would have told which letters were removed, or where no page shows text in
-   *  them: what a form's field or a note says in one stays whole, in a plain font of the reader's. */
+   *  them: what a form's field or a note says in one stays whole, in a plain font of the reader's, a check box's sign too
+   *  where its font was ZapfDingbats. */
   | "fonts"
   /** Words where no reader is shown them, and so could not be marked, that repeated a passage removed or stood in one
    *  removed whole: bookmarks, properties, a field's code, a web page's title, styles and attributes. Of a workbook in
