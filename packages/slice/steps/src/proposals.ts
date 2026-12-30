@@ -174,8 +174,20 @@ function seesProposal(eyes: Eyes, row: Row, isAside = false): boolean {
   const hidden = on.find((one) => bit(one.hides));
   if (hidden !== undefined && (isAside || row.uptake === null) && !seesProject(eyes.ctx, String(hidden.named)))
     return false;
-  if (row.place === null) return eyes.step(String(row.step)) !== null && eyes.thing(String(row.question));
-  const place = json<C.StepPlaceAsked>(row.place);
+  return seesNamed(eyes, proposalOf({ ...row, work: "", why: "", reason: null }).content);
+}
+/** What a proposal names, or an edit of one, without a word of it. */
+export type StepNamed =
+  | Pick<Extract<C.StepProposal, { readonly propose: "step" }>, "propose" | "place">
+  | Pick<Extract<C.StepProposal, { readonly propose: "refer" }>, "propose" | "step" | "question">;
+const namedIn = (content: C.StepProposal): StepNamed =>
+  content.propose === "step"
+    ? { propose: "step", place: content.place }
+    : { propose: "refer", step: content.step, question: content.question };
+/** Whether the call may see all of that. */
+export function seesNamed(eyes: Eyes, named: StepNamed): boolean {
+  if (named.propose === "refer") return eyes.step(named.step) !== null && eyes.thing(named.question);
+  const { place } = named;
   if (place.on === "project") return seesProject(eyes.ctx, place.project);
   return place.on === "team" || place.questions.every((question) => eyes.thing(question));
 }
@@ -196,6 +208,8 @@ export type Proposal = {
   readonly uptake: string | null;
   /** Which of its words the member who took it up made theirs, as its row has it. */
   readonly theirs: string | null;
+  /** What it names as they took it up in words of theirs, `null` where they took it as it was. */
+  readonly made: StepNamed | null;
 };
 /** From a row of a proposal with its words. */
 export function proposalOf(row: Row): Proposal {
@@ -218,6 +232,7 @@ export function proposalOf(row: Row): Proposal {
     reason: textOrNull(row.reason),
     uptake,
     theirs: textOrNull(row.theirs),
+    made: row.made === null ? null : json(row.made),
   };
 }
 
@@ -227,7 +242,7 @@ export function proposalSeen(eyes: Eyes, proposal: string): { readonly row: Row;
     sql`SELECT p.*, w.work, w.why, w.reason FROM ${PROPOSAL} p JOIN ${PROPOSAL_WORDS} w ON w.proposal = p.proposal WHERE p.proposal = ${proposal} AND p.gone = 0`,
   );
   if (row === null || !seesProposal(eyes, row)) return null;
-  const told = tellingTo(eyes.state, eyes.ctx)(proposalOf(row));
+  const told = tellingTo(eyes)(proposalOf(row));
   return told === null ? null : { row, told };
 }
 /** One that the call may take up, set aside or not. */
@@ -247,7 +262,7 @@ export async function openRun(
   const about = args.about == null ? null : JSON.stringify(args.about);
   if (question !== null && !questionOf(state.given.inquiries, ctx, question).ok) return refuse("question_unknown");
   const eyes = new Eyes(state, ctx);
-  const tells = tellingTo(state, ctx);
+  const tells = tellingTo(eyes);
   // One that the call isn't told of, taken for a place, is as one never held; one whose words went is a place still for
   // whoever would be told it, and for nobody else, to whom the id would else begin to say something then.
   // canon:m3nb22 — A count is a disclosure
@@ -302,9 +317,10 @@ export async function acceptRun(
     const bundle = stepNow(state, step.value).bundle ?? textOrNull(row.bundle);
     const { proposal } = args;
     const theirs = theirsIn(proposalOf(row).content, told.content, content);
+    const made = uptake === "as_proposed" ? null : canonicalJson(plain(namedIn(content)));
     runIn(
       tx,
-      sql`UPDATE ${PROPOSAL} SET aside_by = decided_by, aside_at = decided_at, decided_by = ${ctx.caller}, decided_at = ${state.instant()}, uptake = ${uptake}, theirs = ${theirs}, became = ${step.value}, bundle = ${bundle} WHERE proposal = ${proposal}`,
+      sql`UPDATE ${PROPOSAL} SET aside_by = decided_by, aside_at = decided_at, decided_by = ${ctx.caller}, decided_at = ${state.instant()}, uptake = ${uptake}, theirs = ${theirs}, made = ${made}, became = ${step.value}, bundle = ${bundle} WHERE proposal = ${proposal}`,
     );
     runIn(tx, sql`UPDATE ${PROPOSAL_WORDS} SET bundle = ${bundle} WHERE proposal = ${proposal}`);
     return step;

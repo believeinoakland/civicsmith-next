@@ -90,14 +90,20 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = await world(state, env);
       const lease = await w.open(LEASE);
-      const works = ["Read the minutes of June", "Walk the harbor", "Count the votes"] as const;
-      const [as, edited, changed] = [
+      const works = [
+        "Read the minutes of June",
+        "Walk the harbor",
+        "Count the votes",
+        "Photograph every pier",
+      ] as const;
+      const [as, edited, changed, moved] = [
         await propose(w, step(works[0], lease)),
         await propose(w, step(works[1], lease)),
         await propose(w, step(works[2], lease)),
+        await propose(w, step(works[3], lease)),
       ];
       const reason = "Not yet.";
-      for (const proposal of [as, edited, changed]) await w.done("ann", C.declineStep, { proposal, reason });
+      for (const proposal of [as, edited, changed, moved]) await w.done("ann", C.declineStep, { proposal, reason });
       w.here.blind.add("bo");
       assert.deepEqual(await told(w, "bo", true), []);
 
@@ -106,6 +112,10 @@ export const Cases = casesObject({
       await w.done("dee", C.acceptStep, { proposal: as, ...AS_PROPOSED });
       await w.done("dee", C.acceptStep, { proposal: edited, ...edit(step(works[1], lease, "It is near.")) });
       await w.done("dee", C.acceptStep, { proposal: changed, ...edit(step("Ask who voted", lease)) });
+      // Dee's edit is of a question that Bo isn't told of, so what she left as it was isn't told him as hers.
+      const from = { instances: [await w.read("The Board met.")], why: WHY };
+      const { question: hidden } = await w.done("team", surfaceQuestion, { question: FEES, about: [], from });
+      await w.done("dee", C.acceptStep, { proposal: moved, ...edit(step(works[3], hidden)) });
       assert.deepEqual(await told(w, "bo", true), [
         [as, works[0], WHY, null],
         [edited, works[1], "", null],
@@ -114,6 +124,7 @@ export const Cases = casesObject({
         [as, works[0], WHY, reason],
         [edited, works[1], WHY, reason],
         [changed, works[2], WHY, reason],
+        [moved, works[3], WHY, reason],
       ]);
     },
 

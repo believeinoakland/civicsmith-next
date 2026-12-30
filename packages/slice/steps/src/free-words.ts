@@ -1,7 +1,6 @@
 // Where an AI's own words stand in a step that it proposes, what a call is told of them, whose they are once a member took
 // one up, and what is left of them once something that the AI's run had read is expunged.
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
 import { askHold, sql } from "@civicsmith/kernel-store";
 import {
   freeWordsOf,
@@ -14,7 +13,8 @@ import {
 import type * as C from "../contract.ts";
 import { clear, keepHold } from "./expunge.ts";
 import { accept } from "./outcome.ts";
-import { type Proposal, proposalOf } from "./proposals.ts";
+import { type Proposal, proposalOf, seesNamed } from "./proposals.ts";
+import type { Eyes } from "./sight.ts";
 import { runIn, type StepsState } from "./state.ts";
 import { PROPOSAL, PROPOSAL_WORDS } from "./tables.ts";
 import { json, plain } from "./values.ts";
@@ -58,14 +58,17 @@ function howTaken({ content, uptake, theirs }: Proposal): Uptake<JsonValue> | nu
 
 /** What tells each proposal of one answer to a call that may see what it names: `null` where it is an AI's own words and
  *  the call may not see all that these rest on, and to it there is none; else without why it was proposed, and without why
- *  another member set it aside. */
+ *  another member set it aside. What a member left as it was in an edit is theirs only to whoever sees all that this
+ *  names. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
-export function tellingTo(state: StepsState, ctx: CallContext): (one: Proposal) => Proposal | null {
+export function tellingTo(eyes: Eyes): (one: Proposal) => Proposal | null {
+  const { state, ctx } = eyes;
   const tells = proposalsTold(state.given.work, ctx, STEP_FREE_WORDS);
   return (one) => {
     const { by, machine, at, content, reason, asideBy } = one;
     const aside: SetAside | null = asideBy === null ? null : { ...asideBy, reason };
-    const told = tells({ by, machine, at }, { proposal: plain(content), aside }, howTaken(one));
+    const taken = one.made === null || seesNamed(eyes, one.made) ? howTaken(one) : null;
+    const told = tells({ by, machine, at }, { proposal: plain(content), aside }, taken);
     return told === null
       ? null
       : { ...one, content: told.proposal as unknown as C.StepProposal, reason: told.aside?.reason ?? null };

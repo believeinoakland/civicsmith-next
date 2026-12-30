@@ -52,7 +52,7 @@ A step is one row of `STEP`, as it stands now; everything that was done to it is
 
 Export classes: steps, their questions, outcomes, finds, waits, costs and history are exported; the project a step on questions was taken in, reminders, what a member follows, owners' messages and open proposals, never. No table is made from another, so there is no rebuild.
 
-An AI's own words in what it proposes, the work and why, are told and removed by `src/free-words.ts` alone: `tellingTo` says what a call is told of a proposal, after `seesProposal`; `proposal.theirs` says which words the member who took one up was told and left as they were. Whether a call sees a question is asked of `slice/inquiry` (`questionSeen`, by `Eyes.thing`), since the record doesn't know which questions stand in an AI's words; and what a member plans or proposes for one is told to it (`questionWorkedOn`), by which that question stays, with the work, once an AI's words for it go.
+An AI's own words in what it proposes, the work and why, are told and removed by `src/free-words.ts` alone: `tellingTo` says what a call is told of a proposal, after `seesProposal`; `proposal.theirs` says which words the member who took one up was told and left as they were, and `proposal.made` what their edit names, all of which a call must see to be told those words as theirs. Whether a call sees a question is asked of `slice/inquiry` (`questionSeen`, by `Eyes.thing`), since the record doesn't know which questions stand in an AI's words; and what a member plans or proposes for one is told to it (`questionWorkedOn`), by which that question stays, with the work, once an AI's words for it go.
 
 ## Dependencies
 

@@ -1087,9 +1087,9 @@ export type StepProposal =
 /** Where an AI's own words stand in what it proposes: the work is the step itself, and why, which may be a text of
  *  nothing, stands beside (rule "on what a machine's words rest" of `kernel/work`). So to whoever may not see all that
  *  its run had read by then no such step is proposed, in any item here; and that a question refer to a step is told
- *  without why. What a member who took one up was told and left as it was is theirs, and the step that it became has
- *  words of its own. Why another member set one aside is told as why it was proposed is. Once something the run had
- *  read is expunged, what no member made theirs goes for good. */
+ *  without why. What a member who took one up was told and left as it was is theirs, to whoever sees all that their
+ *  edit names, and the step that it became has words of its own. Why another member set one aside is told as why it
+ *  was proposed is. Once something the run had read is expunged, what no member made theirs goes for good. */
 // canon:3c03sk — Proposal
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export const STEP_FREE_WORDS: FreeWords = STEP_FREE_WORDSImpl;

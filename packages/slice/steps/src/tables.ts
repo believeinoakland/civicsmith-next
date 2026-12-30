@@ -222,7 +222,7 @@ export const PROPOSAL = table(
   [],
   [
     (t) => [sql`ALTER TABLE ${t} ADD COLUMN aside_by TEXT`, sql`ALTER TABLE ${t} ADD COLUMN aside_at TEXT`],
-    (t) => [sql`ALTER TABLE ${t} ADD COLUMN theirs TEXT`],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN theirs TEXT`, sql`ALTER TABLE ${t} ADD COLUMN made TEXT`],
   ],
 );
 /** The questions and projects a proposal goes with once one of them is purged; `hides` marks the hidden project its run

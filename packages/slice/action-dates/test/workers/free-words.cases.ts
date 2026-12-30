@@ -3,6 +3,8 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, at, TIPS, type Who, type World } from "@civicsmith/world";
+import { bring } from "@civicsmith/world/intake-capture";
+import { paragraph } from "@civicsmith/world/slice-content";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import {
   ACTION_DATES_PACKAGE,
@@ -96,6 +98,30 @@ export const Cases = casesObject({
         [risky, "The minutes speak of a fine.", "No fine was set."],
       ]);
     },
+
+  // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  "what a member left as it was in an edit is told as theirs only to whoever sees all that the edit names": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const action = await opened(w, (await oneOfEach(w)).office, { project: null });
+    const { document } = await bring(w, "We answer by 20 January.", { limitedTo: [TIPS] });
+    const proposed = date(action, "Ask about the fine");
+    const dated = await sent(w, { ai: "ann", over: { kind: "record" } }, proposed);
+    await w.done("ann", setActionProposalAside, { proposal: dated, reason: "Not yet." });
+    const cites = { document, extent: paragraph(0) };
+    const content = { ...proposed, basis: { basis: "commitment", date: day("2027-01-20"), cites } };
+    const { seen } = await shown(w, action);
+    const taken = { uptake: "edited", content } as const;
+    await w.done("ann", acceptForAction, { proposal: dated, taken, seen, reason: null });
+    runsOf(w).seesAll = (caller) => caller === "ann";
+    // Bo sees the letter that Ann rests the date on, and Cy doesn't.
+    assert.deepEqual(await told(w, "bo", { aside: true }), [[dated, "Ask about the fine", null]]);
+    assert.deepEqual(await told(w, "cy", { aside: true }), []);
+    assert.deepEqual(await told(w, "ann", { aside: true }), [[dated, "Ask about the fine", "Not yet."]]);
+  },
 
   // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
   // canon:m3nb22 — A count is a disclosure

@@ -18,7 +18,7 @@ import {
 } from "../../contract.ts";
 import { TABLES } from "../../src/tables.ts";
 import { asked, paragraph, proposed, type World } from "./support.ts";
-import { world } from "./world.ts";
+import { MINE, world } from "./world.ts";
 
 const LETTER = "The port paid Harbor Freight twice.\n\nHarbor Freight sent one invoice.\n\nNobody asked why.";
 const AS_PROPOSED = { uptake: "as_proposed" } as const;
@@ -116,12 +116,16 @@ export const Cases = casesObject({
       await taken("A", null);
       await taken("B", {}, "The clerk wrote it.");
       await taken("C", { claim: "The port was billed twice." });
-      const all = ["A", "B", "C"].map((name) => [name, "Zanzibar wrote it.", reason]);
+      // Bo doesn't see what the leg of the last rests on in Ann's edit, so the note that she left there isn't told him as hers.
+      const secret = await w.document(`${LETTER}\n\nThey told me so.`, { limitedTo: [MINE] });
+      await taken("D", { legs: legsOn(secret, "Zanzibar wrote it.").map((leg) => ({ ...leg, limited: true })) });
+      const all = ["A", "B", "C", "D"].map((name) => [name, "Zanzibar wrote it.", reason]);
       assert.deepEqual(await told(w, "bo", question, true), all);
       w.here.blind.add("bo");
       assert.deepEqual(await told(w, "bo", question, true), [
         ["A", "Zanzibar wrote it.", null],
         ["B", null, null],
+        ["D", null, null],
       ]);
       assert.deepEqual(await told(w, "ann", question, true), all);
     },

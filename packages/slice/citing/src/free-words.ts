@@ -10,7 +10,13 @@ import {
   type WordsForgetter,
   withoutFreeWords,
 } from "@civicsmith/kernel-work";
-import { type HeldQuestion, heldQuestion, suggestionGone } from "@civicsmith/slice-question-keeping";
+import {
+  type HeldLeg,
+  type HeldQuestion,
+  heldQuestion,
+  suggestionGone,
+  targetsSeen,
+} from "@civicsmith/slice-question-keeping";
 import type * as C from "../contract.ts";
 import { forgetSaidOf } from "./said.ts";
 import { runIn, type State } from "./state.ts";
@@ -35,16 +41,21 @@ export const VERSION_FREE_WORDS: typeof C.VERSION_FREE_WORDS = freeWordsOf<C.Ver
 });
 
 const plain = (sent: C.VersionProposal) => sent as unknown as JsonValue;
-/** How a member took an account up, by the version it became, `null` while none has: what they left as it was is theirs. */
+/** How a member took an account up, by the version it became, `null` while none has: what they left as it was is theirs. Of
+ *  the notes on that version's legs it is those that `notesOn` answers. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-function takenHow({ versions }: HeldQuestion, { proposal }: Suggested): Uptake<JsonValue> | null {
+function takenHow(
+  { versions }: HeldQuestion,
+  { proposal }: Suggested,
+  notesOn: (legs: readonly HeldLeg[]) => readonly (string | null)[],
+): Uptake<JsonValue> | null {
   const made = versions.findLast(({ suggested }) => suggested?.proposal === proposal);
   if (made?.suggested == null) return null;
   if (made.suggested.uptake === "as_proposed") return { uptake: "as_proposed" };
   const { name, description, claim, legs } = made;
   return {
     uptake: made.suggested.uptake,
-    content: { name, description, claim, legs: legs.map(({ note }) => ({ note })) },
+    content: { name, description, claim, legs: notesOn(legs).map((note) => ({ note })) },
   };
 }
 /** An account with the words that are left of it, a leg's note being none where it is a text of nothing, whether the AI gave
@@ -69,9 +80,14 @@ export function tellingTo(
   ctx: CallContext,
 ): (question: HeldQuestion, one: Suggested) => Suggested | null {
   const tells = proposalsTold(state.given.work, ctx, VERSION_FREE_WORDS);
+  // An edit may rest a leg on what the call may not see: it isn't told that leg of the version, nor the note there.
+  const notesSeen = (legs: readonly HeldLeg[]) => {
+    const seen = targetsSeen(state.given.held, ctx, legs);
+    return legs.map(({ note }, at) => (seen[at] === "seen" ? note : null));
+  };
   return (question, one) => {
     const { by, machine, at, sent, aside } = one;
-    const told = tells({ by, machine, at }, { proposal: plain(sent), aside }, takenHow(question, one));
+    const told = tells({ by, machine, at }, { proposal: plain(sent), aside }, takenHow(question, one, notesSeen));
     return told === null ? null : { ...withWords(one, told.proposal), aside: told.aside };
   };
 }
@@ -97,7 +113,7 @@ export const forgetVersionWords =
           const left = withoutFreeWords(
             VERSION_FREE_WORDS,
             plain(sent),
-            question.ok ? takenHow(question.value, one) : null,
+            question.ok ? takenHow(question.value, one, (legs) => legs.map(({ note }) => note)) : null,
           );
           if (left === plain(sent) && (aside?.reason ?? null) === null) continue;
           const [row] = runIn(tx, sql`SELECT * FROM ${SUGGESTED} WHERE proposal = ${proposal}`);

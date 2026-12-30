@@ -781,8 +781,9 @@ export type VersionProposal = {
 /** Where an AI's own words stand in a version it suggests: its name, what it is and its claim are the suggestion
  *  itself, and a leg's note, which may be a text of nothing, stands beside (rule "on what a machine's words rest" of
  *  `kernel/work`). So to whoever may not see all that the run had read by then there is no such suggestion, in any item
- *  here. What a member who took it up left as it was is theirs. Why another set it aside is told as the words are. Once
- *  something the run had read is expunged, what no member made theirs goes for good. */
+ *  here. What a member who took it up left as it was is theirs, a note to whoever sees its leg. Why another set it
+ *  aside is told as the words are. Once something the run had read is expunged, what no member made theirs goes for
+ *  good. */
 // canon:3c03sk — Proposal
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export const VERSION_FREE_WORDS: FreeWords = VERSION_FREE_WORDSImpl;

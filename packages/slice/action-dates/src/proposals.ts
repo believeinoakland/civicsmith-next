@@ -272,14 +272,23 @@ const withoutSilent = (proposal: C.ActionProposal): C.ActionProposal =>
     : proposal;
 /** What tells each proposal whose words are held, by its row, of one answer to a call: `null` where that may not be told of
  *  it, by the project of its run or since what the machine's words rest on is kept from the call and they are what is
- *  proposed; else as `proposalsTold` tells it. */
+ *  proposed; else as `proposalsTold` tells it, what a member left as it was in an edit being theirs only to whoever sees all
+ *  that this names. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export function tellingTo(state: State, ctx: CallContext): (row: Row) => Held | null {
   const told = proposalsTold(state.given.work, ctx, ACTION_FREE_WORDS);
+  const eyes = new Eyes(state, ctx);
+  // An edit may name what the call may not see, or what is gone since: it isn't told what a member made theirs by that.
+  const madeTo = (row: Row): Uptake<JsonValue> | null => {
+    const made = row.made === null ? null : jsonOf<Uptake<JsonValue>>(row.made);
+    if (made === null || !("content" in made)) return made;
+    const named = [...namedBy(made.content as unknown as C.ActionProposal)];
+    return named.every((isSeenBy) => isSeenBy(eyes)) ? made : null;
+  };
   return (row) => {
     if (!isToldOf(ctx, row)) return null;
     const held = heldIn(row) as Held & { readonly proposal: JsonValue };
-    const one = told(held, held, row.made === null ? null : jsonOf<Uptake<JsonValue>>(row.made));
+    const one = told(held, held, madeTo(row));
     return one === null ? null : { ...one, proposal: withoutSilent(one.proposal) };
   };
 }

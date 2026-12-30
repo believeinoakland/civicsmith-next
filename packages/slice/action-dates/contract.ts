@@ -902,7 +902,8 @@ export type ActionProposal = { readonly action: string } & (
 
 /** Where a machine's own words stand in what it proposes (`FreeWords` of `kernel/work`, and the rule of its head): a law's
  *  citation, what a date is of and why it comes before another are the proposal itself; why, and a note on a claim, stand
- *  beside it, and may be a text of nothing. */
+ *  beside it, and may be a text of nothing. What a member left as it was in an edit is theirs to whoever sees all that this
+ *  names. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export const ACTION_FREE_WORDS: FreeWords = ACTION_FREE_WORDSImpl;
 
