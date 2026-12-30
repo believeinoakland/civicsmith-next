@@ -39,21 +39,21 @@ const isPast = ({ answer, reason }: InForceAnswer) =>
 const lastOf = (when: DateTime): string | null =>
   daysGiven(when as unknown as Parameters<typeof daysGiven>[0], when.zone)?.last ?? null;
 
-/** What shows the end of the law or the order of a duty, by the norm's own answer on the day after its last; `null` where
- *  that isn't told by one thing alone: another version, or a rule that took its place, may have gone on longer. */
+/** What shows the end of the law or the order of a duty to a sight, by the norm's own answer on the day after its last;
+ *  `null` where that isn't told by one thing alone: another version, or a rule that took its place, may have gone on longer. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
 function endFound(
   making: Making,
   source: ObligationFields["source"],
   lastDay: string,
-  own: CallContext,
+  sight: CallContext,
 ): EndFound | null {
   if (source.kind !== "norm" && source.kind !== "court") return null;
   const { norms, time } = making.state.given;
   const { norm, path } = source;
   const on = (date: string) => {
-    const part = inForce(norms, own, { norm, path, date });
+    const part = inForce(norms, sight, { norm, path, date });
     return part.ok ? part.value : null;
   };
   const [last, after] = [on(lastDay), on(dayAfter(lastDay))];
@@ -62,14 +62,14 @@ function endFound(
   if (end === null) return null;
   /** The paper by which the day of an event is held. */
   const dated = (event: EventId): { readonly at: Place; readonly last: string | null } | null => {
-    const by = eventListed(time, own, event)?.attestations.find(({ governs }) => governs)?.by;
-    const fact = by !== undefined && "datedFact" in by ? datedFactOf(time, own, by.datedFact) : null;
+    const by = eventListed(time, sight, event)?.attestations.find(({ governs }) => governs)?.by;
+    const fact = by !== undefined && "datedFact" in by ? datedFactOf(time, sight, by.datedFact) : null;
     if (fact === null) return null;
     const { document, extent } = fact.passage;
     return { at: { document, extent: extent as Extent }, last: lastOf(fact.value as unknown as DateTime) };
   };
   if (end.boundBy !== null) {
-    const all = relationsAt(norms, own, norm, "temporal");
+    const all = relationsAt(norms, sight, norm, "temporal");
     const one = all.ok ? all.value.find(({ id, to }) => id === end.boundBy && to.norm === norm) : undefined;
     if (one === undefined) return null;
     const { cites, effective, from } = one;
@@ -78,7 +78,7 @@ function endFound(
     const day = dated(effective.event);
     return day === null ? null : { by: from.norm, from: [act, day.at] };
   }
-  const read = normOf(norms, own, norm);
+  const read = normOf(norms, sight, norm);
   const bound = read.ok ? read.value.period.end : null;
   if (bound === null || !bound.stated) return null;
   const { at, last: until } =
