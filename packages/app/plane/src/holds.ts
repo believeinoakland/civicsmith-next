@@ -40,6 +40,7 @@ import { projectsExpungedUnderHold } from "@civicsmith/slice-project-stances";
 import { projectWorkExpungedUnderHold } from "@civicsmith/slice-projects";
 import type { PublishedPosition } from "@civicsmith/slice-public-docket";
 import { type Publication, publishedCases, publishedRemovedUnderHold } from "@civicsmith/slice-publication";
+import { raisedWordsExpungedUnderHold } from "@civicsmith/slice-question-keeping";
 import { reevaluationExpungedUnderHold } from "@civicsmith/slice-reevaluation";
 import { registerWordsExpungedUnderHold } from "@civicsmith/slice-register-imports";
 import { rowsRemovedUnderHold } from "@civicsmith/slice-registers";
@@ -209,6 +210,7 @@ export type HoldFeedsGiven = {
   readonly analysis: First<typeof analysisExpungedUnderHold>;
   readonly analysisProposals: First<typeof analysisProposalsExpungedUnderHold>;
   readonly contents: First<typeof observationsExpungedUnderHold>;
+  readonly held: First<typeof raisedWordsExpungedUnderHold>;
   readonly citing: First<typeof questionsExpungedUnderHold>;
   readonly publication: Publication;
   readonly contradictions: First<typeof contradictionsExpungedUnderHold>;
@@ -279,6 +281,7 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "substrate/analysis": source(analysisExpungedUnderHold, given.analysis),
   "substrate/analysis-proposals": source(analysisProposalsExpungedUnderHold, given.analysisProposals),
   "slice/content": source(observationsExpungedUnderHold, given.contents, ({ observation }) => observation),
+  "slice/question-keeping": source(raisedWordsExpungedUnderHold, given.held),
   "slice/citing": source(questionsExpungedUnderHold, given.citing, ({ question }) => question),
   "slice/publication": publishedSource(given.publication),
   "slice/contradiction": source(contradictionsExpungedUnderHold, given.contradictions),
