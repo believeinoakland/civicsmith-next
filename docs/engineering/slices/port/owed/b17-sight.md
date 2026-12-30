@@ -1,6 +1,6 @@
 # `b17-sight`: which lines a due date is counted by, and to whom a calculation went stale
 
-The lower half of the flaw notice `nsb2171rz`, which stays open until `substrate/obligations` asks by it; and all of `nxec5g4wx`.
+The lower half of the flaw notice `nsb2171rz`, which stays open until `substrate/obligations` asks by it, and until a line not known to hold makes two days of one (its second part, raised from here); and all of `nxec5g4wx`.
 
 ## Must act
 
