@@ -8,6 +8,7 @@ import {
   called,
   empty,
   event,
+  explained,
   field,
   fold,
   form,
@@ -296,7 +297,7 @@ function suggestedShown(
           layout("small", line(said(codeWord("basis", leg.role)), ...from)),
           ...notes.map((note) => layout("small", note)),
           wentFrom(view, question, [...went, ...leg.removed]),
-          leg.note === null ? null : layout("small", said("screen.question.note"), space, written(`“${leg.note}”`)),
+          layout("small", said("screen.question.note"), space, explained(leg.note, "quoted")),
         );
       }),
       basis.withheld ? layout("small", said("screen.question.basis-withheld")) : null,

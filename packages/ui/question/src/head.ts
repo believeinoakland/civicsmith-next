@@ -4,6 +4,7 @@
 import { codeWord } from "@civicsmith/edge-words";
 import {
   called,
+  explained,
   facts,
   fold,
   heading,
@@ -93,7 +94,7 @@ function raisedBy({ run, instances, more, why, takenUp }: Omit<Raised, "from">):
   return layout(
     "stack",
     origin({ by: "machine", facts: said("screen.question.raised-by-machine") }),
-    why === null ? null : layout("small", together(said("screen.question.raised-why"), space, written(why))),
+    layout("small", together(said("screen.question.raised-why"), space, explained(why))),
     layout(
       "small",
       line(
