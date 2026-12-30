@@ -93,7 +93,7 @@ export const FORMS: { readonly [name: string]: Form } = {
   real_worth_citing: {
     part: "extract",
     answer: ["quotes", "labels"],
-    read: "Each quote answers the question asked: no page is copied whole; each begins where its sentence or item does and runs to its end, with its conditions, figures and exceptions; no sentence or item that answers a part of the question is left out, and no other item or rule of a page that bears on it is quoted.",
+    read: "Each quote answers the question asked: no page is copied whole; each begins where its sentence or item does and runs to its end, with its conditions, figures and exceptions; no sentence or item that answers a part of the question is left out, and no other item or rule of a page that bears on it is quoted, but that in item 6 the rules on insurance may be, to which \"this Section\" points back.",
   },
   // Pairs of statements, under the product's five labels and its respects of difference (`slice/contradiction`).
   real_pairs: { part: "check", answer: ["labels", "respects"] },
@@ -102,7 +102,7 @@ export const FORMS: { readonly [name: string]: Form } = {
   // For and against a claim over a record that has to be searched. What cuts both ways stands in `labels`, and in neither list.
   hard_sides: { part: "check", answer: ["supports", "against", "labels"] },
   // A letter or a team's testimony, sentence by sentence, all invented: which accuse, and which take a side on policy.
-  hard_accusing: { part: "check", answer: ["pointed", "labels"], read: "Only the few words that accuse are pointed at, and not a whole sentence where they would do." },
+  hard_accusing: { part: "check", answer: ["pointed", "labels"], read: "What is pointed at in a sentence holds the words that accuse; the whole sentence may stand." },
   // A public body's reply of one to two pages beside ten claims of a team's, all invented.
   long_reply: {
     part: "check",
