@@ -25,3 +25,24 @@
 11:28:19 substrate/standards check passed
 11:33:10 substrate/obligations check passed
 11:33:10 substrate/analysis begins
+11:33:35 substrate/analysis once stale-for passed
+11:36:21 substrate/analysis check passed
+11:36:21 slice/norm-answers begins
+11:36:21 slice/question-reading begins
+11:36:40 slice/question-reading once stale-sight passed
+11:36:47 slice/norm-answers once part-taken passed
+11:37:14 slice/norm-answers once provisions FAILED 1
+11:38:14 slice/question-reading check passed
+11:38:14 stopped
+11:38:55 slice/norm-answers begins
+11:38:55 slice/reevaluation begins
+11:39:12 slice/reevaluation once stale-sight FAILED 1
+11:39:19 slice/norm-answers once provisions passed
+11:44:07 slice/norm-answers check FAILED 2
+11:44:07 stopped
+11:44:43 slice/norm-answers begins
+11:44:43 slice/reevaluation begins
+11:45:18 slice/reevaluation once stale-sight passed
+11:45:53 slice/norm-answers check passed
+11:45:53 slice/docket-signing begins
+11:46:03 slice/docket-signing once duty-not-owed passed

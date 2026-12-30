@@ -6,7 +6,7 @@ Five units that were built and read apart and land together (harvest map §6 ite
 |---|---|---|
 | 1. How long a rule binds | Whether an office is said to have broken a rule turns on whether the rule still bound it: a repealed section, an ended adoption and a vote taken back now count. | `nh6e832yy`, `n6hv17szk`, `npv72r13j`, `ntzp06hcb`, `ncjgt67p4` |
 | 2. How much of a rule binds | Only the part of a rule that was adopted, imposed or taken in binds. | `n10egwgh5`, `n7zjxhx41` |
-| 3. A calculation gone stale | Each is told of it from the day on which it was so for them, and nobody by a paper that they may not see. | none by this list: `n3b5fymw3`'s first flaw is mended here; a second flaw had been joined to that notice, so it is closed by hand and the second raised anew |
+| 3. A calculation gone stale | Each is told of it from the day on which it was so for them, and nobody by a paper that they may not see. | none yet: this mends the first flaw of `n3b5fymw3`, which stays open for its second, a duty under a leg (item 1288) |
 | 4. An AI's own words | In the actions, their filings and the determinations they are told only to whoever may see all that the AI had read. | `nt2mk1236`, `nsbpexkh1`, `nea9183mm`, `nhgskxqa8`, `nf38p0pwp`, `n7942f30c`, `ngamn8ahg`, `n0sfgaq6d`, `nqayk88dx` |
 | 5. An end of a duty's law that not everyone may see | A case says that a record not shown is in conflict with the finding, and both owners can prepare it. | none |
 
@@ -120,7 +120,7 @@ Closes `n10egwgh5` and `n7zjxhx41`. Stands on claude/br-ends (items 1275 and 127
 ## Part 3
 
 ### That a calculation went stale is told to each from the day on which it did for them
-A flaw that was live on main (`n3b5fymw3`, harvest map §6 item 1283). A leg may rest on a calculation, and a paper kept to one project may change what it was worked out from. Until now everybody who saw the leg was told that it had changed, and on which day, also whoever may not see that paper; and once an open paper changed it for them too, they were told nothing new, and nobody looked at the question again.
+A flaw that was live on main (the first of `n3b5fymw3`, harvest map §6 item 1283). A leg may rest on a calculation, and a paper kept to one project may change what it was worked out from. Until now everybody who saw the leg was told that it had changed, and on which day, also whoever may not see that paper; and once an open paper changed it for them too, they were told nothing new, and nobody looked at the question again.
 
 **Now, wherever a question is read:** the condition "an input of the calculation changed" is told only to whom it changed for, with the day on which it did for them, where that is later than the leg. A leg written while it was stale to its author, and not to somebody else, is told of to that other once it is so for them.
 

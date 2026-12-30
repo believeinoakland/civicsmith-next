@@ -10,8 +10,10 @@
 - 11:21 norms passed whole. norm-binding `open` failed at one case: it declared a statute's correction with `corrects`, which norms refuses for a text that isn't kept inside the team.
 ## Second runs of a file
 1. norm-binding open.test.ts: AVOIDABLE (a new case; the refusal stands in norms src/declare-norm.ts and could have been read). No other new case gives `corrects`.
-## Read by nobody but the lander
-The merge of 35ae60d7ab, and its two mends in the same commit: `next` of a reversal is named among what an answer rests on in obligations `src/displaced.ts` and success-records `src/rests.ts`.
+2. norm-answers provisions.test.ts (failed 11:37 at two of its three cases): AVOIDABLE, both by the case's own givens. `renumbers` is no role of the shared world's laws (tools/world substrate-policies.ts has `repeals` alone), so that part is taken out: a part that left its section before the repeal stays proven in ended.test.ts and in norms, and `hasLeft` of `turnsOf` by no case. And "Test Stat. § 8" composes no key, so two texts of it were no versions of one law: now "P.E.B.L. § 8". Looked for in every other new case: none names another role, and the citations of versions compose a key.
+3. reevaluation stale-sight.test.ts (failed 11:39): AVOIDABLE. Its world gave the questions no reader of how money facts stand (`rows` of tools/world-questions, which says so in its comment), so that a leg on a calculation made of them was `target_limited`. Mended in its test/workers/beneath.ts; question-reading has a world of its own that gives it. No other new case has a leg on a calculation of money facts.
+## Read by the coordinator
+72f9feefa4, ef77e3a004, and the merge cd4b3c7a04 of 35ae60d7ab with its two mends: `next` of a reversal is named among what an answer rests on in obligations `src/displaced.ts` and success-records `src/rests.ts`.
 ## The one list, lowest first (runner: run-br-joint-38.mjs, state in runs/)
 1. substrate/norms: first ended, portions; then the check
 2. substrate/norm-binding: first part-taken, open, ends; then the check
@@ -37,4 +39,4 @@ The merge of 35ae60d7ab, and its two mends in the same commit: `next` of a rever
 22. slice/docket-signing: first duty-not-owed; then the check
 Left to `ci`: edge/words, slice/case-document (comments), ui/case, ui/action, ui/matter, ui/subjects, app/plane, substrate/obligation-forms (a comment), all unchanged above.
 ## Notices
-nyxh4t3g3 stays open. **n3b5fymw3 is NOT in ids-final.txt**: the coordinator closes it by hand and raises its second flaw (question-reading, a duty under a leg) anew. Closing: ids-final.txt.
+nyxh4t3g3 stays open. **n3b5fymw3 stays open** and is not in ids-final.txt: it closes with item 1288 (claude/br-hidden-duty), which mends its second flaw. Closing: ids-final.txt.
