@@ -21,7 +21,6 @@ const LIST = [
   ["ui/case", "agreeing", "agreeing-moved", "ceremony", "against", "timeline-out", "confirming", "duty-ended", "record-not-shown", "marking", "docket", "review"],
   ["ui/published", "duty-ended", "two-kinds", "left-out", "published"],
 ];
-const FIRST = LIST.slice(0, 5).filter(([, ...files]) => files.length > 0);
 const file = `${out}/state.json`, done = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
 const log = (s) => appendFileSync(`${out}/progress.txt`, `${new Date().toISOString().slice(11, 19)} ${s}\n`);
 const save = () => writeFileSync(file, JSON.stringify(done));
@@ -63,8 +62,6 @@ if (process.argv[2] === "plan") {
   for (const [name] of LIST) console.log(name, "<-", [...rests[name]].join(" "));
   process.exit(0);
 }
-for (const [name, ...files] of FIRST)
-  for (const one of files) if (!(await once(name, one))) process.exit(1);
 let failed = false;
 const running = new Map();
 async function whole([name, ...files]) {

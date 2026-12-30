@@ -6,6 +6,8 @@ The installer has its pages of installing: unit 6a of its design, on unit 5 (`do
 - **What an install offers is told before any permission** (`offers`), so that the choices come before Cloudflare.
 - The words are `screen.install.*` in `edge/words`, a file of its own.
 
+- **What was made is never denied:** a permission declined or lost in the middle, and a stop, say that it stays in the account. A page opened again after "Not complete yet" still says so.
+
 What is not here yet: updating, and removing from the page; the built Worker; the maker of images.
 
 The suites are left to `ci`. No real account is reached.

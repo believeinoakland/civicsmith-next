@@ -46,3 +46,4 @@
 - 08:36 INSTALLER unit 5 = PR 1312 (531bea642 to be read: units/br-installer/READ-5.md; then merge26); 6a built 20ba41af4 (claude/br-installer-6), no PR yet. STARTED: reader of both. LEFT for the next: 6b, 7, 8.
 - 08:42 JOINT 36 = PR 1313, a0e06c9df ba10d659b 7e041101a read by me, sound; merge26 runs (runs/merge-1313.log), 78 ids. AVOIDABLE RUNS in it: 22 test files. STARTED: fresh lander of 12b+13+14b. JOINT 37 nearly through its list.
 - 08:42 8efd3f5fb (removal, last mend) read by me, sound: 1312 merges after 1313 (runs/merge-1312.log). 43%: BEGIN NOTHING NEW. STARTED: handover drafter (claude/p36-handoff).
+- 08:46 JOINT 37 = PR 1314, merges after 1313 (runs/merge-1314.log, 26 ids). SECOND RUNS in it: 29 test files, 26 since I had main (1308) taken in between the once files and the checks: MY ORDER. LESSON: main is taken in before a list begins, never in the middle; if it must be, no once file runs before it.
