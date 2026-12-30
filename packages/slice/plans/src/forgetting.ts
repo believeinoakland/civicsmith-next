@@ -27,7 +27,7 @@ const changed = (
 });
 
 /** By an option's origin alone, which travels with a copy, and not by what the package above holds of the proposal. What a
- *  member took as proposed is all theirs. */
+ *  member took as proposed is all theirs. One left alone, the option's own words expunged while a hold kept it, goes whole. */
 // canon:2fvj3r — Expunging
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const forgetsProposed: typeof C.forgetsProposed = (plans, free) =>
@@ -35,14 +35,17 @@ export const forgetsProposed: typeof C.forgetsProposed = (plans, free) =>
     store: State.of(plans).given.store,
     producedBy: PRODUCED_BY,
     forget: (tx, { by, from }, rows) => {
-      for (const { origin: told, ...row } of runIn(
+      for (const { origin: told, beside, ...row } of runIn(
         tx,
-        sql`SELECT w.*, o.origin FROM ${OPTION} o JOIN ${ACT} a ON a.act = o.act JOIN ${WORDS} w ON w.act = o.act AND w.slot = ${PROPOSED} WHERE json_extract(o.origin, '$.machine') = 1 AND json_extract(o.origin, '$.run') = ${by} AND coalesce(json_extract(o.origin, '$.at'), a.at) >= ${from}`,
+        sql`SELECT w.*, o.origin, EXISTS (SELECT 1 FROM ${WORDS} x WHERE x.act = o.act AND x.slot <> ${PROPOSED}) AS beside FROM ${OPTION} o JOIN ${ACT} a ON a.act = o.act JOIN ${WORDS} w ON w.act = o.act AND w.slot = ${PROPOSED} WHERE json_extract(o.origin, '$.machine') = 1 AND json_extract(o.origin, '$.run') = ${by} AND coalesce(json_extract(o.origin, '$.at'), a.at) >= ${from}`,
       )) {
         const origin = JSON.parse(String(told)) as OriginHeld;
         if (origin.from === "member" || origin.uptake === "as_proposed") continue;
         const held = JSON.parse(String(row.words)) as JsonValue;
-        const left = withoutFreeWords(free, held, changed(free, held, origin.uptake, origin.left ?? []));
+        const left =
+          Number(beside) === 0
+            ? null
+            : withoutFreeWords(free, held, changed(free, held, origin.uptake, origin.left ?? []));
         const key = { act: String(row.act), slot: PROPOSED };
         if (left === null) rows.take(WORDS, key);
         else if (left !== held) rows.put(WORDS, key, row, { words: JSON.stringify(left) });

@@ -367,9 +367,9 @@ export type PlansStart = {
  *  plans under whose actions a reply holds a document, and notes of each matter since when every promise it rests on
  *  has been met, for `planReader`.
  *
- *  It marks, notes and moves those reminders, and changes nothing else; asks no AI and no outside host; takes a bounded batch a firing; writes
- *  what it found before it moves its position; and wants no wake with nothing to read or ask. What has waited longer
- *  than a whole cadence goes first. */
+ *  It marks, notes and moves those reminders, and changes nothing else; asks no AI and no outside host; takes a bounded
+ *  batch a firing; writes what it found before it moves its position; marks nothing twice on a second run; and wants no
+ *  wake with nothing to read or ask. What has waited longer than a whole cadence goes first. */
 // canon:g9q390 — When a response arrives: a deterministic re-examination, with the assistant's proposals labeled
 // canon:89dx9s — The machine's own writes are three mechanical marks that decide nothing
 // canon:mqv3vn — What the team chose changes only by a member's act
@@ -1560,8 +1560,10 @@ export const forgetsProposed: (plans: Plans, free: FreeWords) => WordsForgetter 
 /** Takes the acts that wrote what is to go, the ground and why, and removes those words for good wherever they stand
  *  here (rule: whose words), a proposal's with its option's, leaving a tombstone. Who did what and when stays. While a
  *  litigation hold reaches the plan, by its project, or for one of none while any stands in the team, or that can't be
- *  told, the confidential ground waits and the other three go on; where an AI's proposal goes that a member changed, it waits
- *  for any hold in the team, since the AI's words may rest on anything. What is of several plans goes plan by plan, each in
+ *  told, the confidential ground waits and the other three go on. Where an AI's proposal that a member changed goes with
+ *  its option, and any hold stands in the team, the confidential ground leaves that text alone, since it may rest on
+ *  anything: it reads as expunged to everybody, and goes as the act is repeated once none stands, or by
+ *  `forgetsProposed`. What is of several plans goes plan by plan, each in
  *  one commit, once every hold is asked. What is gone already is passed over, so the act is repeated after a stop. A
  *  reason that begins with a web address can't be cut later, and is `text_malformed`. It asks for the password. Rung:
  *  terminal, never undone. */

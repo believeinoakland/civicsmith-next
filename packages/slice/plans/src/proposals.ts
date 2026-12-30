@@ -75,7 +75,9 @@ export const adoptedProposal: typeof C.adoptedProposal = (plans, ctx, id) => {
   const { rows, eyes } = door;
   const taken = { uptake: option.origin.uptake, left: leftFor(door, option.act, option.origin.left ?? []) };
   const words = heldAt(rows, { act: option.act, slot: PROPOSED });
-  if (words === null) return { gone: "expunged", ...taken };
+  // An AI's text that a hold kept as the option's own words were expunged may hold what a member left of it: nobody is
+  // told it any more.
+  if (words === null || rows.texts.get(option.act)?.size === 1) return { gone: "expunged", ...taken };
   const proposed = JSON.parse(words) as C.OptionProposal;
   const seen =
     !eyes.tellsOfSource(option.act) &&

@@ -194,24 +194,30 @@ export const Cases = casesObject({
         w.refused("ann", expungeOptionProposal, { proposals, ...CONFIDENTIAL });
       assert.deepEqual([await removing([kept]), await removing([own])], ["hold_in_place", "accepted"]);
       const cutting = (act: string) => w.refused("ann", expungeFromPlan, { what: [{ act }], ...CONFIDENTIAL });
+      const councils = () => w.keeps(PLANS_PACKAGE, "Ask the council").length > 0;
+      // Beside what a member wrote, the AI's text alone stays, told to nobody; asked again, it stays, with no word of it.
       assert.deepEqual(
-        [await cutting(edited.summary.act), await cutting(first.summary.act)],
-        ["hold_in_place", "accepted"],
+        [await cutting(edited.summary.act), await cutting(edited.summary.act), await cutting(first.summary.act)],
+        ["accepted", "accepted", "accepted"],
       );
+      const { options } = (await w.done("ann", readActionPlan, { plan })).plan;
+      const cut = options.find(({ option }) => option === edited.option)?.summary;
+      const keptNow = (await told(w, "ann", plan)).each.find(([proposal]) => proposal === kept);
+      assert.deepEqual([cut?.gone, keptNow, councils()], ["expunged", [kept, null, null, null], true]);
       w.here.hold = false;
+      assert.deepEqual([await cutting(edited.summary.act), councils()], ["accepted", false]);
       // The reason of one taken up goes though its turn is followed by another plan's.
       await w.done("ann", expungeOptionProposal, { proposals: [kept, elsewhere], ...UNLAWFUL });
       assert.deepEqual(
         (await told(w, "ann", plan)).each.filter(([proposal]) => proposal === kept || proposal === whole),
         [
           [whole, null, null, null],
-          [kept, "Ask the council", why, null],
+          [kept, null, null, null],
         ],
       );
       // That it was taken as proposed is told to him, its words gone or not.
       assert.deepEqual((await told(w, "bo", plan)).each, [
         [whole, null, null, null],
-        [kept, "Ask the council", "", null],
         [own, null, null],
       ]);
     },

@@ -79,21 +79,29 @@ function found(
   for (const [code, items] of refused) return refuse(code, naming(...items));
   return accept([...plans.values()]);
 }
-/** Those of the acts whose words still stand; the rest were expunged before, and are passed over. */
-const standing = ({ rows, acts }: OfOnePlan): readonly ActHeld[] => acts.filter(({ act }) => rows.texts.has(act));
-
-/** Whether an AI's own words go with the acts: what it proposed and a member changed, beside the option they made of it. It
- *  may rest on anything that its run had read, so on the ground of confidentiality it waits for any hold in the team. */
+/** Whether an AI's own words stand under an act: what it proposed and a member changed, beside the option they made of it.
+ *  It may rest on anything that its run had read, so on the ground of confidentiality it waits for any hold in the team. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-const takesAisWords = ({ rows, acts }: OfOnePlan): boolean =>
+const holdsAisWords = (rows: PlanRows, act: string): boolean =>
+  rows.texts.get(act)?.has(PROPOSED) === true &&
   rows.options.some(
-    ({ act, origin }) =>
-      origin.from === "proposal" &&
-      origin.machine &&
-      origin.uptake !== "as_proposed" &&
-      rows.texts.get(act)?.has(PROPOSED) === true &&
-      acts.some((one) => one.act === act),
+    ({ act: made, origin }) =>
+      made === act && origin.from === "proposal" && origin.machine && origin.uptake !== "as_proposed",
   );
+type Going = {
+  readonly act: ActHeld;
+  /** The slots that go, where an AI's words stay behind; `null` where all goes that the act wrote. */
+  readonly slots: readonly string[] | null;
+};
+/** What goes of the acts. One whose words were expunged before is passed over, and so is one of which only an AI's words
+ *  are left, where those stay (`aisStay`). */
+const goingOf = ({ rows, acts }: OfOnePlan, aisStay: boolean): readonly Going[] =>
+  acts.flatMap((act): readonly Going[] => {
+    const held = [...(rows.texts.get(act.act)?.keys() ?? [])];
+    if (!aisStay || !holdsAisWords(rows, act.act)) return held.length === 0 ? [] : [{ act, slots: null }];
+    const slots = held.filter((slot) => slot !== PROPOSED);
+    return slots.length === 0 ? [] : [{ act, slots }];
+  });
 
 /** Removes what the acts wrote, in the plan's one commit, and writes what was done: one act of the history for each,
  *  which all give the one reason. */
@@ -105,16 +113,20 @@ function remove(
   ctx: CallContext,
   of: OfOnePlan,
   { ground, reason, hold }: { readonly ground: ExpungeGround; readonly reason: Text; readonly hold: HoldAnswer },
+  aisStay: boolean,
 ): Outcome<true, Refused, OffendingItems> {
-  const going = standing(of);
+  const going = goingOf(of, aisStay);
+  if (going.length === 0) return accept(true);
   const { plan } = of.rows;
   const answered: Said["expunged"]["hold"] =
     hold.stands === false ? null : hold.stands === null ? "unknown" : "in_place";
   const at = state.instant();
   let why: ActHeld["why"] = null;
-  for (const { act, on } of going) {
-    const left = expunge(tx, WORDS, { act, plan }, ground, ctx.caller, hold);
-    if (!left.ok) {
+  for (const { act: held, slots } of going) {
+    const { act, on } = held;
+    for (const key of slots === null ? [{ act, plan }] : slots.map((slot) => ({ act, slot, plan }))) {
+      const left = expunge(tx, WORDS, key, ground, ctx.caller, hold);
+      if (left.ok) continue;
       const { code } = left;
       if (code === "hold_in_place" || code === "hold_unknown") return refuse(code, naming(act));
       if (code === "ground_incomplete") return refuse(code);
@@ -130,7 +142,7 @@ function remove(
     state,
     ctx,
     plan,
-    going.map(({ act }) => act),
+    going.map(({ act }) => act.act),
     { ground, hold },
   );
   return accept(true);
@@ -150,24 +162,29 @@ export async function expungeRun(
   const ids = args.what.map(({ act }) => act);
   const first = found(state, ctx, ids);
   if (!first.ok) return first;
-  const going = first.value.filter((of) => standing(of).length > 0);
+  const { store } = state.given;
+  const isConfidential = ground.value.ground === "confidential";
+  const takesAis = ({ rows, acts }: OfOnePlan) => isConfidential && acts.some(({ act }) => holdsAisWords(rows, act));
+  // While any hold stands in the team an AI's words stay, told to nobody any more (`adoptedProposal`), and what the member
+  // wrote beside them goes by the plan's own.
+  const aisStay =
+    first.value.some(takesAis) && (await askHold(store, { form: "whole" }, (hold) => hold.stands)) !== false;
+  const going = first.value.filter((of) => goingOf(of, aisStay).length > 0);
 
   const over = (of: OfOnePlan) =>
-    ground.value.ground === "confidential" && takesAisWords(of)
-      ? ({ form: "whole" } as const)
-      : ({ form: "bundle", bundle: of.rows.plan } as const);
+    !aisStay && takesAis(of) ? ({ form: "whole" } as const) : ({ form: "bundle", bundle: of.rows.plan } as const);
   // Every hold is asked before anything goes, so that what one of them stops leaves the other plans whole too.
-  if (ground.value.ground === "confidential")
+  if (isConfidential)
     for (const of of going) {
-      const stands = await askHold(state.given.store, over(of), (hold) => hold.stands);
+      const stands = await askHold(store, over(of), (hold) => hold.stands);
       if (stands !== false)
         return refuse(
           stands === null ? "hold_unknown" : "hold_in_place",
-          naming(...standing(of).map(({ act }) => act)),
+          naming(...goingOf(of, aisStay).map(({ act }) => act.act)),
         );
     }
   for (const of of going) {
-    const done = await askHold(state.given.store, over(of), (hold) =>
+    const done = await askHold(store, over(of), (hold) =>
       state.transact(ctx, (tx): Outcome<true, Refused, OffendingItems> => {
         const now = found(
           state,
@@ -178,7 +195,7 @@ export async function expungeRun(
         const [still] = now.value;
         return still === undefined
           ? accept(true)
-          : remove(tx, state, ctx, still, { ground: ground.value, reason: reason.value, hold });
+          : remove(tx, state, ctx, still, { ground: ground.value, reason: reason.value, hold }, aisStay);
       }),
     );
     if (!done.ok) return done;
