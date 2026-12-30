@@ -827,10 +827,12 @@ export type BindingFact = {
  *  body's reliances on it, what records the body, or one above it, as outside, and the adoptions by a body that one is
  *  outside all of, since that record bears on the norm by these alone where the body didn't issue it; `lines`, each on a way to a body above
  *  that issued or adopted it, or to an office above that is outside it; `days`, in order, each
- *  on which whether it binds may turn by those lines and by the days of such records, and the day after, or, of
- *  one on which such a record begins, before: between two of them the answer turns by neither (`daysToAsk`); `laws`, each that imposes it so, on whose own force that rests; and `events`, each at which
- *  such an adoption starts or by which it was made, or that is the decision of such a reliance. How a norm, a law, a line
- *  or an event stands is their owners' to tell, and nothing of it is said here. */
+ *  on which whether it binds may turn by those lines, by the days of such records, or by whether the norm or one of `laws`
+ *  was in force, and the day before each: so between two of them the answer turns by none of these, and what an adoption
+ *  begun meanwhile makes of it shows on the later (`daysToAsk`); `laws`, each that imposes it so, on whose own force that
+ *  rests; and `events`, each at which such an adoption starts or by which it was made, or that is the decision of such a
+ *  reliance. How a norm, a law, a line or an event stands is their owners' to tell, and nothing of it is said here. A day
+ *  may tell of what others may not see: none is ever kept or shown, nor how many there are. */
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 export type BindingTurnsOn = {
   readonly norm: NormId;
@@ -876,7 +878,8 @@ export const bindingTurnsOn: (
 /** Takes the first and the last day that something may have been on, and what it turns on whether a norm binds the body; and
  *  answers the days, in order, on which `binds` is asked to tell whether it bound then: the two, and each between them on
  *  which that may turn. An office may be part of a body at both ends and not between, or be recorded as outside for a while,
- *  so the two alone don't tell. Where the answers differ, it can't be told. */
+ *  and of two laws that impose the norm one may have ended before the other began, so the two alone don't tell. Where the
+ *  answers differ, it can't be told. */
 // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
 export const daysToAsk: (
   span: { readonly first: string; readonly last: string },
