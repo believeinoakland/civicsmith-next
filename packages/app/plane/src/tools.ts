@@ -57,7 +57,13 @@ import { importedFindings } from "@civicsmith/slice-import";
 import { surfaceQuestion } from "@civicsmith/slice-inquiry";
 import { type LookGiven, readFrontier } from "@civicsmith/slice-looks";
 import { readNormAnswers } from "@civicsmith/slice-norm-answers";
-import { legalBeside, optionProposals, planTimeline, proposeOption } from "@civicsmith/slice-plan-replies";
+import {
+  legalBeside,
+  OPTION_FREE_WORDS,
+  optionProposals,
+  planTimeline,
+  proposeOption,
+} from "@civicsmith/slice-plan-replies";
 import { plans, readActionPlan } from "@civicsmith/slice-plans";
 import { accounts, selection } from "@civicsmith/slice-project-journal";
 import { projectBar, readStance, stances } from "@civicsmith/slice-project-stances";
@@ -731,6 +737,7 @@ const PROPOSALS: readonly Proposal[] = [
     {
       ...{ parts: [], named: ["to.role", "to.name"] },
       ofAsk: (sent, ask) => put(sent, ["proposal", "plan"], at(ask, "plan")),
+      free: OPTION_FREE_WORDS,
       worded: `${AS_TASK} Say so too what is due on a date: "Send the letter." ${AS_REASON} ${AS_NAMED}`,
     },
   ],
