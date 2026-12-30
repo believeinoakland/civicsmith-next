@@ -7,7 +7,7 @@ import type { CaseNotice, OnlyAReader, RuleOf } from "@civicsmith/slice-case-che
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import { openDraftings } from "@civicsmith/slice-case-drafts";
 import { type CaseDay, dayOf, type Travels } from "@civicsmith/slice-case-facts";
-import { recordsNamed, wordsToCheck } from "@civicsmith/slice-case-judging";
+import { recordsNamed, seemsMismarked, wordsToCheck } from "@civicsmith/slice-case-judging";
 import { MARKED_MAX, tensionsOn } from "@civicsmith/slice-contradiction";
 import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import { weeksToOpen } from "@civicsmith/slice-network";
@@ -15,6 +15,7 @@ import { type LookAgain, stanceOf } from "@civicsmith/slice-project-stances";
 import { editionAsSigned, removedFrom, whereStands } from "@civicsmith/slice-publication";
 import type { EvidencePart } from "@civicsmith/slice-review-copies";
 import type { Composition } from "./compose.ts";
+import { asideTold } from "./left-out.ts";
 import type { Stated } from "./making.ts";
 import { accountsOf, observedOf } from "./observed.ts";
 import { smallNames } from "./persons.ts";
@@ -393,6 +394,14 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
   evidence_left_out: ({ now: { left } }) => left?.told ?? [],
   // canon:2jr8tk — A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
   support_left_out: ({ now: { left } }) => left?.support ?? [],
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  suggestion_aside: ({ now: { making, pins, left } }) => (left === null ? [] : asideTold(making, pins.findings, left)),
+  // canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+  // canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+  marking_seems: ({ document }) => {
+    const seems = seemsMismarked(document);
+    return seems.length === 0 ? [] : [{ seems }];
+  },
   left_out_others: ({ now: { ofRules, left } }) =>
     (left?.stated?.others ?? ofRules?.leftOut?.others) === true ? [{}] : [],
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it

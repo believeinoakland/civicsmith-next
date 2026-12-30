@@ -392,7 +392,34 @@ export type LeftOutMade = {
   readonly out: readonly Id<string>[];
   readonly said: readonly SaidMark[];
   readonly marks: readonly AgainstMark[];
+  /** Of each claim that the project's own sight reaches, by `claimKey`: what it says; and what the case says of each
+   *  suggestion set aside there, by its id. */
+  readonly aside: ReadonlyMap<string, Aside>;
 };
+type AsideTold = ToldOf<"suggestion_aside">;
+type Aside = { readonly says: string | null; readonly told: ReadonlyMap<string, AsideTold["told"]> };
+const claimKey = ({ question, version }: Claim): string => JSON.stringify([question, version]);
+/** Each suggestion that stands set aside against a claim of the case, as far as this call may see it, with what the case
+ *  says of it. One that the project's own sight doesn't reach rests on something not open to all of it. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+// canon:cg6zej — Publication ceremony
+export const asideTold = (
+  { state, ctx, project }: Pick<Making, "state" | "ctx" | "project">,
+  claims: readonly Claim[],
+  { aside }: Pick<LeftOutMade, "aside">,
+): readonly AsideTold[] =>
+  claims.flatMap(({ question, version }) => {
+    const own = aside.get(claimKey({ question, version }));
+    return suggestionsAgainst(state.given.citing, ctx, project, [{ question, version }])
+      .flatMap(({ suggestions }) => suggestions.filter((one) => one.against && one.aside !== null))
+      .map((one) => ({
+        finding: question as AsideTold["finding"],
+        ...{ from: one.from, suggestion: one.id, machine: one.machine },
+        claim: one.claim === own?.says ? null : one.claim,
+        rests: [...new Set(one.legs.map(({ opens }) => opens))],
+        told: own?.told.get(one.id) ?? "limited",
+      }));
+  });
 /** Where an amount stands in its document, `null` where that can't be told. */
 function amountAt({ state }: Making, own: CallContext, amount: string): Extent | null {
   const fact = factOf(state.given.money, own, amount);
@@ -492,6 +519,7 @@ export async function leftOutStated(
   const supported: ToldOf<"support_left_out">[] = [];
   const names = new Set<Id<string>>();
   const said: SaidMark[] = [];
+  const aside = new Map<string, Aside>();
   const findings = chain.pins.flatMap(({ question, role, key }) =>
     role === null ? [] : [{ key, on: restedOn(all, question) }],
   );
@@ -534,9 +562,13 @@ export async function leftOutStated(
       const thing = (isNamed ? named : null) as Told["thing"];
       supported.push({ finding: pin.question as Told["finding"], of: opensBy(target), thing, from });
     }
+    const asideHere = new Map<string, AsideTold["told"]>();
+    aside.set(claimKey(claim), { says, told: asideHere });
     for (const one of suggested.suggestions) {
       // Of one that something is missing of, whether all it rests on is open to the project can't be told: only owners are.
-      if (!one.against || one.aside === null || one.cut) continue;
+      if (!one.against || one.aside === null) continue;
+      asideHere.set(one.id, one.cut ? "cut" : "unnamed");
+      if (one.cut) continue;
       const isElse = one.from === "suggested_version" && (one.claim === null ? one.machine : one.claim !== says);
       const things: LeftOutOfCase["suggestions"][number]["things"][number][] = [];
       let isTold = await naming.mayTellOf(one.names);
@@ -556,6 +588,7 @@ export async function leftOutStated(
       else {
         for (const id of one.names) if (!naming.isOwn(id)) names.add(id);
         said.push(saidMark(state, project, one));
+        asideHere.set(one.id, "named");
         suggestions.push({ finding, by: one.machine ? "ai" : "member", claim: its, things: byKey(things), reason });
       }
     }
@@ -592,5 +625,6 @@ export async function leftOutStated(
     out: [...names],
     said: [...new Map(said.map((one) => [one.id, one])).values()],
     marks: marksOf(state, project, all),
+    aside,
   };
 }

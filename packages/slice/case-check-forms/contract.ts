@@ -948,6 +948,29 @@ export type CaseNotice =
       readonly thing: AsData<LeftOutThing> | null;
       readonly from: "basis" | "version" | "withdrawn" | "held_without";
     }
+  /** A suggestion against the claim of this finding, or of one beneath it, that stands set aside, as far as this call may
+   *  see it: from which kind, its id and whether an AI made it; the claim it makes where that is another than the
+   *  finding's, else `null`; the ids of what the pages of the things it rests on open by; and what the case says of it: it
+   *  names it (`named`), or says only that one was set aside (`unnamed`); or nothing, since it rests on something not open
+   *  to the whole project (`limited`), or since something it rested on is missing now (`cut`). Of one out of this call's
+   *  sight nothing is told, not even that. */
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  // canon:cg6zej — Publication ceremony
+  | {
+      readonly notice: "suggestion_aside";
+      readonly finding: QuestionId;
+      readonly from: "suggested_version" | "exploring";
+      readonly suggestion: string;
+      readonly machine: boolean;
+      readonly claim: string | null;
+      readonly rests: readonly Id<string>[];
+      readonly told: "named" | "unnamed" | "limited" | "cut";
+    }
+  /** The texts of the case that seem to be marked wrongly, as the owner who prepares it is shown them before they confirm
+   *  the marking (`marking_confirmed`), so that every owner who agrees to it is shown them too. */
+  // canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+  // canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+  | { readonly notice: "marking_seems"; readonly seems: readonly SeemsMismarked[] }
   /** A rule that the owners left out though it points the other way: named in the case (`named`), or behind the sentence
    *  that something was left out; with the part of it that the outcome speaks of, `null` for all of it. The second is told
    *  only to who may see all that its outcome was worked out from. */
