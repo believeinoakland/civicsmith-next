@@ -50,3 +50,8 @@
 - duties step 3 (entering a duty) BUILDER going on claude/sm-b15-duty-enter (from joint-low)
 - AGREED with Port: 8b's case-checks AND 5c's gate are written on claude/sm-b14-binds on top of claude/br-joint-34 (PR 1288, held ~30 min) + small-p34-1 (1284); then read by somebody new; pushed UNCHECKED and UNMERGED; Port joins br-act-case (1157), br-14a (1247), small-p34-2 (1250) onto it and lands all in one PR after 1287. NEXT FREE SLOT = this. (No separate claude/sm-b15-gate any more.) 1250 is Port's number
 - 3c BUILT 5d6f3232b (needs a READER, next slot); then screens PR = aside-screens + aside-list joined, after 1287. case-checks+gate WRITER going on sm-b14-binds
+- Port: 1284 goes INTO 1288; one line tells when in, then 1287. claude/ui-action (1251) adds acting.ts, acting-seen.ts in ui/matter; our 1249 doesn't touch ui/matter
+- repairs BUILT f38532bea (npp6kxhdv, nqepvvgwv; passed); nsqbx2hye drawn on paper p19/b15-repairs/noticed.md (needs a BLIND READER, next slot). READER going for 3c + repairs
+- 5c pages BUILT efc168c43/26c57fb73 (sm-b15-comparison), blind reader going; merges after the gate (Port's joint PR). Numbers asked of Arch: 5c, duties step 3. One avoidable run (ui/subjects) told to Arch
+- 1252 = 5c, 1253 = duties step 3; next free 1254 (Arch)
+- duties step 3 BUILT 273c19481 (1253), reader going; one avoidable run (ui/subjects), told to Arch. NEXT slot: blind reader of nsqbx2hye's paper
