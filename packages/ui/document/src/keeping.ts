@@ -568,7 +568,7 @@ const coverRow = (
   mark: withIcon("withheld"),
   words: coverPlace({ place }),
   beneath: said(codeWord("capture", kind)),
-  says: written(reason),
+  says: reason === "" ? said("screen.document.no-explanation") : written(reason),
 });
 
 /** The names of the fields for the next place to cover. Each place added has its own, so that nothing said of one stands
@@ -661,7 +661,8 @@ function covering(view: DocumentView): View {
   );
 }
 
-/** Places somebody flagged, which a member takes into the copy or passes over. */
+/** Places somebody flagged, which a member takes into the copy or passes over. One of which no reason is shown they take
+ *  for the reason they type themselves, since readers of the copy are told it. */
 // canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
 function flagged(
   { memory, remember }: DocumentView,
@@ -669,6 +670,15 @@ function flagged(
   all: Reads["redactions"]["candidates"],
 ): View | null {
   if (all.length === 0) return null;
+  const takes = ({ place, class: kind, reason }: (typeof all)[number], { typed }: Given): void => {
+    const own = reason === "" ? typed(coverFields(memory).why).trim() : null;
+    if (own === "") return remember({ coverMissing: "screen.document.flag-needs-why" });
+    remember({
+      covers: [...memory.covers, { place: place as Cover["place"], class: kind, reason: own ?? reason }],
+      coversAdded: memory.coversAdded + (own === null ? 0 : 1),
+      coverMissing: null,
+    });
+  };
   return layout(
     "sheet",
     ...all.map((one) => {
@@ -684,13 +694,7 @@ function flagged(
                 key: `take-${one.candidate}`,
                 label: "screen.document.cover-take",
                 means: "screen.document.cover-add-means",
-                does: () =>
-                  remember({
-                    covers: [
-                      ...memory.covers,
-                      { place: place as Cover["place"], class: one.class, reason: one.reason },
-                    ],
-                  }),
+                does: (given) => takes(one, given),
               }),
           act(OPS.passOverCandidates, {
             on: document,
@@ -709,12 +713,19 @@ type Redaction = Reads["redactions"]["redactions"][number];
 const placesOf = (all: readonly unknown[]): View => list(all.map((one) => placeOf(one as Placed)));
 
 /** What the redactor says of a copy, so that whoever judges it is told each thing that was not proved: where covered
- *  words still show, where the copy could not be read, which removals were not looked for in the rest of it, and what
- *  else it leaves out. */
+ *  words still show, where the copy could not be read, which removals were not looked for in the rest of it, of which the
+ *  page may still show how long the words were, and what else it leaves out. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 function toldOfCopy({ told, removals }: Redaction): View | null {
   if (told === null) return null;
-  const { stillShown, unread, unsought, leftOut } = told;
+  const { stillShown, unread, unsought, followed, leftOut } = told;
+  const covered = (indexes: readonly number[]): View =>
+    list(
+      indexes.flatMap((index) => {
+        const removal = removals[index];
+        return removal === undefined ? [] : [coverPlace(removal)];
+      }),
+    );
   return together(
     stillShown.length === 0
       ? null
@@ -728,17 +739,8 @@ function toldOfCopy({ told, removals }: Redaction): View | null {
           layout("note", said({ key: "screen.document.copy-unread", values: { count: unread.length } })),
           placesOf(unread),
         ),
-    unsought.length === 0
-      ? null
-      : together(
-          layout("note", said("screen.document.copy-unsought")),
-          list(
-            unsought.flatMap((index) => {
-              const removal = removals[index];
-              return removal === undefined ? [] : [coverPlace(removal)];
-            }),
-          ),
-        ),
+    unsought.length === 0 ? null : together(layout("note", said("screen.document.copy-unsought")), covered(unsought)),
+    followed.length === 0 ? null : together(layout("note", said("screen.document.copy-followed")), covered(followed)),
     alsoLeftOut(leftOut),
   );
 }
@@ -765,6 +767,8 @@ function copyMade(one: Redaction, limitedTo: HeldDocument["limitedTo"]): View {
           documentAt(approved.document),
         )
       : together(
+          // Said of every copy, since it could be listed of nearly every place in running text.
+          layout("note", said("screen.document.copy-line-ends")),
           layout("links", fileWith(document, copy, "screen.document.copy-look")),
           heldFrom !== null
             ? layout("note", said("screen.document.copy-waits"), space, heldWhy(heldFrom))

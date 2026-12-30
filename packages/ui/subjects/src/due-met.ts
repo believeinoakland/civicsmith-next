@@ -101,8 +101,11 @@ export function metBy({ match, matchTakenBack: back, matched, met, evidence }: T
       ["screen.due-date.met-by", namedBy(match, matched)],
       ["screen.due-date.met-says", wordOf(match)],
     ]);
-  const measured = met === null ? undefined : evidence.find(({ current, when }) => current && when !== null);
-  if (back === undefined && measured === undefined) return null;
+  const counting = evidence.filter(({ current, when }) => current && when !== null);
+  // Only one by which the duty's own rule is met says what met it; a figure that isn't judged by that is told as such.
+  const measured = met === null ? undefined : counting.find(({ meets }) => meets === true);
+  const unjudged = measured === undefined ? counting.filter(({ meets }) => meets === null) : [];
+  if (back === undefined && measured === undefined && unjudged.length === 0) return null;
   return facts([
     ...(back === undefined
       ? []
@@ -119,6 +122,13 @@ export function metBy({ match, matchTakenBack: back, matched, met, evidence }: T
             link(calculationAt(measured.calculation), said("screen.due-date.met-by-calculation")),
           ],
         ] as const)),
+    ...unjudged.map(
+      ({ calculation }) =>
+        [
+          "screen.due-date.worked-out",
+          link(calculationAt(calculation), said("screen.due-date.worked-out-unjudged")),
+        ] as const,
+    ),
   ]);
 }
 

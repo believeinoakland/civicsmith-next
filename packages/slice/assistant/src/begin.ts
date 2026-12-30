@@ -4,6 +4,7 @@ import type { Bounds } from "@civicsmith/fleet-agent";
 import type { RunContext } from "@civicsmith/kernel-credentials";
 import type { RunId } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
+import { keepGiven } from "./carried.ts";
 import { beginAnswer } from "./moves.ts";
 import { type Run, runAt, type Work } from "./runs.ts";
 import { runIn, type State } from "./state.ts";
@@ -60,6 +61,7 @@ export function begin(state: State, tx: Transaction, of: Beginning): Run {
   const run = begun(state, n);
   if (answer === 1) beginAnswer(state, tx, run, 1, null, now, of.on?.act);
   putWords(tx, run, answer, "asked", of.words);
+  keepGiven(state, tx, run, answer, of.words);
   return run;
 }
 /** Writes, each as soon as it is there, the credential minted for a run and the run it opened. */

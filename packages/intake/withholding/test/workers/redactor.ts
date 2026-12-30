@@ -22,7 +22,7 @@ export function redactorOf() {
     for (const { place } of removals)
       if (place.at === "extent" && place.chars !== undefined)
         text = `${text.slice(0, place.chars[0])}[removed]${text.slice(place.chars[1])}`;
-    const told = { leftOut: ["file_details"], unsought: [], stillShown: [], unread: [] } as const;
+    const told = { leftOut: ["file_details"], unsought: [], stillShown: [], unread: [], followed: [0] } as const;
     return { ok: true, value: { bytes: bytesOf(text), mediaType: "text/plain", ...told } };
   };
   return { next, redactor };

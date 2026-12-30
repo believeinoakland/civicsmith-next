@@ -22,6 +22,7 @@
     { "path": "../../packages/kernel/record" },
     { "path": "../../packages/kernel/scheduler" },
     { "path": "../../packages/kernel/store" },
+    { "path": "../../packages/kernel/work" },
     { "path": "../../packages/slice/looks" }
   ]
 }

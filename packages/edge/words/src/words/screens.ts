@@ -4249,7 +4249,13 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.contradicts-why-help": { en: "In your own words." },
   "screen.document.contradicts-why-needed": { en: "Say how they disagree first." },
   "screen.document.copy-approved": { en: "{member} approved this copy. It is a document of its own:" },
+  "screen.document.copy-followed": {
+    en: "These are covered, but the page may still show how long the words were. Someone who suspects a few addresses could check which one fits. To hide that, cover the whole table or page:",
+  },
   "screen.document.copy-left-out": { en: "The copy also leaves out:" },
+  "screen.document.copy-line-ends": {
+    en: "In running text, where a line ends can still show roughly how long the covered words were. To hide that, cover the whole passage or the page.",
+  },
   "screen.document.copy-look": { en: "Look at the copy" },
   "screen.document.copy-look-first": {
     en: "Look at the copy before you approve it, and check that everything is covered. Once you approve it, it gets a page of its own.",
@@ -4376,6 +4382,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.fingerprints": { en: "Fingerprints" },
   "screen.document.fingerprints-means": {
     en: "A short code computed from the exact file. Anybody with the same file gets the same code.",
+  },
+  "screen.document.flag-needs-why": {
+    en: "No explanation is shown for this place. Type why it is covered first, below, and press again.",
   },
   "screen.document.from-machine": { en: "first proposed by the assistant" },
   "screen.document.genuine-again": {
@@ -4559,6 +4568,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "There is no AI account that can pay for this. Whoever looks after your team's AI can connect one.",
   },
   "screen.document.no-arrivals": { en: "Nothing is recorded of how it came in." },
+  "screen.document.no-explanation": { en: "No explanation is shown." },
   "screen.document.no-fingerprint": { en: "No file is held" },
   "screen.document.no-key-here": {
     en: "This browser keeps no key for you. Choose your key's file, or make a key first.",
@@ -9063,6 +9073,8 @@ const INSIDE_SCREEN_WORDS = {
   "screen.due-date.met-all": { en: "Every event with a day that you can see is listed, up to today." },
   "screen.due-date.met-by": { en: "What met it" },
   "screen.due-date.met-by-calculation": { en: "A calculation of when it was done" },
+  "screen.due-date.worked-out": { en: "Worked out for it" },
+  "screen.due-date.worked-out-unjudged": { en: "A calculation, which doesn't say whether it is enough" },
   "screen.due-date.met-by-exception": { en: "An exception that the duty itself states" },
   "screen.due-date.met-by-payment": { en: "A payment" },
   "screen.due-date.met-changed": {
@@ -9155,6 +9167,9 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.due-date.set-by-dependency": { en: "It has to come before something else. It is no deadline the law sets." },
   "screen.due-date.set-by-law": { en: "A law or an order sets this deadline." },
+  "screen.due-date.source-moved": {
+    en: "because by then the rule was, or may have been, renumbered or moved to another place in the code. Its own page says where it went. No page can change yet what is recorded here to rest on it there.",
+  },
   "screen.due-date.started-by": { en: "What started it" },
   "screen.due-date.starts-received": { en: "Received by the office on" },
   "screen.due-date.starts-sent": { en: "Sent on" },
@@ -10184,11 +10199,25 @@ const INSIDE_SCREEN_WORDS = {
   "screen.standard.mode": { en: "How was it adopted?" },
   "screen.standard.mode-needed": { en: "Say how it was adopted." },
   "screen.standard.more-passages": { en: "Further passages of its text: {count}" },
+  "screen.standard.moved-by": {
+    en: "because by then it was, or may have been, renumbered or moved to another place in the code. If it is also listed as repealed then, that is part of the move. Cite it in its new place. Where it went:",
+  },
+  "screen.standard.moved-elsewhere": {
+    en: "because by then it was, or may have been, renumbered or moved to another place in the code. If it is also listed as repealed then, that is part of the move. Its own page lists where it went, with what changed it: cite it there.",
+  },
+  "screen.standard.moved-provision": {
+    en: "A provision can be cited there only if that rule's page lists it: no page can add one yet.",
+  },
+  "screen.standard.moved-text": {
+    en: "If your team holds only another day's text of that place, add the text of the day, and record that the later text amends the earlier one, whole, from the day it changed. One doesn't settle it without the other.",
+  },
   "screen.standard.new": { en: "Enter a rule" },
   "screen.standard.no-end-says": {
     en: "Its source states no end. Unless a member records a day it was still in force, it can't be told whether it still is.",
   },
-  "screen.standard.no-version": { en: "because no version your team holds settles it" },
+  "screen.standard.no-version": {
+    en: "because no version your team holds settles it. If one is a law that replaced another whole, its page can record that it amends it:",
+  },
   "screen.standard.not-public": { en: "Not public" },
   "screen.standard.not-public-says": {
     en: "Only the owners of the project it was found in can release it to the team.",

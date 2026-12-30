@@ -144,7 +144,7 @@ export const Cases = casesObject({
         assert.deepEqual(value(obligationOf(w.obligations, ctx, id, "2026-03-01")).inForce, read.inForce);
       const asBo = value(obligationOf(w.obligations, w.ctx.bo, id, "2026-03-01")).inForce;
       assert.ok(asBo.source === "clause" && asBo.period?.end.stated === "withheld", "Bo may not see clause 9.1");
-      // The consumer records the period it read beside each change; a change citing clause 9.1 is withheld from Bo.
+      // The period decides no state, so each is told the change with the period as they read it.
       await fireOnce(w);
       const recorded = await looked(w, transitionsOf, {
         obligation: id,
@@ -161,7 +161,10 @@ export const Cases = casesObject({
         { obligation: id, occurrence: null, knownOn: null, after: null, limit: 10 },
         w.ctx.bo,
       );
-      assert.deepEqual(bo.items, []);
+      assert.deepEqual(
+        bo.items.map((one) => [one.state, one.derivation.sourceInForce]),
+        [[recorded.items[0]?.state, asBo]],
+      );
     },
 
   // canon:kv68j0 — Obligation

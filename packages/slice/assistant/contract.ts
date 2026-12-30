@@ -44,6 +44,13 @@
 // not seen, how many looks, pages and proposals there were is told of those seen alone, and a run that one of these
 // three bounds ended says `bound` with none named.
 //
+// What a run was told of another run it has read as well: with each turn of a conversation given back, all that the
+// run had read which said it; with a package's request, what it names; and with each look that tells what another
+// run proposed (`proposalsTold` of `kernel/work`), all that this one had read by then. So a proposal rests on
+// whatever its run had read by the time it went out, however it came by that. Who may see all of it `runReads`
+// answers, for whoever keeps the proposal. A proposal by an op whose words are the proposal itself (`free` of
+// `ToolGiven`) is counted to those alone who may.
+//
 // Rule: what its member may no longer see. A run over a project ends as its member leaves the project, and they drive
 // it no further: an act that finds it open ends it so, and is refused `run_closed`. It stays theirs to read, take,
 // judge and expunge, and goes when it would have gone. Where they may not see all it read, by the rule before, the
@@ -219,7 +226,15 @@ import type {
   PackageStore,
   Randomness,
 } from "@civicsmith/kernel-store";
-import type { DraftId, Route, SetAside, WorkRequest, WorkRequestId } from "@civicsmith/kernel-work";
+import type {
+  DraftId,
+  Route,
+  RunReads,
+  SetAside,
+  WorkRequest,
+  WorkRequestId,
+  wordsForgetters,
+} from "@civicsmith/kernel-work";
 import type {
   AccountAbsent,
   AccountCode,
@@ -281,6 +296,7 @@ import {
   directRunLogin as directRunLoginImpl,
   openRunLogin as openRunLoginImpl,
 } from "./src/attending.ts";
+import { runReads as runReadsImpl } from "./src/carried.ts";
 import {
   proposedAndCited as proposedAndCitedImpl,
   registerProposalsCited as registerProposalsCitedImpl,
@@ -343,7 +359,8 @@ import { answerRunWait as answerRunWaitImpl, stopRun as stopRunImpl } from "./sr
 
 /** What this package declares to the store and to ops: its name, the head, its tables and its dependencies. Every row
  *  of a run over a project carries that project. A run's conditions, its bounds and its end, that a draft was made and
- *  for what field, and the finds leave with a team's copy of either kind; what was asked, read or answered, verdicts,
+ *  for what field, and the finds leave with a team's copy of either kind, and so do the ids of what each run read, by
+ *  which it is judged who may see what it proposed; what was asked, read or answered, verdicts,
  *  waits, stretches, positions and what is still to be told never do. No table says who gave the team something, so
  *  none is a source's, and nothing is rebuilt once a copy is put back. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -394,7 +411,8 @@ export type ExploringAccount = {
  *  concerns, a plan among them, the project whose work it is, `null` for none, and every project that it or what it is
  *  about is limited to, or `null` for one the call may not see (`concerns`); and whether the package that asks for
  *  some work lets it be handed to the assistant now, in that member's call, for a run over the project named, or over
- *  none, which must see what the work is of (`mayHandOver`). */
+ *  none, which must see what the work is of (`mayHandOver`); and what each package gave to remove the words that an AI
+ *  proposed to it (`wordsForgetters` of `kernel/work`), asked anew each time. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 export type AssistantStart = {
@@ -443,6 +461,7 @@ export type AssistantStart = {
     thing: Id<string>,
   ) => { readonly project: ProjectId | null; readonly limitedTo: readonly Id<string>[] } | null;
   readonly mayHandOver: (ctx: CallContext, request: WorkRequest, project: Id<string> | null) => Promise<boolean>;
+  readonly wordsForgetters: () => ReturnType<typeof wordsForgetters>;
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
@@ -489,7 +508,10 @@ export type AssistantConsumer =
    *  the document is expunged nobody is answered its words here, since each reading asks whether it is still held. So it
    *  does with what was read in the file of a letter that gave way while the letter stays (`cascadesSetOff` and
    *  `originalsOf` of `kernel/record`), on the ground and in the name of the act that this followed: each reading asks
-   *  when it was read. Why a member set a find aside then stays. */
+   *  when it was read. Why a member set a find aside then stays. It has each package that gave a `WordsForgetter` remove
+   *  the free words of what every run proposed to it that had read what went, from the first such reading on, on that
+   *  ground and in that member's name; what a hold keeps there, or is on its way as this is done, is asked again a day
+   *  later. */
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   // canon:d5kpaf — An expunging leaves a tombstone, never the content
   // canon:7z23py — Transcripts are internal notes, never in the record
@@ -1132,7 +1154,7 @@ export const draftMade: (
  *  often the AI that judged it was measured to raise a false alarm. It is no grade or score, orders and hides nothing,
  *  and is never of a person, of whether a rule was followed or of a norm's question. `how` is an AI's words, checked as
  *  what is proposed is (`checkProposed` of `slice/answer-check`), and `null` once expunged, and where the call may not
- *  see something it may quote, or that can't be told, as in a copy put back. */
+ *  see something it may quote, or that can't be told, as in a team's copy from before what runs read travelled. */
 // canon:1e657q — Signal
 // canon:zq7qze — The system's judgment of a find is a labeled signal, never a grade, a stored score or a ranking
 // canon:v4jmhb — No single confidence score, no ranking by density of connections, and a proposed connection is never presented as a connection
@@ -1483,6 +1505,14 @@ export const runOfRequest: Op<
  *  act that directed a fetch. */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 export const runSeen: (assistant: Assistant) => ActReader = runSeenImpl;
+/** Takes the handle, and returns what says whether a call may see all that a run had read by an instant, and what it is
+ *  over, for `kernel/work` (`registerRunReads`): a run by the name of its calls or by its id. It is not so of a document
+ *  read in a file that gave way since, of what is gone, nor of a run of which it isn't known what it read, as one that
+ *  came with a team's copy from before that travelled. To the run itself it is so while nothing it had read is gone or
+ *  kept from its AI since. Asked in a look of another run's, it notes that this one was told. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+export const runReads: (assistant: Assistant) => RunReads = runReadsImpl;
 /** Takes the handle, and returns whose a run is, for `intake/gathering`: `null` for one of the team's, whose exploring
  *  no one member asked for. */
 export const runMember: (assistant: Assistant) => RunReader = runMemberImpl;

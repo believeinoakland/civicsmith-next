@@ -12,11 +12,13 @@ import { spendUpload, uploadReady } from "@civicsmith/intake-gathering";
 import { canonicalJson, type Id, type Instant, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
-import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, askHold, expunge, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type FreeWords, proposalsTold, type WordsForgetter } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { mayOpen } from "./confiding.ts";
 import { itemsIn } from "./limiting.ts";
 import { copyFiled } from "./remains.ts";
+import { keepRemoval } from "./removing.ts";
 import { actRefused, addressIn, isSeen, isSession, nextNumber, runIn, type State } from "./state.ts";
 import { APPROVAL, CANDIDATE, COPY_REFUSED, REDACTION } from "./tables.ts";
 import { accept, bytesIn, isWords, refuse } from "./values.ts";
@@ -32,6 +34,8 @@ const isKept = (state: State, ctx: CallContext, document: string, reason: string
   isWords(reason, WORDS_MAX) && addressIn(state, ctx, document, reason) !== "cut";
 const areReasons = (state: State, ctx: CallContext, document: string, removals: readonly C.Removal[]): boolean =>
   removals.every((one) => isKept(state, ctx, document, one.reason));
+/** A machine's flags alone may have no reason. */
+const isReasoned = ({ reason }: C.Removal): boolean => reason !== "";
 /** A place as it is compared with another. */
 const placeOf = (removal: C.Removal): string => canonicalJson(removal.place as unknown as JsonValue);
 
@@ -58,8 +62,9 @@ export async function flagRun(
     const seen = seenOf(state, ctx, document);
     if (seen === null) return refuse("document_unknown");
     if (seen.heldFrom !== null) return notInUse(seen);
-    if (!areReasons(state, ctx, document, removals)) return refuse("words_malformed");
     const isMachine = ctx.class === "assistant";
+    if (!areReasons(state, ctx, document, isMachine ? removals.filter(isReasoned) : removals))
+      return refuse("words_malformed");
     const held = candidatesOf(state, document);
     const stands = new Set(held.filter((one) => isMachine || one.state === "open").map((one) => placeOf(one.removal)));
     const last = held.at(-1)?.candidate ?? 0;
@@ -114,7 +119,78 @@ export async function passOverRun(
   });
 }
 
+// ---- a machine's own words for a flagged place ----
+
+export const FLAG_FREE_WORDS: FreeWords = Object.freeze({ whole: [], beside: ["reason"] });
+type Flagged = { readonly candidate: number; readonly byAssistant: boolean; readonly removal: C.Removal };
+/** The places that stand flagged, each with why it was, where the call may be told that. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+function flaggedTold(state: State, ctx: CallContext, document: string): readonly Flagged[] {
+  const told = proposalsTold(state.given.work, ctx, FLAG_FREE_WORDS);
+  return candidatesOf(state, document).flatMap(({ state: stands, removal, candidate, row }) => {
+    if (stands !== "open") return [];
+    const byAssistant = row.by_assistant === 1;
+    const made = { by: String(row.by_actor), machine: byAssistant, at: String(row.at) as Instant };
+    const one = told(made, { proposal: removal as unknown as JsonValue });
+    return one === null ? [] : [{ candidate, byAssistant, removal: one.proposal as unknown as C.Removal }];
+  });
+}
+
+/** Removes why a run flagged each place that it did, from an instant on, wherever the place stands now; the place, its
+ *  class and what a member did with it stay. A hold is asked of each document by itself, and one that keeps some stops
+ *  no other. */
+// canon:2fvj3r — Expunging
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const forgetFlagWords =
+  (state: State): WordsForgetter =>
+  async (of, { ground, by }) => {
+    const reasoned = (document: string | null) =>
+      state
+        .rows(
+          sql`SELECT * FROM ${CANDIDATE} WHERE by_assistant = 1 AND by_actor = ${of.by} AND at >= ${of.from} AND (${document} IS NULL OR document = ${document})`,
+        )
+        .map((row) => ({ row, removal: JSON.parse(String(row.removal)) as C.Removal }))
+        .filter(({ removal }) => isReasoned(removal));
+    let went = false;
+    let kept: Exclude<Awaited<ReturnType<WordsForgetter>>, { readonly ok: true }> | null = null;
+    for (const document of new Set(reasoned(null).map(({ row }) => String(row.document) as Document))) {
+      const removed = await askHold(state.given.store, { form: "bundle", bundle: document }, (hold) =>
+        state.transactAs(by, (tx) => {
+          // Asked again here: while the hold was asked, the document may have gone by an act of its own.
+          const flags = reasoned(document);
+          if (flags.length === 0) return accept(false);
+          for (const { row, removal } of flags) {
+            const { candidate, by_actor, at, state: stands, ended_by = null, ended_at = null } = row;
+            const left = expunge(tx, CANDIDATE, { document, candidate: Number(candidate) }, ground, by, hold);
+            if (!left.ok) {
+              const { code } = left;
+              if (code === "ground_incomplete" || code === "hold_in_place" || code === "hold_unknown")
+                return refuse(code);
+              throw new TypeError(`withholding: the words of a flagged place weren't expunged (${code})`);
+            }
+            runIn(
+              tx,
+              sql`INSERT INTO ${CANDIDATE} (document, candidate, removal, by_actor, by_assistant, at, state, ended_by, ended_at) VALUES (${document}, ${Number(candidate)}, ${JSON.stringify({ ...removal, reason: "" })}, ${String(by_actor)}, 1, ${String(at)}, ${String(stands)}, ${ended_by}, ${ended_at})`,
+            );
+          }
+          if (hold.stands !== false) keepRemoval(tx, document, { ground, by }, hold, state.instant(), true);
+          return accept(true);
+        }),
+      );
+      if (removed.ok) went ||= removed.value;
+      else kept = removed;
+    }
+    return kept ?? accept(went);
+  };
+
 // ---- what is told of redactions ----
+
+/** The places of a PDF's words, of whose width nothing was told with a copy made before it was looked for. */
+const perhapsFollowed = (removals: readonly C.Removal[]): readonly number[] =>
+  removals.flatMap(({ place }, at) =>
+    place.at === "extent" && (place.extent as { readonly kind?: unknown }).kind === "pdf-page" ? [at] : [],
+  );
 
 /** A redaction as the call may see it, whoever sees its document; `null` for one whose copy became a document that is
  *  held no more (`gone`, or with no approval once that was purged), or that the call may not see. */
@@ -123,12 +199,13 @@ function redactionSeen(state: State, ctx: CallContext, row: Row): C.Redaction | 
   const document = String(row.document) as Document;
   if (!isSeen(state, ctx, document)) return null;
   const copy = String(row.copy) as Sha256Hex;
+  const removals: readonly C.Removal[] = JSON.parse(String(row.removals));
   const told = {
     redaction: String(row.redaction),
     document,
-    removals: JSON.parse(String(row.removals)),
+    removals,
     made: String(row.made),
-    told: row.told === null ? null : JSON.parse(String(row.told)),
+    told: row.told === null ? null : { followed: perhapsFollowed(removals), ...JSON.parse(String(row.told)) },
     copy,
     bytes: Number(row.bytes),
     by: String(row.by_actor),
@@ -153,9 +230,7 @@ export async function redactionsRun(state: State, ctx: CallContext, { document }
   if (!isSeen(state, ctx, document)) return refuse("document_unknown");
   const [last] = state.rows(sql`SELECT * FROM ${COPY_REFUSED} WHERE document = ${document} AND member = ${ctx.caller}`);
   return accept({
-    candidates: candidatesOf(state, document)
-      .filter((one) => one.state === "open")
-      .map(({ removal, candidate, row }) => ({ ...removal, candidate, byAssistant: row.by_assistant === 1 })),
+    candidates: flaggedTold(state, ctx, document).map(({ removal, ...one }) => ({ ...removal, ...one })),
     redactions: state
       .rows(sql`SELECT * FROM ${REDACTION} WHERE document = ${document} ORDER BY n DESC`)
       .flatMap((row) => redactionSeen(state, ctx, row) ?? []),
@@ -263,13 +338,13 @@ export async function redactRun(state: State, ctx: CallContext, args: Redacting)
       const { code, detail, place, shownAt } = redacted;
       return keepRefusal({ why: code, detail, place, shownAt });
     }
-    const { bytes, mediaType: type, leftOut, unsought, stillShown, unread } = redacted.value;
+    const { bytes, mediaType: type, leftOut, unsought, stillShown, unread, followed } = redacted.value;
     // More than can be kept with a copy: the member couldn't be told where to look.
-    if (bytesIn({ stillShown, unread, unsought }) > TOLD_BYTES_MAX)
+    if (bytesIn({ stillShown, unread, unsought, followed }) > TOLD_BYTES_MAX)
       return keepRefusal({ why: "file_unreadable", detail: "too_large", place: null, shownAt: [] });
     const kept = await files.keep(only(bytes), null);
     if (!kept.ok) return refuse(notMismatched(kept.code));
-    const said: C.CopyTold = { leftOut, unsought, stillShown, unread };
+    const said: C.CopyTold = { leftOut, unsought, stillShown, unread, followed };
     return accept<Made>({ file: kept.value, told: said, name: seen.name, mediaType: type });
   }
   /** Keeps why the copy was refused, for the member alone, unless the document has gone from them meanwhile. */

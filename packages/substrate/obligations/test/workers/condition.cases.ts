@@ -351,9 +351,15 @@ export const Cases = casesObject({
           [u, "amount_not_held", null],
         ],
       );
-      // Whoever can't see what met it isn't told that something keeps it open.
+      // Whoever can't see what met it isn't told that something keeps it open, but that it is owed no more.
       await after(w, id, "2026-06-20T12:00:00Z");
       const states = async (ctx: CallContext) => (await changes(w, id, ctx)).map(({ state }) => state).sort();
-      assert.deepEqual([await states(w.ctx.ann), await states(w.ctx.bo)], [[d, u], [d]]);
+      assert.deepEqual(
+        [await states(w.ctx.ann), await states(w.ctx.bo)],
+        [
+          [d, u],
+          [d, d],
+        ],
+      );
     },
 });
