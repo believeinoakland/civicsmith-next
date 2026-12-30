@@ -39,3 +39,8 @@ Wed Dec 30 03:26:25 UTC 2026
 - 1266 = nh6e832yy (5 vs 5(a)); Arch's rules sent to its drawer (5.1/5A are other sections; an amendment of 5 that doesn't print 5(a) = undetermined; unsettled numbering = undetermined). Next free 1267. nx4h7x (override limited to some offices) WAITS, on condition: the form that records an override says that one reaching only some offices can't be recorded yet and is left out with a word on why
 - the nx4h7x sentence: no page has a form for it; the act's own words are edge/words src/words/acts.ts:1410 (record_policy_override): add the sentence there with the answer-day unit
 - Port: boundBy mended before the joint merges; form of inForceTurns agreed; takes the upper half + nhqchj493 as one unit once joint and read are on main
+- next free item 1268; Arch has a PR coming on fleet/agent + found/ai-gate (no package shared)
+- next free item 1269
+- norm-days part 1 BUILT 34b7595d2/99601df00 (small file passed; the package's check NOT run, on purpose: after 1266's part is built). READER going for the code + blind for parts.md (1266) -> parts-read.md. 3 points asked of Arch (5.1 in a standard; override/renumbering reach within; unsettled numbering). Later notices from it on judgments, law, norm-answers
+- Arch's yes to 1266 + two additions: b16-norm-days/arch-1266.md (sent to the reader)
+- 1264 BUILT 7308ae7b8 (passed); FIRST READER going -> b16-redaction/read.md, a second after. One known silent case (an underline broken by a descender) to be mended or listed. Port told of the meaning of followed

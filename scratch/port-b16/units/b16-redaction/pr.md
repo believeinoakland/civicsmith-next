@@ -1,0 +1,43 @@
+# A covered address in a PDF's copy is no longer told by its width: the line is closed up, and what can't be is listed (1264)
+
+**What a reader of a published case sees.** In a PDF that a case carries, a line that lost a home address read `Jane Doe of ██████████████ , Oakland`, and the length of the gap told whoever had a short list of addresses which one it was. Now it reads `Jane Doe of ███, Oakland`: the same words in the same type and color, with a black mark that is always as long, whichever address stood there. The line is a little shorter than on the paper, and no longer spread out to the margin. The town and the rest of the sentence stay in sight. In a table, nothing beside the address moves.
+
+This mends the notice `n29t204p9` (item 756, `vkn739`, `vdyj3p`), and `najfz6f92`: the contract says of an XLSX alone that the cells kept of other workbooks go.
+
+## 1264. Rulings: a session's, under Bob's delegation; none of it Bob's words
+
+1. **What a copy shows of a line that lost words is worked out from what stays on it alone.** Its words are set again one after another by their font's own widths; a covered place is a mark 2 em long; blanks, stretched letters and the dots that fill a line up go back to a plain measure. *Reason:* one rule in place of a list of layouts. Two papers that differ in the address alone give the same page, or the place is listed. *Cost:* such a line isn't point for point as it was, and underlines, colored grounds, links and notes on it go. The copy says so by the codes there were.
+2. **A column, a box or a field is never moved; the place is listed in `followed`.** *Reason:* an amount moved under another heading would have the paper say what it didn't. *Cost:* the width of a column fitted to the address still shows until somebody covers the table by hand; some places are listed needlessly.
+3. **A line set to the right or the middle stays so,** by where the lines beside it end or have their middle. With nothing to go by it begins where the page's lines do.
+4. **Where a line can't be set anew and still say what it said, all of it goes under black,** town and all: on a scan, with words struck out or painted over, with a script written from the right on it, on a layer that isn't shown, or too long for its place. *Cost:* more is lost there. No paper is refused for this.
+5. **What the structure of the file says goes too:** widths, heights and indents of parts on a changed page, how far from the left a bookmark leads, the box of an article, and the box in a mark.
+6. **Covered telephone numbers are listed as addresses are.** They were left out before.
+7. **Whoever redacts a paper for release is told as well.** `app/plane` dropped the list; now it is kept with the copy and shown on the document's page, among what is told of the copy, in one new sentence.
+
+**`followed`, for the screen that Port builds:** its form is unchanged, in `found/redaction` (indexes of places) and in `slice/renditions` (`ToCover[]`). Its **meaning changes**. No longer in it: words with a town, a comma or a number close behind them, since those lines are closed up. New in it: any place whose line is ended by a column, a drawing, a box or a field, on either side and however far off; one in a block that begins elsewhere than at the page's margin; one on a line set as only one other line is; and telephone numbers. Still in it: a line that isn't level, and a low drawing or note close behind. The advice changes with it: to hide the width, cover the whole table, column or page, not "the words after it too". `docs/engineering/slices/port/owed/br-1264.md` says so for `ui/case`; `nv8y23w3r` stays open, and until it is built nobody who prepares a case reads the list.
+
+8. **A font carried in a copy states its largest measures anew, of the letters left.** LibreOffice states them of the letters a file uses, so the copy still told how large the largest letter of the address was. Found while the unit was tried on real files, and added to the same notice.
+
+*For Bob to overturn:*
+- A line that lost an address isn't as it was on the paper.
+- Columns are told of, not hidden. Hiding them would move other people's words and amounts.
+- An area that a member draws by hand is black exactly as drawn, and what stays beside it isn't listed.
+
+*What a page can still tell, and the contract says under "Not proved":* where the line broke; the size of letters shrunk to fit; whether a gap was very wide; that a letter reaching below the line broke the line drawn beneath it; by chance, a line that begins or ends exactly where others do.
+
+## Where this differs from what was planned
+
+- A gap wider than a letter's height ends the line where any other row leaves room at the same place, and a table's cells are known for such also where they stand as close as words do (web pages print them so): safer for tables, a few more places listed.
+- A word is written as one text, not each letter by itself: the reader took upright lines apart letter by letter otherwise.
+- A mark stands close to a comma that stood right behind the address, with no blank between.
+- A line that begins at the page's margin keeps doing so even where its end is shared by more lines.
+- A letter that nothing shows (clipped away, unseen) isn't written on such a line, and the copy says `hidden_words`.
+
+## Copies already made
+
+The copies of PDFs that `slice/renditions` holds are made anew, and a prepared case that stated one is prepared again. Cases already published, and copies that were released, are as they were.
+
+## Tests
+
+New: `packages/found/redaction/test/pdf-lines.test.ts`. It makes each layout twice, with a short and a long address, and holds the two copies to the same bytes; two files that LibreOffice wrote are held so too, fonts and all. Changed: what `pdf.test.ts` and `covering.cases.ts` expected of the old black, and the copy's account in `intake/withholding`. Papers printed by a browser and by LibreOffice were looked at before and after.
+
