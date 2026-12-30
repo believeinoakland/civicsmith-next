@@ -178,6 +178,7 @@ export const Cases = casesObject({
           ...["2024-12-31", "2025-01-01", "2030-12-30", "2030-12-31", "2031-01-01"],
         ],
         laws: [],
+        provisions: [],
         events: [decision.id],
       });
       const ofCode = turns(code)?.facts.map(({ is, body }) => [is, body]);

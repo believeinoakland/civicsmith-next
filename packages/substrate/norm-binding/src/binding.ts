@@ -20,10 +20,10 @@ import {
   type Relation,
   relationsAt,
   roleKinds,
-  versionInForce,
 } from "@civicsmith/substrate-norms";
 import type { EventId } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { actSaid, holdsOn, isCounted, laterEditions, stillHolds, takenBack } from "./adoption-ends.ts";
 import { type Walked, walked } from "./bodies-above.ts";
 import { parseBindsAt, parseNormArgs, parseOutsideOf } from "./declare.ts";
 import { adoptionFrom, benchmarkFrom, impositionFrom, outsideFrom, relianceFrom, rowSeen } from "./facts.ts";
@@ -32,9 +32,10 @@ import type { Ground } from "./grounds.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { beside } from "./part-on.ts";
 import { proposalRow } from "./proposal-sight.ts";
+import { forceOn, provisionsOf, type Said, type Says } from "./provisions.ts";
 import { bindingRemoved, held, listRemoved, oneEach, outsideHeldAt, outsideHeldOf } from "./removed.ts";
 import { calendarDate, json, text, textOrNull } from "./shapes.ts";
-import { adoptionEvents, adoptionStart, standing, startedBy } from "./standing.ts";
+import { adoptionEvents, adoptionStart, standing } from "./standing.ts";
 import { BindingState, isDecision } from "./state.ts";
 import { CHANGE, TABLE_OF, WITHDRAWAL } from "./tables.ts";
 
@@ -42,15 +43,18 @@ type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>
 
 /** A norm that leads to the one asked about, or that one: whether its own version was in force on the date; its own
  *  grounds, in the order they were recorded, up to the first by which it binds; the standing relations by which others
- *  incorporate it, not read where it binds by itself; and, once worked out, in which round it was found to bind or to
+ *  incorporate it, not read where it binds by itself, each with whether the section that does still held; and, once worked out, in which round it was found to bind or to
  *  be undetermined (the first being 0). */
 type Lead = {
   readonly own: InForceAnswer["answer"];
   readonly grounds: readonly Ground[];
-  readonly incorporated: readonly Relation[];
+  readonly incorporated: readonly TakenIn[];
   binds: number | null;
   undetermined: { readonly round: number; readonly why: C.BindingUndetermined } | null;
 };
+
+/** A relation by which a norm is taken in, and whether the section that takes it in held on the day. */
+type TakenIn = { readonly relation: Relation; readonly says: Says };
 
 /** What one answer is about: the norm; whether a body is the one asked about, and none of those that count for nothing;
  *  and the rest that `src/from-above.ts` asks of. */
@@ -65,33 +69,23 @@ type Ask = AskedOf & {
 // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
 // canon:eznhp2 — An office that relied on a policy for one decision is held to it in its others
 // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
-function* groundsOf(
-  state: BindingState,
-  ctx: CallContext,
-  norm: Norm,
-  ask: Ask,
-  versionOn: (norm: NormId) => InForceAnswer["answer"],
-): Iterable<Ground> {
-  const { isBody, date, without } = ask;
+function* groundsOf(state: BindingState, ctx: CallContext, norm: Norm, ask: Ask): Iterable<Ground> {
+  const { isBody, force, without } = ask;
   if ("entity" in norm.issuer && isBody(norm.issuer.entity))
     yield { basis: { issued: true }, holds: true, unsure: null };
   const counted = (kind: "adoption" | "imposition" | "reliance") =>
     standing(state, ctx, kind, norm.id, isBody).filter((row) => !without.has(text(row.id)));
   for (const row of counted("adoption")) {
-    if (adoptionEvents(row).some((event) => without.has(event))) continue;
-    const { started, unsure } = startedBy(state, ctx, row, date);
-    yield {
-      basis: { adoption: text(row.id) as C.BindingFactId },
-      holds: started,
-      unsure: unsure ? "date_undetermined" : null,
-    };
+    if (!isCounted(row, without)) continue;
+    const { started, unsure } = holdsOn(state, ctx, row, ask);
+    yield { basis: { adoption: text(row.id) as C.BindingFactId }, holds: started, unsure };
   }
   for (const row of counted("imposition")) {
-    const law = versionOn(text(row.by_norm) as NormId);
+    const says = force.says(imposedBy(row), false);
     yield {
       basis: { imposition: text(row.id) as C.BindingFactId },
-      holds: law === "in_force",
-      unsure: law === "undetermined" ? "in_force_undetermined" : null,
+      holds: says === "holds",
+      unsure: says === "not_known" ? "in_force_undetermined" : null,
     };
   }
   for (const row of counted("reliance")) {
@@ -107,6 +101,14 @@ function* groundsOf(
   yield* fromAbove(state, ctx, norm, ask).grounds;
 }
 
+/** Where a law says that a norm is imposed, and where a norm takes another in. */
+const imposedBy = (row: Row): Said => ({
+  norm: text(row.by_norm) as NormId,
+  path: textOrNull(row.by_path) as Said["path"],
+  cites: json(row.cites),
+});
+const takesIn = ({ from, cites }: Relation): Said => ({ norm: from.norm, path: from.path, cites });
+
 /** The standing relations the call sees by which others incorporate a norm. */
 function incorporating(state: BindingState, ctx: CallContext, norm: NormId): readonly Relation[] {
   const { norms } = state.given;
@@ -117,42 +119,31 @@ function incorporating(state: BindingState, ctx: CallContext, norm: NormId): rea
   );
 }
 
-/** Gathers the norm asked about and every norm that leads to it by standing incorporations, each once; and what the call
- *  is told went from whether each, or a law that imposes one, was in force, as each of these was asked. */
-function gathered(
-  state: BindingState,
-  ctx: CallContext,
-  ask: Ask,
-): { readonly leads: ReadonlyMap<NormId, Lead>; readonly removed: readonly RemovedNote[] } {
-  const { norms } = state.given;
-  const versions = new Map<NormId, InForceAnswer>();
-  const versionOn = (norm: NormId) => {
-    if (ask.without.has(norm)) return "not_in_force";
-    const known =
-      versions.get(norm) ??
-      must(versionInForce(norms, ctx, { norm, date: ask.date }), "a version's in-force answer").answer;
-    versions.set(norm, known);
-    return known.answer;
-  };
+/** Gathers the norm asked about and every norm that leads to it by standing incorporations, each once, one too whose
+ *  section that takes the other in had ended, as an adoption that ended is named. */
+function gathered(state: BindingState, ctx: CallContext, ask: Ask): ReadonlyMap<NormId, Lead> {
   const leads = new Map<NormId, Lead>();
   const waiting = [ask.norm];
   for (let id = waiting.pop(); id !== undefined; id = waiting.pop()) {
     if (leads.has(id)) continue;
     const norm = state.norm(ctx, id);
     if (norm === null) throw new TypeError("norm-binding: a norm a seen relation runs from is not seen");
-    const own = versionOn(id);
+    const own = ask.force.version(id);
     const grounds: Ground[] = [];
     let bound = false;
-    for (const ground of groundsOf(state, ctx, norm, ask, versionOn)) {
+    for (const ground of groundsOf(state, ctx, norm, ask)) {
       grounds.push(ground);
       bound = ground.holds && own === "in_force";
       if (bound) break;
     }
-    const incorporated = bound ? [] : incorporating(state, ctx, id);
+    const incorporated = (bound ? [] : incorporating(state, ctx, id)).map((relation) => ({
+      relation,
+      says: ask.force.says(takesIn(relation), false),
+    }));
     leads.set(id, { own, grounds, incorporated, binds: bound ? 0 : null, undetermined: null });
-    waiting.push(...incorporated.map((one) => one.from.norm));
+    waiting.push(...incorporated.map(({ relation }) => relation.from.norm));
   }
-  return { leads, removed: [...versions.values()].flatMap((one) => one.removed ?? []) };
+  return leads;
 }
 
 /** Runs a round over every norm until one changes nothing, each round reading only what the rounds before it found. */
@@ -166,14 +157,15 @@ function carried(leads: ReadonlyMap<NormId, Lead>, found: (lead: Lead, round: nu
 /** Works out which of the norms gathered bind the body, and then which are undetermined: from each one's own grounds,
  *  carried along the incorporations. So the order in which they are read decides nothing, a circle by itself makes none
  *  of its norms bind and leaves none undetermined, and each norm counts on every way that leads from it. A norm out of
- *  force on the date binds by nothing, whatever else can't be told. */
+ *  force on the date binds by nothing, whatever else can't be told. An incorporation carries it only while the section
+ *  that makes it held; where that can't be told, no more than a doubt. */
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
 function workedOut(leads: ReadonlyMap<NormId, Lead>): void {
-  const from = (one: Relation) => leads.get(one.from.norm);
-  const boundBefore = (one: Relation, round: number) => {
+  const from = ({ relation }: TakenIn) => leads.get(relation.from.norm);
+  const boundBefore = (one: TakenIn, round: number) => {
     const at = from(one)?.binds ?? null;
-    return at !== null && at < round;
+    return one.says === "holds" && at !== null && at < round;
   };
   carried(leads, (lead, round) => {
     if (lead.binds !== null || lead.own !== "in_force") return false;
@@ -184,13 +176,18 @@ function workedOut(leads: ReadonlyMap<NormId, Lead>): void {
   for (const lead of leads.values()) {
     if (lead.binds !== null || lead.own === "not_in_force") continue;
     // What would put it in force does, so that it doesn't bind is its own version's doubt.
-    const would = lead.grounds.some((one) => one.holds) || lead.incorporated.some((one) => from(one)?.binds != null);
+    const would =
+      lead.grounds.some((one) => one.holds) ||
+      lead.incorporated.some((one) => one.says === "holds" && from(one)?.binds != null);
     const why = would ? "in_force_undetermined" : (lead.grounds.find((one) => one.unsure !== null)?.unsure ?? null);
     if (why !== null) lead.undetermined = { round: 0, why };
   }
   carried(leads, (lead, round) => {
     if (lead.binds !== null || lead.undetermined !== null || lead.own === "not_in_force") return false;
-    if (!lead.incorporated.some((one) => (from(one)?.undetermined?.round ?? round) < round)) return false;
+    const mayCarry = (one: TakenIn): boolean =>
+      one.says !== "gone" &&
+      ((from(one)?.undetermined?.round ?? round) < round || (one.says === "not_known" && from(one)?.binds != null));
+    if (!lead.incorporated.some(mayCarry)) return false;
     lead.undetermined = { round, why: "adoption_undetermined" };
     return true;
   });
@@ -206,13 +203,13 @@ function basisOf(leads: ReadonlyMap<NormId, Lead>, asked: NormId): readonly C.Bi
     const lead = leads.get(norm);
     if (lead === undefined) throw new TypeError("norm-binding: a norm named was not gathered");
     const restsOn = lead.grounds.map((one) => one.basis);
-    for (const relation of lead.binds === 0 ? [] : lead.incorporated) {
+    for (const { relation, says } of lead.binds === 0 ? [] : lead.incorporated) {
       const from = relation.from.norm;
       const first = !named.has(from);
       named.add(from);
       restsOn.push({ incorporatedBy: { relation: relation.id, norm: from, restsOn: first ? basis(from) : null } });
       const bound = leads.get(from)?.binds ?? null;
-      if (lead.binds !== null && bound !== null && bound < lead.binds) break;
+      if (says === "holds" && lead.binds !== null && bound !== null && bound < lead.binds) break;
     }
     return restsOn;
   };
@@ -239,7 +236,7 @@ function bindsOf(
   if (!calendarDate(given.date)) return refuse("date_malformed");
   const asking = askedOf(state, ctx, body, given.date, without);
   const isBody = (one: string): boolean => !without.has(one) && asking.isAsked(one);
-  const { leads, removed } = gathered(state, ctx, { ...asking, norm: norm.id, isBody });
+  const leads = gathered(state, ctx, { ...asking, norm: norm.id, isBody });
   workedOut(leads);
   const restsOn = basisOf(leads, norm.id);
   const asked = leads.get(norm.id);
@@ -247,7 +244,7 @@ function bindsOf(
   const ofBody = bindingRemoved(state, ctx, norm.id, [...leads.keys()], isOf, without);
   const answered = (answer: C.Binding) => {
     const ofLines = namesLines(answer.restsOn) ? asking.walk().removed : [];
-    return accept({ ...answer, removed: oneEach([...ofBody, ...ofLines, ...removed]) });
+    return accept({ ...answer, removed: oneEach([...ofBody, ...ofLines, ...asking.force.removed()]) });
   };
   if (asked !== undefined && asked.binds !== null) return answered({ answer: "binds", restsOn });
   if (asked !== undefined && asked.undetermined !== null)
@@ -299,6 +296,7 @@ function askedOf(
       return walk;
     },
     date,
+    force: forceOn(state, ctx, date, without),
     without,
   };
 }
@@ -360,8 +358,9 @@ function outsideAt(state: BindingState, ctx: CallContext, norm: Norm | null, fro
 }
 
 /** The days given on which something turns, and the day before each, in order: so of each stretch between two of them both
- *  ends are asked. An adoption gives no day: it only ever begins to hold, and what comes of it then shows at the end of the
- *  stretch in which it does. The day after the last a calendar holds is none. */
+ *  ends are asked. That an adoption starts gives no day: between two of these one only ever begins to hold, since every end
+ *  of one, and every sign that it may have ended, has its own, and what comes of it then shows at the end of the stretch in
+ *  which it does. The day after the last a calendar holds is none. */
 const withDayBefore = (turns: readonly string[]): readonly string[] =>
   [...new Set(turns.filter(calendarDate).flatMap((day) => [beside(day, -1), day]))].sort();
 
@@ -381,9 +380,8 @@ export function bindingTurnsOn(
   const eitherOf = (row: Row) => [text(row.body), state.given.readAs(text(row.body) as EntityId)] as EntityId[];
   const isIts = (row: Row) => eitherOf(row).some(isBody);
   const isOf = (bodies: readonly string[]) => above.filter(({ body }) => bodies.includes(body));
-  const forceTurns = (one: NormId) =>
-    must(inForceTurns(state.given.norms, ctx, { norm: one, path: null }), "the days on which a norm's force turns")
-      .days;
+  const turnsOf = (ask: Parameters<typeof inForceTurns>[2]) =>
+    must(inForceTurns(state.given.norms, ctx, ask), "the days on which a norm's force turns").days;
   const found: C.BindingTurnsOn[] = [];
   for (const id of leadingTo(state, ctx, norm)) {
     const its = state.norm(ctx, id);
@@ -416,12 +414,28 @@ export function bindingTurnsOn(
       ...isOf(issuer === null ? [] : [issuer, state.given.readAs(issuer)]),
       ...isOf([...fromParts, ...outside].flatMap(eitherOf)),
     ];
+    // What may have ended an adoption: another edition that its body adopted, and an event that took its act back.
+    const later = adoptions.flatMap((row) => laterEditions(state, ctx, row));
+    const others = [...new Map(later.map(({ row }) => [text(row.id), row])).values()];
+    const reversals = adoptions.flatMap((row) => takenBack(state, ctx, row));
+    const acts = adoptions.flatMap((row) => actSaid(row) ?? []);
     // Each law's own days: between two that impose the norm there may be days on which none did.
-    const laws = [...new Set(impositions.map((row) => text(row.by_norm) as NormId))];
+    const laws = [
+      ...new Set([
+        ...impositions.map((row) => text(row.by_norm) as NormId),
+        ...[...adoptions, ...others].flatMap((row) => actSaid(row)?.norm ?? []),
+      ]),
+    ];
+    const saying = [...impositions.map(imposedBy), ...acts, ...incorporating(state, ctx, id).map(takesIn)];
+    const provisions = [
+      ...new Map(
+        saying.flatMap((said) => provisionsOf(state, ctx, said)).map((one) => [`${one.norm} ${one.path ?? ""}`, one]),
+      ).values(),
+    ];
     found.push({
       norm: id,
       facts: [
-        ...facts("adoption", adoptions),
+        ...facts("adoption", [...adoptions, ...others]),
         ...facts("imposition", impositions),
         ...facts("reliance", reliances),
         ...facts("outside", outside),
@@ -430,11 +444,18 @@ export function bindingTurnsOn(
       days: withDayBefore([
         ...ways.flatMap(({ days }) => days),
         ...outside.flatMap(outsideTurns),
-        ...[id, ...laws].flatMap(forceTurns),
+        ...[id, ...laws].flatMap((one) => turnsOf({ norm: one, path: null })),
+        ...provisions.flatMap((one) => turnsOf({ ...one, asRule: true })),
+        ...[...later, ...reversals].flatMap(({ from }) => from ?? []),
       ]),
       laws,
+      provisions,
       events: [
-        ...new Set([...adoptions.flatMap(adoptionEvents), ...reliances.map((row) => text(row.decision) as EventId)]),
+        ...new Set([
+          ...[...adoptions, ...others].flatMap(adoptionEvents),
+          ...reversals.map(({ event }) => event),
+          ...reliances.map((row) => text(row.decision) as EventId),
+        ]),
       ],
     });
   }
@@ -586,7 +607,8 @@ export function adoptionsOf(
   );
 }
 
-/** The same that may hold for a body on a day: its own, and then those of the bodies above it. */
+/** The same that may hold for a body on a day: its own, and then those of the bodies above it; none that had ended, and of
+ *  each other whether it may have. */
 // canon:kbbgga — A law that a body passed and a standard that it adopted hold for its departments too, on the same terms as its policies
 export const adoptionsFor: typeof C.adoptionsFor = (bindings, ctx, ask) => {
   const state = BindingState.of(bindings).serve();
@@ -598,10 +620,17 @@ export const adoptionsFor: typeof C.adoptionsFor = (bindings, ctx, ask) => {
   const asked = askedOf(state, ctx, body, ask.date, new Set());
   const own = standing(state, ctx, "adoption", norm.id, asked.isAsked).map((row) => ({ row, through: null }));
   return accept(
-    [...own, ...adoptionsAbove(state, ctx, norm, asked)].map(({ row, through }) => ({
-      ...adoptionHeld(state, ctx, row),
-      through,
-    })),
+    [...own, ...adoptionsAbove(state, ctx, norm, asked)].flatMap(({ row, through }) => {
+      const still = stillHolds(state, ctx, row, asked);
+      if (still === "gone") return [];
+      return [
+        {
+          ...adoptionHeld(state, ctx, row),
+          through,
+          ended: still === "holds" ? ("no" as const) : ("not_known" as const),
+        },
+      ];
+    }),
   );
 };
 

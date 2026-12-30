@@ -14,6 +14,7 @@ import {
   type Force,
   type ForceJudged,
   type NamedDetail,
+  type Norm,
   namedDetail,
   portionOf,
   type Target,
@@ -52,6 +53,15 @@ export function keptInTeam(detail: JsonValue): boolean | null {
   if (!isObject(detail)) return false;
   if (detail.access === null) return null;
   return detail.access === "reading_room" || detail.access === "paywalled";
+}
+
+/** Whether two norms are editions of one standard: both standards, held under one designation. */
+// canon:4xfetv — A standard is held at its edition, with its designation as its issuer writes it, and an edition is never defaulted
+export function areEditions(one: Norm, other: Norm): boolean {
+  const [own, its] = [one, other].map(({ kind, detail }) =>
+    kind === "standard" && isObject(detail) && typeof detail.designation === "string" ? detail.designation : null,
+  );
+  return own !== null && own === its;
 }
 
 /** A detail as an object, `null` read as one holding nothing; `null` where it is neither or names a key beyond those

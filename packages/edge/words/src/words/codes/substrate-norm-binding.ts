@@ -16,7 +16,7 @@ export const normBinding = vocabulary<Met, Record<never, never>, { norms: readon
   {
     not_recorded: "because nothing recorded puts it in force for this body at that time",
     date_undetermined: "because a date it needs can't be told",
-    adoption_undetermined: "because it can't be told whether this body adopted it",
+    adoption_undetermined: "because it can't be told whether what put it in force for this body still did",
     part_undetermined: "because the record doesn't show which bodies this office was part of on that day",
     in_force_undetermined: "because it can't be told whether it was in force",
     binds: "Binds this body",

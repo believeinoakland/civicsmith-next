@@ -45,6 +45,7 @@ import {
   parseRecordReliance,
   parseWithdrawBinding,
 } from "./declare.ts";
+import { editionsBeside } from "./editions.ts";
 import { type FactKind, factKind, tell } from "./feed.ts";
 import { accept, refuse } from "./outcome.ts";
 import { proposalRow } from "./proposal-sight.ts";
@@ -216,7 +217,13 @@ function adoptionJudged(
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
         const at = state.nowOf([cites.document]);
-        const id = newFact(state, tx, "adoption", actNorm === null ? [norm] : [norm, actNorm], at);
+        const id = newFact(
+          state,
+          tx,
+          "adoption",
+          [norm, ...(actNorm === null ? [] : [actNorm]), ...editionsBeside(state, ctx, norm, body)],
+          at,
+        );
         appendRow(tx, ADOPTION, {
           id,
           norm,
@@ -702,7 +709,8 @@ export async function withdrawBindingRun(
     if (runIn(tx, sql`SELECT fact FROM ${WITHDRAWAL} WHERE fact = ${fact}`).length > 0) return refuse("fact_withdrawn");
     const withdrawn = { by: ctx.caller, at: state.now(), reason };
     appendRow(tx, WITHDRAWAL, { fact, ...withdrawn });
-    tell(tx, withdrawn.at, { fact, is: kind, norms: namedBy(kind, row).norms, did: "withdrawn" });
+    const beside = kind === "adoption" ? editionsBeside(state, ctx, text(row.norm), text(row.body)) : [];
+    tell(tx, withdrawn.at, { fact, is: kind, norms: [...namedBy(kind, row).norms, ...beside], did: "withdrawn" });
     return accept({ fact: fact as C.BindingFactId, withdrawn });
   });
 }

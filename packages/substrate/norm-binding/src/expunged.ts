@@ -4,6 +4,7 @@
 // weren't held, as since the document was deleted or the file gave way (`stands` in `src/state.ts`), and the feed tells
 // it once as withdrawn. What was read in the copy that took a file's place stays.
 import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type DocumentWent,
   despiteHold,
@@ -18,6 +19,7 @@ import { type Uptake, type WordsForgetter, withoutFreeWords } from "@civicsmith/
 import type { PlaceUndetermined } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { NORMS_FREE_WORDS, PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
+import { editionsBeside } from "./editions.ts";
 import { namedBy } from "./facts.ts";
 import { type FactKind, tell } from "./feed.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -77,13 +79,14 @@ const untoldIn = (rows: Rows, went: Went): readonly Row[] =>
 /** Tells the feed, once, that each standing fact read from what went is one no more. One that a hold kept is told of
  *  with the first of what goes, and not again with a later file or the document. */
 // canon:tnxf4b — The removal of cited material is never silent
-function tellGone(state: BindingState, tx: Transaction, went: Went): void {
+function tellGone(state: BindingState, tx: Transaction, ctx: CallContext, went: Went): void {
   for (const kind of CITING)
     for (const row of readFrom((statement) => runIn(tx, statement), kind, went)) {
       const fact = text(row.id);
       if (runIn(tx, sql`SELECT subject FROM ${CHANGE} WHERE subject = ${fact} AND did = 'withdrawn'`).length > 0)
         continue;
-      tell(tx, state.now(), { fact, is: kind, norms: namedBy(kind, row).norms, did: "withdrawn" });
+      const beside = kind === "adoption" ? editionsBeside(state, ctx, text(row.norm), text(row.body)) : [];
+      tell(tx, state.now(), { fact, is: kind, norms: [...namedBy(kind, row).norms, ...beside], did: "withdrawn" });
     }
 }
 
@@ -195,8 +198,8 @@ export function bindingsFollowExpunged(
       phase: must(parsePhase(PHASE), "the phase of what follows an expunging"),
       held: (tx, _ctx, went) => heldOf(tx, went),
       files: true,
-      marks: (tx, _ctx, went) => {
-        for (const one of went) tellGone(state, tx, one);
+      marks: (tx, ctx, went) => {
+        for (const one of went) tellGone(state, tx, ctx, one);
       },
       remove: (tx, _ctx, went) => takeProposals(tx, went),
       under: [],

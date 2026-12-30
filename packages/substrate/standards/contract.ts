@@ -65,7 +65,8 @@ export type RegistrationRefused = "registration_refused";
 /** Takes standards' ops hold, the core's handle and that of `substrate/norm-binding`; registers with the core the
  *  kind `standard` (whether it binds a body that nothing recorded puts it in force for is undetermined; never imposing; never restrictable; its text
  *  kept inside the team when its access is reading room or paywalled), the role `incorporates` from a statute,
- *  regulation or ordinance to a standard, and its detail validators (below); provides every op below; and returns the
+ *  regulation or ordinance to a standard, and its detail validators (below); fills the slot `registerEditionsReader` of
+ *  `substrate/norm-binding` with the comparison of two standards' designations; provides every op below; and returns the
  *  handle, or refuses. Called once, at startup, after `startNormBinding` and before `openNorms`. */
 // canon:pcme27 — A standard that binds no body here is still held, as a benchmark
 // canon:thhz5q — Standards keep team-wide sight
@@ -250,7 +251,8 @@ export const standardsByDesignation: Op<
  *  (`through`: the body above by whose adoption it holds, with the lines that lead there; `null` for the body's own), and the lag
  *  between the edition's own date (`StandardDetail.editionDate`) and the adoption's start (in days; `null` where the
  *  edition's date is not stated, or the adoption's start is an event dated as a band of days); or undetermined,
- *  naming the adoptions when none decides (naming none), two decide, a start is undetermined, or it can't be told whether
+ *  naming the adoptions when none decides (naming none), two decide, a start is undetermined, the one that started last
+ *  may have ended (`end_undetermined`; one that had ended decides nothing), or it can't be told whether
  *  the body was then part of the one that adopted another edition than the rest give (`part_undetermined`). The body's own
  *  adoptions, and those of each body above it, are each read by themselves; where they give different editions, two
  *  decide. */
@@ -266,7 +268,7 @@ export type EditionInForce =
     }
   | {
       readonly answer: "undetermined";
-      readonly why: "none_decides" | "two_decide" | "start_undetermined" | "part_undetermined";
+      readonly why: "none_decides" | "two_decide" | "start_undetermined" | "end_undetermined" | "part_undetermined";
       readonly adoptions: readonly BindingFactId[];
     };
 

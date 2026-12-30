@@ -1,4 +1,4 @@
-// The standing facts about a norm that a call sees, and when an adoption among them starts.
+// The standing facts about a norm that a call sees, and when an adoption among them starts. When one ends is `src/adoption-ends.ts`.
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Row } from "@civicsmith/kernel-store";
 import type { EventId } from "@civicsmith/substrate-time";
@@ -41,18 +41,6 @@ export function adoptionStart(
         : dayBand(when);
   const act = json<{ event?: EventId }>(row.act);
   return { ...stated, unadopted: act.event !== undefined && state.whenOf(ctx, act.event) === null };
-}
-
-/** Whether an adoption had started by the day, and whether that can't be told; neither where it starts later. */
-export function startedBy(
-  state: BindingState,
-  ctx: CallContext,
-  row: Row,
-  date: string,
-): { readonly started: boolean; readonly unsure: boolean } {
-  const { earliest, latest, unadopted } = adoptionStart(state, ctx, row);
-  const started = !unadopted && latest !== null && date >= latest;
-  return { started, unsure: !started && !(earliest !== null && date < earliest) };
 }
 
 /** The events at which an adoption starts or by which it was made. */

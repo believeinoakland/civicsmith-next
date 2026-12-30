@@ -625,7 +625,7 @@ export const Cases = casesObject({
       value(bindingTurnsOn(w.bindings, w.ctx.ann, asked.id, (body) => bodies.includes(body), []));
     type Ids = readonly string[];
     type Fact = { readonly id: string; readonly body: string; readonly imposed?: true };
-    const on = ({ id }: Norm, facts: readonly Fact[] = [], laws: Ids = [], events: Ids = []) => ({
+    const on = ({ id }: Norm, takenBy: Norm, facts: readonly Fact[] = [], laws: Ids = [], events: Ids = []) => ({
       norm: id,
       facts: facts.map(({ id: fact, body, imposed: is }) => ({
         ...{ fact, is: is === undefined ? "adoption" : "imposition", body, allOf: null, document: doc },
@@ -637,12 +637,14 @@ export const Cases = casesObject({
         ...["2009-12-31", "2010-01-01", "2030-12-31", "2031-01-01"],
       ],
       laws,
+      // No portion of any is held, so each says it by the whole.
+      provisions: [...laws, takenBy.id].map((by) => ({ norm: by, path: null })),
       events,
     });
-    const boards = [on(near, [own], [], [start, vote]), on(far, [{ ...imposed, imposed: true }], [law.id])];
-    assert.deepEqual(turns(board), [on(asked), ...boards]);
-    const adoptedElsewhere = on(asked, [elsewhere], [], [start, vote]);
-    assert.deepEqual(turns(other), [adoptedElsewhere, on(near), on(far)]);
+    const boards = [on(near, far, [own], [], [start, vote]), on(far, asked, [{ ...imposed, imposed: true }], [law.id])];
+    assert.deepEqual(turns(board), [on(asked, near), ...boards]);
+    const adoptedElsewhere = on(asked, near, [elsewhere], [], [start, vote]);
+    assert.deepEqual(turns(other), [adoptedElsewhere, on(near, far), on(far, asked)]);
     assert.deepEqual(turns(board, other), [adoptedElsewhere, ...boards]);
 
     // By the adoption alone, by the imposition alone, and by neither.
@@ -653,7 +655,7 @@ export const Cases = casesObject({
     assert.deepEqual([without(), without(own.id), without(vote), without(law.id)], Array(4).fill("binds"));
     for (const left of [[own.id, imposed.id], [vote, law.id], [near.id]]) assert.notEqual(without(...left), "binds");
     await wrote(w, withdrawBinding, { fact: elsewhere.id, reason });
-    assert.deepEqual(turns(board, other), [on(asked), ...boards]);
+    assert.deepEqual(turns(board, other), [on(asked, near), ...boards]);
 
     const [away, astray] = [await entity(w), await entity(w)];
     await wrote(w, declareBenchmark, { norm: asked.id, body: away, reason });

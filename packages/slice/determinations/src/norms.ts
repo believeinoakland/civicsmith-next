@@ -58,10 +58,11 @@ export function textKept(state: State, ctx: CallContext, norm: string): readonly
 /** What it turns on whether a norm binds an office, whatever was found, though the answer names nothing of it, as where
  *  nothing binds: `by` each norm that leads to that, the facts, the lines, the laws and the events by which it is put in
  *  force for the office, or isn't; and `owns`, what bounds each of these norms and laws, each once. A look pins it, so the
- *  days on which that may turn are left out: each is a document's, and goes with it. */
+ *  days on which that may turn are left out: each is a document's, and goes with it. So are the provisions by which each
+ *  law imposes the norm, takes it in or adopted it, which it doesn't compare. */
 // canon:2fvj3r — Expunging
 export type Bound = { readonly by: readonly Lead[]; readonly owns: readonly Own[] };
-type Lead = Omit<BindingTurnsOn, "days">;
+type Lead = Omit<BindingTurnsOn, "days" | "provisions">;
 export function boundBy(
   state: State,
   { norm }: { readonly norm: NormId },
@@ -71,7 +72,7 @@ export function boundBy(
   const { bindings, whole } = state.given;
   const turns = bindingTurnsOn(bindings, whole(), norm, isOffice(state, office), aboveOf(state, whole(), office));
   const by: readonly Lead[] = turns.ok
-    ? turns.value.map(({ days: _, ...lead }) => lead)
+    ? turns.value.map(({ days: _, provisions: __, ...lead }) => lead)
     : [{ norm, facts: [], lines: [], laws: [], events: [] }];
   const each = new Set(by.flatMap((lead) => [lead.norm, ...lead.laws]));
   return { by, owns: [...each].map((one) => ownOf(state, one, null, day)) };

@@ -27,10 +27,10 @@ import {
   wrote,
 } from "./support.ts";
 
-/** A body's adopting ordinance, its issuer the body, its text a fresh document. */
+/** A body's adopting resolution, its issuer the body, its text a fresh document, and each cited as one of its own. */
 async function ordinance(w: World, body: string) {
   const doc = captured(w);
-  return { act: await norm(w, { issuer: { entity: body } }, doc), doc };
+  return { act: await norm(w, { issuer: { entity: body }, citation: `Resolution of ${doc}` }, doc), doc };
 }
 
 /** Records the act's adoption of the standard's edition from the start given. */

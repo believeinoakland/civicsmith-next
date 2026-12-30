@@ -42,6 +42,22 @@
 // call may read, as once it is put off or canceled, that can't be told.
 // canon:eznhp2 — An office that relied on a policy for one decision is held to it in its others
 //
+// Rule: by which section, and until when. A law imposes a norm, a norm takes another in, and a held norm adopts one, by
+// the section that says so: the portion named, or, where none is, each portion held whose passage covers the one cited,
+// the innermost; and where none does, by the whole, so that whatever was done to any part of it since bears. What a law
+// imposes or a norm takes in holds by its section while that is in force, and not once it was repealed, though the law
+// stands; once it was amended, displaced, or followed by a later version, or where that can't be told otherwise, neither
+// can whether it holds: the new text may say the same still.
+// An adoption ends with the act that made it: from the day on which that norm, or the section of it that adopts, was
+// repealed, or after its last day; what was done before is held to what was adopted. It can't be told whether it still
+// holds (`adoption_undetermined`) from the first day on which its act may have ended, or been amended, moved, displaced or
+// followed by a later version; nor from that on which the same body may have begun another edition by a later adoption
+// (another version of the instrument, a norm that supersedes the one or is superseded by it, or what the slot
+// `registerEditionsReader` calls one), though that one ended since; nor from that of an event that the record says reversed
+// or amended the event by which it was made, but one that was canceled. That nothing states an end is no sign of one.
+// canon:m1nrdd — An imposition binds from the imposing law's own in-force date
+// canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
+//
 // Rule: which reason. Where it can't be told whether a norm binds, `why` is that of the first ground which leaves it so:
 // the norm's own first, in the order of `BindingBasis`, and then a norm that incorporates it, whose own reason would
 // differ with the way it was reached by; `restsOn` names each.
@@ -80,6 +96,7 @@
 
 import type { Validity } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
+import type { DimensionsReader } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type {
   CallContext,
@@ -163,6 +180,7 @@ import type {
   Withdrawal,
 } from "@civicsmith/substrate-norms";
 import type { ChangesSeen, EventId, Time } from "@civicsmith/substrate-time";
+import { takenBackBy as takenBackByImpl } from "./src/adoption-ends.ts";
 import {
   adoptionsFor as adoptionsForImpl,
   adoptionsOf as adoptionsOfImpl,
@@ -205,6 +223,7 @@ import { NORM_BINDING_READINGS as NORM_BINDING_READINGSImpl } from "./src/readin
 import { bindingResting as bindingRestingImpl } from "./src/resting.ts";
 import {
   registerCommitmentsReader as registerCommitmentsReaderImpl,
+  registerEditionsReader as registerEditionsReaderImpl,
   startNormBinding as startNormBindingImpl,
 } from "./src/start.ts";
 
@@ -261,8 +280,17 @@ export type PartsReader = (
   body: EntityId,
 ) => { readonly lines: readonly PartLine[]; readonly removed: readonly RemovedNote[] };
 
+/** Takes a call's context and an event, and answers at once each event that a standing relation the call may see says
+ *  reversed or amended it. */
+// canon:cjj2j1 — Relations between events are a closed, cited list, with no generic "related"
+export type TakenBackReader = (ctx: CallContext, event: EventId) => readonly EventId[];
+
+/** Takes time's handle and the dimensions' reader, and answers that reader over them, for the composition root. */
+export const takenBackBy: (time: Time, dimensions: DimensionsReader) => TakenBackReader = takenBackByImpl;
+
 /** What this package is given at startup: its store handle; its holds on ops, the record and work (bound with
- *  `NORMS_WORK_KIND`); the handles of norms, entities and time; `partsOf`, the reader of
+ *  `NORMS_WORK_KIND`); the handles of norms, entities and time; `takenBackBy`, what
+ *  tells the events that took one back, made by the function of that name; `partsOf`, the reader of
  *  what a body is part of; `readAs`, which answers at once the body to read in a body's place, itself for one never
  *  corrected (rule: one body), bound by the composition root to `officeReadAs` of `substrate/organisations`; and the
  *  clock. */
@@ -275,6 +303,7 @@ export type NormBindingStart = {
   readonly norms: Norms;
   readonly entities: Entities;
   readonly time: Time;
+  readonly takenBackBy: TakenBackReader;
   readonly partsOf: PartsReader;
   readonly readAs: (body: EntityId) => EntityId;
   readonly clock: Clock;
@@ -357,6 +386,17 @@ export const registerCommitmentsReader: (
   reader: CommitmentsReader,
 ) => Outcome<true, SlotClosed> = registerCommitmentsReaderImpl;
 
+/** Tells at once, of two norms that one body adopted, whether they are editions of the same, from what their kind's layer
+ *  holds in their details. */
+export type EditionsReader = (one: Norm, other: Norm) => boolean;
+
+/** Takes the handle and the reader, and registers it; there is one, filled by `startStandards` of `substrate/standards`
+ *  with a comparison of designations. Until it is filled, only versions of one instrument, and norms of which one
+ *  supersedes the other, are taken for editions of the same. */
+// canon:qseccr — Which edition was in force for a body on a date is answered from its adoptions, with the lag
+export const registerEditionsReader: (bindings: NormBindings, reader: EditionsReader) => Outcome<true, SlotClosed> =
+  registerEditionsReaderImpl;
+
 // ---- whether a norm binds a body ----
 
 /** A body's adoption of a norm: its id, the body (the adopting act's issuer when the act is a norm), the adopting act
@@ -424,7 +464,7 @@ export const recordAdoption: Op<
 
 /** A held law's imposition of a norm on a named body: its id, the norm, the body, the imposing law and portion, the
  *  passage that says so, the member, the instant, the reason, and its withdrawal or `null`. It binds from the imposing
- *  law's own in-force date. */
+ *  law's own in-force date, while the section that says so stands (rule: by which section, and until when). */
 // canon:btmf2m — Imposition
 // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
 export type Imposition = {
@@ -650,8 +690,8 @@ export type BindingBasis =
   | { readonly kindDefault: "undetermined" };
 
 /** Why a binding answer is undetermined: nothing recorded puts the norm in force for the body on the date, whatever its
- *  kind, as where it had ended by then or an adoption starts later, which `restsOn` still names; a date or an adoption
- *  needed to decide is undetermined, a day among them on which an office may be outside the norm or not; it can't be told whether the body was then part of one that issued or adopted it
+ *  kind, as where it had ended by then, or an adoption had, or starts later, which `restsOn` still names; a date or an
+ *  adoption needed to decide is undetermined, as where that one may have ended (`adoption_undetermined`), a day among them on which an office may be outside the norm or not; it can't be told whether the body was then part of one that issued or adopted it
  *  (`part_undetermined`), or of an office that is outside it, which `restsOn` names with the lines; or it can't be told whether the norm was in force on the
  *  date. */
 // canon:jkdhqp — Otherwise whether a policy or a standard binds the body is undetermined, and it is a benchmark only where the record shows that or a member declared it one
@@ -800,7 +840,8 @@ export const bodiesAbove: (
 
 /** Takes the handle, the call's context, a norm, a body and a day, and answers the standing adoptions that may hold for
  *  the body then: its own, and those of each body above it (`through`, `null` for its own) but where a record of an office
- *  as outside cuts every way there; each as `adoptionsOf` gives it. For the layers' own reads (standards' edition in
+ *  as outside cuts every way there, and none that had ended by then; each as `adoptionsOf` gives it, with whether it may
+ *  have ended (`ended`). For the layers' own reads (standards' edition in
  *  force). */
 // canon:kbbgga — A law that a body passed and a standard that it adopted hold for its departments too, on the same terms as its policies
 export const adoptionsFor: (
@@ -808,7 +849,7 @@ export const adoptionsFor: (
   ctx: CallContext,
   ask: { readonly norm: NormId; readonly body: EntityId; readonly date: string },
 ) => Outcome<
-  readonly (AdoptionHeld & { readonly through: BodyAbove | null })[],
+  readonly (AdoptionHeld & { readonly through: BodyAbove | null; readonly ended: "no" | "not_known" })[],
   NormUnknown | EntityUnknown | DateMalformed
 > = adoptionsForImpl;
 
@@ -825,12 +866,17 @@ export type BindingFact = {
 /** What may move whether a norm binds a body by one of the norms that lead to that: `norm`, the one asked about or one
  *  that incorporates it; `facts`, the adoptions of it by the body and by each above it, its impositions on the body, the
  *  body's reliances on it, what records the body, or one above it, as outside, and the adoptions by a body that one is
- *  outside all of, since that record bears on the norm by these alone where the body didn't issue it; `lines`, each on a way to a body above
+ *  outside all of, since that record bears on the norm by these alone where the body didn't issue it, and the adoptions of
+ *  another edition by which one of these may have ended; `lines`, each on a way to a body above
  *  that issued or adopted it, or to an office above that is outside it; `days`, in order, each
- *  on which whether it binds may turn by those lines, by the days of such records, or by whether the norm or one of `laws`
- *  was in force, and the day before each: so between two of them the answer turns by none of these, and what an adoption
- *  begun meanwhile makes of it shows on the later (`daysToAsk`); `laws`, each that imposes it so, on whose own force that
- *  rests; and `events`, each at which such an adoption starts or by which it was made, or that is the decision of such a
+ *  on which whether it binds may turn by those lines, by the days of such records, by whether the norm, one of `laws` or
+ *  one of `provisions` was in force, or by any other sign that an adoption may have ended, and the day before each: so
+ *  between two of them the answer turns by none of these, and what an adoption
+ *  begun meanwhile makes of it shows on the later (`daysToAsk`); `laws`, each that imposes it so, and each act by which an
+ *  adoption named was made, on whose own force that rests; `provisions`, of each imposition, each adoption by a norm and
+ *  each relation that takes the norm in, the portion by which it does (rule: by which section), `null` where none held is
+ *  known to, so that what was done to any part of that norm bears: ask of it `asRule`; and `events`, each at which such an
+ *  adoption starts or by which it was made, each that reversed or amended one of those, or that is the decision of such a
  *  reliance. How a norm, a law, a line or an event stands is their owners' to tell, and nothing of it is said here. A day
  *  may tell of what others may not see: none is ever kept or shown, nor how many there are. */
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
@@ -840,6 +886,7 @@ export type BindingTurnsOn = {
   readonly lines: readonly Id<string>[];
   readonly days: readonly string[];
   readonly laws: readonly NormId[];
+  readonly provisions: readonly { readonly norm: NormId; readonly path: PortionPath | null }[];
   readonly events: readonly EventId[];
 };
 
@@ -1198,7 +1245,8 @@ export const readNorm: Op<{ readonly norm: string }, NormRead, ArgumentsMalforme
 export type BindingPosition = Branded<number, "BindingPosition">;
 
 /** What was done to an adoption, an imposition, a reliance, an office recorded as outside or a benchmark declaration,
- *  and when, with every norm it names, the one it is of first, and the body it is about: the one that adopted the
+ *  and when, with every norm it names, the one it is of first; of an adoption last each other norm that the same body
+ *  adopted of which this may be another edition, since whether that one still holds may turn on it; and the body it is about: the one that adopted the
  *  norm, that it is imposed on, that relied on it, that is outside it, or that it is a benchmark for. `allOf` is the
  *  body all of whose norms, or of some kinds, an office is outside of, when `norms` names none; else `null`. What concerns a body bears on every
  *  body that is part of it too, and that a line moved is told by no entry here: whoever keeps an answer goes by each body

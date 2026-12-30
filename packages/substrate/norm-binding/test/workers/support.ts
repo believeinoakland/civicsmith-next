@@ -153,6 +153,7 @@ import {
   type NormBindings,
   type PartLine,
   startNormBinding,
+  takenBackBy,
 } from "../../contract.ts";
 
 export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
@@ -616,6 +617,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     norms,
     entities,
     time,
+    takenBackBy: takenBackBy(time, reader),
     partsOf: ({ sight: { projects } }, body) => {
       const seesHidden = projects === "all" || projects.includes(PROJECT_A);
       const gone = partsGone.get(body);
