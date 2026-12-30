@@ -4,7 +4,7 @@
 
 packages/substrate/analysis, packages/substrate/obligations, packages/substrate/obligation-forms, packages/substrate/datasets, packages/edge/words (new types in contracts), and, since `staleSince` or a `dueDate` tells otherwise behind the same item: packages/slice/question-reading, packages/slice/reevaluation, packages/slice/case-checks, packages/slice/breach-effects, packages/substrate/analysis-proposals (its world is analysis's `support.ts`).
 packages/substrate/calendar has passed whole, once, and nothing it rests on changed since but its CLAUDE.md.
-Nothing of this has run yet: the third reader mended a real leak too (read-3.md), so 506d39de0 is to be read first. `analysis/test/stale-for.test.ts` (15 cases) passed by itself after the mends, and needs no run of its own.
+Nothing of this has run yet: the fourth reader mended real leaks too (read-4.md), so `7fee9aed7` is to be read first: `figuresMarked` in `analysis/src/read-apart.ts` alone. `analysis/test/stale-for.test.ts` (16 cases) passed by itself after the mends, and needs no run of its own.
 Types are green for all named here. The old cases of analysis, and those of the slices that name a stale calculation or a line `part_of`, were read against the change: I found none that it makes untrue. main hands analysis `lineSeenBy` since, so `organisations` was taken out of `AnalysisStart` again; `app/plane` and `tools/world-analysis` are as on main.
 
 ## 1. The upper half of nsb2171rz: `substrate/obligations` (nothing of it is built)

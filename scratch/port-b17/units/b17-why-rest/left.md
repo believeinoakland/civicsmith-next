@@ -7,17 +7,12 @@
 - substrate/office-acts (on main since 1305, without it): beside `why`; its list, taking up, forgetter; it must take a text of nothing from a machine (src/shapes.ts), and its statement made keeps no why.
 
 **Before the pull request**
-- A third reader: reads the second reader's mends (read-2.md), then runs what is under "To run". Main is in up to 1fe6bacbe (1305, 1306).
+- Read by three; the third (read-3.md) found no further leak, made the rule hold by the types (`freeWordsOf`) and ran what was due: SUITES
 - `canon merged --dry-run` raises no notice; `canon package-keys --check` passes; types of the changed packages and app/plane pass.
-
-**To run, once, by the third reader (`pnpm check <folders>`)**
-- packages/kernel/work, packages/substrate/money, packages/substrate/norm-binding, packages/substrate/ties, packages/substrate/organisations
-- packages/substrate/policies, packages/substrate/obligations (their test worlds changed; without that two of their cases fail)
-- packages/app/plane
-- Passed already by `pnpm once` on this code: kernel/work's taken and told, the words files of money, norm-binding, ties, organisations.
-- Not due: analysis-proposals, review, interpretation, withholding, kernel/passages (passed; only kernel/work beneath them changed; ci runs them).
+- Coordinator reads: HASHES (all rows of one kind; the values of the constants are as they were).
 
 **What a successor needs**
+- Make the constant by `freeWordsOf<Proposal>({...})`, a row for each place where a text may stand; let the types name the places, then look up what holds each `null` in the code. Ends (its second type argument) for what is free words whole, as a recipe. words-table.md is an example. `intake/withholding`'s constant may follow when somebody is in it.
 - The pattern is now shorter than withholding's: `forgetsWords` (kernel/passages) with `withoutFreeWords` (kernel/work). See `forgetMoneyWords` in money/src/expunged.ts and `toldTo` in money/src/proposals.ts.
 - A table that `forgetsWords` takes from must name the columns of its key in its declaration. This changes no export where the table has a primary key.
 - A table whose bundle column is a document goes into the feed by `despiteHoldWithWords`, or its document's own expunging is told twice.

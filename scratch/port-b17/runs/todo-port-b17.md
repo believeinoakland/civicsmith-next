@@ -55,3 +55,6 @@
 - fonts reader: 2 leaks mended (90e4452af); LAST READER going (read-fonts-2.md), who raises a notice on refused Type 1/1C fonts (I let it stand: safe, told to the member). Then the 1275/1276 drawer
 - sight THIRD reader: one leak (506d39de0); FOURTH reader going (read-4.md), runs suites if nothing found
 - Arch #34 (06:45): begin nothing new beyond 1261, 1272-1276 and what runs; at 42% of context start the handover, close by 50%. So n10tadk81, n0dxbgh4n, n9405thrp, office-acts/obligations shares go to #18 unless there is room (they are 1261: allowed)
+- Port: with 1266 step 2 turnsOf (norms) must give the end of 5(a) by the repeal of 5; passed to the portions worker
+- sight FOURTH reader: leaks only past four projects / limits changed later (7fee9aed7); FIFTH reader going (read-5.md), runs suites if sound
+- fonts: 0256a3f63 mended one leak; FINAL reader going (read-fonts-3.md), runs the suite; I read their mends. Raised nv6zyxj29 (Type 1/1C refused): leave open

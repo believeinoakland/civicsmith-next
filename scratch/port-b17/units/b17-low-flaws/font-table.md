@@ -1,5 +1,7 @@
 # What may stand in a font that a copy cut (every entry; what isn't here doesn't stand)
 
+**After 0256a3f63 the third reading's table in read-fonts-2.md goes before the rows marked whole here.**
+
 "Left" = the codes the copy still shows, and what the font says of those alone. Nothing may be decided by the codes that
 went, not even whether a font is numbered anew. How: **drop**; **const**; **left** = reckoned from what is left; **whole** =
 a value the design of the font or the program that wrote the file fixes, the same whatever letters were used.
