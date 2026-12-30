@@ -183,9 +183,10 @@ const spansOf = (making: Making, { offices, acted }: Acts): readonly Span[] | nu
 /** Whether a standard binds the body measured against it. The body is the office whose act the case's determinations on
  *  this finding are of, where they name one alone; the one of them that the question is about, where they name several; and
  *  where there is none, the one the question is about, if that is one alone. Nothing else in the record says which one a
- *  leg measures. It is asked on the days of those acts where they are of this one office, and told of them where the answer
- *  is the same on each; else on the day the case is prepared. It is told by what counts in the project and may go alone, so
- *  that a leg tells nothing that a rule doesn't (rule: the rules of a case). */
+ *  leg measures. It is asked on the days of those acts where they are of this one office and what may go gives them, and
+ *  told of them alone: where it isn't the same on each it is undetermined, whatever holds today. Else it is asked on the day
+ *  the case is prepared. It is told by what counts in the project and may go alone, so that a leg tells nothing that a rule
+ *  doesn't (rule: the rules of a case). */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -222,11 +223,9 @@ export function bindingStated(
   // What went is told to the owner as their own sight has it, and is no part of the case.
   legLeft(making, at, bound.value.removed);
   const spans = spansOf(making, acts);
-  const then = spans === null ? null : boundOver(making, ask, leads, { acts: spans });
-  const isThen = then !== null && then.answer !== "undetermined";
-  const told = isThen ? then : boundOver(making, ask, leads, { day });
+  const told = boundOver(making, ask, leads, spans === null ? { day } : { acts: spans });
   if (told === null) return null;
-  const when = isThen ? ASKED_ON.acts : ASKED_ON.today(day);
+  const when = spans === null ? ASKED_ON.today(day) : ASKED_ON.acts;
   if (told.answer === "undetermined")
     return { answer: "undetermined", body: body.label, because: `${when}${UNTOLD_HERE}` };
   for (const basis of told.by) if ("incorporatedBy" in basis) making.rests.norms.push(basis.incorporatedBy.norm);

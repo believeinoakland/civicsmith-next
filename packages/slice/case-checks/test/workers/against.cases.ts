@@ -71,7 +71,7 @@ function said(of: C.CaseComposed): readonly unknown[] {
   return [body, answer, because.replace(/^as of \d{4}-\d\d-\d\d, /, "today: ").replace(ACTED, "then: ")];
 }
 const ACTED = "when it did what this case sets beside a rule on this finding, ";
-const UNTOLD = "today: what this case carries doesn't show it";
+const UNTOLD = "what this case carries doesn't show it";
 
 export const Cases = casesObject({
   // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
@@ -153,18 +153,20 @@ export const Cases = casesObject({
           }));
       };
       // The policy ended in January 2021, so that whoever made it is bound by it no more.
-      const [own, none] = [
-        ["Port Ellery", "binds", "then: it issued this itself"],
-        ["Port Ellery", "undetermined", UNTOLD],
-      ];
+      const own = ["Port Ellery", "binds", "then: it issued this itself"];
       acts(city, open);
       assert.deepEqual(said(await made()), own);
-      for (const other of [null, closed, { ...open, shownBy: [minutes, letter.document] }]) {
+      const others: readonly (readonly [typeof open | null, string])[] = [
+        [null, "today"],
+        [{ ...open, shownBy: [minutes, letter.document] }, "today"],
+        [closed, "then"],
+      ];
+      for (const [other, when] of others) {
         acts(city, open, other);
         assert.deepEqual(
           said(await made()),
-          none,
-          "one act with no day, or that no policy covers, or shown by a letter",
+          ["Port Ellery", "undetermined", `${when}: ${UNTOLD}`],
+          "one act with no day, or shown by a letter; or one of days on some of which no policy stood",
         );
       }
 
@@ -178,7 +180,11 @@ export const Cases = casesObject({
       };
       const listed = await bring(w, "The Board is an office of Port Ellery, as I was told.", { limitedTo: [TIPS] });
       await line(listed.document);
-      assert.deepEqual(said(await made()), ["Board", "undetermined", UNTOLD], "a line whose paper may not go");
+      assert.deepEqual(
+        said(await made()),
+        ["Board", "undetermined", `then: ${UNTOLD}`],
+        "a line whose paper may not go",
+      );
       const { document: list } = await capture(
         w,
         "https://port.example.gov/offices",
