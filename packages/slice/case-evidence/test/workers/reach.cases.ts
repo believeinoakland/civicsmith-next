@@ -191,8 +191,8 @@ export const Cases = casesObject({
     },
 
   // canon:xpbt1b — What would fall due after its source ended is no longer owed
-  // canon:yw3b6b — A hidden project answers as an id that names nothing
-  "a duty whose law ended before it was due, as only a document out of the call's sight says, is told as out of its sight":
+  // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+  "a duty whose law ended before it was due, as only a document out of the call's sight says, stays in its sight":
     async (state, env) => {
       const w = world(state, env);
       const day = (value: string) => ({ value, precision: "day", zone: "America/Los_Angeles" });
@@ -244,7 +244,7 @@ export const Cases = casesObject({
       const { attestations } = await w.done("ann", attest, { event, attestation: { datedFact, passage } } as never);
       const attestation = String(attestations.at(-1)?.id);
       await w.done("ann", chooseGoverning, { event, attestation, reason: "It was written later." });
-      assert.deepEqual([await seenBy("ann"), await seenBy("bo")], [whole, [true, [], [[ordinance, false]]]]);
+      assert.deepEqual([await seenBy("ann"), await seenBy("bo")], [whole, whole]);
     },
 
   // canon:tnxf4b — The removal of cited material is never silent
