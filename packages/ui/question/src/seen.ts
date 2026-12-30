@@ -445,7 +445,8 @@ export const citedSince = ({ basis }: Question, { found, signal, setAside }: Fou
     );
   }) ?? null;
 type Found = Answer<"finds">["items"][number];
-const namedInFinds = ({ items }: Answer<"finds">) => mattersWanted(items.map(({ found }) => ({ record: found })));
+const namedInFinds = ({ items }: Answer<"finds">) =>
+  mattersWanted(items.flatMap(({ found, heldLater }) => [found, heldLater ?? []].flat().map((record) => ({ record }))));
 const namedInWeighing = ({ items }: Answer<"weighSideBySide">) =>
   mattersWanted(items.flatMap(({ weighed }) => ("leg" in weighed ? [] : [weighed])));
 const namedInMoves = ({ causes, closed }: Answer<"reevaluationOf">) =>

@@ -82,7 +82,15 @@ test("what was set aside stands in its own place with the act of its kind, and o
   const step = { propose: "step", work: "Ask the crews.", place: { on: "questions", questions: ["INQ-1"] }, why: "w" };
   const held = { suggestion: "SUG-1", document: "INFO-3", question: "INQ-1", reason: "It counts repairs.", at: AT };
   const signal = { bears: "cuts_against", how: "h", falseAlarms: { met: 1, of: 9 } };
-  const find = { find: "FIND-1", question: "INQ-1", found: "INFO-4", heldLater: null, signal, at: AT, setAside: ASIDE };
+  const find = {
+    find: "FIND-1",
+    question: "INQ-1",
+    found: "INFO-4",
+    heldLater: "INFO-5",
+    signal,
+    at: AT,
+    setAside: ASIDE,
+  };
   const taken = { by: "mai", at: "2026-10-05T08:00:00.000Z" };
   const later = leg("4", { role: "cuts_against", at: taken.at });
   const kinds = [
@@ -102,6 +110,8 @@ test("what was set aside stands in its own place with the act of its kind, and o
     assert.ok(open.says("screen.shell.aside-count") && open.says("screen.shell.aside-by"), name);
     assert.equal(open.says("screen.shell.aside-no-reason"), name === "dismissed", name);
     assert.ok(op === null ? open.says("screen.question.aside-cite") : open.acts.includes(op), name);
+    // canon:zq7qze — The system's judgment of a find is a labeled signal, never a grade, a stored score or a ranking
+    if (op === null) assert.ok(open.says("screen.question.hunch-how") && open.says("screen.assistant.held-later"));
     assert.ok(!open.acts.some((act) => act.startsWith("set_") && act.endsWith("_aside") && act.includes("hyp")), name);
     const since = drawn({
       readings: { ...read({}, name === "findsAside" ? [later] : undefined), again, [name]: of({ taken }) },
