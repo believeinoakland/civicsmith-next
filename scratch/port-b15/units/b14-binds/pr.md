@@ -28,6 +28,8 @@
 13. That an office is outside all of a body shows nothing of a law or a policy that another issued and that body only adopted; of a standard it does. *Cost:* of a State's law that the city adopted it stays open whether it binds such an office.
 14. Where a rule binds, a published record gives as its reason the ground that makes it, and no other that was looked at.
 
+15. That a body above the office and the one that made or adopted a rule came to be read as one, or ceased to, is a change of the rule, told to whoever hears of the line there and sees that the rule is that body's. *Why:* the rule comes to bind by it, and no feed tells of a correction.
+
 **Contract changes beyond the drawings:** `BindingFact.allOf`, and among the facts of `bindingTurnsOn` each adoption by a body all of whose rules an office is outside of, though no line leads there; `BindingTurnsOn.lines` has the lines to an office above that is outside too; the reason's order; `removed` tells of an adoption above; `AnalysisStart.lineSeenBy`, since analysis can't ask `substrate/organisations`; `NormShown.changed` (ruling 7).
 
 **For Arch when it lands:** the last line of `3va9ag` ("Not built yet...") goes.

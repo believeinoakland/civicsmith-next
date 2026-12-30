@@ -1,3 +1,5 @@
+diff --git a/packages/slice/citing/contract.ts b/packages/slice/citing/contract.ts
+index de1f8a41a..772d1281e 100644
 --- a/packages/slice/citing/contract.ts
 +++ b/packages/slice/citing/contract.ts
 @@ -1,8 +1,8 @@
@@ -22,7 +24,7 @@
  
  import type { Jurisdiction } from "@civicsmith/found-civil-time";
  import type { ContentAddress, Extent } from "@civicsmith/found-passages";
-@@ -180,6 +182,7 @@
+@@ -180,6 +182,7 @@ import {
    openSuggestedVersions as openSuggestedVersionsImpl,
    readVersion as readVersionImpl,
    restoreLeg as restoreLegImpl,
@@ -30,7 +32,7 @@
    setAsideSuggestedVersion as setAsideSuggestedVersionImpl,
    statementsBearing as statementsBearingImpl,
    suggestedAgainst as suggestedAgainstImpl,
-@@ -210,11 +213,12 @@
+@@ -210,11 +213,12 @@ export type { ChangedFirst, ExpungedPlace, NothingThere } from "@civicsmith/slic
  // ---- binding ----
  
  /** What this package declares to the store and to ops: its name, the meaning scope, its tables and its dependencies.
@@ -48,7 +50,7 @@
  // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
  export const CITING_PACKAGE: PackageDeclaration<MeaningScope> = CITING_PACKAGEImpl;
-@@ -228,13 +232,12 @@
+@@ -228,13 +232,12 @@ export type Citing = Branded<object, "Citing">;
  /** What it is given at startup: its store handle; its holds on ops, the scheduler, work, bound with `VERSION_WORK`,
   *  and items, bound with `CITING_ITEMS`; the two handles of `slice/question-keeping`, and those of `slice/inquiry`
   *  and `slice/question-reading`; what exploring found against a question (`FindsAgainstReader`), and what an AI had
@@ -68,7 +70,7 @@
  // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
  export type CitingStart = {
    readonly store: PackageStore;
-@@ -330,17 +333,17 @@
+@@ -330,17 +333,17 @@ type ActRefused =
  // that becomes one so comes off. The statements recorded with a leg stay through a narrowing or an adoption, since a
  // leg must not read stronger for being moved; a member takes one off by `applyStatement`.
  //
@@ -96,7 +98,7 @@
  //     question divided
  //
  // The set of reasons is the one the leg has at the write. A leg of the machine's that a member carries into a version
-@@ -363,12 +366,11 @@
+@@ -363,12 +366,11 @@ export type LegsOver = "legs_over";
  export const LEGS_MAX: 500 = LEGS_MAXImpl;
  
  /** Takes a question, what the leg rests on, whether it supports the claim or cuts against it, the letters stated,
@@ -114,7 +116,7 @@
   *
   *  A passage is made content first and the leg written after, so that a call stopped between them leaves a passage
   *  nobody cites. Nothing the assistant marked or read is part of the question until this act names it, and it loses
-@@ -422,10 +424,10 @@
+@@ -422,10 +424,10 @@ export const withdrawLeg: Op<
    "authored"
  > = withdrawLegImpl;
  
@@ -129,7 +131,7 @@
  // canon:nemf46 — A hunch is declared, never tacit, and carries its author and date
  // canon:1zq178 — A retired object is not citable by any path
  export const restoreLeg: Op<
-@@ -498,7 +500,6 @@
+@@ -498,7 +500,6 @@ export type HunchUncleared = "hunch_uncleared";
  export type NotAHunch = "not_a_hunch";
  /** Without the hunch no supporting leg is left in the basis, or none in its set of reasons, so the claim does not hold
   *  without it. */
@@ -137,7 +139,7 @@
  export type NeedsTheHunch = "needs_the_hunch";
  /** The record earns the leg no connection to the question, so nothing shows what the hunch supposed. */
  // canon:wg4kft — A hunch or bias is graded as true only when the evidence supports it through solid reasoning
-@@ -535,7 +536,6 @@
+@@ -535,7 +536,6 @@ export const clearHunch: Op<
  // ---- sets of reasons ----
  
  /** The legs were grouped before, or said to be all needed, and no reason is given for changing that. */
@@ -145,7 +147,7 @@
  export type RegroupingUnexplained = "regrouping_unexplained";
  /** Takes a question, how the member saw it, the sets of reasons they assert are each enough by themselves, and why the
   *  grouping changes, or `null` where nobody has said yet, and writes the grouping of the live basis whole. A supporting
-@@ -581,12 +581,13 @@
+@@ -581,12 +581,13 @@ export const VERSIONS_MAX: 200 = VERSIONS_MAXImpl;
   *  `null` where there is none or that one was expunged; who wrote it and when; its state, with who moved it there,
   *  when and why, `null` where nobody has, the reason being `null` where none was given or it was expunged since;
   *  whether it is hidden, which is a matter of display alone; that its legs were grouped otherwise than its origin's,
@@ -165,7 +167,7 @@
  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
  // canon:2x4bv8 — Why the evidence is shared and the thinking is not
  // canon:7t05mf — Every leg is needed by default; independent sufficiency is claimed set by set
-@@ -610,6 +611,7 @@
+@@ -610,6 +611,7 @@ export type VersionListed = {
      readonly proposal: WorkProposalId;
      readonly run: RunId | null;
      readonly uptake: Uptake<JsonValue>["uptake"] | null;
@@ -173,7 +175,7 @@
    } | null;
    readonly legLeftBehind: boolean;
    readonly digest: Sha256Hex;
-@@ -661,14 +663,13 @@
+@@ -661,14 +663,13 @@ export type VersionLegless = "version_legless";
  /** Takes a question, how the member saw it, the version it is derived from, or `null` for the live basis, a name,
   *  what this account is and why it differs, its claim or `null`, the legs it takes from there, their sets of
   *  reasons, why they are grouped otherwise than there, or `null` where they are not, the mark of a machine's draft,
@@ -195,7 +197,7 @@
  // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
  // canon:crekvg — Clearing a hunch means the case still holds without it
  // canon:trfjmv — A hunch carries no grade and counts for nothing in any strength reading
-@@ -718,10 +719,10 @@
+@@ -718,10 +719,10 @@ export type VersionUndecided = "version_undecided";
  export type SuggestionSetAside = "suggestion_set_aside";
  
  /** Takes a question, a version, the state it is to be in, why, or `null` where it is to be considered or accepted,
@@ -210,7 +212,7 @@
  // canon:ak61a3 — A version is suggested, considering, accepted or rejected, and only a member moves it
  // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance
  export const moveVersion: Op<
-@@ -778,6 +779,19 @@
+@@ -778,6 +779,19 @@ export type VersionProposal = {
    }[];
  };
  
@@ -230,7 +232,7 @@
  /** Takes a proposed version and holds it as a suggestion, listed among the question's versions at `suggested` and
   *  labeled the machine's, or as the member's who proposed it themselves, or refuses it whole. One made in a run over a
   *  hidden project is seen in that project alone until a member takes it up. It is apart from the question's document,
-@@ -789,18 +803,7 @@
+@@ -789,18 +803,7 @@ export type VersionProposal = {
  export const suggestVersion: Op<
    Proposed<VersionProposal>,
    ProposalHeld,
@@ -250,7 +252,7 @@
    "propose"
  > = suggestVersionImpl;
  
-@@ -832,20 +835,21 @@
+@@ -832,20 +835,21 @@ export const openSuggestedVersions: Op<
    "look"
  > = openSuggestedVersionsImpl;
  
@@ -284,7 +286,7 @@
  // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
  // canon:ak61a3 — A version is suggested, considering, accepted or rejected, and only a member moves it
-@@ -853,49 +857,20 @@
+@@ -853,49 +857,20 @@ export type SuggestionUnknown = "suggestion_unknown";
  export const acceptSuggestedVersion: Op<
    Acceptance<VersionProposal>,
    QuestionWritten & { readonly version: VersionListed },
@@ -339,10 +341,12 @@
    "authored"
  > = acceptSuggestedForTeamImpl;
  
-@@ -913,19 +888,30 @@
+@@ -911,21 +886,32 @@ export const setAsideSuggestedVersion: Op<
  
- // Rule: suggested against a claim. What counts is a suggested version with a leg that cuts against, or a find that does,
- // where the question doesn't hold the thing as cutting against already: in its live basis, withdrawn from it, or in a
+ // ---- what is suggested against a question's claim, and not connected to it ----
+ 
+-// Rule: suggested against a claim. What counts is a suggested version with a leg that cuts against, or a find that does,
+-// where the question doesn't hold the thing as cutting against already: in its live basis, withdrawn from it, or in a
 -// version of it, since a member has connected that; a find on a document is held where such a leg is on any part of it. A
 -// thing held as support alone is no answer to it, so it stays to be decided on. It is open while no member
 -// has decided on it, and then taken up, which ends it here once the question holds each such leg of it, or set aside.
@@ -350,7 +354,9 @@
 -// left out, and so, without a word or a number, is a suggestion that rests on anything the call may not see: a thing it
 -// names, a hidden project that it was made for, or what its AI had read as it made it, or was at work on, of which its
 -// words may tell though no leg names it; and so is one that rests on a document expunged since.
-+// version, since a member has connected that; a find on a document is held where such a leg is on any part of it. A
++// Rule: suggested against a claim. What counts is a find that cuts against, or a suggested version with a leg that does
++// and the finding's claim word for word, where the question doesn't hold the thing so already: in its live basis,
++// withdrawn from it, or in a version; a find on a document is held where such a leg is on any part of it. A
 +// thing held as support alone doesn't end it. It is open while no member has decided on it, and then taken up, which
 +// ends it once the question holds each such leg so, or set aside. Of the open ones only an AI's are told, since a
 +// member's own holds nothing up. A question that the call may not see is left out, and so, without a word or a number,
@@ -359,15 +365,15 @@
 +// one that rests on a document expunged since.
 +//
 +// Rule: another answer. A version that an AI suggested and nobody took up, open or set aside, is another answer than a
-+// finding's where the rule above doesn't count it, its claim isn't word for word that of the version the finding stands
-+// on (one without a claim is another too), and not each thing it rests on is held as cutting against that claim: in the
-+// live basis, withdrawn from it, or in a version that states the claim. An owner of the case's project says whether it
-+// speaks against the claim (`sayWhetherAgainst`). Until one has, it is undecided, one set aside too. Said to, it is
-+// suggested against the claim: undecided while open, until each thing is so held or it is set aside; and taken up, its
-+// evidence counts against the claim (`takenUp`). Said not to, it is in none of the three reads. The project's last word
-+// holds, for that claim in whichever version states it word for word; in another project or of another claim it is
-+// asked anew, and so once the version it was said of is expunged. A word of a project whose work the call may not read
-+// counts as not said.
++// finding's where its claim isn't word for word that of the version the finding stands on (one without a claim is
++// another too), and what supports it isn't all held as cutting against that claim: in the live basis, withdrawn from
++// it, or in a version that states the claim. What cuts against it says nothing of that claim. An owner of the case's
++// project says whether it speaks against the claim (`sayWhetherAgainst`). Until one has, it is undecided, one set aside
++// too. Said to, it is suggested against the claim: undecided while open, until what supports it is so held or it is set
++// aside; and taken up, its evidence counts against the claim (`takenUp`). Said not to, it is in none of the three
++// reads. The project's last word holds, for that claim in whichever version states it word for word; in another project
++// or of another claim it is asked anew, and so once the version it was said of is expunged. A word of a project whose
++// work the call may not read counts as not said.
  
  /** What exploring found that cuts against a question, as its owner tells the call: the find; the question; the thing
 - *  found; how it was judged, or `null` where those words went; what the AI had read as it judged it, any of which those
@@ -381,7 +387,7 @@
  // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
  export type FindAgainst = {
    readonly find: string;
-@@ -940,22 +926,64 @@
+@@ -940,22 +926,64 @@ export type FindAgainst = {
  /** Answers the finds on these questions that cut against them. */
  export type FindsAgainstReader = (ctx: CallContext, questions: readonly QuestionId[]) => readonly FindAgainst[];
  
@@ -452,7 +458,7 @@
  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
  export type SuggestionAgainst = {
    readonly from: AgainstFrom;
-@@ -967,47 +995,50 @@
+@@ -967,47 +995,50 @@ export type SuggestionAgainst = {
    readonly at: Instant;
    readonly cut: boolean;
  };
@@ -521,7 +527,7 @@
    readonly aside: Omit<SetAside, "by"> | null;
    readonly legs: readonly {
      readonly opens: Id<string>;
-@@ -1019,53 +1050,59 @@
+@@ -1019,53 +1050,59 @@ export type WholeSuggestion = {
    readonly names: readonly Id<string>[];
    readonly cut: boolean;
  };
@@ -602,7 +608,7 @@
  export type LegIn =
    | { readonly in: "live" }
    | {
-@@ -1083,7 +1120,6 @@
+@@ -1083,7 +1120,6 @@ type LegInRefused = VersionUnknown | VersionUndecided | VersionNameRefused | Ver
   *  there than was read, or may; `wordsWider`, whether those words are of a wider place than the part; and what the
   *  document's words may be used for, `null` where nothing limits it. It is worked out as it is asked for, is labeled as
   *  the machine's work, and judges nothing. */
@@ -610,7 +616,7 @@
  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
  // canon:4s7mpn — Attestation is verification: outside the cap arithmetic, scoped to its extent, and a member's act
  export type NarrowerPart = {
-@@ -1115,10 +1151,22 @@
+@@ -1115,10 +1151,22 @@ export const narrowerParts: Op<
    "look"
  > = narrowerPartsImpl;
  
@@ -637,7 +643,7 @@
  // canon:rc826r — Narrowing is a member's act that writes a new version of the basis, one leg narrower
  // canon:k73qpv — Narrow
  // canon:1v4qxp — A citation of a portion refers only to that portion, and earns only from what is in it
-@@ -1131,17 +1179,7 @@
+@@ -1131,17 +1179,7 @@ export const narrowLeg: Op<
      readonly limited?: boolean;
    },
    QuestionWritten & { readonly leg: LegShown; readonly version: string | null },
@@ -656,7 +662,7 @@
    "authored"
  > = narrowLegImpl;
  
-@@ -1167,10 +1205,9 @@
+@@ -1167,10 +1205,9 @@ export type NotANewerCopy = "not_a_newer_copy";
  export type NothingToKeep = "nothing_to_keep";
  
  /** Takes a question, a leg, where it is, a newer copy of its document (or its own document, read again since), the
@@ -670,7 +676,7 @@
  // canon:x3v5c1 — The member adopts or keeps; either act closes the notice, and a machine may do neither
  // canon:ge2m5x — The record never moves an authored edge's target without a member's act, even when the passage is byte-identical
  // canon:rmtb4v — Silence is earned, and only a member re-points a reference
-@@ -1184,18 +1221,7 @@
+@@ -1184,18 +1221,7 @@ export const adoptNewerCopy: Op<
      readonly limited: boolean;
    },
    QuestionWritten & { readonly leg: LegShown; readonly version: string | null },
@@ -690,7 +696,7 @@
    "authored"
  > = adoptNewerCopyImpl;
  
-@@ -1268,11 +1294,10 @@
+@@ -1268,11 +1294,10 @@ export type LensUntold = "lens_untold";
  
  // ---- what a conclusion's words never say ----
  
@@ -706,7 +712,7 @@
  //
  // Rule: words that accuse. A conclusion is refused while words that a member adopts or writes in it say that somebody
  // violated, broke or failed to follow a rule, or that they followed one (`accusingUnlessGiven` of
-@@ -1293,17 +1318,17 @@
+@@ -1293,17 +1318,17 @@ export type LensUntold = "lens_untold";
  // So whatever of a conclusion a case states is judged here as the case judges it (`words_accuse` of
  // `slice/case-judging`), but that the case is asked once more, over what it quotes itself.
  //
@@ -734,7 +740,7 @@
  
  /** Which words of a conclusion accuse: the claim; the name or the statement of a set of reasons; what would overturn it;
   *  or what is said beside it. */
-@@ -1315,12 +1340,11 @@
+@@ -1315,12 +1340,11 @@ export type AccusingIn = "claim" | "reasons" | "falsifier" | "beside";
  // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
  // canon:kg2pxq — That a rule was broken is stated only in a determination, which belongs to Action
  export type WordsAccuse = "words_accuse";
@@ -752,7 +758,7 @@
  // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
  export type ReasonsWithheld = "reasons_withheld";
  /** What a package that concludes a version by its own act has a member say with it: what would overturn it, `null` where
-@@ -1344,28 +1368,46 @@
+@@ -1344,28 +1368,46 @@ export const judgeConclusionWords: (
  // ---- concluding outside any project ----
  
  /** The version is neither accepted nor the member's own. */
@@ -812,7 +818,7 @@
  // canon:pz65rc — Concluding
  // canon:sda1e6 — A project's conclusion is written on the project; a question outside any project carries its own
  // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
-@@ -1390,24 +1432,7 @@
+@@ -1390,24 +1432,7 @@ export const concludeQuestion: Op<
      readonly limited?: boolean;
    },
    QuestionJudged & { readonly conclusion: OwnConclusion },
@@ -838,7 +844,7 @@
    "authored"
  > = concludeQuestionImpl;
  
-@@ -1423,25 +1448,21 @@
+@@ -1423,25 +1448,21 @@ export type PartAsked = {
    readonly legs: readonly string[];
  };
  /** Fewer than two questions are to come of it, or more than 20. */
@@ -871,7 +877,7 @@
  // canon:nk4zry — An inquiry can be divided into two or more
  // canon:qrbnq1 — Dividing needs an authored reason, and the parent records where every leg went
  // canon:y0j0xt — A division needs two children with a leg each, places every leg, and is final
-@@ -1483,18 +1504,18 @@
+@@ -1483,18 +1504,18 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  /** Takes a question in any state, how the member saw it, what is to go of what it shows now, the ground and why, and
   *  removes that for good, with all that the question holds and shows no longer: every earlier state of its words,
   *  notes and reasons, a divided one's among them. With no place named, all that goes, and nothing that it shows now
@@ -899,7 +905,7 @@
  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
  // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-@@ -1556,13 +1577,13 @@
+@@ -1556,13 +1577,13 @@ export type CitationMovedCode =
   *  only by who may see the question and all it names.
   *
   *  A Noticed item for each pairing of a leg and a newer copy of its document, or its own document's new reading, or
@@ -920,7 +926,7 @@
  // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
  // canon:0tm14p — A and B are unaffected and raise no notice; C and not found are affected; undetermined is notified as undetermined
  // canon:rmtb4v — Silence is earned, and only a member re-points a reference
-@@ -1610,10 +1631,10 @@
+@@ -1610,10 +1631,10 @@ export const versionStanding: (
  ) => Outcome<VersionStanding, QuestionUnknown | VersionUnknown> = versionStandingImpl;
  
  /** Takes the handle, the open transaction of the package that acts, in the meaning scope, or `null` where the act is
@@ -935,7 +941,7 @@
  // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
  export const acceptOwnVersion: (
    citing: Citing,
-@@ -1703,8 +1724,8 @@
+@@ -1703,8 +1724,8 @@ export type OpenedFor = {
   *  `surfaceQuestion` of `slice/inquiry` does; or refuses. A question a member's act opens is opened as
   *  `openQuestion` of `slice/inquiry` opens one, and warns as it does, its legs landing with it, cited by that member
   *  in no set of reasons, or refused where what one names moved since it was made ready, was taken out of use or was
@@ -946,7 +952,7 @@
  // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
  // canon:xby15b — Only a member adopts, defers or sets aside a proposed finding; a machine may open a question from it
  // canon:3k3wbp — A requirement can become a question, one question per requirement
-@@ -1751,27 +1772,7 @@
+@@ -1751,27 +1772,7 @@ export const concludeFor: (
    },
  ) => Outcome<
    { readonly seen: Seen; readonly conclusion: ConclusionMade },
