@@ -337,6 +337,7 @@ export const REFUSED_WORDS = {
   "refusal.fact.step_part": "Part of the step",
   "refusal.fact.input": "What it is worked out from",
   "refusal.fact.operand": "One side is in",
+  "refusal.fact.portion": "Part of the rule",
   "refusal.fact.row": "Row",
   "refusal.fact.column": "Column",
   "refusal.fact.document": "Document",

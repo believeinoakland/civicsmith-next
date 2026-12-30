@@ -225,9 +225,11 @@ export function coveredByForm(making: Making, evidence: CopyEvidence): Composed[
       return one !== null && unlooked.has(String(one.stated)) ? [String(material)] : [];
     }),
   );
-  /** Whether what tells of the act of a determination, its rules apart, was read in such a document, or can't be told. */
+  /** Whether what tells of the act of a determination, its rules apart, was read in such a document, a number of what it
+   *  concerned or the day of the larger event among it, or can't be told. */
   const isActOf = ({ determination }: CaseDetermination): boolean => {
     if (kept.size === 0) return false;
+    if ([...(making.actsFrom.get(determination) ?? [])].some((document) => kept.has(document))) return true;
     const [rests] = making.state.determinations?.restsOn(making.project, [{ determination }], []) ?? [];
     return rests == null || rests.some((on) => "document" in on && kept.has(String(on.document)));
   };
@@ -303,33 +305,47 @@ const inLens = (
   statement: { set: unknown; statement: unknown },
 ) => {
   const lens = lensFor(given.bias, ctx, project as Id<string>);
-  return (
-    lens.inForce === true && lens.statements.some(({ set, id }) => set === statement.set && id === statement.statement)
-  );
+  if (lens.inForce === null) return null;
+  return lens.inForce && lens.statements.some(({ set, id }) => set === statement.set && id === statement.statement);
 };
 /** Whether a member may see what each cite of a draft names. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export const seesCited = (state: State, ctx: CallContext, project: Id<string>, cites: readonly DraftCite[]) => {
+  const isSeen = sightOf(state, ctx, project, cites);
+  return eachOf(cites, (cite) => isSeen(cite) === true);
+};
+/** Whether nobody at all may see what each cite names any more: not even whoever may see the whole record does. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const goneCited = (state: State, project: Id<string>, cites: readonly DraftCite[]) => {
+  const isSeen = sightOf(state, state.given.whole(), project, cites);
+  return eachOf(cites, (cite) => isSeen(cite) === false);
+};
+/** Whether a call sees what a cite names, asked of one of these after another; `null` where that can't be told. */
+function sightOf(
+  state: State,
+  ctx: CallContext,
+  project: Id<string>,
+  cites: readonly DraftCite[],
+): (cite: DraftCite) => boolean | null {
   const conflictOf = conflictsOf(state, cites);
-  return eachOf(cites, (cite) => {
+  return (cite) => {
     const { given } = state;
     switch (cite.to) {
       case "finding":
         return questionOf(given.inquiries, ctx, cite.question).ok;
-      case "leg":
-        return (
-          basesOf(state, ctx, cite.question)?.some(({ legs }) =>
-            legs.some(({ leg, seen }) => leg === cite.leg && seen),
-          ) === true
-        );
+      case "leg": {
+        if (!questionOf(given.inquiries, ctx, cite.question).ok) return false;
+        const bases = basesOf(state, ctx, cite.question);
+        return bases?.some(({ legs }) => legs.some(({ leg, seen }) => leg === cite.leg && seen)) ?? null;
+      }
       case "material":
         return seesMaterial(state, ctx, cite.document);
       case "calculation":
-        return calculationIn(state, { of: ctx }, cite.calculation).ok;
+        return toldBy(calculationIn(state, { of: ctx }, cite.calculation), "calculation_unknown");
       case "timeline":
         return eventListed(given.time, ctx, cite.occurrence) !== null;
       case "look":
-        return readLook(given.looks, ctx, cite.look as LookId).ok;
+        return toldBy(readLook(given.looks, ctx, cite.look as LookId), "look_unknown");
       case "lens":
         return inLens(state, ctx, project, cite.statement);
       case "contradiction": {
@@ -341,14 +357,21 @@ export const seesCited = (state: State, ctx: CallContext, project: Id<string>, c
       case "action":
       case "determination":
       case "outcome":
-        return slotSees(state, ctx, project, cite);
+        // While nothing fills the slot, nobody can tell.
+        return (cite.to === "action" ? state.outwardActs : state.determinations) === null
+          ? null
+          : slotSees(state, ctx, project, cite);
       case "level":
       case "exclusion":
       case "previous_edition":
         return true;
     }
-  });
-};
+  };
+}
+/** Whether a read gave what was asked for: `false` where it knows of none, and `null` where it refused for another
+ *  reason. */
+const toldBy = (read: { readonly ok: boolean; readonly code?: string }, unknown: string): boolean | null =>
+  read.ok ? true : read.code === unknown ? false : null;
 
 /** Whether what each cite names, with all it rests on, may be told to a reader outside the team now. Of a
  *  copy asked about (`stated`), a document `reached` is one that it states or has behind what it states, with its source
@@ -500,7 +523,7 @@ export function mayShowCited(
         return subject.kind === "address" || subject.kind === "described" || subject.kind === "lead";
       }
       case "lens":
-        return inLens(state, whole, project, cite.statement);
+        return inLens(state, whole, project, cite.statement) === true;
       case "contradiction": {
         const one = conflictOf(cite.contradiction);
         return one !== null && isSideShown(one.a, one.readFrom.a) && isSideShown(one.b, one.readFrom.b);

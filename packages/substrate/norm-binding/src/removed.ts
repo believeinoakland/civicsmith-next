@@ -96,8 +96,58 @@ export const listRemoved = (
   return removedNotes(keeps(state), ctx, { of, field: kind }, { holds: "several", rests, about });
 };
 
+/** The rows by which the answer whether a norm binds a body may turn, those that went among them: what was recorded of the
+ *  norm for the body; the adoptions of it by a body above; what records either as outside; and the adoptions by a body
+ *  that one is outside all of, though no line leads there. Each of the four is told of by itself, since none stands in
+ *  for another. Of the last two, one bears on the norm by the other: neither is told to whom the other is hidden. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function turningOn(
+  state: BindingState,
+  ctx: CallContext,
+  norm: Norm,
+  { isBody, isAbove }: Bodies,
+  isLeftOut: (row: Row, read: ReadThen) => boolean,
+) {
+  const of = (kind: CitingKind, rows: readonly Row[]) =>
+    rows.map((row) => ({ kind, row, read: readThen(kind, row) })).filter(({ row, read }) => !isLeftOut(row, read));
+  const adopted = of("adoption", held(state, "adoption", norm.id, null));
+  const by = (isMeant: (body: string) => boolean) => adopted.filter(({ row }) => isMeant(text(row.body)));
+  /** Whether the call sees the fact, or is told that it went. */
+  const isHeard = ({ kind, row, read }: (typeof adopted)[number]): boolean =>
+    rowSeen(state, ctx, kind, row) ||
+    removedNotes(
+      keeps(state),
+      ctx,
+      { of: norm.id, field: kind },
+      { holds: "several", rests: asRead(state, ctx, read), about: "party" },
+    ).length > 0;
+  const from = [
+    ...("entity" in norm.issuer ? [norm.issuer.entity as string] : []),
+    ...adopted.filter(isHeard).map(({ row }) => text(row.body)),
+  ].map((body) => state.isBody(body));
+  const isEither = (body: string) => isBody(body) || isAbove(body);
+  const isOutside = ({ row }: (typeof adopted)[number]) => isEither(text(row.body));
+  const outsideOf = (isMeant: (body: string) => boolean) =>
+    of("outside", outsideHeldAt(state, norm, isMeant)).filter(isOutside);
+  const allOf = outsideOf(() => true)
+    .filter(({ row }) => row.all_of !== null && rowSeen(state, ctx, "outside", row))
+    .map(({ row }) => state.isBody(text(row.all_of)));
+  const isCarried = !isDecision(norm.kind);
+  return [
+    [
+      ...by(isBody),
+      ...(["imposition", "reliance"] as const).flatMap((kind) => of(kind, held(state, kind, norm.id, isBody))),
+    ],
+    isCarried ? by(isAbove) : [],
+    outsideOf((body) => from.some((is) => is(body))),
+    isCarried ? by((body) => !isEither(body) && allOf.some((is) => is(body))) : [],
+  ];
+}
+/** Whether a body is the one asked about, and whether it is one above it. */
+type Bodies = { readonly isBody: (body: string) => boolean; readonly isAbove: (body: string) => boolean };
+
 /** What the call is told went from the answer whether a norm binds a body, worked out by the norms that lead to it: of
- *  each, what was recorded for the body after the last that the call still sees, since what went before that one was
+ *  each, what was recorded after the last that the call still sees, since what went before that one was
  *  answered by it already; and what went of an event that this last rests on, by which it may count from another day.
  *  What the question leaves out counts for nothing here either. */
 // canon:tnxf4b — The removal of cited material is never silent
@@ -107,30 +157,28 @@ export function bindingRemoved(
   ctx: CallContext,
   asked: NormId,
   leading: readonly NormId[],
-  isBody: Whose,
+  bodies: Bodies,
   without: ReadonlySet<string>,
 ): readonly RemovedNote[] {
   const gaveWay = bundlesGaveWay(state.given.record, ctx);
   if (gaveWay.size === 0) return [];
   const events = new Set<Id<string>>();
-  const rests = leading.flatMap((norm) => {
-    const each = (["adoption", "imposition"] as const).flatMap((kind) =>
-      held(state, kind, norm, isBody).map((row) => ({ kind, row, read: readThen(kind, row) })),
-    );
-    // Who sees each is judged only where one was read in such a letter, or rests on an event, which may have been.
-    const mayBeGone = ({ readIn, seenBy }: ReadThen): boolean =>
-      readIn.some((document) => gaveWay.has(document)) || seenBy.some((id) => id.startsWith("EVT-"));
-    if (!each.some(({ read }) => mayBeGone(read))) return [];
-    const facts = each.flatMap(({ kind, row, read }) =>
-      [{ row, read, isSeen: rowSeen(state, ctx, kind, row) }].filter(
-        ({ row, read }) => ![text(row.id), ...read.seenBy].some((one) => without.has(one)),
-      ),
-    );
-    const last = Math.max(...facts.filter(({ isSeen }) => isSeen).map(({ read }) => Date.parse(read.at)));
-    for (const { read } of facts.filter(({ isSeen, read }) => isSeen && Date.parse(read.at) === last))
-      for (const id of read.seenBy) if (id.startsWith("EVT-")) events.add(id);
-    return facts.flatMap(({ read }) => (Date.parse(read.at) > last ? asRead(state, ctx, read) : []));
-  });
+  const norms = leading.flatMap((id) => state.norm(ctx, id) ?? []);
+  const isLeftOut = (row: Row, { seenBy }: ReadThen): boolean =>
+    [text(row.id), text(row.body), ...seenBy].some((one) => without.has(one));
+  const rests = norms
+    .flatMap((norm) => turningOn(state, ctx, norm, bodies, isLeftOut))
+    .flatMap((each) => {
+      // Who sees each is judged only where one was read in such a letter, or rests on an event, which may have been.
+      const mayBeGone = ({ readIn, seenBy }: ReadThen): boolean =>
+        readIn.some((document) => gaveWay.has(document)) || seenBy.some((id) => id.startsWith("EVT-"));
+      if (!each.some(({ read }) => mayBeGone(read))) return [];
+      const facts = each.map(({ kind, row, read }) => ({ read, isSeen: rowSeen(state, ctx, kind, row) }));
+      const last = Math.max(...facts.filter(({ isSeen }) => isSeen).map(({ read }) => Date.parse(read.at)));
+      for (const { read } of facts.filter(({ isSeen, read }) => isSeen && Date.parse(read.at) === last))
+        for (const id of read.seenBy) if (id.startsWith("EVT-")) events.add(id);
+      return facts.flatMap(({ read }) => (Date.parse(read.at) > last ? asRead(state, ctx, read) : []));
+    });
   return oneEach([
     ...removedNotes(keeps(state), ctx, { of: asked, field: "binding" }, { holds: "one", rests, about: "party" }),
     ...[...events].flatMap((event) => eventsRemoved(state.given.time, ctx, { event }, "party")),

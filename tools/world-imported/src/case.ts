@@ -119,8 +119,8 @@ const LEASE_TEXT = keep(writeExtractedText([{ extent: PAGE, text: SIGNED }]));
 export const LETTER_BYTES = bytes("a letter the case names and does not carry");
 export const LETTER = sha256(LETTER_BYTES);
 
-const AT = "2026-09-01T10:00:00Z" as Instant;
-const ANA = { level: "name", name: "ana-ruiz" } as const;
+export const AT = "2026-09-01T10:00:00Z" as Instant;
+export const ANA = { level: "name", name: "ana-ruiz" } as const;
 const target = (given: Record<string, unknown>) => {
   const made = readLegTarget(given);
   return made.ok ? made.value : assert.fail(JSON.stringify(made));
@@ -156,7 +156,7 @@ const legOn = (inquiry: string): CaseLeg =>
 const MINUTES_ID = "INFO-2026-2b8d4k6m9p3r5t7w";
 const LEASE_ID = "INFO-2026-0002-port-lease";
 const LETTER_ID = "INFO-2026-0003-port-letter";
-const material = (sha: Sha256Hex, id: string, title: string, text: Sha256Hex | null): Material =>
+export const material = (sha: Sha256Hex, id: string, title: string, text: Sha256Hex | null): Material =>
   ({
     is: "document",
     sha256: sha,
@@ -502,6 +502,14 @@ export async function pack(document: CaseDocument, by: Key, { partOf = () => 1, 
   for (const { inputs } of document.calculations)
     for (const { sha256: sha } of inputs)
       if (sha !== null) files.set(pathOf({ is: "calculation_input", sha256: sha }), bytesOf(sha));
+  for (const { rules = [] } of document.determinations)
+    for (const rule of rules)
+      if (!("none" in rule))
+        for (const entry of [
+          { is: "rule_list", sha256: rule.list.sha256 },
+          { is: "place_profile", sha256: rule.by.place.sha256 },
+        ] as const)
+          files.set(pathOf(entry), bytesOf(entry.sha256));
   files.set(
     pathOf({ is: "complete_edition" }),
     bytes(writeCompleteEdition(document, sha256(text), keys, "Harbor Watch")),

@@ -44,6 +44,7 @@ const started = starter("substrate-policies", (w) => {
     time: timeOf(w),
     jurisdiction: w.jurisdiction,
     readAs: (body) => reading.office(body),
+    partsOf: (ctx, body) => reading.parts(ctx, body),
     clock: w.clock,
   });
   const laws = value(

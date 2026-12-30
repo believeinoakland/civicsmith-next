@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { evaluate, type Figure, type Recipe, type TableInput } from "@civicsmith/found-calc";
 import { contentAddress, type Extent, readExtent } from "@civicsmith/found-passages";
+import type { ActNamed } from "@civicsmith/found-rule-questions";
 import { normalizeKey, type SshPublicKey } from "@civicsmith/found-signatures";
 import {
   type Id,
@@ -527,10 +528,18 @@ export const judged = (over: Partial<NormJudged> = {}): NormJudged => ({
   questions: [],
   ...over,
 });
+/** The data of an act that is told by its office alone. */
+export const namedOf = (office: string): ActNamed => ({
+  ...{ kind: "other", days: null, office: { name: office, numbers: [] }, concerned: [], parties: [] },
+  ...{ within: null, rows: [], settles: false },
+});
 /** That the Port Board approved the lease against its own rules. */
 export const determination = (over: Partial<CaseDetermination> = {}): CaseDetermination => ({
   determination: "DETR-2026-2k7m2p9qa3xtn6bw" as Id<"DETR">,
-  act: { what: "It approved the harbor lease", office: "The Port Board", when: null, actedBy: ["Bo Chen"] },
+  act: {
+    ...{ what: "It approved the harbor lease", named: namedOf("The Port Board"), office: "The Port Board" },
+    ...{ when: null, actedBy: ["Bo Chen"] },
+  },
   rests: [{ from: "this_case", finding: "lease" }],
   norms: [judged()],
   cause: { says: "The agenda left the vote out", shownBy: [{ to: "material", material: MINUTES }] },
@@ -542,7 +551,10 @@ export const determination = (over: Partial<CaseDetermination> = {}): CaseDeterm
 export const complied = (over: Partial<CaseDetermination> = {}): CaseDetermination =>
   determination({
     determination: "DETR-2026-3k7m2p9qa3xtn6bw" as Id<"DETR">,
-    act: { what: "It put the new lease to a vote", office: "The Port Board", when: null, actedBy: [] },
+    act: {
+      ...{ what: "It put the new lease to a vote", named: namedOf("The Port Board"), office: "The Port Board" },
+      ...{ when: null, actedBy: [] },
+    },
     rests: [
       {
         from: "published",
@@ -1034,6 +1046,7 @@ export function everyForm(): CaseDocument {
       determination({
         act: {
           what: "It approved the harbor lease",
+          named: namedOf("The Port Board"),
           office: "The Port Board",
           when: { ...due, value: "2024-03-03", precision: "day" },
           actedBy: ["Bo Chen", "Dee Park"],

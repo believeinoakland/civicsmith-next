@@ -195,5 +195,7 @@ export const THINKING_MOVED: Fault<C.ThinkingJudgedSince> = {
   facts: [],
   reason: reason("thinking_judged_since"),
 };
+/** What stops a signing by itself, whatever is found of its case, as a fault. */
+export const faultOf = (over: Reason): Fault<never> => ({ code: over.why as never, facts: [], reason: over });
 /** Something can't be asked or read now. */
 export const LATER: Fault = { code: "files_unavailable", facts: [], reason: null };

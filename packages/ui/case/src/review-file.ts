@@ -3,6 +3,7 @@
 
 import { codeWord, say, type WordKey } from "@civicsmith/edge-words";
 import type { CaseRule, StatementKind } from "@civicsmith/slice-case-document";
+import { thingsUnnamed } from "@civicsmith/slice-case-facts";
 import { type Evidence, factsOf } from "./case-seen.ts";
 import type { Answer } from "./ops.ts";
 
@@ -146,6 +147,9 @@ function actsIn(facts: Evidence | null): string {
       ? ""
       : `<h3>${[safe(act.what), safe(act.office), act.when === null ? word("screen.published.no-date") : safe(act.when.value)].join(" · ")}</h3>` +
         listed([
+          ...(thingsUnnamed(act.named).length === 0
+            ? []
+            : [word("screen.published.act-more", { names: thingsUnnamed(act.named).join("; ") })]),
           ...rules.map((rule) =>
             [
               `<strong>${safe(rule.citedAs)}</strong>`,

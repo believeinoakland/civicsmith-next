@@ -2444,6 +2444,13 @@ test("an office that relied on a rule and one outside it are listed apart from w
   assert.deepEqual(on("ordinance").act(OPS.recordOutside)?.args(given), {
     ...{ of: { norm: "STD-1" }, body: "ENT-2", cites, from: null, to: null, reason: "why" },
   });
+  // canon:84kats — An imprecise date is held as a band, graded, and never guessed
+  const since = (day: string) =>
+    on("ordinance")
+      .act(OPS.recordOutside)
+      ?.args({ ...given, typed: (name: string) => (name.includes("first") ? day : "") });
+  assert.equal((since(" 2023 ") as { from: string }).from, "2023");
+  assert.deepEqual(since("March 2023"), { missing: "screen.subject.date-form" });
   assert.equal(on("ordinance").act(OPS.recordReliance), undefined);
   assert.equal(on("court").act(OPS.recordOutside), undefined);
 });
@@ -2479,10 +2486,16 @@ test("an office's page lists what it is outside of, and a record of all of a bod
 
 const links = (...items: readonly object[]) => yes({ given: page(...items), more: {} });
 
-// canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+// canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 test("nothing is said to bind nobody that a body made, that a law takes in, or whose links could not be read", () => {
   const none = "screen.standard.whom-none";
-  assert.ok(!rule({ issuer: { entity: "ENT-2" } }, {}, {}, { referential: links() }).keys.includes(none));
+  const by = (kind: string) => rule({ kind, issuer: { entity: "ENT-2" } }, {}, {}, { referential: links() }).keys;
+  assert.ok(!by("policy").includes(none));
+  // It binds the parts of whoever made it too, but where it is a standard that nobody adopted, or was decided.
+  const parts = ["policy", "ordinance", "standard", "court"].filter((kind) =>
+    by(kind).includes("screen.standard.binds-parts"),
+  );
+  assert.deepEqual(parts, ["policy", "ordinance"]);
   const taken = {
     id: "NRF-9",
     kind: "law_incorporates",

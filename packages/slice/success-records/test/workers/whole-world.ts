@@ -1,5 +1,6 @@
 // The world of a whole case: `slice/case-evidence`, `slice/case-checks` and `slice/case-preparation` for real over the
 // world of this package, whose own slot fills theirs, as `app/plane` does. The team's outward acts alone are stood in for.
+
 import { beginUpload, finishUpload, putUploadPart } from "@civicsmith/intake-gathering";
 import { recordGiver } from "@civicsmith/intake-sources";
 import { registerRegisterFiles } from "@civicsmith/intake-text";
@@ -62,6 +63,7 @@ import {
   reviewCopiesOf,
 } from "@civicsmith/world-drafts";
 import { stancesOf } from "@civicsmith/world-stances";
+import { likeCasesOf } from "@civicsmith/world-stances/like-cases";
 import { docketOf, docketSigningOf, importingOf } from "@civicsmith/world-stances/reevaluating";
 import { determinationsForCases } from "../../contract.ts";
 import { successesOf, world } from "./world.ts";
@@ -180,6 +182,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
   );
   const checking = value(
     startCaseChecks({
+      likeCases: likeCasesOf(w),
       cover: authority.cover,
       store: own.store,
       ops: own.ops,
@@ -264,6 +267,7 @@ export const preparationOf = starter("slice-case-preparation", (w) => {
       position: authority.position,
       activeMember: authority.activeMember,
       everyProject: authority.everyProject,
+      owners: authority.owners,
       demandKinds: w.demandKinds,
       clock: w.clock,
       randomness: w.randomness,

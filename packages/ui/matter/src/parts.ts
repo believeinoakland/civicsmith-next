@@ -33,6 +33,7 @@ export const AT = {
   matter: ["app", "matter", ":subject", ":within"],
   document: ["app", "document", ":subject", ":within"],
   timeline: ["app", "timeline", ":subject", ":within"],
+  start: ["app", "start-action", ":subject"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 
 /** Where a determination is made: for a project, or from a question. */
@@ -214,3 +215,16 @@ export function courtBefore(notice: Notice, act: string) {
       : {},
   };
 }
+
+/** The kinds that are the product's own, by their words. */
+// canon:d8jx0s — The product's own kinds of action are only records request, request for comment and other
+const OWN = {
+  records_request: "screen.action.kind-records-request",
+  request_for_comment: "screen.action.kind-request-for-comment",
+  other: "screen.action.kind-other",
+} as const;
+/** A kind of action by what the team's places call it, else by the product's own word, else by its key. */
+export const kindSaid = ({ kind, label }: { readonly kind: string; readonly label: string | null }): View => {
+  const own = OWN[kind as keyof typeof OWN];
+  return label !== null ? called(label) : own === undefined ? called(kind.replaceAll("_", " ")) : said(own);
+};

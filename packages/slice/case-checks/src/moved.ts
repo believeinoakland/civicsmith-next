@@ -25,6 +25,7 @@ import { ruleKey, sideKey } from "./conflicts.ts";
 import { type EntryOf, type FeedName, type Heads, type Kept, lastAct, readOn, slotMoved } from "./feeds.ts";
 import { foresee } from "./foreseen.ts";
 import { groundsMark } from "./grounds.ts";
+import { bearsOnMeasured, isTurned, measuredMark } from "./measured.ts";
 import { contactsObserved, contactsTold, factStood } from "./person-facts.ts";
 import { type Pins, pinsOf } from "./pins.ts";
 import { isLimited, maySeeAll, versionHeld } from "./seen.ts";
@@ -229,13 +230,17 @@ const TOLD: Told = {
   // place of another is a standard too, and is told of as declared.
   norms: (looking, { pins }, entry, state) => {
     const named = "norm" in entry ? [entry.norm] : entry.norms;
-    const isNamed = named.some((norm) => pins.norms.includes(norm));
+    const isNamed = named.some(
+      (norm) => pins.norms.includes(norm) || pins.measured.some(({ norms }) => norms.includes(norm)),
+    );
     const isTexts = !isNamed && "norm" in entry && entry.did === "declared" && bearsOnText(state, entry.norm, pins);
     if (isNamed || isTexts === true) looking.move("standard_misstated", "standard_changed");
     looking.untold ||= isTexts === null;
   },
-  bindings: (looking, { pins }, { norms }) => {
-    if (norms.some((norm) => pins.norms.includes(norm))) looking.move("standard_misstated", "standard_changed");
+  bindings: (looking, { pins }, entry, state) => {
+    const isNamed = entry.norms.some((norm) => pins.norms.includes(norm));
+    if (isNamed || pins.measured.some((one) => bearsOnMeasured(state, one, entry)))
+      looking.move("standard_misstated", "standard_changed");
   },
   // From a position that was purged the feed begins again, and tells of acts that the case was composed after.
   lens: (looking, { pins, draft, at }, entry) => {
@@ -398,7 +403,7 @@ type OfSlots = Pick<Heads, "outward_acts" | "determinations">;
 function slotsMoved(
   looking: Looking,
   state: State,
-  { pins, draft }: Looked,
+  { pins, draft, document }: Looked,
   from: OfSlots,
   within?: CallContext,
 ): OfSlots {
@@ -413,6 +418,12 @@ function slotsMoved(
     ...pins.causes.map((determination) => ({ determination: determination as Id<string> })),
     ...pins.carried.map((carried) => ({ carried })),
   ];
+  // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+  const acts = (document.determinations ?? []).flatMap(({ determination, act }) =>
+    pins.actsBy
+      .filter((one) => one.determination === determination)
+      .map(({ zone, fitted }) => ({ determination, told: act.named, zone, fitted })),
+  );
   const told = (was: string | null, moved: (after: string | null) => C.SlotMoved, onMove: () => void) => {
     const one = slotMoved(() => moved(was));
     if (one === null || was === null) looking.untold = true;
@@ -430,7 +441,7 @@ function slotsMoved(
     ),
     determinations: told(
       from.determinations,
-      (was) => state.determinations?.movedAfter(project, { ...asked, words }, was, within) ?? null,
+      (was) => state.determinations?.movedAfter(project, { ...asked, words, acts }, was, within) ?? null,
       () => looking.move("determination_misstated", "determination_changed"),
     ),
   };
@@ -502,24 +513,26 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null, withi
       looking.moveOf("finding_moved", "finding_moved", question);
   }
   // An office corrected since, or whose correction was taken back, is another than the case names, though that was undone
-  // since; and one that was the body measured for a part of the time bore on whether a standard binds it.
+  // since; and so may whether a standard binds the body measured be (`isTurned`).
   const isCorrected = looking.ask(() => lastOfficeAct(given.organisations) !== pins.officeAct, true);
   const readings = (office: string): readonly string[] =>
     looking.ask(() => {
       const all = officeReadings(given.organisations, office as EntityId);
       return all.slice(all.findLastIndex(({ act }) => act <= pins.officeAct)).map((one) => one.office);
     }, []);
-  const bore = ({ body, by }: Pins["measured"][number]): boolean =>
-    by.some((one) => {
-      const read = readings(one);
-      return read.length > 1 && read.includes(body);
-    });
-  if (isCorrected && pins.measured.some(bore)) looking.move("finding_moved", "finding_moved");
+  if (isCorrected && pins.measured.some((one) => looking.ask(() => isTurned(state, one, readings), false)))
+    looking.move("finding_moved", "finding_moved");
   for (const { named, read } of isCorrected ? pins.offices : []) {
     if (readings(named).length < 2) continue;
     const on = pins.findings.filter(({ offices }) => offices.includes(read));
     if (on.length === 0) looking.move("finding_moved", "finding_moved");
     for (const { question } of on) looking.moveOf("finding_moved", "finding_moved", question);
+  }
+  // What a body measured is part of, and the days by which that and the standard hold.
+  for (const one of pins.measured) {
+    const now = looking.ask(() => measuredMark(state, project, one), null);
+    if (!markStands(looking, after, `measured ${one.norm} ${one.body}`, one.mark, now))
+      looking.move("standard_misstated", "standard_changed");
   }
   const texts = looking.ask(() => textsMark(state, pins), null);
   if (!markStands(looking, after, "texts", pins.texts, texts)) looking.move("standard_misstated", "standard_changed");

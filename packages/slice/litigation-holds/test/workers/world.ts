@@ -234,6 +234,7 @@ const preparationOf = starter("slice-case-preparation", (w) => {
       position: authority.position,
       activeMember: authority.activeMember,
       everyProject: authority.everyProject,
+      owners: authority.owners,
       demandKinds: w.demandKinds,
       clock: w.clock,
       randomness: w.randomness,

@@ -64,6 +64,8 @@ export type Reads = {
   /** What somebody outside sent to this docket and waits. */
   readonly sent?: Answer<"sentToCase">;
   readonly suggested?: Beside<Answer<"openSuggestedResponses">, Held>;
+  /** What was suggested and set aside: that of the case's project, and that of every project (`asideIn`). */
+  readonly suggestedAside?: Beside<Answer<"readCase">, Beside<Answer<"openSuggestedResponses">, Held>>;
   /** Where the address is of one thing filed: it, with its document; and its case. */
   readonly filing?: Beside<Filing, Held>;
   /** Where the reader stands in its project, which is known though its words are gone. */
@@ -91,7 +93,9 @@ type Picked = { readonly id: string; readonly name: string };
 /** The choices and the words that stand in a form to begin with. */
 export type Begins = {
   readonly chosen: Chosen;
-  readonly starts: Partial<Record<"name" | "received" | "origin" | "summary" | "says" | "on" | "note", string>>;
+  readonly starts: Partial<
+    Record<"name" | "received" | "origin" | "summary" | "says" | "on" | "note" | "address" | "office", string>
+  >;
 };
 /** A filing being stated anew: what stood in the form named so as the member began, and the edition it was about; and
  *  which reading of it they save over, the same until they go on from what somebody else made of it. */
@@ -166,7 +170,7 @@ export type DocketView = ScreenView<Reads, Memory>;
 
 /** The most one read of a list gives; the most entries of a public docket on a page; and how many of the things filed
  *  are shown with their documents' names. */
-const MOST = 200;
+export const MOST = 200;
 const ENTRIES = 100;
 const NAMED = 40;
 
@@ -180,6 +184,20 @@ const documentsAsked = (all: readonly (string | null)[]) =>
   [...new Set(all.filter((one) => one !== null))]
     .slice(0, NAMED)
     .map((document) => look(OPS.heldDocument, { document }));
+
+/** What is suggested as a response, or with `aside` was set aside, with the documents of those to one case. */
+const askSuggested = (
+  id: string,
+  which: { readonly aside?: true; readonly about?: readonly string[] },
+): Ask<Beside<Answer<"openSuggestedResponses">, Held>> =>
+  each(refreshed(look(OPS.openSuggestedResponses, { request: null, after: null, limit: MOST, ...which })), (all) =>
+    documentsAsked(
+      all
+        .map(suggestionOf)
+        .filter((one) => one.case === id)
+        .map(({ document }) => document),
+    ),
+  );
 
 /** Everything of one case. What only its owners are told is asked all the same, since who asks is known only then. */
 const ofCase = (id: string, memory: Memory): Partial<{ readonly [K in keyof Reads]: Ask<NonNullable<Reads[K]>> }> => {
@@ -208,14 +226,11 @@ const ofCase = (id: string, memory: Memory): Partial<{ readonly [K in keyof Read
     numbers: look(OPS.numbersSaid, { after: null, limit: MOST }),
     claims: look(OPS.claimsSetAside, { ...page, after: null }),
     sent: refreshed(look(OPS.sentToCase, { ...page, after: pageAt(memory.sentOn) })),
-    suggested: each(refreshed(look(OPS.openSuggestedResponses, { request: null, after: null, limit: MOST })), (all) =>
-      documentsAsked(
-        all
-          .map(({ proposal }) => proposal as unknown as ResponseSuggestion)
-          .filter((one) => one.case === id)
-          .map(({ document }) => document),
-      ),
-    ),
+    suggested: askSuggested(id, {}),
+    suggestedAside: each(caseAsked(id), ({ edition }) => [
+      askSuggested(id, { aside: true, about: [String(edition.project)] }),
+      askSuggested(id, { aside: true }),
+    ]),
     ...(memory.deleting !== null && { deleteFrom: caseAsked(id, Number(memory.deleting)) }),
   };
 };
@@ -333,6 +348,12 @@ export const toNextEdition = (view: DocketView): View | null =>
 // ---- what was suggested ----
 
 export const suggestionOf = ({ proposal }: Suggested): ResponseSuggestion => proposal as unknown as ResponseSuggestion;
+/** What was set aside, as far as it is read: that of the case's project. What was set aside never grows less, so that the
+ *  team's may be more than is read at once; it is read for whoever may not see the project, who would be told of none. */
+export function asideIn(view: DocketView): Reading<Beside<Answer<"openSuggestedResponses">, Held>> {
+  const read = asked(view.readings.suggestedAside);
+  return read.is === "read" ? asked(read.value.each[seesProject(view) ? 0 : 1]) : read;
+}
 export const documentsBeside = (reading: Reading<Beside<unknown, Held>> | undefined) => valueIn(reading)?.each ?? [];
 /** A name by itself, as its giver wrote it. */
 export const nameSaid = (name: string): View => called(name);

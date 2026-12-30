@@ -21,7 +21,7 @@ import { cameWhole, isCopyAlone } from "./arrivals.ts";
 import { filingSeen, filingsOn, type Held, holdsDocument, seesFiling, standing, statedTo } from "./held.ts";
 import { mustBeListed } from "./stands.ts";
 import type { State } from "./state.ts";
-import { accept, editionFact, type Field, fieldFact, nameOf, refuse, textRefused } from "./values.ts";
+import { accept, editionFact, type Field, fieldFact, nameOf, placeRefused, refuse, textRefused } from "./values.ts";
 import { withdrawal } from "./withdrawal.ts";
 
 export type Refusal<K extends string> = Refused<K, OffendingItems> | null;
@@ -112,7 +112,7 @@ function textsRefused(states: C.FilingStated): Refusal<C.TextMalformed> {
   const reason = textRefused("reason", states.reason);
   const origin = states.origin === null ? null : textRefused("origin", states.origin);
   if (states.kind === "outcome" || states.kind === "disclosure")
-    return first(reason, origin, textRefused("says", states.says));
+    return first(reason, origin, textRefused("says", states.says), placeRefused(states.printed));
   return first(
     reason,
     origin,

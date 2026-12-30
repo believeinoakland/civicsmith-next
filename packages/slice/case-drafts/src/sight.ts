@@ -52,6 +52,19 @@ export class Eyes {
       return cite.to === "leg" ? isSeen && this.question(cite.question) : isSeen;
     });
   }
+
+  /** Whether something that these cites name is gone, and the call may see all the rest. What is hidden from it alone,
+   *  or can't be told, is neither. */
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  missesOnlyGone(cites: readonly DraftCite[]): boolean {
+    const seen = this.sees(cites);
+    const unseen = cites.filter((_, at) => seen[at] !== true);
+    if (unseen.length === 0) return false;
+    const { state, project } = this.#shelf;
+    const gone = state.keeper.gone?.(project, unseen) ?? [];
+    return unseen.every((_, at) => gone[at] === true);
+  }
 }
 /** What a cite names that is judged here and never asked of the keeper. */
 const OWN: readonly DraftCite["to"][] = ["finding", "level", "exclusion", "previous_edition"];

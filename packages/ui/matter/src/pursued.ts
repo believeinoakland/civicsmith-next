@@ -5,6 +5,7 @@
 import { codeWord } from "@civicsmith/edge-words";
 import {
   act,
+  expunged,
   fold,
   layout,
   link,
@@ -22,7 +23,9 @@ import {
   together,
   undetermined,
   type View,
+  written,
 } from "@civicsmith/ui-shell";
+import { actingShown, judgingShown } from "./acting.ts";
 import { clockShown } from "./clocks.ts";
 import { endedShown, endingShown, pursuedShown } from "./ending.ts";
 import { type Known, type MatterView, pursuitOn } from "./matter-seen.ts";
@@ -33,6 +36,7 @@ import {
   byWhom,
   courtBefore,
   joined,
+  kindSaid,
   line,
   lineApart,
   matterAt,
@@ -60,10 +64,22 @@ const STAGES = [
 ] as const satisfies readonly Escalation["stage"][];
 type Change = Extract<Taken<"changePursuit">["change"], string>;
 
-/** An action, by what it is: its own page opens from here once a screen opens actions. */
-const actionNamed = (id: string): View => {
-  const name = said("screen.matter.an-action");
-  return thing({ kind: "action", id, name, card: [name] });
+type Actions = ReturnType<typeof pursuitOn>["actions"];
+/** An action by its name, which leads to its own page; of one that isn't read, that it is an action. */
+const actionNamed = (actions: Actions, id: string): View => {
+  const read = actions.find(({ action }) => String(action) === id);
+  const name =
+    read === undefined
+      ? said("screen.matter.an-action")
+      : read.name.words === null
+        ? expunged
+        : written(read.name.words);
+  return thing({
+    kind: "action",
+    id,
+    name,
+    card: [name, ...(read === undefined ? [] : [kindSaid({ kind: String(read.kind), label: read.label })])],
+  });
 };
 
 // ---- the stages ----
@@ -151,12 +167,21 @@ function edgeShown(view: MatterView, { escalation, seen }: Escalation, edge: Edg
 // canon:vgb53y — A stage's timeline is the clock entries on its attached actions, each with its basis; a stage with none says so
 function attachedShown(view: MatterView, { attached, context }: Escalation, known: Known): View | null {
   if (attached.length + context.length === 0) return null;
+  const { actions } = pursuitOn(view);
+  const kindOf = (id: string): View | null => {
+    const read = actions.find(({ action }) => String(action) === id);
+    return read === undefined ? null : kindSaid({ kind: String(read.kind), label: read.label });
+  };
   return subsection(
     "screen.matter.its-actions",
     ...attached.map(({ action, stage, by, at, why, purpose, norms, office, states, dates }) =>
       layout(
         "box",
-        lineApart(strong(actionNamed(String(action))), said(codeWord("escalation", stage))),
+        lineApart(
+          strong(actionNamed(actions, String(action))),
+          kindOf(String(action)),
+          said(codeWord("escalation", stage)),
+        ),
         purpose === null
           ? null
           : lineApart(said(codeWord("escalation", purpose)), ...norms.map((one) => ruleOf(known.things, one))),
@@ -169,7 +194,7 @@ function attachedShown(view: MatterView, { attached, context }: Escalation, know
     ),
     context.length === 0
       ? null
-      : small(said("screen.matter.beside-it"), joined(context.map((id) => actionNamed(String(id))))),
+      : small(said("screen.matter.beside-it"), joined(context.map((id) => actionNamed(actions, String(id))))),
   );
 }
 /** What members found of the office's replies, and how many wait to be judged. */
@@ -289,6 +314,7 @@ function escalationShown(view: MatterView, known: Known, escalation: Escalation,
   const { state: stands, stageSince, breach, edges, by, at, why, with: whose, removed, withheld } = escalation;
   const [isOpen, isEnded] = [stands === "open", stands === "ended"];
   const isOn = isOpen || stands === "suspended";
+  const { things } = pursuitOn(view);
   return layout(
     "stack",
     stagesShown(escalation),
@@ -322,7 +348,9 @@ function escalationShown(view: MatterView, known: Known, escalation: Escalation,
               ...edges.map((edge) => edgeShown(view, escalation, edge, takesPart)),
             ),
     attachedShown(view, escalation, known),
+    isOn && takesPart ? actingShown(view, escalation, things) : null,
     repliesShown(escalation),
+    isOn && takesPart ? judgingShown(view, escalation) : null,
     isOn ? endingShown(view, escalation, takesPart) : null,
     takesPart ? changing(view, escalation) : null,
     historyShown(view),

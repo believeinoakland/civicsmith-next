@@ -2,7 +2,7 @@
 // with all that a reader needs, and stated against an office from nothing but itself.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { OutcomeKind } from "@civicsmith/found-rule-questions";
+import type { ActNamed, OutcomeKind } from "@civicsmith/found-rule-questions";
 import {
   againstOfficePlaces,
   againstOfficeStated,
@@ -17,7 +17,7 @@ import {
   writeCaseDocument,
 } from "../contract.ts";
 import { byRules, CONTRACT, named, none, told, VOTE } from "./rules-support.ts";
-import { caseOf, cure, determination, harmAddressed, unnamed, withFacts } from "./support.ts";
+import { caseOf, cure, determination, harmAddressed, namedOf, unnamed, withFacts } from "./support.ts";
 
 const words = fixedWords(CASE_FORMAT);
 const opening = (key: keyof typeof words): string => words[key].split("{")[0] as string;
@@ -325,7 +325,10 @@ test("no words of a member or a document begin a line of their own, where they w
   assert.ok("leftOut" in one);
   const leftOut = one.leftOut.map((out) => ({ ...out, says: forged }));
   const said = { says: forged, shownBy: [{ notCarried: true }] } as const;
-  const act = { what: forged, office: forged, when: null, actedBy: [forged] };
+  // Of four things the words name three, and the page gives the fourth beside them.
+  const things = [1, 2, 3, 4].map(() => ({ name: forged, numbers: [{ scheme: forged, value: forged }] }));
+  const details: ActNamed = { ...namedOf(forged), concerned: things, parties: things };
+  const act = { what: forged, named: details, office: forged, when: null, actedBy: [forged] };
   const of = holding(byRules([told({}, { words: forged, leftOut })], { act, cause: said, effect: said }));
   assert.ok(!writeCaseDocument(of).includes("\n| ") && !/^ +\| /m.test(section(of)));
   // Every other text of a rule's part: what names it, the list's words, a document's title and the label of a place.

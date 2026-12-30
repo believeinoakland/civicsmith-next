@@ -90,8 +90,8 @@ export function removing(
       does: () => remember({ removing: of, ground: null }),
     });
   return form(
-    grounds(view),
     given.says === undefined ? null : small(said(given.says)),
+    grounds(view),
     small(said("screen.intake.reason-stays")),
     layout(
       "acts",

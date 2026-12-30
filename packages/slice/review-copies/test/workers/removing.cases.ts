@@ -140,6 +140,7 @@ export const Cases = casesObject({
     for (const [wrong, code] of [
       [{ at: "comment", comment: "comment-0" }, "nothing_there"],
       [{ at: "kept_version", version: "none" }, "nothing_there"],
+      [{ at: "proposals_of_gone" }, "nothing_there"],
       [{ at: "part", part: "left_out" }, "changed_first"],
     ] as const)
       assert.deepEqual(await w.ask("bo", C.expungeFromDraft, expunging(draft, [place, wrong])), {

@@ -11,6 +11,7 @@ import type { ChainMade } from "./chain.ts";
 import { findingKey } from "./chain.ts";
 import type { OfCase } from "./feeds.ts";
 import { citeKey, type Making } from "./making.ts";
+import type { Pins } from "./pins.ts";
 import { carriedIn, type Judgement } from "./settling.ts";
 import { tellsUnfree } from "./unfree.ts";
 import { orElse } from "./values.ts";
@@ -19,7 +20,7 @@ type Read = NonNullable<Awaited<ReturnType<C.DeterminationsForCases["read"]>>>;
 export type OfRules = Pick<
   Read,
   | ("otherwise" | "unstated" | "unmentioned" | "unbroken" | "causeless" | "shownNoMore")
-  | ("notGiven" | "leftOut" | "against")
+  | ("notGiven" | "leftOut" | "against" | "acts" | "determinations")
 >;
 export type SlotsRead = Readonly<
   Record<"risk", CaseDocument["risk"] | null> &
@@ -40,6 +41,8 @@ export type SlotsRead = Readonly<
   readonly stated: readonly string[];
   /** The determinations stated with their cause. */
   readonly causes: readonly string[];
+  /** Of each of them, by what the act that the case tells is asked for again (`Pins.actsBy`). */
+  readonly actsBy: Pins["actsBy"];
   readonly carried: readonly string[];
   /** What the second slot left out: what reads undetermined, what holds no more, and what waits. It gives only what
    *  the call may see, and none of it keeps the case from being stated, so it is wanted of nobody: the owner who
@@ -48,6 +51,14 @@ export type SlotsRead = Readonly<
   /** What the owner who prepares is told of its rules and what it leaves out of them; `null` where nothing was read. */
   readonly ofRules: OfRules | null;
 };
+
+/** The determinations of which the case states an outcome. */
+export const outcomesOf = (determinations: Read["determinations"]): ReadonlySet<string> =>
+  new Set(
+    determinations.flatMap(({ determination, rules = [] }) =>
+      rules.some((rule) => !("none" in rule)) ? [determination] : [],
+    ),
+  );
 
 /** What was determined is read first, since an escalation is told of only beside an outcome that the case states. */
 // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
@@ -86,6 +97,13 @@ export async function slotsStated(making: Making, chain: ChainMade, of: OfCase):
   if (answered?.unseen)
     for (const { key } of making.asked.draft.parts.findings.words ?? [])
       making.want({ want: "in_your_sight", entry: key as EntryKey });
+  const judgedActs = outcomesOf(read?.determinations ?? []);
+  for (const { determination, from, fits } of read?.acts ?? []) {
+    making.actsFrom.set(determination, new Set(from));
+    // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+    // canon:cg6zej — Publication ceremony
+    if (fits !== null && judgedActs.has(determination)) making.want({ want: "act_told_apart", ...fits });
+  }
   read?.determinations.forEach(({ determination }, item) => {
     making.places.set(JSON.stringify(["determination", determination]), { to: "determination", item });
   });
@@ -111,6 +129,7 @@ export async function slotsStated(making: Making, chain: ChainMade, of: OfCase):
       read?.determinations.flatMap(({ determination, cause }) =>
         cause === "not_established" ? [] : [determination],
       ) ?? [],
+    actsBy: (read?.acts ?? []).map(({ determination, zone, fits }) => ({ determination, zone, fitted: fits !== null })),
     carried: read?.carried ?? [],
     leftOut: { undetermined: read?.undetermined ?? [], ended: read?.ended ?? [], waiting: read?.waiting ?? [] },
     ofRules: read,

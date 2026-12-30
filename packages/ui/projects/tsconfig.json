@@ -29,6 +29,9 @@
       "path": "../../kernel/store"
     },
     {
+      "path": "../../slice/action-dates"
+    },
+    {
       "path": "../../slice/aspirations"
     },
     {

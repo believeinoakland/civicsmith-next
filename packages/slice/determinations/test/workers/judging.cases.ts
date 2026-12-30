@@ -11,11 +11,14 @@ import { placed as entered } from "@civicsmith/world/editions";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { opened } from "@civicsmith/world/slice-inquiry";
+import { countsOf } from "@civicsmith/world-stances/like-cases";
 import {
   beginDetermination,
   type DeterminationAsked,
   determinationOf,
   determinationsOfActs,
+  type FigurePin,
+  figureNow,
   type NormAsked,
   openComparisons,
   proposeComparison,
@@ -107,6 +110,35 @@ export const Cases = casesObject({
     );
     assert.equal(read.norms[0]?.rows[0]?.note?.words, "Item 4.");
   },
+
+  // canon:75fk2q — A figure over how a duty's occurrences stand stays inside the team
+  // canon:5f7ksw — A consequence is computed from the record where it holds the figures, and otherwise assessed by a member
+  "a calculation over a frozen table of acts is named in no row and as no figure, and one named already is read as it was; one over another table is a figure":
+    async (state, env) => {
+      const w = world(state, env);
+      const { breach } = await begun(w);
+      const { ofActs, ofRows } = await countsOf(w);
+      const [first] = breach.norms;
+      const [row] = first?.rows ?? [];
+      assert.ok(first !== undefined && row !== undefined);
+      const judgedBy = (calculation: string) => {
+        const norms = [{ ...first, rows: [{ ...row, did: { calculation } }] }];
+        return w.refused("ann", beginDetermination, { project: TIPS, ...breach, norms });
+      };
+      // The other says nothing of what it is out of, which is asked next.
+      assert.deepEqual(
+        [await judgedBy(ofActs), await judgedBy(ofRows)],
+        ["calculation_for_team", "denominator_missing"],
+      );
+      const ctx = await w.as("ann");
+      const figure = (calculation: string, stood: FigurePin | null = null) =>
+        figureNow(determinationsOf(w), ctx, TIPS, { calculation }, stood);
+      const refused = figure(ofActs);
+      assert.equal(refused.ok ? "accepted" : refused.code, "calculation_for_team");
+      const { pin } = value(figure(ofRows));
+      const { from } = value(figure(ofActs, pin)).figure;
+      assert.equal(from !== null && "calculation" in from ? from.calculation : null, ofActs);
+    },
 
   // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
   // canon:fn3v54 — A determination of noncompliance is refused against a benchmark, and against a norm whose binding is undetermined
