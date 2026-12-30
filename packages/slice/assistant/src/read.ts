@@ -198,8 +198,10 @@ export function hadRead(state: State, ctx: CallContext, run: Run): Had {
   const rows = rowsRead(state, run);
   const sees = seeing(state, ctx, run);
   const isSeen = (of: WordsOf): boolean => sees(of) && isWorkOpen(ctx, of);
+  const { project } = run;
+  const isOverSeen = sees(undefined) && (project === null || isWorkOpen(ctx, { work: [{ project, what: project }] }));
   // Asked once of all, and one by one only where something isn't seen.
-  const unseen = !sees(undefined)
+  const unseen = !isOverSeen
     ? ""
     : rows.length === 0 || isSeen(wordsOfRows(rows))
       ? null
@@ -209,13 +211,13 @@ export function hadRead(state: State, ctx: CallContext, run: Run): Had {
 /** Whether nothing that a run had read by an instant is out of the call's sight, or was read in a file that gave way. */
 export const isAllSeen = ({ unseen, old }: Pick<Had, "unseen" | "old">, at: string): boolean =>
   (unseen === null || at < unseen) && (old === null || at < old);
-/** From which instant on a run had read something of which nothing is held any more, or in a file that gave way. */
-export function goneFrom(state: State, run: Pick<Run, "n">): string | null {
+/** From which instant on a run had read something that its AI may not have any more: gone, limited since, kept from AI, or
+ *  read in a file that gave way. */
+// canon:hjk254 — The assistant never reads material under a keep-away limit
+export function lostFrom(state: State, run: Pick<Run, "n" | "project">): string | null {
   const rows = rowsRead(state, run).filter(({ sort }) => sort === "document");
-  const documents = wordsOfRows(rows).documents;
-  const facts = factsOf(state, documents);
-  const isHeld = new Set<string>(documents.filter((_id, at) => facts[at] !== null));
-  return firstOf(rows.filter((row) => !isHeld.has(row.what) || isOldRow(state)(row)));
+  const may = aiMayHave(state, run, wordsOfRows(rows).documents);
+  return firstOf(rows.filter((row) => !may.has(row.what) || isOldRow(state)(row)));
 }
 
 /** The bounds that count what a run looked at and proposed, each of which a call is told of what it may see alone. */

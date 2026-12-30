@@ -5,16 +5,18 @@ import assert from "node:assert/strict";
 import { expungeDocument, openToTeam, registerSentLetters, removePassage } from "@civicsmith/intake-withholding";
 import type { Instant, JsonValue } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
+import { newRequestId } from "@civicsmith/kernel-work";
 import type { ToolGiven } from "@civicsmith/slice-run-kinds";
 import { type CasesEnv, casesObject } from "@civicsmith/workers-test/cases";
-import { DAY, MINE, MINUTE, value, type Who } from "@civicsmith/world";
+import { DAY, id, MINE, MINUTE, TIPS, value, type Who } from "@civicsmith/world";
 import { bring, capture, limit } from "@civicsmith/world/intake-capture";
-import { type AssistantStart, runReads } from "../../contract.ts";
+import { ASSISTANT_PACKAGE, type AssistantStart, assistantRoute, runOfRequest, runReads } from "../../contract.ts";
 import { counted } from "../../src/read.ts";
 import { runIn } from "../../src/state.ts";
 import { ANSWER, PROPOSAL, RESTS } from "../../src/tables.ts";
 import { accept } from "../../src/values.ts";
 import { driver, PAID, PLAN, READS } from "./driver.ts";
+import { GUIDE_WORK } from "./world.ts";
 
 const KEPT_IN = "The consultant was paid twice.";
 const WHY = { ground: { ground: "confidential" }, reason: "It names a source." } as const;
@@ -79,7 +81,7 @@ export const Cases = casesObject({
         [true, true],
       ],
     );
-    assert.deepEqual(await both(bearer), [true, true], "the run itself still finds what it sent");
+    assert.deepEqual(await both(bearer), [true, false], "nor is its AI given back what it may no longer have");
     // One that is the AI's own words is counted to those alone who may see what they rest on.
     const { given } = own;
     const proposed = async (who: Who, free: { whole: readonly string[]; beside: readonly string[] }) => {
@@ -133,6 +135,35 @@ export const Cases = casesObject({
     assert.deepEqual(await all(), [false, false, false, true, true], "the look told of what was made before that");
     await limit(w, first, [MINE]);
     assert.deepEqual(await all(), [false, false, false, true, false]);
+  },
+
+  // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+  "a run rests on what the request it was given names, and is seen by a call that has its project in sight": async (
+    state,
+    env,
+  ) => {
+    const { w, own, sees } = carrying(state, env);
+    await w.ready();
+    const { document } = await bring(w, PAID);
+    const { given } = own;
+    const names = (ask: JsonValue) => ({ documents: [id((ask as { sheet: string }).sheet)], things: [], work: [] });
+    const tools = given.tools.map((tool) =>
+      tool.proposes?.open == null ? tool : ({ ...tool, proposes: { ...tool.proposes, names } } as ToolGiven),
+    );
+    Object.assign(own, { given: { ...given, tools } satisfies AssistantStart });
+    const request = {
+      ...{ id: newRequestId(w.holds(ASSISTANT_PACKAGE).work([])), kind: GUIDE_WORK.name, subject: id(TIPS) },
+      ...{ receiver: GUIDE_WORK.receiver.name, ask: { sheet: document } },
+    };
+    assert.ok((await assistantRoute(w.assistant).take(await w.as("ann"), request)).ok);
+    const run = String((await w.done("ann", runOfRequest, { request: request.id })).run);
+    assert.equal(await sees("ann", run), true);
+    // One who has joined the project, in a call whose own sight is without it.
+    const ctx = await w.as("ann");
+    const apart = { ...ctx, sight: { ...ctx.sight, projects: [] } } as unknown as typeof ctx;
+    assert.equal(runReads(w.assistant).seen(apart)({ by: run, at: own.instant() }), false);
+    await limit(w, document, [MINE]);
+    assert.equal(await sees("bo", run), false);
   },
 
   // canon:2fvj3r — Expunging

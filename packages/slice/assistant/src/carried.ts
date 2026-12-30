@@ -1,16 +1,19 @@
 // What a run was told of another run: whoever reads the words of an AI has read what those rest on. The turns of a
-// conversation given back are told of as the run begins; what a look tells of another run's proposals is noted where that
-// is judged, for the owner of a proposal (`runReads`), so that no owner thinks of it, and kept with the use.
+// conversation given back are told of as the run begins, as is what a package's request names; what a look tells of
+// another run's proposals is noted where that is judged, for the owner of a proposal (`runReads`), so that no owner
+// thinks of it, and kept with the use.
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 // canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
-import type { AskedFor } from "@civicsmith/slice-run-kinds";
 import type * as C from "../contract.ts";
-import { aiMayHave, goneFrom, type Had, hadRead, isAllSeen, type ReadRow, restAs, rowsRead } from "./read.ts";
+import { aiMayHave, type Had, hadRead, isAllSeen, lostFrom, type ReadRow, rest, restAs, rowsRead } from "./read.ts";
 import { type Run, runAt, runKept } from "./runs.ts";
 import { State } from "./state.ts";
 import { ANSWER, RESTS, RUN } from "./tables.ts";
+import { proposes, toolNamed, workOf } from "./tools.ts";
+import { isObject, type Json } from "./values.ts";
+import type { Words } from "./words.ts";
 
 /** What another run had read up to an instant, or ever, as what this one has read by being told of it; and what that one
  *  was over, where this one isn't over the same. */
@@ -28,9 +31,15 @@ function rowsOf(state: State, run: Pick<Run, "over">, from: Run, until: Instant 
   return [...read, its];
 }
 
-/** Keeps, as a run begins, what the runs had read whose turns it is given back. What a member said is their own. The rows
- *  stay though a turn is taken away again: what the run proposed before that may tell of it. */
-export function keepTurns(state: State, tx: Transaction, run: Run, answer: number, asked: AskedFor | null): void {
+/** Keeps, as a run begins, what it is given to begin with: what the runs had read whose turns it is given back, and what
+ *  a package's request names, which may tell of that, as by a sheet's name. What a member said is their own. The rows stay
+ *  though a turn is taken away again: what the run proposed before that may tell of it. */
+export function keepGiven(state: State, tx: Transaction, run: Run, answer: number, { asked, given }: Words["asked"]) {
+  const receiver = workOf(state, run)?.kind.receiver.name;
+  const tool = receiver === undefined ? null : toolNamed(state.given.tools, receiver);
+  const ask = isObject(given) ? ((given.ask ?? null) as Json) : null;
+  if (tool !== null && proposes(tool) && ask !== null)
+    rest(tx, run, answer, { role: "read", id: "request" }, tool.proposes.names(ask), state.instant());
   if (asked === null || !("before" in asked)) return;
   for (const id of new Set(asked.before.filter(({ by }) => by === "assistant").map((turn) => turn.run))) {
     const said = runKept(state, id);
@@ -95,9 +104,10 @@ export const runReads: typeof C.runReads = (assistant) => {
       const judge = (by: string): Judged => {
         const run = runNamed(state, by);
         if (run === null || !isKnown(state, run)) return null;
-        // A run sees what it proposed itself, or it would take that for not held; but none of what is gone goes to an AI.
+        // A run sees what it proposed itself, or it would take that for not held; but nothing goes to an AI of what it may
+        // no longer have.
         const isOwn = ctx.run !== null && ctx.run.id === run.run;
-        return { run, had: isOwn ? { unseen: null, old: goneFrom(state, run) } : hadRead(state, ctx, run) };
+        return { run, had: isOwn ? { unseen: null, old: lostFrom(state, run) } : hadRead(state, ctx, run) };
       };
       return ({ by, at }) => {
         const known = runs.get(by);

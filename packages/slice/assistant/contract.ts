@@ -45,7 +45,7 @@
 // three bounds ended says `bound` with none named.
 //
 // What a run was told of another run it has read as well: with each turn of a conversation given back, all that the run
-// had read which said it; and with each look that tells what another run proposed (`proposalsTold` of `kernel/work`), all
+// had read which said it; with a package's request, what it names; and with each look that tells what another run proposed (`proposalsTold` of `kernel/work`), all
 // that this one had read by then. So a proposal rests on whatever its run had read by the time it went out, however it
 // came by that. Who may see all of it `runReads` answers, for whoever keeps the proposal. A proposal by an op whose words
 // are the proposal itself (`free` of `ToolGiven`) is counted to those alone who may.
@@ -1507,8 +1507,8 @@ export const runSeen: (assistant: Assistant) => ActReader = runSeenImpl;
 /** Takes the handle, and returns what says whether a call may see all that a run had read by an instant, and what it is
  *  over, for `kernel/work` (`registerRunReads`): a run by the name of its calls or by its id. It is not so of a document
  *  read in a file that gave way since, of what is gone, nor of a run of which it isn't known what it read, as one that
- *  came with a team's copy from before that travelled. To the run itself it is so while nothing it had read is gone.
- *  Asked in a look of another run's, it notes that this one was told. */
+ *  came with a team's copy from before that travelled. To the run itself it is so while nothing it had read is gone or
+ *  kept from its AI since. Asked in a look of another run's, it notes that this one was told. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 export const runReads: (assistant: Assistant) => RunReads = runReadsImpl;

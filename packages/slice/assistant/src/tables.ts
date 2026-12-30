@@ -48,7 +48,12 @@ export const RUN = table(
     sql`CREATE INDEX ${t}_by_request ON ${t} (request)`,
   ],
   { ...TRAVELS, key: ["n"] },
-  (t) => [sql`ALTER TABLE ${t} ADD COLUMN caller TEXT`, sql`CREATE INDEX ${t}_by_caller ON ${t} (caller)`],
+  (t) => [
+    sql`ALTER TABLE ${t} ADD COLUMN caller TEXT`,
+    // By that name `kernel/credentials` had each act until then.
+    sql`UPDATE ${t} SET caller = 'ai:' || credential WHERE credential IS NOT NULL`,
+    sql`CREATE INDEX ${t}_by_caller ON ${t} (caller)`,
+  ],
 );
 /** How far a run has come that has not ended, one row for each, which `move` alone writes as to its state. The row goes
  *  with the end. `answer` is the one it works toward. `stretch` names the live stretch, `begun` and `bearer_ends` its
@@ -96,9 +101,10 @@ export const PROPOSAL = table("proposal", (t) => [
 /** What the words of a use, of a find or what a proposal names are of (`WordsOf` of `slice/run-kinds`): a row for each
  *  thing, by which it is judged who may see them. `sort` is `document`, `thing` or `work`, with the project of the last in
  *  `within`; of a document or a thing that another run had read, of whose words this one was told, `within` is that run's
- *  number. The id of what was read in such a run's turn, given back, is that of no use of a tool: `turn/` and the run.
- *  `at` is when it was read, or sent: what was read in a letter's file that gave way is told by that alone. It travels, ids alone, since who may see what a run proposed goes by it, and what is
- *  removed once a document goes. */
+ *  number. The id of what was read in such a run's turn, given back, is that of no use of a tool: `turn/` and the run;
+ *  and that of what a package's request names is `request`. `at` is when it was read, or sent: what was read in a
+ *  letter's file that gave way is told by that alone. It travels, ids alone, since by it go who may see what a run
+ *  proposed, and what is removed once a document goes. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const RESTS = table(
   "rests",

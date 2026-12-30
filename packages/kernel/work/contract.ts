@@ -38,14 +38,17 @@
 // them up; of the proposal kept beside it, the words that they changed are still the AI's. Once a document is expunged,
 // or a file of it gives way, the free words go for good that any run which had read it proposed (`WordsForgetter`).
 //
-// A package that receives proposals does four things for it:
+// A package that receives proposals does five things for it:
 //   1. it exports one constant, `FreeWords`, beside the op that proposes: one for each such op;
 //   2. every read that tells a proposal, the list and each other, asks `proposalsTold` with that constant for one answer
 //      alone, after its own judging of what the proposal names; a position to read on from is judged likewise, or it
 //      would tell that something stands there; so are the acts that take one up and set one aside: what is taken up is
 //      what was told, a text of nothing among it, and one that is `null` is refused as one not held;
 //   3. it gives its `WordsForgetter` as it starts;
-//   4. the composition root gives the constant with the op as a tool (`free` of `ToolGiven`, `slice/run-kinds`), by which
+//   4. its op takes a text of nothing from a machine wherever words stand `beside`: an AI may give no reason, though it is
+//      asked for one, and if none could, a text left out would show that something is hidden. A screen says one and the
+//      same wherever no reason stands, whoever gave none: "No explanation is shown.";
+//   5. the composition root gives the constant with the op as a tool (`free` of `ToolGiven`, `slice/run-kinds`), by which
 //      proposals are counted.
 // One whose tools give no `free` doesn't do so yet: it still tells such words by what the proposal names alone, and removes
 // them only with that.
@@ -307,7 +310,8 @@ export const proposalsTold: (
  *  Of each proposal by that name held at that instant or later, by the package's own `expunge`, tombstones in their
  *  place: of one still open, the words beside, or all of it where they are the proposal; of one set aside the same, and
  *  why it was, while by whom and when stay; of one taken up, what is kept of the AI's own text beside what the member
- *  made, which itself stays. It asks the hold of its own rows (`askHold` of `kernel/store`). It is asked again after a
+ *  made, which itself stays. It asks the hold of its own rows (`askHold` of `kernel/store`), and tells of what went on
+ *  under one as of any expunging of its own. It is asked again after a
  *  stop, after a hold and for another document, and then finds nothing where it was before; and it is asked once for each
  *  name by which the run may be kept, so it answers `false` for one that names nothing here. What goes because the
  *  document that a proposal cites is expunged stays the package's own to find, as before. */
