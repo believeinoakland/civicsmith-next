@@ -638,7 +638,7 @@ test("the checks of the document judge a determination by its rules as by its no
     { suggestions: [{ ...aside, reason: " " }] },
   ])
     holds(against(over), "left_out_inconsistent", { finding });
-  holds(against({ evidence: [{ ...evidence, finding: "none" }] }), "left_out_inconsistent", { finding: null });
+  holds(against({ evidence: [{ ...evidence, finding: "none" }] }), "left_out_inconsistent", {});
   // All of a document may be left out though a place in it is cited as support, and not where that is cited against.
   const whole = against({ evidence: [{ finding, thing: { ...its, place: null } }] });
   const cited = (role: "supports" | "cuts_against") => ({

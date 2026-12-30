@@ -6887,11 +6887,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.themes.test-needed": { en: "Say what belongs in it first." },
   "screen.themes.title": { en: "Themes" },
   "screen.themes.words": { en: "Words in a theme's name or test" },
-  "screen.project-dashboard.actions-means": {
-    en: "The actions that go on: those that wait for this team first, then those that wait for somebody else.",
-  },
-  "screen.project-dashboard.actions-more": { en: "More are on the page of all actions." },
-  "screen.project-dashboard.actions-unread": { en: "The actions could not be read just now." },
   "screen.project-aside.analysis": { en: "Calculations and tables" },
   "screen.project-aside.bias": { en: "Declared bias" },
   "screen.project-aside.conflicts": { en: "How two sources differ" },
@@ -6940,6 +6935,11 @@ const INSIDE_SCREEN_WORDS = {
   "screen.project-aside.title": { en: "What was set aside" },
   "screen.project-aside.unread": { en: "Couldn't be read:" },
   "screen.project-aside.watches": { en: "Sources to watch" },
+  "screen.project-dashboard.actions-means": {
+    en: "The actions that go on: those that wait for this team first, then those that wait for somebody else.",
+  },
+  "screen.project-dashboard.actions-more": { en: "More are on the page of all actions." },
+  "screen.project-dashboard.actions-unread": { en: "The actions could not be read just now." },
   "screen.project-dashboard.compare": { en: "Compare the two" },
   "screen.project-dashboard.compare-close": { en: "Leave it for now" },
   "screen.project-dashboard.compare-close-means": { en: "Closes this without changing the citation." },
@@ -12508,6 +12508,9 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.case.home-copy-followed-do": {
     en: "To hide that, cover the whole table or page by hand.",
+  },
+  "screen.case.home-copy-line-ends": {
+    en: "Where a line ends can still show roughly how long the covered words were. You can cover a larger area by hand.",
   },
   "screen.case.home-copy-unread": { en: "Look at these places in it, whose words nobody could read:" },
   "screen.case.sold-open": { en: "Open this document first, and everything attached to it." },

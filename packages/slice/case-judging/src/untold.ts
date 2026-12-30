@@ -172,6 +172,7 @@ const isExclusion = (is: HeldText): boolean => typeof is === "object" && "exclus
 // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
 export function unshownOf(all: readonly TextHeld[]): Unshown {
   const helds = new Map<readonly string[], Held>();
+  const named = new Map<readonly string[], ReturnType<typeof namesHeld>>();
   const heldOf = (texts: readonly string[]): Held => {
     const held = helds.get(texts) ?? heldIn(texts);
     helds.set(texts, held);
@@ -183,7 +184,9 @@ export function unshownOf(all: readonly TextHeld[]): Unshown {
     if (isExclusion(is) && isOfWhatIsLacked(text)) continue;
     const held = [heldOf(texts)];
     const stated = statedIn(text);
-    const missing = allNotHeld(stated, held, namesHeld(names));
+    const known = named.get(names) ?? namesHeld(names);
+    named.set(names, known);
+    const missing = allNotHeld(stated, held, known);
     if (missing.length === 0) continue;
     const beside = { mayShow: heldOf(mayShow), mayName: heldOf(mayName), text: stated.own };
     const isTold = (one: Missing): boolean =>

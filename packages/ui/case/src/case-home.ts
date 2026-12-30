@@ -293,6 +293,7 @@ function copySaid({ copy, cannot }: Shown): View | null {
           space,
           joined(copy.unsought.map(({ place }) => markedAt(place as Place))),
         ),
+    copy.format === "pdf" ? small(said("screen.case.home-copy-line-ends")) : null,
     copy.followed.length === 0
       ? null
       : small(
