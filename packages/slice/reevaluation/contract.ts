@@ -412,9 +412,9 @@ export type CauseCode = Cause["why"];
 
 /** A cause a member closed: with who, when and what they noted. It stays closed until what it is about moves again. It
  *  is told only to a call that would be told of every cause which that re-evaluation closed, had they stood, since the
- *  note may speak of them all; that a calculation went stale, to whoever closed it, to whom it is stale from the same
- *  day, and to each where it was so to everybody as it was closed; and words of a member's in it, as why a side was found wrong, are read where they are
- *  kept at each reading, so that once expunged they are here no more. */
+ *  note may speak of them all. That a calculation went stale is so told to whoever closed it, to whom it is stale from
+ *  the same day, and to each where it was so to everybody as it was closed. Words of a member's in a cause, as why a
+ *  side was found wrong, are read where they are kept at each reading, so that once expunged they are here no more. */
 // canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
 export type CauseClosed = {
   readonly cause: Cause;

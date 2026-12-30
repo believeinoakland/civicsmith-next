@@ -62,10 +62,10 @@ export const keepMoved = (tx: Transaction, calculation: string, mark: string, at
 
 /** A leg this much older than the first look at it may be on a calculation that moved in between. */
 const FRESH = 10 * 60_000;
-/** Keeps how the calculations a question rests on stood before a look at it, those met for the first time; leaves out
- *  those that nothing rests on any more; and answers the instants at which one moved for somebody since a leg on it was
- *  written: when the consumer learned of it, and when it went stale to whoever is in no project, so that a list tells it
- *  where that lies. */
+/** Keeps how the calculations a question rests on stood before a look at it, those met for the first time, and of each
+ *  whether it may stand otherwise to one reader than to another; leaves out those that nothing rests on any more; and
+ *  answers when each last moved for somebody, as the consumer learned of it, with those moves by which alone a list finds
+ *  the question. One that is stale to everybody from one day is found by that day, as every other cause is. */
 export function calculationMoves(
   state: State,
   tx: Transaction,
@@ -73,28 +73,42 @@ export function calculationMoves(
   bases: readonly BasisHeld[],
   before: Marks,
   at: Instant,
-): readonly Instant[] {
-  const moves: Instant[] = [];
-  for (const [calculation, written] of namedIn(bases)) {
+): { readonly moved: readonly Instant[]; readonly places: readonly Instant[] } {
+  const [all, places]: [Instant[], Instant[]] = [[], []];
+  for (const [calculation, cited] of namedIn(bases)) {
+    const openly = staleAt(state, outside(ctx), calculation);
+    const isAlike = staleAt(state, ctx, calculation) === openly;
     const mark = before.get(calculation);
-    const first = apart(at, written) > FRESH ? at : null;
+    const first = isAlike && apart(at, cited) <= FRESH ? null : at;
     if (mark !== undefined)
       runIn(
         tx,
-        sql`INSERT INTO ${MOVED_CALCULATION} (calculation, mark, moved) VALUES (${calculation}, ${mark}, ${first}) ON CONFLICT DO NOTHING`,
+        sql`INSERT INTO ${MOVED_CALCULATION} (calculation, mark, moved, differs) VALUES (${calculation}, ${mark}, ${first}, 0) ON CONFLICT DO NOTHING`,
       );
     const [row] = state.rows(sql`SELECT moved FROM ${MOVED_CALCULATION} WHERE calculation = ${calculation}`);
     const moved = (row?.moved ?? null) as Instant | null;
-    if (moved === null || !isAfter(moved, written)) continue;
-    moves.push(moved);
-    const openly = staleAt(state, outside(ctx), calculation);
-    if (openly !== null && isAfter(openly, written)) moves.push(openly);
+    // A paper of one project may undo for its members what another did, so that it is stale to nobody in all or in none.
+    const differs = moved !== null && !(isAlike && openly !== null);
+    runIn(tx, sql`UPDATE ${MOVED_CALCULATION} SET differs = ${differs ? 1 : 0} WHERE calculation = ${calculation}`);
+    if (moved !== null) all.push(moved);
+    if (differs) places.push(moved);
   }
   runIn(tx, sql`DELETE FROM ${MOVED_CALCULATION} WHERE NOT EXISTS (SELECT 1 FROM ${RESTS} r WHERE r.id = calculation)`);
-  return moves;
+  return { moved: all, places };
 }
 /** Whether one of these moves came after the last look at a question. */
 export const isNewSince = (moves: readonly Instant[], looked: Instant | null): boolean => {
   const last = latestOf(moves);
   return last !== null && looked !== null && isAfter(last, looked);
 };
+/** The questions resting on a calculation that may stand otherwise to one reader than to another. A list looks at them
+ *  first, and lays each where this reader's own newest move has it: by the order alone somebody could else learn the day
+ *  of a move that they aren't told of. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:m3nb22 — A count is a disclosure
+export const questionsApart = (state: State): readonly string[] =>
+  state
+    .rows(
+      sql`SELECT DISTINCT r.question AS question FROM ${MOVED_CALCULATION} m JOIN ${RESTS} r ON r.id = m.calculation WHERE m.differs = 1 ORDER BY r.question`,
+    )
+    .map(({ question }) => String(question));

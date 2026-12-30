@@ -105,14 +105,14 @@ async function look(state: State, ctx: CallContext, question: string): Promise<v
     // What went stale to others alone is no cause here, and each of them is told of it by `lookAt` in their own call.
     const elsewhere = calculationMoves(state, tx, ctx, bases, marks, at);
     const met = meet(state, tx, question, [...causes, ...flagged, ...unseen], state.instant());
-    if (met.length > 0 || isNewSince(elsewhere, lastLook(state, question)))
+    if (met.length > 0 || isNewSince(elsewhere.moved, lastLook(state, question)))
       tell(state, tx, "finding_moved", question, null);
     lookedAt(state, tx, question, {
       at,
       asked,
       newest: [
         ...[...causes, ...flagged].map(({ since }) => since),
-        ...elsewhere,
+        ...elsewhere.places,
         // Neither what couldn't be read nor a conflict whose other side the reader may not see is told with a date.
         ...[...unread, ...unseen].map(() => null),
       ],

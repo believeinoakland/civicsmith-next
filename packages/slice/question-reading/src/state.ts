@@ -47,8 +47,8 @@
 //   told                            a member's act writes the leg anew (`citableStill`)  no: `compared` has it now
 //   told                            its owner tells the move no longer                   no
 //   none, or told                   a later move of its kind                             yes, as another move
-//   That a calculation went stale is told to each from the day on which it did for them, where that is after the leg:
-//   it is worked out for the call, and `compared` has nothing of it.
+//   That a calculation went stale is told to each from the day on which it did for them, where that is after
+//   the leg cited it: it is worked out for the call, and `compared` has only when that was (`known`).
 import { type Instant, instantAt, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {

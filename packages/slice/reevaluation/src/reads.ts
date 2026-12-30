@@ -6,6 +6,7 @@ import { restingOn } from "@civicsmith/slice-question-reading";
 import type { UnderstandingPage } from "@civicsmith/slice-understanding";
 import type * as C from "../contract.ts";
 import { basesOf, legsOf } from "./bases.ts";
+import { questionsApart } from "./calculations.ts";
 import { causeId } from "./causes.ts";
 import { actRead, actsOn, closedShown, seenNow } from "./closed.ts";
 import { idsOf, isTold, shown } from "./found.ts";
@@ -90,8 +91,9 @@ export const causesStanding: typeof C.causesStanding = async (handle, ctx, quest
 
 // ---- the lists ----
 
-/** How many of the questions under which something moved, and which no look has met yet, a page of the list looks at, the
- *  latest first. The consumer brings in the rest as it looks at each. */
+/** How many questions a page of the list looks at before all others: those under which something moved, and which no look
+ *  has met yet, the latest first, since the consumer brings in the rest as it looks at each; and then those on a
+ *  calculation that may stand otherwise to another reader, whose place would tell of it. */
 const MOVED_A_PAGE = 200;
 
 type Listed = Place & { readonly found: C.Reevaluation };
@@ -152,13 +154,13 @@ export async function reevaluationsRun(
     return told;
   };
   const newestOf = ({ causes }: C.Reevaluation): number => placeOf(causes[0]?.since ?? null);
-  // What moved since the last look at a question lies nowhere yet, so those are looked at first, and laid among the
-  // others by what is found.
+  // What moved since the last look at a question lies nowhere yet, and what differs from reader to reader lies nowhere for
+  // all, so those are looked at first, and laid among the others by what is found.
   const moved: Listed[] = [];
   const isMoved = new Set<string>();
-  for (const question of movedSince(state)) {
+  for (const question of [...movedSince(state), ...questionsApart(state)]) {
     if (isMoved.size === MOVED_A_PAGE) break;
-    if (findingOf(state, ctx, question, project) === null) continue;
+    if (isMoved.has(question) || findingOf(state, ctx, question, project) === null) continue;
     isMoved.add(question);
     const found = await foundOn(question);
     if (found !== null) moved.push({ question, newest: newestOf(found), found });
