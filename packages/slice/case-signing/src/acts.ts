@@ -2,7 +2,7 @@
 
 import { keyOfSignature } from "@civicsmith/found-signatures";
 import { type KeyEntry, keyRoster, type SigningKey } from "@civicsmith/kernel-credentials";
-import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { acquireClaim, releaseClaim } from "@civicsmith/kernel-store";
@@ -10,8 +10,10 @@ import { readCaseDocument } from "@civicsmith/slice-case-document";
 import {
   heldStateOf,
   lastLook,
+  ownersAwaited,
   type PreparedCase,
   preparedFor,
+  preparedWithheld,
   readPrepared,
   recheck,
   settlePrepared,
@@ -62,14 +64,29 @@ async function openCase(state: State, ctx: CallContext, named: Named): Promise<R
   if (heldStateOf(state.given.preparing, named.project, named.preparation)?.is !== "undetermined") return held;
   const read = await call(state.given.ops, ctx, readPrepared, named);
   if (!read.ok || read.value.by !== ctx.caller) return held;
-  const { text, sha256: digest, state: _state, unseen, notices: _notices, documents: _documents, ...its } = read.value;
+  const { text, sha256: digest, unseen, preparation, draft, as, by, at, findings, opens, draftMoved } = read.value;
   if (text === null || digest === null || unseen) return held;
   const document = readCaseDocument(text);
   if (!document.ok) return held;
+  const its = { preparation, draft, as, by, at, findings, opens, draftMoved };
   return { ok: true, value: { ...its, project: named.project, sha256: digest, text, document: document.value } };
 }
 
 // ---- before signing ----
+
+/** The requests for comment still open on these findings, that the call may see; `null` where they can't be read. */
+const requestsOn = (state: State, ctx: CallContext, findings: readonly Id<string>[]) =>
+  state.requests?.(ctx, findings) ?? null;
+// canon:havbwy — At signing, each open request for comment on the case is shown once as one line of fact, never a gate
+export async function openRequestsRun(state: State, ctx: CallContext, args: C.PreparationNamed) {
+  const door = doorFor(state, ctx, args);
+  if (!door.ok) return door;
+  const told = preparedWithheld(state.given.preparing, ctx, door.value.project, door.value.preparation);
+  if (!told.ok) return told;
+  const { stands, findings } = told.value;
+  if (stands.is !== "held" && stands.is !== "undetermined") return refuse("not_held");
+  return accept({ requests: requestsOn(state, ctx, findings) });
+}
 
 export async function whatToSignRun(state: State, ctx: CallContext, args: C.PreparationNamed) {
   const door = doorFor(state, ctx, args);
@@ -99,20 +116,23 @@ export async function whatToSignRun(state: State, ctx: CallContext, args: C.Prep
     keys,
     hourToldUntil: hourToldUntil(document, state.instant()),
     // canon:havbwy — At signing, each open request for comment on the case is shown once as one line of fact, never a gate
-    requests:
-      state.requests?.(
-        ctx,
-        prepared.findings.map((one) => one.finding),
-      ) ?? null,
+    requests: requestsOn(
+      state,
+      ctx,
+      prepared.findings.map((one) => one.finding),
+    ),
   };
+  /** Whose agreement is awaited at the instant that is told of. */
+  const awaited = () => ownersAwaited(given.preparing, named.project, named.preparation, null);
   /** What stands in the way, to whoever may see it: what fails and is wanted, or that the case can't be told of. */
   const inTheWay = (stands: Extract<Awaited<ReturnType<typeof recheck>>, { readonly ok: false }>) => {
     const { code, faults = [], wants = [] } = stands;
     // What the published record would refuse for now alone voids nothing, and is still what its owner has to know.
     const isKnown = code === "not_held" && faults.some((one) => !one.unmade);
     if (code !== "case_not_ready" && !isKnown) return refusedBy(ofPrepared(state, named, { ...stands, code }));
-    if (faults.length + wants.length === 0) return refusedBy(unread());
-    return accept({ ...told, ready: false, faults, wants } as const);
+    const awaits = awaited();
+    if (faults.length + wants.length === 0 || awaits === null) return refusedBy(unread());
+    return accept({ ...told, awaits, ready: false, faults, wants } as const);
   };
   const again = await recheck(given.preparing, ctx, prepared);
   if (!again.ok) return inTheWay(again);
@@ -125,8 +145,12 @@ export async function whatToSignRun(state: State, ctx: CallContext, args: C.Prep
   if (movedSince(state, prepared, withheld.value)) return refusedBy(THINKING_MOVED);
   const [now] = ofPreparation(state, named);
   if (isLive(now)) return refuse("already_signed");
+  // canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+  const awaits = awaited();
+  if (awaits === null) return refusedBy(unread());
+  if (awaits.length > 0) return accept({ ...told, awaits, ready: false, faults: [], wants: [] } as const);
   const signing = refOf(named, (now?.number ?? 0) + 1);
-  return accept({ ...told, ready: true, signing, statements: statementsOf(document, text) } as const);
+  return accept({ ...told, awaits, ready: true, signing, statements: statementsOf(document, text) } as const);
 }
 
 // ---- signing ----
@@ -193,7 +217,7 @@ export async function signRun(
   const withheld = withheldOf(state, ctx, prepared, "keep");
   if (!withheld.ok) return waited(withheld.fault);
   if (references === null) return waited(unread());
-  const still = stillStands(state, ctx, prepared, withheld.value);
+  const still = stillStands(state, ctx, prepared, withheld.value, null);
   if (!still.ok) return waited(still.fault);
   const meanwhile = before();
   if (meanwhile !== null) return meanwhile;

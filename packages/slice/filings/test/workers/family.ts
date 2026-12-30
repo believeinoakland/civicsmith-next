@@ -150,7 +150,7 @@ const preparingOf = starter("slice-case-preparation", (w) => {
       ...{ items: own.items(CASE_PREPARATION_ITEMS), evidencing: {} as never, checking: {} as never },
       ...{ caseDrafts: draftsOf(w), copies: {} as never, publication: publicationOf(w) },
       ...{ contribute: authority.contribute, position: authority.position, activeMember: authority.activeMember },
-      ...{ everyProject: authority.everyProject, demandKinds: w.demandKinds },
+      ...{ everyProject: authority.everyProject, owners: authority.owners, demandKinds: w.demandKinds },
       ...{ clock: w.clock, randomness: w.randomness },
     }),
   );

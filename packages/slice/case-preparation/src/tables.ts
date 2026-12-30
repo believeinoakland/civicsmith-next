@@ -20,6 +20,9 @@
 //   whether its edition is published                        `slice/publication`, by the text's digest, and never here
 //   whether it is void by something not written yet         worked out at each read (`stateOf` of `held.ts`)
 //   why an owner ended it                                   `ended_words`
+//   which owner agreed or objected, and when                `agreement`, a row for each act; where each stands by
+//                                                           their last, `standsBy` of `owners.ts`
+//   what an owner objects to                                `agreement_words`
 //   how far what moved was dealt with, and when it was last
 //   looked at                                               `dealt`: a row is what the consumer still goes over
 //   the id of a new case, and of a draft's next prepared
@@ -96,6 +99,16 @@ export const ENDED = table("ended", ["project", "preparation", "became"], (t) =>
 export const ENDED_WORDS = table("ended_words", ["project", "preparation"], (t) => [
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, preparation TEXT NOT NULL, reason TEXT NOT NULL, PRIMARY KEY (project, preparation)) WITHOUT ROWID`,
 ]);
+/** That an owner agrees to a case (`agrees` 1), or doesn't or no longer does (0): one row for each act, never changed. */
+// canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+export const AGREEMENT = table("agreement", ["project", "act"], (t) => [
+  sql`CREATE TABLE ${t} (project TEXT NOT NULL, act INTEGER NOT NULL, preparation TEXT NOT NULL, by_actor TEXT NOT NULL, agrees INTEGER NOT NULL, at TEXT NOT NULL, PRIMARY KEY (project, act)) WITHOUT ROWID`,
+  sql`CREATE INDEX ${t}_of ON ${t} (project, preparation, act)`,
+]);
+/** What an owner said they object to, by the act that said it. */
+export const AGREEMENT_WORDS = table("agreement_words", ["project", "preparation", "act"], (t) => [
+  sql`CREATE TABLE ${t} (project TEXT NOT NULL, preparation TEXT NOT NULL, act INTEGER NOT NULL, objection TEXT NOT NULL, PRIMARY KEY (project, preparation, act)) WITHOUT ROWID`,
+]);
 /** What the consumer still goes over: a case neither void nor published, or one whose text is still kept. `mark` is how
  *  far everything that moved was dealt with. */
 export const DEALT = table(
@@ -116,7 +129,7 @@ export const DRAWN_CASE = table("drawn_case", ["project", "draft"], (t) => [
 export const DRAWN_PREPARATION = table("drawn_preparation", ["project", "draft", "by_actor"], (t) => [
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, draft TEXT NOT NULL, by_actor TEXT NOT NULL, preparation TEXT NOT NULL, PRIMARY KEY (project, draft, by_actor)) WITHOUT ROWID`,
 ]);
-/** What was expunged: why the hold of which case was ended (`preparation`), on what ground, by whom, why, and the hold
+/** What was expunged: why the hold of which case was ended and what its owners objected to (`preparation`), on what ground, by whom, why, and the hold
  *  it went on under, `null` for none. */
 export const EXPUNGED = table("expunged", ["project", "position"], (t) => [
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, position INTEGER NOT NULL, preparation TEXT NOT NULL, ground TEXT NOT NULL, reason TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT, PRIMARY KEY (project, position)) WITHOUT ROWID`,
@@ -140,6 +153,8 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   VEIL,
   ENDED,
   ENDED_WORDS,
+  AGREEMENT,
+  AGREEMENT_WORDS,
   DEALT,
   DRAWN_CASE,
   DRAWN_PREPARATION,

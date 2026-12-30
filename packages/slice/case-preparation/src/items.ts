@@ -1,4 +1,5 @@
-// What members are told: that a check came to be void, and that a case being prepared would publish a method note.
+// What members are told: that a check came to be void, that a case being prepared would publish a method note, that their
+// agreement to one is asked, and that another owner objects.
 // An item is derived at each reading, under the caller's own sight.
 import { declareItemKind, type Item, type ItemProducerSpec } from "@civicsmith/kernel-notice";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -7,8 +8,9 @@ import type { CaseComposed } from "@civicsmith/slice-case-checks";
 import { editionsOf } from "@civicsmith/slice-publication";
 import { readCalculation } from "@civicsmith/substrate-analysis";
 import type * as C from "../contract.ts";
-import { checkCase, PACKAGE_NAME, readPrepared } from "./declare.ts";
-import { type Held, isOpen, lastOf, stateOf } from "./held.ts";
+import { agreeToCase, checkCase, PACKAGE_NAME, readPrepared, withholdAgreement } from "./declare.ts";
+import { type Held, isOpen, lastingOf, lastOf, stateOf } from "./held.ts";
+import { askingIn } from "./owners.ts";
 import { positionIn, type State } from "./state.ts";
 import { ENDED, PREPARED } from "./tables.ts";
 import { accept, fromJson, json, must } from "./values.ts";
@@ -60,7 +62,37 @@ const NOTE = must(
   }),
   "the kind of item for a method note that a case would publish",
 );
-export const CASE_PREPARATION_ITEMS: typeof C.CASE_PREPARATION_ITEMS = Object.freeze([VOID, NOTE] as const);
+const AGREEMENT_ASKED = must(
+  declareItemKind<C.AgreementAskedCode>({
+    owner: PACKAGE_NAME,
+    name: "agreement_asked",
+    id: "case-preparation-3",
+    aboutBody: false,
+    machineWork: false,
+    says: ["agreement_asked"],
+    class: "to_do",
+    resolves: [agreeToCase, withholdAgreement],
+  }),
+  "the kind of item for an agreement that is asked",
+);
+const OBJECTS = must(
+  declareItemKind<C.OwnerObjectsCode>({
+    owner: PACKAGE_NAME,
+    name: "owner_objects",
+    id: "case-preparation-4",
+    aboutBody: false,
+    machineWork: false,
+    says: ["owner_objects"],
+    class: "status",
+  }),
+  "the kind of item for an owner who objects",
+);
+export const CASE_PREPARATION_ITEMS: typeof C.CASE_PREPARATION_ITEMS = Object.freeze([
+  VOID,
+  NOTE,
+  AGREEMENT_ASKED,
+  OBJECTS,
+] as const);
 
 /** Whether any edition with this case's number is published, whatever its text. */
 const isOut = (state: State, { as }: Pick<Held, "as">): boolean =>
@@ -161,12 +193,61 @@ function notes(state: State, ctx: CallContext): readonly Item[] {
   });
 }
 
+/** What the owners' agreement asks of the caller, and who of the others objects, in each case still to be signed. Both
+ *  are answered to those they are addressed to alone. */
+// canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+// canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
+function agreements(state: State, ctx: CallContext): readonly Item[] {
+  const told: Item[] = [];
+  for (const project of state.given.everyProject()) {
+    if (positionIn(state, ctx, project) !== "owner") continue;
+    for (const { held, owners } of askingIn(state, project)) {
+      const objecting = owners.filter(({ owner, stands }) => stands === "objects" && owner !== ctx.caller);
+      const asked = owners.filter(({ stands }) => stands === "asked").map(({ owner }) => owner);
+      const isAsked = asked.includes(ctx.caller);
+      if (!isAsked && objecting.length === 0) continue;
+      const { is } = lastingOf(state, held);
+      const { preparation, as, by, namedAt } = held;
+      const on = { kind: "prepared_case", id: preparation };
+      const common = {
+        subject: { ...on, title: null },
+        instances: [],
+        case: { kind: "project", id: project },
+        basis: { rests: [on], derivation: null },
+        deadline: null,
+      } as const;
+      const toMembers = (members: readonly Held["by"][]) =>
+        members.map((member) => ({ to: "member", member }) as const) as unknown as Item["addressed"];
+      // Nobody can agree to one that can't be told, and an objection stands all the while.
+      if (isAsked && is === "held") {
+        const says = { code: "agreement_asked", values: { by, edition: as.edition } } as const;
+        told.push({
+          ...{ ...common, kind: AGREEMENT_ASKED, key: preparation, summary: says, detail: says },
+          ...{ door: null, options: [{ op: readPrepared, on }], raised: { at: namedAt } },
+          addressed: toMembers(asked),
+        });
+      }
+      if (isOpen({ is } as C.HeldState))
+        for (const { owner, at, act } of objecting) {
+          const says = { code: "owner_objects", values: { by: owner, edition: as.edition } } as const;
+          const others = [by, ...owners.map((one) => one.owner)].filter((one) => one !== owner);
+          told.push({
+            ...{ ...common, kind: OBJECTS, key: `${preparation}:${act}`, summary: says, detail: says },
+            ...{ door: [{ op: readPrepared, on }], options: [], raised: { at: at ?? namedAt } },
+            addressed: toMembers(others),
+          });
+        }
+    }
+  }
+  return told;
+}
+
 /** Its items by their keys, so that a position is the key of the last one answered, which the caller saw. */
 export const producer = (state: State): ItemProducerSpec => ({
   name: "prepared_cases",
   raises: CASE_PREPARATION_ITEMS,
   async read(ctx, after, limit) {
-    const found = [...voids(state, ctx), ...notes(state, ctx)]
+    const found = [...voids(state, ctx), ...notes(state, ctx), ...agreements(state, ctx)]
       .map((item) => ({ item, at: item.key }))
       .sort((a, b) => (a.at < b.at ? -1 : 1))
       .filter(({ at }) => after === null || at > after);

@@ -493,6 +493,14 @@ export const ACTS = {
     "Check it again",
     "Every check is run over the case as it was prepared. If one fails, it has to be prepared again.",
   ],
+  agree_to_case: [
+    "Agree to this case",
+    "Your agreement is to this text as it stands. Once every owner agrees, whoever prepared it can sign it. You can take it back until it is published.",
+  ],
+  withhold_agreement: [
+    "Don't agree",
+    "The case can't be signed until every owner agrees. If it is already signed and not yet public, publishing stops. The other owners who can see all of the case read what you object to.",
+  ],
   end_hold: ["End this", "The prepared text is removed. The draft stays, and can be prepared again."],
   leave_out_of_case: [
     "Leave this out of the case",
@@ -1714,7 +1722,7 @@ export const WARNED_ACTS = {
   ],
   expunge_from_preparation: [
     "Remove these reasons for good",
-    "Why each prepared case was ended is destroyed. That it was ended, by whom and when, stays. This can never be undone.",
+    "Why each of these prepared cases was ended, and what its owners objected to, is destroyed. That it was ended, and that somebody objected, by whom and when, stays. This can never be undone.",
   ],
   expunge_my_credit: [
     "Remove how I am named for good",

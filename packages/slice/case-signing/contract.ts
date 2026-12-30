@@ -15,7 +15,8 @@
 // Rule: who may act. A signing, a prepared case and a project answer a member who has joined the project; to everyone
 // else, an administrator who has not joined included, they answer as ones that do not exist, and nothing differs
 // because a signing exists. The signer is the owner who prepared the case, and they alone sign it and go on with its
-// publishing. Whether a caller has joined or owns the project is asked of authority at each call, and once more in the
+// publishing. Every other owner asked must have agreed first (rule: the owners' agreement, of
+// `slice/case-preparation`). Whether a caller has joined or owns the project is asked of authority at each call, and once more in the
 // transaction that writes. That a caller is no owner is told to one who has joined alone.
 //
 // Rule: by what a document is named. What the key signs, and what is carried, names each document and observation by
@@ -38,8 +39,8 @@
 //
 // What moves it to `stopped` is in `StoppedBy`. With the stop, in one transaction: why; the signatures cleared, with
 // the digest of the case's text, what the case withholds and what is held to be linked; its files marked to be dropped;
-// its To-do. Once its hours are over nothing of it is carried or published, though it reads `publishing` still: whoever
-// comes to it first, an act or `case-publishing`, writes the stop.
+// its To-do. Once its hours are over, or an owner's agreement is missing, nothing of it is carried or published,
+// though it reads `publishing` still: whoever comes to it first, an act or `case-publishing`, writes the stop.
 //
 // Rule: from the signature to the public edition. `signCase` asks, in this order:
 //   1. Who calls: the signer. Then the signing that this `SigningRef` names, if one was made. With the same signatures
@@ -50,23 +51,23 @@
 //      signatures sent for a signing made before are others.
 //   2. The prepared case (`preparedFor`; where its check can't be told, by the text its preparer may read, and
 //      `recheck` settles it), `verifyEdition`, the chains of its findings (`chainOf`), `recheck`. Then, waiting for nothing:
-//      `clearEdition`, `lastLook`, what was judged since (`ThinkingJudgedSince`), whether the number is still the next,
-//      and the signing is recorded. A refusal up to here has left nothing. Recording one stops any other of that
+//      `clearEdition`, `lastLook`, whether every owner agrees (`ownersAwaited` of `slice/case-preparation`), what was
+//      judged since (`ThinkingJudgedSince`), whether the number is still the next, and the signing is recorded. A refusal up to here has left nothing. Recording one stops any other of that
 //      edition still live, whose case was replaced.
 //   3. The files (rule: a file carried).
 //   4. The last road, the only one to `publishEdition`, for `signCase` and `goOnPublishing` alike: `verifyEdition` and
 //      `clearEdition` anew, since neither outlives its run, with the time of signing that was recorded and never the
 //      present; `recheck`; and `readyEdition`, the last thing waited for. Then in one turn, waiting for nothing: the
-//      signing is still live and its hours aren't over, what was judged since, `lastLook`, `publishEdition`,
-//      `showStake`, and the signing noted. Each of the last three is a commit of its own, none made within another. So
+//      signing is still live and its hours aren't over, `lastLook`, whether every owner agrees and none took it back
+//      since the case was signed, what was judged since, `publishEdition`, `showStake`, and the signing noted. Each of the last three is a commit of its own, none made within another. So
 //      the edition is out whole or not at all, and whatever a stop or a defect leaves undone after it is found again
 //      (rule: what follows publishing).
 //
 // Of two presses sent at once, one is recorded and the other answers as it stands. The same key over the same text
 // gives the same signature, but after a stop the number is another, so an old request revives nothing. A check that
-// falls, a deletion, a withdrawal or a revoked key refuses before the signing is recorded, and stops it
-// after. Of two calls that go on with one signing, one holds a claim, which expires by itself, and the other answers as
-// it stands. Of an end to the hold, another owner's preparing or a judgment that a thing tells of a source, and the
+// falls, a deletion, a withdrawal, a revoked key or an owner who doesn't agree refuses before the signing is recorded,
+// and stops it after. Of two calls that go on with one signing, one holds a claim, which expires by itself, and the other answers as
+// it stands. Of an end to the hold, another owner's preparing, an agreement taken back or a judgment that a thing tells of a source, and the
 // publishing, whichever commits first stands.
 //
 // Rule: a file carried. One state for each file of a signing, by the digest the text states; nothing is carried before
@@ -194,6 +195,7 @@ import {
   CASE_SIGNING_PACKAGE as CASE_SIGNING_PACKAGEImpl,
   goOnPublishing as goOnPublishingImpl,
   judgeThinking as judgeThinkingImpl,
+  openRequests as openRequestsImpl,
   signCase as signCaseImpl,
   signings as signingsImpl,
   thinkingJudged as thinkingJudgedImpl,
@@ -294,11 +296,11 @@ export type RegistrationRefused = "registration_refused";
  *    alone, so a case goes on only while its signer has Civicsmith open (`goOnPublishing`). It does what follows for
  *    each edition that is in the published record (rule: what follows publishing), and shows again the stake that
  *    `showStake` could not read, which takes nothing back, since the signed text states it. It stops each signing whose
- *    check is void or whose hours are over (`GaveUp`), and drops the files of one that was stopped (rule: a file
- *    carried). Its wake asks of each live signing whether its check is void (`heldStateOf` of
- *    `slice/case-preparation`), and is at once where it is: so an end to the hold, after which that package's own
+ *    check is void, whose hours are over (`GaveUp`) or whose owners don't all agree (`OwnersNotAgreed`), and drops the files of one that was stopped (rule: a file
+ *    carried). Its wake asks of each live signing whether its check is void or an agreement is missing
+ *    (`heldStateOf` and `ownersAwaited` of `slice/case-preparation`), and is at once where that is so: so an end to the hold, after which that package's own
  *    consumer has a text to clear and the alarm is armed, stops it at the next firing, and any other cause within the
- *    hour. From the instant the check is void nothing of the case is carried or published, whether or not the stop is
+ *    hour. From the instant the check is void or an agreement missing nothing of the case is carried or published, whether or not the stop is
  *    written yet. *Cost:* a read of the signings that aren't done, and one request to the file store for each file to
  *    drop. What must be tried again is tried at growing intervals, at most an hour apart; and a signing that waits for
  *    its signer costs one firing an hour, so 24 at most, each a read of where its check stands.
@@ -367,8 +369,11 @@ export type SigningRef = Branded<string, "SigningRef">;
  *    day. It refuses nothing;
  *  - `requests`: the requests for comment still open on any finding of the case, each as one line of fact, `null`
  *    where they can't be read. They hold nothing back;
- *  - and either that the case stands, with what the key signs, or what fails and is wanted, each as `slice/case-checks`
- *    gives it, and then nothing to sign. What the published record would refuse is among the faults (`not_publishable`,
+ *  - `awaits`: each owner who is asked to agree to the case and hasn't, in order of handle. Until that is empty nobody
+ *    can sign, and `readPrepared` tells where each stands and what they object to;
+ *  - and either that the case stands and every owner agrees, with what the key signs, or what fails and is wanted, each
+ *    as `slice/case-checks` gives it, and then nothing to sign. Where neither has anything, agreements alone are
+ *    awaited. What the published record would refuse is among the faults (`not_publishable`,
  *    with its reason), as is a case whose numbers an owner must settle first in a copy put back (`numbers_unsure`;
  *    `settleCaseNumbers` and `settleFindingNumbers` of `slice/docket-signing`). A contribution whose member has not
  *    answered for this edition is wanted only where no level is kept for it from the last edition published
@@ -381,11 +386,13 @@ export type SigningRef = Branded<string, "SigningRef">;
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 // canon:9xr2xx — Choose how I am named for my observation in a case
 // canon:cg6zej — Publication ceremony
+// canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
 export type ToSign = {
   readonly as: EditionRef;
   readonly keys: readonly SigningKey[];
   readonly hourToldUntil: Instant | null;
   readonly requests: readonly OpenRequest[] | null;
+  readonly awaits: readonly Actor[];
 } & (
   | { readonly ready: true; readonly signing: SigningRef; readonly statements: Statements }
   | { readonly ready: false; readonly faults: readonly CaseFault[]; readonly wants: readonly CaseWant[] }
@@ -443,6 +450,19 @@ export const whatToSign: Op<
   "look"
 > = whatToSignImpl;
 
+/** Takes a prepared case, and answers the requests for comment still open on any of its findings that the caller may
+ *  see, each as one line of fact, `null` where they can't be read, as `ToSign` tells them to whoever signs: so that each
+ *  owner who is asked to agree is shown them too. They hold nothing back. Asked of a case that is held or can't be told.
+ *  Admitted to a session of an owner. */
+// canon:havbwy — At signing, each open request for comment on the case is shown once as one line of fact, never a gate
+// canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+export const openRequests: Op<
+  PreparationNamed,
+  { readonly requests: readonly OpenRequest[] | null },
+  ArgumentsMalformed | NotASession | PreparationUnknown | NotAnOwner | NotHeld,
+  "look"
+> = openRequestsImpl;
+
 // ---- signing, and publishing ----
 
 /** What an owner signed: each statement of `Statements`, with its own signature in the statement's place, armored, by a
@@ -464,6 +484,13 @@ export type Signatures = {
 // canon:343836 — A write over a stale base is never silently applied
 export type SigningMoved = "signing_moved";
 
+/** Not every owner of the project agrees to the case: one who is asked hasn't agreed, or objects; or, of a case already
+ *  signed, one took their agreement back since, though they have agreed again, or somebody who hasn't agreed is an owner
+ *  now. The case itself is as it was: while its check is held it can be signed again once all agree. Who is awaited is
+ *  told by `ToSign`. */
+// canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+export type OwnersNotAgreed = "owners_not_agreed";
+
 /** Why a signed case is not published. That the published record no longer finds the signer an owner is told as
  *  `not_an_owner`. */
 export type PublishRefused =
@@ -471,6 +498,7 @@ export type PublishRefused =
   | CaseNotReady
   | TextOutlived
   | CaseChecksFailed
+  | OwnersNotAgreed
   | ThinkingJudgedSince
   | FindingUnsigned
   | EvidenceUnsigned
@@ -481,14 +509,15 @@ export type PublishRefused =
 /** Where a signing stands (rule: where a signing stands):
  *  - `publishing`: its files are being carried, and nothing of it is public. It goes on while its signer has Civicsmith
  *    open, by `goOnPublishing`; the published record alone says when it is out. `until` is when it is given up. What
- *    voids the prepared case stops it, so an owner who would stop it ends the hold (`endHold`): from then on nothing
- *    more of it is carried and it can't be published;
+ *    voids the prepared case stops it, and so does an owner who takes their agreement back: so an owner who would stop
+ *    it ends the hold (`endHold`) or says what they object to (`withholdAgreement`). From then on nothing more of it is
+ *    carried and it can't be published;
  *  - `published`: since when;
  *  - `stopped`: it was not published, and won't be: publishing it takes a new signing. With why; `changed`, what had
  *    changed, where the check no longer held (`not_held`), and nothing for any other reason; and `failed`, which checks
  *    failed or what was wanted, with the published record's own reason in the place of `not_publishable`. All of that
- *    is told to an owner who may see all of the case. Anyone else is told one of three: `not_held`, with what had
- *    changed, as the prepared case tells them itself; `gave_up`; or `case_not_ready`, for every other reason alike, a
+ *    is told to an owner who may see all of the case. Anyone else is told one of four: `not_held`, with what had
+ *    changed, as the prepared case tells them itself; `owners_not_agreed`, as it does too; `gave_up`; or `case_not_ready`, for every other reason alike, a
  *    key no longer accepted or a file gone among them. For them `failed` is always `null`. So nothing they read says
  *    that something of the project's thinking was judged to tell of a source, or what a deletion reached. */
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
@@ -758,24 +787,35 @@ export const registerOpenRequests: (signing: CaseSigning, reader: OpenRequestsRe
 
 /** What an item about a signed case that was not published says: that it was being published; and why. */
 export type NotPublishedCode = "publishing_stopped" | StoppedBy;
+/** What an item says to whoever prepared a case that every owner asked has agreed to. */
+export type AllAgreedCode = "all_agreed";
 /** What an item says to a project's owners of a draft somebody asked them to sign. */
 export type AskedToSignCode = "asked_to_sign";
 
-/** The kinds of item this package puts before members, for the composition root to bind to the catalog. Each goes to
- *  the project's owners, is seen by who has joined it, and leaves by the general "resolve", since an owner may decide
+/** The kinds of item this package puts before members, for the composition root to bind to the catalog. Each but the
+ *  last goes to the project's owners, is seen by who has joined it, and leaves by the general "resolve", since an owner may decide
  *  to do nothing more. It leaves by itself where that is said below, since an item is answered only while it stands.
  *  Each signing and each asking has a key of its own, so one put away hides none that comes after.
  *
  *  A To-do for each signing that was stopped, once: the case is to be prepared or signed again. It says why by the code
  *  alone, as `signings` gives it to whoever reads the item, never which source, person or check. It offers
- *  `prepareCase`, and `signCase` while the check is held, and leaves by itself once the case is signed again or the
- *  edition is published.
+ *  `prepareCase`, and `signCase` while the check is held and every owner agrees, and leaves by itself once the case is signed
+ *  again or the edition is published.
  *
  *  A To-do for a draft an owner was asked to sign (`askToSign`), saying who asked. It offers `prepareCase`, and
- *  leaves by itself once the case is signed, the asking is taken back, or the draft is published or set aside. */
+ *  leaves by itself once the case is signed, the asking is taken back, or the draft is published or set aside.
+ *
+ *  A To-do for the owner who prepared a case, told to them alone, once every owner asked has agreed to it, one time for
+ *  each such time: they can sign it. It offers `signCase`, and leaves by itself once they sign it, an agreement is taken
+ *  back or another owner is asked, or the check is held no more. Where nobody else is asked it isn't raised: a held case
+ *  is a state. */
 // canon:cg6zej — Publication ceremony
 // canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
 // canon:z23afj — An item's door belongs to its producer
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
-export const CASE_SIGNING_ITEMS: readonly [ItemKind<NotPublishedCode>, ItemKind<AskedToSignCode>] =
-  CASE_SIGNING_ITEMSImpl;
+// canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+export const CASE_SIGNING_ITEMS: readonly [
+  ItemKind<NotPublishedCode>,
+  ItemKind<AskedToSignCode>,
+  ItemKind<AllAgreedCode>,
+] = CASE_SIGNING_ITEMSImpl;

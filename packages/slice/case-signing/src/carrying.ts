@@ -16,9 +16,9 @@ import {
   finishCarrying,
   type OwedFile,
 } from "@civicsmith/slice-publication";
-import { type Fault, FILE_GONE, LATER, ofPrepared } from "./faults.ts";
+import { type Fault, FILE_GONE, faultOf, LATER, ofPrepared } from "./faults.ts";
 import { fileNow, filesIn, keepPlace, moveFile, othersWith } from "./files.ts";
-import { asItIs, GAVE_UP, isOver, type Signing, signingsOf, standsOf } from "./signings.ts";
+import { asItIs, type Signing, signingsOf, standsOf, whyOver } from "./signings.ts";
 import type { FileEvent, State } from "./state.ts";
 import { accept } from "./values.ts";
 
@@ -65,7 +65,8 @@ const isSpent = (state: State, call: Call): boolean =>
 function mayGoOn(state: State, signing: Signing): "ended" | Fault | null {
   const stands = standsOf(state, asItIs(state, signing));
   if (stands.is !== "publishing") return "ended";
-  return isOver(state, stands.until) ? { ...LATER, code: GAVE_UP.why, reason: GAVE_UP } : null;
+  const over = whyOver(state, signing, stands.until);
+  return over === null ? null : faultOf(over);
 }
 const move = (
   state: State,

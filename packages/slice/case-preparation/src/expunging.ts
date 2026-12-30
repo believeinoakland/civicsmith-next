@@ -1,4 +1,5 @@
-// Removing for good why an owner ended a hold, and what is told of removals that went on under a litigation hold.
+// Removing for good why an owner ended a hold and what owners objected to, and what is told of removals that went on
+// under a litigation hold.
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
@@ -7,7 +8,7 @@ import { CASE_PREPARATION_PAGE_MAX, CASE_PREPARATION_TEXT_MAX } from "@civicsmit
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
 import { isSession, nextAct, positionIn, runIn, State } from "./state.ts";
-import { ENDED_WORDS, EXPUNGED } from "./tables.ts";
+import { AGREEMENT_WORDS, ENDED_WORDS, EXPUNGED } from "./tables.ts";
 import { accept, limitOf, refuse, refuseFor, textOf, textRefused, unique } from "./values.ts";
 
 const REASON_MAX = CASE_PREPARATION_TEXT_MAX.reason;
@@ -21,19 +22,28 @@ export async function expungeRun(
   ctx: CallContext,
   { project, preparations, ground, reason }: ArgsOf<typeof C.expungeFromPreparation>,
 ) {
-  /** Who may, and whether each place holds a reason: asked before the hold is, and again in the turn that removes. */
+  /** The rows that hold what members wrote of a prepared case, each by its table and key. */
+  const wordsOn = (preparation: string) => [
+    ...state
+      .rows(
+        project,
+        sql`SELECT preparation FROM ${ENDED_WORDS} WHERE project = ${project} AND preparation = ${preparation}`,
+      )
+      .map(() => ({ table: ENDED_WORDS, key: { project, preparation } })),
+    ...state
+      .rows(
+        project,
+        sql`SELECT act FROM ${AGREEMENT_WORDS} WHERE project = ${project} AND preparation = ${preparation} ORDER BY act`,
+      )
+      .map(({ act }) => ({ table: AGREEMENT_WORDS, key: { project, preparation, act: Number(act) } })),
+  ];
+  /** Who may, and whether each place holds words: asked before the hold is, and again in the turn that removes. */
   const judge = () => {
     if (!isSession(ctx)) return refuse("not_a_session");
     const position = positionIn(state, ctx, project);
     if (position === null) return refuse("project_unknown");
     if (position !== "owner") return refuse("not_an_owner");
-    const place = preparations.findIndex(
-      (one) =>
-        state.rows(
-          project,
-          sql`SELECT preparation FROM ${ENDED_WORDS} WHERE project = ${project} AND preparation = ${one}`,
-        ).length === 0,
-    );
+    const place = preparations.findIndex((one) => wordsOn(one).length === 0);
     return place < 0 ? accept(true) : refuseFor("nothing_there", { name: "place", value: place });
   };
   const first = judge();
@@ -47,20 +57,27 @@ export async function expungeRun(
   return askHold(state.store(project), { form: "whole" }, (hold) => {
     const again = judge();
     if (!again.ok) return again;
+    const each = unique(preparations);
+    const words = new Map(each.map((one) => [one, wordsOn(one)]));
     return state.transact(ctx, project, (tx) => {
-      const each = unique(preparations);
       for (const preparation of each) {
-        const gone = expunge(tx, ENDED_WORDS, { project, preparation }, ground as ExpungeGround, ctx.caller, hold);
-        if (!gone.ok) {
-          const { code } = gone;
-          if (code === "ground_incomplete" || code === "hold_in_place" || code === "hold_unknown") return refuse(code);
-          throw new TypeError(`case-preparation: a reason could not be expunged (${code})`);
+        let under: string | null = null;
+        let at = state.instant();
+        for (const { table, key } of words.get(preparation) ?? []) {
+          const gone = expunge(tx, table, key, ground as ExpungeGround, ctx.caller, hold);
+          if (!gone.ok) {
+            const { code } = gone;
+            if (code === "ground_incomplete" || code === "hold_in_place" || code === "hold_unknown")
+              return refuse(code);
+            throw new TypeError(`case-preparation: a member's words could not be expunged (${code})`);
+          }
+          const { stands } = gone.value.hold;
+          under = stands === null ? "unknown" : stands ? "in_place" : null;
+          at = gone.value.at;
         }
-        const { stands } = gone.value.hold;
-        const under = stands === null ? "unknown" : stands ? "in_place" : null;
         runIn(
           tx,
-          sql`INSERT INTO ${EXPUNGED} (project, position, preparation, ground, reason, by_actor, at, hold) VALUES (${project}, ${nextAct(state, tx, project)}, ${preparation}, ${ground.ground}, ${why}, ${ctx.caller}, ${gone.value.at}, ${under})`,
+          sql`INSERT INTO ${EXPUNGED} (project, position, preparation, ground, reason, by_actor, at, hold) VALUES (${project}, ${nextAct(state, tx, project)}, ${preparation}, ${ground.ground}, ${why}, ${ctx.caller}, ${at}, ${under})`,
         );
       }
       return accept({ expunged: each.length });
