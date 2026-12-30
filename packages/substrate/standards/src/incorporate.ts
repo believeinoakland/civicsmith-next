@@ -3,6 +3,7 @@
 import { type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { partTaken } from "@civicsmith/substrate-norm-binding";
 import type * as N from "@civicsmith/substrate-norms";
 import { type NormId, type Relation, writeRelation } from "@civicsmith/substrate-norms";
 import { parseIncorporate } from "./declare.ts";
@@ -30,11 +31,12 @@ function lawOf(value: unknown): { readonly norm: NormId; readonly path: PortionP
   return path.ok ? { norm: value.norm as NormId, path: path.path } : null;
 }
 
-/** Records `law_incorporates` from the law (or its portion) to the standard, carrying the edition. The core checks
- *  the caller, both ends and their kinds, the citation within the law's text and the reason; standards' validator
+/** Records `law_incorporates` from the law (or its portion) to the standard, or the part of it that the law takes in,
+ *  carrying the edition and whether that is the whole. The core checks the caller, both ends and their kinds, the citation within the law's text and the reason; standards' validator
  *  refuses a blank edition and another edition than the standard's own. */
 // canon:7b2ck1 — Incorporation, of a standard
 // canon:qbpx3e — Incorporation is a referential relation from a law to a standard carrying the edition, and one with no edition is refused
+// canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 // canon:bfd6v7 — Relations, forces, adoptions, impositions and treatments are each recorded by a member's act
 export async function incorporateRun(
   state: StandardsState,
@@ -45,14 +47,15 @@ export async function incorporateRun(
   if (!args.ok) return args;
   const law = lawOf(args.value.law);
   const cites = passage(args.value.cites);
-  if (law === null || cites === null) return refuse("arguments_malformed");
+  const takes = partTaken(args.value.takes);
+  if (law === null || cites === null || takes === null) return refuse("arguments_malformed");
   const written = await writeRelation(state.layer(), ctx, {
     kind: state.incorporates(),
     from: law,
-    to: { norm: args.value.standard as NormId, path: null },
+    to: { norm: args.value.standard as NormId, path: takes.whole ? null : takes.path },
     cites,
     effective: null,
-    detail: { edition: args.value.edition },
+    detail: { edition: args.value.edition, whole: takes.whole },
     reason: args.value.reason,
     proposal: null,
   });

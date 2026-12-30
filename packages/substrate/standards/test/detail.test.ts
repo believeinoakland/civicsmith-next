@@ -105,14 +105,16 @@ test("a clause's force is requires, recommends or allows, and carries no detail"
 test("an incorporation names the standard's own edition, or is refused", () => {
   const judged = (detail: unknown) =>
     judgeIncorporation(ctx, { to: { detail: good as never }, detail: detail as never });
-  assert.deepEqual(judged({ edition: " 2020 " }), { ok: true, value: { edition: "2020" } });
+  assert.deepEqual(judged({ edition: " 2020 ", whole: false }), { ok: true, value: { edition: "2020", whole: false } });
   const cases: [unknown, string][] = [
     [null, "incorporation_without_edition"],
     [{}, "incorporation_without_edition"],
     [{ edition: "  " }, "incorporation_without_edition"],
     [{ edition: 2020 }, "incorporation_without_edition"],
     [{ edition: "2018" }, "edition_mismatched"],
-    [{ edition: "2020", effective: "x" }, "detail_malformed"],
+    [{ edition: "2020", whole: true, effective: "x" }, "detail_malformed"],
+    [{ edition: "2020" }, "detail_malformed"],
+    [{ edition: "2020", whole: "yes" }, "detail_malformed"],
   ];
   for (const [detail, code] of cases) assert.equal(codeOf(judged(detail)), code, JSON.stringify(detail));
 });
