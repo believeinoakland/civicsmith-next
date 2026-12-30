@@ -79,7 +79,14 @@ type Owned = Pick<typeof review, "heldDocument"> &
   Pick<typeof renditions, "markPhoto" | "photoMarks" | "saySoldText" | "withdrawMark"> &
   Pick<
     typeof preparation,
-    "checkCase" | "endHold" | "prepareCase" | "preparedCases" | "readPrepared" | "settlePrepared"
+    | "agreeToCase"
+    | "checkCase"
+    | "endHold"
+    | "prepareCase"
+    | "preparedCases"
+    | "readPrepared"
+    | "settlePrepared"
+    | "withholdAgreement"
   > &
   Pick<
     typeof signing,
@@ -87,6 +94,7 @@ type Owned = Pick<typeof review, "heldDocument"> &
     | "askToSign"
     | "goOnPublishing"
     | "judgeThinking"
+    | "openRequests"
     | "signCase"
     | "signings"
     | "thinkingJudged"
@@ -217,6 +225,7 @@ type Owned = Pick<typeof review, "heldDocument"> &
 
 /** Every op of these screens, by the name its contract exports it under. */
 export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
+  agreeToCase: opRef("agree_to_case"),
   acceptImported: opRef("accept_imported"),
   accounts: opRef("accounts"),
   acknowledgeForCase: opRef("acknowledge_for_case"),
@@ -304,6 +313,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   numbersSaid: opRef("numbers_said"),
   openBringing: opRef("open_bringing"),
   openDraftings: opRef("open_draftings"),
+  openRequests: opRef("open_requests"),
   openSuggestedResponses: opRef("open_suggested_responses"),
   outcomesCarried: opRef("outcomes_carried"),
   ownProjects: opRef("own_projects"),
@@ -380,6 +390,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   weighImported: opRef("weigh_imported"),
   whatToSign: opRef("what_to_sign"),
   withdrawAcceptance: opRef("withdraw_acceptance"),
+  withholdAgreement: opRef("withhold_agreement"),
   withdrawEditions: opRef("withdraw_editions"),
   versionsOf: opRef("versions_of"),
   withdrawLeg: opRef("withdraw_leg"),

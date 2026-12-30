@@ -2131,6 +2131,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1266** [A law that is renumbered or recodified hasn't ended: from that day it is undetermined at its old place, naming the new one](rulings/1266.md). 30 December, a session, under Bob's delegation
 - **1267** [Every AI is told to put in quotation marks only words that a source has](rulings/1267.md). 30 December, Bob
 - **1268** [How a rule stood is asked on every day of the act on which it may turn](rulings/1268.md). 30 December, a session, under Bob's delegation
+- **1269** [A case says that the law behind a duty it cites had ended, and its owners may leave an event out of the timeline](rulings/1269.md). 30 December, a session, under Bob's delegation
 - **1270** [No action claims on a member's word that a rule was broken](rulings/1270.md). 30 December, a session, under Bob's delegation
 - **1271** [`gpt-6.2-sol` is tried on the assistant's jobs, within a limit that Bob set](rulings/1271.md). 30 December, Bob
 - **1273** [What met a duty counts only once its day has come](rulings/1273.md). 30 December, a session, under Bob's delegation
@@ -2138,9 +2139,11 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1275** [An adoption of a standard ends on the day the act that made it is repealed or withdrawn](rulings/1275.md). 30 December, a session, under Bob's delegation
 - **1276** [A repealed section of a law that imposes a standard no longer binds from its repeal](rulings/1276.md). 30 December, a session, under Bob's delegation
 - **1277** [A law that takes in one part of a standard makes only that part bind](rulings/1277.md). 30 December, a session, under Bob's delegation
+- **1278** [How a case marks its facts and its opinions is looked through, and whoever prepares it confirms it](rulings/1278.md). 30 December, a session, under Bob's delegation
 - **1279** [The installer asks Cloudflare, checks an account, puts a copy up and removes one](rulings/1279.md). 30 December, a session, under Bob's delegation
 - **1280** [That a calculation is stale is told to each member from the day on which they came to read its figures otherwise](rulings/1280.md). 30 December, a session, under Bob's delegation
 - **1281** [In a covered PDF, a font that lost letters is written anew from one list of what may stand in it](rulings/1281.md). 30 December, a session, under Bob's delegation
+- **1282** [Every owner reads a case that another owner prepared, and agrees to it or says what they object to](rulings/1282.md). 30 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

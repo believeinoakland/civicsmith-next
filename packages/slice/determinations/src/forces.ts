@@ -18,31 +18,40 @@ import type { ActDay } from "./forms.ts";
 import { declared, known, lastOf, type Mark, since } from "./moves.ts";
 import { normKey } from "./spelling.ts";
 import type { State } from "./state.ts";
+import { readAs } from "./values.ts";
 
 type Portion = string | null;
 /** What bounds a version, the whole or a portion of it: every event by which it, or a temporal relation that acts on
  *  it, takes effect; and `later`, the later versions of its instrument, any one of which has it in force past the day
  *  its copy is current through; and, at each date that the act is judged at, `known`, the standing records by which it was
  *  known to be in force then, by id alone, since the day one says is its document's and goes with that. What else
- *  bounds it is read of its owner by the norm itself. */
+ *  bounds it is read of its owner by the norm itself. `asRule`: what was done to any part of the whole bears, as where it
+ *  isn't known by which section a law imposes a norm. */
 // canon:2fvj3r — Expunging
 export type Own = {
   readonly norm: NormId;
   readonly path: Portion;
+  readonly asRule: boolean;
   readonly events: readonly string[];
   readonly later: readonly Later[];
   readonly known: readonly (readonly string[])[];
 };
 type Later = { readonly norm: NormId; readonly events: readonly string[] };
+export const ownKey = ({ norm, path, asRule }: Pick<Own, "norm" | "path" | "asRule">): string =>
+  `${asRule ? "any part of " : ""}${normKey(norm, path)}`;
 /** The dates an act is judged at: both ends of its day, each once. */
 const datesOf = (day: ActDay): readonly string[] => (day === "undated" ? [] : [...new Set([day.first, day.last])]);
 /** Whether an act is known only to several days, between which too it may turn whether a version was in force. */
 const isSeveral = (day: ActDay): boolean => day !== "undated" && day.first !== day.last;
 /** The dates it is judged at with those between on which that may turn. They are asked on alone, and never pinned, for a
  *  place in a list that such days make moves with each record. */
-function turningDates({ given: { norms, whole } }: State, norm: NormId, path: Portion, day: ActDay): readonly string[] {
+function turningDates(
+  { given: { norms, whole } }: State,
+  { norm, path, asRule }: Pick<Own, "norm" | "path" | "asRule">,
+  day: ActDay,
+): readonly string[] {
   if (day === "undated" || !isSeveral(day)) return datesOf(day);
-  const turns = inForceTurns(norms, whole(), { norm, path: path as PortionPath | null });
+  const turns = inForceTurns(norms, whole(), { norm, path: path as PortionPath | null, asRule });
   return daysToAsk(day, turns.ok ? [turns.value] : []);
 }
 /** The events by which a norm's own period begins and ends. */
@@ -56,29 +65,41 @@ function periodEvents(state: State, norm: NormId, ctx: CallContext): readonly st
 /** The kinds of norm that are laws, whose sections are numbered apart: "5.1" isn't in "5". */
 const LAWS: readonly Norm["kind"][] = ["statute", "regulation", "ordinance"];
 /** Whether what is done to a portion of a norm, or, for `null`, to the whole of it, is done to the one at `path` too: to
- *  one that holds it, or lies in it, or of which the numbering doesn't say; and never to one beside it. */
+ *  one that holds it, or lies in it, or of which the numbering doesn't say; and never to one beside it. Of the whole by which
+ *  something is judged (`asRule`), what is done to any is. */
 // canon:xhmky6 — Portion, of an instrument
-export function reaching({ given: { norms, whole } }: State, norm: string, path: Portion): (other: Portion) => boolean {
-  if (path === null) return (other) => other === null;
+export function reaching(
+  { given: { norms, whole } }: State,
+  norm: string,
+  path: Portion,
+  asRule = false,
+): (other: Portion) => boolean {
+  if (path === null) return (other) => asRule || other === null;
   const held = normOf(norms, whole(), norm as NormId);
   const isLaw = held.ok && LAWS.includes(held.value.kind);
   return (other) => other === null || portionRelation(path as PortionPath, other as PortionPath, isLaw) !== "apart";
 }
 /** The standing temporal relations that act on a version, or on the portion of it. */
-export function actingOn(state: State, norm: NormId, path: Portion, ctx: CallContext): readonly Relation[] {
+export function actingOn(
+  state: State,
+  norm: NormId,
+  path: Portion,
+  ctx: CallContext,
+  asRule = false,
+): readonly Relation[] {
   const relations = relationsAt(state.given.norms, ctx, norm, "temporal");
-  const reaches = reaching(state, norm, path);
+  const reaches = reaching(state, norm, path, asRule);
   return (relations.ok ? relations.value : []).filter(({ to }) => to.norm === norm && reaches(to.path));
 }
 /** Both are read by the whole record's sight, for what is so. */
-export function ownOf(state: State, norm: NormId, path: Portion, day: ActDay): Own {
+export function ownOf(state: State, norm: NormId, path: Portion, day: ActDay, asRule = false): Own {
   const { norms, whole } = state.given;
   const ctx = whole();
-  const starting = actingOn(state, norm, path, ctx).flatMap(({ effective }) =>
+  const starting = actingOn(state, norm, path, ctx, asRule).flatMap(({ effective }) =>
     effective !== null && "event" in effective ? [effective.event] : [],
   );
   const later = new Map<NormId, Later>();
-  for (const date of turningDates(state, norm, path, day)) {
+  for (const date of turningDates(state, { norm, path, asRule }, day)) {
     const own = versionInForce(norms, ctx, { norm, date });
     for (const { id } of own.ok ? own.value.laterVersions : [])
       later.set(id, { norm: id, events: periodEvents(state, id, ctx) });
@@ -88,6 +109,7 @@ export function ownOf(state: State, norm: NormId, path: Portion, day: ActDay): O
   return {
     norm,
     path,
+    asRule,
     events: [...new Set([...periodEvents(state, norm, ctx), ...starting])],
     later: [...later.values()],
     known: datesOf(day).map((date) => standing.filter(({ through }) => through >= date).map(({ id }) => id)),
@@ -169,9 +191,14 @@ export function changesSince(state: State, mark: Mark, day: ActDay, isActMoved: 
     return each.some((places) => places.length === 0) ? [] : each.flat();
   };
   return (stood, now) => {
-    const { norm, path } = now;
+    const { norm, path, asRule } = now;
+    const reaches = reaching(state, norm, path, asRule);
+    const ofPortions = told
+      .ofPortions(norm)
+      .filter(({ thing }) => reaches(readAs<[string, Portion]>(thing)[1]))
+      .map(({ position }) => `norms ${position}`);
     return [
-      ...inNorms([normKey(norm, null), normKey(norm, path)]),
+      ...new Set([...inNorms([normKey(norm, null)]), ...ofPortions]),
       ...inDates([...(stood?.events ?? []), ...now.events]),
       ...knownMoved(stood, norm),
       ...laterMoved(stood?.later ?? [], now.later),

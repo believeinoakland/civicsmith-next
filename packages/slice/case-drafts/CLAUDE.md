@@ -29,7 +29,7 @@ A case as its project writes it, before it is prepared, in a project's scope: ro
 
 **Writing:** `startDraft`, `writeDraft` (part by part, each over the stamp it was read at), `setDraftCase`, `setDraftAside`, `takeUpDraft`. **Reading:** `drafts`, `readDraft`. **Under a litigation hold:** `keptVersions`, `draftHoldReleased`. **The assistant:** `DRAFTING_WORK`, `askForDrafting`, `proposeDrafting`, `openDraftings`, `takeUpDrafting`, `setDraftingAside`. **For preparation and signing:** `nameDraft`, `draftWasPublished`. **For the limiting of a document:** `draftsResting`. **For the weeks of work:** `draftsWorkedAfter`. **For `slice/review-copies`:** `draftReached`, `draftHeld`, `draftNaming`, `draftsStating`, `copyJoined`, `takeOutWords`, `textKept`. Slots: `registerCopyKeeper`, filled by `slice/review-copies`; `registerDraftHolds`, by `slice/action`. Consumer: `kept-versions`.
 
-Eight rules a change must keep.
+Nine rules a change must keep.
 
 1. No act is refused because the case could not be published.
 2. A draft and a project the caller may not reach answer as ones that do not exist.
@@ -39,6 +39,7 @@ Eight rules a change must keep.
 6. The stamp of what was left out is new after every change of it and every move to another case, since an acknowledgment is of the statement at one stamp.
 7. Whatever writes over a part, or takes the draft off its case, calls `keep` first. Whether a hold stands is asked as the act writes, so nobody need say that one was placed; and where it can't be told, the version is kept.
 8. A refusal tells what is at fault, by `src/told.ts`, and never a figure that counts what the caller may not see.
+9. Of all parts, `left_out` and `acknowledgment` alone are renewed by a write of the same words, and only while they are from before the newest edition of the draft's case: `slice/case-checks` judges by their `at` that nobody confirmed them.
 
 Export classes: drafts, kept versions, namings and decided proposals are exported; undecided proposals and the days of work never. No table is made from others, so there is no `OwnerRebuild`.
 

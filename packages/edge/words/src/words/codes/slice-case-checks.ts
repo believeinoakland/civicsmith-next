@@ -36,6 +36,9 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     explained: "The case says that the two have been explained, and that the explanation isn't shown yet.",
     held_irreconcilable: "The case says that the team holds the two to be irreconcilable.",
     record_not_shown: "The case says that the finding is contradicted by a record it doesn't show.",
+    shown: "The case says that it ended, and which of its documents shows that.",
+    named: "The case says that it ended, and names what shows that as left out.",
+    others: "The case says only that something was left out, and not what.",
     open: "Nobody has looked at the finding again since the declared bias changed.",
     not_compared: "It hasn't been compared with the declared bias yet.",
     undetermined: "It can't be told whether it was concluded under the declared bias.",
@@ -77,6 +80,7 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     how_they_know: "How the source came to learn it",
     shown_genuine: "What shows the document to be genuine",
     timeline: "The timeline",
+    event_left_out: "An event named as left out of the timeline",
     determination: "A determination",
     claim: "What a finding claims",
     case_title: "The title of the case",
@@ -134,6 +138,8 @@ export const caseChecksWant = vocabulary<Codes<At<CheckForms.CaseWant, "want">>>
   genuine_stated: "What shows this document to be genuine has to be stated again.",
   person_facts_said:
     "Something in the case may give somebody's race, sex, age or the like, and no owner has said that it doesn't.",
+  marking_confirmed:
+    "Whoever prepares the case hasn't confirmed, as it reads now, how each part is marked: as a fact, or as an opinion, a question, a reason or a comment.",
   act_told_apart:
     "The case states an outcome of an act, and what it may say of that act would fit another act too. Put a document into the case that gives a detail by which they differ, join the two if they are one act recorded twice, or take the act out of the case.",
   own_matter_stated: "The owner hasn't said that nothing in the case is about a private person in their own matter.",
@@ -152,11 +158,38 @@ export const caseChecksWant = vocabulary<Codes<At<CheckForms.CaseWant, "want">>>
 });
 
 /** How something that the case leaves out stood on its question, or left it, for the owners alone. */
-export const caseChecksLeftFrom = vocabulary<Codes<At<CheckForms.CaseNotice, "from">>>()({
-  basis: "On the question, but not in the version that this case states",
-  version: "In another version of the answer",
-  withdrawn: "Withdrawn since",
-  held_without: "Cleared, since the claim holds without it",
+const LEFT_ELSEWHERE = {
+  "citing.against-from": ["exploring", "suggested_version"],
+} as const satisfies Elsewhere<Codes<At<CheckForms.CaseNotice, "from">>>;
+export const caseChecksLeftFrom = vocabulary<
+  Codes<At<CheckForms.CaseNotice, "from">>,
+  Record<never, never>,
+  typeof LEFT_ELSEWHERE
+>()(
+  {
+    basis: "On the question, but not in the version that this case states",
+    version: "In another version of the answer",
+    withdrawn: "Withdrawn since",
+    held_without: "Cleared, since the claim holds without it",
+  },
+  LEFT_ELSEWHERE,
+);
+
+/** What the case says of a suggestion against its claims that was set aside. */
+export const caseChecksAside = vocabulary<Codes<At<CheckForms.CaseNotice, "told">>>()({
+  named: "The case names it as set aside.",
+  unnamed: "The case doesn't name it. It says only that a suggestion was set aside.",
+  limited: "The case says nothing of it, since it rests on something that isn't open to the whole project.",
+  cut: "The case says nothing of it, since something it rested on is missing now.",
+});
+
+/** Where an event of the timeline stands, and what the case says of one that its owners left out. */
+export const caseChecksEvent = vocabulary<Codes<At<CheckForms.CaseNotice, "events.stands">>>()({
+  in: "It stands in the timeline.",
+  named: "The case names it as left out.",
+  alike:
+    "It bears on a finding, but the case doesn't name it as left out: the timeline still tells of another event in the very same words.",
+  out: "It bears on no finding, and the case says nothing of it.",
 });
 
 /** What an owner is shown before they prepare a case, and before they sign it. */
@@ -206,11 +239,13 @@ export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "noti
   rule_held_by: "This is behind what the case says of this rule. The case tells no more than its own sentence.",
   rule_not_given: "The draft sets this rule beside the act, and the case leaves it out.",
   left_out_others:
-    "The case says that something that points the other way was left out, and not what. This sentence could point to a source. It stays while what it speaks of is left out.",
+    "The case says that something was left out that may point the other way, and not what. This sentence could point to a source. It stays while what it speaks of is left out.",
   evidence_left_out:
     "Somebody once connected this to the question as evidence against the finding, and the case leaves it out. Where it may be named the case names it; else it says that something was left out. To bring it in, connect it as evidence against, and conclude again.",
   support_left_out:
     "Somebody once connected this to the question as evidence for the finding, and the case leaves it out. The case doesn't say so by itself. Where it may be named, you can name it among what you left out. To bring it in, connect it as support, and conclude again.",
+  suggestion_aside: "This was suggested against the finding, and somebody set it aside.",
+  marking_seems: "These seem to be marked as what they aren't.",
   left_out_against:
     "The case leaves out what Civicsmith states of this act by this rule, though it points the other way than what the case does state. The case says so while it stays out.",
   rule_reads_otherwise: "An earlier edition said otherwise of this rule.",
@@ -228,6 +263,10 @@ export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "noti
     "Something this calculation was given reads otherwise now. The case states what it came to then.",
   bar_not_set: "The project set no bar here, and the case says so.",
   timeline_left_out: "Some events of the timeline are left out, since no finding rests on what tells of them.",
+  timeline_events:
+    "These are the events that the case can tell of what they did. An owner can leave each out. One that bears on a claim is still named, as left out. Of one that bears on none the case says nothing.",
+  duty_ended:
+    "The law or the order behind this duty ended before the duty fell due, so it was no longer owed. The case says so where what shows it is in the case or can be named. Otherwise it says only that something was left out.",
   machine_drafted: "These parts began as the assistant's draft, and the case says so.",
   credited_to_the_team: "Some members chose nothing, so what they did is credited to the team.",
   opens_weeks: "Publishing the case opens these weeks of work to the public.",

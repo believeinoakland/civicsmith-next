@@ -13,9 +13,9 @@ import type {
 } from "@civicsmith/found-rule-questions";
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { OutcomeTold, QuestionAsked, RuleReadBy } from "@civicsmith/slice-case-facts";
+import type { Say } from "@civicsmith/slice-case-words";
 import type { AgainstOfficeStated, CaseRule, RulesLeftOut, ShownBy } from "../contract.ts";
 import { type Block, type Item, item, list, listed, paragraph } from "./blocks.ts";
-import type { Say } from "./words.ts";
 
 /** What these pieces ask of the case they stand in. `say` puts everything into one line (`sayInOneLine`). */
 export type RuleTeller = {

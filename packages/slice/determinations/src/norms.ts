@@ -4,10 +4,18 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { daysOfAct } from "@civicsmith/slice-norm-answers";
 import { thingsSeen } from "@civicsmith/slice-project-stances";
 import { type BindingTurnsOn, bindingTurnsOn } from "@civicsmith/substrate-norm-binding";
-import { type NormId, normDocuments, normOf, type Relation, relationsAt, roleKinds } from "@civicsmith/substrate-norms";
+import {
+  type NormId,
+  normDocuments,
+  normOf,
+  overridesAt,
+  type Relation,
+  relationsAt,
+  roleKinds,
+} from "@civicsmith/substrate-norms";
 import { aboveOf } from "./above.ts";
 import { type ActOf, readWhole } from "./answers.ts";
-import { type Own, ownOf } from "./forces.ts";
+import { type Own, ownKey, ownOf } from "./forces.ts";
 import type { ActDay, ActDayOf, NormThen } from "./forms.ts";
 import type { NormKept } from "./kept.ts";
 import { isOffice } from "./spelling.ts";
@@ -56,13 +64,15 @@ export function textKept(state: State, ctx: CallContext, norm: string): readonly
 // ---- what the answers turn on ----
 
 /** What it turns on whether a norm binds an office, whatever was found, though the answer names nothing of it, as where
- *  nothing binds: `by` each norm that leads to that, the facts, the lines, the laws and the events by which it is put in
- *  force for the office, or isn't; and `owns`, what bounds each of these norms and laws, each once. A look pins it, so the
- *  days on which that may turn are left out: each is a document's, and goes with it. So are the provisions by which each
- *  law imposes the norm, takes it in or adopted it, which it doesn't compare. */
+ *  nothing binds: `by` each norm that leads to that, the facts, the lines, the laws, the provisions by which one is
+ *  imposed, taken in or adopted, and the events by which it is put in force for the office, or isn't; and `owns`, what
+ *  bounds each of these norms, laws and provisions, and each portion that displaces one of these, each once. A look pins
+ *  it, so the days on which that may turn are left out: each is a document's, and goes with it. */
 // canon:2fvj3r — Expunging
 export type Bound = { readonly by: readonly Lead[]; readonly owns: readonly Own[] };
-type Lead = Omit<BindingTurnsOn, "days" | "provisions">;
+type Lead = Omit<BindingTurnsOn, "days">;
+/** An override is listed by its owner whatever day is asked. */
+const ANY_DAY = "2000-01-01";
 export function boundBy(
   state: State,
   { norm }: { readonly norm: NormId },
@@ -72,10 +82,19 @@ export function boundBy(
   const { bindings, whole } = state.given;
   const turns = bindingTurnsOn(bindings, whole(), norm, isOffice(state, office), aboveOf(state, whole(), office));
   const by: readonly Lead[] = turns.ok
-    ? turns.value.map(({ days: _, provisions: __, ...lead }) => lead)
-    : [{ norm, facts: [], lines: [], laws: [], events: [] }];
+    ? turns.value.map(({ days: _, ...lead }) => lead)
+    : [{ norm, facts: [], lines: [], laws: [], provisions: [], events: [] }];
   const each = new Set(by.flatMap((lead) => [lead.norm, ...lead.laws]));
-  return { by, owns: [...each].map((one) => ownOf(state, one, null, day)) };
+  const said = by.flatMap(({ provisions }) => provisions);
+  const over = said.flatMap((one) => {
+    const read = overridesAt(state.given.norms, whole(), { ...one, date: ANY_DAY });
+    return read.ok ? read.value.map(({ override }) => override.by) : [];
+  });
+  const owns = [
+    ...[...each].map((one) => ownOf(state, one, null, day)),
+    ...[...said, ...over].map((one) => ownOf(state, one.norm, one.path, day, one.path === null)),
+  ];
+  return { by, owns: [...new Map(owns.map((one) => [ownKey(one), one])).values()] };
 }
 /** The standing relations by which others incorporate a norm. */
 export function incorporationsOf(

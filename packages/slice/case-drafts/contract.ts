@@ -412,6 +412,15 @@ export type RuleChosen = {
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type DraftRule = { readonly key: EntryKey; readonly rule: RuleChosen | Unseen };
 
+/** An event of what they did that the owners leave out of the case's timeline, by the id by which a cite names it
+ *  (`timeline` of `DraftCite`); one that the caller may not see is told as unseen. What the team itself published can't be
+ *  left out, and is `CiteUnknown`. That an event bears on a claim isn't judged here: whoever composes the case tells the
+ *  owners, and names such an event as left out. One that the timeline wouldn't tell anyway changes nothing. */
+// canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
+// canon:1xppq4 — Case
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export type DraftEvent = { readonly key: EntryKey; readonly event: Id<string> | Unseen };
+
 /** No question has the id, or the caller may not see it (rule: what a refusal tells). */
 export type QuestionUnknown = "question_unknown";
 
@@ -527,6 +536,8 @@ export type CommentUnknown = "comment_unknown";
  *  about itself, `left_out` with what it names.
  *  - `rules` are the rules that the case sets beside an act. One that holds none, or an empty one, gives a case that
  *    states no rule, which it may.
+ *  - `timeline_out` are the events that the owners leave out of the timeline. One that holds none, or an empty one, leaves
+ *    out none.
  *  - `comments` are the reviewers' comments the case is to carry, by id. A comment not here does not travel.
  *  - `offices` are telephone numbers and street addresses in the draft's words that are an office's, an organization's
  *    or a place's, or none at all, as a case's number that only reads as one, and nobody's own or their home's, by the
@@ -545,6 +556,7 @@ export type DraftWords = {
   readonly area: string | null;
   readonly findings: readonly DraftFinding[] | null;
   readonly rules: readonly DraftRule[] | null;
+  readonly timeline_out: readonly DraftEvent[] | null;
   readonly account: readonly DraftSentence[] | null;
   readonly left_out: LeftOut | null;
   readonly disclosures: readonly DraftDisclosure[] | null;
@@ -560,7 +572,7 @@ export type DraftPart = keyof DraftWords;
 
 /** A part as an op is given it. An entry's key is `null` for a new one. Where the caller cannot see what an entry
  *  holds, it is given back by its key alone, with its role for a finding, and stays what it was. A rule is judged as a cite
- *  of its determination is (`CiteUnknown`), and the same one twice is `TooMany`. */
+ *  of its determination is (`CiteUnknown`), and an event as a cite of it; the same one twice is `TooMany`. */
 export type DraftWordsAsked = {
   readonly title: string | null;
   readonly addressed: CaseDocument["addressed"] | null;
@@ -569,6 +581,7 @@ export type DraftWordsAsked = {
     | readonly ({ readonly role: FindingRole } & ({ readonly question: string } | { readonly key: string }))[]
     | null;
   readonly rules: readonly (AsData<RuleChosen> | { readonly key: string })[] | null;
+  readonly timeline_out: readonly ({ readonly event: string } | { readonly key: string })[] | null;
   readonly account: readonly DraftSentenceAsked[] | null;
   readonly left_out: {
     readonly sentences: readonly DraftSentenceAsked[];
@@ -606,7 +619,7 @@ export type DraftWordsAsked = {
 /** A part as it stood when it was read, opaque: given back with a write of that part, so that two members may write two
  *  parts at once and nobody writes over words they have not seen. It changes with every change of what the part holds,
  *  its words, what a sentence cites, how one is stated or framed, or who wrote it, and never comes back to one it had; a
- *  write that changes nothing leaves it. That of what was left out changes too when the draft moves to another case
+ *  write that changes nothing leaves it, unless it confirms the part (`PartShown`). That of what was left out changes too when the draft moves to another case
  *  (`setDraftCase`), since a reading of it is of that case alone. */
 // canon:343836 — A write over a stale base is never silently applied
 // canon:f70rm2 — An acknowledgment binds to one case, and an edited statement starts with none
@@ -648,7 +661,14 @@ export type NeverDrafted = "never_drafted";
  *  both `null` where nobody has; and the mark of a machine's draft, or `null`. Who wrote the words changes only when
  *  the words do, or a proposal is taken up into the part: a change of what a sentence cites, or of how it is stated, or a
  *  write of the same words, leaves it. Of a part taken up it is the member who took it up, though the part already held
- *  the same words from another. */
+ *  the same words from another.
+ *
+ *  Any write of what was left out, or of the acknowledgment of bias, that leaves words in it confirms it for the edition
+ *  the draft is to be, in the same words too, where they were last written or confirmed before the newest edition of its
+ *  case was published. The part is then that member's, as of now, with a new stamp, so that no reading of it from before
+ *  counts. Until then no case can be signed on it (`statement_unconfirmed` of `slice/case-judging`). */
+// canon:23zjx3 — A case cannot be signed before its statement of what was left out is authored, and confirmed anew for each edition
+// canon:r61a2m — The acknowledgment is given anew for each edition, and may say the same as the last
 // canon:xx89t3 — Every authored act is attributed
 // canon:ypdwnb — The writer's and the publisher's own readings are left out of the list, counted, and the reason stated
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -708,7 +728,7 @@ type WordsRefused =
  *  where none was named, or its scope was expunged, it is not begun for the member. A part begun so is by the
  *  member who starts the draft, and keeps the mark of a machine's draft where the edition says that it had one
  *  (`Began`). The account and the other statements are written afresh and never begun for the member, nor are the rules
- *  it sets beside an act, which are chosen anew for each edition. A case of
+ *  it sets beside an act and the events it leaves out, which are chosen anew for each edition. A case of
  *  another project is refused as one not held. Several drafts of one case may stand at once. Nothing of the case
  *  changes. The evidence is drawn as `writeDraft` draws it. Rung: reversible. */
 // canon:mhq2kj — Draft a review copy
@@ -954,8 +974,8 @@ export type ProposedSentence = Omit<DraftSentenceAsked, "cites"> & { readonly ci
  *  - `flags`: sentences of the account, as it stood at `over`, that what they cite does not support, by place from
  *    zero, each with why. It proposes no words, and is closed for a sentence whose words or cites change; while any is
  *    left, `over` and the places it is read with are those of the account as it now stands.
- *  A drafted sentence is a fact, an opinion or a question; never a reason, which is a member's, nor commentary,
- *  narrative or framing. */
+ *  A drafted sentence is a fact or a question, and a member's proposal may hold an opinion, which the assistant never gives
+ *  of its own; never a reason, which is a member's, nor commentary, narrative or framing. */
 // canon:m115rj — The system may draft a case's account in more than one framing; the member writes the account, and it is published as theirs
 // canon:pkszen — The assistant may draft the statement of what changed, labeled as machine work
 // canon:581nzs — The assistant may draft the case's account and its drafting part's texts as labeled proposals, but never a member's reason
@@ -970,7 +990,8 @@ export type Drafting = { readonly project: string; readonly draft: string } & (
     }
 );
 
-/** A sentence proposed is stated as something a machine never drafts. */
+/** A sentence proposed is stated as something that no proposal holds, or as an opinion by the assistant. */
+// canon:581nzs — The assistant may draft the case's account and its drafting part's texts as labeled proposals, but never a member's reason
 // canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
 // canon:j08amc — A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
 export type StatedAsRefused = "stated_as_refused";

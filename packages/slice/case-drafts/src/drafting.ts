@@ -30,7 +30,7 @@ import { type Against, exclusionsOf, givesReason, judgePart, type PartRefused } 
 import { keep } from "./keeping.ts";
 import { DRAFT_LIMITS } from "./limits.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { isDraftable, newStamp, PARTS, partsOf, putPart, rewritten } from "./parts.ts";
+import { isConfirmed, isDraftable, newStamp, PARTS, partsOf, putPart, rewritten } from "./parts.ts";
 import type { RunOf } from "./runs.ts";
 import { Eyes } from "./sight.ts";
 import { runIn, type Shelf } from "./state.ts";
@@ -139,12 +139,15 @@ export function judgeParts(
   if (exclusions !== null && !exclusions.ok) return exclusions;
   // What is written now may cite what this same write leaves out, or no longer does.
   const named = leftOut === undefined ? (parts.left_out.words?.exclusions ?? []) : (exclusions?.value ?? []);
+  const { stands } = draft;
+  const { publication } = shelf.state.given;
+  const last = stands.as === "new_case" ? null : (editionsOf(publication, stands.case).at(-1)?.publishedAt ?? null);
   const against: Against = {
     shelf,
     ctx,
     eyes: new Eyes(shelf, ctx),
     draft: draft.id,
-    stands: draft.stands,
+    stands,
     parts,
     exclusions: new Set(named.map(({ key }) => key)),
   };
@@ -155,7 +158,8 @@ export function judgeParts(
     const judged = judgePart(against, part, words, exclusions?.value ?? null);
     if (!judged.ok) return judged;
     const was = parts[part] as C.PartShown<typeof part>;
-    const made = rewritten(shelf, ctx.caller, part, was, judged.value, began, isTaken);
+    const isOwnAct = (isTaken && was.by !== ctx.caller) || (judged.value !== null && isConfirmed(part, was, last));
+    const made = rewritten(shelf, ctx.caller, part, was, judged.value, began, isOwnAct);
     now = { ...now, [part]: made.now };
     isReworded ||= made.isReworded;
     if (made.isChanged) changes.push({ part, was, now: made.now });

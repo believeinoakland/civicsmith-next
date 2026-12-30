@@ -60,6 +60,7 @@ import {
   missing,
   note,
   orNull,
+  sentences,
   small,
   told,
   turning,
@@ -199,6 +200,7 @@ function owedRow(view: DocketView, one: Owed, at: number): View {
       });
     case "contradiction": {
       const { candidate, finding } = one;
+      const notShown = said("screen.docket.record-not-shown");
       return row({
         ...{ key, mark: withIcon("flagged"), words: line(word, editionSaid(one.edition)) },
         beneath: line(
@@ -226,7 +228,12 @@ function owedRow(view: DocketView, one: Owed, at: number): View {
             `disclose-${finding}-${candidate}`,
             one.edition,
             { finding, candidate },
-            one.otherLimited ? note("screen.docket.told-other-limited") : null,
+            candidate !== null && !one.otherLimited
+              ? null
+              : layout(
+                  "note",
+                  one.otherLimited ? sentences(said("screen.docket.told-other-limited"), notShown) : notShown,
+                ),
           ),
         ),
       });

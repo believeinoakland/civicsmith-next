@@ -233,6 +233,15 @@ export async function prepare(
   }: Pick<Case, "rests"> & Pick<Its, "opens" | "by"> & { readonly draft: string },
 ): Promise<Case> {
   await pause();
+  // Whoever prepares it confirms how it is marked, once nothing else is wanted.
+  // canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+  const marking = (await w.done(by, checkCase, { ...on(draft), opens })).wants.find(
+    (one) => one.want === "marking_confirmed",
+  );
+  await pause();
+  if (marking?.want === "marking_confirmed")
+    await w.done(by, acknowledgeForCase, { ...on(draft), shown: marking.shown as string, of: { marking: true } });
+  await pause();
   const { over, faults, wants } = await w.done(by, checkCase, { ...on(draft), opens });
   if (faults.length + wants.length > 0) throw new Error(`it isn't ready: ${JSON.stringify([faults, wants])}`);
   await pause();

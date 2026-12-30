@@ -372,7 +372,8 @@ export const NORM_ANSWERS_MAX: {
 
 // ---- the act and the norm ----
 
-/** An act and a norm set beside it, in a project, unchecked: `portion` is `null` for the whole norm. */
+/** An act and a norm set beside it, in a project, unchecked: `portion` is `null` for the whole norm, by which the act is
+ *  then judged, so that what was done to any part of it leaves it undetermined whether it stood. */
 // canon:ca7gvc — The act a determination judges is an event
 // canon:7qve85 — The determination judges the office's duty, and the people who acted are recorded as its actors
 export type ActAndNorm = {

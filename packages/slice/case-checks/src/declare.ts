@@ -78,6 +78,7 @@ export const PARSE = {
       fields({ selfAttested: text, reason: text }),
       fields({ ownMatter: (value) => value === true }),
       fields({ personFacts: (value) => value === true }),
+      fields({ marking: (value) => value === true }),
     ),
   }),
   expungeFromChecks: parser<ExpungeArgs>({

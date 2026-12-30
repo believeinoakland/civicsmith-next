@@ -838,7 +838,7 @@ test("a rule of which no outcome is stated says why by its fixed word, and one h
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 test("what was left out though it points the other way stands beneath its act and among what the case leaves out", () => {
   const { norm, title, citedAs, portion } = NAMED;
-  const NOTHING = { rules: [], evidence: [], suggestions: [], others: false, othersAside: false };
+  const NOTHING = { rules: [], evidence: [], suggestions: [], events: [], ends: [], others: false, othersAside: false };
   const drawnBy = (left: object) =>
     page(paged(bare({ determinations: [acted([ruled()])], leftOut: { ...NOTHING, ...left } }))).keys.filter((key) =>
       /left_out_|rule-(?:part|whole)/.test(key),

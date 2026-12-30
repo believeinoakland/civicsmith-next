@@ -1,6 +1,6 @@
 // The parts of a draft as they are held: read whole, written one at a time with a new stamp for every change of what
 // they hold, and compared by their words.
-import type { Instant } from "@civicsmith/kernel-grammar";
+import { compareInstants, type Instant } from "@civicsmith/kernel-grammar";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { MachineDraft } from "@civicsmith/slice-case-document";
 import type {
@@ -37,6 +37,7 @@ export const PARTS: readonly DraftPart[] = Object.freeze([
   "area",
   "findings",
   "rules",
+  "timeline_out",
   ...SENTENCE_PARTS,
   "disclosures",
   "people",
@@ -99,8 +100,9 @@ export function partsOf(shelf: Shelf, draft: string): DraftParts {
     ];
   });
   const whole = Object.fromEntries(held) as { -readonly [Part in keyof DraftParts]: DraftParts[Part] };
-  // A draft from before this part, this reason and this choice were asked has none of them.
+  // A draft from before these parts, this reason and this choice were asked has none of them.
   whole.person_facts ??= { ...NOBODYS, stamp: `${draft} person_facts` as PartStamp };
+  whole.timeline_out ??= { ...NOBODYS, stamp: `${draft} timeline_out` as PartStamp };
   if (whole.people.words !== null)
     whole.people = {
       ...whole.people,
@@ -141,6 +143,8 @@ export function wordsIn(part: DraftPart, words: DraftWords[DraftPart]): string |
   if (part === "findings")
     return keyOf((words as NonNullable<DraftWords["findings"]>).map(({ question, role }) => ({ question, role })));
   if (part === "rules") return keyOf((words as NonNullable<DraftWords["rules"]>).map(({ rule }) => rule));
+  if (part === "timeline_out")
+    return keyOf((words as NonNullable<DraftWords["timeline_out"]>).map(({ event }) => event));
   if (part === "disclosures")
     return keyOf((words as NonNullable<DraftWords["disclosures"]>).map(({ of, says }) => ({ of, says })));
   if (part === "people")
@@ -158,9 +162,16 @@ export function wordsIn(part: DraftPart, words: DraftWords[DraftPart]): string |
 export const leftOutWords = ({ sentences, exclusions }: NonNullable<DraftWords["left_out"]>): string =>
   keyOf([sentences.map(({ text }) => text), exclusions.map(({ what, why }) => [what, why])]);
 
+/** Whether a write of a part confirms it: a statement given anew for each edition, whose words are from before the newest
+ *  edition of the draft's case, published at `last`, or `null` where none is. */
+// canon:23zjx3 — A case cannot be signed before its statement of what was left out is authored, and confirmed anew for each edition
+// canon:r61a2m — The acknowledgment is given anew for each edition, and may say the same as the last
+export const isConfirmed = (part: DraftPart, { at }: PartShown<DraftPart>, last: Instant | null): boolean =>
+  (part === "left_out" || part === "acknowledgment") && at !== null && last !== null && compareInstants(at, last) < 0;
+
 /** A part as it stands once other words, or another mark, are put in it: the same part where nothing changes; else with
- *  a new stamp, its writer new where its words are, or where a proposal was taken up into it (`isTaken`), whatever its
- *  words. `began` is the mark of a draft placed in it, `null` where none was, which keeps the one it has, and `clear`
+ *  a new stamp, its writer new where its words are, or, whatever its words, where the write is an act of its own on them
+ *  (`isOwnAct`): a proposal taken up into it over another's words, or a statement confirmed. `began` is the mark of a draft placed in it, `null` where none was, which keeps the one it has, and `clear`
  *  where the words that take its place are no machine's; words that stay as they were keep the mark they had. */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 // canon:343836 — A write over a stale base is never silently applied
@@ -172,13 +183,13 @@ export function rewritten<Part extends DraftPart>(
   was: PartShown<Part>,
   words: DraftWords[Part],
   began: Began | "clear" | null,
-  isTaken: boolean,
+  isOwnAct: boolean,
 ): { readonly now: PartShown<Part>; readonly isChanged: boolean; readonly isReworded: boolean } {
   const isReworded = wordsIn(part, was.words) !== wordsIn(part, words);
   const kept = was.began === null ? null : { ...was.began, edited: was.began.edited || isReworded };
   const cleared = isReworded ? null : kept;
   const mark = words === null ? null : began === "clear" ? cleared : (began ?? kept);
-  const isAnothers = isReworded || (isTaken && was.by !== by);
+  const isAnothers = isReworded || isOwnAct;
   const isChanged = isAnothers || keyOf(was.words) !== keyOf(words) || keyOf(was.began) !== keyOf(mark);
   if (!isChanged) return { now: was, isChanged, isReworded };
   const isNobodys = words === null;

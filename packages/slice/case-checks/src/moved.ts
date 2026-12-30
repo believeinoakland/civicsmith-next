@@ -26,7 +26,7 @@ import { type EntryOf, type FeedName, type Heads, type Kept, lastAct, readOn, sl
 import { foresee } from "./foreseen.ts";
 import { groundsMark } from "./grounds.ts";
 import { againstMarks, outReached, saidHeld } from "./left-out.ts";
-import { bearsOnMeasured, isTurned, measuredMark } from "./measured.ts";
+import { bearsOnMeasured, isTurned, isVersionOf, measuredMark } from "./measured.ts";
 import { observedOf } from "./observed.ts";
 import { contactsObserved, contactsTold, factStood } from "./person-facts.ts";
 import { type Pins, pinsOf } from "./pins.ts";
@@ -249,8 +249,19 @@ const TOLD: Told = {
     const isNamed = named.some(
       (norm) => pins.norms.includes(norm) || pins.measured.some(({ norms }) => norms.includes(norm)),
     );
-    const isTexts = !isNamed && "norm" in entry && entry.did === "declared" && bearsOnText(state, entry.norm, pins);
-    if (isNamed || isTexts === true) looking.move("standard_misstated", "standard_changed");
+    const [declared = null] = "norm" in entry && entry.did === "declared" ? [entry.norm] : [];
+    const isVersion =
+      declared !== null &&
+      !isNamed &&
+      pins.measured.some(({ norm, norms }) =>
+        isVersionOf(
+          state,
+          declared,
+          norms.filter((one) => one !== norm),
+        ),
+      );
+    const isTexts = !isNamed && declared !== null && bearsOnText(state, declared, pins);
+    if (isNamed || isVersion || isTexts === true) looking.move("standard_misstated", "standard_changed");
     looking.untold ||= isTexts === null || named.some((norm) => pins.out.includes(norm));
   },
   bindings: (looking, { pins }, entry, state) => {
@@ -403,6 +414,8 @@ const ACKNOWLEDGED_AS = {
   self_attested: ["self_attested_misstated", "check_fails"],
   own_matter: ["person_without_basis", "check_fails"],
   person_facts: ["person_fact_unsaid", "check_fails"],
+  // No case pins this one (`markingAsked`).
+  marking: ["marking_unconfirmed", "check_fails"],
 } as const satisfies Readonly<Record<string, readonly [Checked, MovedCause]>>;
 
 /** What owners acknowledged since, in the place of an act the case quotes; and each act it quotes whose words went. */
@@ -535,8 +548,8 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null, withi
     if (!markStands(looking, after, `calculation ${calculation}`, mark, now))
       looking.move("calculation_misstated", "calculation_changed", { calculation: calculation as Id<"CALC"> });
   }
-  for (const { question, leg, target, mark } of pins.derived) {
-    const now = looking.ask(() => derivedMark(state, target), null);
+  for (const { question, leg, target, ended, mark } of pins.derived) {
+    const now = looking.ask(() => derivedMark(state, project, { target, ended }), null);
     if (!markStands(looking, after, `derived ${question} ${leg}`, mark, now))
       looking.moveOf("finding_moved", "finding_moved", question);
   }

@@ -11,11 +11,9 @@ The flaw notices `npv72r13j` and `ntzp06hcb`.
 
 ## Must act
 
-- `substrate/norm-binding` `BindingTurnsOn` -> `slice/norm-answers`: name among the papers of a rule (`ruleDocuments`) those of each of `provisions`, at its path, and for `null` those of every part of that norm; `laws` holds the adopting acts too now, whose own papers so come in by themselves.
-- `substrate/norm-binding` `BindingTurnsOn` -> `slice/determinations`: pin `provisions` beside `laws`, compare them by norm and path, and take what bounds each; until then a repeal of the section alone stirs a held determination only where it is one of the whole law.
-- `substrate/norm-binding` `BindingChanged` -> `slice/determinations`: hear each of an adoption's `norms`, and not the first alone (`src/moves.ts`): those named last are other editions, whose own adoption may have ended by this one.
-- `substrate/norm-binding` `bindingTurnsOn` -> `slice/success-records`: let `bindingRests` take each of `provisions` at its path in place of the whole law.
-- `substrate/norm-binding` `bindingTurnsOn` -> `slice/case-checks`: a check held from before lacks the adopting acts among its norms, so it is void once or read anew.
+- `substrate/norm-binding` `BindingTurnsOn` -> none: `slice/norm-answers`, `slice/determinations`, `slice/success-records`, `slice/case-checks` and `substrate/obligations` go by `provisions` with this unit; `substrate/analysis` counts what was done to any part of a law that imposes a norm or takes it in.
+- `substrate/norm-binding` `BindingChanged` -> none: `slice/determinations` hears of the other editions that an adoption's entry names, and `slice/case-checks` of a later version of a law or an act of adoption.
+- `substrate/norm-binding` `bindsWithout` -> none: whoever leaves out the event at which another edition's adoption starts, and not the adoption, has the doubt by itself.
 - `substrate/norm-binding` * -> none: whoever asks `binds`, `daysToAsk` or `whomItBinds` anew has the new answer by itself.
 - `substrate/norms` `versionInForce` -> none: it answers `ended` beside what it did, and refuses a portion only to who names one.
 - `substrate/norms` `VersionInForce` -> none: the same.

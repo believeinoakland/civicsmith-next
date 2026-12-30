@@ -1,8 +1,10 @@
 // What a case states of rules: read back whole, refused where a form would tell what stood in the way, shown on the page
 // with all that a reader needs, and stated against an office from nothing but itself.
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ActNamed, OutcomeKind } from "@civicsmith/found-rule-questions";
+import { fixedWords } from "@civicsmith/slice-case-words";
 import {
   againstOfficePlaces,
   againstOfficeStated,
@@ -11,7 +13,6 @@ import {
   type CaseDocument,
   type CaseRule,
   caseEvidence,
-  fixedWords,
   readBefore,
   readCaseDocument,
   writeCaseDocument,
@@ -218,7 +219,10 @@ test("what was left out though it points the other way stands beneath its act an
     const read = readCaseDocument(text);
     return { document, text, read };
   };
-  const nothing = { rules: [], evidence: [], suggestions: [], others: false, othersAside: false };
+  const nothing = {
+    ...{ rules: [], evidence: [], suggestions: [], events: [], ends: [] },
+    ...{ others: false, othersAside: false },
+  };
   const { document, text, read } = drawn({ ...nothing, rules: [against], others: true });
   if (!read.ok) assert.fail(`refused with ${read.code} at ${read.at}`);
   assert.deepEqual(read.value, document);
@@ -259,6 +263,8 @@ test("evidence against a finding that isn't in the case is told as such, and a s
       },
       { finding: "1", by: "member", claim: null, things: [{ thing: memo, says: null }], reason: null },
     ],
+    events: [],
+    ends: [],
     others: false,
     othersAside: true,
   };
