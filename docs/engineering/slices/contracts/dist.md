@@ -77,6 +77,10 @@ The contracts are `packages/dist/bundler/contract.ts` and `packages/dist/install
 45. **Files are deleted one at a time,** 300 for a request, by the one way that the permission has. *Against:* Cloudflare takes 1,200 requests in five minutes, so a store of 100,000 files takes most of a working day. The faster way, a Worker of the installer's own bound to the store, which can delete a thousand at once, is more to build and has to be reached somehow: not taken until somebody needs it.
 46. **Images in the account's registry are named `<short name>-<program>-<image>`** (`imageOf`), so that a removal knows them by the program that runs them. *Against:* two copies in one account keep the same image twice.
 47. **A request counts as the page's own only by its `Origin`,** which a browser writes itself. *Against:* a program that is no browser may write what it likes there, but it has no founder's cookies.
+48. **What an install offers is told before any permission** (`offers`), since the canon has the choices before Cloudflare. *Against:* one address more, which tells anybody the release held and what it offers; neither is a secret.
+49. **The page is one screen of `ui/shell`,** and what the shell asks of a team's program is answered in the page itself: nobody is signed in. Which page a founder was at is in the browser's store and not in the address, since the shell takes what stands after `#` for a secret. *Against:* the browser's own Back leaves the installer, and coming back opens the same page.
+50. **One tab of a browser works at a time,** by the browser's own lock (`navigator.locks`). *Against:* a browser that has none can't install.
+51. **What was chosen stays in the browser after the end, with the address and never the password,** so that a founder who lost it is offered a new one. *Against:* whoever uses that browser next sees the short name and the address.
 
 ## What the installer's code needs
 

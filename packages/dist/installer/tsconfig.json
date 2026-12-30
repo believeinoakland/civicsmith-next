@@ -3,7 +3,8 @@
   "compilerOptions": {
     "outDir": "dist",
     "rootDir": ".",
-    "types": ["node"]
+    "types": ["node"],
+    "lib": ["es2023", "dom", "dom.iterable"]
   },
   "include": ["contract.ts", "src/**/*.ts"],
   "references": [
@@ -11,7 +12,7 @@
       "path": "../../app/plane"
     },
     {
-      "path": "../bundler"
+      "path": "../../edge/words"
     },
     {
       "path": "../../found/jurisdictions"
@@ -24,6 +25,12 @@
     },
     {
       "path": "../../slice/public-read"
+    },
+    {
+      "path": "../../ui/shell"
+    },
+    {
+      "path": "../bundler"
     }
   ]
 }
