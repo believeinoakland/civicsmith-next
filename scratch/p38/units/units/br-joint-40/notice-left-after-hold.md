@@ -1,0 +1,3 @@
+Where a member's words go as confidential and an AI's own words beside them, or beneath an act, entry or version named, are kept since a hold stands somewhere in the team, nothing removes those once the hold ends (`5qbxm3`; item 1261, reading 11: "and go after it"). The words then stay for good, unless whoever may be told them removes them by name or something their run had read is expunged.
+
+To hold: the package keeps what it left, with the ground and the member of that act, and its consumer tries it daily by the hold's answer for the whole team, as `slice/docket-inbox` (`TO_EXPUNGE`), `slice/understanding` (`LEFT`) and `slice/plans` do. It writes no second line in the history, since that would tell of the words.

@@ -1,5 +1,5 @@
 # claude/br-joint-39: what is left
-Head 3d759f6d8e, pushed; origin/main a9aa739852 is in it. In it whole: br-law-parts, br-hidden-duty, br-left-out, br-browser-tool, br-limits, br-own-words 4e2171b31e, br-case-words febe5bdbfc, br-contra-words b0ff990c68, br-words-gone 0a4afc4301, br-low-flaws 260566328d. **No test was run, `once` neither.** Types whole (226 tasks), biome, package-keys, a frozen install and `canon merged --dry-run` (no notice raised) pass on the head or on what differs from it by text alone. No pull request opened.
+Head 9b8194ac25, pushed; origin/main a9aa739852 is in it (main moved after the first run and is left alone). In it whole: br-law-parts, br-hidden-duty, br-left-out, br-browser-tool, br-limits, br-own-words 4e2171b31e, br-case-words febe5bdbfc, br-contra-words b0ff990c68, br-words-gone 0a4afc4301, br-low-flaws 260566328d. **The list is run through, all 31 green (runs/runs.log).** Types whole (226 tasks), biome, package-keys, a frozen install and `canon merged --dry-run` (no notice raised) pass on the head or on what differs from it by text alone. No pull request opened.
 
 ## Read by nobody but the writer (the lander's)
 - "What ended a portion is told also where its text is held no more": norms `endOn` refuses no portion that isn't held; one line in end-on.cases.ts.
