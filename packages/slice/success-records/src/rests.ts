@@ -117,7 +117,7 @@ function statedRests(state: State, { id, period, basis, copy }: Norm): readonly 
   ]);
 }
 /** All that says whether a version was in force on the days of an act: what it states itself; each relation by which another
- *  norm begins, changes or ends it, or the portion named; each record that it was known in force through a later day;
+ *  norm begins, changes or ends it, or, of a portion, any part of it; each record that it was known in force through a later day;
  *  and, past the day its copy is current through, the later versions of its instrument. */
 function versionRests(
   state: State,
@@ -131,7 +131,9 @@ function versionRests(
   const [read, relations] = [normOf(norms, whole, norm), relationsAt(norms, whole, norm, "temporal")];
   const on = daysAt(state, norm, portion, span).map((date) => versionInForce(norms, whole, { norm, date }));
   if (!read.ok || !relations.ok) return null;
-  const acting = relations.value.filter(({ to }) => to.norm === norm && (to.path === null || to.path === portion));
+  // What was done to a portion may have been done to one that lies in it, or that it lies in, and paths don't tell that
+  // letter for letter: of a portion each relation on any part of its norm is told, since one too many does no harm.
+  const acting = relations.value.filter(({ to }) => to.norm === norm && (to.path === null || portion !== null));
   return together([
     statedRests(state, read.value),
     ...acting.flatMap(({ from, cites, effective }) => [
