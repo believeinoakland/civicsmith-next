@@ -196,7 +196,7 @@ export const Cases = casesObject({
         await norm(w, { citation: "Harbour notice 4", period: until }, doc),
       ];
       await repealed(repealing, byLaw, { date: "2025-06-01" });
-      const { id: repeal } = await repealed(other, byVote, { event: withdrawn.id });
+      await repealed(other, byVote, { event: withdrawn.id });
       const days = ["2025-05-31", "2025-06-01", "2025-08-31", "2025-09-01"];
       const over = (one: Norm, uncounted: readonly string[] = []) =>
         days.map((date) => [
@@ -221,7 +221,6 @@ export const Cases = casesObject({
         assert.ok(value(inForceTurns(w.norms, w.ctx.ann, { norm: one.id, path: null })).days.includes("2025-09-01"));
         const undoing = { relation, event: later.id, documents: [], next: null, from: "2025-09-01" };
         assert.deepEqual(takenBack(w.norms, w.ctx.ann, one.id), [undoing], one.citation);
-        if (one === byVote) assert.ok(takenBack(w.norms, w.ctx.ann, repeal).some(({ event: by }) => by === later.id));
       }
     },
 
@@ -269,7 +268,9 @@ export const Cases = casesObject({
       // Once a third vote reversed that one, nothing tells what it left of the old one; but where that one took nothing back.
       const again = await event(w, "2025-09-01", "vote");
       await relates(w, again.id, back.id);
-      const [{ relation } = assert.fail("none is told")] = takenBack(w.norms, w.ctx.ann, { endOf: old.id });
+      const [{ relation } = assert.fail("none is told")] = takenBack(w.norms, w.ctx.ann, old.id).filter(
+        ({ event: by }) => by === back.id,
+      );
       assert.deepEqual(
         ["2025-08-31", "2025-09-01"].map((date) => told(w, old, date)),
         [GONE, ["undetermined", again.id]],

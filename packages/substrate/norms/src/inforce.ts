@@ -89,13 +89,16 @@ type RelationEnd =
       readonly first: string | null;
       readonly last: string | null;
     }
-  | { readonly id: string; readonly by: string; readonly undated: EventId };
+  | { readonly id: string; readonly by: string; readonly moves: boolean; readonly undated: EventId };
 
 /** Whether a relation is of a kind that moves a law to another place and ends nothing. */
 function isMove(state: NormsState, row: Row): boolean {
   const role = state.kindInfo.get(text(row.kind) as RelationshipKindName)?.role;
   return role === "renumbers" || role === "recodifies";
 }
+
+/** Whether something by which a version ends or moves counts for nothing for whoever asks. */
+const isLeftOut = ({ ofEnds, uncounted }: Asked, id: string): boolean => ofEnds === true && uncounted?.has(id) === true;
 
 const dayBefore = (day: string | null): string | null => (day === null ? null : addDays(day, -1));
 
@@ -117,7 +120,7 @@ function relationEnds(
   );
   const [ends, doubts]: [RelationEnd[], RelationEnd[]] = [[], []];
   for (const { row, reach } of reaching(norm, rows, "to_path", asked)) {
-    if (!notWithdrawn(state, row.id) || !relationSeen(state, ctx, row)) continue;
+    if (!notWithdrawn(state, row.id) || !relationSeen(state, ctx, row) || isLeftOut(asked, text(row.id))) continue;
     const role = state.kindInfo.get(text(row.kind) as RelationshipKindName)?.role;
     const out = reach === "all" || (reach === "within" && role !== "amends") ? ends : doubts;
     const [id, by, at] = [text(row.id), text(row.from_norm), textOrNull(row.to_path)];
@@ -127,9 +130,9 @@ function relationEnds(
       const last = addDays(effective.date, -1);
       out.push({ ...did, first: last, last });
     } else if (effective?.event !== undefined) {
-      const days = eventDays(state, ctx, effective.event);
+      const days = isLeftOut(asked, effective.event) ? null : eventDays(state, ctx, effective.event);
       if (days === null || (days.earliest === null && days.latest === null))
-        out.push({ id, by, undated: effective.event });
+        out.push({ id, by, moves: did.moves, undated: effective.event });
       else out.push({ ...did, first: dayBefore(days.earliest), last: dayBefore(days.latest) });
     }
   }
@@ -167,8 +170,11 @@ type Ending = {
 // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
 // canon:8ghvb1 — Undetermined is a first-class answer
 function endingOf(state: NormsState, ctx: Asker, row: Row, asked: Asked, date: string | null): Ending {
-  const end = boundSeen(state, ctx, json<PeriodHeld>(row.period).end, madeAt(row));
-  const stated = readBound(state, ctx, end);
+  const seen = boundSeen(state, ctx, json<PeriodHeld>(row.period).end, madeAt(row));
+  const isLost = seen.stated && "cites" in seen && isLeftOut(asked, seen.cites.document);
+  const end: BoundHeld = isLost ? { stated: false } : seen;
+  const isUndated = end.stated && "event" in end && isLeftOut(asked, end.event);
+  const stated: Read = isUndated ? { undated: end.event } : readBound(state, ctx, end);
   let undone: EventId | null = null;
   /** Whether an end that was past by the day had been taken back by then, or may have been. */
   const isUndone = (last: string | null, of: Parameters<typeof endTakenBack>[3]): boolean => {
@@ -223,6 +229,35 @@ function endingOf(state: NormsState, ctx: Asker, row: Row, asked: Asked, date: s
 
 /** Whether the latest day on which what ends a version may leave it in force is before the date. */
 const isOver = ({ last }: Ending, date: string): boolean => last !== null && date > last;
+
+export const endOn: typeof C.endOn = (norms, ctx, { norm, path, date, asRule = false, uncounted }) => {
+  const state = NormsState.of(norms).serve();
+  if (!calendarDate(date)) return refuse("date_malformed");
+  const row = state.normRow(ctx, norm);
+  if (row === null) return refuse("norm_unknown");
+  if (path !== null && !holdsPortion(state, ctx, row, path)) return refuse("portion_unknown");
+  const ending = endingOf(state, ctx, row, { path, asRule, uncounted, ofEnds: true }, date);
+  if (isOver(ending, date))
+    return accept(decided("not_in_force", { excludedBy: "end", boundBy: ending.boundBy as C.FactId | null }, null));
+  const { stated } = ending;
+  const all = [...ending.relations, ...ending.doubts];
+  /** Whether one may have come: one whose event counts for nothing on any day, and one that nothing dates on none. */
+  const mayHaveCome = (one: RelationEnd): boolean =>
+    "undated" in one ? uncounted.has(one.undated) : isPast(one, date);
+  const moved = all.find((one) => one.moves && mayHaveCome(one));
+  if (moved !== undefined) return accept(decided("undetermined", { movedBy: moved.id as C.FactId }, null));
+  const isStatedPast =
+    "undated" in stated
+      ? uncounted.has(stated.undated)
+      : "days" in stated && (stated.days.earliest === null || date > stated.days.earliest);
+  if (isStatedPast || all.some(mayHaveCome)) return accept(decided("undetermined", { boundNotStated: "end" }, null));
+  const undated = [stated, ...all].find((one) => "undated" in one);
+  return accept(
+    undated !== undefined && "undated" in undated
+      ? decided("undetermined", { eventUndated: undated.undated }, null)
+      : null,
+  );
+};
 
 /** Whether the end of the version, the whole of it, has come by the date, with no sight; `false` where its text is not
  *  held. Once a context over the whole record is given (`TextsRead`), an end counts only where everybody who sees the norm
@@ -723,18 +758,9 @@ function undoingsOf(state: NormsState, ctx: CallContext, norm: Row): readonly C.
 
 export const takenBack: typeof C.takenBack = (norms, ctx, of) => {
   const state = NormsState.of(norms).serve();
-  if (typeof of !== "string") {
-    if (!("endOf" in of)) return ofEvents(state, ctx, of);
-    const its = state.normRow(ctx, of.endOf);
-    return its === null ? [] : statedEndTakenBack(state, ctx, its);
-  }
+  if (typeof of !== "string") return ofEvents(state, ctx, of);
   const row = state.normRow(ctx, of);
-  if (row !== null) return undoingsOf(state, ctx, row);
-  const [end] = state.rows(sql`SELECT * FROM ${RELATION} WHERE id = ${of}`);
-  const norm = end === undefined || !relationSeen(state, ctx, end) ? null : state.normRow(ctx, end.to_norm);
-  if (end === undefined || norm === null) return [];
-  const effective = end.effective === null ? null : json<{ event?: string }>(end.effective);
-  return endTakenBack(state, ctx, norm, { event: effective?.event ?? null, by: text(end.from_norm) });
+  return row === null ? [] : undoingsOf(state, ctx, row);
 };
 
 /** How what is asked of the version is overridden on the date, or `null` where nothing overrides it: by a portion the call

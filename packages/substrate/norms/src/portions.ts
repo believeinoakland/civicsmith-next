@@ -6,8 +6,8 @@ import type * as C from "../contract.ts";
 import { textOrNull } from "./shapes.ts";
 
 /** What is asked of a version: the portion, or the whole for `null`; of the whole, whether something is judged by it; and
- *  what counts for nothing (`InForceAsk`). */
-export type Asked = Pick<C.InForceAsk, "path" | "asRule" | "without" | "uncounted">;
+ *  what counts for nothing (`InForceAsk`), of what ends or moves it too where `ofEnds` (`endOn`). */
+export type Asked = Pick<C.InForceAsk, "path" | "asRule" | "without" | "uncounted"> & { readonly ofEnds?: true };
 /** The whole, asked only whether it was in force: what was done to a portion of it says nothing of that. */
 export const WHOLE: Asked = { path: null };
 /** What counts for nothing there too, wherever something else is asked for the same answer. */

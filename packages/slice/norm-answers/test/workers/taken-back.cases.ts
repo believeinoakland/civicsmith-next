@@ -96,4 +96,53 @@ export const Cases = casesObject({
       // Enacted anew by the very vote that took its end back, the new version stood on that day, and the old one didn't.
       assert.deepEqual(await over("Harbour rules 17", "2026-02-15", false, true), { reads: "no" });
     },
+
+  // canon:zdjt3n — "Not in force" is answered only when a stated bound excludes the date
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a later version tells that a rule was over still only where the project's papers hold the version between them, or give the day on which the later one began":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of: act } = await begun(w);
+      const limited = (isTheirs: boolean) => (isTheirs ? { limitedTo: [DUES] } : {});
+      /** A rule that ended at a vote of 1 February 2026, which one of the 15th reversed and by which a later version was enacted. */
+      const ended = async (name: string) => {
+        const { document } = await bring(w, `${name}: a port posts its tolls at the gate.`);
+        const { document: minutes } = await bring(w, `Minutes of 1 February 2026: ${name} is withdrawn.`);
+        const event = await eventOn(w, minutes, "2026-02-01");
+        const end = { stated: true, event };
+        const norm = await declared(w, document, "2019-05-01", undefined, name, undefined, { end });
+        const back = await taken(w, event, name, "2026-02-15", { letter: false, day: false });
+        const { document: anew } = await bring(w, `${name}, anew: a port posts its tolls at the quay.`);
+        const stood = () => stoodFor(answersOf(w), { ...act, norm, portion: null } as never, null, null)?.inForce;
+        return { event, norm, anew, basis: { enactment: { event: back } }, stood };
+      };
+      const open = { reads: "not_known", why: "takenBackBy" };
+
+      const between = async (name: string, isTheirs: boolean) => {
+        const { event, norm, anew, basis, stood } = await ended(name);
+        const { document } = await bring(w, `${name}, revised: a port posts its tolls by night.`, limited(isTheirs));
+        const second = await declared(w, document, "2026-02-01", undefined, `${name}, revised`, undefined, {
+          ...{ start: { stated: true, event }, supersedes: norm },
+          ...(isTheirs ? { restrictedTo: [DUES] } : {}),
+        });
+        await declared(w, anew, "2026-04-01", undefined, `${name}, anew`, undefined, { basis, supersedes: second });
+        return stood();
+      };
+      assert.deepEqual(await between("Harbour rules 18", false), { reads: "no" });
+      assert.deepEqual(await between("Harbour rules 19", true), open);
+
+      const begins = async (name: string, isTheirs: boolean) => {
+        const { norm, anew, basis, stood } = await ended(name);
+        const { document } = await bring(w, `The quay opened on 1 March 2026, for ${name}.`, limited(isTheirs));
+        const start = { stated: true, event: await eventOn(w, document, "2026-03-01") };
+        await declared(w, anew, "2026-03-01", undefined, `${name}, anew`, undefined, {
+          start,
+          basis,
+          supersedes: norm,
+        });
+        return stood();
+      };
+      assert.deepEqual(await begins("Harbour rules 20", false), { reads: "no" });
+      assert.deepEqual(await begins("Harbour rules 21", true), open);
+    },
 });

@@ -6,7 +6,7 @@ A rule's own page, and every answer that asks only whether it stood, said "in fo
 
 - `nyxh4t3g3`: `inForce` and `versionInForce` of `substrate/norms`, judged there alone; `substrate/norm-binding` judges it no more.
 
-- `ntrxtgnhc`: what ended a rule, or an override of it, is no end for certain once it was itself taken back; `slice/norm-answers` reckons it so by what counts in a project.
+- `ntrxtgnhc`: what ended a rule, or an override of it, is no end for certain once it was itself taken back; `slice/norm-answers` asks that judgment, given what counts in a project (`endOn`), and works out no end itself.
 
 ## For the canon
 
@@ -17,6 +17,7 @@ A rule's own page, and every answer that asks only whether it stood, said "in fo
 - `substrate/norms` `TakenBack`, `TakenBackReader`, `takenBackBy`, `NormsStart` -> none: they come from `substrate/norm-binding`, whose start takes the reader no more; `app/plane` and the tests' worlds give it to norms in this change.
 - `substrate/norms` `InForceReason` -> none: `takenBackBy` is a new reason, which `ui/subjects`, `ui/matter`, `slice/following` and `slice/norm-answers` read in this change.
 - `substrate/norms` `Undoing`, `takenBack`, `isTakenBack`, `InForceAsk`, `overridesAt`, `inForce`, `versionInForce` -> none: whoever keeps an answer, or judges by what counts in a project, is changed here: `substrate/norm-binding`, `substrate/obligations`, `substrate/analysis`, `slice/norm-answers`, `slice/success-records`, `slice/case-checks`.
+- `substrate/norms` `endOn` -> none: new, read by `slice/norm-answers` alone.
 - `substrate/norms` `NormHeld` -> none: `ended` goes by an end only where everybody who sees the norm sees one, and by a vote that took it back only where all see that; `slice/following` and `slice/counsel-packets` read it.
 - `substrate/norms` * -> none: the other items' comments are shorter, and promise the same.
 - `substrate/norm-binding` `TakenBack`, `TakenBackReader`, `takenBackBy`, `NormBindingStart` -> none: they moved to `substrate/norms`.

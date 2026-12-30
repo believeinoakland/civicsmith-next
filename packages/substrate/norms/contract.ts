@@ -157,8 +157,7 @@ export type NormsStart = {
   readonly clock: Clock;
 };
 
-/** A registration with a kernel package was refused; the detail names it (`kernel`) with its code
- *  (`kernelCode`). */
+/** A registration with a kernel package was refused; the detail names it (`kernel`) with its code (`kernelCode`). */
 export type RegistrationRefused = "registration_refused";
 
 /** Registers with the record the norm bundle's checks, `FACT_ID` as a row kind (a call holds a fact only while it may see
@@ -181,12 +180,11 @@ export const startNorms: (
 > = start.startNorms;
 
 /** Registers with the scheduler what keeps the marks of norms' texts up to date (`normsByDocument`); what shares a
- *  restricted norm with each project that all its limited material was shared with; and what takes out of norms
- *  what was read from an expunged document, which nobody is shown by then: its passages, the dates they state and
- *  each part of a detail resting on one, with the whole of a list's member that it is a field of. A portion so
- *  emptied is unknown, never one that requires nothing. What was read in a file that gave way while its document
- *  stays is shown to nobody from that moment, and goes so too; what is read in the copy stays. Called once, at
- *  startup. */
+ *  restricted norm with each project that all its limited material was shared with; and what takes out of norms what was
+ *  read from an expunged document, shown to nobody by then: its passages, the dates they state and each part of a detail
+ *  resting on one, with the whole of a list's member that it is a field of. A portion so emptied is unknown, never one
+ *  that requires nothing. What was read in a file that gave way while its document stays goes so too; what is read in the
+ *  copy stays. Called once, at startup. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const normsFollowExpunged: (
   norms: Norms,
@@ -257,8 +255,7 @@ export type RoleClaim = {
 
 /** A relationship kind a layer adds in a set of its own: its full name, with the layer's prefix (`court_` for
  *  judgments), the set's name (lower-case words joined by underscores; never a core set's), the kinds its ends may be,
- *  and its hub bound. The core registers it in its one dimension, holds it in the one relation table, keeps each set
- *  apart in every read, and answers it to the registering layer's reads. */
+ *  and its hub bound. The core holds it, keeps each set apart in every read, and answers it to that layer's reads. */
 // canon:y2yw7h — Relations between norms are of two closed sets, never mixed in one list or one read
 export type OwnKind = {
   readonly name: string;
@@ -294,9 +291,8 @@ export type ForceJudged = {
 /** Where in a detail one part lies: its keys and list positions from the detail's top, never empty. */
 export type DetailPath = readonly (string | number)[];
 
-/** One part of a detail that names passages or events: where it lies, and every passage and every event it rests on
- *  (none where `events` is absent). A force's detail names no event: one named there is the layer's defect, and the
- *  core throws. */
+/** One part of a detail that names passages or events: where it lies, and all it rests on (no event where `events` is
+ *  absent). A force's detail names no event: one named there is the layer's defect, and the core throws. */
 export type DetailPart = {
   readonly at: DetailPath;
   readonly rests: readonly CitedPassage[];
@@ -324,8 +320,7 @@ export type NamedDetail = Branded<{ readonly detail: JsonValue; readonly names: 
 export const namedDetail: (detail: JsonValue, names: readonly DetailPart[]) => NamedDetail = named.namedDetail;
 
 /** What a validator is shown of an adoption: the adopted norm's kind and detail (as the call may read it:
- *  `NamedDetail`), and the adopting act, with the event's kind and the kinds of the entities it concerns when the act
- *  is an event. */
+ *  `NamedDetail`), and the adopting act, an event with its kind and those of the entities it concerns. */
 export type AdoptionJudged = {
   readonly adopted: { readonly kind: NormKind; readonly detail: JsonValue };
   readonly act:
@@ -334,21 +329,19 @@ export type AdoptionJudged = {
   readonly detail: JsonValue;
 };
 
-/** An end of a relation as its layer's validator is shown it, as the call may read it: the norm's kind, its detail, and
- *  its held text (`null` where none is held or the call may not read it), whether the relation is written, proposed or
- *  taken up. So a detail that repeats an end's can be refused where it differs, and one resting on a passage of an
- *  end's text judged against that text. */
+/** An end of a relation as its layer's validator is shown it, written, proposed or taken up, as the call may read it: the
+ *  norm's kind, its detail, and its held text (`null` where none is held or the call may not read it), so that a detail
+ *  can be judged against these. */
 export type RelationEndJudged = {
   readonly kind: NormKind;
   readonly detail: JsonValue;
   readonly text: readonly CitedPassage[] | null;
 };
 
-/** A layer's judgments of the detail each fact carries, by kind: each takes the call's context and what is judged (a
- *  relation's with its two ends, `RelationEndJudged`), and answers the detail to hold (normalized; `null` for none), or
- *  refuses with the layer's own code. A norm's, a force's and a relation's may answer a `NamedDetail`, naming the
- *  passages (and, but for a force's, the events) it holds. Without a validator any detail but `null` is refused
- *  `detail_not_taken`. The core holds the answer as one value, and reads into it only to withhold the parts named. */
+/** A layer's judgments of the detail each fact carries, by kind: each answers the detail to hold (normalized; `null` for
+ *  none), or refuses with the layer's own code. A `NamedDetail` names the passages (and, but for a force's, the events)
+ *  it holds. Without a validator any detail but `null` is refused `detail_not_taken`. The core holds the answer as one
+ *  value, and reads into it only to withhold the parts named. */
 export type DetailValidators = {
   readonly norm?: (ctx: CallContext, judged: DeclarationJudged) => Outcome<JsonValue | NamedDetail, ForeignCode>;
   readonly force?: (ctx: CallContext, judged: ForceJudged) => Outcome<JsonValue | NamedDetail, ForeignCode>;
@@ -379,12 +372,11 @@ export type LayerHold = Branded<object, "LayerHold">;
 /** `openNorms` has run. */
 export type KindsClosed = "kinds_closed";
 
-/** The layer, a kind, a role or an own kind's name is registered already; the detail names it. */
+/** A layer, kind, role or own kind's name registered already; the detail names it. */
 export type Claimed = "claimed";
 
-/** A registration is malformed: a kind not in the list, a role unknown, an own kind's name not lower-case words, a
- *  set named `temporal` or `referential`, a hub bound not a positive whole number, or a kind, a role or an own kind
- *  named twice; the detail names it. */
+/** A kind not in the list, a role unknown, an own kind's name not lower-case words, a set named `temporal` or
+ *  `referential`, a hub bound not a positive whole number, or any of them named twice; the detail names it. */
 export type RegistrationMalformed = "registration_malformed";
 
 /** Registers a layer, and returns its hold. Called once per layer by its start, before `openNorms`. The core holds a
@@ -398,10 +390,10 @@ export const registerLayer: (
   { readonly heldBy?: PackageName; readonly name?: string }
 > = relations.registerLayer;
 
-/** Registers the one norms dimension with `kernel/dimension` (the norm bundle type, every claimed
- *  role as `law_<role>` with a hub bound of 1,000, every layer's own kinds, all graded on the connection scale, the one
- *  `neighbours` read, and the one answer to a search, below); closes registration; and returns the kinds' names.
- *  Called once, after every layer has started. A role no layer claimed can't be written.
+/** Registers the one norms dimension with `kernel/dimension` (every claimed role as `law_<role>` with a hub bound of
+ *  1,000, every layer's own kinds, all graded on the connection scale, and the one answer to a search, below); closes
+ *  registration; and returns the kinds' names. Called once, after every layer has started. A role no layer claimed
+ *  can't be written.
  *
  *  * What a search may ask, of the norms of every layer at once: `kind` (the kinds registered), `held` and `copy`
  *  (their words, a copy declared undetermined being so), `citation` and `issuer` (its name as written, or its entity's
@@ -1103,10 +1095,10 @@ export const writeOverride: (
   >
 > = relations.writeOverride;
 
-/** A standing override of a portion, on a date: `own`, what bounds the overriding portion alone answers then, as
- *  `inForce` would; and `ends`, each thing that may end it, with whether it has by then: its event, or each norm
- *  that may be a later revision of the overriding norm's key. It displaces the portion while `own` is in force and none
- *  has ended it. `own` is `undetermined` at most where the override may not reach all that was asked of (`inForce`). */
+/** A standing override of a portion, on a date: `own`, what bounds the overriding portion alone answers then; and
+ *  `ends`, whether each thing that may end it has by then: its event, or each norm that may be a later revision of the
+ *  overriding norm's key. It displaces the portion while `own` is in force and none has ended it. `own` is
+ *  `undetermined` at most where the override may not reach all that was asked of (`inForce`). */
 export type OverrideHeld = {
   readonly override: Override;
   readonly own: InForceAnswer["answer"];
@@ -1198,14 +1190,13 @@ export const knownThroughOf: (
   norm: NormId,
 ) => Outcome<readonly KnownThrough[], NormUnknown> = reads.knownThroughOf;
 
-/** Why an in-force answer is what it is: for in force, the period that covers the date or the known-through record;
- *  for not in force, the stated bound that excludes the date; for overridden, the overriding norm and portion; for
- *  undetermined, the bound not stated, the bounding event with no date (put off, until its new day is known, or
- *  canceled), the relation by which the law was, or may have been, moved or renumbered by then (it goes on at its
- *  `from`, so neither that nor an end that comes with it makes it "not in force"), the one that by then changed a part
- *  of what was asked of, or may have (`partChanged`), the later event by which the enactment, or what had ended it, may
- *  have been taken back by then (`takenBack`), the versions that both cover the date, no version deciding, the text not
- *  held, or a date past a codifier's current-through date with no later version held. */
+/** Why an in-force answer is what it is: in force, by the period that covers the date or a known-through record; not in
+ *  force, by the stated bound that excludes it; overridden, by a norm's portion; undetermined, by a bound not stated, a
+ *  bounding event with no date (put off to no known day, or canceled), the relation by which the law was, or may have
+ *  been, moved or renumbered by then (it goes on at its `from`, so neither that nor an end that comes with it makes it
+ *  "not in force"), the one that changed a part of what was asked of, or may have (`partChanged`), the later event by
+ *  which the enactment, or what had ended it, may have been taken back (`takenBack`), two versions that cover the date,
+ *  no version deciding, the text not held, or a date past a codifier's current-through date with no later version. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:z17m3g — "In force on this date?" has four answers, each with its reason
 // canon:zdjt3n — "Not in force" is answered only when a stated bound excludes the date
@@ -1228,10 +1219,9 @@ export type InForceReason =
   | { readonly textNotHeld: HeldState }
   | { readonly pastCurrentThrough: string };
 
-/** "In force on this date?": in force, not in force, overridden (a portion only) or undetermined, each with its
- *  reason, and the version that was (`null` unless one decides). Never a default. `removed` tells that something which
- *  bore on whether it is in force was read in a file that gave way, as `Norm` tells it: nobody who is told may take the
- *  answer for the whole. Absent where there is none. */
+/** "In force on this date?", with the reason and the version that was (`null` unless one decides); overridden is a
+ *  portion's alone. Never a default. `removed`, absent where there is none, tells that something which bore on it was
+ *  read in a file that gave way, as `Norm` tells it: nobody who is told may take the answer for the whole. */
 // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
 export type InForceAnswer = {
   readonly answer: "in_force" | "not_in_force" | "overridden" | "undetermined";
@@ -1240,9 +1230,9 @@ export type InForceAnswer = {
   readonly removed?: readonly RemovedNote[];
 };
 
-/** What the in-force read is asked, `path` `null` for the whole. Of a norm whose instrument has a key, its versions are
- *  read; of any other, it alone. `asRule`: something is judged by the whole, so what was done to a part of it counts. `without`: each override by a norm of which it is true counts as none.
- *  `uncounted`: what counts for nothing of what took a vote back (`isTakenBack`). */
+/** What the in-force read is asked, `path` `null` for the whole: of an instrument with a key its versions are read.
+ *  `asRule`: something is judged by the whole, so what was done to a part of it counts. `without`: an override by a norm
+ *  of which it is true counts as none. `uncounted`: what counts for nothing of what took a vote back (`isTakenBack`). */
 export type InForceAsk = ({ readonly norm: NormId } | { readonly instrument: InstrumentKey }) & {
   readonly path: PortionPath | null;
   readonly date: string;
@@ -1265,15 +1255,11 @@ export type Undoing = TakenBack & {
 };
 
 /** Answers what reversed or amended, as the call sees it: of a norm, an event that enacted it, at which it starts, or
- *  that ended it, a part or an override of it, itself or by enacting the norm that did; of a relation, those by which it
- *  ends its `to`; of `endOf`, its stated end; or the events given. How much isn't said, so nothing is ended or restored
- *  for certain. */
+ *  that ended it, a part or an override of it, itself or by enacting the norm that did; or the events given. How much
+ *  isn't said, so nothing is ended or restored for certain. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-export const takenBack: (
-  norms: Norms,
-  ctx: CallContext,
-  of: NormId | FactId | { readonly endOf: NormId } | readonly EventId[],
-) => readonly Undoing[] = inforce.takenBack;
+export const takenBack: (norms: Norms, ctx: CallContext, of: NormId | readonly EventId[]) => readonly Undoing[] =
+  inforce.takenBack;
 
 /** Whether one of these leaves it open on a day whether what was decided still stood: from its first day on, but where
  *  `next` tells or it was canceled. Of what `uncounted` names, a relation is as not recorded, an event isn't canceled
@@ -1314,15 +1300,29 @@ export type VersionInForce = {
   readonly laterVersions: readonly Norm[];
 };
 
-/** Answers whether a version, or a portion of it, was in force on a date, read alone, as `binds` of
- *  `substrate/norm-binding` reads it: another version of its instrument changes `ended` alone. For a package that keeps
- *  an answer resting on it, and shows that only to who may see what states it. */
+/** Answers whether a version, or a portion of it, was in force on a date, read alone: another version of its instrument
+ *  changes `ended` alone. For a package that keeps an answer resting on it, and shows that only to who may see what
+ *  states it. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const versionInForce: (
   norms: Norms,
   ctx: CallContext,
   ask: Partial<Pick<InForceAsk, "path" | "asRule" | "uncounted">> & { readonly norm: NormId; readonly date: string },
 ) => Outcome<VersionInForce, NormUnknown | PortionUnknown | DateMalformed> = inforce.versionInForce;
+
+/** Answers what had ended a version, or a portion of it, or moved it, by a date, by that alone, as `inForce` judges it:
+ *  `not_in_force`; `undetermined` where it may have, or its end was taken back; `null` for nothing. `uncounted` names, beside
+ *  what `isTakenBack` says, each relation that is as not recorded, each event that gives no day, so that what goes by it
+ *  may have come on any, and the document of a stated end that is as none. `eventUndated`: nothing dates it at all. */
+// canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+export const endOn: (
+  norms: Norms,
+  ctx: CallContext,
+  ask: Pick<InForceAsk, "path" | "asRule" | "date"> & {
+    readonly norm: NormId;
+    readonly uncounted: ReadonlySet<string>;
+  },
+) => Outcome<InForceAnswer | null, NormUnknown | PortionUnknown | DateMalformed> = inforce.endOn;
 
 /** Answers, in order, each day on which what `inForce`, `versionInForce` or `overridesAt` answers of a norm, or of
  *  another version of its instrument, may turn. Over a span, ask on its first day, its last, and each of these

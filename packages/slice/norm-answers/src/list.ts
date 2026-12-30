@@ -2,7 +2,7 @@
 // how the rule and the list's other laws stood on the day of the act, by what counts in the project.
 import { type Jurisdiction, type Validity, validAt } from "@civicsmith/found-civil-time";
 import { ruleListFor, sameRuleText } from "@civicsmith/found-jurisdictions";
-import { type Passage, type PortionPath, portionRelation } from "@civicsmith/found-passages";
+import type { Passage, PortionPath } from "@civicsmith/found-passages";
 import { type RuleList, type RuleStands, readList, type Told } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type Id, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -10,7 +10,6 @@ import { type EntityId } from "@civicsmith/substrate-entities";
 import { type BindingRead, type BindingTurnsOn, daysToAsk } from "@civicsmith/substrate-norm-binding";
 import {
   type InForceAnswer,
-  isTakenBack,
   type Norm,
   type NormId,
   normsOfKinds,
@@ -19,11 +18,9 @@ import {
   type VersionInForce,
 } from "@civicsmith/substrate-norms";
 import { type Line, type LineId, seededOffice } from "@civicsmith/substrate-organisations";
-import { dateGiven } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import { actHeld, type Days, type Ends, endsOf } from "./act.ts";
+import { actHeld, type Days, dayBeside } from "./act.ts";
 import { allCount } from "./counts.ts";
-import { dayBeside, endedOn, type Turn } from "./ended.ts";
 import { textAt } from "./found.ts";
 import { onceHeld, onceIn } from "./once.ts";
 import {
@@ -31,6 +28,7 @@ import {
   boundsHeld,
   citedHeld,
   documentsHeld,
+  endHeld,
   entityHeld,
   eventHeld,
   forceHeld,
@@ -395,66 +393,31 @@ function displacedOn(state: State, within: CallContext | null, rule: Judged, dat
     ? { answer: "overridden", reason: { overriddenBy: on.by }, version: rule.norm }
     : { answer: "undetermined", reason: { noVersionDecides: [on.by.norm] }, version: null };
 }
-/** The kinds of norm whose sections are numbered apart: "5.1" isn't in "5". */
-const NUMBERED_APART: readonly Norm["kind"][] = ["statute", "regulation", "ordinance"];
-/** What ended a version, or a portion of it, or moved it to another place, by the relations on the one, on the other and on
- *  each portion that holds it, that count here; and, `withEnd`, by the end stated for the whole too. What was done to a part
- *  of the portion, or of the whole that an act is judged by, or to one of which the numbering doesn't say, or amended one
- *  that holds it, is among them as `isPart`; what was done to one beside it isn't. An event has no day here but by what
- *  counts. */
+/** What had ended a version, or a portion of it, by a day, or moved it to another place, as its owner judges it (`endOn`), by
+ *  what counts here alone: a relation and a stated end by their own papers, each of their events by those that give its day,
+ *  and what took these back (`uncountedOf`). */
 // canon:xhmky6 — Portion, of an instrument
-function turnsOf(
+function endHere(
   state: State,
   within: CallContext | null,
   { project, norm, portion, asRule = false }: Omit<Judged, "office">,
-  withEnd: boolean,
-): readonly Turn[] {
+  date: string,
+): InForceAnswer | null {
+  const isLost = (documents: readonly string[]) => !allCount(state, within, project, documents);
   const [held, read] = [normHeld(state, norm), boundsHeld(state, norm)];
-  const counts = (documents: readonly string[]) => allCount(state, within, project, documents);
-  const daysOf = (event: string): Pick<Turn, "first" | "last" | "isUndated"> => {
-    const its = counts(eventDocuments(state, event)) ? eventHeld(state, event) : null;
-    const when = its?.ok ? dateGiven(its.value) : null;
-    return when === null ? { first: null, last: null, isUndated: its?.ok === true } : endsOf(when, when.zone);
-  };
-  const uncounted = uncountedOf(state, within, project, [norm]);
-  const undoneBy = (all: ReturnType<typeof undoneHeld>) =>
-    all.length === 0 ? {} : { isUndone: (date: string) => isTakenBack(all, date, uncounted) };
-  const { renumbers, recodifies, amends } = roleKinds(state.given.norms);
-  const isLaw = held.ok && NUMBERED_APART.includes(held.value.kind);
-  const acting = (read.ok ? read.value : []).flatMap(({ id, kind, to, cites, effective }) => {
-    const isMove = kind === renumbers || kind === recodifies;
-    if (to.norm !== norm || (portion === null && to.path !== null && !asRule)) return [];
-    const ofPortion =
-      portion === null ? "around" : (path: PortionPath) => portionRelation(path, portion as PortionPath, isLaw);
-    const reach = to.path === null ? "same" : ofPortion === "around" ? ofPortion : ofPortion(to.path);
-    if (reach === "apart") return [];
-    if (effective === null || !counts(documentsIn(cites))) return [];
-    const on = "event" in effective ? daysOf(effective.event) : { first: effective.date, last: effective.date };
-    const isPart = !(reach === "same" || (reach === "within" && kind !== amends));
-    return [{ at: to.path, turn: { id, isMove, isPart, ...on, ...(isMove ? {} : undoneBy(undoneHeld(state, id))) } }];
-  });
-  /** Whether what held the portion may have been moved out of a section by the last day that this may be. */
-  const hasLeft = (at: PortionPath | null, { last }: Ends): boolean =>
-    at !== null &&
-    acting.some(
-      ({ at: from, turn: { isMove, isPart, ...move } }) =>
-        isMove &&
-        !isPart &&
-        from !== null &&
-        portionRelation(at, from, isLaw) === "within" &&
-        (move.first !== null || move.last !== null) &&
-        (move.first === null || last === null || move.first <= last),
-    );
-  const all = acting.map(({ at, turn }): Turn => (turn.isMove ? turn : { ...turn, hasLeft: hasLeft(at, turn) }));
-  const end = withEnd && held.ok ? held.value.period.end : null;
-  if (!end?.stated || ("cites" in end && !counts(documentsIn(end.cites)))) return all;
-  // A stated end is the last day on which it stood.
-  const on = "event" in end ? daysOf(end.event) : endsOf(end.date, end.date.zone);
-  const last = on.last === null ? null : dayBeside(on.last, 1);
-  return [
-    ...all,
-    { id: null, isMove: false, isPart: false, ...on, last, ...undoneBy(undoneHeld(state, { endOf: norm })) },
-  ];
+  const end = held.ok ? held.value.period.end : null;
+  const acting = (read.ok ? read.value : []).filter(({ to }) => to.norm === norm);
+  const events = [end, ...acting.map(({ effective }) => effective)].flatMap((one) =>
+    one !== null && "event" in one ? [one.event] : [],
+  );
+  const uncounted = new Set<string>([
+    ...uncountedOf(state, within, project, [norm]),
+    ...acting.filter(({ cites }) => isLost(documentsIn(cites))).map(({ id }) => id),
+    ...events.filter((event) => isLost(eventDocuments(state, event))),
+    ...(end !== null && "cites" in end && isLost([end.cites.document]) ? [end.cites.document] : []),
+  ]);
+  const told = endHeld(state, { norm, path: portion as PortionPath | null, date, asRule }, uncounted);
+  return told.ok ? told.value : null;
 }
 /** Whether an event took back one by which a norm was enacted or at which it starts, and not one that ended it. */
 function isOfEnactment(state: State, norm: NormId, by: string): boolean {
@@ -489,7 +452,7 @@ function aloneOn(
   if ("excludedBy" in answer.reason && answer.reason.excludedBy === "end") {
     // The whole may have ended as this portion of it was moved; and where a paper that doesn't count here ended it, one
     // that does may have too.
-    const ended = endedOn(turnsOf(state, within, rule, true), date);
+    const ended = endHere(state, within, rule, date);
     if (isCounted) return ended?.answer === "undetermined" ? ended : answer;
     return ended?.answer === "not_in_force" ? ended : null;
   }
@@ -497,11 +460,11 @@ function aloneOn(
   if (answer.answer === "not_in_force") return answer;
   // What was taken back may be an end that only a paper which doesn't count here tells of.
   if (undone !== null && !isOfEnactment(state, rule.norm, undone)) {
-    const ended = endedOn(turnsOf(state, within, rule, true), date);
+    const ended = endHere(state, within, rule, date);
     return ended === null || ended.answer === "not_in_force" ? ended : answer;
   }
   // That it is in force names no relation, of which a paper that doesn't count here may give the day.
-  const ended = endedOn(turnsOf(state, within, rule, false), date);
+  const ended = endHere(state, within, rule, date);
   return ended?.answer === "not_in_force" || answer.answer === "in_force" ? (ended ?? answer) : answer;
 }
 /** The same with the overrides of the portion, as far as they count here and hold for the office. */
@@ -655,8 +618,8 @@ function saysHere(
   if (!laterKnown(state, within, its, date)) return false;
   // By an event that no paper gives a day the owner knew of no end yet; by one whose day only a paper that doesn't count
   // here gives, that isn't known here.
-  const turns = turnsOf(state, within, its, true).filter(({ isUndated }) => isUndated !== true);
-  const hasSign = endedOn(turns, date) !== null;
+  const sign = endHere(state, within, its, date);
+  const hasSign = sign !== null && !("eventUndated" in sign.reason);
   return !hasSign && standingOver(state, within, its, date).length === 0;
 }
 /** What the norm's owner answers on a day of whether it binds the office, with nothing else in the record than what counts

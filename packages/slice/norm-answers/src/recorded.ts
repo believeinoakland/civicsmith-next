@@ -8,6 +8,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { bindingTurnsOn, bindsWithout, bodiesAbove } from "@civicsmith/substrate-norm-binding";
 import {
+  endOn,
   inForce,
   inForceTurns,
   knownThroughOf,
@@ -55,8 +56,8 @@ export const relatedHeld = (state: State, norm: NormId) =>
 export const knownHeld = (state: State, norm: NormId) =>
   onceHeld(state, named("known through", norm), () => knownThroughOf(state.given.norms, state.given.whole(), norm));
 
-/** What took back a vote: of a norm, one that enacted it, or that ended it or an override of it; of a relation, one by
- *  which it ends a norm; or any of the events given. */
+/** What took back a vote: of a norm, one that enacted it, or that ended it or an override of it; or any of the events
+ *  given. */
 export const undoneHeld = (state: State, of: Parameters<typeof takenBack>[2]) =>
   onceHeld(state, named("taken back", of), () => takenBack(state.given.norms, state.given.whole(), of));
 
@@ -81,6 +82,12 @@ export const forceTurnsHeld = (state: State, { norm, path, asRule = false }: Ask
 export const versionHeld = (state: State, { norm, path, date, asRule = false }: OnDay, uncounted = COUNTED) =>
   onceHeld(state, named("version in force", [norm, path, date, asRule, among(uncounted)]), () =>
     versionInForce(state.given.norms, state.given.whole(), { norm, path, date, asRule, uncounted }),
+  );
+/** What had ended or moved it by the day, of what isn't `uncounted`, which names the relations and the events by which it
+ *  ends, and the paper of its stated end, too. */
+export const endHeld = (state: State, { norm, path, date, asRule = false }: OnDay, uncounted: Uncounted) =>
+  onceHeld(state, named("ended", [norm, path, date, asRule, among(uncounted)]), () =>
+    endOn(state.given.norms, state.given.whole(), { norm, path, date, asRule, uncounted }),
   );
 /** The overrides that reach a portion, or may; for `null`, those of every portion. */
 export const overridesHeld = (state: State, { norm, path, date }: Omit<OnDay, "asRule">, uncounted = COUNTED) =>
