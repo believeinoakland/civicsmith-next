@@ -49,13 +49,13 @@ export type Says = "holds" | "gone" | "not_known";
 
 /** The same by one portion, by how that stood on the day. That an act of adoption had begun is told by the adoption's own
  *  start, and what was adopted stays so until the act ends; what a law imposes or takes in holds while it is in force.
- *  What was amended, or followed by a later version, may say the same still. */
+ *  What was amended, or followed by a later version, may say the same still; so it isn't known of one that is in force by
+ *  its own dates alone either, where a later version may have begun or a correction of it says that it had ended. */
 // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
 // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
 function saysBy({ answer: { answer, reason }, ended }: VersionInForce, isAct: boolean): Says {
   if (ended === "yes") return "gone";
-  if (isAct) return ended === "not_known" ? "not_known" : "holds";
-  if (answer === "in_force") return "holds";
+  if (isAct || answer === "in_force") return ended === "not_known" ? "not_known" : "holds";
   return answer === "not_in_force" && "excludedBy" in reason && reason.excludedBy === "start" ? "gone" : "not_known";
 }
 

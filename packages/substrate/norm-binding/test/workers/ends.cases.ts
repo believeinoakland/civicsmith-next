@@ -392,8 +392,13 @@ export const Cases = casesObject({
 
       const later = await byVote(second, THEN);
       assert.deepEqual([told(w, first, board, DAY), told(w, second, board, DAY)], [ADOPTION, BINDS]);
-      for (const left of [later.adoption.id, later.vote.id, second.id])
+      for (const left of [later.adoption.id, second.id])
         assert.equal(told(w, first, board, DAY, [left]), BINDS, "it counts for nothing");
+      assert.deepEqual(
+        [EVE, DAY].map((date) => told(w, first, board, date, [later.vote.id])),
+        [BINDS, ADOPTION],
+        "its letter tells that it was adopted, and from when",
+      );
       const { own: turns } = turnsOf(w, first, board);
       assert.deepEqual(
         turns.facts.map(({ fact }) => fact),

@@ -117,10 +117,17 @@ export function stillHolds(state: BindingState, ctx: CallContext, row: Row, { da
   const says = act === null ? "holds" : force.says(act, true);
   if (says !== "holds") return says;
   const isSign = ({ from }: Sign): boolean => from === null || date >= from;
+  // Of another edition whose adoption counts though the event at which it starts doesn't, no day is known from which it may
+  // have taken this one's place: it is left out as a paper that doesn't count is, and not as though nothing were adopted.
+  const isOther = ({ row: other, from }: Sign & { readonly row: Row }): boolean => {
+    if ([other.id, other.body, other.act_norm, other.norm].some((one) => one !== null && without.has(text(one))))
+      return false;
+    const { event } = json<{ readonly event?: EventId }>(other.start);
+    return isSign({ from: event !== undefined && without.has(event) ? null : from });
+  };
   const isDoubted =
-    laterEditions(state, ctx, row).some(
-      (one) => isSign(one) && isCounted(one.row, without) && !without.has(text(one.row.norm)),
-    ) || takenBack(state, ctx, row).some((one) => isSign(one) && !without.has(one.event));
+    laterEditions(state, ctx, row).some(isOther) ||
+    takenBack(state, ctx, row).some((one) => isSign(one) && !without.has(one.event));
   return isDoubted ? "not_known" : "holds";
 }
 

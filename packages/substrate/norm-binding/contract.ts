@@ -954,7 +954,8 @@ export const bodiesBound: (
 
 /** Answers as `binds` does, but as though each thing named in `without` put nothing in force for the body: an adoption,
  *  an imposition or a reliance; what records one as outside, or a line, each then as though it were not recorded; an event,
- *  with each adoption that starts at it or was made by it, and each reliance for it; a law or a norm that leads to
+ *  with each adoption that starts at it or was made by it, and each reliance for it, but that an adoption of another
+ *  edition stays a sign that the one before it may have ended, from any day where it starts at that event; a law or a norm that leads to
  *  the one asked about; or a body, with all that was issued by it or recorded for it under that id. What it finds to bind is bound by the rest alone, so whoever names all that moved since a day
  *  learns whether something that stood unmoved bound the body all the while. */
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
