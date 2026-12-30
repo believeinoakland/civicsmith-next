@@ -224,8 +224,8 @@ async function goRound(state: State, most: number): Promise<number> {
 
 /** Tried when it is due alone, since what a hold keeps would be tried at every firing. */
 async function forgetLeft(state: State, most: number): Promise<number> {
-  const now = state.instant();
-  return leftDue(state, now) === now ? takeLeft(state, most) : 0;
+  const due = leftDue(state);
+  return due !== null && compareInstants(due, state.instant()) <= 0 ? takeLeft(state, most) : 0;
 }
 
 // ---- registered ----
@@ -235,7 +235,7 @@ async function forgetLeft(state: State, most: number): Promise<number> {
 const next = (state: State, now: Instant): Instant | null =>
   uncompared(state, 1).length > 0 || nextReply(state) !== null || datesToRead(state).isWork
     ? now
-    : earliest(roundDue(state, now), leftDue(state, now));
+    : earliest(roundDue(state, now), leftDue(state));
 const earliest = (one: Instant | null, other: Instant | null): Instant | null =>
   one === null || (other !== null && compareInstants(other, one) < 0) ? other : one;
 

@@ -6,7 +6,7 @@
 // | told, as far as the caller may be | the option's words are expunged (`expunge.ts`) -> left behind |
 // | left behind, told to nobody | at once by the act itself; where that was stopped, by the consumer -> gone. While a hold stands in the team that the ground waits for, the consumer tries again a day later |
 // | either | something that their run had read is expunged (`forgetsProposed`) -> gone |
-import { compareInstants, type Instant, instantAt, type JsonValue } from "@civicsmith/kernel-grammar";
+import { type Instant, instantAt, type JsonValue } from "@civicsmith/kernel-grammar";
 import { despiteHoldWithWords, forgetsWords } from "@civicsmith/kernel-passages";
 import { type Actor, askHold, type ExpungeGround, expunge, sql } from "@civicsmith/kernel-store";
 import { type FreeWords, type Uptake, withoutFreeWords } from "@civicsmith/kernel-work";
@@ -78,22 +78,23 @@ type Taking = { readonly acts: readonly string[]; readonly ground: ExpungeGround
 const leftBehind = (state: State, most: number) =>
   state
     .rows(
-      sql`SELECT w.act, a.detail, a.by_actor FROM ${ACT} a JOIN ${WORDS} w ON w.act = json_extract(a.detail, '$.act') AND w.slot = ${PROPOSED} WHERE a.did = 'expunged' AND NOT EXISTS (SELECT 1 FROM ${WORDS} x WHERE x.act = w.act AND x.slot <> ${PROPOSED}) ORDER BY json_extract(a.detail, '$.ground.ground') = 'confidential', a.write_order LIMIT ${most}`,
+      sql`SELECT w.act, a.detail, a.by_actor, a.at FROM ${ACT} a JOIN ${WORDS} w ON w.act = json_extract(a.detail, '$.act') AND w.slot = ${PROPOSED} WHERE a.did = 'expunged' AND NOT EXISTS (SELECT 1 FROM ${WORDS} x WHERE x.act = w.act AND x.slot <> ${PROPOSED}) ORDER BY json_extract(a.detail, '$.ground.ground') = 'confidential', a.write_order LIMIT ${most}`,
     )
     .map((row) => ({
       act: String(row.act),
       ground: (JSON.parse(String(row.detail)) as Said["expunged"]).ground,
       by: String(row.by_actor) as Actor,
+      at: String(row.at) as Instant,
     }));
 
-/** When what is left behind is tried next, `null` where nothing is. What no hold keeps, left by a stop, goes at once. */
-export function leftDue(state: State, now: Instant): Instant | null {
+/** When what is left behind is tried next, `null` where nothing is. What no hold keeps, left by a stop, goes at once. One
+ *  past is answered as it was and never as now, so that the scheduler holds a run that comes to nothing. */
+// canon:gcrkad — A consumer whose wake does not advance and is already past is held
+export function leftDue(state: State): Instant | null {
   const [first] = leftBehind(state, 1);
   if (first === undefined) return null;
-  if (first.ground.ground !== "confidential") return now;
-  const tried = state.kept(TRIED);
-  const at = tried === null ? now : instantAt(Date.parse(tried) + AGAIN, "millisecond");
-  return compareInstants(at, now) < 0 ? now : at;
+  const tried = first.ground.ground === "confidential" ? state.kept(TRIED) : null;
+  return tried === null ? first.at : instantAt(Date.parse(tried) + AGAIN, "millisecond");
 }
 
 /** Removes what is left behind, or notes when a hold in the team kept it. The history says nothing more: that the words
