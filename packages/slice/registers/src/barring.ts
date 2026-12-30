@@ -150,9 +150,15 @@ export function loseTexts(going: Going, lost: readonly TextRow[]): void {
           tx,
           sql`INSERT INTO ${REMOVED} (row, register, ground, by_actor, at, ended, places, files, fed, into_row) VALUES (${id}, ${register}, ${jsonOf(ground)}, ${by}, ${at}, ${at}, '[]', '[]', 0, ${id === row.row ? null : row.row}) ON CONFLICT DO NOTHING`,
         );
-      tell(tx, register, row.row, "removed", at);
+      tellRemoved(tx, register, row.row, at);
     }
   }
+}
+/** Tells that a row was removed, once under each id that named it: whoever kept an older one than its own reads by that. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+function tellRemoved(tx: Transaction, register: string, row: string, at: Instant): void {
+  const ids = runIn(tx, sql`SELECT row FROM ${REMOVED} WHERE row = ${row} OR into_row = ${row} ORDER BY into_row, row`);
+  for (const { row: id } of ids) tell(tx, register, String(id), "removed", at);
 }
 /** A row that is looked for no more: it stands by the versions it has left. */
 function freeze(m: Moving, row: RowRow, world: ReturnType<ReturnType<typeof worldFor>>): void {
@@ -189,7 +195,7 @@ export const leftOf = (tx: Transaction, places: readonly Place[]): readonly Plac
   );
 export function endRemoval(tx: Transaction, register: string, row: string, at: Instant): void {
   runIn(tx, sql`UPDATE ${REMOVED} SET ended = ${at} WHERE row = ${row} OR into_row = ${row}`);
-  tell(tx, register, row, "removed", at);
+  tellRemoved(tx, register, row, at);
 }
 
 // ---- the marks of an expunged document's rows ----

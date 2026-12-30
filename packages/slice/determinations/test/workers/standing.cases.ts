@@ -23,6 +23,7 @@ import { normsOf } from "@civicsmith/world/substrate-policies";
 import {
   beginDetermination,
   breachStands,
+  DETERMINATIONS_PACKAGE,
   type DeterminationHeld,
   determinationOf,
   determinationsMark,
@@ -331,6 +332,8 @@ export const Cases = casesObject({
       await corrects();
       assert.equal(await binds(), "benchmark");
       assert.notDeepEqual(mark(), before, "it bound the office for a while");
+      // canon:2fvj3r — Expunging
+      assert.deepEqual(w.keeps(DETERMINATIONS_PACKAGE, "2010-01-01"), [], "no look keeps a day that a paper states");
     },
 
   // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away

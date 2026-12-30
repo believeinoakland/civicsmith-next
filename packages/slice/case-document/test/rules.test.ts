@@ -18,7 +18,7 @@ import {
   writeCaseDocument,
 } from "../contract.ts";
 import { byRules, CONTRACT, named, none, told, VOTE } from "./rules-support.ts";
-import { caseOf, cure, determination, harmAddressed, namedOf, unnamed, withFacts } from "./support.ts";
+import { caseOf, cure, determination, digest, harmAddressed, namedOf, unnamed, withFacts } from "./support.ts";
 
 const words = fixedWords(CASE_FORMAT);
 const opening = (key: keyof typeof words): string => words[key].split("{")[0] as string;
@@ -245,12 +245,12 @@ test("what was left out though it points the other way stands beneath its act an
 
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 test("evidence against a finding that isn't in the case is told as such, and a suggestion set aside apart from it, whose words nobody states", () => {
-  const memo = { is: "document", title: "Memo of 3 May 2041", sha256: "ab".repeat(32), place: null } as const;
+  const memo = { is: "document", title: "Memo of 3 May 2041", sha256: digest("the memo"), place: null } as const;
   const { norm, title, citedAs, portion } = named;
-  const leftOut = {
+  const leftOut: NonNullable<CaseDocument["leftOut"]> = {
     rules: [],
     evidence: [
-      { finding: "1", thing: { ...memo, place: { kind: "pdf-page", page: 2 } } },
+      { finding: "1", thing: { ...memo, place: { kind: "pdf-page", ref: "page 3", page: 2 } } },
       { finding: "1", thing: { is: "rule", norm, title, citedAs, portion } },
     ],
     suggestions: [
@@ -267,7 +267,7 @@ test("evidence against a finding that isn't in the case is told as such, and a s
     ends: [],
     others: false,
     othersAside: true,
-  } as unknown as NonNullable<CaseDocument["leftOut"]>;
+  };
   const document = { ...holding(byRules([])), exclusions: [], leftOut } as CaseDocument;
   const text = writeCaseDocument(document);
   const read = readCaseDocument(text);

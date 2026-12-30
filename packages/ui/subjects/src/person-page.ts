@@ -26,19 +26,38 @@ import type { Event } from "@civicsmith/substrate-time";
 import type { Walked } from "@civicsmith/substrate-traverse";
 import type { Reading, ScreenView } from "@civicsmith/ui-shell";
 import type { Law, Looking, Source, Whom } from "./choosing.ts";
+import type { RulesRead } from "./due-rules.ts";
 import type { OriginsRead } from "./office-origins.ts";
 import type { Bundle, Named, Turned } from "./parts.ts";
 import type { Who } from "./people-rows.ts";
 
 /** The places of the page where a passage is chosen, and those where somebody or something is. */
-export type SourceKey = "state" | "tie" | "claim-a" | "claim-b" | "outside";
+export type SourceKey = "state" | "tie" | "claim-a" | "claim-b" | "outside" | "duty";
 export type WhomKey = "state" | "tie" | "claim" | "outside";
 /** The lists of the page that are read a page at a time. */
 export type ListKey =
-  "lines" | "offices" | "events" | "documents" | "naming" | "follows" | "powers" | "removedLines" | "removedFacts";
+  | "lines"
+  | "offices"
+  | "events"
+  | "documents"
+  | "naming"
+  | "follows"
+  | "powers"
+  | "duties"
+  | "removedLines"
+  | "removedFacts";
 
 /** The forms of the page. */
 export type FormKey = "state" | "tie" | "claim" | "alias" | "body" | "register" | "remove" | "outside";
+
+/** What is chosen of a duty being entered: the rule that asks it, the kind of event that sets it off, what says by when
+ *  it is due, and the deadline rule where one of the places' does. Each is empty until it is chosen. */
+export type DutyDraft = {
+  readonly law: Looking<Law>;
+  readonly event: string;
+  readonly due: "" | "same" | "days" | "open" | "rule";
+  readonly rule: string | null;
+};
 
 export type Memory = {
   /** What was the center of the graph, the center now last; empty while it is whom the page is about. */
@@ -51,6 +70,7 @@ export type Memory = {
   readonly law: Looking<Law>;
   /** The rule that gives a power being entered. */
   readonly powerLaw: Looking<Law>;
+  readonly duty: DutyDraft;
   readonly outsideOf: string;
   readonly outsideKinds: string;
   /** What is being stated: its kind, and whether a document says it or the member does. */
@@ -116,6 +136,8 @@ export type More = {
   readonly outside?: Bundle<OutsideRead, Readonly<Record<string, unknown>>>;
   /** What a law or a policy lets it decide, with the rules by their citations. */
   readonly powers?: Bundle<Page<Obligation> & Removed, Readonly<Record<string, unknown>>>;
+  /** What a law or anything else asks of it, with the rules by their citations. */
+  readonly duties?: Bundle<Page<Obligation> & Removed, Readonly<Record<string, unknown>>>;
   /** Where an office came from, and the places by their names, for an office and for an organization's. */
   readonly origins?: OriginsRead;
   readonly places?: readonly HeldPlace[];
@@ -133,6 +155,10 @@ export type Reads = {
   readonly powerLaw?: Page<Norm>;
   /** The rule chosen for a power, with the places in it that the record holds by themselves. */
   readonly powerRule?: NormRead;
+  /** The same for a duty, and the deadline rules of the team's places. */
+  readonly dutyLaw?: Page<Norm>;
+  readonly dutyRule?: NormRead;
+  readonly rules?: RulesRead;
   /** Whom names were matched to that were matched elsewhere. */
   readonly elsewhere?: readonly {
     readonly id: string;

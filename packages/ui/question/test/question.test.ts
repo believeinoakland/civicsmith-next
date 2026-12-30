@@ -6,6 +6,7 @@ import * as review from "@civicsmith/intake-review";
 import * as text from "@civicsmith/intake-text";
 import * as authority from "@civicsmith/kernel-authority";
 import * as instance from "@civicsmith/kernel-instance";
+import * as assistant from "@civicsmith/slice-assistant";
 import * as citing from "@civicsmith/slice-citing";
 import * as content from "@civicsmith/slice-content";
 import * as contradiction from "@civicsmith/slice-contradiction";
@@ -63,6 +64,7 @@ test("each op is asked for by its own name", () => {
     ...binding,
     ...obligations,
     ...questionReading,
+    ...assistant,
     ...citing,
     ...reevaluation,
     ...steps,

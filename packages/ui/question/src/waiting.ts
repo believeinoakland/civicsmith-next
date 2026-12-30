@@ -1,7 +1,7 @@
 // What the question waits for: a document set aside that it needs, what its members said they await, the hunches it leans
 // on and has yet to clear, and what the machine suggests of what is held and not vouched for.
 
-import { codeWord } from "@civicsmith/edge-words";
+import { codeWord, itemKindWords, type WordKey } from "@civicsmith/edge-words";
 import {
   act,
   called,
@@ -18,7 +18,9 @@ import {
   row,
   said,
   section,
+  setAside,
   strong,
+  subsection,
   tag,
   thing,
   together,
@@ -28,14 +30,25 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { courtOver, isWorked, mayDo, suggestionsUntold, told, typedIn } from "./acting.ts";
+import { asideRest, courtOver, isWorked, mayDo, suggestionsUntold, told, typedIn } from "./acting.ts";
+import { matterNamed } from "./matters.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { byWhom, documentFor, documentName, line, member, projectNamed, space, untold, valueIn } from "./parts.ts";
-import { headKnown, type Naming, projectName, type Question, type QuestionView, type Shown } from "./seen.ts";
-import { type Known, saidOf, targetOf, toldOf } from "./targets.ts";
+import {
+  citedSince,
+  headKnown,
+  knownIn,
+  type Naming,
+  projectName,
+  type Question,
+  type QuestionView,
+  type Shown,
+} from "./seen.ts";
+import { type Known, saidOf, type Told, targetOf, toldOf } from "./targets.ts";
 
 type Aside = Question["documentsAside"][number];
 type Wait = Question["waits"][number];
+type Find = Answer<"finds">["items"][number];
 
 /** A document, by its name where that was read, which leads to it for this question. */
 const documentShown = (known: Known, document: string, question: string): View => {
@@ -234,6 +247,20 @@ function setting(view: QuestionView, question: Question): View | null {
   );
 }
 
+const heldNamed = (document: string, told: Told | undefined, question: string): View =>
+  link(
+    documentFor(document, question),
+    told?.of === "document" ? documentName(told.held) : said("screen.document.a-document"),
+  );
+const suggestionAnswered = (view: QuestionView, suggestion: string, taken: boolean): View =>
+  act(OPS.answerSuggestion, {
+    key: `${suggestion}-${taken}`,
+    label: taken ? "screen.question.suggestion-take" : "screen.question.suggestion-dismiss",
+    tone: "quiet",
+    args: () => ({ suggestion, taken }),
+    ...told(view, OPS.answerSuggestion),
+  });
+
 /** What the machine suggests bears on the question, of what is held and not vouched for: one quiet line that opens. To
  *  look a document over is the member's; what was suggested ends for everybody once one answers it. */
 // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
@@ -244,40 +271,113 @@ function suggested(view: QuestionView, question: Question): View | null {
   if (all === null) return suggestionsUntold(view.readings.suggestions, undefined, null);
   if (all.given.length === 0) return null;
   const { given, each }: Naming<Answer<"heldSuggestions">> = all;
-  const answer = (suggestion: string, taken: boolean): View =>
-    act(OPS.answerSuggestion, {
-      key: `${suggestion}-${taken}`,
-      label: taken ? "screen.question.suggestion-take" : "screen.question.suggestion-dismiss",
-      tone: "quiet",
-      args: () => ({ suggestion, taken }),
-      ...told(view, OPS.answerSuggestion),
-    });
   return fold(
     "suggested",
     { key: "screen.question.suggested", values: { count: given.length } },
     layout(
       "stack",
       layout("small", said("screen.question.suggested-says")),
-      courtOver(view, OPS.answerSuggestion),
       layout(
         "sheet",
         ...given.map(({ suggestion, document, reason }, at) => {
-          const held = valueIn(each[at]);
+          const held = valueIn(each[at]) ?? undefined;
           return row({
             key: `suggested-${suggestion}`,
             mark: origin({ by: "machine" }),
-            words: link(
-              documentFor(document, question.question),
-              held?.of === "document" ? documentName(held.held) : said("screen.document.a-document"),
-            ),
+            words: heldNamed(document, held, question.question),
             beneath: together(said("screen.question.suggested-why"), space, written(reason)),
-            end: layout("acts", answer(suggestion, true), answer(suggestion, false)),
+            end: layout(
+              "acts",
+              suggestionAnswered(view, suggestion, true),
+              suggestionAnswered(view, suggestion, false),
+            ),
           });
         }),
       ),
     ),
   );
 }
+
+/** The held documents that were suggested and turned down, apart, each to be taken up all the same. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function asideHeld(view: QuestionView, question: Question): View | null {
+  const read = view.readings.dismissed;
+  const { given, each }: Naming<Answer<"dismissedSuggestions">> = valueIn(read) ?? { given: [], each: [] };
+  const aside = setAside(
+    "held",
+    given.map(({ suggestion, document, reason, dismissed, taken }, at) => ({
+      key: suggestion,
+      mark: origin({ by: "machine" }),
+      words: heldNamed(document, valueIn(each[at]) ?? undefined, question.question),
+      by: dismissed === null ? null : { who: member(String(dismissed.by)), at: dismissed.at },
+      // Nobody is asked why as they turn one down.
+      reason: null,
+      says: layout("small", said("screen.question.suggested-why"), space, written(reason)),
+      ...(taken !== undefined && { taken: { by: member(String(taken.by)), at: taken.at } }),
+      ...(isWorked(question) && { act: layout("acts", suggestionAnswered(view, suggestion, true)) }),
+    })),
+    { rest: asideRest(view, read, null, null) },
+  );
+  return aside === null ? null : subsection("screen.question.suggested-held", aside);
+}
+
+/** What exploring found and a member set aside, apart. It is used by citing it, and says so where that was done since. */
+// canon:zq7qze — The system's judgment of a find is a labeled signal, never a grade, a stored score or a ranking
+function asideFinds(view: QuestionView, question: Question): View | null {
+  const read = view.readings.findsAside;
+  const all = valueIn(read);
+  const known = all === null ? null : knownIn("findsAside", all);
+  const items = all?.given.items ?? [];
+  const next = all?.given.next ?? null;
+  const foundNamed = (id: string): View => {
+    const held = known === null ? null : toldOf(known, id, "document");
+    if (held !== null) return heldNamed(id, held, question.question);
+    return known === null ? called(id) : matterNamed({ record: id }, known, question.question);
+  };
+  const shown = setAside(
+    "finds",
+    items.map((one) => {
+      const { find, found, heldLater, signal, setAside: aside } = one;
+      const cited = citedSince(question, one);
+      const signals = bearingSaid(signal.bears);
+      const { met, of } = signal.falseAlarms;
+      return {
+        key: find,
+        mark: origin({ by: "machine" }),
+        words: foundNamed(found),
+        by: aside === null ? null : { who: member(String(aside.by)), at: aside.at },
+        reason: aside?.reason ?? null,
+        says: [
+          signals === null ? [] : said({ key: signals, values: { false_alarms: met, false_alarms_of: of } }),
+          signal.how === null
+            ? said("screen.assistant.signal-untold")
+            : together(said("screen.question.hunch-how"), space, written(signal.how)),
+          heldLater === null ? [] : together(said("screen.assistant.held-later"), space, foundNamed(heldLater)),
+        ]
+          .flat()
+          .map((part) => layout("small", part)),
+        ...(cited === null
+          ? isWorked(question) &&
+            mayDo(view, OPS.citeLeg) && { act: layout("small", said("screen.question.aside-cite")) }
+          : {
+              taken: {
+                by: cited.by.by === "member" ? member(cited.by.member) : said("screen.question.the-assistant"),
+                at: cited.at,
+              },
+            }),
+      };
+    }),
+    { rest: asideRest(view, read, "findsAside", next) },
+  );
+  return shown === null ? null : subsection("screen.assistant.finds", shown);
+}
+/** What the item of a find says of how it bears: the same words here as in the reader's queue. They are asked for as it is
+ *  drawn, since in a browser they come after the page. */
+const bearingSaid = (bears: Find["signal"]["bears"]): WordKey | null =>
+  itemKindWords({
+    name: "find_offered",
+    says: ["supports", "cuts_against", "unclear"],
+  } as unknown as Parameters<typeof itemKindWords>[0])?.says(bears) ?? null;
 
 /** What stands under the strength: what is waited for, and what was suggested. */
 export function waiting(view: QuestionView, question: Naming<Question>): View | null {
@@ -286,6 +386,9 @@ export function waiting(view: QuestionView, question: Naming<Question>): View | 
   const aside = given.documentsAside.filter((one) => one.act === "set_aside");
   const open = given.waits.filter(({ ended }) => ended === null);
   const over = given.waits.filter(({ ended }) => ended !== null);
+  const isSuggested =
+    (valueIn(view.readings.suggestions)?.given ?? []).length > 0 ||
+    (valueIn(view.readings.dismissed)?.given ?? []).some(({ taken }) => taken === undefined);
   const waitsShown = (waits: readonly Wait[]) => waits.map((one) => waitRow(view, given, known, one));
   return together(
     aside.length === 0 || !isWorked(given) ? null : courtOver(view, OPS.restoreDocuments),
@@ -294,7 +397,10 @@ export function waiting(view: QuestionView, question: Naming<Question>): View | 
       : layout("sheet", ...aside.map((one) => asideRow(view, given, known, one)), ...waitsShown(open)),
     setting(view, given),
     over.length === 0 ? null : fold("waits-over", "screen.question.waits-over", layout("sheet", ...waitsShown(over))),
+    isWorked(given) && isSuggested ? courtOver(view, OPS.answerSuggestion) : null,
     suggested(view, given),
+    asideHeld(view, given),
+    asideFinds(view, given),
   );
 }
 

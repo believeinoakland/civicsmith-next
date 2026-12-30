@@ -46,6 +46,7 @@ export const startSuccessRecords: typeof C.startSuccessRecords = (start) => {
     const done = register();
     if (!done.ok) return refused(done.code);
   }
+  state.secret();
   /** Provides an op, its arguments read by its own parser, so that a package's call is held to what a request is. */
   const provide = <A, T extends JsonValue, K extends string, N extends Nature>(
     op: Op<A, T, K, N>,

@@ -265,10 +265,12 @@ export const Cases = casesObject({
       const named = { project: TIPS, preparation };
       const { owners: before } = await agree(w, "bo", preparation);
       const suggest = async (run: Id<string>, name: string) => {
-        const legs = [{ rests: { document, place: paragraph(1) }, role: "supports", note: null, limited: false }];
+        const legs = [
+          { rests: { document, place: paragraph(1) }, role: "supports", note: null, limited: false },
+        ] as const;
         const account = { question, derivedFrom: null, name, description: "What the minutes show.", legs };
         const sent = { request: null, proposal: { ...account, claim: "The lease was put to a vote" } };
-        const { proposal } = await w.done(aiIn(run), suggestVersion, sent as never);
+        const { proposal } = await w.done(aiIn(run), suggestVersion, sent);
         await w.pass(SECOND);
         return proposal ?? assert.fail("nothing was held");
       };
@@ -308,7 +310,7 @@ export const Cases = casesObject({
       const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
       const beneath = await finding(w, document);
       const question = await finding(w, document, "The Board chose no vote", [
-        { target: { kind: "inquiry", inquiry: beneath } } as never,
+        { target: { kind: "inquiry", inquiry: beneath } },
       ]);
       const draft = await draftReady(w, question, document);
       const { preparation, findings, beneath: stated } = await prepare(w, draft);
@@ -317,10 +319,12 @@ export const Cases = casesObject({
         [[question], [{ finding: beneath, version: "first" }]],
       );
       assert.deepEqual(await awaited(w, preparation), []);
-      const legs = [{ rests: { document, place: paragraph(1) }, role: "supports", note: null, limited: false }];
+      const legs = [
+        { rests: { document, place: paragraph(1) }, role: "supports", note: null, limited: false },
+      ] as const;
       const account = { question: beneath, derivedFrom: null, name: "Voted on", description: "Another.", legs };
       const sent = { request: null, proposal: { ...account, claim: "The lease was put to a vote" } };
-      const { proposal } = await w.done(aiIn(project), suggestVersion, sent as never);
+      const { proposal } = await w.done(aiIn(project), suggestVersion, sent);
       await w.pass(SECOND);
       assert.deepEqual(await awaited(w, preparation), ["ann"]);
       await w.done("ann", sayWhetherAgainst, {

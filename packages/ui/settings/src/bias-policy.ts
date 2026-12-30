@@ -16,10 +16,12 @@ import {
   type Missing,
   madeBy,
   moment,
+  origin,
   press,
   row,
   said,
   section,
+  setAside,
   state,
   strong,
   together,
@@ -264,37 +266,88 @@ const taking = (view: BiasView, id: string, given: StatementsProposed) =>
     })),
   });
 
+type Proposal = Answer<"openStatementProposals">["items"][number];
+/** The press that begins a set with a proposal, which saving the set takes up; not while another set is being written. */
+const takeUp = (view: BiasView, { id, proposal }: Proposal): View | null =>
+  view.memory.writing !== null
+    ? null
+    : press({
+        label: "screen.bias.take",
+        means: "screen.bias.take-means",
+        key: id,
+        does: () => view.remember({ view: "sets", set: null, ...taking(view, id, proposal) }),
+      });
+const titleOf = ({ proposal }: Proposal) => [
+  strong(written(proposal.title)),
+  called(" · "),
+  written(proposal.source.name),
+];
+const countOf = ({ proposal }: Proposal): View =>
+  said({ key: "screen.bias.statement-count", values: { count: proposal.statements.length } });
+
+/** Those that members set aside, apart, each to be taken up as an open one is. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+const asideShown = (view: BiasView): View | null => {
+  const { memory, remember } = view;
+  const read = asked(view.readings.proposalsAside);
+  const { items, next } = read.is === "read" ? read.value : { items: [], next: null };
+  const isUnread = read.is === "refused" || read.is === "unreached";
+  const ways = turning("proposals-aside", memory.asideTurned, next, (asideTurned) => remember({ asideTurned }));
+  return setAside(
+    "proposals",
+    items.map((one) => {
+      const { id, proposal, by, machine, aside, taken } = one;
+      const begins = mayWrite(view, proposal.project) ? takeUp(view, one) : null;
+      return {
+        key: id,
+        ...(machine && { mark: origin({ by: "machine" }) }),
+        words: titleOf(one),
+        by: aside === undefined ? null : { who: memberNamed(aside.by), at: aside.at },
+        reason: aside?.reason ?? null,
+        says: layout(
+          "small",
+          line(machine ? null : together(said("screen.question.suggested-by"), space, memberNamed(by)), countOf(one)),
+        ),
+        ...(taken !== undefined && { taken: { by: memberNamed(taken.by), at: taken.at } }),
+        ...(begins !== null && { act: layout("acts", begins) }),
+      };
+    }),
+    {
+      rest: isUnread
+        ? state(read, () => null)
+        : ways === null
+          ? null
+          : layout("stack", layout("small", said("screen.shell.aside-more")), ways),
+    },
+  );
+};
+
+const asideAlone = (view: BiasView): View | null => {
+  const aside = asideShown(view);
+  return aside === null ? null : section("screen.bias.proposals", aside);
+};
+
 const waiting = (view: BiasView, { items, next }: Answer<"openStatementProposals">): View | null => {
   const { memory, remember } = view;
-  if (items.length === 0 && memory.proposalsTurned.length === 0) return null;
+  const aside = asideShown(view);
+  if (items.length === 0 && memory.proposalsTurned.length === 0) return asideAlone(view);
   return section(
     "screen.bias.proposals",
     together(
       layout(
         "sheet",
-        ...items.map(({ id, proposal, by, machine, at }) => {
+        ...items.map((one) => {
+          const { id, proposal, by, machine, at } = one;
           const writes = mayWrite(view, proposal.project);
           return row({
             key: id,
             mark: withIcon(machine ? "machine" : "flagged"),
-            words: [strong(written(proposal.title)), called(" · "), written(proposal.source.name)],
-            beneath: line(
-              machine ? said("mark.origin.machine.name") : memberNamed(by),
-              moment(at),
-              said({ key: "screen.bias.statement-count", values: { count: proposal.statements.length } }),
-            ),
+            words: titleOf(one),
+            beneath: line(machine ? said("mark.origin.machine.name") : memberNamed(by), moment(at), countOf(one)),
             end: writes
               ? layout(
                   "acts",
-                  memory.writing !== null
-                    ? null
-                    : press({
-                        label: "screen.bias.take",
-                        means: "screen.bias.take-means",
-                        key: id,
-                        does: () => remember({ view: "sets", set: null, ...taking(view, id, proposal) }),
-                      }),
+                  takeUp(view, one),
                   act(OPS.setAsideStatements, {
                     tone: "quiet",
                     args: ({ reason }) => ({ proposal: id, reason: orNull(reason) }),
@@ -305,6 +358,7 @@ const waiting = (view: BiasView, { items, next }: Answer<"openStatementProposals
         }),
       ),
       turning("proposals", memory.proposalsTurned, next, (proposalsTurned) => remember({ proposalsTurned })),
+      aside,
     ),
   );
 };
@@ -315,6 +369,8 @@ export const policy = (view: BiasView): View => {
   return together(
     layout("note", said("screen.bias.policy-says")),
     state(asked(readings.proposals), (page) => waiting(view, page)),
+    // Not lost with the open ones where those can't be read.
+    readings.proposals?.is === "read" ? null : asideAlone(view),
     giving(view),
     // Outside that form: this has fields of its own.
     askedHere(view, ["policy"]),

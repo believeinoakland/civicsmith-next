@@ -13,6 +13,7 @@ import {
   layout,
   machineWork,
   moment,
+  origin,
   outward,
   paragraph,
   press,
@@ -20,6 +21,7 @@ import {
   refusal,
   row,
   said,
+  setAside,
   state,
   subsection,
   together,
@@ -325,21 +327,62 @@ function typings(view: DocumentView): View | null {
 
 // ---- what was proposed ----
 
-/** Every reading of it that was proposed and nobody has decided on. */
+const accepting = (proposal: string): View =>
+  act(OPS.acceptReading, {
+    on: proposal,
+    args: () => ({ proposal, taken: { uptake: "as_proposed" as const } }),
+  });
+
+/** Those that members set aside, apart, each to be taken up as an open one is. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function asideProposals(view: DocumentView): View | null {
+  const read = view.readings.proposalsAside;
+  const turned = turnedIn(view.memory, "proposalsAside");
+  const { items, next, called: named } = read.is === "read" ? read.value : { items: [], next: null, called: undefined };
+  const isUnread = read.is === "refused" || read.is === "unreached";
+  const ways = turning("proposals-aside", turned, next, turner(view, "proposalsAside"));
+  return setAside(
+    "proposals",
+    items.map(({ id, proposal, machine, by, aside, taken }) => ({
+      key: id,
+      ...(machine && { mark: origin({ by: "machine" }) }),
+      words: whatIsRead(proposal.proposes, named),
+      by: aside === undefined ? null : { who: called(String(aside.by)), at: aside.at },
+      reason: aside?.reason ?? null,
+      says: machine ? null : layout("small", said("screen.question.suggested-by"), space, called(String(by))),
+      ...(taken !== undefined && { taken: { by: called(String(taken.by)), at: taken.at } }),
+      act: layout("acts", accepting(id)),
+    })),
+    {
+      rest: isUnread
+        ? state(read, () => null)
+        : ways === null
+          ? null
+          : layout("stack", layout("small", said("screen.shell.aside-more")), ways),
+    },
+  );
+}
+
+/** Every reading of it that was proposed and nobody has decided on, and at the foot those set aside. */
 function proposals(view: DocumentView): View {
-  return state(view.readings.proposals, ({ items, next, called: named }) => {
+  const aside = asideProposals(view);
+  const alone = aside === null ? together() : subsection("screen.document.proposals", aside);
+  const open = view.readings.proposals;
+  // Those set aside aren't lost with the open ones where those can't be read.
+  if (open.is !== "read")
+    return together(
+      state(open, () => null),
+      alone,
+    );
+  return state(open, ({ items, next, called: named }) => {
     const turned = turnedIn(view.memory, "proposals");
-    if (items.length === 0 && turned.length === 0) return together();
+    if (items.length === 0 && turned.length === 0) return alone;
     const each = items.map((one) => {
       const body = [
         whatIsRead(one.proposal.proposes, named),
         layout(
           "acts",
-          act(OPS.acceptReading, {
-            on: one.id,
-            args: () => ({ proposal: one.id, taken: { uptake: "as_proposed" as const } }),
-          }),
+          accepting(one.id),
           act(OPS.declineReading, { on: one.id, args: ({ reason }) => ({ proposal: one.id, reason }) }),
         ),
       ];
@@ -361,6 +404,7 @@ function proposals(view: DocumentView): View {
       "screen.document.proposals",
       layout("stack", ...each),
       turning("proposals", turned, next, turner(view, "proposals")),
+      aside,
     );
   });
 }

@@ -8,6 +8,7 @@
 
 import type { AnyScreen } from "@civicsmith/ui-shell";
 import { defineScreen } from "@civicsmith/ui-shell";
+import { setAside as setAsideImpl } from "./src/aside.ts";
 import { dashboard as dashboardImpl } from "./src/dashboard.ts";
 import { objective as objectiveImpl } from "./src/objective.ts";
 import { project as projectImpl } from "./src/project.ts";
@@ -49,3 +50,10 @@ export const dashboard: AnyScreen = defineScreen(dashboardImpl);
  *  team, the project and the member, with departures and dead ends; and the goals it serves. */
 // canon:8kxkt0 — Objective
 export const objective: AnyScreen = defineScreen(objectiveImpl);
+
+/** What was suggested in one project, or on a question it draws on, and a member set aside, at
+ *  `/app/project-aside/<project>`: by kind, each with who set it aside, when and why, and who took it up since. It takes
+ *  nothing up itself, and leads to where one stands with the act that does. A kind that couldn't be read is named, and
+ *  that nothing was set aside is said of what this member can see, once every kind was read. */
+// canon:12mkqr — Suggestions set aside in a project
+export const setAside: AnyScreen = defineScreen(setAsideImpl);
