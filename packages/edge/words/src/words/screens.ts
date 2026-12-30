@@ -13124,7 +13124,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.publish.rule-named": { en: "The case names this rule among what was left out." },
   "screen.publish.rule-unnamed": {
-    en: "The case doesn't name this rule. It says only that something that points the other way was left out.",
+    en: "The case doesn't name this rule. It says only that something was left out, and that it may point the other way.",
   },
   "screen.publish.rule-before-seen": { en: "The page says so beside the rule." },
   "screen.publish.rule-before-unseen": {

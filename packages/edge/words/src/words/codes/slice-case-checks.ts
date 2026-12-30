@@ -201,7 +201,7 @@ export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "noti
   rule_held_by: "This is behind what the case says of this rule. The case tells no more than its own sentence.",
   rule_not_given: "The draft sets this rule beside the act, and the case leaves it out.",
   left_out_others:
-    "The case says that something that points the other way was left out, and not what. This sentence could point to a source. It stays while what it speaks of is left out.",
+    "The case says that something was left out that may point the other way, and not what. This sentence could point to a source. It stays while what it speaks of is left out.",
   evidence_left_out:
     "Somebody once connected this to the question as evidence against the finding, and the case leaves it out. Where it may be named the case names it; else it says that something was left out. To bring it in, connect it as evidence against, and conclude again.",
   support_left_out:

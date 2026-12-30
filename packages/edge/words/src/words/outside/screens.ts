@@ -1328,7 +1328,7 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "Left out of this case by its owners, though it points the other way: what Civicsmith states of this act by {cited_as}.",
   },
   "screen.published.rule-left_out_others": {
-    en: "Something that points the other way was left out of this case.",
+    en: "Something that bears on a claim of this case was left out of it, and may point the other way.",
   },
   "screen.published.rule-requires": { en: "The rule says: {requires}" },
   "screen.published.rule-question": { en: "Asked: {asks}" },

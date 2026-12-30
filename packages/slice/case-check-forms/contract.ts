@@ -902,8 +902,8 @@ export type CaseNotice =
    *  and no outcome carried names it, or the determination sets the act beside no such rule (`not_of_case`). */
   // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
   | ({ readonly notice: "rule_not_given"; readonly why: "replaced" | "not_of_case" } & RuleOf)
-  /** The case says that something which points the other way was left out, and not what: that can't be published, and the
-   *  sentence could point to a source. It is told alike to each owner, and names no rule. */
+  /** The case says that something was left out that bears on a claim and may point the other way, and not what: that can't
+   *  be published, and the sentence could point to a source. It is told alike to each owner, and names no rule. */
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
   | { readonly notice: "left_out_others" }
   /** Something that was once connected to the question of this finding, or of one beneath it, as cutting against the claim,

@@ -249,7 +249,8 @@ export type LeftOutThing =
       readonly finding: Id<"INQ">;
       readonly address: string;
     };
-/** What points the other way than a case and isn't in it, stated by Civicsmith as long as it stays out. `rules`: as
+/** What points the other way than a case, or bears on a claim of it, and isn't in it, stated by Civicsmith as long as it
+ *  stays out. `rules`: as
  *  `RulesLeftOut` has them. `evidence`: each thing that a member once connected as cutting against a finding, by its key,
  *  and that no leg of the finding rests on; a document as a whole though one cites a place in it as support.
  *  `suggestions`: each made against a finding that the team set aside, never told as evidence, nor who set it aside:

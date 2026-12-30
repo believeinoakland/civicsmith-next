@@ -381,7 +381,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "rule.none.held_back": "Civicsmith states no outcome here: the team holds something it can't publish.",
   "rule.left_out_against":
     "Left out of this case by its owners, though it points the other way: what Civicsmith states of this act by {cited_as}.",
-  "rule.left_out_others": "Something that points the other way was left out of this case.",
+  "rule.left_out_others":
+    "Something that bears on a claim of this case was left out of it, and may point the other way.",
   "left_out.evidence":
     "Against finding {finding}: {thing}. Somebody on the team once connected it to this question as evidence against the finding. This case doesn't set it against the finding.",
   "left_out.by_ai": "An AI suggested this against finding {finding}, and the team set it aside:",
