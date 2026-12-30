@@ -170,9 +170,20 @@ test("an option of a plan says what its action will say, asks why it goes first,
     ...{ option: "OPTION-1", summary: says, detail: null, category: "legal", to: null, dates: [], tier: null },
     ...{ support: "hypothetical", decided: null, action: null, withheld: false },
   };
-  const plan = { plan: "PLAN-1", project: OWN.project, title: words("The logs"), options: [option], seen: "s" };
+  const plan = {
+    plan: "PLAN-1",
+    project: OWN.project,
+    title: words("The logs"),
+    options: [option],
+    removed: [],
+    seen: "s",
+  };
   const at = (...refusedFor: string[]) => {
-    const states = { to: { is: "undetermined", why: { words: "Nobody knows.", drafted: null } }, rests: [] };
+    const states = {
+      to: { is: "undetermined", why: { words: "Nobody knows.", drafted: null } },
+      rests: [],
+      states: [],
+    };
     const waiting = { is: "waiting" };
     return drawn(screen, {
       ...{ subject: "PLAN-1", within: "OPTION-1" },
