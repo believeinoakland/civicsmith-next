@@ -133,7 +133,13 @@ import { assistant, assistantNewsNotRead, assistantRunEndWhy, assistantRunWaitFo
 import { basisUnmet } from "./slice-basis.ts";
 import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
 import { breachEffects } from "./slice-breach-effects.ts";
-import { caseChecks, caseChecksCause, caseChecksNotice, caseChecksWant } from "./slice-case-checks.ts";
+import {
+  caseChecks,
+  caseChecksCause,
+  caseChecksLeftFrom,
+  caseChecksNotice,
+  caseChecksWant,
+} from "./slice-case-checks.ts";
 import { caseDocumentUnmet } from "./slice-case-document.ts";
 import { caseDraftsLastChangeWhat } from "./slice-case-drafts.ts";
 import { caseEvidence } from "./slice-case-evidence.ts";
@@ -557,6 +563,7 @@ export const VOCABULARIES = {
   "case-checks": caseChecks,
   "case-checks.cause": caseChecksCause,
   "case-checks.want": caseChecksWant,
+  "case-checks.left-from": caseChecksLeftFrom,
   "case-checks.notice": caseChecksNotice,
   "case-evidence": caseEvidence,
   "case-preparation": casePreparation,

@@ -151,6 +151,14 @@ export const caseChecksWant = vocabulary<Codes<At<CheckForms.CaseWant, "want">>>
   team_address: "The team has no public address yet, which every case gives.",
 });
 
+/** How something that the case leaves out stood on its question, or left it, for the owners alone. */
+export const caseChecksLeftFrom = vocabulary<Codes<At<CheckForms.CaseNotice, "from">>>()({
+  basis: "On the question, but not in the version that this case states",
+  version: "In another version of the answer",
+  withdrawn: "Withdrawn since",
+  held_without: "Cleared, since the claim holds without it",
+});
+
 /** What an owner is shown before they prepare a case, and before they sign it. */
 export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "notice">>>()({
   republishes: "The case publishes these documents in full. Whether it may, copyright included, is yours to judge.",
