@@ -61,6 +61,8 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
   const kept = new Set<string>();
   const keptFrom = (norm: string, one: string) => `${one} for ${norm}`;
   const covers = new Map<string, string>();
+  /** Whom the case's owners tell of otherwise than by the record's name, and how, by a test. */
+  const titles = new Map<string, string>();
   /** What the call that reads may not see, by a test. */
   const hidden = new Set<string>();
   const brought = new Set<string>([document]);
@@ -76,6 +78,7 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
     mayGo,
     listed: (one) => (brought.has(one) ? { sha256: digestOf(one), copy: "B" } : null),
     asCarried,
+    toldAs: (person) => titles.get(person) ?? null,
     ruleWords: (norm) => {
       const passages = value(normOf(normsOf(w), w.whole(), norm as never)).passages.map(({ passage }) => passage);
       if (passages.map((one) => mayGo(one.document as D)).includes(false)) return null;
@@ -176,6 +179,7 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
     kept,
     keptFrom,
     covers,
+    titles,
     hidden,
     settle,
     materialOf,

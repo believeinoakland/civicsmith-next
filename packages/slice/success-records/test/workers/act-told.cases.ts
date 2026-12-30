@@ -170,6 +170,12 @@ export const Cases = casesObject({
       assert.equal(actsOf(open)?.[0]?.when?.value, "2024-06-03");
       const isSaid = (read: Given, words: string) => JSON.stringify(read?.determinations).includes(words);
       assert.deepEqual([isSaid(open, "3 June 2024"), isSaid(open, "2024-06-03")], [true, true]);
+      // Two told by one title are two, and neither's name stands anywhere.
+      for (const one of [quill, reed]) given.titles.set(one, "a member of the board");
+      const titled = await given.read();
+      assert.deepEqual(actsOf(titled)?.[0]?.actedBy, ["a member of the board", "a member of the board"]);
+      assert.deepEqual([isSaid(titled, "Quill"), isSaid(titled, "Reed")], [false, false]);
+      given.titles.clear();
       const holds = (read: Given) => ["2024-06-03", "3 June 2024", "Quill"].filter((words) => isSaid(read, words));
 
       given.kept.add(paper);
