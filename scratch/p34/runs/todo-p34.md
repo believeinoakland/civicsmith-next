@@ -83,3 +83,5 @@
 - 02:13 NAMES WRITTEN (b99e5d89d6); nine commits unread: #35 starts its blind reader; joins by hand with unit 11 and 12a. Tell Bob its readings: done in chat.
 - 02:14 JOINT READY TO RUN at 5f66e0bf18 (8b in; hand-settled code read by me); 1287's ci FAILED (Port B's). Handoff being finished.
 - 02:21 12a READ (b6830f736e; 5808010c99 unread; ndc21mhmk before the pages). ALL WORKERS DONE. HANDOVER = PR 1292.
+- 02:22 handover merged with main (Port B #16 follows #15, 1287 failed in substrate/analysis).
+- 02:24 HANDOVER MERGED (1292). Port #35 is being started by me.
