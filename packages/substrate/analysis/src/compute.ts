@@ -34,7 +34,7 @@ import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import type { AsJson, CitedPassage, EntityId } from "@civicsmith/substrate-entities";
 import { binds } from "@civicsmith/substrate-norm-binding";
 import { inForce, isMeasure, type NormId, normOf } from "@civicsmith/substrate-norms";
-import type { PassageUndetermined } from "@civicsmith/substrate-obligations";
+import { type PassageUndetermined, ruleStands } from "@civicsmith/substrate-obligations";
 import { policyDetail } from "@civicsmith/substrate-policies";
 import type {
   Calculation,
@@ -220,12 +220,20 @@ export function askedOf(given: {
   return { question, terms, period, kind: given.kind, inputs, recipe: given.recipe, threshold };
 }
 
-/** The last local day a date-time covers, in its own zone, or `null` where it is open. */
+/** The local day of a moment, or `null`. */
+function dayAt(ms: number, { zone }: AsJson<DateTime>): string | null {
+  const day = localDay(new Date(ms).toISOString().replace(/\.\d+Z$/, "Z"), zone);
+  return typeof day === "string" ? day : null;
+}
+/** The first local day a date-time covers, in its own zone, or `null` where it is open. */
+function firstDay(period: AsJson<DateTime>): string | null {
+  const read = bounds(period as unknown as DateTime);
+  return "refused" in read || read.earliest === null ? null : dayAt(Date.parse(read.earliest), period);
+}
+/** The last, likewise. */
 export function lastDay(period: AsJson<DateTime>): string | null {
   const read = bounds(period as unknown as DateTime);
-  if ("refused" in read || read.latest === null) return null;
-  const day = localDay(new Date(Date.parse(read.latest) - 1).toISOString().replace(/\.\d+Z$/, "Z"), period.zone);
-  return typeof day === "string" ? day : null;
+  return "refused" in read || read.latest === null ? null : dayAt(Date.parse(read.latest) - 1, period);
 }
 
 // ---- the threshold ----
@@ -531,12 +539,73 @@ function isWithin(figure: Figure, range: Figure): "met" | "not_met" | "undetermi
   return compareDecimals(one.lo, from) >= 0 && compareDecimals(one.hi, to) <= 0 ? "met" : "undetermined";
 }
 
-/** The reading of whether a target was met: met or not met only where the target binds the body measured on the
- *  period's last day; else the comparison, labeled not binding on the body, or with the reason `substrate/norm-binding`
- *  gives. With it, what its answer rests on. */
-// canon:m8xvcm — Whether a target was met is a calculation: met or not met where it binds, a labeled comparison where it is a benchmark
+/** How a target's norm stands to the body measured over the period: it bound the body and stood for it as its limit
+ *  (`ruleStands`) on every day of it; it is a benchmark; or why neither can be said. With it, what that rests on. */
+type LimitStanding = {
+  readonly stands: "binds" | "benchmark" | Extract<TargetReading["reading"], { readonly binds: "undetermined" }>["why"];
+  readonly bound: BoundBy;
+  /** The call may not see the norm or the body, so nothing was asked. */
+  readonly isUnread?: true;
+};
 // canon:7knp8b — Where it is undetermined whether a target binds the body, the result is the comparison with the reason
 // canon:v1158f — No result says nonconforming, violated, breach or not met against a norm that does not bind the body measured
+// canon:yb0qf8 — A norm not in force for the calculation's period is refused as a threshold, or stated undetermined with the reason
+export function limitStanding(
+  state: AnalysisState,
+  ctx: CallContext,
+  { norm, body }: Pick<TargetReading, "norm" | "body">,
+  period: AsJson<DateTime>,
+): LimitStanding {
+  const [first, last] = [firstDay(period), lastDay(period)];
+  // Nothing shows that the target stands in the portion named, so the whole is asked.
+  const boundOn = (date: string) => {
+    const read = binds(state.bindings, ctx, { norm, path: null, body, date });
+    return read.ok ? read.value : null;
+  };
+  const answer = last === null ? null : boundOn(last);
+  const restsOn = answer?.restsOn ?? [];
+  const said = (stands: LimitStanding["stands"], more: Partial<BoundBy> = {}): LimitStanding => ({
+    stands,
+    bound: { norm, on: last, restsOn, limit: [], ...more },
+  });
+  if (last === null) return said("date_undetermined");
+  if (answer === null) return { ...said("date_undetermined"), isUnread: true };
+  if (answer.answer === "undetermined") return said(answer.why);
+  if (answer.answer === "benchmark") {
+    const before = first !== null && first < last ? boundOn(first) : null;
+    if (first === null || before?.answer !== "binds") return said("benchmark");
+    // What ended its binding is told by no ground of either day.
+    const { on = [] } = ruleStands(state.obligations, ctx, { norm, body, first, last, wide: true }) ?? {};
+    return said("not_throughout", { restsOn: [...restsOn, ...before.restsOn], limit: on });
+  }
+  if (first === null) return said("date_undetermined");
+  const limit = ruleStands(state.obligations, ctx, { norm, body, first, last });
+  const more = { limit: limit?.on ?? [] };
+  if (limit?.answer.answer !== "in_force") {
+    const isDisplaced = limit !== null && "overriddenBy" in limit.answer.reason;
+    return said(isDisplaced ? "displacement_undetermined" : "in_force_undetermined", more);
+  }
+  return said(limit.throughout ? "binds" : "not_throughout", more);
+}
+
+/** All by which how a target's norm stands to the body over the period may be read otherwise, as the call sees it. */
+export function limitTurnsOn(
+  state: AnalysisState,
+  ctx: CallContext,
+  { norm, body }: Pick<TargetReading, "norm" | "body">,
+  period: AsJson<DateTime>,
+): readonly string[] {
+  const last = lastDay(period);
+  if (last === null) return [];
+  return (
+    ruleStands(state.obligations, ctx, { norm, body, first: firstDay(period) ?? last, last, wide: true })?.on ?? []
+  );
+}
+
+/** The reading of whether a target was met: met or not met only where the target bound the body measured and stood for it
+ *  as its limit through the period (`limitStanding`); else the comparison, labeled not binding on the body, or with the
+ *  reason. With it, what its answer rests on. */
+// canon:m8xvcm — Whether a target was met is a calculation: met or not met where it binds, a labeled comparison where it is a benchmark
 // canon:92cya3 — Where a measure's definition differs from the target's own, that is said beside the result
 function targetReading(
   state: AnalysisState,
@@ -564,28 +633,20 @@ function targetReading(
             : "met";
   // Two definitions are never judged equal: a stated one is said to differ.
   const definition: TargetReading["definition"] = !threshold.definitionStated ? "no_definition_stated" : "differs";
-  const day = lastDay(period);
-  // Nothing shows that the target stands in the portion named, so the whole is asked.
-  const answer =
-    day === null
-      ? null
-      : binds(state.bindings, ctx, { norm: threshold.norm, path: null, body: threshold.body, date: day });
   const { norm, body } = threshold;
-  const read = (reading: TargetReading["reading"]) => ({
-    target: { norm, body, definition, reading },
-    bound: { norm, on: day, restsOn: answer?.ok ? answer.value.restsOn : [] },
-  });
-  if (answer !== null && answer.ok && answer.value.answer === "binds") return read({ binds: true, met });
-  if (answer !== null && answer.ok && answer.value.answer === "benchmark")
-    return read({ binds: false, comparison, notBindingOn: body });
-  const why =
-    answer !== null && answer.ok && answer.value.answer === "undetermined" ? answer.value.why : "date_undetermined";
-  return read({ binds: "undetermined", comparison, why });
+  const { stands, bound } = limitStanding(state, ctx, { norm, body }, period);
+  const reading: TargetReading["reading"] =
+    stands === "binds"
+      ? { binds: true, met }
+      : stands === "benchmark"
+        ? { binds: false, comparison, notBindingOn: body }
+        : { binds: "undetermined", comparison, why: stands };
+  return { target: { norm, body, definition, reading }, bound };
 }
 
 /** What the call is told went of what a threshold's norm being in force rests on, and of what makes the target bind the
- *  body it was read for, as each is answered now: a result and a reading are kept as they were made, alike for every
- *  reader. Nothing where no norm is the threshold. */
+ *  body it was read for, or bore on whether another rule displaced it, as each is answered now: a result and a reading
+ *  are kept as they were made, alike for every reader. Nothing where no norm is the threshold. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function targetRemoved(
   state: AnalysisState,
@@ -593,13 +654,18 @@ export function targetRemoved(
   { target, threshold, period }: Pick<Calculation, "target" | "threshold" | "period">,
 ): Pick<Calculation, "targetRemoved"> {
   const date = threshold !== null && "norm" in threshold ? lastDay(period) : null;
+  const first = firstDay(period);
   if (threshold === null || !("norm" in threshold) || date === null) return {};
   if (bundlesGaveWay(state.record, ctx).size === 0) return { targetRemoved: [] };
   const force = inForce(state.norms, ctx, { ...threshold, date });
   const bound =
     target === null ? null : binds(state.bindings, ctx, { norm: target.norm, path: null, body: target.body, date });
+  const limit =
+    target !== null && first !== null && bound?.ok && bound.value.answer === "binds"
+      ? ruleStands(state.obligations, ctx, { norm: target.norm, body: target.body, first, last: date })
+      : null;
   const [ofForce = [], ofBound = []] = [force.ok ? force.value.removed : [], bound?.ok ? bound.value.removed : []];
-  return { targetRemoved: oneEach([...ofForce, ...ofBound]) };
+  return { targetRemoved: oneEach([...ofForce, ...ofBound, ...(limit?.answer.removed ?? [])]) };
 }
 
 // ---- the passages ----

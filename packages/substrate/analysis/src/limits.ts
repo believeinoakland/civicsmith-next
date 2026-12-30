@@ -16,8 +16,9 @@ import { obligationRests } from "@civicsmith/substrate-obligations";
 import type * as Policies from "@civicsmith/substrate-policies";
 import type * as Time from "@civicsmith/substrate-time";
 import { eventAttestedOnce, type LimitedTo, limitedTo } from "@civicsmith/substrate-time";
-import type { Threshold } from "../contract.ts";
+import type { TargetReading, Threshold } from "../contract.ts";
 import { Beneath } from "./behind.ts";
+import { limitTurnsOn } from "./compute.ts";
 import type { CALCULATION_ID } from "./declare.ts";
 import { behindOf } from "./documents.ts";
 import { heldAs, heldOrNone } from "./held.ts";
@@ -78,8 +79,8 @@ type SeenBy = ((id: string) => Iterable<string>) | "untold";
 /** Seen by its own restriction alone, where it has one. */
 const ITSELF: SeenBy = () => [];
 
-/** Whom all of it is limited to by which somebody may see a calculation or not, or may read its figures otherwise than
- *  another: wider than what one answer turned on, since what decides nothing beside another document may decide for
+/** Whom all of it is limited to by which somebody may see a calculation or not, or may read its figures or its target
+ *  otherwise than another: wider than what one answer turned on, since what decides nothing beside another document may decide for
  *  whoever doesn't see that one. It goes down from the calculation and its money facts, through each table, set, draw and
  *  calculation, to the documents, and to the hidden projects that any of these was made in. By the sight of the whole
  *  record.
@@ -102,9 +103,9 @@ export function limitsUnder(state: AnalysisState, whole: CallContext, calculatio
   };
   /** What a calculation is seen by beside its inputs: its project; what states whether its target binds, asked by its own
    *  ids, since who made it may not have been shown all that an event is seen by; and its threshold's passage, or its norm
-   *  with what that norm's target rests on. */
+   *  with what that norm's target rests on, and all by which it may be read otherwise whether it stands for the body. */
   const ofCalculation = (id: string): readonly string[] => {
-    const [one] = state.rows(sql`SELECT focus, threshold FROM ${CALCULATION} WHERE id = ${id}`);
+    const [one] = state.rows(sql`SELECT focus, threshold, target, period FROM ${CALCULATION} WHERE id = ${id}`);
     if (one === undefined) return [];
     const focus = textOrNull(one.focus);
     if (focus !== null) projects.add(focus);
@@ -113,7 +114,11 @@ export function limitsUnder(state: AnalysisState, whole: CallContext, calculatio
     const threshold = json<Threshold>(one.threshold);
     if ("value" in threshold) return [...binding, threshold.cites.document];
     const { norm } = threshold;
-    return [...binding, norm, ...(targetCites(state, whole, norm) ?? []).map(({ document }) => document)];
+    const target = one.target === null ? null : json<TargetReading>(one.target);
+    return [
+      ...[...binding, norm, ...(targetCites(state, whole, norm) ?? []).map(({ document }) => document)],
+      ...(target === null ? [] : [target.body, ...limitTurnsOn(state, whole, target, json(one.period))]),
+    ];
   };
   const seenBy: { readonly [Prefix in Kind]: SeenBy } = {
     CALC: ofCalculation,

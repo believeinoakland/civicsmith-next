@@ -4,7 +4,7 @@ Step 1 of item 1261: the judge and the remover in `kernel/work`, what fills them
 
 ## Owes
 
-- `substrate/office-acts`, `substrate/money`, `substrate/obligations`, `substrate/norm-binding`, `substrate/ties`, `substrate/analysis-proposals`, `substrate/organisations`, `intake/interpretation`, `intake/review`: the five things of the rule "on what a machine's words rest" of `kernel/work`.
+- `substrate/office-acts`, `substrate/money`, `substrate/norm-binding`, `substrate/ties`, `substrate/analysis-proposals`, `substrate/organisations`, `intake/interpretation`, `intake/review`: the five things of the rule "on what a machine's words rest" of `kernel/work`.
 - `slice/citing`, `slice/steps`, `slice/docket-inbox`, `slice/question-keeping`, then `slice/understanding`, `slice/plan-replies` with `slice/plans`, `slice/counsel-packets`, `slice/following`, `slice/sweeps`, `slice/guides`, `slice/register-imports`, `slice/contradiction` with `slice/contradiction-acts`, `slice/wizard-scripts`: the same.
 - The main chain's do it: `slice/determinations`, `slice/action-dates` and `slice/filings` since [`br-ai-why`](br-ai-why.md), `slice/case-drafts` since [`br-case-words`](br-case-words.md).
 - `substrate/time`, `slice/bias`: a constant that states no free words.

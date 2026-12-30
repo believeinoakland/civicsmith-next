@@ -13,10 +13,11 @@ import {
 } from "@civicsmith/kernel-ops";
 import { registerRowKind } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
+import { registerWordsForgetter } from "@civicsmith/kernel-work";
 import type { Obligations, ObligationsStart, RegistrationRefused } from "../contract.ts";
 import { declareRun, fromRuleRun, reviseRun, withdrawRun } from "./acts.ts";
 import * as D from "./declare.ts";
-import { obligationsExpunged } from "./expunged.ts";
+import { forgetObligationsWords, obligationsExpunged } from "./expunged.ts";
 import { findDeclaration, OBLIGATION_TYPE } from "./find.ts";
 import { seenHeld } from "./held.ts";
 import { matchRun } from "./matching.ts";
@@ -89,6 +90,8 @@ export function startObligations(
     const consumer = registerConsumer(state.scheduler, spec);
     if (!consumer.ok) return refuse("registration_refused", { kernel: "scheduler", kernelCode: consumer.code });
   }
+  const forgets = registerWordsForgetter(state.work, forgetObligationsWords(state));
+  if (!forgets.ok) return refuse("registration_refused", { kernel: "work", kernelCode: forgets.code });
   const provide = <A, T extends JsonValue, C extends string, N extends "look" | "authored" | "propose">(
     op: Op<A, T, C, N>,
     run: Run<T, C>,

@@ -37,6 +37,7 @@ import { heldUsesRead } from "./powers.ts";
 import { obligationOfRead, obligationRestsRead } from "./reads.ts";
 import { listRemoved, passagesRemoved } from "./removed.ts";
 import { recordedOf } from "./rests.ts";
+import { ruleStandsRead } from "./rule-stands.ts";
 import { dayBand, isWords, text, whole } from "./shapes.ts";
 import { standsOnRead } from "./stands-on.ts";
 import { ObligationsState } from "./state.ts";
@@ -196,6 +197,9 @@ export const obligationRests: typeof C.obligationRests = (obligations, ctx, id) 
 
 export const standsOn: typeof C.standsOn = (obligations, ctx, ask) =>
   standsOnRead(ObligationsState.of(obligations).serve(), ctx, ask);
+
+export const ruleStands: typeof C.ruleStands = (obligations, ctx, ask) =>
+  ruleStandsRead(ObligationsState.of(obligations).serve(), ctx, ask);
 
 export function obligationKinds(obligations: Obligations) {
   return ObligationsState.of(obligations).names();

@@ -5,14 +5,24 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { DueDate } from "@civicsmith/substrate-calendar";
 import { eventOf } from "@civicsmith/substrate-time";
 import type { InForceRead, Occurrence, standsOn } from "../contract.ts";
-import { answerFrom, attestedIn, factIn, triggerFrom } from "./behind.ts";
+import { answerFrom, attestedIn, factIn, portionsIn, triggerFrom } from "./behind.ts";
 import { matchCame } from "./came.ts";
 import { liesOf } from "./condition-read.ts";
-import { type Days, forceBehind, forceReader } from "./force.ts";
+import { type Days, forceBehind, forceReader, mayReadEnded } from "./force.ts";
 import { fieldsOf, seenHeld } from "./held.ts";
-import { countedOf, dueOf, eventRests, eventTrigger, governingMatch, matchDate, setOffOn } from "./occurrences.ts";
+import { documentsOfLine, linesFound, linesPassed } from "./lines.ts";
+import {
+  countedOf,
+  dueDays,
+  dueOf,
+  eventRests,
+  eventTrigger,
+  governingMatch,
+  matchDate,
+  setOffOn,
+} from "./occurrences.ts";
 import type { DatedBy } from "./rests.ts";
-import { canonical } from "./shapes.ts";
+import { canonical, dayBand } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
 /** Whether an occurrence's state surely rests on its match, and on no calculation, as the occurrence itself tells it, which
@@ -45,8 +55,9 @@ export function standsOnRead(
   };
   const takeAnswer = (read: InForceRead, asked: Days, withEnd: boolean): void => {
     if (source.kind !== "norm" && source.kind !== "court") return;
-    const { documents, norms, events } = forceBehind(state, ctx, { source, obligor }, read, asked, withEnd);
-    take([...documents, ...norms, ...events.map(({ event }) => event)]);
+    const behind = forceBehind(state, ctx, { source, obligor }, read, asked, withEnd);
+    take([...behind.documents, ...behind.norms, ...behind.events.map(({ event }) => event)]);
+    take(portionsIn(state, ctx, behind.portions));
   };
   const takeDated = ({ event, governing, putOffBy }: DatedBy): void => {
     take([event, ...[governing, putOffBy].flatMap((by) => (by === null ? [] : attestedIn(state, ctx, event, by)))]);
@@ -57,6 +68,13 @@ export function standsOnRead(
       const documents = factIn(state, ctx, fact);
       take(documents.length === 0 ? [fact] : documents);
     }
+  };
+  // Whoever doesn't see a line by which a due date was counted, or the day by which one was passed over, may read another.
+  const takeLines = (trigger: Occurrence["trigger"]): void => {
+    const found = linesFound(state, ctx, fields, trigger);
+    if (found === null) return;
+    for (const line of found) take(documentsOfLine(state, ctx, line));
+    [...found.flatMap(({ dated }) => dated), ...linesPassed(state, ctx, fields, found)].forEach(takeDated);
   };
   const sourceInForce = forceReader(state, ctx, fields)(days).read;
   takeAnswer(sourceInForce, days, false);
@@ -73,13 +91,26 @@ export function standsOnRead(
     const setOff = eventTrigger(event.value);
     takeFacts(liesOf(state, ctx, fields, setOff, resting)?.by ?? []);
     // Of one that sets none running, that it doesn't may be told by the day its due date would have been.
-    const setOn = occurrence === null ? setOffOn(setOff, dueOf(state, ctx, fields, setOff, resting).due) : null;
-    if (setOn !== null) takeAnswer(forceReader(state, ctx, fields)(setOn).read, setOn, false);
+    const { due } = dueOf(state, ctx, fields, setOff, resting);
+    const setOn = occurrence === null ? setOffOn(setOff, due) : null;
+    if (setOn !== null && setOff.when !== null) {
+      takeAnswer(forceReader(state, ctx, fields)(setOn).read, setOn, false);
+      // By which lines that was counted bears on it only where it may come before the event, or on its day.
+      const [from, { latest }] = [dueDays(due)?.earliest ?? null, dayBand(setOff.when)];
+      if (from === null || latest === null || from <= latest) takeLines(setOff);
+    }
   }
   if (occurrence !== null) {
     const { key, trigger, derivation, match, matchTakenBack, evidence } = occurrence;
     const due = occurrence.due as unknown as DueDate;
-    takeAnswer(derivation.sourceInForce, setOffOn(trigger, due) ?? days, derivation.sourceEnded !== undefined);
+    // Of one that wasn't met in time it is told too that its source hadn't ended before it was due, however it stands.
+    const { sourceEnded } = derivation;
+    const dueFrom = occurrence.state === "met" ? null : dueDays(due)?.earliest;
+    const isOpen =
+      dueFrom != null &&
+      (source.kind === "norm" || source.kind === "court") &&
+      mayReadEnded(state, ctx, source, dueFrom);
+    takeAnswer(derivation.sourceInForce, setOffOn(trigger, due) ?? days, sourceEnded !== undefined || isOpen);
     if (trigger.kind === "source") take([trigger.ref]);
     take(triggerFrom(state, ctx, obligation, occurrence, { governing, triggerSource }));
     take(answerFrom(state, ctx, fields, derivation.sourceInForce));
@@ -94,6 +125,8 @@ export function standsOnRead(
       if (match.event !== null) take([match.event]);
       takeFacts(match.payment ?? []);
     }
+    // What an exception excuses is so whenever it was due.
+    if (!("nothingOwed" in due) && match?.exception == null) takeLines(trigger);
     if (!("nothingOwed" in due) && !isByMatch(state, ctx, occurrence)) {
       const { met, reason } = occurrence;
       const mayCount = evidence.filter((one) => one.current && one.when !== null && one.meets !== false);
