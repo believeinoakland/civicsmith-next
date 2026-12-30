@@ -223,7 +223,12 @@ function agreements(state: State, ctx: CallContext): readonly Item[] {
         const says = { code: "agreement_asked", values: { by, edition: as.edition } } as const;
         told.push({
           ...{ ...common, kind: AGREEMENT_ASKED, key: preparation, summary: says, detail: says },
-          ...{ door: null, options: [{ op: readPrepared, on }], raised: { at: namedAt } },
+          // It leads to the case, which is read before it is answered.
+          ...{ door: [{ op: readPrepared, on }], raised: { at: namedAt } },
+          options: [
+            { op: agreeToCase, on },
+            { op: withholdAgreement, on },
+          ],
           addressed: toMembers(asked),
         });
       }
