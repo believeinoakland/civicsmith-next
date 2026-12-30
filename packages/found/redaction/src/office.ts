@@ -1736,8 +1736,16 @@ async function proveCells(
     const [a, b] = [was[i]!, now[i]!];
     if (!a.ok || !b.ok) throw unproven("copy_differs");
     const own = cells.filter((c) => c.sheet === sheet);
+    // One whose formula gave no words has a mark now.
     const filled = (r: typeof a): number =>
-      r.rows.reduce((n, row) => row.reduce((k, text) => k + (text === null ? 0 : 1), n), 0);
+      r.rows.reduce(
+        (n, row, y) =>
+          row.reduce(
+            (k, text, x) => k + (text === null || reached?.has(sheet, r.rowNumbers[y]!, r.firstColumn + x) ? 0 : 1),
+            n,
+          ),
+        0,
+      );
     const rows = new Map(b.rowNumbers.map((row, y) => [row, y]));
     a.rows.forEach((texts, y) => {
       const row = a.rowNumbers[y]!;

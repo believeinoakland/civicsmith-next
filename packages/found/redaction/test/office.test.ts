@@ -701,6 +701,8 @@ test("a formula that reads a covered cell, or can't be told not to, keeps nothin
     ["LEN(ZIP1)", false],
     ["", false],
     ['LOOKUP("x",Payments!C2:C4,Payments!A1)', false],
+    // A name for a cell that another function reckons.
+    ['SUMIF(Payments!C2:C3,"x",start)', false],
     ["LEFT(Payments!A3,3)", true],
     ['"Payments!A2"&amp;Payments!C2', true],
     ["LOG10(SUM(Payments!2:2 Payments!B:B))+1E5", false],
@@ -711,7 +713,7 @@ test("a formula that reads a covered cell, or can't be told not to, keeps nothin
     "xl/workbook.xml": (s) =>
       s.replace(
         "</sheets>",
-        '</sheets><definedNames><definedName name="Who">Payments!$A$2</definedName><definedName name="ZIP1">Payments!$A$2</definedName></definedNames>',
+        '</sheets><definedNames><definedName name="Who">Payments!$A$2</definedName><definedName name="ZIP1">Payments!$A$2</definedName><definedName name="Start">INDEX(Payments!$C$2:$C$3,1)</definedName></definedNames>',
       ),
     "xl/drawings/drawing1.xml": (s) =>
       s.replace(
@@ -754,12 +756,14 @@ test("a formula that reads a covered cell, or can't be told not to, keeps nothin
     ["of:=COUNTA([$Payments.A:.A])", false],
     ["of:=INDIRECT(&quot;Payments.A2&quot;)", false],
     ["of:=LEN('Payee')", false],
+    // Words that are none are a result too.
+    ["of:=IF([$Payments.A2]=&quot;x&quot;;1;&quot;&quot;)", false],
     ["of:=SUM([$Payments.B2:.B3];1.5)", true],
     ["of:=LEFT([$Payments.A3];3)&amp;[.H1]", true],
   ];
   const rows = ods.map(
     ([f]) =>
-      `<table:table-row><table:table-cell table:formula="${f}" office:value-type="string"><text:p>gave</text:p></table:table-cell></table:table-row>`,
+      `<table:table-row><table:table-cell table:formula="${f}" office:value-type="string">${f.includes("IF(") ? "" : "<text:p>gave</text:p>"}</table:table-cell></table:table-row>`,
   );
   const open = changed(fixture("payments.ods"), {
     "content.xml": (s) =>
@@ -784,17 +788,17 @@ test("a formula that reads a covered cell, or can't be told not to, keeps nothin
     "content.xml": (s) =>
       s.replace(
         /<office:forms([^>]*)\/>/,
-        (_, attrs) => `<office:forms${attrs}>${field("More.A1")}${field("More.A8")}</office:forms>`,
+        (_, attrs) => `<office:forms${attrs}>${field("More.A1")}${field("More.A9")}</office:forms>`,
       ),
   });
   const kept = textOf(unzip(copied(await redactFile(form, [street])).bytes)["content.xml"]!);
-  assert.deepEqual(kept.match(/<form:text.*?\/>/g), ['<form:text form:linked-cell="More.A1"/>', field("More.A8")]);
+  assert.deepEqual(kept.match(/<form:text.*?\/>/g), ['<form:text form:linked-cell="More.A1"/>', field("More.A9")]);
   const pivot = (range: string) =>
     beside(
       `<table:data-pilot-tables><table:data-pilot-table table:name="P"><table:source-cell-range table:cell-range-address="${range}"/></table:data-pilot-table></table:data-pilot-tables>`,
     );
   assert.equal(refused(await redactFile(pivot("More.A1:More.A3"), [street])), "removal_unproven/part_unread/null");
-  copied(await redactFile(pivot("More.A8:More.A9"), [street]));
+  copied(await redactFile(pivot("More.A9:More.A10"), [street]));
 });
 
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
@@ -838,6 +842,26 @@ test("no other part of a workbook keeps what a covered cell said, or what a form
   copied(await redactFile(changed(book, shows("FmlaPict", "$C$3")), [street]));
   const rich = { [sheet]: (s: string) => s.replace('<c r="A2"', '<c vm="1" r="A2"') };
   assert.equal(await refusal(rich), "removal_unproven/part_unread/null");
+  // Nor can one that is a picture, which a program without them shows as an error.
+  const placed = '<c vm="1" r="A2" t="e"><v>#VALUE!</v></c>';
+  const picture = { [sheet]: (s: string) => s.replace(/<c r="A2".*?<\/c>/, placed) };
+  assert.equal(await refusal(picture), "removal_unproven/part_unread/null");
+  // A control that is linked to the cell keeps nothing of what it was set to, in either of its forms.
+  const control = (cell: string) => `<formControlPr objectType="Spin" fmlaLink="Payments!${cell}" val="7"/>`;
+  const linked = changed(book, {
+    "xl/ctrlProps/ctrlProp1.xml": control("$A$2"),
+    "xl/ctrlProps/ctrlProp2.xml": control("$C$3"),
+    [vml]: (s) =>
+      s.replace(
+        "</xml>",
+        () =>
+          "<x:ClientData><x:Val>7</x:Val><x:FmlaLink>$A$2</x:FmlaLink></x:ClientData><x:ClientData><x:Val>8</x:Val><x:FmlaLink>Payments!$C$3</x:FmlaLink></x:ClientData></xml>",
+      ),
+  });
+  const set = unzip(copied(await redactFile(linked, [street])).bytes);
+  assert.doesNotMatch(textOf(set["xl/ctrlProps/ctrlProp1.xml"]!), /val=/);
+  assert.equal(textOf(set["xl/ctrlProps/ctrlProp2.xml"]!), control("$C$3"));
+  assert.deepEqual(textOf(set[vml]!).match(/<x:Val>.*?<\/x:Val>/g), ["<x:Val>8</x:Val>"]);
 
   // An OpenDocument chart or list that names several ranges is drawn from each, one that isn't of plain cells too.
   const [from, list] = ['"Payments.B1:Payments.B1"', "Payments.C2:Payments.C3 Payments.A:Payments.A"];

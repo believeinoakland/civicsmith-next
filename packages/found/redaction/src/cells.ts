@@ -327,9 +327,9 @@ function withoutCells(
     if (!/^(?:1|true)$/.test(valueOf(m, row, "customHeight") ?? "")) without(m, e, row, (name) => name === "ht");
   };
   for (const { el, at, row, column, removed } of cellsIn(m, sheet, ranges)) {
-    // What a value of several fields says besides its words stands in a part of its own; an error's says why it is one.
-    const isRich = valueOf(m, el, "vm") !== null && valueOf(m, el, "t") !== "e";
-    if (isRich && (removed || reached.has(sheet, row, column))) throw unproven("part_unread");
+    // What a value of several fields says besides its words stands in a part of its own; so does a picture placed in a
+    // cell, or fetched by a formula from an address, which is written as an error.
+    if (valueOf(m, el, "vm") !== null && (removed || reached.has(sheet, row, column))) throw unproven("part_unread");
     if (removed) {
       fits(el.parent!);
       const style = valueOf(m, el, "s");
@@ -529,7 +529,7 @@ async function removeOdsCells(
           m,
           e,
           m.elements.at(i)!,
-          (name) => /^form:(?:current-)?value$/.test(name) || (i > x.index && name === "form:label"),
+          (name) => /^form:(?:current-)?(?:value|state|selected)$/.test(name) || (i > x.index && name === "form:label"),
         );
       for (const t of m.textsIn(x.open, x.close)) e.put(t.from, t.to, "");
     }
@@ -673,8 +673,9 @@ async function emptyCharts(
       if (format === "ods") emptyOdsChart(m, isDrawn, e);
       else if (root === "chartSpace") emptyChart(m, isDrawn, e);
       else if (/^(?:wsDr|userShapes|xml)$/.test(root)) markDrawings(m, isDrawn, e);
+      else if (root === "formControlPr") forgetState(m, isDrawn, e);
       if (!e.any) return;
-      leftOut.add("chart_values");
+      leftOut.add(/^(?:xml|formControlPr)$/.test(root) ? "hidden_words" : "chart_values");
       await parts.write(name, m, e);
     });
   }
@@ -690,6 +691,8 @@ function emptyChart(m: Markup, isDrawn: (reference: string) => boolean, e: Edits
     if (f.local === "sqref") while (of && !/^(?:str|num|multiLvlStr)Ref$/.test(of.local)) of = of.parent;
     for (const c of of?.children() ?? []) if (/Cache$|^(?:lvl|v)$/.test(c.local)) e.put(c.from, c.to, "");
   }
+  // A map keeps the places it asked for, in a form of its own.
+  for (const x of any ? m.elements : []) if (x.local === "geoCache") e.put(x.from, x.to, "");
   // A label may say what a cell does.
   for (const x of any ? m.elements : [])
     if (x.local === "fld") for (const t of m.textsIn(x.open, x.close)) if (t.in?.local === "t") e.put(t.from, t.to, "");
@@ -707,11 +710,22 @@ function emptyOdsChart(m: Markup, isDrawn: (reference: string) => boolean, e: Ed
     if (/^(?:table-cell|data-label)$/.test(x.local)) e.put(x.from, x.to, `<${x.name}></${x.name}>`);
 }
 
+/** What a control of a form keeps of the cell that it is linked to. */
+const STATE = /^(?:val|sel|multiSel|checked)$/i;
+
+function forgetState(m: Markup, isDrawn: (reference: string) => boolean, e: Edits): void {
+  const root = m.elements.at(0)!;
+  if ([valueOf(m, root, "fmlaLink"), valueOf(m, root, "fmlaRange")].some((one) => one !== null && isDrawn(one)))
+    without(m, e, root, (name) => STATE.test(name));
+}
+
 function markDrawings(m: Markup, isDrawn: (reference: string) => boolean, e: Edits): void {
   for (const x of m.elements) {
     // A picture of cells shows them, and so does what an older drawing says of one.
     const pictured = /^Fmla(?:Pict|Txbx)$/.test(x.local) ? textIn(m, x) : valueOf(m, x, "cellRange");
     if (pictured?.trim() && isDrawn(pictured)) throw unproven("picture_unread");
+    if (/^Fmla(?:Link|Range)$/.test(x.local) && isDrawn(textIn(m, x)))
+      for (const c of x.parent?.children() ?? []) if (STATE.test(c.local)) e.put(c.from, c.to, "");
     const shows = valueOf(m, x, "textlink");
     if (!shows || !isDrawn(shows)) continue;
     [...m.textsIn(x.open, x.close)]

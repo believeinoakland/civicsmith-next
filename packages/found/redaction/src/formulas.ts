@@ -62,6 +62,10 @@ const FOLLOWED = new Set(
 );
 /** Those that read as many cells as another range of theirs has, from the first of the one they name. */
 const RESIZING = /\b(?:SUMIF|AVERAGEIF|LOOKUP)\(/i;
+/** That of them which goes from one cell to the right or down, as the program has it. */
+const TURNING = /\bLOOKUP\(/i;
+/** Those that may give a range which begins further on in the one they name. */
+const STEPPING = /\b(?:INDEX|XLOOKUP|TAKE|DROP|CHOOSECOLS|CHOOSEROWS)\(/i;
 /** Those that a workbook with macros can't have given another meaning. */
 const PLAIN = /^(?:SUM|SUMIFS?|COUNT|COUNTA|COUNTIFS?|AVERAGE|MIN|MAX|IF|IFERROR|AND|OR|NOT|ROUND(?:UP|DOWN)?|ABS)$/i;
 
@@ -105,11 +109,13 @@ function widened(formula: string, named: readonly Area[] | null): readonly Area[
     Math.max(0, ...named.map((a) => a.right - a.left)),
     Math.max(0, ...named.map((a) => a.bottom - a.top)),
   ];
-  return named.map((a) => ({
-    ...a,
-    right: Math.max(a.right, a.left + wide),
-    bottom: Math.max(a.bottom, a.top + high),
-  }));
+  const long = Math.max(wide, high);
+  return named.map((a) => {
+    const turns = TURNING.test(formula) && Math.max(a.right - a.left, a.bottom - a.top) < long;
+    const [across, down] = turns ? [long, long] : [wide, high];
+    const [column, row] = STEPPING.test(formula) ? [a.right, a.bottom] : [a.left, a.top];
+    return { ...a, right: Math.max(a.right, column + across), bottom: Math.max(a.bottom, row + down) };
+  });
 }
 
 /** What of a workbook its references are read by. */
@@ -129,13 +135,19 @@ export class References {
   /** What each name stands for; `null` for one that stands for several things. */
   private readonly names = new Map<string, string | null>();
   private readonly named = new Map<string, readonly Area[] | null>();
+  /** Which names mean one thing on a sheet and another elsewhere. */
+  private readonly twice = new Set<string>();
 
   constructor(book: Named) {
     this.isOds = book.format === "ods";
     this.hasMacros = book.macros.parts.length > 0;
     for (const { name } of book.sheets) this.sheets.set(name.toLowerCase(), name);
+    const seen = new Set<string>();
     for (const { name, sheet, refersTo } of book.names) {
       const key = this.nameKey(name, sheet);
+      const plain = name.toLowerCase();
+      if (seen.has(plain)) this.twice.add(plain);
+      seen.add(plain);
       this.names.set(key, this.names.has(key) ? null : refersTo);
     }
   }
@@ -207,6 +219,8 @@ export class References {
       }
       const word = take(WORD);
       if (word) {
+        // Which of its meanings another name takes such a one by isn't told.
+        if (fixed && this.twice.has(word[0].toLowerCase())) return null;
         const read = this.word(word[0], formula[at] === "(", sheet);
         if (read === null) return null;
         out.push(...read);
@@ -229,7 +243,8 @@ export class References {
     // One that comes back to itself is followed by nobody.
     this.named.set(key, null);
     const says = this.names.get(key) ?? null;
-    if (says === null) return null;
+    // Where in a range one begins that is reckoned isn't seen by the formula that names it.
+    if (says === null || STEPPING.test(says)) return null;
     let read: readonly Area[] | null;
     if (this.isOds && !OPEN_FORMULA.test(says)) {
       const area = this.pointed(says, sheet, true);
@@ -297,7 +312,8 @@ export function reachedFrom(
     const { sheet, cell, cached } = formulas[i]!;
     const [area, key] = [areaOf(sheet, cell), keyOf(sheet, cell)];
     queue.push(area);
-    if (cached !== null || undetermined.has(key)) cells.set(key, area);
+    // An OpenDocument sheet's reader doesn't tell words that are none from nothing kept.
+    if (cached !== null || undetermined.has(key) || book.format === "ods") cells.set(key, area);
   };
   if (untold.length > 0)
     for (const { sheet, cell } of [...book.constants, ...formulas]) {
