@@ -260,7 +260,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "sentence.question": "A question, which states nothing: {text}",
   "sentence.own_reason": "The team's own reason: {text}",
   "kinds.two":
-    "This case holds two kinds of content. An opinion, a question, a comment or a reason is marked as one: it is its author's own, and the evidence isn't said to show it. All else is stated as fact, on what the case gives for it.",
+    "This case holds two kinds of content. An opinion, a question, a comment or a reason is marked as one: it is its author's own, and the evidence isn't said to show it. Nor is it said to show a bias that the team declares, what is opened of the project's own thinking, or a suggestion that was set aside, each of which is told as what it is. All else is stated as fact, on what the case gives for it.",
   // canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
   "kinds.whose":
     "The opinions and the questions are those of the publisher: {publisher}. Before signing, the publisher confirmed how each part is marked.",
@@ -927,7 +927,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.person": "{name}: {basis}",
   "label.person_beside": "Why the case's owners name them beside their race, ethnicity, sex, age or the like: {why}",
   "label.person_facts": "Facts about people that this case gives, since its owners say they are material to it:",
-  "label.person_fact": "{fact}: {why}",
+  "label.person_fact": "{fact}. The reason that its owners give: {why}",
   "label.rests_on": "rests on {cites}",
   "label.speaks_of": "speaks of {cites}",
   "label.matters_to": "matters to {cites}",

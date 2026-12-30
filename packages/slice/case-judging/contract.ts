@@ -793,9 +793,11 @@ export type MarkedAs = Sentence["as"] | "comment";
 export type MarkedText = { readonly at: string; readonly as: MarkedAs; readonly says: string };
 /** Why a text seems to be marked wrongly. Of one that isn't marked as fact: it `states` a quotation, a date, a figure or a
  *  person whom the case names; it says or denies what a finding claims, in the claim's words; it tells a cause, or what
- *  somebody knew, wanted or hid (never asked of a reason); or it is an opinion or a comment with no word by which one
- *  judges, wishes or proposes, which "we believe" is not. And of a sentence of fact, a finding's claim or a ground, that it
- *  judges in its own words. */
+ *  somebody knew, wanted or hid (never asked of a reason); or a sentence of it reads as a fact: in an opinion or a comment
+ *  with no word by which one judges, wishes or proposes, which "we believe" is not, or in a question that asks nothing.
+ *  And of a sentence of fact, the title, a finding's
+ *  claim, a ground, or the members' words on a finding, a determination, a contradiction, an exclusion or a person, that
+ *  it judges or believes in its own words, or, a sentence, asks. */
 // canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
 export type SeemsWhy = "states" | "says_a_finding" | "cause_or_motive" | "reads_as_fact" | "reads_as_view";
 export type SeemsMismarked = MarkedText & { readonly why: readonly [SeemsWhy, ...SeemsWhy[]] };

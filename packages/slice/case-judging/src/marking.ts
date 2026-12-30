@@ -45,38 +45,71 @@ const anyOf = (words: string): RegExp => new RegExp(`(?<!\\p{L})(?:${words})(?!\
 /** Words that say why something happened, or what somebody knew, wanted or hid. What the team itself wants is no motive of
  *  another's. */
 const CAUSE_OR_MOTIVE = anyOf(
-  "because|led to|leads? to|in order to|so as to|due to|caus(?:e|es|ed|ing)|resulted in|as a result|thanks to|on purpose|deliberately|intentionally|motives?|knew|knows|intended|meant to|aimed to|hid|hides?|hiding|hidden|cover(?:s|ed|ing)? up|lied|lies|lying|pretend(?:s|ed|ing)?|to (?:please|favou?r|punish|reward)|(?<!(?<!\\p{L})(?:we|i)(?: \\p{L}+ly)? )want(?:s|ed)? to",
+  "because|led to|leads? to|in order to|so as to|due to|caus(?:e|es|ed|ing)|resulted in|as a result|thanks to|in (?:return|exchange) for|on purpose|deliberately|intentionally|secretly|motives?|knew|knows|known|(?:was|were|is|are) aware|intended|meant to|aimed to|hid|hides?|hiding|hidden|cover(?:s|ed|ing)? up|lied|lies|lying|pretend(?:s|ed|ing)?|to (?:please|favou?r|punish|reward)|(?<!(?<!\\p{L})(?:we|i)(?: \\p{L}+ly)? )(?:want(?:s|ed)?|tried|sought|hoped|planned) to",
 );
 /** Words by which somebody judges, wishes or proposes, whatever they stand beside. "We believe", "in our view" and "it
  *  seems" aren't among them: they are how a claim is dressed up. */
 const JUDGES = anyOf(
   "should|ought to|had better|unfair(?:ly)?|unjust(?:ly)?|unacceptabl[ey]|unreasonabl[ey]|inexcusabl[ey]|shameful(?:ly)?|disgraceful(?:ly)?|outrageous(?:ly)?|appalling(?:ly)?|disappointing(?:ly)?|troubling(?:ly)?|worrying(?:ly)?|reckless(?:ly)?|careless(?:ly)?|foolish(?:ly)?|unwise(?:ly)?|greedy|sadly|unfortunately|regrettabl[ey]|deserve[sd]?|too (?:much|many|little|few|long|late|soon|slow(?:ly)?|high|low|often|rarely|far|close|expensive|cheap)|(?:we|i) (?:\\p{L}+ly )?(?:hope|wish|urge|ask|recommend|suggest|propose|prefer|regret|welcome|thank|admire|call (?:on|for)|would like)",
 );
-/** Words that judge in an opinion and may be plain in a fact, as in "fair market value" and "the best bid": they spare an
- *  opinion, and show no fact. A name that has one with a capital says nothing. */
+/** The same that may be plain in a fact, as in "fair market value" and "the best bid", so that they show no fact. They
+ *  spare an opinion where it says so of something ("it is right that"), and not where they only describe a thing in what
+ *  it tells ("it turned down the best bid"); and "must have" is no wish but a claim. A name that has one with a capital says
+ *  nothing. */
 const MAY_JUDGE = anyOf(
-  "fair(?:ly)?|(?:is|are|was|were|be|not|seems) right|wrong(?:ly)?|good|bad(?:ly)?|better|worse|best|worst|poor(?:ly)?|important|matters|matter to|reasonabl[ey]|sensibl[ey]|wise(?:ly)?|worth|needs? to|must|enough|a pity|a shame|grateful|thanks",
+  "(?:is|are|was|were|be|been|not|seems?|looks?|sounds?|feels?)(?: \\p{L}+){0,2} (?:fair|right|wrong|good|bad|better|worse|best|worst|poor|important|reasonable|sensible|wise|enough|a (?:pity|shame)|grateful)|better to|worth \\p{L}+ing|worth it|needs? to|must(?! (?:not )?have(?!\\p{L}))|(?:it|this|that|what|which|really) matters?|matters? (?:to|more|most)|thanks(?! to)",
+);
+/** Words by which a sentence of fact gives what its author believes and nothing shows. */
+const BELIEVES = anyOf(
+  "(?:we|i) (?:\\p{L}+ly )?(?:believe|think|feel|suspect|doubt|fear|expect)|in (?:our|my) (?:view|opinion|judg(?:e)?ment)",
 );
 /** Words by which a sentence gives what somebody else says or asks for. */
 const REPORTS = anyOf(
   "says?|said|states?|stated|requires?|required|asks?|asked|recommend(?:s|ed)|ruled|finds?|found|writes?|wrote|argue[sd]?|calls?|called|tells?|told|claims?|claimed|warn(?:s|ed)|advise[sd]?|according to",
 );
+/** The same where it gives as somebody's word all that follows, which is a claim about them. */
+const REPORTS_ALL = anyOf(
+  "(?:says?|said|states?|stated|requires?|required|ruled|finds?|found|writes?|wrote|argue[sd]?|told \\p{L}+|claims?|claimed|warn(?:s|ed)|admit(?:s|ted)) that|according to",
+);
 
 const has = (form: RegExp, text: string): boolean => text.search(form) !== -1;
 /** Whether a text judges in words of its own, and not in what it reports. */
-const judges = (own: string): boolean =>
-  [...own.matchAll(JUDGES)].some(({ index }) => !has(REPORTS, own.slice(0, index)));
-/** Whether a sentence of a text has no word by which somebody judges, wishes or proposes, and asks nothing. */
-const saysPlainly = (own: string): boolean =>
-  own.split(/(?<=\p{L}{4}[.!?]"?) (?=\p{Lu})/u).some((one) => {
+const judges = (own: string, form = JUDGES, reports = REPORTS): boolean =>
+  [...own.matchAll(form)].some(({ index }) => !has(reports, own.slice(0, index)));
+/** Where one sentence ends and the next begins: not after an abbreviation or an initial. */
+const NEXT =
+  /(?<=(?<!(?<!\p{L})(?:Mr|Mrs|Ms|Dr|St|No|Nos|Sec|Art|Ch|Gov|Sen|Rep|Prof|Jr|Sr|Inc|Co|Corp|Ltd|vs?|\p{Lu}))[.!?][")]?) (?=["(]?[\p{Lu}\p{Nd}])/u;
+const sentencesOf = (own: string): readonly string[] => own.split(NEXT).filter((one) => !blank(one));
+const isAsked = (one: string): boolean => /\?[")]?$/.test(one.trim());
+/** Whether a sentence of a text says something as plainly as a fact is said: of an opinion or a comment, one with no word by
+ *  which somebody judges, wishes or proposes, and that asks nothing; and of a question, one that asks nothing. */
+const saysPlainly = (own: string, as: MarkedAs): boolean =>
+  sentencesOf(own).some((one) => {
     const said = `${one.charAt(0).toLowerCase()}${one.slice(1)}`;
-    return !blank(one) && !/\?"?$/.test(one.trim()) && !has(JUDGES, one.toLowerCase()) && !has(MAY_JUDGE, said);
+    if (isAsked(one)) return false;
+    if (as === "question") return true;
+    return !judges(one.toLowerCase(), JUDGES, REPORTS_ALL) && !judges(said, MAY_JUDGE, REPORTS_ALL);
   });
 
 // ---- what seems to be in the wrong place ----
 
-/** The texts that state what a finding claims or rests on, beside the sentences: each may read as a view. */
-const OF_A_FINDING: ReadonlySet<string> = new Set(["chain[].claim", "chain[].grounds[].statement"]);
+/** The texts of a member's own prose that are stated as fact, beside the sentences: each may read as a view. */
+const STATED_AS_FACT: ReadonlySet<string> = new Set([
+  "title",
+  "chain[].claim",
+  "chain[].grounds[].statement",
+  "chain[].againstOffice.condition.says",
+  "chain[].againstOffice.cause.says",
+  "chain[].againstOffice.effect.says",
+  "contradictions[].publisherSays",
+  "determinations[].cause.says",
+  "determinations[].effect.says",
+  "determinations[].norms[].done.says",
+  "determinations[].rules[].rows[].did.says",
+  "exclusions[].what",
+  "exclusions[].why",
+  "personFacts[].fact",
+]);
 const SENTENCE = /^(?:account|statements\.[a-z_]+)\[\]\.text$/;
 
 // canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
@@ -90,15 +123,17 @@ export function seemsMismarked(document: CaseDocument): readonly SeemsMismarked[
   });
   const whyOf = ({ as, says, pattern }: Marked): readonly SeemsWhy[] => {
     const own = ownWords(says);
-    if (as === "fact")
-      return (SENTENCE.test(pattern) || OF_A_FINDING.has(pattern)) && judges(own.toLowerCase())
-        ? ["reads_as_view"]
-        : [];
+    if (as === "fact") {
+      const isSentence = SENTENCE.test(pattern);
+      if (!isSentence && !STATED_AS_FACT.has(pattern)) return [];
+      const isView = judges(own.toLowerCase()) || has(BELIEVES, own.toLowerCase());
+      return isView || (isSentence && sentencesOf(own).some(isAsked)) ? ["reads_as_view"] : [];
+    }
     const { quotations, dates, figures } = statedIn(says);
     const isStating =
       quotations.length + dates.length + figures.length > 0 || names.some((name) => holds(plain(says), name));
     const isCause = as !== "own_reason" && has(CAUSE_OR_MOTIVE, own.toLowerCase());
-    const isPlain = (as === "opinion" || as === "comment") && saysPlainly(own);
+    const isPlain = as !== "own_reason" && saysPlainly(own, as);
     return [
       ...(isStating ? (["states"] as const) : []),
       ...(saysClaim(says) ? (["says_a_finding"] as const) : []),

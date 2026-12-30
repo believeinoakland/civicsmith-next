@@ -181,6 +181,6 @@ export const caseJudgingSeems = vocabulary<Codes<CaseJudging.SeemsWhy>>()({
   states: "It gives a figure, a day, a quotation or the name of a person in the case.",
   says_a_finding: "It says what a finding claims, or denies it.",
   cause_or_motive: "It says why something happened, or what somebody knew, wanted or hid.",
-  reads_as_fact: "It has no word by which somebody judges, wishes or proposes, so it reads as a fact.",
-  reads_as_view: "It judges in its own words, so it reads as an opinion.",
+  reads_as_fact: "A sentence of it says something as a fact is said: it doesn't judge, wish, propose or ask anything.",
+  reads_as_view: "It judges, believes or asks something in its own words, so it reads as an opinion or a question.",
 });

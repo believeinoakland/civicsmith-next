@@ -22,12 +22,21 @@ test("an opinion that seems to make a claim is shown with why, and one that judg
     ["opinion", "It is wrong that the lease was not approved without a vote.", ["says_a_finding"]],
     ["opinion", "The clerk should say so, because nobody asked her.", ["cause_or_motive"]],
     ["opinion", "The mayor wanted to please the builder, which is shameful.", ["cause_or_motive"]],
+    // What only describes a thing judges nothing, "must have" is no wish, and what somebody says is a claim about them.
+    ["opinion", "The Board turned down the best bid.", ["reads_as_fact"]],
+    ["opinion", "The mayor must have met the builder.", ["reads_as_fact"]],
+    ["opinion", "The clerk said that the council should wait.", ["reads_as_fact"]],
+    ["opinion", "The mayor signed it. That is wrong.", ["reads_as_fact"]],
+    ["opinion", "It is right to ask Dr. Diaz first.", []],
+    ["question", "The mayor met the builder.", ["reads_as_fact"]],
     ["question", "Did you hear that the lease was approved without a vote?", ["says_a_finding"]],
     ["question", "Why did the mayor wait until the vote was over?", []],
     ["own_reason", "We chose it because nobody had asked.", []],
     ["own_reason", "We chose it on March 3, 2024.", ["states"]],
     // The other way round: a sentence of fact that judges in its own words, and not in what it reports.
     ["fact", "The council should have asked.", ["reads_as_view"]],
+    ["fact", "We believe that the rent is high.", ["reads_as_view"]],
+    ["fact", "Why did the mayor wait?", ["reads_as_view"]],
     ["fact", "The code says that the council should ask.", []],
     ["fact", "The pier was let at fair market value.", []],
   ];
@@ -37,6 +46,10 @@ test("an opinion that seems to make a claim is shown with why, and one that judg
     const expected = why.length === 0 ? [] : [{ at: "account[0].text", as, says: text, why }];
     assert.deepEqual(found, expected, text);
   }
+  assert.deepEqual(
+    seemsMismarked(caseOf({ title: "A shameful lease" })).map(({ at, why }) => [at, why]),
+    [["title", ["reads_as_view"]]],
+  );
   const comments = ["Check the date", "It reads well, but it should be shorter."].map((text) => ({
     ...{ by: ANA, at: instant(), text },
   }));
