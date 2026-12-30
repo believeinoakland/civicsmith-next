@@ -12,14 +12,20 @@ import { accept, limitOf, refuse, refuseField, refuseOf, refuseText, wordsOf } f
 type Asked = { readonly proposals: readonly string[]; readonly ground: ExpungeGround; readonly reason: string };
 type Removing = { readonly plan: PlanId; readonly project: string | null; readonly held: readonly Held[] };
 
-/** What the member may remove of what they named, plan by plan. One whose words went with its option has none here. */
+/** What the member may remove of what they named, plan by plan. One whose words are its option's has none here, but
+ *  why it had been set aside before, where a reason was given. */
 function judged(state: State, ctx: CallContext, proposals: readonly string[]) {
   const byPlan = new Map<PlanId, Removing>();
   const missing: string[] = [];
   for (const proposal of new Set(proposals)) {
     const held = proposalOf(state, proposal);
     const at = held === null ? null : planSeen(state, ctx, held.plan);
-    if (held === null || at === null || held.option !== null || shown(state, ctx, at, held) === null) {
+    if (
+      held === null ||
+      at === null ||
+      (held.option !== null && (held.aside?.reason ?? null) === null) ||
+      shown(state, ctx, at, held) === null
+    ) {
       missing.push(proposal);
       continue;
     }

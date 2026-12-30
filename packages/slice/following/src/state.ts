@@ -3,7 +3,8 @@
 //
 // **What goes through states, and the one table of each.** A follow and a policy's watch: `MOVES` below, which is the
 // table at `FollowState` of the contract as data, and `moved`, which alone changes a state, writes the history and tells
-// `slice/follow-readings`. A proposal: open, a row of `open_proposal`; taken up or set aside, a row of `decided_proposal`
+// `slice/follow-readings`. A proposal: open, a row of `open_proposal`; taken up or set aside, or
+// both, a row of `decided_proposal`
 // in its place; expunged, neither, a tombstone standing for it. Which table holds it is its state, and no column says it
 // again. Nothing else here has any.
 //

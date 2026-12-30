@@ -21,7 +21,7 @@ import {
 import {
   declareWorkKind,
   parseAcceptance,
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
   type WorkKind,
@@ -257,7 +257,7 @@ export const PARSE = {
   readPolicy: parser<ArgsOf<typeof C.readPolicy>>({ text: "text", after: "text?", limit: "number" }),
   askForPolicyReading: parser<ArgsOf<typeof C.askForPolicyReading>>({ text: "text", source: "any", project: "text?" }),
   proposeStatements: parseProposed<C.StatementsProposed>,
-  openStatementProposals: parseOpenProposalsAsked,
+  openStatementProposals: parseProposalsAsked,
   acceptStatements: parseAcceptStatements,
   setAsideStatements: parseSettingAside,
 };

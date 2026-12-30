@@ -467,7 +467,10 @@ export const ACTS = {
     "Your reason why the change does not bear on this work is recorded, with your name.",
   ],
   revise_bias_set: ["Revise", "A new version is written. Earlier ones are kept."],
-  set_aside_statements: ["Set aside", "The proposal is kept and never taken up."],
+  set_aside_statements: [
+    "Set aside",
+    "The proposal is kept apart, marked as set aside, and counts for nothing. It can still be taken up later.",
+  ],
   withdraw_bias_adoption: ["Stop applying it", "It no longer applies there. Its history stays."],
   acknowledge_statement: [
     "Say that you read what this leaves out",
@@ -632,7 +635,10 @@ export const ACTS = {
   ],
   change_follow: ["Change", "What is followed stays the same. The earlier settings are kept."],
   clear_second_look: ["Done looking", "The mark is taken off. Who took it off is kept."],
-  decline_follow: ["Decline", "The proposal is set aside for good, with your reason if you give one."],
+  decline_follow: [
+    "Decline",
+    "The proposal is set aside, with your reason if you give one. It can still be taken up later.",
+  ],
   flag_second_look: ["Ask for a second look", "The whole team sees the mark."],
   follow_subject: ["Follow", "Civicsmith looks at it regularly from now on, under your name in the record."],
   give_reading: ["Add a copy you captured", "It counts as the newest copy of what is followed."],
@@ -659,7 +665,10 @@ export const ACTS = {
   ],
   cite_row: ["Cite this row", "It is cited as it stands in the file your team keeps."],
   correct_register: ["Correct", "What was said of the register before stays readable."],
-  decline_for_registers: ["Decline", "The proposal is set aside for good, with your reason if you give one."],
+  decline_for_registers: [
+    "Decline",
+    "The proposal is set aside, with your reason if you give one. It can still be taken up later.",
+  ],
   disconnect_register_alerts: [
     "Disconnect",
     "The key is destroyed, and the alerts wait until a member connects it again.",
@@ -681,7 +690,10 @@ export const ACTS = {
   adopt_guide: ["Give it to the team", "Every member can use it, and so can the assistant."],
   propose_guide: ["Propose a guide", "It waits until a member decides."],
   review_guide: ["Review this guide", "Your review is shown beside it, under your name."],
-  set_aside_guide_proposal: ["Set aside", "The proposal is kept and never taken up."],
+  set_aside_guide_proposal: [
+    "Set aside",
+    "The proposal is kept apart, marked as set aside, and counts for nothing. It can still be taken up later.",
+  ],
   take_in_guide: ["Bring in a guide", "It is used by nobody until a member gives it to the team."],
   withdraw_guide: ["Take it back from the team", "It is its author's own again."],
   accept_wizard_script_proposal: [
@@ -699,7 +711,10 @@ export const ACTS = {
   ],
   revise_wizard_script: ["Save as a new version", "The earlier versions stay. The one in use stays in use."],
   retire_wizard_script: ["Retire this wizard", "Members are offered it no more. Each version stays readable."],
-  set_aside_wizard_script_proposal: ["Set aside", "The proposal is kept and never taken up."],
+  set_aside_wizard_script_proposal: [
+    "Set aside",
+    "The proposal is kept apart, marked as set aside, and counts for nothing. It can still be taken up later.",
+  ],
   take_in_wizard_script: [
     "Bring in a wizard",
     "It is offered to nobody until a member approves it and puts it in use.",
@@ -707,6 +722,30 @@ export const ACTS = {
   use_wizard_script: ["Put this version in use", "Members are offered it in place of the version that was in use."],
   write_guide: ["Write a guide", "It is your own, and you can use it at once."],
   accept_suggested_version: ["Accept", "The version stands as accepted by you."],
+  set_aside_recommendation: [
+    "Set aside",
+    "The recommendation is kept apart and counts for nothing. A respect can still be taken from it later.",
+  ],
+  set_response_aside: [
+    "Set aside",
+    "The suggestion is kept apart, marked as set aside. It can still be taken up later.",
+  ],
+  set_option_proposal_aside: [
+    "Set this proposal aside",
+    "It is kept apart and is no option of the plan. It can still be taken up later.",
+  ],
+  decline_step: [
+    "Decline",
+    "The proposal is set aside, with your reason if you give one. It can still be taken up later.",
+  ],
+  set_hypothesis_aside: [
+    "Set aside",
+    "The proposal is kept apart, marked as set aside, and counts for nothing. It can still be taken up later.",
+  ],
+  set_theory_aside: [
+    "Set this theory aside",
+    "It is kept apart and counts for nothing. A packet can still take it later.",
+  ],
   set_aside_suggested_version: [
     "Set aside",
     "It is kept apart and counts for nothing. It can still be taken up later.",
@@ -1002,8 +1041,14 @@ export const ACTS = {
   change_request: ["Change this request", "You are the member behind it from now on."],
   change_sweep: ["Change this regular search", "If it is in force, it goes on as changed."],
   change_watch: ["Change this watch", "You are the member behind it from now on."],
-  decline_standing: ["Decline", "The proposal is set aside for good, with your reason if you give one."],
-  decline_watch: ["Don't watch this", "It is not proposed to this project again."],
+  decline_standing: [
+    "Decline",
+    "The proposal is set aside, with your reason if you give one. It can still be taken up later.",
+  ],
+  decline_watch: [
+    "Don't watch this",
+    "It is not proposed to this project again. It is kept apart with your reason, and can still be watched.",
+  ],
   draft_sweep: ["Write a regular search", "Nothing is fetched until an owner of the project puts it in force."],
   pause_fetching: [
     "Pause all fetching",
@@ -1764,7 +1809,6 @@ export const WARNED_ACTS = {
     "Answer the other project",
     "They see what you choose to share, and nothing else of your project. This can never be undone.",
   ],
-  set_aside_recommendation: ["Set aside", "The recommendation is never taken up. This can never be undone."],
   begin_export: [
     "Take a copy of the record",
     "Your team's record leaves its Civicsmith with whoever takes the copy. A reduced copy leaves out who your sources are, what is held of them, and words that may name who gave something. A complete one holds all of that locked, but for what nobody who may see it chose a passphrase for. Every administrator is told.",
@@ -1793,7 +1837,6 @@ export const WARNED_ACTS = {
     "Publish on the docket",
     "Everyone can read it from now on, signed with your key. Look first for a person's home address or phone number in its words and in what it carries: none may be published. What somebody sent to this docket goes as they sent it, and any other document as the copy you were told of. A later entry can take this one back, unless this one gives or ends standing or takes another back. What was read can't be called back.",
   ],
-  set_response_aside: ["Set aside", "The suggestion ends for good. This can never be undone."],
   withdraw_editions: [
     "Withdraw",
     "Your team no longer stands behind these editions, for the reason you publish. They stay readable, marked as withdrawn. This can never be undone.",
@@ -1876,10 +1919,6 @@ export const WARNED_ACTS = {
     "Close this plan",
     "It closes for good, and keeps a copy of where it stood. Its actions, escalations and watches go on.",
   ],
-  set_option_proposal_aside: [
-    "Set this proposal aside",
-    "It is kept, and can't be taken up any more. The same can be proposed again.",
-  ],
   expunge_option_proposal: [
     "Remove these proposals for good",
     "What they state, why, and why they were set aside are destroyed. That they were proposed, by whom and when stays, and so does your reason, so don't repeat the words in it. This can never be undone.",
@@ -1935,7 +1974,6 @@ export const WARNED_ACTS = {
     "Clear this question",
     "Its words, its search and what it found are destroyed. This can never be undone.",
   ],
-  decline_step: ["Decline", "The proposal is set aside for good, with your reason if you give one."],
   delete_step: [
     "Delete this step here",
     "It is taken off this question, or off the project it was planned for. If nothing else uses it, it is gone for good, and what was waited for with it.",
@@ -1965,7 +2003,6 @@ export const WARNED_ACTS = {
     "Take this up and open it to your team",
     "It becomes yours, and whoever sees the question can see it and what was proposed. It can never be kept to the hidden project again.",
   ],
-  set_hypothesis_aside: ["Set aside", "The proposal is kept and never taken up. This can never be undone."],
   delete_note: ["Delete this note", "It is destroyed, and nothing shows that you kept it. This can never be undone."],
   expunge_from_hypotheses: [
     "Remove these words for good",
@@ -1979,7 +2016,6 @@ export const WARNED_ACTS = {
     "Remove these words for good",
     "They are destroyed, with every approved file that holds them. That a letter was written, approved or sent, by whom and when, stays. A document that was sent is removed by itself. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
-  set_theory_aside: ["Set this theory aside", "It is kept, and never goes into a packet. This can never be undone."],
   expunge_from_packets: [
     "Remove these words for good",
     "All that a member wrote in a version you chose is destroyed: why it was made, the lawyer's name, statements, theories and the briefing, with what was proposed where a theory was taken from a proposal. Of a proposed theory you chose, all it says is destroyed, with why it was set aside; an open one can't go into a packet any more. That there was a packet or a proposal, by whom and when, stays. A copy already taken out is out of reach. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",

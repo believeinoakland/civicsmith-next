@@ -17,6 +17,7 @@
 import { type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
+  type Actor,
   parseActor,
   type Row,
   read,
@@ -26,6 +27,7 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
+import type { SetAside } from "@civicsmith/kernel-work";
 import { type OptionProposal, type PlanAt, planAt } from "@civicsmith/slice-plans";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
@@ -96,7 +98,7 @@ export const mayAsk = ({ state, acts }: PlanAt, by: "hand" | "reply"): boolean =
 export const HELD = {
   held: { adopted: "adopted", set_aside: "set_aside" },
   adopted: {},
-  set_aside: {},
+  set_aside: { adopted: "adopted" },
 } as const satisfies Record<string, Partial<Record<"adopted" | "set_aside", string>>>;
 export type Stands = keyof typeof HELD;
 
@@ -110,11 +112,21 @@ export type Held = {
   /** What it names, with none of its words: it stays once those are gone, so that who could not see it still can't. */
   readonly names: OptionProposal;
   readonly option: string | null;
+  /** Who set it aside, when and why, and who adopted it since and when; each `null` where nobody did. */
+  readonly aside: SetAside | null;
+  readonly taken: Omit<SetAside, "reason"> | null;
   readonly run: string | null;
   readonly instructions: readonly string[] | null;
   readonly machine: boolean;
   readonly by: string;
   readonly at: string;
+};
+const becameOf = (row: Row): Pick<Held, "aside" | "taken"> => {
+  const decided = { by: String(row.decided_by) as Actor, at: String(row.decided_at) as Instant };
+  const reason = textOrNull(row.reason);
+  if (row.stands === "set_aside") return { aside: { ...decided, reason }, taken: null };
+  if (row.aside_by === null) return { aside: null, taken: null };
+  return { aside: { by: String(row.aside_by) as Actor, at: String(row.aside_at) as Instant, reason }, taken: decided };
 };
 const heldFrom = (row: Row): Held => {
   const [states, instructions] = [textOrNull(row.states), textOrNull(row.instructions)];
@@ -126,6 +138,7 @@ const heldFrom = (row: Row): Held => {
     states: states === null ? null : (JSON.parse(states) as OptionProposal),
     names: JSON.parse(String(row.names)) as OptionProposal,
     option: textOrNull(row.option),
+    ...becameOf(row),
     run: textOrNull(row.run),
     instructions: instructions === null ? null : (JSON.parse(instructions) as readonly string[]),
     machine: Number(row.machine) === 1,
@@ -137,17 +150,18 @@ const heldFrom = (row: Row): Held => {
 export const proposalsOf = (state: State, plan: string): readonly Held[] =>
   state
     .rows(
-      sql`SELECT p.*, w.states FROM ${PROPOSAL} p LEFT JOIN ${WORDS} w ON w.proposal = p.proposal WHERE p.plan = ${plan} ORDER BY p.n`,
+      sql`SELECT p.*, w.states, w.reason FROM ${PROPOSAL} p LEFT JOIN ${WORDS} w ON w.proposal = p.proposal WHERE p.plan = ${plan} ORDER BY p.n`,
     )
     .map(heldFrom);
 export function proposalOf(state: State, proposal: string): Held | null {
   const [row] = state.rows(
-    sql`SELECT p.*, w.states FROM ${PROPOSAL} p LEFT JOIN ${WORDS} w ON w.proposal = p.proposal WHERE p.proposal = ${proposal}`,
+    sql`SELECT p.*, w.states, w.reason FROM ${PROPOSAL} p LEFT JOIN ${WORDS} w ON w.proposal = p.proposal WHERE p.proposal = ${proposal}`,
   );
   return row === undefined ? null : heldFrom(row);
 }
 
-/** Decides a proposal, once. An option made of it holds its words from this commit on, so none stay here. */
+/** Decides a proposal. An option made of it holds its words from this commit on, so none stay here but why it had been
+ *  set aside. */
 export function decide(
   state: State,
   tx: Transaction,
@@ -158,14 +172,16 @@ export function decide(
   const at = state.instant();
   const moves: Partial<Record<"adopted" | "set_aside", string>> = HELD[stands];
   const next = "adopted" in to ? moves.adopted : moves.set_aside;
-  if (next === undefined) throw new TypeError("plan-replies: a proposal is decided once");
+  if (next === undefined) throw new TypeError("plan-replies: a proposal that stands so isn't decided");
   const option = "adopted" in to ? to.adopted : null;
   runIn(
     tx,
-    sql`UPDATE ${PROPOSAL} SET stands = ${next}, option = ${option}, decided_by = ${ctx.caller}, decided_at = ${at} WHERE proposal = ${proposal}`,
+    sql`UPDATE ${PROPOSAL} SET aside_by = iif(stands = 'set_aside', decided_by, NULL), aside_at = iif(stands = 'set_aside', decided_at, NULL), stands = ${next}, option = ${option}, decided_by = ${ctx.caller}, decided_at = ${at} WHERE proposal = ${proposal}`,
   );
-  if ("adopted" in to) runIn(tx, sql`DELETE FROM ${WORDS} WHERE proposal = ${proposal}`);
-  else if (to.reason !== null)
+  if ("adopted" in to) {
+    runIn(tx, sql`UPDATE ${WORDS} SET states = NULL WHERE proposal = ${proposal}`);
+    runIn(tx, sql`DELETE FROM ${WORDS} WHERE proposal = ${proposal} AND reason IS NULL`);
+  } else if (to.reason !== null)
     runIn(
       tx,
       sql`INSERT INTO ${WORDS} (proposal, plan, states, reason) VALUES (${proposal}, ${plan}, ${null}, ${to.reason}) ON CONFLICT (proposal) DO UPDATE SET reason = excluded.reason`,

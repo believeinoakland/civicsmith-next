@@ -930,7 +930,9 @@ export const registerRestingSources: (
 ) => Outcome<true, SlotFilled> = registerRestingSourcesImpl;
 
 /** A document that something of a project's rests on and that no watch of the project's own or of the team's watches,
- *  nor anything else for everyone: the document, its address, the project, and what rests on it. */
+ *  nor anything else for everyone: the document, its address, the project, and what rests on it. Of one that an owner
+ *  declined, `declined` says who, when and why, `reason` `null` once it was expunged; what rests on it now, maybe
+ *  nothing; and `taken`, where the project watches the address, who asked for that and when. */
 // canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
 // canon:prrfbf — Watch the sources a finding rests on
 export type ProposedWatch = {
@@ -938,28 +940,40 @@ export type ProposedWatch = {
   readonly address: string;
   readonly project: Id<string>;
   readonly rests: readonly RestsOn[];
+  readonly declined?: { readonly by: Actor; readonly at: Instant; readonly reason: string | null };
+  readonly taken?: { readonly by: Actor; readonly at: Instant };
 };
 
 /** Takes a project (`null` for any), a position and a limit, and answers what is proposed for watching to its owners,
- *  worked out now; and the kinds of thing whose sources could not be read, so that none is never taken for all watched.
+ *  worked out now; or, with `aside`, in place of it what an owner declined, whether or not anything still
+ *  rests on it, to whoever sees the project and the document: one that the project watches by now with `taken`, to a
+ *  call that may see the watch, and to any other not at all; and one whose watch ended again as declined still. With
+ *  either come the kinds of thing whose sources could not be read, so that none is never taken for all watched.
  *  A watch made for no project counts as watching, and so does what `registerAlsoWatched` says; that another project
  *  watches the address does not count, and is not said. The project's own watch counts for every caller, one who may
  *  not see it too, since its source is watched: that it is not proposed tells them so much, as asking for the watch
  *  would (`WatchUnseen`). A document that `watchDocument` would refuse the project is
- *  never proposed. An owner takes one up by `watchDocument`, naming the project. Admitted to a member's session and to
- *  the assistant. */
+ *  never proposed. An owner takes one up by `watchDocument`, naming the project; of what was declined
+ *  any member there may. Admitted to a member's session and to the assistant. */
 // canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
 // canon:prrfbf — Watch the sources a finding rests on
 // canon:m3nb22 — A count is a disclosure
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const proposedWatches: Op<
-  { readonly project: string | null; readonly after: string | null; readonly limit: number },
+  {
+    readonly project: string | null;
+    readonly aside?: boolean;
+    readonly after: string | null;
+    readonly limit: number;
+  },
   OperationsPage<ProposedWatch> & { readonly unread: readonly RestsOn[] },
   ArgumentsMalformed | ProjectUnknown | PositionMalformed,
   "look"
 > = proposedWatchesImpl;
 
 /** Takes a document, a project and a reason, and settles that the project does not watch it: it is not proposed to that
- *  project again, and anyone may still watch it. Admitted to a session of an owner of the project. */
+ *  project again, stands apart with who declined it, when and why (`proposedWatches`), and may still be watched. The
+ *  reason goes once the document is expunged. Admitted to a session of an owner of the project. */
 // canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
 export const declineWatch: Op<
   { readonly document: string; readonly project: string; readonly reason: string },
