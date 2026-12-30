@@ -1407,7 +1407,10 @@ export const ACTS = {
   withdraw_identity_claim: ["Take back this statement", "It stays readable, marked as taken back."],
   withdraw_person_fact: ["Withdraw this fact", "It stays readable, marked as withdrawn."],
   record_policy_implements: ["Record that this policy carries out a law", "It is shown with both."],
-  record_policy_override: ["Record that this overrides a policy", "It may change which of them holds."],
+  record_policy_override: [
+    "Record that this overrides a policy",
+    "It may change which of them holds, for every office. One that reaches only some offices can't be recorded yet: leave it out.",
+  ],
   incorporate_standard: ["Record that a rule takes in this standard", "The standard binds whoever the rule binds."],
   accept_theme_proposal: ["Accept", "It is placed in the theme as your own act."],
   assert_connection: ["Say that these are connected", "It is shown as your word, under your name."],

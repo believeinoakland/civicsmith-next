@@ -3,7 +3,7 @@
 
 import { parseFigure } from "@civicsmith/found-calc";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
-import { blanked, formed } from "./form.ts";
+import { asWritten, blanked, type Formed, formed, type Stretch, textOf, wholeOf } from "./form.ts";
 
 /** What was found: a figure; a date, by as much of it as is stated; what names a thing by a number, as a section's; or
  *  a telephone number or the number of a house in its street. */
@@ -12,6 +12,8 @@ export type Numbered = {
   readonly keys: readonly string[];
   readonly from: number;
   readonly to: number;
+  /** A date whose day may be a page's or an item's number, for what stands right before it: "page 3 March 2024". */
+  readonly labeled: boolean;
 };
 
 const MONTHS = "january february march april may june july august september october november december".split(" ");
@@ -148,6 +150,48 @@ function dateKeys(year: string | null, month: string | null, day: string | null)
   }
   return keys;
 }
+
+/** What a number is of that stands right after it in its line, and so no day: "Page 3", "Item No. 3", "Page 1 of 3",
+ *  "Pages 2 and 3". A dash with spaces, or a comma, ends its reach: "Page 2 - 3 March 2024" has its day. These are the
+ *  words of `found/ai-gate`, by one rule with it. */
+const LABELED =
+  /(?:(?<![\p{L}\p{N}])(?:pages?|pp?|pgs?|nos?|nrs?|numbers?|sections?|secs?|items?|exhibits?|exhs?|chapters?|articles?|art(?=\.)|paragraphs?|paras?|clauses?|appendix|annex|attachments?|volumes?|vol|lines?|tables?|figures?|fig(?=\.)|parts?|páginas?|págs?|números?|núms?|n\.o|artículos?|sección|secciones|puntos?|anexos?|capítulos?|apartados?|párrafos?|incisos?|cláusulas?|tomos?)\.?|(?<!\p{L})(?:p|pages?|páginas?)\.? \d+ (?:of|de)|[#§]) ?(?:\d{1,4}(?:st|nd|rd|th)?(?:[-/]|[ \n](?:and|or|to|y|a|&)[ \n])){0,10}$/iu;
+/** How far before a number its label is looked for. */
+const LABEL_REACH = 120;
+const DAY_BEFORE = new RegExp(`^\\d{1,2}(?:st|nd|rd|th)? (?:of )?${MONTH}`, "iu");
+const DAY_AFTER = new RegExp(`^${MONTH} \\d{1,2}`, "iu");
+/** After a month, a number that has a year of its own: that of "Minutes 3 March 17, 2024". */
+const WITH_YEAR = new RegExp(`^ \\d{1,2}(?:st|nd|rd|th)?,? ${YEAR}(?!\\p{N})`, "iu");
+
+/** A formed text's stretch with "\n" for each space in which a line ends. */
+const inLines = (of: Formed, from: number, to: number): string =>
+  [...Array(to - from).keys()]
+    .map((n) =>
+      /[\n\r\f\u2028\u2029]/u.test(asWritten(of, from + n, from + n + 1)) ? "\n" : (of.text[from + n] ?? ""),
+    )
+    .join("");
+
+/** Whether a source states the day that is read at a place of it: its number and its month stand together, with no empty
+ *  line between, and a number before the month is no page's or item's, and has no other after it with a year. A day in
+ *  figures, and what is no day, is as it was read. */
+function isStated(of: Formed, from: number, to: number): boolean {
+  const text = of.text.slice(from, to);
+  const before = DAY_BEFORE.exec(text);
+  const day = before ?? DAY_AFTER.exec(text);
+  if (day === null) return true;
+  const end = from + day[0].length;
+  if (/\n[^\S\n]*\n|\f/u.test(asWritten(of, from, end).replace(/\r\n?/gu, "\n"))) return false;
+  return (
+    before === null ||
+    !(LABELED.test(inLines(of, Math.max(0, from - LABEL_REACH), from)) || WITH_YEAR.test(of.text.slice(end, end + 16)))
+  );
+}
+
+/** The key of a day that may be no day but a page's number and a month: it bears out only the same said again. */
+const labeledKey = (key: string): string => key.replace(/^d:(?=(?:\d{4}|-)-\d\d-\d\d$)/u, "d:@");
+/** Whether keys hold a number's own. What is said of "page 3 March 2024" may stand by that, and by the day. */
+export const isAmong = (keys: ReadonlySet<string>, { keys: [own = ""], labeled }: Numbered): boolean =>
+  keys.has(own) || (labeled && keys.has(labeledKey(own)));
 
 type Reader = {
   readonly is: Numbered["is"];
@@ -324,7 +368,9 @@ export function numbersIn(text: string): readonly Numbered[] {
       if (read === null) continue;
       // The space before a number is no part of it, so that a sentence may begin with one.
       const from = m.index + m[0].search(/\S/u);
-      taken.push({ is: read.is ?? is, keys: read.keys, from, to: m.index + m[0].length + (read.more ?? 0) });
+      const labeled =
+        is === "date" && DAY_BEFORE.test(m[0]) && LABELED.test(text.slice(Math.max(0, from - LABEL_REACH), from));
+      taken.push({ is: read.is ?? is, keys: read.keys, from, to: m.index + m[0].length + (read.more ?? 0), labeled });
     }
     left = blanked(left, taken, "\u0000");
     found.push(...taken);
@@ -364,7 +410,7 @@ export function keysOf(value: JsonValue): Set<string> {
       else keys.add(figureKey(text, ""));
       if (/^\d{1,9}$/u.test(text)) keys.add(`n:${text}`);
       if (new RegExp(`^${YEAR}$`, "u").test(text) && unit === null) keys.add(`d:${text}`);
-    } else if (typeof at === "string") for (const key of keysInWords(at)) keys.add(key);
+    } else if (typeof at === "string") for (const key of keysInWords(wholeOf(formed(at)))) keys.add(key);
     else if (Array.isArray(at)) for (const item of at) waiting.push({ value: item, name, unit });
     else if (at !== null && typeof at === "object") {
       const of = at as { readonly [key: string]: JsonValue };
@@ -379,12 +425,19 @@ export function keysOf(value: JsonValue): Set<string> {
   return keys;
 }
 
-/** Every key that words give, with those of what a date lies in. */
-export function keysInWords(words: string): Set<string> {
-  const text = formed(words).text;
+/** Every key that a stretch of a source gives, with those of what a date lies in. What stands before and after it there
+ *  tells whether a day is one, so that none is cut out of "page 3 March 2024". */
+export function keysInWords(words: Stretch): Set<string> {
+  const text = textOf(words);
   const keys = new Set<string>();
-  for (const { is, keys: of } of numbersIn(text)) {
-    for (const key of of) keys.add(key);
+  for (const { is, keys: of, from, to, labeled } of numbersIn(text)) {
+    const stated = is !== "date" || isStated(words.of, words.from + from, words.from + to);
+    for (const key of of) {
+      const other = labeledKey(key);
+      // Of what is no day its month and its year still stand there, and no day of the week does.
+      if (stated || (other === key && !DAYS.includes(key.slice(2)))) keys.add(key);
+      if (labeled || !stated) keys.add(other);
+    }
     if (is === "name") {
       const [key = ""] = of;
       const whole = /^n:(\d+(?:\.\d+)*)/u.exec(key);

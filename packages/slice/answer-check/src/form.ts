@@ -10,6 +10,11 @@ export type Formed = {
   readonly to: readonly number[];
 };
 
+/** A stretch of a formed text, known by where it stands there. */
+export type Stretch = { readonly of: Formed; readonly from: number; readonly to: number };
+export const wholeOf = (of: Formed): Stretch => ({ of, from: 0, to: of.text.length });
+export const textOf = ({ of, from, to }: Stretch): string => of.text.slice(from, to);
+
 /** What stands in place of a quote once it has been judged: a character of private use, which no text keeps. */
 export const QUOTED = "\uE000";
 /** What stands in place of a name that was read, and of a set phrase, once either is known for one. */
