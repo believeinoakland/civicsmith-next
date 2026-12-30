@@ -32,6 +32,7 @@ import {
   reviseObligation,
   stateKnownOn,
   type Transition,
+  transitionsFor,
   transitionsOf,
   withdrawObligation,
 } from "../../contract.ts";
@@ -846,7 +847,9 @@ export const Cases = casesObject({
         const out: unknown[] = [];
         for (const ctx of readers) {
           const { items } = value(overdueNoticed(w.obligations, ctx, null, 500));
-          const states = (await all(w, { obligation }, ctx)).map((one) => one.state).join(" ");
+          const asked = { obligation, occurrence: null, knownOn: null, after: null, limit: 50 };
+          const changes = value(await transitionsFor(w.obligations, ctx, asked)).items;
+          const states = changes.map((one) => one.state).join(" ");
           out.push([states, items.filter((one) => one.obligation === obligation).length]);
         }
         return out;
