@@ -92,15 +92,22 @@ async function applicationsIn({ permission, reach, account }: Asks): Promise<Sai
   return Array.isArray(said.value) ? all({ ok: true, value: said.value }, applicationIn) : UNREAD;
 }
 
+/** The most file stores that Cloudflare names in one answer. */
+const STORES_MOST = 1_000;
+
 /** The file stores whose names have the short name in them. */
 export async function storesNamed(
   { permission, reach, account }: Asks,
   name: string,
 ): Promise<Said<readonly string[]>> {
-  const said = await permission.ask(reach, at`/accounts/${account}/r2/buckets?name_contains=${name}&per_page=1000`);
+  const said = await permission.ask(
+    reach,
+    at`/accounts/${account}/r2/buckets?name_contains=${name}&per_page=${String(STORES_MOST)}`,
+  );
   if (!said.ok) return said;
   const stores = isFields(said.value) ? said.value["buckets"] : undefined;
-  if (!Array.isArray(stores)) return UNREAD;
+  // A list as long as it can be may have been cut.
+  if (!Array.isArray(stores) || stores.length >= STORES_MOST) return UNREAD;
   return all({ ok: true, value: stores }, (store) => (isFields(store) ? textIn(store["name"]) : null));
 }
 

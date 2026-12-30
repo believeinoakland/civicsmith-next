@@ -31,7 +31,7 @@ function kept(names: string[]): ImagesKept {
     },
   };
 }
-const removes = async (by: ByLeave): Promise<Removed> => {
+const removes = async (by: ByLeave): Promise<Pick<Removed, "gone" | "left">> => {
   const { told } = await remove(by, { ...OF, typed: "harbor" }, "mine");
   assert.ok(told.ok, JSON.stringify(told));
   return { gone: [...told.value.gone].sort(), left: [...told.value.left].sort() };
@@ -166,4 +166,6 @@ test("without leave for gateways they are named and left, and what can't be read
   const refused = { ok: false, code: "cloudflare_refused", step: null, made: false, detail: "Not allowed" };
   assert.deepEqual(told, refused);
   assert.equal(marksOf("harbor", there(account.workers.get("harbor")).tags)?.finished?.length, 43, "nothing was begun");
+  const begun = await remove(by, { ...OF, typed: "harbor" }, "mine");
+  assert.deepEqual(begun.told.ok ? begun.told.value.stays : null, GATEWAYS, "and told again as the rest goes");
 });

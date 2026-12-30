@@ -203,7 +203,9 @@ export class Permission {
           : typeof count === "number"
             ? all.length >= count
             : found.length < PAGE;
-      if (found.length === 0 || isLast) return { ok: true, value: all };
+      if (isLast) return { ok: true, value: all };
+      // Cloudflare said that there is more, and gave nothing: the list isn't whole.
+      if (found.length === 0) return UNREAD;
     }
   }
 
