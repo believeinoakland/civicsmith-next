@@ -29,11 +29,11 @@ import {
   successorOf,
 } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
-import { type Asked, reaching, WHOLE } from "./portions.ts";
+import { type Asked, reaching, reachOf, WHOLE } from "./portions.ts";
 import { overrideFrom, relationSeen } from "./relations.ts";
 import { type Bearing, withRemoved } from "./removed.ts";
 import { retrievalsBetween } from "./retrieval.ts";
-import { addDays, calendarDate, canonical, dayBand, json, text } from "./shapes.ts";
+import { addDays, calendarDate, canonical, dayBand, json, text, textOrNull } from "./shapes.ts";
 import { type Asker, madeAt, NO_SIGHT, NormsState } from "./state.ts";
 import { KNOWN, NORM, OVERRIDE, RELATION, WITHDRAWAL } from "./tables.ts";
 
@@ -72,9 +72,16 @@ const notWithdrawn = (state: NormsState, id: unknown) =>
 
 /** A temporal relation's end of a version: the band of last days it may leave the version in force (`first` the
  *  earliest, `last` the latest, `null` where the band is open), or the event with no date it rests on. One that `moves` it
- *  ends nothing: the version goes on at another place, and from then on it can't be told here whether it stands. */
+ *  ends nothing: the version goes on at another place, and from then on it can't be told here whether it stands. `at` is
+ *  the portion that it acts on, `null` for the whole. */
 type RelationEnd =
-  | { readonly id: string; readonly moves: boolean; readonly first: string | null; readonly last: string | null }
+  | {
+      readonly id: string;
+      readonly at: string | null;
+      readonly moves: boolean;
+      readonly first: string | null;
+      readonly last: string | null;
+    }
   | { readonly id: string; readonly undated: EventId };
 
 /** Whether a relation is of a kind that moves a law to another place and ends nothing. */
@@ -106,15 +113,15 @@ function relationEnds(
     if (!notWithdrawn(state, row.id) || !relationSeen(state, ctx, row)) continue;
     const role = state.kindInfo.get(text(row.kind) as RelationshipKindName)?.role;
     const out = reach === "all" || (reach === "within" && role !== "amends") ? ends : doubts;
-    const [id, moves] = [text(row.id), isMove(state, row)];
+    const [id, at, moves] = [text(row.id), textOrNull(row.to_path), isMove(state, row)];
     const effective = row.effective === null ? null : json<{ date?: string; event?: EventId }>(row.effective);
     if (effective?.date !== undefined) {
       const last = addDays(effective.date, -1);
-      out.push({ id, moves, first: last, last });
+      out.push({ id, at, moves, first: last, last });
     } else if (effective?.event !== undefined) {
       const days = eventDays(state, ctx, effective.event);
       if (days === null || (days.earliest === null && days.latest === null)) out.push({ id, undated: effective.event });
-      else out.push({ id, moves, first: dayBefore(days.earliest), last: dayBefore(days.latest) });
+      else out.push({ id, at, moves, first: dayBefore(days.earliest), last: dayBefore(days.latest) });
     }
   }
   return { ends, doubts };
@@ -128,7 +135,8 @@ const isPast = (one: RelationEnd, date: string): boolean => "first" in one && (o
  *  one of them is a band with no earliest day, so that it may have ended on any day before (`open`), and the relation
  *  that gives the latest, `null` where the period's end does. A move gives a first day and never a last; nor does an end
  *  that may come with a move, of a part of it too, since a law that is recodified is repealed where it stood on the day it
- *  goes on elsewhere. What only leaves a doubt (`relationEnds`) stands apart, or the days before it would read as though
+ *  goes on elsewhere. Nor does the end of a section from which what is asked, or a portion that holds it, may have been
+ *  moved by then: it had left. What only leaves a doubt (`relationEnds`) stands apart, or the days before it would read as though
  *  an end were known. */
 type Ending = {
   readonly stated: Read;
@@ -154,6 +162,16 @@ function endingOf(state: NormsState, ctx: Asker, row: Row, asked: Asked): Ending
         (from === null || one.last === null || from <= one.last) &&
         (to === null || one.first === null || one.first <= to),
     );
+  /** Whether a portion of the section that this ends, by which what is asked goes, may have left it by then. */
+  const hasLeft = (one: Extract<RelationEnd, { readonly first: unknown }>): boolean =>
+    relations.some(
+      (move) =>
+        "first" in move &&
+        move.moves &&
+        move.at !== null &&
+        reachOf(row, one.at, { path: move.at as PortionPath }) === "within" &&
+        (move.first === null || one.last === null || move.first <= one.last),
+    );
   // A source may give as its last day the very day of the move.
   const isMoved = "days" in stated && isOfMove(dayBefore(stated.days.earliest), stated.days.latest);
   let last: string | null = "days" in stated && !isMoved ? stated.days.latest : null;
@@ -162,7 +180,7 @@ function endingOf(state: NormsState, ctx: Asker, row: Row, asked: Asked): Ending
   let boundBy: string | null = null;
   for (const one of relations)
     if ("first" in one) {
-      if (one.last !== null && (last === null || one.last < last) && !isOfMove(one.first, one.last)) {
+      if (one.last !== null && (last === null || one.last < last) && !isOfMove(one.first, one.last) && !hasLeft(one)) {
         last = one.last;
         boundBy = one.id;
       }

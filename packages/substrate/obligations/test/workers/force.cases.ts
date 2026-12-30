@@ -115,6 +115,8 @@ export const Cases = casesObject({
       [on(null), told].map((one) => one.on.includes(cites.document)),
       [false, true],
     );
+    // Whoever can't see what ended the order reads the notice as displaced still.
+    assert.ok(on(null).on.some((id) => id === ends.id));
   },
 
   // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it

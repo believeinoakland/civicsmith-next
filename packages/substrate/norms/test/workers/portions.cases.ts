@@ -115,7 +115,7 @@ export const Cases = casesObject({
 
   // canon:zpzwpr — A member may record that a held version is known to be in force through a date
   // canon:2mgj7s — "Undetermined" is answered whenever a needed bound, an event's date or a single deciding version is missing
-  "a change of a part makes nothing known of the days before it, and a move of a part takes the firmness from an end that may come with it":
+  "a change of a part makes nothing known of the days before it, and a move of a part takes the firmness from an end that may come with it, or that comes to a section it had left":
     async (s) => {
       const w = await world(s);
       const by = await held(w, "By-law 2", [], "2030-12-31");
@@ -134,6 +134,13 @@ export const Cases = casesObject({
       assert.deepEqual(asked(w, law, "9", "2025-01-01"), changedBy(move));
       assert.deepEqual(asked(w, law, "9(a)", "2025-01-01").reason, { movedBy: move });
       assert.equal(asked(w, law, "9(b)", "2025-01-01").answer, "not_in_force");
+
+      const left = await held(w, "Harbour notice 5", ["8", "8(a)", "8(a)(1)", "8(b)"], "2030-12-31");
+      const before = await done(w, by, "renumbers", left, "8(a)", "2023-01-01");
+      await done(w, by, "repeals", left, "8", "2025-01-01");
+      for (const of of ["8(a)", "8(a)(1)"])
+        assert.deepEqual(asked(w, left, of, "2026-01-01").reason, { movedBy: before }, `${of} had left 8`);
+      for (const of of ["8", "8(b)"]) assert.equal(asked(w, left, of, "2026-01-01").answer, "not_in_force", of);
     },
 
   // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion

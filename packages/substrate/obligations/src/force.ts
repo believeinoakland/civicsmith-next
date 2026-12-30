@@ -1,6 +1,7 @@
 // Whether what an obligation rests on was in force on the day that sets an occurrence off, and what that answer rests on.
 // A norm or an order is asked of its own day, and never of the day of the reading; practice, a dependency, a
 // recommendation and a contract's clause are held as what they are, and never said to be in force or not.
+import type { PortionPath } from "@civicsmith/found-passages";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHeld, purgedBundle } from "@civicsmith/kernel-record";
@@ -144,7 +145,8 @@ export const withSight = (ctx: CallContext, projects: "all" | readonly string[])
  *  turns on each answer that the norm gives over them (`daysAsked`), whichever of these is told. Where it is said, or
  *  isn't, that the source had ended, `withEnd` adds all that this is told by (`endReader`). An override that wasn't over
  *  counts though the source was in force, since it was then put aside for whoever owes, and with it all by which it is told
- *  whether its norm binds them (`bindingBehind`). */
+ *  whether its norm binds them (`bindingBehind`). Of one that was over, what ended it counts: whoever doesn't see that
+ *  reads the source as displaced still. */
 export function forceBehind(
   state: ObligationsState,
   ctx: CallContext,
@@ -183,6 +185,8 @@ export function forceBehind(
     for (const { id } of own.ok ? own.value.laterVersions : []) norms.add(id);
   }
   const [displacing, leading] = [new Set<NormId>(), new Set<NormId>()];
+  /** The portions by which each norm overrides. */
+  const portionsBy = new Map<NormId, PortionPath[]>();
   /** What says when a norm was in force, by its bounds and by the relations on it that count. */
   const takeNorm = (id: NormId, counts: (relation: Relation, norm: Norm) => boolean): void => {
     beside.push(id);
@@ -211,11 +215,18 @@ export function forceBehind(
     for (const date of dates) {
       const over = overridesAt(state.norms, ctx, { norm: id, path: source.path, date });
       for (const { override, own, ends } of over.ok ? over.value : []) {
-        const isOver = own === "not_in_force" || ends.some(({ ended }) => ended === "yes");
+        const ended = ends.filter((one) => one.ended === "yes");
+        const isOver = own === "not_in_force" || ended.length > 0;
+        const { by } = override;
+        portionsBy.set(by.norm, [...(portionsBy.get(by.norm) ?? []), by.path]);
+        if (own === "not_in_force") leading.add(by.norm);
+        for (const one of ended)
+          if ("event" in override.until) events.add(one.by);
+          else leading.add(one.by as NormId);
         if (isOver && !isDisplaced) continue;
-        if (!isOver) displacing.add(override.by.norm);
+        if (!isOver) displacing.add(by.norm);
         documents.push(override.cites.document);
-        beside.push(override.by.norm);
+        beside.push(by.norm);
         if ("event" in override.until) events.add(override.until.event);
       }
     }
@@ -224,11 +235,14 @@ export function forceBehind(
     const binding = bindingBehind(state, ctx, by, obligor as NonNullable<Owed["obligor"]>);
     documents.push(...binding.documents);
     for (const event of binding.events) events.add(event);
-    for (const id of binding.norms) if (!norms.has(id)) leading.add(id);
+    for (const id of binding.norms) leading.add(id);
   }
-  // Whether one of these was in force by then is asked of it whole.
+  // Whether one of these was in force by then is asked of it whole, or of the portion by which it overrides.
   for (const id of leading) {
-    takeNorm(id, ({ to }) => to.path === null);
+    takeNorm(
+      id,
+      (one, norm) => one.to.path === null || (portionsBy.get(id) ?? []).some((path) => actsOn(one, norm, path)),
+    );
     const known = knownThroughOf(state.norms, ctx, id);
     for (const one of known.ok ? known.value : []) if (one.withdrawn === null) documents.push(one.source.document);
   }

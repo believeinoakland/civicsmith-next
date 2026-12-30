@@ -1240,7 +1240,7 @@ export type InForceAsk = ({ readonly norm: NormId } | { readonly instrument: Ins
 
 /** Answers what was in force; writes nothing. A whole norm is never answered overridden: an override is a portion's.
  *  What was done to one portion is asked of each other by `portionRelation` of `found/passages`: one within it is
- *  repealed, moved and overridden with it, and undetermined once it was amended; one around it, or one of which the
+ *  repealed (unless it had moved elsewhere by then), moved and overridden with it, and undetermined once it was amended; one around it, or one of which the
  *  numbering doesn't tell, is undetermined by any of these, and so is the whole, asked `asRule`. A portion, an override and a known-through record of a text
  *  kept inside the team are read in the scheduler's call as in a member's (`portionOf`). */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
