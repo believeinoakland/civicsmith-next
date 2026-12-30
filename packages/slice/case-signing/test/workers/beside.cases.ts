@@ -228,9 +228,12 @@ export const Cases = casesObject({
       // An owner who may not see all that a case rests on, though another could prepare it; and one that holds no more.
       w.here.projects.get(TIPS)?.owners.add("bo");
       const { document } = await bring(w, "The Board approved the lease in private.", { limitedTo: [MINE] });
-      await checkedText(w, document, paragraph(0));
       const question = await opened(w, "Was the lease put to a vote?", { project: MINE });
       await cited(w, question, { document, place: paragraph(0) });
+      // Who gave the first isn't told, so by itself it would bear out no finding.
+      const open = await paper(w, "kept");
+      await checkedText(w, open, paragraph(0));
+      await cited(w, question, { document: open, place: paragraph(0) });
       await answered(w, question);
       const kept = await prepared(w, { word: "kept", beside: { question, document } });
       assert.equal(await w.refused("bo", C.thinkingJudged, { ...named(kept), things }), "case_unseen");

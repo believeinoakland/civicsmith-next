@@ -92,9 +92,9 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
     tie_unattested: "A tie is told that nobody vouched for.",
     sentence_framed: "A sentence is framed by the declared bias.",
     claim_not_shown:
-      "A finding's claim gives a quotation, date, figure or name that none of its evidence has. Change the claim, or add evidence that shows it.",
+      "A finding gives a quotation, date, figure or name that none of its evidence has. Change the claim, or add evidence that shows it.",
     words_not_shown:
-      "The title, or what the team says of a conflict or a calculation, gives a quotation, date, figure or name that the evidence for it doesn't have.",
+      "The title, or what the team says of a contradiction or a calculation, gives a quotation, date, figure or name that the evidence for it doesn't have.",
     sentence_unsupported:
       "A sentence states a fact and cites nothing that shows it: nothing at all, something that isn't there, or only what a member wrote.",
     sentence_fact_not_cited: "A quotation, date, figure or name in a sentence is in nothing it cites.",
@@ -133,7 +133,7 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
     left_out_misstated:
       "What the case says was left out, or suggested and set aside, is not what the record holds. Prepare it again.",
     conclusion_contradicted:
-      "A finding's conclusion is in conflict with evidence that the case leaves out. Bring that evidence in as speaking against it, word the conclusion anew, leave the finding out, or resolve the conflict.",
+      "A finding's conclusion contradicts evidence that the case leaves out. Bring that evidence in as speaking against it, word the conclusion anew, leave the finding out, or resolve the contradiction.",
     outcome_misstated: "What the case says of an outcome is not what the record holds.",
     lens_misstated: "What the case says of its declared bias is not what the record holds.",
     marking_unconfirmed:

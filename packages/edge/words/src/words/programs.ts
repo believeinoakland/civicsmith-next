@@ -318,7 +318,7 @@ export const CHECKER = {
   "not_judged.left_out_misstated":
     "This file alone can't show whether something more was left out, or was suggested and set aside.",
   "not_judged.conclusion_contradicted":
-    "This file alone can't show whether a conclusion is in conflict with something that was left out.",
+    "This file alone can't show whether a conclusion contradicts something that was left out.",
   "not_judged.outcome_misstated":
     "This file alone can't show whether the outcomes told are the ones the team recorded.",
   "not_judged.lens_misstated": "This file alone can't show whether the declared bias is the one the team declared.",
@@ -379,9 +379,9 @@ export const CHECKER = {
   "check.statement_missing": "One of the statements every case makes about itself is missing.",
   "check.tie_unattested": "A tie is told that nobody vouched for.",
   "check.sentence_framed": "A sentence is framed by the declared bias.",
-  "check.claim_not_shown": "A finding's claim gives a quotation, date, figure or name that none of its evidence has.",
+  "check.claim_not_shown": "A finding gives a quotation, date, figure or name that none of its evidence has.",
   "check.words_not_shown":
-    "The title, or what the team says of a conflict or a calculation, gives a quotation, date, figure or name that the evidence for it doesn't have.",
+    "The title, or what the team says of a contradiction or a calculation, gives a quotation, date, figure or name that the evidence for it doesn't have.",
   "check.sentence_unsupported":
     "A sentence states a fact and cites nothing that shows it: nothing at all, something that isn't there, or only what a member wrote.",
   "check.sentence_fact_not_cited": "A quotation, date, figure or name in a sentence is in nothing it cites.",

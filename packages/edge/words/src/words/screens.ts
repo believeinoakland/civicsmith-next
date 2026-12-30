@@ -12336,7 +12336,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.case.exclusion-why-needed": { en: "Say why it is left out." },
   "screen.case.explain": { en: "Explain it" },
-  "screen.case.in-conflict-words": { en: "What you say of conflict {n}" },
+  "screen.case.in-conflict-words": { en: "What you say of contradiction {n}" },
   "screen.case.in-exclusion": { en: "Left out, number {n}" },
   "screen.case.not-recomputed": {
     en: "This workbook wasn't worked out again here, and the case says so. You may add the team's own words on it.",
@@ -12380,7 +12380,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "Say what bears on a claim of this case and isn't in it. Nothing else needs a mention.",
   },
   "screen.case.contradicted-where": {
-    en: "The conflict stands there, or on the page of a question that this finding rests on.",
+    en: "The contradiction stands there, or on the page of a question that this finding rests on.",
   },
   "screen.case.left-out-means": { en: "What this case doesn't cover, so that readers know its limits." },
   "screen.case.left-out-none": {
@@ -12759,7 +12759,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.home-copy": { en: "A copy goes along, in which this is covered:" },
   "screen.case.home-copy-left-out": { en: "The copy also leaves out:" },
   "screen.case.home-copy-followed": {
-    en: "In these places the copy may show it more closely, so somebody who knows the covered words to be one of a few could tell which:",
+    en: "In these places the copy may show it more closely. Someone who suspects a few words could check which one fits:",
   },
   "screen.case.home-copy-followed-do": {
     en: "If it is in a table, cover all of the table.",
@@ -13226,10 +13226,6 @@ const INSIDE_SCREEN_WORDS = {
     en: "The case doesn't name it. It says only that something was left out.",
   },
   "screen.publish.left-way": { en: "Connect it again on the question's page, and conclude again" },
-  "screen.publish.left-from-basis": { en: "On the question, but not in the version that this case states" },
-  "screen.publish.left-from-version": { en: "In another version of the answer" },
-  "screen.publish.left-from-withdrawn": { en: "Withdrawn since" },
-  "screen.publish.left-from-held-without": { en: "Cleared, since the claim holds without it" },
   "screen.publish.ended-last": { en: "Its last day in force:" },
   "screen.publish.ended-latest": { en: "Its last day in force, at the latest:" },
   "screen.publish.ended-shown": { en: "What shows that:" },

@@ -49,6 +49,8 @@ test("every op these screens ask for is the one its owner has under that name", 
       ...{ ...publicRead, ...looks, ...reading, ...copies, ...success, ...time, ...entities, ...norms },
       ...{ ...inbox, ...text, ...evidence, ...renditions, ...credentials, ...signing, ...journal },
       ...{ ...docket, ...docketInbox, ...docketSigning, ...find, ...imports, ...arrivals, ...lenses },
+      // `substrate/norms` has one of that name too, of a rule's versions.
+      versionsOf: citing.versionsOf,
     } as unknown as Parameters<typeof misnamed>[1]),
     [],
   );

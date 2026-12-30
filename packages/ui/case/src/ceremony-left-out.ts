@@ -33,13 +33,6 @@ const isLeft = (one: CaseNotice): one is Left =>
 const isEndLeft = (one: CaseNotice): one is Ended => one.notice === "duty_ended" && one.stated !== "shown";
 export const isOfLeftOut = (one: CaseNotice): boolean => isLeft(one) || isEndLeft(one);
 
-const FROM: Readonly<Record<Left["from"], Phrase>> = {
-  basis: "screen.publish.left-from-basis",
-  version: "screen.publish.left-from-version",
-  withdrawn: "screen.publish.left-from-withdrawn",
-  held_without: "screen.publish.left-from-held-without",
-};
-
 /** The thing by the name that the case has or would have for it, else by its own page. */
 function thingHere(view: CeremonyView, { thing, of }: Pick<Left, "thing" | "of">): View {
   if (thing !== null) return thingCalled(thing as LeftOutThing);
@@ -57,7 +50,7 @@ const leftRow = (view: CeremonyView, one: Left, at: number): View =>
     key: `${one.notice}-${at}`,
     mark: withIcon("sever"),
     words: strong(thingHere(view, one)),
-    beneath: line(findingHere(view, String(one.finding)), said(FROM[one.from])),
+    beneath: line(findingHere(view, String(one.finding)), said(codeWord("case-checks.left-from", one.from))),
     says: layout(
       "stack",
       one.notice === "support_left_out"
