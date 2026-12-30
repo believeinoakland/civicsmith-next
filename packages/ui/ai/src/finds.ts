@@ -4,7 +4,6 @@
 import { codeWord, itemKindWords } from "@civicsmith/edge-words";
 import {
   act,
-  called,
   field,
   hint,
   layout,
@@ -19,7 +18,7 @@ import {
 import { type Names, named } from "./beside.ts";
 import { spoken } from "./conversation.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { type Known, line, memberNamed, space } from "./parts.ts";
+import { type Known, space } from "./parts.ts";
 
 export type Finds = Answer<"finds">;
 type Find = Finds["items"][number];
@@ -29,19 +28,6 @@ const OFFERED = itemKindWords({
   name: "find_offered",
   says: ["supports", "cuts_against", "unclear"],
 } as unknown as Parameters<typeof itemKindWords>[0]);
-
-/** What was found for the question and set aside, the newest first; nothing where none was. */
-// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-export const asideShown = (
-  aside: Reading<{ readonly given: Finds }>,
-  { names, known }: { readonly names: Names; readonly known: Known },
-): View | null =>
-  aside.is === "read" && aside.value.given.items.length === 0
-    ? null
-    : state(aside, ({ given: { items, next } }) => [
-        layout("sheet", ...items.map((one) => findRow(one, names, known))),
-        next === null ? null : layout("small", said("screen.assistant.finds-more")),
-      ]);
 
 /** What was found for the question, the newest first, whichever way it bears. */
 // canon:zq7qze — The system's judgment of a find is a labeled signal, never a grade, a stored score or a ranking
@@ -60,7 +46,7 @@ export const findsShown = (
   );
 
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
-function findRow({ find, found, heldLater, signal, at, setAside }: Find, names: Names, known: Known): View {
+function findRow({ find, found, heldLater, signal, at }: Find, names: Names, known: Known): View {
   const why = `aside-${find}`;
   const signals = OFFERED?.says(signal.bears) ?? null;
   return row({
@@ -87,26 +73,17 @@ function findRow({ find, found, heldLater, signal, at, setAside }: Find, names: 
       heldLater === null
         ? null
         : layout("small", said("screen.assistant.held-later"), space, named(heldLater, names, known)),
-      setAside === null
-        ? layout(
-            "stack",
-            signal.bears === "cuts_against" ? layout("small", said("screen.assistant.aside-published")) : null,
-            field({ name: why, label: "screen.assistant.aside-why", takes: "line", ownWords: true }),
-            layout(
-              "acts",
-              act(OPS.setFindAside, {
-                key: find,
-                reason: "own",
-                tone: "quiet",
-                args: ({ typed }) => ({ find, why: typed(why).trim() || null }),
-              }),
-            ),
-          )
-        : layout(
-            "small",
-            line(said("screen.assistant.aside"), memberNamed(setAside.by), moment(setAside.at)),
-            called("."),
-          ),
+      signal.bears === "cuts_against" ? layout("small", said("screen.assistant.aside-published")) : null,
+      field({ name: why, label: "screen.assistant.aside-why", takes: "line", ownWords: true }),
+      layout(
+        "acts",
+        act(OPS.setFindAside, {
+          key: find,
+          reason: "own",
+          tone: "quiet",
+          args: ({ typed }) => ({ find, why: typed(why).trim() || null }),
+        }),
+      ),
     ),
   });
 }
