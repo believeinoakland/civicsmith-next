@@ -80,3 +80,4 @@
 - 09:27 Port #37 = session_012hdw2S8fAjPYSjakR6c27a has taken over from #36; it lands claude/br-14b next. Tell IT, not #36, that #18 has begun
 - 09:35 Bob: refresh now. Page updated by claude/sm-b17-handover-2; prompt in runs/PROMPT-PORT-B18.md
 - 15:10 page rewritten (PR 1327) after 1322: portions/ends are DONE by Port #37; split by Arch #34 + Port #38; prompt in runs/PROMPT-PORT-B18.md. No code onto main until joint 39 is in
+- 15:06 FINAL, by Arch #34 and Port #38: the page's section A stands as written, substrate/office-acts (1261) included: it is #18's, no need to ask. NEXT FREE ITEM IS 1301, not 1300 (1300 is a ruling of Bob's); 1261 keeps its number. The freeze on code until joint 39 is merged holds
