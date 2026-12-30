@@ -50,10 +50,6 @@ Packages both change, in different files: slice/success-records (36: act-told.ts
 - Stay open: n98e54kzd and nh6e832yy (Port B; ../br-every-day/left.md).
 - Canon (Arch): body.md, "For the canon"; then `canon package-keys packages/ui/matter`.
 
-## Where it stands (30 December, about 07:45 UTC)
-- Head 7d6bdf434, with origin/main 358fb4b6a (1308). Whole typecheck and 26 key lists pass on it. No pull request is open.
-- Read by nobody but the builder: commit "the case of a law of the list stands on a law in force for some months alone" (between.cases.ts), and the merges.
-- The runner goes on by itself (state.json and progress.txt in runs/). If it says stopped, find the cause, mend, start it again: it goes on from there. Don't pause it with a signal: its checks end with it.
-- When it says ended: put the count of avoidable runs in body.md where RUNS stands, open the pull request, unsubscribe.
-- ids-final.txt has 26 ids: n98e54kzd is met whole with 1308, and five contract notices on inForceTurns and portionRelation are done here.
-- Avoidable runs so far: 1. slice/norm-answers test/between.test.ts ran twice, since a new case had a policy override a statute, which record_policy_override refuses (not_a_policy); five readings, the builder's too, missed it. Besides, two checks (slice/success-records, ui/assets) were cut off at 07:36 by the builder's pause of the runner and began anew at 07:42; the log ends in the type checks, so no test file is known to have begun.
+## Ended (30 December, 08:45 UTC)
+The whole list passed. 29 files ran twice, as body.md says. ids-final.txt has 26 ids. After the merge: notices-done, and the canon as above.
+Read by nobody but the builder: a594e4cf6, the mend of edge/words and ui/wizards, and the merges (clean).

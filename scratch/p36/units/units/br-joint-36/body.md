@@ -18,6 +18,9 @@ What a case states is held to the evidence it carries (item 1086). A finding's c
 11. A name of one word passes, and nobody is told, where the evidence has that word in small letters: "Grant" by "the grant". *Tradeoff:* a wrong surname that is also a common word goes unseen; to refuse it would refuse "the Council" where the paper has "the council".
 12. A chosen title, an office or a rule that the case itself gives may be named anywhere in it, though the evidence for that text doesn't have it.
 
+13. A cure is shown by the papers that were laid before the rule for the later act, where the case doesn't carry what was named for that act: it carries those papers anyway, since it states that the rule was followed.
+14. An outcome that nothing carried shows takes the act along that it alone would bring into the case.
+
 # 2. What was suggested against a case is decided on before signing, and the case says what it leaves out (unit 12a; item 1257)
 
 **Before a case is signed, an owner decides on each thing an AI suggested against its claims** (items 1089, 1227, 1228, 1232 to 1237, 1239 and 1244; notices unit 12a), **and the case says what it leaves out against them**.
@@ -108,6 +111,23 @@ It also takes in, for a case that rests on a duty with limits, the documents tha
 - `4jh774`: `slice/case-preparation` also asks what an owner has still to decide on.
 - Of 3: `0wm9wa`, `894grr`: the owners' choice of name, title or both is built.
 - Of the three together: `q0306b`, `0wm9wa`: what a case says it leaves out never gives a name kept inside.
+
+# Left open
+
+- `slice/case-checks` `CarriedInCase` has a flaw notice, raised here: where the breach of a harm put right stands on another case's finding alone, and nothing carried shows that the harm was put right, the papers of that rule still come along, and the case is refused until the owner takes the rule out or adds the evidence. Nothing false is published.
+- `natt9wj3h`: a cure by which the office undid its act is carried into no case yet.
+
+# The tests
+
+All 24 packages of the list have passed here, one run each at the last state of their code; the packages whose tests need a certain machine are `ci`'s.
+
+**22 runs of a test file could have been avoided.** All of them hang on six faults that the readings before the runs should have found, since each could be seen in the text:
+- `tool/case-checker`, 7: an old case expected what held before unit 11, and its mend had the package's other six files run again.
+- `slice/case-checks`, 9: that a passage which nobody compared with its page no longer counts for a finding was thought of in no test. `judging` failed, and the helper that mends it had eight files run again.
+- `slice/success-records`, 1: `act-told`, by a fault of the program that it rightly found.
+- `slice/case-signing`, 1: `beside`, the same cause as in `slice/case-checks`, for a paper given in confidence.
+- `edge/words`, 3: words that Civicsmith avoids, and codes without words, in a package whose rules for that stand beside it.
+- `ui/case`, 1: a test took the act of another package that has the same name.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

@@ -107,7 +107,12 @@ Who must act is said in `docs/engineering/slices/port/owed/`: `ui-plans.md`, `ui
 
 # Test runs that could have been avoided
 
-RUNS
+29 test files ran a second time:
+- **26, because `main` came in halfway.** Every new and changed file was run first, for all the packages, and the packages' checks after them. Pull request 1308 was taken in between, and changed contracts beneath, so the record asked for those files again. Had each package's files been followed at once by its check, or `main` been left until the end, most of these would not have run twice. Two of them, of `ui/wizards`, would have run again in any case, since its code was mended after.
+- **1, `between` of `slice/norm-answers`:** a new case had a policy override a statute, which the program refuses. Reading it against `record_policy_override` would have shown that.
+- **2, `bound` and `say` of `edge/words`:** two new words broke the list's own rules, and a new code was listed nowhere. Reading them against those rules would have shown that.
+
+What passed for `kernel/instance`, `kernel/members`, `slice/norm-answers` and `slice/determinations` was run before 1308 came in, and `ci` runs again what of it that changed.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
