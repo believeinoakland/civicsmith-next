@@ -13,11 +13,12 @@ import {
   type View,
   type ViewPart,
 } from "@civicsmith/ui-shell";
-import type { Finished, StepName, StepTold } from "../../contract.ts";
+import type { Finished, StepName } from "../../contract.ts";
 import { missingSaid } from "./account.ts";
 import type { Fault } from "./asks.ts";
 import type { Flow, State } from "./flow.ts";
 import { button, faultSaid, line, lines, type Own, own, says } from "./parts.ts";
+import { lastStep, runsNow, updated } from "./update.ts";
 
 const STEPS: readonly StepName[] = [
   ...(["check", "file_stores", "gateways", "main_first", "image", "member"] as const),
@@ -36,7 +37,8 @@ const partSaid = (of: string): View => (isPart(of) ? says(`part.${of}`) : identi
 
 /** One step: how it stands, and of what it is about, what was left out and what is waited for. */
 // canon:s3kdm8 — Each install step is named and reported as it happens
-function stepSaid(step: StepName, told: readonly StepTold[], next: StepName, isStopped: boolean): View {
+function stepSaid(step: StepName, { kept, steps: told, next, fault }: State): View {
+  const isStopped = fault !== null;
   const mine = told.filter((one) => one.step === step);
   const [here, at] = [STEPS.indexOf(next), STEPS.indexOf(step)];
   const isNow = here === at;
@@ -54,7 +56,7 @@ function stepSaid(step: StepName, told: readonly StepTold[], next: StepName, isS
   const working = isNow ? mine.find((one) => one.is === "working") : undefined;
   return row({
     key: step,
-    words: isNow ? strong(says(`work.${step}`)) : says(`work.${step}`),
+    words: isNow ? strong(says(lastStep(kept, step))) : says(lastStep(kept, step)),
     end: tag(own(word), { as }),
     says: [
       working?.is === "working"
@@ -69,9 +71,11 @@ function stepSaid(step: StepName, told: readonly StepTold[], next: StepName, isS
 }
 
 /** The ways on from a stop, by what it was. */
-function waysOn(flow: Flow, fault: Fault): ViewPart {
+function waysOn(flow: Flow, fault: Fault, isUpdate: boolean): ViewPart {
   const goesOn = button("stop.go-on", "stop.go-on-means", () => flow.work(), { tone: "primary" });
-  const choices = button("stop.choices", "back-means", () => flow.goes("choices"), { tone: "quiet" });
+  const choices = button("stop.choices", "back-means", () => flow.goes(isUpdate ? "update" : "choices"), {
+    tone: "quiet",
+  });
   const leaves = button("leave", "leave-means", () => flow.leaves(), { tone: "quiet" });
   if (fault === "unreached" || !("step" in fault)) return layout("acts", goesOn, choices);
   const checks = button(
@@ -85,13 +89,26 @@ function waysOn(flow: Flow, fault: Fault): ViewPart {
   );
   const looks = button("accounts.again", "accounts.again-means", () => flow.looksAnew(), { tone: "primary" });
   if (fault.code === "account_unready") return layout("acts", checks, leaves);
+  const isOther = fault.code === "plan_other" || fault.code === "version_other" || fault.code === "version_older";
+  if (isUpdate && isOther)
+    return layout(
+      "acts",
+      button("update.open", "update.open-means", () => flow.opensInstaller()),
+      leaves,
+    );
   if (fault.code === "plan_other" || fault.code === "name_taken") return layout("acts", looks, choices, leaves);
   return layout("acts", goesOn, leaves);
 }
 
 // canon:bs3rhx — An install resumes after a lost connection, completes or rolls back a partial state, and runs one at a time
-export function work(flow: Flow, { kept, steps, next, isResumed, isSlow, barred, fault }: State): ViewPart {
-  const head = heading(own("purpose"), own("work.heading"), says("work.says", { account: kept.account?.name ?? "" }));
+export function work(flow: Flow, state: State): ViewPart {
+  const { kept, isResumed, isSlow, barred, fault } = state;
+  const isUpdate = kept.does === "update";
+  const head = heading(
+    own(isUpdate ? "update.purpose" : "purpose"),
+    own(isUpdate ? "update.work" : "work.heading"),
+    says("work.says", { account: kept.account?.name ?? "" }),
+  );
   if (barred !== null)
     return [
       head,
@@ -104,8 +121,14 @@ export function work(flow: Flow, { kept, steps, next, isResumed, isSlow, barred,
   return [
     head,
     isResumed ? layout("note", says("work.resumed")) : null,
-    fault === null ? null : section(own("stop.heading"), [faultSaid(fault, kept.isBegun), waysOn(flow, fault)]),
-    layout("sheet", ...STEPS.map((step) => stepSaid(step, steps, next, fault !== null))),
+    fault === null
+      ? null
+      : section(own("stop.heading"), [
+          faultSaid(fault, kept.isBegun),
+          isUpdate ? layout("note", runsNow(flow, state, fault)) : null,
+          waysOn(flow, fault, isUpdate),
+        ]),
+    layout("sheet", ...STEPS.map((step) => stepSaid(step, state))),
     isSlow ? layout("note", says("work.slow")) : null,
   ];
 }
@@ -120,7 +143,7 @@ const shownOnce = ({ password, probe }: NonNullable<Finished["once"]>): ViewPart
 
 // canon:memrfj — The installer checks that no logging job in the account records who opens which file
 // canon:5msw7y — The installer says "done" only when it has read back that each part is serving the release
-const checksSaid = ({ release, logging }: Finished): View =>
+export const checksSaid = ({ release, logging }: Finished): View =>
   layout(
     "sheet",
     row({
@@ -141,7 +164,9 @@ const checksSaid = ({ release, logging }: Finished): View =>
 /** How the work ended. A page that was opened again afterwards has no password to show, and says so. */
 // canon:r5n5sz — A member whose upload fails is left unbound, never bound to nothing, and no success is reported over it
 // canon:k9xjjb — Who controls the copy is told as practical steps
-export function done(flow: Flow, { kept, finished }: State): ViewPart {
+export function done(flow: Flow, state: State): ViewPart {
+  const { kept, finished } = state;
+  if (kept.does === "update") return updated(flow, state);
   if (finished === null)
     return [
       heading(own("purpose"), own(kept.isWhole ? "was.heading" : "done.title-part"), says("was.says")),

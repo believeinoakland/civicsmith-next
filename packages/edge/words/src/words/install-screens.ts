@@ -52,6 +52,13 @@ export const INSTALL_SCREEN_WORDS = {
   "screen.install.ask.no": { en: "No, or I'm not sure it's ready" },
   "screen.install.ask.no-means": { en: "Walks you through it in four short steps." },
 
+  "screen.install.ask.there": { en: "Does your team already have a Civicsmith?" },
+  "screen.install.ask.there-says": {
+    en: "Then you can update it, finish setting it up, or remove it, with nothing to choose first.",
+  },
+  "screen.install.ask.look": { en: "Look at what our account holds" },
+  "screen.install.ask.look-means": { en: "Goes on to Cloudflare's permission. Nothing is created." },
+
   // The four short pages for somebody without an account.
   "screen.install.guide.step": { en: "Step {step} of 4" },
   "screen.install.guide.cost": { en: "What it costs" },
@@ -296,7 +303,21 @@ export const INSTALL_SCREEN_WORDS = {
   "screen.install.held.go-on-means": {
     en: "Finishes it by the choices it was begun with. Nothing already done is done again.",
   },
-  "screen.install.held.can-not-go-on": { en: "Its choices can't be read, so it can't be gone on with." },
+  "screen.install.held.begun-unread": {
+    en: "Setting it up or removing it was begun, and by what choices can't be read. It can only be removed.",
+  },
+  "screen.install.held.begun-silent": {
+    en: "By what choices it was begun couldn't be read just now. Look at the account again in a few minutes.",
+  },
+  "screen.install.held.updating": { en: "An update of it was begun and isn't finished." },
+  "screen.install.held.update": { en: "Update “{name}”" },
+  "screen.install.held.update-means": {
+    en: "Opens the page of updates. An update keeps its records, members and settings.",
+  },
+  "screen.install.held.remove": { en: "See what removing “{name}” would delete" },
+  "screen.install.held.remove-means": { en: "Lists all that would go. Nothing is deleted by looking." },
+  "screen.install.held.none": { en: "This account holds no Civicsmith" },
+  "screen.install.held.none-says": { en: "The installer looked, and found none in this account." },
   "screen.install.held.alongside": { en: "Install yours alongside" },
   "screen.install.held.alongside-says": {
     en: "For another team in the same account. Each has its own short name, address, members and record, and neither can read the other's. Whoever can sign in to the account controls both.",
@@ -525,7 +546,7 @@ export const INSTALL_SCREEN_WORDS = {
   "screen.install.stop.parts_lag": {
     en: "Not every part runs this release yet. That can take a while at Cloudflare. Go on in a few minutes. Still waited for:",
   },
-  "screen.install.stop.name_not_typed": { en: "What you typed isn't its short name. Nothing was removed." },
+  "screen.install.stop.name_not_typed": { en: "What you typed isn't its short name. Nothing was deleted by this." },
   "screen.install.stop.still_there": { en: "Cloudflare would not remove this:" },
 
   // H: it is ready.
@@ -585,6 +606,207 @@ export const INSTALL_SCREEN_WORDS = {
     en: "Asks Cloudflare for the permission again and makes a new password, as long as nobody has claimed your team's Civicsmith.",
   },
   "screen.install.was.other": { en: "Set up another one" },
+
+  // Removing a Civicsmith: what goes, what stays, each thing as it goes, and the end.
+  "screen.install.remove.heading": { en: "Remove “{name}”?" },
+  "screen.install.remove.says": { en: "Read what would be deleted, for good. Reading it deletes nothing." },
+  "screen.install.remove.begun": {
+    en: "A removal of this was begun and not finished. What is gone is gone for good. Here is what is still there.",
+  },
+  "screen.install.remove.goes": { en: "What would be deleted, for good" },
+  "screen.install.remove.record": { en: "Everything in its record" },
+  "screen.install.remove.record-says": {
+    en: "Every project, question, note, finding and case, the settings, and every member's account and sign-in, the administrators' too.",
+    protected: true,
+  },
+  "screen.install.remove.captured": { en: "The documents and evidence its members collected" },
+  "screen.install.remove.published": { en: "The files of what the team published" },
+  "screen.install.remove.files": { en: "Files in there: {count}." },
+  "screen.install.remove.files-least": { en: "Files in there: at least {count}. The installer stopped counting." },
+  "screen.install.remove.files-unknown": { en: "How many files are in there couldn't be told." },
+  "screen.install.remove.address": { en: "Its address, which stops answering" },
+  "screen.install.remove.address-says": { en: "Links to it and to what the team published there stop working." },
+  "screen.install.remove.programs": { en: "Its programs" },
+  "screen.install.remove.programs-note": {
+    en: "If its setup wasn't finished, the installer's own note of how far it was goes too.",
+  },
+  "screen.install.remove.containers": { en: "The containers that some of its programs run in" },
+  "screen.install.remove.gateways": { en: "Its AI gateways" },
+  "screen.install.remove.images": { en: "What was built in the account for its containers" },
+  "screen.install.remove.stays": { en: "What stays" },
+  "screen.install.remove.stays-gateways": { en: "Its AI gateways" },
+  "screen.install.remove.stays-gateways-says": {
+    en: "You declined leave for the way to AI, so the installer can't delete them. You can, at Cloudflare, under AI, AI Gateway.",
+  },
+  "screen.install.remove.stays-providers": { en: "AI providers that the account was told of" },
+  "screen.install.remove.stays-providers-says": {
+    en: "They belong to the whole account, and another Civicsmith in it may use them.",
+  },
+  "screen.install.remove.stays-unlooked": {
+    en: "You declined leave for the way to AI, so the installer didn't look whether the account was told of AI providers. If it was, they stay.",
+  },
+  "screen.install.remove.stays-unseen": {
+    en: "The installer saw no AI gateway of its. If you declined leave for the way to AI, it didn't look for AI providers that the account was told of, and they stay.",
+  },
+  "screen.install.remove.stays-strange": { en: "Things whose names begin like its own" },
+  "screen.install.remove.stays-strange-says": {
+    en: "The installer can't tell whose they are, so it leaves them as they are.",
+  },
+  "screen.install.remove.stays-keys": {
+    en: "AI keys that the team pasted, if it did, stay in the account's Secrets Store at Cloudflare. The installer doesn't look there.",
+  },
+  "screen.install.remove.stays-account": {
+    en: "The Cloudflare account and its plan stay. Cloudflare goes on charging for the plan until you cancel it there.",
+  },
+  "screen.install.remove.stays-copies": {
+    en: "Copies that other people have of what the team published aren't touched.",
+  },
+  "screen.install.remove.confirm": { en: "Before you delete it" },
+  "screen.install.remove.export": {
+    en: "The installer keeps no copy. If anything should be kept, its administrators export it first, in its Settings, before you go on.",
+    protected: true,
+  },
+  "screen.install.remove.no-way-back": {
+    en: "As soon as you begin, the address that Cloudflare gives it is closed, and it can only be removed from then on, even if the removal stops before anything is deleted. An address of your team's own answers until the end.",
+    protected: true,
+  },
+  "screen.install.remove.type": { en: "To confirm, type its short name" },
+  "screen.install.remove.type-help": {
+    en: "Its short name is {name}. Typing it makes sure that the right Civicsmith is removed.",
+  },
+  "screen.install.remove.go": { en: "Delete it for good" },
+  "screen.install.remove.go-means": {
+    en: "Closes it and deletes all that is listed under “What would be deleted, for good”. Nobody can undo this.",
+    protected: true,
+  },
+  "screen.install.remove.back-means": { en: "Goes back to what the account holds. Nothing is deleted." },
+  "screen.install.remove.elsewhere": {
+    en: "Another tab or window of this browser is installing, updating or deleting just now. Nothing was deleted by this. Try again when that one is done.",
+  },
+  "screen.install.remove.going": { en: "Deleting “{name}”" },
+  "screen.install.remove.going-says": {
+    en: "Leave this page open. Files go a few hundred at a time, so many files take a while.",
+  },
+  "screen.install.remove.is-gone": { en: "Deleted" },
+  "screen.install.remove.is-left": { en: "Still there" },
+  "screen.install.remove.slow": { en: "No answer just now. Trying again." },
+  "screen.install.remove.stop-made": {
+    en: "Whatever was deleted before this is gone for good. Look again to see what is still there.",
+  },
+  "screen.install.remove.stop-nothing": { en: "Nothing was deleted by this." },
+  "screen.install.remove.again": { en: "See what is still there" },
+  "screen.install.remove.again-means": { en: "Reads it again. Reading deletes nothing." },
+  "screen.install.remove.account": { en: "Look at the account" },
+  "screen.install.remove.allow": {
+    en: "For a removal Cloudflare asks for the same permission. Nothing is deleted before you have read what goes and typed the short name.",
+  },
+  "screen.install.remove.declined": { en: "Permission was not given, so nothing more was deleted. You can ask again." },
+  "screen.install.remove.failed": {
+    en: "The permission didn't arrive. That happens when it takes over 15 minutes, or when Cloudflare's page was opened in another browser. Nothing more was deleted. Try again.",
+  },
+  "screen.install.remove.ended": {
+    en: "The permission has ended, as it does after a short time. What was deleted is gone for good. Once you approve again you see what is still there, and nothing more goes before you type the short name again.",
+  },
+  "screen.install.removed.heading": { en: "“{name}” is removed" },
+  "screen.install.removed.says": {
+    en: "At the end the installer looked again. Of what it may delete, it found nothing more in the account that it can tell was part of it.",
+  },
+  "screen.install.removed.no-list": {
+    en: "What was deleted and what stays was listed as it ended, and isn't kept anywhere. To see what is left of it, look at Cloudflare for names that begin with its short name.",
+  },
+  "screen.install.removed.gone": { en: "What was deleted" },
+  "screen.install.removed.earlier": {
+    en: "If a removal of it was begun before, what went then isn't in this list.",
+  },
+  "screen.install.removed.unseen": { en: "What the installer didn't see go" },
+  "screen.install.removed.unseen-says": {
+    en: "These were to be deleted, and no answer said that they were: one may have been lost on the way. Look for them at Cloudflare:",
+  },
+  "screen.install.removed.install": { en: "Set up a new Civicsmith" },
+  "screen.install.removed.install-means": {
+    en: "Goes on to your choices, or to the check where you have made them. Nothing is created yet.",
+  },
+
+  // Updating.
+  "screen.install.update.heading": { en: "Update your team's Civicsmith" },
+  "screen.install.update.purpose": { en: "Puts a newer release in place of the one that your team's Civicsmith runs." },
+  "screen.install.update.says": {
+    en: "For whoever holds your team's Cloudflare account. An update changes Civicsmith's own programs, and leaves records, members and settings alone.",
+  },
+  "screen.install.update.release": { en: "This update: release {version}" },
+  "screen.install.update.chosen": {
+    en: "The release named by the link you opened. Your Civicsmith's Settings, Updates gives such a link for the release that an administrator chose. This page installs that release and no other.",
+  },
+  "screen.install.update.not-chosen": {
+    en: "This is the release that the installer holds. Go on only if an administrator chose it in your Civicsmith, under Settings, Updates, or if it is the one that already runs there.",
+  },
+  "screen.install.update.holds": { en: "This installer holds release {version}." },
+  "screen.install.update.name": { en: "Which Civicsmith, by its short name" },
+  "screen.install.update.ai-help": {
+    en: "Optional. Those it already has stay, whether you tick them here or not. Tick one to add it. Each takes up to 2 GB in your team's account.",
+  },
+  "screen.install.update.runs-on": {
+    en: "If a step stops, this page says which release your team's Civicsmith then runs, as far as the installer can tell, and you can go on from there.",
+  },
+  "screen.install.update.go": { en: "That is so: go on" },
+  "screen.install.update.go-means": {
+    en: "Asks Cloudflare for the permission, if the installer has none. Nothing is changed yet.",
+  },
+  "screen.install.update.which": { en: "Which Civicsmith do you want to update?" },
+  "screen.install.update.which-says": { en: "Choose the one of your team. Choosing changes nothing." },
+  "screen.install.update.which-use": { en: "Update “{name}”" },
+  "screen.install.update.which-use-means": { en: "Goes on to check the account. Nothing is changed yet." },
+  "screen.install.update.none": {
+    en: "The accounts that this sign-in shows hold no Civicsmith. Sign in at Cloudflare with the account of your team.",
+  },
+  "screen.install.update.none-named": {
+    en: "The accounts that this sign-in shows hold no Civicsmith of this short name. Sign in at Cloudflare with the account of your team. The short name is:",
+  },
+  "screen.install.update.hidden": {
+    en: "Cloudflare doesn't let you see into this account, so the installer can't tell what it holds.",
+  },
+  "screen.install.update.from": { en: "It runs release {before}. This update brings release {version}." },
+  "screen.install.update.from-unknown": {
+    en: "Which release it runs isn't known. This update brings release {version}.",
+  },
+  "screen.install.update.name-ready": { en: "Your team's Civicsmith is there." },
+  "screen.install.update.name-not": {
+    en: "There is no Civicsmith of this short name that can be updated: its setup or a removal may have stopped halfway. Look at what the account holds.",
+  },
+  "screen.install.update.name-taken": {
+    en: "Something in the account has a name that this release needs, and isn't known to be part of your team's Civicsmith. It is left as it is. Ask whoever looks after the account whether it may go. It is called:",
+  },
+  "screen.install.update.not-all": { en: "“Update now” opens when every line is ready." },
+  "screen.install.update.install": { en: "Update now" },
+  "screen.install.update.install-means": { en: "Puts this release in place of the one that runs, step by step." },
+  "screen.install.update.work": { en: "Updating your team's Civicsmith" },
+  "screen.install.update.hand_over": { en: "Finish the update" },
+  "screen.install.update.runs-as-it-did": { en: "Your team's Civicsmith runs as it did before." },
+  "screen.install.update.runs-old": { en: "Your team's Civicsmith still runs release {version}, as before." },
+  "screen.install.update.runs-new": {
+    en: "The main program of your team's Civicsmith is of release {version} already. Some of its other parts may not be yet. Go on to finish.",
+  },
+  "screen.install.update.runs-unknown": {
+    en: "Which release your team's Civicsmith runs just now can't be told from here. Go on, and the installer looks.",
+  },
+  "screen.install.update.open": { en: "Look at what the account holds" },
+  "screen.install.update.open-means": {
+    en: "Opens the installer's first page, where you can see it, go on with it, or remove it.",
+  },
+  "screen.install.update.done": { en: "Your team's Civicsmith is updated" },
+  "screen.install.update.was": { en: "Your team's Civicsmith was updated" },
+  "screen.install.update.done-says": { en: "It runs release {version}. It ran release {before}." },
+  "screen.install.update.done-says-new": { en: "It runs release {version}. Which one it ran before isn't known." },
+  "screen.install.update.kept": {
+    en: "An update doesn't touch its records, members or settings, nor any password or key of theirs.",
+  },
+  "screen.install.update.owes": {
+    en: "Your team's Civicsmith hasn't recorded yet which team makes its record. Until an administrator does that in it, it can sign no case and no complete copy. An update never does it for you.",
+  },
+  "screen.install.update.owes-name": { en: "A suggestion, and no more, is the short name it was installed by:" },
+  "screen.install.update.owes-unknown": {
+    en: "Whether an administrator still has to record which team makes its record couldn't be told.",
+  },
 
   // The regions a record can be near.
   "screen.install.region.wnam": { en: "western North America" },

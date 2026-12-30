@@ -1,4 +1,5 @@
 // Serving the installer's page and its files, as whoever builds the installer gives them.
+import { INSTALLER_PATHS } from "./paths.ts";
 
 /** What every one of them carries: the page runs and is styled by this address's own files alone, stands in no other
  *  site's page, speaks to nobody but the installer, and sends no form anywhere. */
@@ -28,7 +29,7 @@ export type PageFile = { readonly type: string; readonly body: string | Uint8Arr
 export type PageFiles = { readonly page: string; readonly files: ReadonlyMap<string, PageFile> };
 
 /** The addresses that the page draws. */
-const DRAWN: readonly string[] = ["/"];
+const DRAWN: readonly string[] = [INSTALLER_PATHS.install, INSTALLER_PATHS.update];
 
 export function pagesOf({ page, files }: PageFiles): (request: Request) => Promise<Response | null> {
   return async (request) => {
