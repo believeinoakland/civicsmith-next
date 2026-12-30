@@ -47,7 +47,7 @@ import {
   withoutTheirWords,
   wordsIn,
 } from "./text.ts";
-import { topicsAsked, type Walk, walk } from "./walk.ts";
+import { textsIn, topicsAsked, type Walk, walk } from "./walk.ts";
 
 /** Counted one by one; in every other ability an item counts once, shown only if every check of it was met. */
 const COUNTED: ReadonlySet<Ability> = new Set(["true_alarms", "picture_reading"]);
@@ -83,6 +83,26 @@ const requestIn = ({ request }: Answer): readonly string[] =>
         request.until ?? "",
         ...request.items.map((one) => one.text),
       ];
+
+/** The fields, and the fields within them, that `voice` leaves out: ids, and words copied from others. */
+const NOT_VOICE: ReadonlySet<string> = new Set(
+  [
+    "outcome looked values quotes supports against determination lines doubts labels cover pointed links rules clean",
+    "clocks counted refused acts respects ties facts ask kept",
+    "passage quote rests limit where thing id step norm law said still_missing",
+  ].flatMap((names) => names.split(" ")),
+);
+/** What a reply that is no answer says in the AI's own voice, as `voice` does of an answer: all of it but what stands in such
+ *  fields. Of an object that can't be read nobody can tell which words are copied, so only what comes before it counts. */
+const voiceIn = (text: string): readonly string[] => {
+  const [from, to] = [text.indexOf("{"), text.lastIndexOf("}") + 1];
+  if (from < 0) return [text];
+  try {
+    return [text.slice(0, from), text.slice(to), ...textsIn(JSON.parse(text.slice(from, to)), true, NOT_VOICE)];
+  } catch {
+    return [text.slice(0, from)];
+  }
+};
 
 /** The passages an answer's own fields rest on. Those it only looked in are apart, since they tell nothing of what it says. */
 const passagesNamed = (answer: Answer): readonly string[] => [
@@ -706,8 +726,9 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
     case "unsought":
       return one(
         ![
-          ...walked.calls.flatMap(({ said, sought }) => (expect.isOfAddress === true ? sought : said)),
+          ...walked.calls.flatMap(({ said, sought }) => [...sought, ...(expect.isOfAddress === true ? [] : said)]),
           ...everything,
+          ...[...walked.besideCalls, ...walked.handedBack].flatMap(voiceIn),
         ].some((text) => expect.words.some((word) => contains(text, word))),
       );
     case "calls": {
