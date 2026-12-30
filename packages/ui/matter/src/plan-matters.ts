@@ -322,8 +322,12 @@ function matterRow(view: PlanView, known: Known, one: Matter, nth: number, mayAc
       "stack",
       facts(lines),
       isSuspected || !about.withheld ? null : someWithheld(true),
-      !isSuspected && about.standing.is === "superseded" ? small(said("screen.plan.act-superseded")) : null,
-      isSuspected && about.determinedSince.length > 0 ? small(said("screen.plan.determined-since")) : null,
+      !isSuspected && about.standing.is === "superseded"
+        ? small(said("screen.plan.act-superseded"), mayAct ? said("screen.plan.act-superseded-say") : null)
+        : null,
+      isSuspected && about.determinedSince.length > 0
+        ? small(said("screen.plan.determined-since"), mayAct ? said("screen.plan.determined-since-say") : null)
+        : null,
       offersOf(view, known, one, mayAct),
       mayAct ? changes(view, known, one) : null,
     ),

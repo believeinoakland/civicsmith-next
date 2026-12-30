@@ -54,7 +54,10 @@ export const basisSaid = (told: Told): View =>
   );
 
 /** What the last day in force is of: the law, or the one provision of it that ended while the rest went on. */
-export function lastDayOf({ exact, portion }: NonNullable<Clock["ended"]>): View {
+export function lastDayOf({
+  exact,
+  portion,
+}: { readonly exact: boolean } & Partial<Pick<NonNullable<Clock["ended"]>, "portion">>): View {
   if (portion === undefined) return said(exact ? "screen.matter.law-last-day" : "screen.matter.law-last-day-latest");
   const key = exact ? "screen.matter.part-last-day" : "screen.matter.part-last-day-latest";
   return said({ key, values: { path: portion } });

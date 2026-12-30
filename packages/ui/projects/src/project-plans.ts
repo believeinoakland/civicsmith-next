@@ -30,18 +30,13 @@ type Listed = Answer<"plans">["items"][number];
 const titleSaid = ({ title: { words, gone } }: Listed): View =>
   words !== null ? written(words) : gone === "expunged" ? expunged : gap("withheld");
 
-/** The next day on which a member judges how a plan is going; nothing where none is ahead or that can't be read, which its
- *  own page tells. */
+/** The next day on which a member judges how a plan is going; nothing where none has a day yet or that can't be read,
+ *  which its own page tells. */
 // canon:qmmacp — The team's own checkpoint is never a finding about government, and a dependency date is never a legal deadline
 function nextCheckpoint(stands: Answer<"whereItStands"> | undefined): View | null {
-  const next = stands?.checkpoints[0];
-  return next === undefined
-    ? null
-    : together(
-        said("screen.project.plan-checkpoint"),
-        space,
-        next.day === null ? undetermined(said("screen.plan.day-untold")) : day(next.day),
-      );
+  // They come scenario by scenario, and one whose day can't be told yet may be the next or not.
+  const next = stands?.checkpoints.flatMap((one) => (one.day === null ? [] : [one.day])).sort()[0];
+  return next === undefined ? null : together(said("screen.project.plan-checkpoint"), space, day(next));
 }
 
 type Matter = PlanRead["given"]["plan"]["about"][number];

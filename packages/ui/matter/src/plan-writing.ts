@@ -25,7 +25,15 @@ import { datesMade, datesOf } from "./plan-dates.ts";
 import { lookedFor } from "./plan-looking.ts";
 import { matterPlain } from "./plan-matters.ts";
 import { missing, reasonOf, someWithheld, worded } from "./plan-parts.ts";
-import type { Category, Known, Offer, Option, PlanView, Writing } from "./plan-seen.ts";
+import {
+  type Category,
+  type Known,
+  type Offer,
+  type Option,
+  optionStated,
+  type PlanView,
+  type Writing,
+} from "./plan-seen.ts";
 import { whomGiven, whomTo } from "./plan-whom.ts";
 
 const CATEGORIES = [
@@ -44,7 +52,18 @@ const TIERS = [
 ] as const satisfies readonly NonNullable<Option["tier"]>[];
 
 const BLANK: Omit<Writing, "nth"> = {
-  ...{ option: null, category: "", serves: [], takesUp: null, whom: "", to: null, dates: [], dateFrom: "" },
+  ...{
+    option: null,
+    began: "",
+    category: "",
+    tier: "",
+    serves: [],
+    takesUp: null,
+    whom: "",
+    to: null,
+    dates: [],
+    dateFrom: "",
+  },
   ...{ cites: null, lobbies: null, restores: null, sought: null },
 };
 /** Opens the form for a new option, from an offer of the plan's where one is given. */
@@ -84,7 +103,15 @@ export function rewriteOption({ memory, remember }: PlanView, { things }: Known,
           alone: null,
           writing: {
             ...BLANK,
-            ...{ nth: memory.count, option: String(option), category, serves: serves.map(String), takesUp },
+            ...{
+              nth: memory.count,
+              option: String(option),
+              began: optionStated(one),
+              category,
+              tier: one.tier ?? "",
+              serves: serves.map(String),
+              takesUp,
+            },
             whom: to === null ? "nobody" : to.is,
             to: body === null ? null : { id: String(body), name: label(body) },
             dates: datesOf(one),
@@ -153,19 +180,21 @@ export type Remake = (change: Partial<Writing>) => void;
 type States = Taken<"writeOption">["states"];
 /** All that the form states, or what is missing of it. */
 function statesOf(writing: Writing, was: Option | undefined, given: Given): States | Missing {
-  const { typed, chosen, ticked } = given;
+  const { typed, ticked } = given;
   const { nth, category, takesUp, dates, lobbies, restores } = writing;
   const summary = worded(typed(`summary-${nth}`), was?.summary ?? null);
   if (summary.words === "") return missing("screen.plan.summary-needed");
   if (category === "") return missing("screen.plan.category-needed");
   const serves = ticked(`serves-${nth}`);
-  if (serves.length === 0) return missing("screen.plan.serves-needed");
+  // One that serves what the reader may not see goes on serving it, and may show none.
+  if (serves.length === 0 && was?.withheld !== true) return missing("screen.plan.serves-needed");
   const to = whomGiven(writing, was, given);
   if (to !== null && "missing" in to) return to;
   if (lobbies === null) return missing("screen.plan.lobbies-needed");
-  if (lobbies && restores === null && (was?.lobbies ?? null) === null) return missing("screen.plan.restores-needed");
-  const tier =
-    category === "legal" ? (TIERS.find((one) => one === chosen(`tier-${nth}`)) ?? was?.tier ?? "undetermined") : null;
+  // Left out only where it stands and is withheld from the reader, and so stays.
+  const isKept = was?.lobbies != null && was.lobbies.restores === null;
+  if (lobbies && restores === null && !isKept) return missing("screen.plan.restores-needed");
+  const tier = category === "legal" ? writing.tier || "undetermined" : null;
   const detail = worded(typed(`detail-${nth}`), was?.detail ?? null);
   const all = dates.map(({ key, nth: at, says, basis }) => {
     const old = was?.dates.find(({ date }) => date === key);
@@ -231,15 +260,18 @@ export function writingForm(view: PlanView, known: Known): View | null {
       datesMade(view, writing, remake),
       category !== "legal"
         ? null
-        : field({
-            ...{ name: `tier-${nth}`, label: "screen.action.tier", help: "screen.plan.tier-help", choices: "plain" },
-            takes: {
-              one: TIERS.map((value) => ({
-                value,
-                words: said(value === "undetermined" ? "screen.plan.tier-none" : codeWord("case-facts", value)),
-              })),
+        : choosingAtOnce({
+            ...{
+              name: `tier-${nth}`,
+              label: "screen.action.tier",
+              help: "screen.plan.tier-help",
+              stands: writing.tier,
             },
-            ...(was?.tier != null && { starts: was.tier }),
+            all: TIERS.map((value) => ({
+              value,
+              words: said(value === "undetermined" ? "screen.plan.tier-none" : codeWord("case-facts", value)),
+            })),
+            choose: (value) => remake({ tier: TIERS.find((one) => one === value) ?? "" }),
           }),
       lobbying(view, known, writing, remake),
       someWithheld(was?.withheld === true),
@@ -253,6 +285,7 @@ export function writingForm(view: PlanView, known: Known): View | null {
         ...{ key: "write", tone: "primary" },
         ...(option !== null && { label: "screen.plan.again-do" as const }),
         args: (given) => {
+          if (optionStated(was) !== writing.began) return missing("screen.plan.form-stale");
           const states = statesOf(writing, was, given);
           if ("missing" in states) return states;
           const reason = option === null ? null : reasonOf(given.typed(`why-${nth}`));

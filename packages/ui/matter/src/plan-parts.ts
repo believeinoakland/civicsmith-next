@@ -17,7 +17,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS, type Taken } from "./ops.ts";
 import { courtBefore, isIn, member, small, space, valueIn } from "./parts.ts";
-import type { Plan, PlanView } from "./plan-seen.ts";
+import type { Plan, PlanView, Suggested } from "./plan-seen.ts";
 
 export const missing = (key: Phrase): Missing => ({ missing: key });
 
@@ -49,6 +49,20 @@ export const reasonOf = (typed: string): { readonly words: string; readonly draf
 
 /** A sentence that begins with a word of the screen's, and says who. */
 export const withWhom = (words: Phrase, who: unknown): View => together(said(words), space, member(String(who)));
+
+// ---- what the machine made ----
+
+/** The fixed disclosure of the machine's: its run, and the version of the instructions it ran under. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:ar4tyb — The machine's disclosure stays on a suggestion and the option adopted from it, never on the actions or filings that follow
+export const disclosed = ({ run, instructions }: Pick<Suggested, "run" | "instructions">): View =>
+  small(
+    run === null
+      ? said("screen.plan.suggested-run-unread")
+      : instructions === null
+        ? said({ key: "screen.plan.suggested-version-unread", values: { run: String(run) } })
+        : said({ key: "screen.plan.suggested", values: { run: String(run), version: instructions.join(", ") } }),
+  );
 
 // ---- changing something of a plan ----
 

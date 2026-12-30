@@ -189,3 +189,161 @@ export const LEGAL: Arguments<Answer<"legalBeside">> = {
     ],
   },
 };
+
+const DUTY = "DUT-1";
+/** A scenario of three phases: one started whose checkpoint's day came, one that waits on its answer, and one that waits for a
+ *  duty; and one set aside. */
+export const SCENARIOS: Given["scenarios"] = [
+  {
+    scenario: "SCEN-1",
+    name: says("sn", "Records first"),
+    phases: [
+      {
+        key: "one",
+        name: says("s1", "Ask for the logs"),
+        options: ["OPTION-1"],
+        starts: { on: "start" },
+        started: true,
+        on: "2026-10-01",
+        sourceEnded: null,
+        checkpoint: {
+          afterDays: 7,
+          condition: says("c1", "The logs show the days of inspection."),
+          day: "2026-10-08",
+          with: "dev",
+          judged: null,
+        },
+        answersHostile: false,
+      },
+      {
+        key: "two",
+        name: says("s2", "Speak at the council"),
+        options: ["OPTION-4"],
+        starts: { on: "judged", phase: "one", met: true },
+        started: false,
+        on: null,
+        sourceEnded: null,
+        checkpoint: {
+          afterDays: 30,
+          condition: says("c2", "The draft standard names inspections."),
+          day: null,
+          with: null,
+          judged: null,
+        },
+        answersHostile: false,
+      },
+      {
+        key: "three",
+        name: says("s3", "If they refuse"),
+        options: [],
+        starts: { on: "occurrence", obligation: DUTY, occurrence: null, state: "overdue" },
+        started: "undetermined",
+        on: null,
+        sourceEnded: null,
+        checkpoint: null,
+        answersHostile: true,
+      },
+    ],
+    aside: null,
+    by: "dev",
+    at: AT,
+    withheld: false,
+  },
+  {
+    scenario: "SCEN-2",
+    name: says("sm", "Go public"),
+    phases: [
+      {
+        key: "one",
+        name: says("s4", "The story"),
+        options: ["OPTION-2"],
+        starts: { on: "start" },
+        started: true,
+        on: "2026-10-01",
+        sourceEnded: null,
+        checkpoint: {
+          afterDays: 1,
+          condition: says("c3", "The story ran."),
+          day: "2026-10-02",
+          with: "dev",
+          judged: null,
+        },
+        answersHostile: false,
+      },
+    ],
+    aside: { by: "ana", at: AT, why: says("sa", "The logs come first.") },
+    by: "dev",
+    at: AT,
+    withheld: false,
+  },
+];
+
+type SuggestedGiven = Arguments<Answer<"optionProposals">>;
+const suggested = (
+  proposal: string,
+  summary: string,
+  change: Partial<SuggestedGiven["proposals"][number]> = {},
+): SuggestedGiven["proposals"][number] => ({
+  proposal,
+  states: {
+    plan: "PLAN-1",
+    states: {
+      summary,
+      detail: null,
+      category: "grassroots",
+      serves: ["MATTER-1"],
+      to: { is: "undetermined" },
+      dates: [
+        { says: "Before the committee meets", basis: { basis: "dependency", precedes: "EVT-1", lead: 14 } },
+        { says: "Our own day", basis: { basis: "window", date: DAY } },
+      ],
+      tier: null,
+      lobbies: null,
+      takesUp: null,
+    },
+    why: "The committee sees the repair standard before the council does.",
+    from: ["INQ-1", "PLAN-0"],
+  },
+  run: "RUN-7",
+  instructions: ["plan-options 3"],
+  machine: true,
+  by: "ana",
+  at: AT,
+  became: null,
+  ...change,
+});
+/** What was proposed: by the assistant, one held and one set aside; and one by a member that was taken up. */
+export const SUGGESTED: SuggestedGiven = {
+  proposals: [
+    suggested("WPROP-2", "Ask the public works committee to put repairs on its agenda"),
+    suggested("WPROP-3", "Collect photos from every district", {
+      became: "set_aside",
+      aside: { by: "dev", at: AT, reason: "We have enough photos." },
+    }),
+    suggested("WPROP-4", "Records request: inspection logs", {
+      ...{ machine: false, run: null, instructions: null, by: "mai" },
+      became: { option: "OPTION-1" },
+      taken: { by: "dev", at: AT },
+    }),
+  ],
+  runs: [
+    { run: "RUN-7", at: AT },
+    { run: "RUN-5", at: "2026-10-04T16:12:00.000Z" },
+  ],
+  withheld: false,
+};
+export const NOTES: Arguments<Answer<"planNotes">> = {
+  items: [
+    {
+      is: "comment",
+      on: "OPTION-4",
+      says: says("n1", "The clerk takes comments by mail too."),
+      by: "mai",
+      at: AT,
+      historyAt: null,
+    },
+    { is: "comment", on: null, says: says("n2", "Let us look at this on Friday."), by: "dev", at: AT, historyAt: null },
+  ],
+  next: null,
+  withheld: false,
+};

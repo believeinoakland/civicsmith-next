@@ -43,10 +43,14 @@ export const matter: AnyScreen = defineScreen(matterImpl);
  *  question's, the plans of it that the reader may see, with opening one, which from a question is about that question.
  *
  *  Of a plan it gives what it points out, its matters, its options with their dates and what became of each, what the
- *  active profiles list beside a legal one, what was started, its line of time, where it stands and its history. Whoever
- *  takes part in its project, or contributes where it has none, adds and changes matters, writes options and decides on
- *  them, takes up what one needs prepared, pauses the plan and closes it. An option is started on the page of
- *  `ui/action` that a chosen one leads to. What is pointed out refuses nothing. No matter's outcome is chosen here, and
+ *  active profiles list beside a legal one, what was suggested and is no option yet, its scenarios with what each phase
+ *  waits for and its checkpoint, what was started, its line of time, its reviews, comments and reports, where it stands and
+ *  its history. Whoever takes part in its project, or contributes where it has none, adds and changes matters, writes
+ *  options and decides on them, asks for options, takes a suggestion up or sets it aside, lays scenarios out and judges
+ *  their checkpoints, takes up what falls due, records a review, comments, keeps a report, pauses the plan and closes it,
+ *  and removes words for good, closed or not. The assistant's suggestions stand under their fixed disclosure, and nothing
+ *  here asks it by itself. An option is started on the page of `ui/action` that a chosen one leads to. What is pointed out
+ *  refuses nothing. No matter's outcome is chosen here, and
  *  nothing here is published. */
 // canon:mfsxfm — Action plan
 export const actionPlan: AnyScreen = defineScreen(planImpl);

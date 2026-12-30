@@ -2,8 +2,12 @@
 
 import {
   type Ask,
+  type AskedMemory,
+  type AskedRead,
+  askAsked,
   each,
   look,
+  NOTHING_ASKED,
   type Phrase,
   type Reading,
   refreshed,
@@ -13,12 +17,18 @@ import {
 import { type Answer, OPS, type Taken } from "./ops.ts";
 import { isProject, isQuestion, valueIn } from "./parts.ts";
 import { pageAt, type Turned } from "./plan-parts.ts";
+import type { Ground } from "./removing.ts";
 import { type Named, type Things, thingsOf, type With, withThings } from "./things.ts";
 
 export type Plan = Answer<"readActionPlan">["plan"];
 export type Matter = Plan["about"][number];
 export type Option = Plan["options"][number];
 export type OptionDate = Option["dates"][number];
+export type Scenario = Plan["scenarios"][number];
+export type Phase = Scenario["phases"][number];
+export type Starts = NonNullable<Phase["starts"]>;
+export type Suggested = Answer<"optionProposals">["proposals"][number];
+export type Note = Answer<"planNotes">["items"][number];
 type Judged = Answer<"readDetermination">;
 export type Listed = Answer<"determinations">;
 
@@ -40,6 +50,16 @@ export type Reads = {
   /** The actions that its options started. */
   readonly started?: OfActions;
   readonly legal?: Answer<"legalBeside">;
+  /** What was proposed for it, and what was asked for and isn't done. */
+  readonly suggested?: With<Answer<"optionProposals">>;
+  readonly askedWork?: AskedRead;
+  /** What members wrote in it, of the kind asked for. */
+  readonly notes?: Answer<"planNotes">;
+  /** Its last review, with what was done to it since, once a member looks it over. */
+  readonly since?: {
+    readonly given: Answer<"planNotes">;
+    readonly each: readonly Reading<Answer<"planHistory">>[];
+  };
   readonly line?: OfLine;
   readonly history?: Answer<"planHistory">;
   readonly standing?: Answer<"whereItStands">;
@@ -54,11 +74,15 @@ export type Reads = {
   readonly laws?: Answer<"normsIn">;
   readonly passages?: Answer<"search">;
   readonly events?: Answer<"eventsFor">;
+  /** What is looked for as a scenario is laid out: who owes something, what they owe, and when it falls due. */
+  readonly offices?: Answer<"subjectsNamed">;
+  readonly duties?: Answer<"obligationsOf">;
+  readonly times?: Answer<"occurrencesOf">;
 };
 
 export type Chosen = { readonly id: string; readonly name: string };
 /** A line to look by, and for which choice. */
-export type Sought = { readonly for: "whom" | "restores" | "cites"; readonly words: string } | null;
+export type Sought = { readonly for: "whom" | "restores" | "cites" | "owes"; readonly words: string } | null;
 export type Category = Option["category"];
 export type Offer = NonNullable<Option["takesUp"]>;
 export type Whom = NonNullable<Taken<"writeOption">["states"]["to"]>["is"];
@@ -75,11 +99,13 @@ export type DateMade = {
   readonly shown: View | null;
 };
 /** An option as it is being written: which, `null` for a new one; `nth`, which tells its fields from those of one written
- *  earlier; and what is chosen of it so far. */
+ *  earlier; `began`, what it stated as the form was opened (`optionStated`); and what is chosen of it so far. */
 export type Writing = {
   readonly option: string | null;
+  readonly began: string;
   readonly nth: number;
   readonly category: Category | "";
+  readonly tier: NonNullable<Option["tier"]> | "";
   readonly serves: readonly string[];
   readonly takesUp: Offer | null;
   readonly whom: Whom | "nobody" | "";
@@ -90,6 +116,30 @@ export type Writing = {
   /** `null` while the member hasn't said. */
   readonly lobbies: boolean | null;
   readonly restores: Chosen | null;
+  readonly sought: Sought;
+};
+/** A phase as it is being laid out: its key, which stays through every layout; `nth`, which tells its fields from another's;
+ *  what its start hangs on, `kept` where that is withheld from the reader and so stays; what was chosen of that, `null` for
+ *  what wasn't yet; and the duty it may wait for. */
+export type Hangs = "other" | "met" | "matter" | "reaches" | "time" | "state";
+export type PhaseMade = {
+  readonly key: string;
+  readonly nth: number;
+  readonly on: Starts["on"] | "kept" | "";
+  readonly hangs: Readonly<Partial<Record<Hangs, string>>>;
+  readonly duty: Chosen | null;
+};
+/** A scenario as it is being laid out: which, `null` for a new one; since when, by which a duty's times are read; and for
+ *  which phase a duty is being chosen, of whom. */
+export type Laying = {
+  readonly scenario: string | null;
+  /** What it stated as the form was opened (`scenarioStated`). */
+  readonly began: string;
+  readonly nth: number;
+  readonly since: string;
+  readonly phases: readonly PhaseMade[];
+  readonly choosing: number | null;
+  readonly owes: Chosen | null;
   readonly sought: Sought;
 };
 export type Sorted = "category" | "first-date" | "last-date" | "matter" | "disposition";
@@ -113,6 +163,16 @@ export type Memory = {
   readonly lineOn: Turned;
   readonly history: { readonly decisions: boolean; readonly on: Turned } | null;
   readonly standing: boolean;
+  /** The scenario that is shown, `null` for the first. */
+  readonly scenario: string | null;
+  readonly laying: Laying | null;
+  /** The run whose suggestions are shown, `null` for the latest. */
+  readonly run: string | null;
+  readonly askedWork: AskedMemory;
+  readonly notes: { readonly is: Note["is"]; readonly on: Turned };
+  /** Where what changed since the last review was turned to, once a member looks the plan over. */
+  readonly since: Turned | null;
+  readonly ground: Ground;
 };
 export const BEGINS: Memory = {
   choosing: null,
@@ -127,6 +187,13 @@ export const BEGINS: Memory = {
   lineOn: [],
   history: null,
   standing: false,
+  scenario: null,
+  laying: null,
+  run: null,
+  askedWork: NOTHING_ASKED,
+  notes: { is: "comment", on: [] },
+  since: null,
+  ground: null,
 };
 export type PlanView = ScreenView<Reads, Memory>;
 
@@ -157,7 +224,7 @@ export const determinationsIn = ({ about }: Pick<Plan, "about">): readonly strin
     ),
   ),
 ];
-export const namedByPlan = ({ plan: { about, options } }: Answer<"readActionPlan">): Named => ({
+export const namedByPlan = ({ plan: { about, options, scenarios } }: Answer<"readActionPlan">): Named => ({
   labels: options.flatMap(({ to }) => subjectsOf(to)),
   norms: [
     ...about.flatMap(({ about: one }) => ("norm" in one ? [String(one.norm)] : [])),
@@ -168,7 +235,35 @@ export const namedByPlan = ({ plan: { about, options } }: Answer<"readActionPlan
   questions: about.flatMap(({ about: one }) =>
     "question" in one ? [String(one.question)] : one.was === null ? [] : [String(one.was)],
   ),
+  duties: scenarios.flatMap(({ phases }) =>
+    phases.flatMap(({ starts }) => (starts?.on === "occurrence" ? [String(starts.obligation)] : [])),
+  ),
 });
+const ofKind = (id: string): "questions" | "norms" | null =>
+  isQuestion(id) ? "questions" : id.startsWith("STD-") ? "norms" : null;
+/** What the proposals name, each as far as it can be told by name. */
+export const namedBySuggested = ({ proposals }: Answer<"optionProposals">): Named => {
+  const all = proposals.flatMap(({ states }) => (states === null ? [] : [states]));
+  const from = all.flatMap((one) => one.from.map(String));
+  return {
+    labels: all.flatMap(({ states: { to } }) =>
+      to === null
+        ? []
+        : "office" in to
+          ? [String(to.office)]
+          : "outlet" in to
+            ? [String(to.outlet)]
+            : "of" in to
+              ? [String(to.of)]
+              : [],
+    ),
+    norms: [
+      ...from.filter((id) => ofKind(id) === "norms"),
+      ...all.flatMap(({ states: { lobbies } }) => (lobbies?.restores == null ? [] : [String(lobbies.restores)])),
+    ],
+    questions: from.filter((id) => ofKind(id) === "questions"),
+  };
+};
 const namedByAct = ({ determination: { act, norms } }: Judged): Named => ({
   labels: [String(act.office)],
   events: act.event === null ? [] : [String(act.event)],
@@ -179,6 +274,27 @@ export const namedByListed = ({ items }: Listed): Named => ({
   events: items.flatMap(({ act }) => (act.event === null ? [] : [String(act.event)])),
   norms: items.flatMap(({ norms }) => norms.map(({ norm }) => String(norm))),
 });
+
+/** What an option or a scenario states, to be compared with what a form began from: where a colleague changed it meanwhile,
+ *  the form can't be sent, or it would put its older words in the place of theirs. */
+// canon:343836 — A write over a stale base is never silently applied
+export const optionStated = (one: Option | undefined): string =>
+  one === undefined
+    ? ""
+    : JSON.stringify([
+        ...[one.summary, one.detail, one.category, one.serves, one.to, one.tier, one.lobbies, one.takesUp],
+        one.dates.map(({ date, says, basis }) => [date, says, basis]),
+      ]);
+export const scenarioStated = (one: Scenario | undefined): string =>
+  one === undefined
+    ? ""
+    : JSON.stringify([
+        one.name,
+        one.phases.map(({ key, name, options, starts, answersHostile, checkpoint }) => [
+          ...[key, name, options, starts, answersHostile],
+          checkpoint === null ? null : [checkpoint.afterDays, checkpoint.condition],
+        ]),
+      ]);
 
 /** A plan as it was read, with what it names. */
 export type Known = { readonly plan: Plan; readonly things: Things };
@@ -217,7 +333,8 @@ export const actionsOn = ({ items }: Pick<Answer<"planTimeline">, "items">): rea
   ...new Set(items.flatMap(({ is }) => ("action" in is ? [String(is.action)] : []))),
 ];
 
-function askPlan(plan: string, { aheadOnly, lineOn, history, standing }: Memory) {
+function askPlan(plan: string, memory: Memory) {
+  const { aheadOnly, lineOn, history, standing, run, askedWork, notes, since } = memory;
   const read = look(OPS.readActionPlan, { plan });
   return {
     plan: withThings(refreshed(read), namedByPlan),
@@ -228,6 +345,16 @@ function askPlan(plan: string, { aheadOnly, lineOn, history, standing }: Memory)
     ),
     started: each(read, (given) => actionsIn(given.plan).map((action) => look(OPS.readAction, { action }))),
     legal: look(OPS.legalBeside, { plan }),
+    suggested: withThings(refreshed(look(OPS.optionProposals, { plan, run })), namedBySuggested),
+    askedWork: askAsked({ kind: "plan", id: plan }, askedWork),
+    notes: look(OPS.planNotes, { plan, is: notes.is, after: pageAt(notes.on), limit: PAGE }),
+    ...(since !== null && {
+      since: each(look(OPS.planNotes, { plan, is: "review", after: null, limit: 1 }), ({ items }) => [
+        look(OPS.planHistory, {
+          ...{ plan, decisions: false, after: pageAt(since) ?? items[0]?.historyAt ?? null, limit: PAGE },
+        }),
+      ]),
+    }),
     line: each(
       look(OPS.planTimeline, { plan, ahead: aheadOnly, after: pageAt(lineOn), limit: PAGE }),
       (given): readonly Ask<Answer<"correspondence"> | Answer<"clocks">>[] =>
@@ -303,6 +430,29 @@ function askWriting(writing: Writing | null) {
   };
 }
 
+/** What is looked for as a scenario is laid out: who owes something, their duties, and the times one falls due from that day
+ *  on for a year. */
+function askLaying(laying: Laying | null) {
+  if (laying === null) return {};
+  const { sought, owes, phases, choosing, since } = laying;
+  const words = sought?.words ?? "";
+  const duty = phases.find(({ nth }) => nth === choosing)?.duty ?? null;
+  const today = since.slice(0, 10);
+  const inAYear = `${Number(today.slice(0, 4)) + 1}${today.slice(4).replace("-02-29", "-02-28")}`;
+  return {
+    ...(words !== "" && { offices: look(OPS.subjectsNamed, { words, kinds: null, after: null, limit: LISTED }) }),
+    ...(owes !== null && {
+      duties: look(OPS.obligationsOf, {
+        ...{ entity: owes.id, as: "obligor", modalities: null, at: today, withdrawn: false },
+        ...{ after: null, limit: LISTED },
+      }),
+    }),
+    ...(duty !== null && {
+      times: look(OPS.occurrencesOf, { obligation: duty.id, asOf: since, from: today, to: inAYear }),
+    }),
+  };
+}
+
 export const asks = (address: PlanView["address"], memory: Memory): { readonly [K in keyof Reads]: Ask<Reads[K]> } => {
   const id = address.subject;
   const about = id === null ? null : isProject(id) ? { project: id, about: null } : { project: null, about: id };
@@ -319,5 +469,6 @@ export const asks = (address: PlanView["address"], memory: Memory): { readonly [
     ...(id !== null && !isList(address) && askPlan(id, memory)),
     ...(id !== null && !isList(address) && askChoosing(memory.project === "" ? null : memory.project, memory)),
     ...askWriting(memory.writing),
+    ...askLaying(memory.laying),
   } as { readonly [K in keyof Reads]: Ask<Reads[K]> };
 };

@@ -27,12 +27,13 @@ import {
   together,
   undetermined,
   type View,
+  written,
 } from "@civicsmith/ui-shell";
 import { basisSaid, dueInLine, lastDayOf } from "./clocks.ts";
 import { OPS } from "./ops.ts";
-import { byWhom, courtBefore, joined, line, sentences, small, space, wordsOf } from "./parts.ts";
+import { byWhom, courtBefore, isIn, joined, line, sentences, small, space, wordsOf } from "./parts.ts";
 import { matterById } from "./plan-matters.ts";
-import { isMe, missing, oneOf, reasonOf, someWithheld, todayAt, withWhom, worded } from "./plan-parts.ts";
+import { disclosed, isMe, missing, oneOf, reasonOf, someWithheld, todayAt, withWhom, worded } from "./plan-parts.ts";
 import type { Known, Option, OptionDate, PlanView, Sorted } from "./plan-seen.ts";
 import { beginOption, rewriteOption, writingForm } from "./plan-writing.ts";
 import { entityNamed, normNamed, type Things } from "./things.ts";
@@ -41,7 +42,7 @@ import { entityNamed, normNamed, type Things } from "./things.ts";
 
 /** Whom an option would address: a role in a body, never a person by themself. */
 // canon:01a54q — An action is addressed to a role, never to a private individual
-function whomSaid(things: Things, { to, withheld }: Option): View {
+export function whomSaid(things: Things, { to, withheld }: Pick<Option, "to" | "withheld">): View {
   if (to === null) return withheld ? said("screen.plan.to-untold") : said("screen.plan.to-nobody");
   switch (to.is) {
     case "office":
@@ -69,7 +70,7 @@ function whomSaid(things: Things, { to, withheld }: Option): View {
 
 /** How much harm a wrong filing could do, written out: one that nobody stated is undetermined, and never the least. */
 // canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
-const tierSaid = (tier: Option["tier"]): View =>
+export const tierSaid = (tier: Option["tier"]): View =>
   tier === null || tier === "undetermined"
     ? undetermined(said("screen.plan.tier-nobody"))
     : said(codeWord("case-facts", tier));
@@ -94,18 +95,23 @@ export function dateSaid({ says, basis, due, sourceEnded, onClock }: OptionDate)
     due === null ? gap("withheld") : dueInLine(due),
     small(
       due === null ? null : isOwn ? said("screen.plan.date-own") : basisSaid(due),
+      basis?.basis === "dependency" ? written(basis.why) : null,
       sourceEnded === null ? null : together(lastDayOf(sourceEnded), space, day(sourceEnded.lastDay)),
       onClock === null ? null : said("screen.plan.date-on-clock"),
     ),
   );
 }
 
-/** The reader's own reminder of a date: asking for one, for another day, or for none. */
+/** The reader's own reminder of a date: asking for one, for another day, or for none. It is offered to whoever takes part in
+ *  the project, since it ends as they leave it, and one whom a published case alone let in is refused it. */
 // canon:dt26kx — A deadline reminder is the member's own request, set when the option is chosen, and fires as asked
 // canon:xenz0n — One date gives one reminder
 function reminding(view: PlanView, { plan }: Known, { option, disposition }: Option, one: OptionDate): View | null {
   const { date, reminder, onClock, sourceEnded } = one;
-  const mayAsk = disposition === "chosen" && plan.state !== "closed" && onClock === null && sourceEnded === null;
+  const { project, state } = plan;
+  const takesPart = project === null || isIn(view.readings.own, String(project));
+  const mayAsk =
+    takesPart && disposition === "chosen" && state !== "closed" && onClock === null && sourceEnded === null;
   if (view.me?.active !== true || (!mayAsk && reminder === null)) return null;
   const key = `remind-${date}`;
   const asks = { plan: String(plan.plan), option: String(option), date };
@@ -154,17 +160,11 @@ function cameFrom({ origin: from, by, at }: Option): View {
       from.adopted === null ? null : said("screen.plan.from-colleague"),
       from.adopted === null ? null : said(codeWord("plans", from.adopted.uptake)),
     );
-  const { run, instructions, uptake, adoptedBy, adoptedAt } = from;
+  const { uptake, adoptedBy, adoptedAt } = from;
   return layout(
     "stack",
     origin({ by: "machine" }),
-    small(
-      run === null
-        ? said("screen.plan.suggested-run-unread")
-        : instructions === null
-          ? said({ key: "screen.plan.suggested-version-unread", values: { run: String(run) } })
-          : said({ key: "screen.plan.suggested", values: { run: String(run), version: instructions.join(", ") } }),
-    ),
+    disclosed(from),
     small(said("screen.plan.adopted-by"), byWhom(String(adoptedBy), adoptedAt), said(codeWord("plans", uptake))),
   );
 }

@@ -44,6 +44,8 @@ export type Named = {
   readonly words?: readonly RulePart[];
   /** Lines between two bodies, or an office and its body. */
   readonly lines?: readonly string[];
+  /** Duties that the record holds. */
+  readonly duties?: readonly string[];
   /** Acts with a rule, of which what the evidence shows is read. */
   readonly answers?: readonly Taken<"readNormAnswers">[];
 };
@@ -74,6 +76,13 @@ type Told =
   | {
       readonly of: "line";
       readonly is: { readonly given: Answer<"readLine">; readonly each: readonly Reading<Answer<"labelsOf">>[] };
+    }
+  | {
+      readonly of: "duty";
+      readonly is: {
+        readonly given: Answer<"namesOfObligations">;
+        readonly each: readonly Reading<Answer<"labelsOf">>[];
+      };
     }
   | { readonly of: "answers"; readonly is: Answer<"readNormAnswers">["norm"] };
 type Of<Name extends Told["of"]> = Extract<Told, { readonly of: Name }>["is"];
@@ -205,6 +214,18 @@ function asksOf(named: Named): readonly (readonly [key: string, ask: Ask<Told>])
           ),
         ] as const,
     ),
+    ...once(named.duties).map(
+      (id) =>
+        [
+          `duty ${id}`,
+          taken(
+            each(look(OPS.namesOfObligations, { ids: [id] }), (names) =>
+              names.flatMap(({ name }) => (name === null ? [] : [look(OPS.labelsOf, { ids: [String(name.obligor)] })])),
+            ),
+            (is) => ({ of: "duty", is }) as const,
+          ),
+        ] as const,
+    ),
     ...(named.answers ?? []).map(
       (one) =>
         [
@@ -332,6 +353,17 @@ export function normNamed(things: Things, id: string): View {
   const name = names.value.find((one) => String(one.id) === id)?.name ?? null;
   const shown = name === null ? said("screen.question.a-rule") : called(asText(name.citation));
   return thing({ kind: "norm", id, name: shown, card: [shown, said("screen.matter.rule-card")] });
+}
+/** A duty by what is owed, in the words it was held in, and who owes it. */
+export function dutyNamed(things: Things, id: string): View {
+  const duty = things.read("duty", id);
+  if (duty.is !== "read") return nameless("obligation", id, "screen.explore.a-duty", duty);
+  const { given, each: labels } = duty.value;
+  const name = given[0]?.name ?? null;
+  const who = labels[0]?.is === "read" ? (labels[0].value[0]?.label ?? null) : null;
+  const shown =
+    name === null ? said("screen.explore.a-duty") : line(called(name.act), who === null ? null : called(who));
+  return thing({ kind: "obligation", id, name: shown, card: [shown, said("screen.question.duty-card")] });
 }
 /** A question in its own words. */
 export function questionNamed(things: Things, id: string): View {

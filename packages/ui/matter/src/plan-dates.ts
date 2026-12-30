@@ -30,7 +30,7 @@ import type { DateMade, Option, Place, PlanView, Writing } from "./plan-seen.ts"
 
 const BASES = ["window", "commitment", "report", "contract", "law", "dependency"] as const;
 type From = (typeof BASES)[number];
-const WORDS = {
+export const WORDS = {
   window: ["screen.due-date.by-window", "screen.due-date.by-window-means"],
   commitment: ["screen.due-date.by-commitment", "screen.due-date.by-commitment-means"],
   report: ["screen.due-date.by-report", "screen.due-date.by-report-means"],

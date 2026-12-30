@@ -26,30 +26,37 @@ import {
   undetermined,
   type View,
   withIcon,
+  written,
 } from "@civicsmith/ui-shell";
 import { basisSaid, dueInLine } from "./clocks.ts";
 import type { Answer } from "./ops.ts";
 import { asked, byWhom, joined, kindSaid, line, matterAt, small, space, untold, valueIn, wordsOf } from "./parts.ts";
 import { matterById, matterNamed, pursuitSaid, standsSaid } from "./plan-matters.ts";
 import { oneOf, someWithheld, turning } from "./plan-parts.ts";
-import { actionIn, actionsOn, type Known, type PlanView } from "./plan-seen.ts";
+import { actionIn, actionsOn, type Known, type Phase, type PlanView, type Memory as Remembered } from "./plan-seen.ts";
 
 // ---- what the plan names of itself ----
 
-const optionNamed = ({ plan }: Known, id: string): View => {
+export const optionNamed = ({ plan }: Known, id: string): View => {
   const one = plan.options.find(({ option }) => String(option) === id);
   return one === undefined ? said("screen.plan.an-option") : wordsOf(one.summary);
 };
-const scenarioNamed = ({ plan }: Known, id: string): View => {
+export const scenarioNamed = ({ plan }: Known, id: string): View => {
   const one = plan.scenarios.find(({ scenario }) => String(scenario) === id);
   return one === undefined ? said("screen.plan.a-scenario") : wordsOf(one.name);
 };
-const phaseNamed = (known: Known, scenario: string, key: string): View => {
-  const one = known.plan.scenarios
-    .find((each) => String(each.scenario) === scenario)
-    ?.phases.find((phase) => String(phase.key) === key);
-  return line(scenarioNamed(known, scenario), one === undefined ? said("screen.plan.a-phase") : wordsOf(one.name));
+/** A phase by its place among those of its scenario and its name. */
+export const phaseOf = (all: readonly Pick<Phase, "key" | "name">[], key: string): View => {
+  const nth = all.findIndex((phase) => String(phase.key) === key);
+  const one = all[nth];
+  return one === undefined
+    ? said("screen.plan.a-phase")
+    : joined([said({ key: "screen.plan.phase-nth", values: { nth: nth + 1 } }), wordsOf(one.name)], ": ");
 };
+const phasesIn = ({ plan }: Known, id: string): readonly Phase[] =>
+  plan.scenarios.find(({ scenario }) => String(scenario) === id)?.phases ?? [];
+const phaseNamed = (known: Known, scenario: string, key: string): View =>
+  line(scenarioNamed(known, scenario), phaseOf(phasesIn(known, scenario), key));
 /** An action by its name, which leads to its page; one that isn't read is told by its kind alone. */
 function actionNamed(view: PlanView, id: string): View {
   const read = valueIn(actionIn(view, id));
@@ -59,12 +66,14 @@ function actionNamed(view: PlanView, id: string): View {
 
 // ---- what it points out ----
 
-/** The checks, in words: each informs, and refuses nothing. One on an option leads to it. */
+/** The checks, in words: each informs, and refuses nothing, and leads to what it is about. */
 // canon:mfsxfm — Action plan
 // canon:dj0mga — Every plan is checked for a branch that answers a hostile response
 export function checksShown({ remember }: PlanView, known: Known): View | null {
   const { checks } = known.plan;
   if (checks.length === 0) return null;
+  const showing = (key: string, means: Phrase, to: Partial<Remembered>): View =>
+    press({ key: `check-${key}`, label: "screen.plan.check-show", means, tone: "quiet", does: () => remember(to) });
   return layout(
     "box",
     withIcon("status", strong(said({ key: "screen.plan.checks", values: { count: checks.length } }))),
@@ -80,22 +89,38 @@ export function checksShown({ remember }: PlanView, known: Known): View | null {
           one.stands === "undetermined"
             ? together(undetermined(said("screen.plan.check-untold")), space, said(codeWord("plans", one.check)))
             : said(codeWord("plans", one.check)),
+          space,
           "option" in one
-            ? together(
-                space,
-                press({
-                  key: `check-${one.check}-${one.option}`,
-                  label: "screen.plan.check-show",
-                  means: "screen.plan.check-show-means",
-                  tone: "quiet",
-                  does: () => remember({ alone: String(one.option) }),
-                }),
-              )
-            : null,
+            ? showing(`${one.check}-${one.option}`, "screen.plan.check-show-means", { alone: String(one.option) })
+            : showing(
+                `${one.check}-${one.scenario}${"phase" in one ? `-${one.phase}` : ""}`,
+                "screen.plan.check-scenario-means",
+                { scenario: String(one.scenario) },
+              ),
         ),
       ),
     ),
     small(said("screen.plan.checks-says")),
+  );
+}
+
+/** The steps that the profile's guide gives next after a reply, in its order, which ranks nothing. They stand until a member
+ *  records a review. */
+// canon:89dx9s — The machine's own writes are three mechanical marks that decide nothing
+// canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
+export function routesShown({ plan: { marks } }: Known): View | null {
+  const all = marks.flatMap((one) => (one.marks === "next_routes" ? [one] : []));
+  if (all.length === 0) return null;
+  return layout(
+    "box",
+    ...all.map(({ routes, at }) =>
+      layout(
+        "stack",
+        strong(said(codeWord("plans", "next_routes"))),
+        list(routes.map((route) => called(route))),
+        small(byWhom(null, at), said("screen.plan.routes-until")),
+      ),
+    ),
   );
 }
 
@@ -215,9 +240,11 @@ export function startedShown(view: PlanView, known: Known): View {
                   next === null
                     ? null
                     : small(
-                        wordsOf({ gone: "expunged", ...next.says }),
-                        next.due === null ? gap("withheld") : dueInLine(next.due),
-                        said(codeWord("action-dates", next.stands)),
+                        line(
+                          wordsOf({ gone: "expunged", ...next.says }),
+                          next.due === null ? gap("withheld") : dueInLine(next.due),
+                          said(codeWord("action-dates", next.stands)),
+                        ),
                       ),
               });
             }),
@@ -425,6 +452,26 @@ export const whereNow = (view: PlanView, known: Known): View =>
             ),
       );
 
+// ---- its rhythm ----
+
+/** How often a plan is reviewed, by the rules that this screen sets; any other is told as it is written. */
+export const RHYTHMS = [
+  ["FREQ=WEEKLY", "screen.plan.rhythm-week"],
+  ["FREQ=WEEKLY;INTERVAL=2", "screen.plan.rhythm-two-weeks"],
+  ["FREQ=MONTHLY", "screen.plan.rhythm-month"],
+  ["FREQ=MONTHLY;INTERVAL=3", "screen.plan.rhythm-three-months"],
+] as const satisfies readonly (readonly [rule: string, words: Phrase])[];
+export const rhythmSaid = ({ rule, from }: { readonly rule: string; readonly from: string }): View => {
+  const words = RHYTHMS.find(([one]) => one === rule)?.[1];
+  return together(
+    words === undefined ? called(rule) : said(words),
+    space,
+    said("screen.plan.rhythm-from"),
+    space,
+    day(from),
+  );
+};
+
 // ---- its history ----
 
 type Deed = Answer<"planHistory">["items"][number];
@@ -436,16 +483,35 @@ const onSaid = (view: PlanView, known: Known, on: string): View | null =>
       : on.startsWith("SCEN")
         ? scenarioNamed(known, on)
         : actionNamed(view, on);
+/** What a matter was about by its ids, which its own page tells more of. */
+function aboutSaid(known: Known, about: AboutPut): View {
+  if (about === null) return gap("withheld");
+  if ("question" in about) {
+    const id = String(about.question);
+    // One that the plan names no more isn't asked for, and goes by its kind.
+    const read = valueIn(known.things.read("question", id));
+    const words = read === null ? said("screen.matter.a-question") : written(read.words);
+    return thing({ kind: "question", id, name: words, card: [words, said("screen.document.question-card")] });
+  }
+  const name = said("screen.plan.an-act");
+  return thing({ kind: "determination", id: String(about.determination), name, card: [name] });
+}
 /** What an act put in the place of what stood, so that what stood before is read at the act that put it there. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
-function putSaid(put: NonNullable<Deed["put"]>): View | null {
+type AboutPut = Extract<NonNullable<Deed["put"]>, { readonly was: unknown }>["was"];
+function putSaid(known: Known, { did, on, put }: Deed): View | null {
+  if (put === null) return null;
   if ("title" in put) return wordsOf(put.title);
   if ("wants" in put) return put.wants === null ? said("screen.plan.wants-none") : wordsOf(put.wants);
   if ("infraction" in put) return said(put.infraction ? "screen.plan.infraction-is" : "screen.plan.infraction-not");
   if ("as" in put) return said(codeWord("plans.disposition", put.as));
   if ("lookAgain" in put)
     return put.lookAgain === null ? null : together(said("screen.plan.look-again"), space, day(put.lookAgain));
-  if ("met" in put) return said(put.met ? "screen.plan.judged-met" : "screen.plan.judged-not");
+  if ("met" in put)
+    return line(
+      phaseOf(phasesIn(known, String(on)), String(put.phase)),
+      said(put.met ? "screen.plan.judged-met" : "screen.plan.judged-not"),
+    );
   if ("option" in put)
     return layout(
       "stack",
@@ -453,10 +519,39 @@ function putSaid(put: NonNullable<Deed["put"]>): View | null {
       put.option.detail === null ? null : wordsOf(put.option.detail),
       ...put.option.dates.map(({ says }) => wordsOf(says)),
     );
-  if ("name" in put) return line(wordsOf(put.name), ...put.phases.map((phase) => wordsOf(phase.name)));
-  if ("rhythm" in put) return put.rhythm === null ? said("screen.plan.rhythm-none") : day(put.rhythm.from);
-  return null;
+  if ("name" in put)
+    return layout(
+      "stack",
+      wordsOf(put.name),
+      ...put.phases.map((phase) =>
+        line(
+          phaseOf(put.phases, String(phase.key)),
+          ...phase.options.map((option) => optionNamed(known, String(option))),
+          phase.checkpoint === null ? null : wordsOf(phase.checkpoint.condition),
+        ),
+      ),
+    );
+  if ("rhythm" in put) return put.rhythm === null ? said("screen.plan.rhythm-none") : rhythmSaid(put.rhythm);
+  // One added was about nothing before; what a matter is about now is told beside the act.
+  return did === "matter_added" ? null : together(said("screen.plan.was-about"), space, aboutSaid(known, put.was));
 }
+/** An act on the plan, with what it concerns, what it put there, and why. */
+export const deedRow = (view: PlanView, known: Known, one: Deed): View => {
+  const { act: id, did, on, by, at, wrote, put } = one;
+  return row({
+    key: String(id),
+    words: line(
+      strong(said(codeWord("plans.plan-act.did", did))),
+      on === null ? null : onSaid(view, known, String(on)),
+    ),
+    beneath: byWhom(by === null ? null : String(by), at),
+    says: layout(
+      "stack",
+      put === null ? null : small(putSaid(known, one)),
+      wrote === null ? null : small(wordsOf(wrote)),
+    ),
+  });
+};
 /** Every act on the plan, oldest first, or its decisions alone, once a member asks. */
 // canon:e49y3a — Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"
 export function historyShown(view: PlanView, known: Known): View {
@@ -495,24 +590,7 @@ export function historyShown(view: PlanView, known: Known): View {
             ? withheld
               ? null
               : small(said("screen.plan.history-none"))
-            : layout(
-                "sheet",
-                ...items.map(({ act: id, did, on, by, at, wrote, put }) =>
-                  row({
-                    key: String(id),
-                    words: line(
-                      strong(said(codeWord("plans.plan-act.did", did))),
-                      on === null ? null : onSaid(view, known, String(on)),
-                    ),
-                    beneath: byWhom(by === null ? null : String(by), at),
-                    says: layout(
-                      "stack",
-                      put === null ? null : small(putSaid(put)),
-                      wrote === null ? null : small(wordsOf(wrote)),
-                    ),
-                  }),
-                ),
-              ),
+            : layout("sheet", ...items.map((one) => deedRow(view, known, one))),
           someWithheld(withheld),
           turning("history", history.on, next, (to) => remember({ history: { ...history, on: to } })),
         ),

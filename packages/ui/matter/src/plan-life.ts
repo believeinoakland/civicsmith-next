@@ -23,7 +23,7 @@ export function pausedSaid(view: PlanView, { plan }: Known, mayAct: boolean): Vi
       ? null
       : small(
           together(said("screen.plan.look-again"), space, day(lookAgain)),
-          whose === null ? said("screen.plan.nobody-took") : withWhom("screen.plan.taken-by", whose),
+          whose === null ? said("screen.plan.nobody-took") : withWhom("screen.plan.goes-to-whom", whose),
         ),
     !mayAct
       ? null

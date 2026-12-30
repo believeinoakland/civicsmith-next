@@ -1,4 +1,4 @@
-// A line to look by as an option is written, and what it finds, each with the press that takes it. Nothing is recorded by it.
+// A line to look by as an option is written or a scenario laid out, and what it finds, each with the press that takes it. Nothing is recorded by it.
 
 import {
   layout,
@@ -14,7 +14,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { type Offered, offeredRows } from "./choosing.ts";
 import { small } from "./parts.ts";
-import type { Sought, Writing } from "./plan-seen.ts";
+import type { Sought } from "./plan-seen.ts";
 
 /** How many of what was found stand on the page. */
 const MOST = 12;
@@ -23,8 +23,8 @@ const MOST = 12;
  *  from that not all could be looked through, or that there is more than is listed. */
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
 export function lookedFor<T>(
-  { nth, sought }: Writing,
-  remake: (change: Partial<Writing>) => void,
+  { nth, sought }: { readonly nth: number; readonly sought: Sought },
+  remake: (change: { readonly sought: Sought }) => void,
   given: {
     readonly slot: NonNullable<Sought>["for"];
     readonly label: Phrase;

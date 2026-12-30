@@ -1,9 +1,5 @@
 // The action plan, as a whole: a project's working material for deciding what to do; or the list of a project's plans, or of
 // those about a question, with the way to open one.
-//
-// What is still to come to the page is drawn where the drawing has it: what is suggested stands after the options; the
-// scenarios with their checkpoints between the options and what was started; reviews, reports and comments after the line
-// of time.
 
 import { codeWord } from "@civicsmith/edge-words";
 import {
@@ -24,15 +20,20 @@ import {
   kindsOfWork,
   legalShown,
   lineOfTime,
+  routesShown,
   startedShown,
   whereNow,
 } from "./plan-going.ts";
+import { notesShown, reviewsShown } from "./plan-keeping.ts";
 import { closedSaid, lifeOf, pausedSaid } from "./plan-life.ts";
 import { plansListed, suspectedAlone } from "./plan-list.ts";
 import { mattersShown } from "./plan-matters.ts";
 import { optionsShown } from "./plan-options.ts";
-import { mayAct, someWithheld } from "./plan-parts.ts";
+import { mayAct, mayPlan, someWithheld } from "./plan-parts.ts";
+import { removingFromPlan } from "./plan-removing.ts";
+import { scenariosShown } from "./plan-scenarios.ts";
 import { asks, BEGINS, isList, type Known, knownIn, type Memory, type PlanView, type Reads } from "./plan-seen.ts";
+import { suggestedShown } from "./plan-suggested.ts";
 
 const TITLE: Phrase = "screen.plan.title";
 
@@ -57,14 +58,20 @@ function shown(view: PlanView, known: Known): View {
     someWithheld(plan.withheld),
     wentFrom(view, plan.removed),
     checksShown(view, known),
+    routesShown(known),
     mattersShown(view, known, may),
     optionsShown(view, known, may),
     legalShown(asked(view.readings.legal)),
+    suggestedShown(view, known, may),
+    scenariosShown(view, known, may),
     startedShown(view, known),
     lineOfTime(view, known),
+    reviewsShown(view, known, may),
+    notesShown(view, known, may),
     whereNow(view, known),
     historyShown(view, known),
     may ? lifeOf(view, known) : null,
+    mayPlan(view, plan.project === null ? null : String(plan.project)) ? removingFromPlan(view, known) : null,
   );
 }
 

@@ -79,7 +79,10 @@ export function whomTo(
     choosingAtOnce({
       ...{ name: `whom-${nth}`, label: "screen.plan.whom", help: "screen.start-action.never-a-person", stands: whom },
       all: [
-        { value: "nobody", words: said("screen.plan.to-nobody") },
+        {
+          value: "nobody",
+          words: said(was?.to === null && was.withheld ? "screen.plan.to-kept" : "screen.plan.to-nobody"),
+        },
         ...WHOM.map((value) => ({
           value,
           words: said(value === NOBODY_YET ? "screen.start-action.whom-not-yet" : codeWord("action-keeping", value)),
