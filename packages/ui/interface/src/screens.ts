@@ -16,7 +16,7 @@ import { contradiction, document } from "@civicsmith/ui-document";
 import { ask, explore, find, findIn, registers } from "@civicsmith/ui-find";
 import { elsewhere, glossary, home, more, queue, recordsRequests, spotChecks } from "@civicsmith/ui-home";
 import { add, archive, file, held, inbox, leads, source, watched } from "@civicsmith/ui-intake";
-import { matter } from "@civicsmith/ui-matter";
+import { actionPlan, matter } from "@civicsmith/ui-matter";
 import { dashboard, objective, project, projects, themes } from "@civicsmith/ui-projects";
 import { question } from "@civicsmith/ui-question";
 import {
@@ -93,6 +93,7 @@ export const SCREENS: readonly AnyScreen[] = [
   docket,
   importedCase,
   // `ui/matter`
+  actionPlan,
   matter,
   // `ui/subjects`
   people,

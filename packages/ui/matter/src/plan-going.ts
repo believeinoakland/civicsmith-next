@@ -1,0 +1,537 @@
+// What a plan points out of itself, what it started, what the profiles set beside its legal options, its one line of time,
+// where it stands, and its history.
+
+import { codeWord } from "@civicsmith/edge-words";
+import {
+  called,
+  day,
+  fold,
+  gap,
+  layout,
+  link,
+  list,
+  type Phrase,
+  press,
+  type Reading,
+  row,
+  said,
+  section,
+  state,
+  strong,
+  subsection,
+  tag,
+  thing,
+  together,
+  undetermined,
+  type View,
+  withIcon,
+} from "@civicsmith/ui-shell";
+import { basisSaid, dueInLine } from "./clocks.ts";
+import type { Answer } from "./ops.ts";
+import {
+  asked,
+  byWhom,
+  joined,
+  kindSaid,
+  line,
+  matterAt,
+  sentences,
+  small,
+  space,
+  untold,
+  valueIn,
+  wordsOf,
+} from "./parts.ts";
+import { matterById, matterNamed, pursuitSaid, standsSaid } from "./plan-matters.ts";
+import { oneOf, someWithheld, turning } from "./plan-parts.ts";
+import { actionIn, actionsOn, type Known, type PlanView } from "./plan-seen.ts";
+
+// ---- what the plan names of itself ----
+
+const optionNamed = ({ plan }: Known, id: string): View => {
+  const one = plan.options.find(({ option }) => String(option) === id);
+  return one === undefined ? said("screen.plan.an-option") : wordsOf(one.summary);
+};
+const scenarioNamed = ({ plan }: Known, id: string): View => {
+  const one = plan.scenarios.find(({ scenario }) => String(scenario) === id);
+  return one === undefined ? said("screen.plan.a-scenario") : wordsOf(one.name);
+};
+const phaseNamed = (known: Known, scenario: string, key: string): View => {
+  const one = known.plan.scenarios
+    .find((each) => String(each.scenario) === scenario)
+    ?.phases.find((phase) => String(phase.key) === key);
+  return line(scenarioNamed(known, scenario), one === undefined ? said("screen.plan.a-phase") : wordsOf(one.name));
+};
+/** An action by its name, which leads to its page; one that isn't read is told by its kind alone. */
+function actionNamed(view: PlanView, id: string): View {
+  const read = valueIn(actionIn(view, id));
+  const name = read === null ? said("screen.plan.an-action") : wordsOf({ gone: "expunged", ...read.action.name });
+  return thing({ kind: "action", id, name, card: [name, said("screen.action.card")] });
+}
+
+// ---- what it points out ----
+
+/** The checks, in words: each informs, and refuses nothing. One on an option leads to it. */
+// canon:mfsxfm — Action plan
+// canon:dj0mga — Every plan is checked for a branch that answers a hostile response
+export function checksShown({ remember }: PlanView, known: Known): View | null {
+  const { checks } = known.plan;
+  if (checks.length === 0) return null;
+  return layout(
+    "box",
+    withIcon("status", strong(said({ key: "screen.plan.checks", values: { count: checks.length } }))),
+    list(
+      checks.map((one) =>
+        together(
+          "option" in one
+            ? optionNamed(known, String(one.option))
+            : "phase" in one
+              ? phaseNamed(known, String(one.scenario), String(one.phase))
+              : scenarioNamed(known, String(one.scenario)),
+          called(": "),
+          one.stands === "undetermined"
+            ? together(undetermined(said("screen.plan.check-untold")), space, said(codeWord("plans", one.check)))
+            : said(codeWord("plans", one.check)),
+          "option" in one
+            ? together(
+                space,
+                press({
+                  key: `check-${one.check}-${one.option}`,
+                  label: "screen.plan.check-show",
+                  means: "screen.plan.check-show-means",
+                  tone: "quiet",
+                  does: () => remember({ alone: String(one.option) }),
+                }),
+              )
+            : null,
+        ),
+      ),
+    ),
+    small(said("screen.plan.checks-says")),
+  );
+}
+
+// ---- what the profiles hold of legal steps ----
+
+/** What the profiles list, as facts: where a legal step is brought, and who may help with one. Nobody is recommended. */
+// canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
+export function legalShown(reading: Reading<Answer<"legalBeside">>): View | null {
+  if (reading.is === "read" && reading.value.legal === null) return null;
+  // Whether anything stands beside them turns on there being a legal option, which the page shows.
+  if (reading.is === "waiting") return null;
+  return section(
+    "screen.plan.legal",
+    state(reading, ({ legal }) =>
+      legal === null
+        ? null
+        : layout(
+            "stack",
+            small(said("screen.plan.legal-beside")),
+            legal.venues.length === 0
+              ? null
+              : fold(
+                  "venues",
+                  "screen.plan.venues",
+                  layout(
+                    "sheet",
+                    ...legal.venues.map((one, nth) =>
+                      row({
+                        key: `venue-${nth}`,
+                        words: "name" in one ? strong(called(one.name)) : undetermined(called(one.undetermined)),
+                        beneath: line(
+                          kindSaid({ kind: one.kind, label: null }),
+                          one.citation === null ? null : called(one.citation),
+                          one.bodies === null ? null : called(one.bodies.join(", ")),
+                        ),
+                        says: small("how" in one ? called(one.how) : null, readAt(one.basis)),
+                      }),
+                    ),
+                  ),
+                ),
+            legal.organizations.length === 0
+              ? null
+              : fold(
+                  "legal-organizations",
+                  "screen.plan.organizations",
+                  layout(
+                    "sheet",
+                    ...legal.organizations.map((one, nth) =>
+                      row({
+                        key: `organization-${nth}`,
+                        words: strong(called(one.name)),
+                        beneath: line(
+                          one.evaluates.length === 0 ? null : called(one.evaluates.join(", ")),
+                          one.defends === true ? said("screen.plan.defends") : null,
+                          one.defends === false ? said("screen.plan.defends-not") : null,
+                          one.defends === null ? said("screen.plan.defends-untold") : null,
+                        ),
+                        says: small(
+                          joined(one.contacts.map(({ how, value }) => called(`${how} ${value}`))),
+                          readAt(one.basis),
+                        ),
+                      }),
+                    ),
+                  ),
+                ),
+          ),
+    ),
+  );
+}
+/** When and where a profile's entry was read, as the profile says it. */
+const readAt = (basis: string): View =>
+  basis === "NOT_YET_REREAD"
+    ? said("screen.subject.current-not-reread")
+    : said({ key: "screen.subject.current-told", values: { basis } });
+
+// ---- what was started ----
+
+/** What the plan started: each option's action with how it stands and its next date, and each matter's escalation with its
+ *  stage. */
+// canon:99rc80 — How the parts of Action connect
+export function startedShown(view: PlanView, known: Known): View {
+  const { plan } = known;
+  const started = plan.options.flatMap(({ action, option }) =>
+    action === null ? [] : [{ action: String(action), option: String(option) }],
+  );
+  const pursued = plan.about.filter(({ escalation }) => escalation !== null);
+  return section(
+    "screen.plan.started",
+    layout(
+      "stack",
+      started.length + pursued.length === 0
+        ? small(said("screen.plan.started-none"))
+        : layout(
+            "sheet",
+            ...started.map(({ action, option }) => {
+              const reading = actionIn(view, action);
+              const one = valueIn(reading)?.action ?? null;
+              const next = one?.next ?? null;
+              return row({
+                key: action,
+                words: strong(actionNamed(view, action)),
+                end:
+                  one === null
+                    ? null
+                    : one.move === "nobody"
+                      ? tag(codeWord("action", one.resolution ?? one.state), { as: "plain" })
+                      : tag(one.move === "ours" ? "screen.action.our-move" : "screen.action.their-move", {
+                          as: one.move === "ours" ? "strong" : "faint",
+                        }),
+                beneath: line(
+                  one === null ? untold(reading) : kindSaid(one),
+                  together(said("screen.plan.from-option"), space, optionNamed(known, option)),
+                ),
+                says:
+                  next === null
+                    ? null
+                    : small(
+                        wordsOf({ gone: "expunged", ...next.says }),
+                        next.due === null ? gap("withheld") : dueInLine(next.due),
+                        said(codeWord("action-dates", next.stands)),
+                      ),
+              });
+            }),
+            ...pursued.map((one) =>
+              row({
+                key: `pursued-${one.matter}`,
+                words: matterNamed(view, known, one),
+                end:
+                  one.escalation === null
+                    ? null
+                    : link(matterAt(String(one.escalation.escalation)), said("screen.plan.escalation")),
+                beneath: one.escalation === null ? null : pursuitSaid(one.escalation),
+              }),
+            ),
+          ),
+    ),
+  );
+}
+
+// ---- its line of time ----
+
+type Moment = Answer<"planTimeline">["items"][number];
+/** What happened, or is still to come, by the letters and dates of the actions it names. */
+function momentSaid(view: PlanView, known: Known, { is }: Moment): View {
+  const ofLine = valueIn(asked(view.readings.line));
+  if ("review" in is) return said("screen.plan.line-review");
+  if ("phase" in is)
+    return together(
+      said(is.at === "start" ? "screen.plan.line-phase" : "screen.plan.line-checkpoint"),
+      space,
+      phaseNamed(known, String(is.scenario), String(is.phase)),
+    );
+  if ("escalation" in is) {
+    return joined(
+      [
+        link(matterAt(String(is.escalation)), said("screen.plan.escalation")),
+        said(codeWord("plan-replies.plan-moment.did", is.did)),
+        said(codeWord("escalation", is.stage)),
+        is.ending === null ? null : said(codeWord("escalation", is.ending)),
+      ],
+      " · ",
+    );
+  }
+  const action = String(is.action);
+  const named = actionNamed(view, action);
+  if ("did" in is) return line(named, said(codeWord("plan-replies.plan-moment.did", is.did)));
+  const nth = ofLine === null ? -1 : actionsOn(ofLine.given).indexOf(action);
+  const [letters, dates] = ofLine === null || nth < 0 ? [] : [ofLine.each[2 * nth], ofLine.each[2 * nth + 1]];
+  if ("entry" in is) {
+    const items = (valueIn(letters) as Answer<"correspondence"> | null)?.items;
+    const letter = items?.find(({ entry }) => String(entry) === String(is.entry));
+    return line(named, said(letter === undefined ? "screen.plan.line-letter" : codeWord("action-keeping", letter.is)));
+  }
+  const clock = (valueIn(dates) as Answer<"clocks"> | null)?.items.find(
+    (one) => String(one.clock) === String(is.clock),
+  );
+  return clock === undefined
+    ? line(named, said("screen.plan.line-date"))
+    : line(named, wordsOf({ gone: "expunged", ...clock.says }), clock.due === null ? null : basisSaid(clock.due));
+}
+
+/** One line of time: what is still ahead, soonest first; or everything, oldest first. */
+// canon:e49y3a — Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"
+export function lineOfTime(view: PlanView, known: Known): View {
+  const { memory, readings, remember } = view;
+  return section(
+    "screen.plan.line",
+    layout(
+      "stack",
+      oneOf({
+        ...{ name: "line", label: "screen.plan.line-shows", means: "screen.plan.line-means" },
+        all: [
+          ["ahead", "screen.plan.line-ahead"],
+          ["all", "screen.plan.line-all"],
+        ] as const,
+        stands: memory.aheadOnly ? "ahead" : "all",
+        choose: (value) => remember({ aheadOnly: value === "ahead", lineOn: [] }),
+      }),
+      state(asked(readings.line), ({ given: { items, next, unread, withheld } }) =>
+        layout(
+          "stack",
+          items.length === 0
+            ? withheld || unread
+              ? null
+              : small(said(memory.aheadOnly ? "screen.plan.line-ahead-none" : "screen.plan.line-none"))
+            : layout(
+                "sheet",
+                ...items.map((one, nth) =>
+                  row({
+                    key: `line-${nth}`,
+                    words: momentSaid(view, known, one),
+                    end: one.when === null ? undetermined(said("screen.plan.day-untold")) : day(one.when),
+                    beneath: one.ahead && !memory.aheadOnly ? said("screen.plan.line-to-come") : null,
+                  }),
+                ),
+              ),
+          unread ? small(said("screen.plan.line-unread")) : null,
+          someWithheld(withheld),
+          turning("line", memory.lineOn, next, (lineOn) => remember({ lineOn })),
+        ),
+      ),
+    ),
+  );
+}
+
+// ---- where it stands ----
+
+type Stands = Answer<"whereItStands">;
+/** Where the plan stands, or stood as it was closed: every wait with its basis, and what holds, was declined or set aside. */
+// canon:pdvwdd — No ending is rated, and a matter's progress is a plain state
+export function standingShown(view: PlanView, known: Known, stands: Stands): View {
+  const { matters, waits, checkpoints, holds, declined, aside, escalations, watches, withheld, asOf } = stands;
+  const part = (title: Phrase, all: readonly View[]): View | null =>
+    all.length === 0 ? null : subsection(title, list(all));
+  return layout(
+    "stack",
+    small(said("screen.plan.as-of"), byDay(asOf)),
+    part(
+      "screen.plan.matters",
+      matters.map(({ matter, stands: is }) => line(matterById(view, known, String(matter)), standsSaid(is))),
+    ),
+    part(
+      "screen.plan.waits",
+      waits.map(({ action, due }) =>
+        line(
+          actionNamed(view, String(action)),
+          due === null ? gap("withheld") : dueInLine(due),
+          due === null ? null : basisSaid(due),
+        ),
+      ),
+    ),
+    part(
+      "screen.plan.checkpoints",
+      checkpoints.map(({ scenario, phase, day: on }) =>
+        line(
+          phaseNamed(known, String(scenario), String(phase)),
+          on === null ? undetermined(said("screen.plan.day-untold")) : day(on),
+        ),
+      ),
+    ),
+    subsection(
+      "screen.plan.holds",
+      holds === null
+        ? small(undetermined(said("screen.plan.holds-unread")))
+        : holds.length === 0
+          ? null
+          : list(
+              holds.map((id) => {
+                const name = said("screen.plan.a-hold");
+                return thing({ kind: "litigation_hold", id: String(id), name, card: [name] });
+              }),
+            ),
+      small(said("screen.plan.other-holds")),
+    ),
+    part(
+      "screen.plan.declined",
+      declined.map((id) => {
+        const why = known.plan.options.find(({ option }) => String(option) === String(id))?.decided?.why ?? null;
+        return sentences(optionNamed(known, String(id)), why === null ? null : wordsOf(why));
+      }),
+    ),
+    part(
+      "screen.plan.set-aside",
+      aside.map((id) => {
+        const why = known.plan.scenarios.find(({ scenario }) => String(scenario) === String(id))?.aside?.why ?? null;
+        return sentences(scenarioNamed(known, String(id)), why === null ? null : wordsOf(why));
+      }),
+    ),
+    part(
+      "screen.plan.escalations",
+      escalations.map((one) => link(matterAt(String(one.escalation)), pursuitSaid(one))),
+    ),
+    watches === null
+      ? small(undetermined(said("screen.plan.watches-unread")))
+      : part(
+          "screen.plan.watches",
+          watches.map(({ until }) =>
+            until === null ? said("screen.plan.watch") : together(said("screen.plan.watch-until"), space, day(until)),
+          ),
+        ),
+    someWithheld(withheld),
+  );
+}
+const byDay = (at: string): View => byWhom(null, at);
+
+/** Where it stands now, once a member asks; of a closed plan, as it stood then. */
+export const whereNow = (view: PlanView, known: Known): View =>
+  known.plan.closing !== null
+    ? section("screen.plan.closing", standingShown(view, known, known.plan.closing), {
+        means: "screen.plan.closing-means",
+      })
+    : section(
+        "screen.plan.standing",
+        view.memory.standing
+          ? state(asked(view.readings.standing), (stands) => standingShown(view, known, stands))
+          : layout(
+              "acts",
+              press({
+                key: "standing",
+                label: "screen.plan.standing-show",
+                means: "screen.plan.standing-means",
+                does: () => view.remember({ standing: true }),
+              }),
+            ),
+      );
+
+// ---- its history ----
+
+type Deed = Answer<"planHistory">["items"][number];
+const onSaid = (view: PlanView, known: Known, on: string): View | null =>
+  on.startsWith("MATTER")
+    ? matterById(view, known, on)
+    : on.startsWith("OPTION")
+      ? optionNamed(known, on)
+      : on.startsWith("SCEN")
+        ? scenarioNamed(known, on)
+        : actionNamed(view, on);
+/** What an act put in the place of what stood, so that what stood before is read at the act that put it there. */
+// canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+function putSaid(put: NonNullable<Deed["put"]>): View | null {
+  if ("title" in put) return wordsOf(put.title);
+  if ("wants" in put) return put.wants === null ? said("screen.plan.wants-none") : wordsOf(put.wants);
+  if ("infraction" in put) return said(put.infraction ? "screen.plan.infraction-is" : "screen.plan.infraction-not");
+  if ("as" in put) return said(codeWord("plans.disposition", put.as));
+  if ("lookAgain" in put)
+    return put.lookAgain === null ? null : together(said("screen.plan.look-again"), space, day(put.lookAgain));
+  if ("met" in put) return said(put.met ? "screen.plan.judged-met" : "screen.plan.judged-not");
+  if ("option" in put)
+    return layout(
+      "stack",
+      line(wordsOf(put.option.summary), said(codeWord("plans", put.option.category))),
+      put.option.detail === null ? null : wordsOf(put.option.detail),
+      ...put.option.dates.map(({ says }) => wordsOf(says)),
+    );
+  if ("name" in put) return line(wordsOf(put.name), ...put.phases.map((phase) => wordsOf(phase.name)));
+  if ("rhythm" in put) return put.rhythm === null ? said("screen.plan.rhythm-none") : day(put.rhythm.from);
+  return null;
+}
+/** Every act on the plan, oldest first, or its decisions alone, once a member asks. */
+// canon:e49y3a — Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"
+export function historyShown(view: PlanView, known: Known): View {
+  const { memory, readings, remember } = view;
+  const { history } = memory;
+  if (history === null)
+    return section(
+      "screen.plan.history",
+      layout(
+        "acts",
+        press({
+          key: "history",
+          label: "screen.plan.history-show",
+          means: "screen.plan.history-means",
+          does: () => remember({ history: { decisions: false, on: [] } }),
+        }),
+      ),
+    );
+  return section(
+    "screen.plan.history",
+    layout(
+      "stack",
+      oneOf({
+        ...{ name: "history", label: "screen.plan.line-shows", means: "screen.plan.line-means" },
+        all: [
+          ["all", "screen.plan.history-all"],
+          ["decisions", "screen.plan.history-decisions"],
+        ] as const,
+        stands: history.decisions ? "decisions" : "all",
+        choose: (value) => remember({ history: { decisions: value === "decisions", on: [] } }),
+      }),
+      state(asked(readings.history), ({ items, next, withheld }) =>
+        layout(
+          "stack",
+          items.length === 0
+            ? withheld
+              ? null
+              : small(said("screen.plan.history-none"))
+            : layout(
+                "sheet",
+                ...items.map(({ act: id, did, on, by, at, wrote, put }) =>
+                  row({
+                    key: String(id),
+                    words: line(
+                      strong(said(codeWord("plans.plan-act.did", did))),
+                      on === null ? null : onSaid(view, known, String(on)),
+                    ),
+                    beneath: byWhom(by === null ? null : String(by), at),
+                    says: layout(
+                      "stack",
+                      put === null ? null : small(putSaid(put)),
+                      wrote === null ? null : small(wordsOf(wrote)),
+                    ),
+                  }),
+                ),
+              ),
+          someWithheld(withheld),
+          turning("history", history.on, next, (to) => remember({ history: { ...history, on: to } })),
+        ),
+      ),
+    ),
+  );
+}
+/** The kinds of work the project declares, which shape what the assistant suggests, and nothing else. */
+// canon:1fheh6 — A project's declared kind of work shapes what the assistant suggests and nothing else
+export const kindsOfWork = ({ plan: { kindsOfWork: kinds } }: Pick<Known, "plan">): View | null =>
+  kinds.length === 0
+    ? null
+    : small(said("screen.plan.kinds-of-work"), joined(kinds.map((kind) => said(codeWord("authority", kind)))));

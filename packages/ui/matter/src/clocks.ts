@@ -29,7 +29,7 @@ const becauseOf = ({ code, fills }: Because): View => {
 };
 /** The day it is due; or, where that is left open, the days it may be; or why it has none. */
 // canon:2nbjma — Where the law leaves the day uncertain, the member sees "Undetermined" with both candidate dates
-function dueInLine(told: Told): View {
+export function dueInLine(told: Told): View {
   if ("due" in told)
     return typeof told.due === "object" && "candidates" in told.due
       ? together(
@@ -44,7 +44,7 @@ function dueInLine(told: Told): View {
 /** What sets it: only a rule is a deadline the law sets, and a stated day is told as whose it is. */
 // canon:fgdedr — Only a rule may be called a deadline the law sets
 // canon:vgb53y — A stage's timeline is the clock entries on its attached actions, each with its basis; a stage with none says so
-const basisSaid = (told: Told): View =>
+export const basisSaid = (told: Told): View =>
   said(
     "statedBy" in told
       ? codeWord("civil-time", told.statedBy)
@@ -54,7 +54,7 @@ const basisSaid = (told: Told): View =>
   );
 
 /** What the last day in force is of: the law, or the one provision of it that ended while the rest went on. */
-function lastDayOf({ exact, portion }: NonNullable<Clock["ended"]>): View {
+export function lastDayOf({ exact, portion }: NonNullable<Clock["ended"]>): View {
   if (portion === undefined) return said(exact ? "screen.matter.law-last-day" : "screen.matter.law-last-day-latest");
   const key = exact ? "screen.matter.part-last-day" : "screen.matter.part-last-day-latest";
   return said({ key, values: { path: portion } });

@@ -23,6 +23,7 @@ import { flags, milestones, watching } from "./project-dates.ts";
 import { barSetting, kindsOfWork, outlook, stake, ways } from "./project-ground.ts";
 import { begunFrom, bringing, ending, history, starting } from "./project-life.ts";
 import { counsel, members, outside, whoCanFind } from "./project-people.ts";
+import { plansHere } from "./project-plans.ts";
 import { questions } from "./project-questions.ts";
 import { removingTexts } from "./project-removing.ts";
 import { reruns } from "./project-rerun.ts";
@@ -120,6 +121,7 @@ export const project: Screen<Reads, Memory> = {
       questions(view),
       cases(view),
       metSince(view),
+      plansHere(view),
       actionsHere(view),
       reruns(view),
       milestones(view),

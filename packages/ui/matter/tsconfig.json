@@ -65,6 +65,12 @@
       "path": "../../slice/norm-answers"
     },
     {
+      "path": "../../slice/plan-replies"
+    },
+    {
+      "path": "../../slice/plans"
+    },
+    {
       "path": "../../slice/project-stances"
     },
     {

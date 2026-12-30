@@ -28,6 +28,7 @@
     "@civicsmith/slice-find": "workspace:*",
     "@civicsmith/slice-import-lens": "workspace:*",
     "@civicsmith/slice-inquiry": "workspace:*",
+    "@civicsmith/slice-plans": "workspace:*",
     "@civicsmith/slice-project-journal": "workspace:*",
     "@civicsmith/slice-project-stances": "workspace:*",
     "@civicsmith/slice-projects": "workspace:*",

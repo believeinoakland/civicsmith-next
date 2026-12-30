@@ -1,0 +1,155 @@
+// What the parts of the plan screen share: who may act on a plan, words as an act takes them, the pages of a list, a day
+// that a member gives, and who does something.
+
+import {
+  act,
+  called,
+  field,
+  type Given,
+  layout,
+  type Missing,
+  type Phrase,
+  press,
+  type Reading,
+  said,
+  together,
+  type View,
+} from "@civicsmith/ui-shell";
+import { type Answer, OPS, type Taken } from "./ops.ts";
+import { courtBefore, isIn, member, small, space, valueIn } from "./parts.ts";
+import type { Plan, PlanView } from "./plan-seen.ts";
+
+export const missing = (key: Phrase): Missing => ({ missing: key });
+
+/** Whether the reader may act on a plan of a project, or of none: no op of a plan says on what it acts, so the shell can't
+ *  judge it, and an act the program would refuse isn't drawn. */
+// canon:ey2qg5 — An act the member may not perform is absent, never grayed, and no act is drawn before the member is known
+export const mayPlan = ({ me, readings }: Pick<PlanView, "me" | "readings">, project: string | null): boolean =>
+  me?.active === true && me.capabilities.includes("contribute") && (project === null || isIn(readings.own, project));
+/** The same of one plan, which nobody changes once it is closed. */
+export const mayAct = (view: PlanView, { project, state }: Plan): boolean =>
+  state !== "closed" && mayPlan(view, project === null ? null : String(project));
+export const isMe = (me: PlanView["me"], by: unknown): boolean => me !== null && String(by) === String(me.member);
+
+// ---- words ----
+
+export type Worded = Taken<"openPlan">["title"];
+/** Words as an act takes them: those that stood keep whose draft they began as, and say that they were changed. */
+export function worded(typed: string, was: Pick<Plan["title"], "words" | "drafted"> | null): Worded {
+  const words = typed.trim();
+  const drafted = was?.drafted ?? null;
+  return {
+    words,
+    drafted: drafted === null ? null : { ...drafted, edited: drafted.edited || was?.words !== words },
+  };
+}
+/** Why a member does something, as an act takes it, or `null` where they said nothing. */
+export const reasonOf = (typed: string): { readonly words: string; readonly drafted: null } | null =>
+  typed.trim() === "" ? null : { words: typed.trim(), drafted: null };
+
+/** A sentence that begins with a word of the screen's, and says who. */
+export const withWhom = (words: Phrase, who: unknown): View => together(said(words), space, member(String(who)));
+
+// ---- changing something of a plan ----
+
+type Change = Taken<"changePlan">["change"];
+/** One change of a plan as an act: what it takes from the member. A change that needs a reason has the shell ask for it;
+ *  for any other the form may hold a field for one, by the name `why`. */
+export function changing(
+  view: PlanView,
+  { plan, seen }: Pick<Plan, "plan" | "seen">,
+  given: {
+    readonly key: string;
+    readonly label: Phrase;
+    readonly change: (given: Given) => Change | Missing;
+    readonly needsReason?: true;
+    readonly why?: string;
+    readonly tone?: "primary" | "quiet";
+    readonly then?: () => void;
+  },
+): View {
+  const { key, label, needsReason, why, tone, then } = given;
+  const before = courtBefore(view.readings.court, OPS.changePlan.name);
+  return together(
+    before.note,
+    act(OPS.changePlan, {
+      key,
+      label,
+      ...(needsReason === true ? { reason: "asked" as const } : { reason: "own" as const }),
+      ...(tone !== undefined && { tone }),
+      args: (all) => {
+        const change = given.change(all);
+        if ("missing" in change) return change;
+        const reason = needsReason === true ? all.reason : why === undefined ? "" : all.typed(why);
+        return { plan: String(plan), seen: String(seen), change, reason: reasonOf(reason) };
+      },
+      ...before.after,
+      ...(then !== undefined && { then }),
+    }),
+  );
+}
+/** A field for why, where nothing asks for it. */
+export const whyField = (name: string): View =>
+  field({ name, label: "screen.question.why-optional", takes: "lines", most: 2_000, ownWords: true });
+
+// ---- pages of a list ----
+
+/** The positions a member has turned to in a list, the last being the page before them; none for its first page. */
+export type Turned = readonly string[];
+export const pageAt = (turned: Turned): string | null => turned.at(-1) ?? null;
+/** The ways to the next page of a list and back, where there is one. */
+export function turning(name: string, turned: Turned, next: string | null, turn: (to: Turned) => void): View | null {
+  if (next === null && turned.length === 0) return null;
+  const way = (label: Phrase, icon: "back" | "next", to: Turned): View =>
+    press({ key: name, label, means: "screen.intake.page-means", icon, tone: "quiet", does: () => turn(to) });
+  return layout(
+    "acts",
+    turned.length === 0 ? null : way("screen.intake.page-back", "back", turned.slice(0, -1)),
+    next === null ? null : way("screen.intake.page-next", "next", [...turned, next]),
+  );
+}
+
+// ---- a day ----
+
+/** A day that a member gave, with the time zone of the team's place, without which a day is no moment; or why that can't
+ *  be told yet. */
+// canon:exh7c2 — Every world date-time is held with its precision and its zone
+export function whenDay(
+  zone: Reading<Answer<"teamZone">>,
+  value: string,
+): { readonly at: { value: string; precision: "day"; zone: string } } | Missing {
+  const held = valueIn(zone)?.zone ?? null;
+  if (held !== null) return { at: { value, precision: "day", zone: held } };
+  return missing(zone.is === "waiting" ? "screen.subject.zone-waiting" : "screen.subject.zone-needed");
+}
+/** Today, at the team's place; by UTC while the team has stated no zone. */
+export const todayAt = ({ now, readings }: Pick<PlanView, "now" | "readings">): string =>
+  new Date(now()).toLocaleDateString("en-CA", { timeZone: valueIn(readings.zone)?.zone ?? "UTC" });
+
+/** What is said of choices or of a list that something was kept back of. */
+export const someWithheld = (withheld: boolean): View | null =>
+  withheld ? small(said("screen.projects.some-withheld")) : null;
+/** Small buttons of which one stands, such as those by which a list is sorted. */
+export const oneOf = <T extends string>(given: {
+  readonly name: string;
+  readonly label: Phrase;
+  readonly means: Phrase;
+  readonly all: readonly (readonly [value: T, words: Phrase])[];
+  readonly stands: T;
+  readonly choose: (value: T) => void;
+}): View =>
+  layout(
+    "acts",
+    small(said(given.label)),
+    ...given.all.map(([value, label]) =>
+      press({
+        key: `${given.name}-${value}`,
+        label,
+        means: given.means,
+        tone: "quiet",
+        on: value === given.stands,
+        does: () => given.choose(value),
+      }),
+    ),
+  );
+export const colon = called(": ");

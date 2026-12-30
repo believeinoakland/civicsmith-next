@@ -62,6 +62,9 @@
       "path": "../../slice/project-journal"
     },
     {
+      "path": "../../slice/plans"
+    },
+    {
       "path": "../../slice/project-stances"
     },
     {

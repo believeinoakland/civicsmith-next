@@ -15,6 +15,7 @@ import type * as docketSigning from "@civicsmith/slice-docket-signing";
 import type * as find from "@civicsmith/slice-find";
 import type * as importLens from "@civicsmith/slice-import-lens";
 import type * as inquiry from "@civicsmith/slice-inquiry";
+import type * as plansOf from "@civicsmith/slice-plans";
 import type * as journal from "@civicsmith/slice-project-journal";
 import type * as stancesOf from "@civicsmith/slice-project-stances";
 import type * as projects from "@civicsmith/slice-projects";
@@ -107,6 +108,7 @@ type Owned = Pick<typeof actionDates, "actions"> &
     | "tieToClaim"
     | "withdrawAccount"
   > &
+  Pick<typeof plansOf, "plans" | "whereItStands"> &
   Pick<typeof stancesOf, "declareBar" | "drawOn" | "projectBar" | "stances" | "whereEvidenceStands"> &
   Pick<
     typeof projects,
@@ -212,6 +214,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   participants: opRef("participants"),
   personsNamed: opRef("persons_named"),
   placeInTheme: opRef("place_in_theme"),
+  plans: opRef("plans"),
   projectBar: opRef("project_bar"),
   projectHistory: opRef("project_history"),
   projectLife: opRef("project_life"),
@@ -268,6 +271,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   withdrawFromTheme: opRef("withdraw_from_theme"),
   withdrawRequest: opRef("withdraw_request"),
   wordsKept: opRef("words_kept"),
+  whereItStands: opRef("where_it_stands"),
 };
 
 /** What the op of a name answers; of an act, what it wrote. */

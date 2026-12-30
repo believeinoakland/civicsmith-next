@@ -40,6 +40,7 @@ export type Reads = {
   readonly cases: Beside<Answer<"caseReadiness">, Answer<"docketOwes">>;
   readonly drafts: Answer<"drafts">;
   readonly actions: Answer<"actions">;
+  readonly plans: Beside<Answer<"plans">, Answer<"whereItStands">>;
   readonly published: Answer<"listCases">;
   readonly selection: Beside<Answer<"selection">, Answer<"heldDocument"> | Answer<"labelsOf">>;
   readonly marks: Answer<"projectMarks">;
@@ -167,6 +168,8 @@ export const namesOf = (ids: readonly string[]): readonly Ask<Named>[] => {
 /** The project of the page; its address without one opens no project. */
 export const projectOf = ({ subject }: Address): string => subject ?? "";
 
+/** How many of its plans a project names; their own page has them all. */
+const PLANS = 5;
 export function asks(address: Address, memory: Memory): { readonly [K in keyof Reads]: Ask<Reads[K]> } {
   const project = projectOf(address);
   const found = lookedFor(memory.looking);
@@ -204,6 +207,10 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
         ...{ project: project as never, kind: null, state: null, to: null, restsOn: null, move: null },
         ...{ basisMoved: false, after: pageAt(memory.actionsOn), limit: PAGE },
       }),
+    ),
+    plans: each(
+      refreshed(look(OPS.plans, { project, about: null, state: null, after: null, limit: PLANS })),
+      ({ items }) => items.map(({ plan }) => look(OPS.whereItStands, { plan: String(plan) })),
     ),
     published: look(OPS.listCases, { project, after: null, limit: PAGE }),
     selection: each(look(OPS.selection, page(memory.selectedOn)), ({ items }) =>
