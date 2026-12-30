@@ -93,7 +93,7 @@ Whoever is green first lands, and `main` is taken in before the test run. Item 1
 
 **With 1305:** `c2zy3j6zv` (1252, 1254). `a1s848` is the word Power and stays as it is. The notices are closed: the pull request says why.
 
-**With 1308:** `c7tt3ksvy` (1261, 1273, 1280). 1281 has no entry to fold into. Of the notices, those stay open that wait for step 4 of 1261 in their package, and those of `b386fv` on `ui/action`, `ui/case` and `ui/matter`: see the pull request. The last paragraph of `5sn82d` is out of date: it still names the flags for covering alone, and seven packages more ask since 1308.
+**With 1308:** `c7tt3ksvy` (1261, 1273, 1280) and `crxtvdq57` (`5qbxm3`, more narrowly). 1281 has no entry to fold into. Of the notices, those stay open that wait for step 4 of 1261 in their package, and those of `b386fv` on `ui/action`, `ui/case` and `ui/matter`: see the pull request. The last paragraph of `5sn82d` is out of date: it still names the flags for covering alone, and seven packages more ask since 1308.
 
 **To come:** `gb4xz2`, which describes a credential binding that is gone, with Port #36's next merge; `m2h4y2` and `qseccr`, with the code of 1275 to 1277; the last paragraph of `b386fv` and of `12mkqr` once the project's list has its three rows. With 12a "Not built yet" goes from `q0306b`, `2jr8tk`, `cg6zej`, `zsh6r9`, `tngehn` and `4v8k5m` (1239, 1244); with 14b, the owners' page, from `cg6zej` and `zsh6r9`.
 
