@@ -5,7 +5,9 @@ import {
   called,
   field,
   form,
+  type Given,
   layout,
+  type Missing,
   row,
   said,
   section,
@@ -50,6 +52,18 @@ export const toldSaid = (told: Person["told"]): View | null =>
         said(told.is === "by_title" ? "screen.case.person-told-title" : "screen.case.person-told-both"),
         written(told.title),
       );
+
+/** How the case is to tell of somebody, as the form gives it, or what is missing: `of` names the form, and `was` is how it
+ *  tells of them now, `null` for somebody new. A title written with nothing chosen would be dropped, and the name told in
+ *  its place, so the member is asked. */
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+export function toldIn(given: Given, of: string, was: Person["told"] | null): Person["told"] | Missing {
+  const chosen = TOLD.find((is) => is === given.chosen(`${of}-told`)) ?? null;
+  const is = chosen ?? was?.is ?? "by_name";
+  const title = orNull(given.typed(`${of}-title`));
+  if (is !== "by_name") return title === null ? missing("screen.case.person-title-needed") : { is, title };
+  return chosen === null && title !== null ? missing("screen.case.person-told-needed") : { is };
+}
 
 const back = (all: readonly Person[]) =>
   all.map(({ key, name, told, basis, beside, cites }, at) => ({
@@ -129,13 +143,8 @@ function naming(view: CaseView, draft: Draft, all: readonly Person[], writes: Ch
           const basis = given.chosen(`${of}-basis`) ?? one?.basis ?? null;
           if (name === null) return missing("screen.case.person-name-needed");
           if (basis === null) return missing("screen.case.person-basis-needed");
-          const chosen = given.chosen(`${of}-told`);
-          const is = (chosen ?? one?.told.is ?? "by_name") as Person["told"]["is"];
-          const title = orNull(given.typed(`${of}-title`));
-          // A title written with nothing chosen would be dropped, and the name told in its place.
-          if (chosen === null && is === "by_name" && title !== null) return missing("screen.case.person-told-needed");
-          if (is !== "by_name" && title === null) return missing("screen.case.person-title-needed");
-          const told: Person["told"] = is === "by_name" || title === null ? { is: "by_name" } : { is, title };
+          const told = toldIn(given, of, one?.told ?? null);
+          if ("missing" in told) return told;
           const stands = at === null || now === undefined ? null : { at, cites: now.cites };
           const beside = asksBeside ? orNull(given.typed(`${of}-beside`)) : (one?.beside ?? null);
           const made = { key: now?.key ?? null, name, told, basis, beside, cites: cites.chosen(given, stands) };
