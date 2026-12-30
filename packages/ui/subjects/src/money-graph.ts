@@ -15,7 +15,7 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import { amountOf, type Known, type MoneyView, partySaid, periodOf } from "./money-page.ts";
-import { atTimes, inLine, kindWord, type Named, type Names, note, UNTOLD } from "./parts.ts";
+import { atTimes, inLine, kindWord, type Named, type Names, note, removedSaid, UNTOLD } from "./parts.ts";
 
 /** The most figures in one picture. */
 const LINES = 60;
@@ -57,7 +57,7 @@ export const followed = (trail: readonly string[]): readonly string[] => trail.f
 
 /** The trail drawn. What was read of each center stays with it, so that everything of the picture's trail is among its
  *  things. */
-export function pictureOn({ memory, remember, readings }: MoneyView, own: readonly Known[]): View {
+export function pictureOn({ memory, remember, readings, liking }: MoneyView, own: readonly Known[]): View {
   const flows = followed(memory.trail).map((key) => atTimes(readings[`flow-${key}`]));
   const more = flows.flatMap((flow: Reading<Named<{ readonly items: readonly MoneyFact[] }>> | undefined) =>
     flow?.is === "read" ? flow.value.given.items.map((fact): Known => ({ fact, names: flow.value.names })) : [],
@@ -98,6 +98,10 @@ export function pictureOn({ memory, remember, readings }: MoneyView, own: readon
   return section(
     "screen.money.graph",
     together(
+      removedSaid(
+        flows.flatMap((flow) => (flow?.is === "read" ? flow.value.given.removed : [])),
+        liking.language,
+      ),
       graph({ trail, things: [...things.values()], steps, choose: (next) => remember({ trail: next }) }),
       flows.some((flow) => flow === undefined || flow.is === "waiting") ? note("screen.money.graph-reading") : null,
       flows.some((flow) => flow?.is === "refused" || flow?.is === "unreached")

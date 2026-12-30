@@ -224,7 +224,7 @@ test("a mechanical operation is declared once per package, naming the fields it 
 
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 test("a type's owner alone says, once and at startup, what its files name, its focus and who limits and releases it", () => {
   const { record, notes, cases } = started();
   const fileReferences: FileReferencesReader = () => [];

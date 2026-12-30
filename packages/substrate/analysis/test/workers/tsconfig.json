@@ -20,13 +20,22 @@
       "path": "../../../contracts"
     },
     {
+      "path": "../../../office-acts"
+    },
+    {
       "path": "../../../organisations"
+    },
+    {
+      "path": "../../../people"
     },
     {
       "path": "../../../traverse"
     },
     {
       "path": "../../../../kernel/provenance"
+    },
+    {
+      "path": "../../../../kernel/work"
     },
     {
       "path": "../../../../../tools/workers-test/test/workers"

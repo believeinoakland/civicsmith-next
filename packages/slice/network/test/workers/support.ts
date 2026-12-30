@@ -55,6 +55,7 @@ import {
   restrictBundles,
   type StateName,
   type VersionKey,
+  widenRestriction,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -575,6 +576,13 @@ export function limit(w: World, one: Written): void {
     }),
   );
   w.now.focus.set(one.id, LEASE);
+}
+
+/** Shares a record limited to the lease project with the dredging one, as an owner of the first may. */
+export function share(w: World, one: Written): void {
+  const { store, hold } = handleOf(w, one.kind, one.project);
+  const reason = "They work on the same dredging.";
+  inTx(store, (tx) => widenRestriction(hold, tx, w.ctx.ana, { bundle: one.id, projects: [DREDGING], reason }));
 }
 
 export function remove(w: World, one: Written): void {

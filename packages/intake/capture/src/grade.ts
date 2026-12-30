@@ -161,7 +161,7 @@ export function waysOf(state: State, document: string, within: ReadonlySet<strin
  *  withholds only that of a file cut from an archive, or served with a page, whose material is kept from the caller; and
  *  it is asked of no other. Once that one is gone it answers nobody from whom any project's material is kept, since what
  *  that was limited to can't be told then. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function isReceiptSeen(state: State, ctx: CallContext, one: ArrivalRow): boolean {
   if (one.from === null || (one.came !== "unpacked" && one.came !== "with_page")) return true;
   if ((ctx.sight.keptAway ?? []).length === 0) return true;

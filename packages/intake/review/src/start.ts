@@ -19,7 +19,7 @@ import { declareRun, originsRun } from "./origins.ts";
 import { releaseRun, retireRun, reviewRun, standingRun } from "./releasing.ts";
 import { heldDocumentRun, repeatsRun } from "./seen.ts";
 import { State } from "./state.ts";
-import { answerRun, suggestionsRun, suggestRun, wantRun } from "./suggesting.ts";
+import { answerRun, dismissedRun, suggestionsRun, suggestRun, wantRun } from "./suggesting.ts";
 import { accept, refuse } from "./values.ts";
 import { heldAtRun } from "./versions.ts";
 
@@ -75,6 +75,7 @@ export const startReview: typeof C.startReview = (start) => {
     provide(D.documentStanding, PARSE.documentStanding, standingRun),
     provide(D.suggestHeldCapture, PARSE.suggestHeldCapture, suggestRun),
     provide(D.heldSuggestions, PARSE.heldSuggestions, suggestionsRun),
+    provide(D.dismissedSuggestions, PARSE.dismissedSuggestions, dismissedRun),
     provide(D.answerSuggestion, PARSE.answerSuggestion, answerRun),
     provide(D.wantSuggestions, PARSE.wantSuggestions, wantRun),
     provide(D.declareOrigin, PARSE.declareOrigin, declareRun),

@@ -3,18 +3,17 @@
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import type { HeldFinding, HeldState } from "@civicsmith/slice-case-preparation";
-import { declareBenchmark, recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
+import { recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
 import {
   declareNorm,
   holdPortion,
   NORMS_PACKAGE,
   normsFollowExpunged,
   recordKnownThrough,
-  withdrawFact,
 } from "@civicsmith/substrate-norms";
 import { confirmOffices, correctOffice } from "@civicsmith/substrate-organisations";
 import { recordImplements, recordOverride } from "@civicsmith/substrate-policies";
-import { attest, holdEventFound, mergeEvents } from "@civicsmith/substrate-time";
+import { attest, holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, DUES, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { placed as entered } from "@civicsmith/world/editions";
@@ -22,10 +21,10 @@ import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { normsOf } from "@civicsmith/world/substrate-policies";
 import {
+  beginDetermination,
   breachStands,
   type DeterminationHeld,
   determinationOf,
-  determine,
   type FindingAsked,
   type FindingRefused,
   judgeFinding,
@@ -52,7 +51,6 @@ import {
   placed,
   secretly,
   seenBy,
-  stated,
   stating,
 } from "./support.ts";
 import { determinationsOf, preparedOf, world } from "./world.ts";
@@ -100,7 +98,7 @@ const revisionOf = (citation: string, document: string, start: string) =>
   }) as never;
 
 export const Cases = casesObject({
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
   "one that rests on a held finding stands while its check does, moves to the edition, and falls with it": async (
     state,
@@ -133,9 +131,9 @@ export const Cases = casesObject({
       event: act,
       office,
       findings: [of],
-      norms: [{ ...its, outcome: "noncompliant" }],
+      norms: [its],
     });
-    assert.deepEqual([await stands(w, id), breach(w, id)], ["live", "live"]);
+    assert.deepEqual([await stands(w, id), breach(w, id)], ["live", "no_breach"]);
     now = { is: "undetermined" };
     assert.deepEqual([await stands(w, id), breach(w, id)], ["check_unread", "undetermined"]);
     assert.equal(await judged(w, of), "held_untold");
@@ -158,8 +156,7 @@ export const Cases = casesObject({
     const withdrawal = { kind: "withdrawal", shelf: "listed", reason: "We misread the minutes." } as const;
     await entered(w, edition, withdrawal, null);
     assert.equal(await stands(w, id), "edition_withdrawn");
-    assert.equal((await held(w, id)).norms[0]?.outcome, "undetermined");
-    assert.equal((await held(w, id)).norms[0]?.determined, "noncompliant");
+    assert.equal((await held(w, id)).norms[0]?.reads, "undetermined");
     const asked = { from: "published", ...edition, finding: found.question } as const;
     assert.equal(await judged(w, asked), "edition_not_standing withdrawn");
   },
@@ -177,7 +174,7 @@ export const Cases = casesObject({
       event: act,
       office,
       findings: [asked],
-      norms: [{ ...its, outcome: "noncompliant" }],
+      norms: [its],
     });
     const before = await w.done("ann", readDetermination, { determination: id });
     assert.deepEqual([before.determination.stirred, before.determination.withheld], [[], false]);
@@ -188,126 +185,66 @@ export const Cases = casesObject({
     assert.notEqual(after.determination.seen, before.determination.seen);
   },
 
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
-  // canon:fn3v54 — A determination of noncompliance is refused against a benchmark, and against a norm whose binding is undetermined
-  "a norm that is found not to bind fells a breach, still once it is put back, and stirs what found no breach": async (
-    state,
-    env,
-  ) => {
+  // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
+  "whether a norm binds fells no determination, and is marked beside it though it was put back": async (state, env) => {
     const w = world(state, env);
     const { office, its, withdraw, act, found } = await begun(w);
     const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
     const states = { event: act, office, findings: [asked] };
-    const broke = await determined(w, { ...states, norms: [{ ...its, outcome: "noncompliant" }] });
-    const kept = await determined(w, { ...states, norms: [{ ...its, outcome: "compliant" }] });
-    assert.deepEqual([await stands(w, broke), await stands(w, kept)], ["live", "live"]);
-    assert.equal(breach(w, kept), "no_breach");
+    const stirred = async (id: string) => {
+      const { standing, stirred: by } = await seenBy(w, id);
+      assert.deepEqual(standing, { is: "live" });
+      return by;
+    };
+    const looksAt = async (id: string) => {
+      await w.pass(SECOND);
+      assert.ok((await looked(w, id)).ok);
+      assert.deepEqual(await stirred(id), []);
+      await w.pass(SECOND);
+    };
+    const id = await determined(w, { ...states, norms: [its] });
+    assert.deepEqual([await stirred(id), breach(w, id)], [[], "no_breach"]);
+    const citing = await norm(w, "LP 201");
+    await w.done("ann", recordImplements, {
+      ...{ policy: { norm: citing.norm, path: null }, implemented: { norm: its.norm, path: null } },
+      ...{ cites: { document: citing.document, extent: paragraph(0) }, reason: "It says so." },
+    });
+    assert.deepEqual(await stirred(id), [], "what cites a norm changes nothing of it");
     await withdraw();
-    assert.deepEqual([await stands(w, broke), await stands(w, kept)], ["norm_moved", "live"]);
-    const { determination } = await w.done("ann", readDetermination, { determination: kept });
-    assert.deepEqual(determination.stirred, ["norm_reads_otherwise"]);
+    assert.deepEqual(await stirred(id), ["norm_reads_otherwise"]);
     await adopts(w, its, office);
-    assert.equal((await held(w, broke)).norms[0]?.binds?.answer, "binds");
-    assert.deepEqual([await stands(w, broke), await stands(w, kept)], ["norm_moved", "live"]);
+    assert.equal((await held(w, id)).norms[0]?.binds?.answer, "binds");
+    assert.deepEqual(await stirred(id), ["norm_reads_otherwise"]);
 
     // By a law that imposes it, which no answer names, put out of force on the day and back.
     const [imposed, passed] = [await norm(w, "LP 505"), await event(w, day("2024-01-10"))];
     await imposes(w, imposed, office, passed);
-    const byLaw = await determined(w, { ...states, norms: [{ ...imposed, outcome: "noncompliant" }] });
+    const byLaw = await determined(w, { ...states, norms: [imposed] });
     const elsewhere = await entity(w, "office", "Port Quay Board");
     await (await adopts(w, imposed, elsewhere))();
-    assert.equal(await stands(w, byLaw), "live", "whether it binds another office is nothing to this one");
+    assert.deepEqual(await stirred(byLaw), [], "whether it binds another office is nothing to this one");
     for (const later of ["2024-09-10", "2024-01-10"]) await placed(w, passed, day(later));
     assert.equal((await held(w, byLaw)).norms[0]?.binds?.answer, "binds");
-    assert.equal(await stands(w, byLaw), "norm_moved");
+    assert.deepEqual(await stirred(byLaw), ["norm_reads_otherwise"]);
 
-    // By the office, which was another for a while. That it is the one it reads as is confirmed changes nothing.
-    await adopts(w, its, elsewhere);
-    assert.ok((await looked(w, broke)).ok);
-    const confirm = (one: string) => w.done("ann", confirmOffices, { offices: [one] });
-    await confirm(office);
-    assert.equal(await stands(w, broke), "live");
-    await w.done("ann", correctOffice, { office, to: elsewhere });
-    await confirm(elsewhere);
-    assert.deepEqual(
-      [await stands(w, broke), await stands(w, byLaw)],
-      ["live", "norm_moved"],
-      "that one adopted it too",
-    );
-    await confirm(office);
-    assert.deepEqual([await stands(w, broke), await stands(w, kept)], ["norm_moved", "live"]);
-    assert.ok((await looked(w, broke)).ok);
-    for (const to of [await entity(w, "office", "Port Isle Board"), elsewhere]) {
-      await w.done("ann", correctOffice, { office, to });
-      assert.equal(await stands(w, broke), "norm_moved", "not bound, and then bound again");
-    }
+    // By what another took up, which was corrected to it: that one was another for a while.
+    const [theirs, wharf] = [await norm(w, "LP 606"), await entity(w, "office", "Port Wharf Board")];
+    await adopts(w, theirs, wharf);
+    await w.done("ann", correctOffice, { office: wharf, to: office });
+    const byThem = await determined(w, { ...states, norms: [theirs] });
+    const isle = await entity(w, "office", "Port Isle Board");
+    await w.done("ann", correctOffice, { office, to: isle });
+    assert.deepEqual(await stirred(byThem), ["norm_reads_otherwise"], "both came to be read as a third by one act");
+    await looksAt(byThem);
+    await w.done("ann", confirmOffices, { offices: [wharf] });
+    await w.done("ann", correctOffice, { office: wharf, to: isle });
+    assert.equal((await held(w, byThem)).norms[0]?.binds?.answer, "binds");
+    assert.deepEqual(await stirred(byThem), ["norm_reads_otherwise"]);
   },
 
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
-  "what cites a norm leaves what names it standing, however often": async (state, env) => {
-    const w = world(state, env);
-    const { office, its, act, found } = await begun(w);
-    const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
-    const states = { event: act, office, findings: [asked] };
-    const broke = await determined(w, { ...states, norms: [{ ...its, outcome: "noncompliant" }] });
-    const kept = await determined(w, { ...states, norms: [{ ...its, outcome: "compliant" }] });
-    for (const citation of ["LP 201", "LP 202"]) {
-      const citing = await norm(w, citation);
-      const cites = { document: citing.document, extent: paragraph(0) };
-      const ends = { policy: { norm: citing.norm, path: null }, implemented: { norm: its.norm, path: null } };
-      await w.done("ann", recordImplements, { ...ends, cites, reason: "It says so." });
-    }
-    assert.deepEqual([await stands(w, broke), await stands(w, kept)], ["live", "live"]);
-  },
-
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
-  // canon:zpzwpr — A member may record that a held version is known to be in force through a date
-  "that a norm or its next version is known to be in force for longer leaves what names it standing; that it was unknown for a while fells a breach":
-    async (state, env) => {
-      const w = world(state, env);
-      const { office, its, act, found } = await begun(w, ["2000-01-01", null]);
-      const known = async (of: typeof its, through: string) => {
-        const source = { document: of.document, extent: paragraph(0) };
-        const reason = "The clerk's list has it.";
-        return (await w.done("ann", recordKnownThrough, { norm: of.norm, through, source, reason })).id;
-      };
-      const first = await known(its, "2024-12-31");
-      const old = await norm(w, "HSO 3/21", ["2000-01-01", "2024-06-30"]);
-      await adopts(w, old, office);
-      const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
-      const states = { event: act, office, findings: [asked] };
-      const on = async (of: typeof its) =>
-        [
-          await determined(w, { ...states, norms: [{ ...of, outcome: "noncompliant" }] }),
-          await determined(w, { ...states, norms: [{ ...of, outcome: "compliant" }] }),
-        ] as const;
-      const [open, ended] = [await on(its), await on(old)];
-      const both = async ([broke, kept]: typeof open) => [await stands(w, broke), await stands(w, kept)];
-      const next = await norm(w, "HSO 3/21", ["2024-07-01", null]);
-      for (const through of ["2025-01-31", "2025-02-28"]) for (const of of [its, next]) await known(of, through);
-      assert.deepEqual(
-        [await both(open), await both(ended)],
-        [
-          ["live", "live"],
-          ["live", "live"],
-        ],
-      );
-
-      const reason = "It was read wrong.";
-      await w.done("ann", withdrawFact, { fact: first, reason });
-      assert.deepEqual(await both(open), ["live", "live"], "others say so still");
-      const alone = await norm(w, "LP 404", ["2000-01-01", null]);
-      await adopts(w, alone, office);
-      const said = await known(alone, "2024-12-31");
-      const single = await on(alone);
-      await w.done("ann", withdrawFact, { fact: said, reason });
-      await known(alone, "2024-12-31");
-      assert.deepEqual(await both(single), ["norm_moved", "live"]);
-    },
-
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
-  "a portion that was overridden for a while leaves what names it to be looked at, whatever ends the override": async (
+  "a portion that was overridden for a while is marked beside what names it, whatever ends the override": async (
     state,
     env,
   ) => {
@@ -331,53 +268,19 @@ export const Cases = casesObject({
     await w.done("ann", declareNorm, revisionOf("HSO 7/21", revised.document, start));
     const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
     const on = async (path: string) => {
-      const norms = [{ ...its, outcome: "compliant" as const }];
+      const norms = [its];
       const { norms: stated, ...rest } = await stating(w, { event: act, office, findings: [asked], norms });
       const args = { project: TIPS, ...rest, norms: stated.map((one) => ({ ...one, portion: path })) };
-      return (await w.done("ann", determine, args)).determination as string;
+      return (await w.done("ann", beginDetermination, args)).determination as string;
     };
     const [first, second] = [await on("1"), await on("2")];
-    const both = async () => [await stands(w, first), await stands(w, second)];
-    assert.deepEqual(await both(), ["live", "live"]);
+    const isMarked = async (id: string) => (await seenBy(w, id)).norms[0]?.changed;
+    const both = async () => [await isMarked(first), await isMarked(second)];
+    assert.deepEqual(await both(), [false, false]);
     for (const later of ["2024-09-10", "2024-01-10"]) await placed(w, meeting, day(later));
-    assert.deepEqual(await both(), ["norm_moved", "live"]);
+    assert.deepEqual(await both(), [true, false]);
     for (const later of ["2024-09-10", "2024-01-10"]) await placed(w, start, day(later));
-    assert.deepEqual(await both(), ["norm_moved", "norm_moved"]);
-  },
-
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
-  "a breach stands while something unmoved binds the office, and falls by a move told under an id since merged": async (
-    state,
-    env,
-  ) => {
-    const w = world(state, env);
-    const { office, its, withdraw, act, found } = await begun(w);
-    const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
-    const states = { event: act, office, findings: [asked] };
-    const passed = await event(w, day("2024-01-10"));
-    await imposes(w, its, office, passed);
-    const id = await determined(w, { ...states, norms: [{ ...its, outcome: "noncompliant" }] });
-    const there = { norm: its.norm, body: office, reason: "We compare by it." };
-    const { id: fact } = await w.done("ann", declareBenchmark, there);
-    await w.done("ann", withdrawBinding, { fact, reason: "It binds." });
-    await (await adopts(w, its, office))();
-    for (const later of ["2024-09-10", "2024-01-10"]) await placed(w, passed, day(later));
-    assert.equal(await stands(w, id), "live", "its first adoption bound it all the while");
-    await withdraw();
-    assert.equal((await held(w, id)).norms[0]?.binds?.answer, "binds");
-    assert.equal(await stands(w, id), "norm_moved", "and then the law alone, which had been out of force");
-
-    const [other, start] = [await norm(w, "LP 606"), await event(w, day("2024-01-10"))];
-    await adopts(w, other, office, { event: start });
-    const started = await determined(w, { ...states, norms: [{ ...other, outcome: "noncompliant" }] });
-    for (const later of ["2024-09-10", "2024-01-10"]) await placed(w, start, day(later));
-    assert.equal(await stands(w, started), "norm_moved");
-    const same = await event(w, day("2024-01-10"));
-    await w.done("ann", mergeEvents, { keep: same, absorb: start, reason: "They are one meeting." });
-    assert.equal(await stands(w, started), "norm_moved", "though the event is now another");
-    assert.ok((await looked(w, started)).ok);
-    await placed(w, same, day("2024-01-11"));
-    assert.equal(await stands(w, started), "live", "one move, told by either id, is one");
+    assert.deepEqual(await both(), [true, true]);
   },
 
   // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
@@ -389,15 +292,15 @@ export const Cases = casesObject({
       const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
       const read = async (date: unknown) => {
         const on = await event(w, date as never);
-        const states = { event: on, office, findings: [asked], norms: [{ ...its, outcome: "unclear" }] } as const;
+        const states = { event: on, office, findings: [asked], norms: [its] } as const;
         const args = { project: TIPS, ...(await stating(w, states)) };
-        const made = await w.ask("ann", determine, args);
+        const made = await w.ask("ann", beginDetermination, args);
         if (!made.ok) return [made.code];
         const id = made.value.determination;
         const [one] = (await held(w, id)).norms;
         return [
           one?.inForce?.answer,
-          one?.binds?.answer,
+          one?.binds?.answer === "undetermined" ? one.binds.why : one?.binds?.answer,
           Object.keys(one?.inForce?.reason ?? {})[0],
           await stands(w, id),
         ];
@@ -406,51 +309,24 @@ export const Cases = casesObject({
       assert.deepEqual(await read(day("2024-06-15")), ["in_force", "binds", "covered", "live"]);
       assert.deepEqual(await read(day("2024-06-14")), ["norm_not_in_force"]);
       assert.deepEqual(await read(span("2024-05")), ["norm_not_in_force"]);
-      assert.deepEqual((await read(span("2024-06"))).slice(0, 2), ["undetermined", "undetermined"]);
-      assert.deepEqual(await read(null), ["undetermined", "undetermined", "eventUndated", "live"]);
+      assert.deepEqual((await read(span("2024-06"))).slice(0, 2), ["undetermined", "date_undetermined"]);
+      assert.deepEqual(await read(null), ["undetermined", "date_undetermined", "eventUndated", "live"]);
     },
 
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
-  "an act placed at another day and back again leaves its norms to be looked at": async (state, env) => {
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+  "that an act was placed at another day stirs, and nothing falls by it": async (state, env) => {
     const w = world(state, env);
     const { office, its, act, found } = await begun(w);
     const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
-    const norms = [{ ...its, outcome: "noncompliant" }] as const;
+    const norms = [its];
     const id = await determined(w, { event: act, office, findings: [asked], norms });
     await placed(w, act, day("2024-06-04"));
     const { determination } = await w.done("ann", readDetermination, { determination: id });
     assert.deepEqual([determination.standing, determination.stirred], [{ is: "live" }, ["event_moved"]]);
-    await placed(w, act, day("2024-06-03"));
-    assert.equal(await stands(w, id), "norm_moved");
     await w.pass(SECOND);
     const again = await determined(w, { event: act, office, findings: [asked], norms, inPlaceOf: id });
     assert.deepEqual([await stands(w, id), await stands(w, again)], ["superseded", "live"]);
     assert.equal(breach(w, id), "superseded");
-  },
-
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
-  "an act that gave no day for a while, being put off or canceled, leaves its norms to be looked at": async (
-    state,
-    env,
-  ) => {
-    const w = world(state, env);
-    const { office, its, act, found } = await begun(w);
-    const states = {
-      event: act,
-      office,
-      findings: [{ from: "published", ...(await found.publish()), finding: found.question } as const],
-    };
-    const broke = await determined(w, { ...states, norms: [{ ...its, outcome: "noncompliant" }] });
-    const kept = await determined(w, { ...states, norms: [{ ...its, outcome: "compliant" }] });
-    const both = async () => [await stands(w, broke), await stands(w, kept)];
-    for (const off of ["postponed", "canceled"] as const) {
-      await stated(w, act, off);
-      assert.deepEqual(await both(), ["norm_moved", "live"], "no day is no reason to refuse what found no breach");
-      await stated(w, act, "scheduled");
-      assert.deepEqual(await both(), ["norm_moved", "norm_moved"]);
-      assert.equal((await looked(w, broke)).ok && (await looked(w, kept)).ok, true);
-      assert.deepEqual(await both(), ["live", "live"], "what was seen at a look is behind it");
-    }
   },
 
   // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -466,25 +342,19 @@ export const Cases = casesObject({
     const did = await passage(w, document);
     await limit(w, document, [DUES]);
     const requires = await passage(w, its.document, 0);
-    const row = (reading: RowAsked["reading"], piece: typeof did): RowAsked => ({
-      requires,
-      did: { piece },
-      reading,
-      note: null,
-    });
-    const rows = [row("diverges", did), row("aligns", requires)];
+    const rows = [did, requires].map((piece): RowAsked => ({ requires, did: { piece }, note: null }));
     const id = await determined(w, {
       event: act,
       office,
       findings: [asked],
-      norms: [{ ...its, outcome: "noncompliant", rows }],
+      norms: [{ ...its, rows }],
     });
-    const readings = async (who: Who) => {
+    const shown = async (who: Who) => {
       const read = await held(w, id, who);
-      return [read.withheld, read.norms[0]?.disagrees, read.norms[0]?.rows.map(({ reading }) => reading)];
+      return [read.withheld, read.norms[0]?.rows.map((row) => row.did)];
     };
-    assert.deepEqual(await readings("ann"), [false, false, ["diverges", "aligns"]]);
-    assert.deepEqual(await readings("bo"), [true, true, ["aligns"]]);
+    assert.deepEqual(await shown("ann"), [false, [{ piece: did }, { piece: requires }]]);
+    assert.deepEqual(await shown("bo"), [true, [{ piece: requires }]]);
 
     // Of an event kept from them, neither the day nor what the norm said on it is told, and nothing reads as unsettled.
     const { document: minutes } = await bring(w, "The lease was signed on 3 June 2024.");
@@ -503,7 +373,7 @@ export const Cases = casesObject({
       concerns: [],
       within: null,
     } as never);
-    const of = { event: happened.id, office, findings: [asked], norms: [{ ...its, outcome: "noncompliant" as const }] };
+    const of = { event: happened.id, office, findings: [asked], norms: [its] };
     const other = await determined(w, of);
     await limit(w, minutes, [DUES]);
     const told = async (who: Who) => {
@@ -527,7 +397,7 @@ export const Cases = casesObject({
       const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
       const other = await norm(w, "LP 202");
       const secret = await norm(w, "Resolution 9", undefined, office, DUES);
-      const norms = [its, other].map((one) => ({ ...one, outcome: "compliant" }) as const);
+      const norms = [its, other].map((one) => ({ ...one }) as const);
       const id = await determined(w, { event: act, office, findings: [asked], norms });
       const adoptedUnseen = async () =>
         (
@@ -586,7 +456,7 @@ export const Cases = casesObject({
       const its = await norm(w, "LP 202");
       const met = await secretly(w, "2020-06-05", "2020-06-03");
       const withdraw = await adopts(w, its, office, { event: met.event });
-      const states = { event: act, office, findings: [asked], norms: [{ ...its, outcome: "compliant" as const }] };
+      const states = { event: act, office, findings: [asked], norms: [its] };
       const [late, early] = [await determined(w, states), await determined(w, states)];
       const marked = async (id: string) => [
         (await seenBy(w, id)).norms[0]?.changed,
@@ -621,7 +491,7 @@ export const Cases = casesObject({
     const its = await norm(w, "HSO 7/21");
     const start = await event(w, day("2024-01-01"));
     await begins(w, "HSO 7/21", start, (await bring(w, "HSO 7/21 ends in 2030.")).document);
-    const norms = [{ ...its, outcome: "compliant" }] as const;
+    const norms = [its];
     const id = await determined(w, { event: act, office, findings: [asked], norms });
     const read = async () => {
       const [one] = (await seenBy(w, id)).norms;
@@ -634,8 +504,8 @@ export const Cases = casesObject({
 
   // canon:tnxf4b — The removal of cited material is never silent
   // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
-  "what goes with a document is marked beside the norm, and one removal is one change of it": async (state, env) => {
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+  "what goes with a document is marked beside the norm, and no day that it stated is kept": async (state, env) => {
     const w = world(state, env);
     value(normsFollowExpunged(normsOf(w), w.holds(NORMS_PACKAGE).scheduler));
     const { office, act, found } = await begun(w);
@@ -667,11 +537,11 @@ export const Cases = casesObject({
     } as never);
     const bounded = await begins(w, "LP 404", (await eventOn(w, both, "2020-06-05")).id, both);
     for (const [one, document, was, now] of [
-      [byEvent, met, ["in_force", "binds"], ["in_force", "benchmark"]],
-      [byPaper, cited, ["in_force", "binds"], ["in_force", "benchmark"]],
-      [bounded, both, ["in_force", "benchmark"], ["undetermined", "benchmark"]],
+      [byEvent, met, ["in_force", "binds"], ["in_force", "undetermined"]],
+      [byPaper, cited, ["in_force", "binds"], ["in_force", "undetermined"]],
+      [bounded, both, ["in_force", "undetermined"], ["undetermined", "undetermined"]],
     ] as const) {
-      const norms = [{ ...one, outcome: "compliant" }] as const;
+      const norms = [{ ...one }] as const;
       const id = await determined(w, { event: act, office, findings: [asked], norms });
       const read = async () => {
         const {
@@ -686,7 +556,6 @@ export const Cases = casesObject({
       assert.deepEqual(await read(), [...now, true, "live"]);
     }
 
-    // So with days until which a version was known in force: what was said of others than the act's counts for nothing.
     const open = await norm(w, "LP 505", ["2000-01-01", null]);
     await adopts(w, open, office);
     const checked = async (through: string, document: string) =>
@@ -696,44 +565,9 @@ export const Cases = casesObject({
           source: { document, extent: paragraph(0) },
         } as never)
       ).id;
-    const first = await checked("2025-01-01", await paper("In force in 2025."));
-    const old = await paper("In force in 2010, and in 2011.");
-    for (const through of ["2010-01-01", "2011-01-01"]) await checked(through, old);
     const id = await determined(w, {
-      ...{ event: act, office, findings: [asked], norms: [{ ...open, outcome: "noncompliant" }] },
+      ...{ event: act, office, findings: [asked], norms: [{ ...open }] },
     });
-    await w.pass(SECOND);
-    await checked("2025-01-02", await paper("In force on 2 January 2025."));
-    await w.done("ann", withdrawFact, { fact: first, reason: "It was read wrong." });
-    await goes(old);
-    assert.equal(await stands(w, id), "live");
-
-    // A document's going is no part of what is done later to an event that it dated and didn't govern.
-    const paperOf = await paper("The league met. It ends in 2030.");
-    const start = (await eventOn(w, paperOf, "2001-02-03")).id as string;
-    await placed(w, start, day("2001-02-03"));
-    const twice = await begins(w, "LP 606", start, paperOf);
-    const on = { event: act, office, findings: [asked], norms: [{ ...twice, outcome: "compliant" }] } as const;
-    const changed = await determined(w, on);
-    await w.pass(SECOND);
-    await goes(paperOf);
-    assert.equal(await stands(w, changed), "live");
-    await w.pass(SECOND);
-    await placed(w, start, day("2002-02-03"));
-    assert.equal(await stands(w, changed), "norm_moved");
-    // Two that dated one event are two changes, whether or not they go in one run.
-    const [before, after] = [await paper("The league met on 1 March 2001."), await paper("It met on 2 March 2001.")];
-    const said = (await eventOn(w, before, "2001-03-01")).id;
-    const other = (await eventOn(w, after, "2001-03-02")).id;
-    await w.done("ann", mergeEvents, { keep: said, absorb: other, reason: "They are one meeting." });
-    const dated = await begins(w, "LP 707", said, await paper("LP 707 ends in 2030."));
-    const twoDays = { event: act, office, findings: [asked], norms: [{ ...dated, outcome: "compliant" }] } as const;
-    const two = await determined(w, twoDays);
-    await w.pass(SECOND);
-    for (const document of [before, after]) await expunges(document);
-    await w.settle();
-    assert.equal(await stands(w, two), "norm_moved");
-
     // Nor is any day kept that one stated.
     const last = await paper("In force through the spring of 2025.");
     await checked("2025-04-05", last);
@@ -753,7 +587,7 @@ export const Cases = casesObject({
     const w = world(state, env);
     const { office, its, withdraw, act, found } = await begun(w);
     const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
-    const norms = [{ ...its, outcome: "compliant" }] as const;
+    const norms = [its];
     const id = await determined(w, { event: act, office, findings: [asked], norms });
     const own = State.of(determinationsOf(w));
     const kept = determinationKept(own, id);

@@ -5,12 +5,13 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { DraftMark } from "@civicsmith/kernel-work";
 import { sightOf } from "@civicsmith/slice-action";
-import { type DeterminationHeld, type DeterminationId, determinationOf } from "@civicsmith/slice-determinations";
-import { gate, type ProjectGate, tellsOfSource } from "@civicsmith/slice-project-stances";
+import type { DeterminationHeld, DeterminationId } from "@civicsmith/slice-determinations";
+import { gate, type ProjectGate, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { type Did, EFFECTS } from "./effects.ts";
 import { type Line, lineFrom } from "./line.ts";
+import { heldSeen } from "./once.ts";
 import { type Stands, standsOf } from "./standing.ts";
 import { idOf, type State, textOrNull } from "./state.ts";
 import { ACT, ESCALATION, EXPUNGED, WORDS } from "./tables.ts";
@@ -97,10 +98,18 @@ export function escalationSeen(state: State, ctx: CallContext, asked: string): S
 
 /** Each determination of a line as the call may see it. */
 export const shownTo = (state: State, ctx: CallContext, line: Line): readonly (DeterminationHeld | null)[] =>
-  line.map(({ determination }) => {
-    const found = determinationOf(state.given.determinations, ctx, determination);
-    return found.ok ? found.value : null;
-  });
+  line.map(({ determination }) => heldSeen(state, ctx, determination));
+/** Of the documents that an act here kept, those the record still holds; `null` where one is kept from the call. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export function documentsSeen(
+  state: State,
+  reader: Reader,
+  documents: readonly Id<string>[],
+): readonly Id<string>[] | null {
+  const stands = thingsSeen(state.given.stances, reader.ctx, documents);
+  if (stands.includes("withheld") || documents.some((one) => tells(state, reader, one))) return null;
+  return documents.filter((_, at) => stands[at] === "seen");
+}
 
 /** The reason of an act, as the call may read it; `null` for an act that has none. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content

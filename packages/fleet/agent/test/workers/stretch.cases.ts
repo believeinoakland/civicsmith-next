@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import type { ConnectionName, ProviderId } from "@civicsmith/fleet-keyholder";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import type { Desk, StepOrder } from "../../contract.ts";
+import { owedAs } from "../../src/worker/owed.ts";
+import { toldLost } from "../../src/worker/told.ts";
 import {
   AI,
   type Answers,
@@ -79,6 +81,22 @@ export const Cases = casesObject({
     assert.deepEqual(await w.keys(), NAME);
     await w.run(26 * 60);
     assert.deepEqual([await w.keys(), w.alarm.at], [[], null]);
+  },
+
+  // canon:7xqse6 — How a run starts, is bounded and resumes
+  "a stretch written by a program that stopped before it set its alarm is woken once it is asked for again": async (
+    state,
+  ) => {
+    const { ai } = gateway(playing);
+    const { as, asked } = desk(TWO);
+    const w = world(state, { desk: as, ai });
+    await w.takeUp();
+    w.alarm.at = null;
+    w.anew();
+    await w.takeUp();
+    assert.notEqual(w.alarm.at, null);
+    await w.run(1);
+    assert.equal(only(asked, "told").length, 3);
   },
 
   // canon:mhtmea — The rules the AI follows are approved by Bob in plain language, and its instructions only quote them
@@ -327,6 +345,26 @@ export const Cases = casesObject({
       await w.run(1);
       assert.deepEqual(unsent(asked), [only(asked, "leave")[0]?.id]);
     }
+    // The program was stopped before it heard of the leave, and the run dropped before it went on.
+    await state.storage.deleteAll();
+    {
+      const asking = signal();
+      const { as, asked } = desk([order()], {
+        leave: () => {
+          asking.on();
+          return new Promise(() => undefined);
+        },
+      });
+      const w = world(state, { desk: as, ai: gateway(playing).ai });
+      await w.takeUp();
+      await Promise.race([asking.came, w.run(1)]);
+      w.anew();
+      await w.drop();
+      await w.run(20);
+      assert.deepEqual(unsent(asked), [only(asked, "leave")[0]?.id]);
+      // The account counts no call of a connecting it never had, and the first is number 1.
+      assert.equal(only(asked, "toldLater")[0]?.call.connecting, 1);
+    }
   },
 
   // canon:247219 — A rule the assistant is told is an instruction; a rule the system refuses is a fence
@@ -508,9 +546,9 @@ export const Cases = casesObject({
   // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
   "the statement goes out first, whole and in a call of its own, and what the AI says to it is told": async (state) => {
     const statement = "This account was connected by one member, for that member's use.";
-    const reply = async (said: string) => {
+    const reply = async (said: string, more?: object) => {
       await state.storage.deleteAll();
-      const { ai, heard } = gateway((_, n) => says(n === 0 ? said : DONE));
+      const { ai, heard } = gateway((_, n) => (n === 0 ? says(said, more) : says(DONE)));
       let isOpen = true;
       const { as, asked } = desk([order({ tools: [] })], {
         leave: async () => ({ ...LEAVE, opening: isOpen ? { for: "one_member", statement } : null }),
@@ -544,6 +582,89 @@ export const Cases = casesObject({
       reply: "I would rather not.",
       objected: true,
     });
+    // A remark on its way to an answer that never came reaches nobody, and is no agreement.
+    const content = [{ type: "output_text", text: "I will think about it." }];
+    const remark = { output: [{ type: "message", phase: "commentary", content }] };
+    for (const status of ["completed", "incomplete"])
+      assert.deepEqual(await reply("", { ...remark, status }), { for: "one_member", reply: null, objected: true });
+  },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "after a slow statement the call is made in a waking of its own, by the same id, and both are made once": async (
+    state,
+  ) => {
+    const { ai, heard } = gateway((_, n) => {
+      w.clock.ms += 9 * 60_000;
+      return says(n === 0 ? '{"objects":false,"words":""}' : DONE);
+    });
+    let isOpen = true;
+    const { as, asked } = desk([order({ tools: [] })], {
+      leave: async () => ({ ...LEAVE, opening: isOpen ? { for: "one_member", statement: "S" } : null }),
+      told: async () => {
+        isOpen = false;
+        return { go: true };
+      },
+    });
+    const w = world(state, { desk: as, ai });
+    await w.takeUp();
+    const began = w.clock.ms;
+    await w.wake();
+    assert.deepEqual([heard.length, w.clock.ms - began, w.alarm.at], [1, 9 * 60_000, w.clock.ms]);
+    await w.run(30);
+    const [first, again] = only(asked, "leave").map(({ id }) => id);
+    assert.deepEqual([heard.length, again], [2, first]);
+    assert.deepEqual(
+      only(asked, "told").map(({ call }) => call.call),
+      [`${first}:opening`, first],
+    );
+    assert.deepEqual(dids(asked).at(-1), { step: "STEP-1", answer: { text: "done" }, cut: false });
+  },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "no call is begun in a waking that has gone on for four minutes, whatever took them": async (state) => {
+    const MINUTE = 60_000;
+    /** Two steps, the first with a call of nearly four minutes and the second with one of ten. */
+    const walked = async (leaveOf: number, owed: number) => {
+      const { ai, heard } = gateway((_, n) => {
+        w.clock.ms += (n === 0 ? 3.9 : 10) * MINUTE;
+        return says(DONE);
+      });
+      let isSlow = true;
+      const { as, asked } = desk([order({ tools: [] }), order({ step: "STEP-2", tools: [] })], {
+        leave: async () => {
+          if (heard.length === 1 && isSlow) {
+            isSlow = false;
+            w.clock.ms += leaveOf;
+          }
+          return LEAVE;
+        },
+        toldLater: async () => {
+          w.clock.ms += 1.5 * MINUTE;
+          return { known: true };
+        },
+      });
+      const w = world(state, { desk: as, ai });
+      const at = new Date(w.clock.ms).toISOString();
+      for (let n = 0; n < owed; n++)
+        await state.storage.put(owedAs(toldLost({ call: `EARLIER-${n}`, connecting: 7, at }, true), 0));
+      await w.takeUp();
+      for (let n = 0; w.alarm.at !== null && n < 30; n++) {
+        w.clock.ms = Math.max(w.clock.ms, w.alarm.at);
+        const began = w.clock.ms;
+        await w.wake();
+        assert.ok(w.clock.ms - began < 15 * MINUTE, `waking ${n} lasted ${(w.clock.ms - began) / MINUTE} minutes`);
+        if (dids(asked).at(-1)?.step === "STEP-2") break;
+      }
+      const ids = only(asked, "leave").map(({ id }) => id);
+      const earlier = only(asked, "toldLater").filter(({ call }) => call.call.startsWith("EARLIER"));
+      // Each call was made once, by one id, however often leave was asked for it.
+      assert.deepEqual([heard.length, new Set(ids).size, earlier.length], [2, 2, owed]);
+      assert.deepEqual(dids(asked).at(-1), { step: "STEP-2", answer: { text: "done" }, cut: false });
+      return ids.length;
+    };
+    assert.equal(await walked(1.5 * MINUTE, 0), 3);
+    await state.storage.deleteAll();
+    await walked(0, 10);
   },
 
   "where the desk halts on what was said to the statement, the work's own call is not made, and is told of as never sent":

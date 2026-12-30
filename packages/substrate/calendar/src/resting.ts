@@ -21,7 +21,7 @@ const LEFT_BEHIND: readonly StandsOutside[] = ["apart", "goes"];
 
 /** What a member did for the whole team by naming one of the documents, or an event seen by them alone, told by the
  *  entity its instance follows, or the key of the progression. An excuse names a document, or a passage of one. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function keptOn(state: CalendarState, asked: LimitAsked): readonly KeptOnDocuments[] {
   const outside = eventsOutside(state.time, asked);
@@ -47,7 +47,7 @@ function keptOn(state: CalendarState, asked: LimitAsked): readonly KeptOnDocumen
     .map((id) => ({ id, on: LEFT_BEHIND }));
 }
 
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function stagesResting(calendar: Calendar): RestingReader {
   const state = CalendarState.of(calendar);
   return (documents, within, projects) => {

@@ -56,7 +56,7 @@ export class View {
   }
 
   /** Whether the call may see a document, or could see it last where it was expunged. */
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   document(document: string): boolean {
     const { ctx, state } = this;
     return this.#once(`document ${document}`, () => {

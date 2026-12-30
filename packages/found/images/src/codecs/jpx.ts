@@ -20,6 +20,15 @@ const EDGE_MAX = boundOf("image", "edge");
 const WORKING_SET_MAX = boundOf("image", "working_set");
 const OBJECTS_MAX = boundOf("image", "retained_objects");
 
+const CHUNKS_MAX = boundOf("image", "chunks");
+/** How often the packets of a picture may be gone through for the orders they stand in: a file lists as many orders as it
+ *  will, each naming every packet again, and a program a few. */
+const ORDER_STEPS_MAX = 100 * OBJECTS_MAX;
+/** How many pieces the data of a picture's code-blocks may stand in: one for each layer that adds to a block. */
+const PIECES_MAX = 8 * OBJECTS_MAX;
+/** The steps of 32 levels' bands, beside the lowest: what a marker states past these belongs to no band. */
+const STEPS_MOST = 97;
+
 const f32 = Math.fround;
 
 /** A line or window buffer: 32-bit floats for the 9/7 wavelet, integers for the 5/3. */
@@ -108,7 +117,10 @@ interface CodeSeg {
   readonly max: number;
   passes: number;
   claimed: number;
-  readonly chunks: Uint8Array[];
+  /** Where each piece of its data begins and ends in `body`, one after the other; none until it is given one: a list that
+   *  begins empty takes room for many. */
+  pieces: number[] | null;
+  readonly body: Uint8Array;
 }
 
 interface CodeBlock extends Rect {
@@ -216,6 +228,7 @@ function boxes(d: Uint8Array, p: number, end: number): { type: string; start: nu
       hdr = 16;
     } else if (len === 0) len = end - p;
     if (len < hdr || p + len > end) throw truncated("jp2-box-type-runs");
+    if (out.length >= CHUNKS_MAX) throw tooLarge(["image", "chunks"], out.length + 1, "jp2-boxes");
     out.push({ type, start: p + hdr, end: p + len });
     p += len;
   }
@@ -355,9 +368,9 @@ function readQcd(r: R, len: number): Qcd {
   const style = s & 0x1f,
     guard = s >> 5;
   const steps: { expn: number; mant: number }[] = [];
-  if (style === 0) while (r.p < end) steps.push({ expn: r.u8("exponent") >> 3, mant: 0 });
+  if (style === 0) while (r.p < end && steps.length < STEPS_MOST) steps.push({ expn: r.u8("exponent") >> 3, mant: 0 });
   else
-    while (r.p + 1 < end) {
+    while (r.p + 1 < end && steps.length < STEPS_MOST) {
       const v = r.u16("step-size");
       steps.push({ expn: v >> 11, mant: v & 0x7ff });
     }
@@ -372,6 +385,12 @@ function parseCodestream(d: Uint8Array, start: number, end: number): Codestream 
   const main: Header = { cod: null, coc: [], qcd: null, qcc: [], rgn: [], poc: null };
   let siz: Siz | null = null;
   const tiles = new Map<number, TileHeader>();
+  // What the headers state, each held until its tile is read.
+  let stated = 0;
+  const state = (n: number): void => {
+    stated += n;
+    if (stated > OBJECTS_MAX) throw tooLarge(["image", "retained_objects"], stated, "header-entries");
+  };
   const readSeg = (h: Header, m: number, len: number): void => {
     const segEnd = r.p + len - 2;
     const wide = siz !== null && siz.comps.length > 256;
@@ -396,10 +415,13 @@ function parseCodestream(d: Uint8Array, start: number, end: number): Codestream 
       }
       case 0xff5c:
         h.qcd = readQcd(r, len - 2);
+        state(h.qcd.steps.length);
         break;
       case 0xff5d: {
         const c = comp();
-        h.qcc[c] = readQcd(r, segEnd - r.p);
+        const one = readQcd(r, segEnd - r.p);
+        h.qcc[c] = one;
+        state(one.steps.length);
         break;
       }
       case 0xff5e: {
@@ -409,9 +431,10 @@ function parseCodestream(d: Uint8Array, start: number, end: number): Codestream 
         break;
       }
       case 0xff5f: {
-        const list: Poc[] = [];
-        while (r.p < segEnd)
-          list.push({
+        h.poc ??= [];
+        while (r.p < segEnd) {
+          state(1);
+          h.poc.push({
             rs: r.u8(),
             cs: comp(),
             lye: r.u16(),
@@ -419,7 +442,7 @@ function parseCodestream(d: Uint8Array, start: number, end: number): Codestream 
             ce: wide ? r.u16() : r.u8() || 256,
             prog: r.u8(),
           });
-        h.poc = (h.poc || []).concat(list);
+        }
         break;
       }
       case 0xff60:
@@ -455,9 +478,11 @@ function parseCodestream(d: Uint8Array, start: number, end: number): Codestream 
   const mainCod = main.cod;
   const mainQcd = main.qcd;
 
+  let parts = 0;
   while (r.p + 2 <= end) {
     const m = r.u16("tile-part-marker");
     if (m === 0xffd9) break;
+    if (++parts > CHUNKS_MAX) throw tooLarge(["image", "chunks"], parts, "tile-parts");
     if (m !== 0xff90) throw corrupt("marker-0x-m-where-sot");
     const sotAt = r.p - 2;
     r.u16("lsot");
@@ -493,38 +518,46 @@ function parseCodestream(d: Uint8Array, start: number, end: number): Codestream 
 const ceilDiv = (a: number, b: number): number => Math.ceil(a / b);
 const floorLog2 = (v: number): number => 31 - Math.clz32(v);
 
-// A tag tree (T.800 B.10.2): each node holds its value and the lower bound reached so far.
+// A tag tree (T.800 B.10.2): each node holds its value and the lower bound reached so far, level after level from the
+// leaves in two plain lists, since a picture may have a precinct, and two trees, for every few of its points.
 class TagTree {
-  readonly levels: { w: number; h: number; value: Int32Array; low: Int32Array }[] = [];
+  private readonly w: number;
+  private readonly h: number;
+  private readonly value: number[];
+  private readonly low: number[];
   constructor(w: number, h: number) {
-    do {
-      this.levels.push({ w, h, value: new Int32Array(w * h).fill(0x7fffffff), low: new Int32Array(w * h) });
-      if (w === 1 && h === 1) break;
-      w = ceilDiv(w, 2);
-      h = ceilDiv(h, 2);
-    } while (true);
+    this.w = w;
+    this.h = h;
+    let n = 1;
+    for (; w > 1 || h > 1; w = ceilDiv(w, 2), h = ceilDiv(h, 2)) n += w * h;
+    this.value = new Array<number>(n).fill(0x3fffffff);
+    this.low = new Array<number>(n).fill(0);
   }
 
   decode(bio: Bio, x: number, y: number, threshold: number): boolean {
     const path: number[] = [];
-    for (let l = 0; l < this.levels.length; l++) {
-      path.push(y * this.levels[l]!.w + x);
+    let { w, h } = this;
+    for (let at = 0; ; ) {
+      path.push(at + y * w + x);
+      if (w === 1 && h === 1) break;
+      at += w * h;
+      w = ceilDiv(w, 2);
+      h = ceilDiv(h, 2);
       x >>= 1;
       y >>= 1;
     }
-    let low = 0;
-    for (let l = this.levels.length - 1; l >= 0; l--) {
-      const lv = this.levels[l]!;
+    const { value, low } = this;
+    let least = 0;
+    for (let l = path.length - 1; l >= 0; l--) {
       const i = path[l]!;
-      if (low > lv.low[i]!) lv.low[i] = low;
-      else low = lv.low[i]!;
-      while (low < threshold && low < lv.value[i]!) {
-        if (bio.bit()) lv.value[i] = low;
-        else low++;
+      least = Math.max(least, low[i]!);
+      while (least < threshold && least < value[i]!) {
+        if (bio.bit()) value[i] = least;
+        else least++;
       }
-      lv.low[i] = low;
+      low[i] = least;
     }
-    return this.levels[0]!.value[path[0]!]! < threshold;
+    return value[path[0]!]! < threshold;
   }
 }
 
@@ -862,11 +895,13 @@ function packetOrder(
   progs: readonly Poc[],
   tile: Rect,
   comps: readonly Comp[],
+  spend: (steps: number) => void,
 ): [number, number, number, number][] {
   const out: [number, number, number, number][] = [];
-  const seen = new Set<string>();
+  // Each by one number: less than `OBJECTS_MAX` precincts, three components and 33 resolutions.
+  const seen = new Set<number>();
   const push = (l: number, r: number, c: number, p: number): void => {
-    const k = `${l}.${r}.${c}.${p}`;
+    const k = ((l * 33 + r) * 3 + c) * (OBJECTS_MAX + 1) + p;
     if (!seen.has(k)) {
       seen.add(k);
       out.push([l, r, c, p]);
@@ -880,6 +915,7 @@ function packetOrder(
     const rs: number[] = [];
     for (let c = pg.cs; c < CE; c++) cs.push(c);
     for (let r = pg.rs; r < RE; r++) rs.push(r);
+    spend(1 + Math.max(0, LYE) * rs.length * cs.length);
     const has = (c: number, r: number): boolean => r < tc[c]!.res.length;
     if (pg.prog === 0 || pg.prog === 1) {
       for (const o1 of pg.prog === 0 ? [...Array(LYE).keys()] : rs)
@@ -888,6 +924,7 @@ function packetOrder(
             const [l, r] = pg.prog === 0 ? [o1, o2] : [o2, o1];
             if (!has(c, r)) continue;
             const res = tc[c]!.res[r]!;
+            spend(res.npw * res.nph);
             for (let p = 0; p < res.npw * res.nph; p++) push(l, r, c, p);
           }
       continue;
@@ -900,6 +937,7 @@ function packetOrder(
         const res = tc[c]!.res[r]!;
         const n = tc[c]!.nl - r;
         const cp = comps[c]!;
+        spend((1 + LYE) * res.npw * res.nph);
         for (let py = 0; py < res.nph; py++)
           for (let px = 0; px < res.npw; px++) {
             const gx = (res.pgx + px) << res.ppx,
@@ -1055,7 +1093,7 @@ function addPrecincts(x: TileComp): void {
                   included: false,
                   numbps: 0,
                   lblock: 3,
-                  segs: [],
+                  segs: null,
                   passes: 0,
                 });
               }
@@ -1068,7 +1106,7 @@ function addPrecincts(x: TileComp): void {
 }
 
 // Tier 2: a tile's packets read in order, each code-block's passes and data gathered into its segments.
-function decodeTile(cs: Codestream, t: TileHeader, tileNo: number): Layout {
+function decodeTile(cs: Codestream, t: TileHeader, tileNo: number, spend: (steps: number) => void): Layout {
   const comps = cs.siz.comps;
   const layout = tileLayout(cs, t, tileNo);
   const { tile, cod, tc } = layout;
@@ -1078,8 +1116,11 @@ function decodeTile(cs: Codestream, t: TileHeader, tileNo: number): Layout {
   const progs: Poc[] = poc
     ? poc.map((pg) => ({ ...pg, re: Math.min(pg.re, 33) }))
     : [{ rs: 0, cs: 0, lye: cod.layers, re: 33, ce: comps.length, prog: cod.prog }];
-  const packets = packetOrder(tc, cod.layers, progs, tile, comps);
+  const packets = packetOrder(tc, cod.layers, progs, tile, comps, spend);
   const body = concat(t.data);
+  // A pass may be a segment of its own, in three bits of the file.
+  let segments = 0;
+  let pieces = 0;
   let bp = 0;
   const sop = cod.scod & 2,
     eph = cod.scod & 4;
@@ -1103,7 +1144,11 @@ function decodeTile(cs: Codestream, t: TileHeader, tileNo: number): Layout {
           if (!inc) continue;
           if (!cb.included) {
             let i = 0;
-            while (!pr.imsb!.decode(bio, cx, cy, i)) i++;
+            while (!pr.imsb!.decode(bio, cx, cy, i)) {
+              // Past the data every bit is 0, and none would end this.
+              if (bio.over) throw truncated("packet-header-runs-out");
+              i++;
+            }
             cb.numbps = B.numbps + 1 - i;
             cb.included = true;
           }
@@ -1119,16 +1164,20 @@ function decodeTile(cs: Codestream, t: TileHeader, tileNo: number): Layout {
             }
           }
           while (bio.bit()) cb.lblock++;
+          // A length of more bits than this is no file's.
+          if (cb.lblock + floorLog2(np) > 31) throw corrupt("packet-data-length");
 
           let left = np;
           while (left > 0) {
-            const segs = cb.segs!;
-            let seg = segs[segs.length - 1];
+            let seg = cb.segs?.at(-1);
             if (!seg || seg.claimed >= seg.max) {
               const max =
                 sp.cblksty & 4 ? 1 : sp.cblksty & 1 ? (!seg ? 10 : seg.max === 1 || seg.max === 10 ? 2 : 1) : 109;
-              seg = { max, passes: 0, claimed: 0, chunks: [] };
-              segs.push(seg);
+              if (++segments > OBJECTS_MAX)
+                throw tooLarge(["image", "retained_objects"], segments, "code-block-segments");
+              seg = { max, passes: 0, claimed: 0, pieces: null, body };
+              if (cb.segs) cb.segs.push(seg);
+              else cb.segs = [seg];
             }
             const n = Math.min(left, seg.max - seg.claimed);
             seg.claimed += n;
@@ -1144,8 +1193,11 @@ function decodeTile(cs: Codestream, t: TileHeader, tileNo: number): Layout {
     if (eph && bp + 2 <= body.length && body[bp] === 0xff && body[bp + 1] === 0x92) bp += 2;
     for (const k of contrib) {
       if (bp + k.len > body.length) throw truncated("packets-code-block-data");
-      k.seg.chunks.push(body.subarray(bp, bp + k.len));
       k.seg.passes += k.n;
+      if (k.len === 0) continue;
+      if (++pieces > PIECES_MAX) throw tooLarge(["image", "retained_objects"], pieces, "code-block-pieces");
+      if (k.seg.pieces) k.seg.pieces.push(bp, bp + k.len);
+      else k.seg.pieces = [bp, bp + k.len];
       bp += k.len;
     }
   }
@@ -1228,9 +1280,7 @@ class BandRows implements Rows {
     for (const cb of this.strips.get(s) ?? []) {
       const cw = cb.x1 - cb.x0,
         ch = cb.y1 - cb.y0;
-      const segs = (cb.segs ?? [])
-        .filter((sg) => sg.passes > 0)
-        .map((sg) => ({ data: concat(sg.chunks), passes: sg.passes }));
+      const segs = (cb.segs ?? []).filter((sg) => sg.passes > 0).map((sg) => ({ data: dataOf(sg), passes: sg.passes }));
       cb.segs = null;
       if (!segs.length) continue;
       const bpn = x.roi + cb.numbps;
@@ -1380,6 +1430,12 @@ function tileSlots({ tc }: Layout): number[] {
   return out;
 }
 
+function dataOf({ body, pieces }: CodeSeg): Uint8Array {
+  const parts: Uint8Array[] = [];
+  for (let i = 0; pieces && i < pieces.length; i += 2) parts.push(body.subarray(pieces[i], pieces[i + 1]));
+  return concat(parts);
+}
+
 function concat(parts: readonly Uint8Array[]): Uint8Array {
   if (parts.length === 1) return parts[0]!;
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
@@ -1432,9 +1488,14 @@ export function decodeJpxWhole(d: Uint8Array): DecodedSamples {
     return s < 0 ? 0 : s > 255 ? 255 : s;
   };
   let transform: string | null = null;
+  let steps = 0;
+  const spend = (n: number): void => {
+    steps += n;
+    if (steps > ORDER_STEPS_MAX) throw corrupt("packet-orders-repeat");
+  };
   for (const [no, t] of cs.tiles) {
     if (no >= nTiles) throw corrupt("tile");
-    const { tile, cod, tc } = decodeTile(cs, t, no);
+    const { tile, cod, tc } = decodeTile(cs, t, no, spend);
     out ??= new Uint8Array(W * H * nc);
     const irreversible = tc.map((x) => x.sp.qmfbid === 0);
     transform ??= irreversible[0] ? "9/7" : "5/3";

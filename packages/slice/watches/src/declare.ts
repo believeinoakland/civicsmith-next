@@ -51,6 +51,7 @@ export const WATCHES_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
       "slice-following",
       "slice-looks",
       "slice-operations",
+      "slice-question-reading",
       "slice-standing-acts",
       "substrate-calendar",
       "substrate-entities",
@@ -123,6 +124,9 @@ export const PARSE = {
     after: orNull(text),
     limit: number,
   }),
+  limitedBearings: parser<ArgsOf<typeof C.limitedBearings>>({ document: text }),
+  limitedLook: parser<ArgsOf<typeof C.limitedLook>>({ document: text }),
+  setLimitedLooks: parser<ArgsOf<typeof C.setLimitedLooks>>({ on: flag }),
   expungeSecondLookNotes: parser<ArgsOf<typeof C.expungeSecondLookNotes>>({ item, ground }),
 };
 
@@ -135,7 +139,7 @@ const paged = {
 export const nameMeetings: typeof C.nameMeetings = act("name_meetings", PARSE.nameMeetings, "reversible");
 export const meetingsNamed: typeof C.meetingsNamed = look("meetings_named", PARSE.meetingsNamed, {
   purpose:
-    "Reads which public body's meetings a document is about, and when the next is, as a member said; and, in `removed`, the letters from which something read about its regular meetings was removed, with the day. Null where no one did.",
+    "Reads which public body's meetings a document is about, and when the next is, as a member said; and, in `removed`, the documents from which something read about its regular meetings was removed, with the day. Null where no one did.",
   args: shapes.record("Which document.", { document: said("The document's id.") }),
 });
 export const linkWatch: typeof C.linkWatch = act("link_watch", PARSE.linkWatch, "reversible");
@@ -174,6 +178,10 @@ export const expungeSecondLookNotes: typeof C.expungeSecondLookNotes = act(
   PARSE.expungeSecondLookNotes,
   "terminal",
 );
+
+export const limitedBearings: typeof C.limitedBearings = look("limited_bearings", PARSE.limitedBearings, null);
+export const limitedLook: typeof C.limitedLook = look("limited_look", PARSE.limitedLook, null);
+export const setLimitedLooks: typeof C.setLimitedLooks = act("set_limited_looks", PARSE.setLimitedLooks, "reversible");
 
 // ---- the kinds of item ----
 
@@ -219,7 +227,29 @@ export const KEEP_OR_STOP: ItemKind<C.KeepOrStopCode> = must(
   }),
   "the kind keep_or_stop",
 );
-export const WATCHES_ITEMS: readonly [typeof MARKED_CHANGED, typeof KEEP_OR_STOP] = Object.freeze([
-  MARKED_CHANGED,
-  KEEP_OR_STOP,
-] as const);
+export const LIMITED_BEARS: ItemKind<C.LimitedBearsCode> = must(
+  declareItemKind<C.LimitedBearsCode>({
+    owner: PACKAGE_NAME,
+    name: "limited_bears",
+    id: "watches-3",
+    aboutBody: false,
+    machineWork: true,
+    class: "noticed",
+    // canon:dn2z24 — Which Noticed items cannot be set aside, and what they offer instead
+    setAside: false,
+    says: [
+      "bears_on",
+      "bears_on_first",
+      "named_there",
+      "cited_there",
+      "both_there",
+      "read_there",
+      "read_there_unsaid",
+      "several_ways",
+    ],
+  }),
+  "the kind limited_bears",
+);
+export const WATCHES_ITEMS: readonly [typeof MARKED_CHANGED, typeof KEEP_OR_STOP, typeof LIMITED_BEARS] = Object.freeze(
+  [MARKED_CHANGED, KEEP_OR_STOP, LIMITED_BEARS] as const,
+);

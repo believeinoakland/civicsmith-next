@@ -25,6 +25,7 @@ import { recognisers, recognisersTrailNote } from "./found-recognisers.ts";
 import { redaction } from "./found-redaction.ts";
 import { registerFiles } from "./found-register-files.ts";
 import { rowChanges } from "./found-row-changes.ts";
+import { ruleQuestions } from "./found-rule-questions.ts";
 import { runtimeLimits } from "./found-runtime-limits.ts";
 import { textChain, textChainConfidence } from "./found-text-chain.ts";
 import { acquisition } from "./intake-acquisition.ts";
@@ -129,15 +130,16 @@ import { aiUse, aiUseAiAttentionAbout, aiUseMovedFromWhy } from "./slice-ai-use.
 import { answerCheck } from "./slice-answer-check.ts";
 import { aspirations } from "./slice-aspirations.ts";
 import { assistant, assistantNewsNotRead, assistantRunEndWhy, assistantRunWaitFor } from "./slice-assistant.ts";
-import { basisOfficeAnswerPart, basisOfficeKept, basisUnmet } from "./slice-basis.ts";
+import { basisUnmet } from "./slice-basis.ts";
 import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
+import { breachEffects } from "./slice-breach-effects.ts";
 import { caseChecks, caseChecksCause, caseChecksNotice, caseChecksWant } from "./slice-case-checks.ts";
 import { caseDocumentUnmet } from "./slice-case-document.ts";
 import { caseDraftsLastChangeWhat } from "./slice-case-drafts.ts";
 import { caseEvidence } from "./slice-case-evidence.ts";
 import { casePreparation } from "./slice-case-preparation.ts";
 import { caseSigning, caseSigningStoppedBy } from "./slice-case-signing.ts";
-import { citing, citingLegInIn, citingNarrowerPartBecause } from "./slice-citing.ts";
+import { citing, citingAgainstFrom, citingIn, citingLegInIn, citingNarrowerPartBecause } from "./slice-citing.ts";
 import { content, contentUnmet } from "./slice-content.ts";
 import {
   contradiction,
@@ -149,7 +151,7 @@ import {
 } from "./slice-contradiction.ts";
 import { contradictionActs } from "./slice-contradiction-acts.ts";
 import { counselPackets } from "./slice-counsel-packets.ts";
-import { determinations, determinationsOtherStates } from "./slice-determinations.ts";
+import { determinations, determinationsCureBecause, determinationsOtherStates } from "./slice-determinations.ts";
 import {
   docket,
   docketFilingActDid,
@@ -166,7 +168,14 @@ import {
 } from "./slice-docket-signing.ts";
 import { escalation, escalationActDid, escalationWhether } from "./slice-escalation.ts";
 import { exported, exportedUnmet } from "./slice-export.ts";
-import { filings, filingsBlankFilledFrom, filingsFaceLineLine, filingsUnmet } from "./slice-filings.ts";
+import { filingTemplates } from "./slice-filing-templates.ts";
+import {
+  filings,
+  filingsBlankFilledFrom,
+  filingsFaceLineLine,
+  filingsStatementPlacedStands,
+  filingsUnmet,
+} from "./slice-filings.ts";
 import {
   find,
   findCameCame,
@@ -209,6 +218,7 @@ import { inquiry } from "./slice-inquiry.ts";
 import { litigationHolds } from "./slice-litigation-holds.ts";
 import { looks, looksFrontierChannel, looksUnmet } from "./slice-looks.ts";
 import { network } from "./slice-network.ts";
+import { normAnswers } from "./slice-norm-answers.ts";
 import { operations, operationsFoundUnreachableFound, operationsLookBecause } from "./slice-operations.ts";
 import { planMomentDid, planReplies } from "./slice-plan-replies.ts";
 import { optionDisposition, planActDid, planCheckStands, plans, preparationStands } from "./slice-plans.ts";
@@ -268,18 +278,21 @@ import {
   wizardScriptsUsed,
 } from "./slice-wizard-scripts.ts";
 import { analysis, analysisLintKind, analysisTargetReadingDefinition } from "./substrate-analysis.ts";
+import { analysisProposals } from "./substrate-analysis-proposals.ts";
 import { calendar, calendarStageReadingState } from "./substrate-calendar.ts";
 import { contracts, contractsPeriodBoundStated } from "./substrate-contracts.ts";
-import { datasets } from "./substrate-datasets.ts";
+import { actsTable, datasets } from "./substrate-datasets.ts";
 import { entities } from "./substrate-entities.ts";
 import { interestChecks } from "./substrate-interest-checks.ts";
 import { judgments, judgmentsTreatment } from "./substrate-judgments.ts";
 import { law } from "./substrate-law.ts";
+import { likeCases, likeCasesDefinition } from "./substrate-like-cases.ts";
 import { money } from "./substrate-money.ts";
 import { moneySums } from "./substrate-money-sums.ts";
 import { normBinding } from "./substrate-norm-binding.ts";
 import { norms, normsInForceAnswerAnswer } from "./substrate-norms.ts";
 import { obligations } from "./substrate-obligations.ts";
+import { officeActs } from "./substrate-office-acts.ts";
 import { organisations } from "./substrate-organisations.ts";
 import { people, peoplePersonFactKind } from "./substrate-people.ts";
 import { policies } from "./substrate-policies.ts";
@@ -287,7 +300,13 @@ import { standards } from "./substrate-standards.ts";
 import { ties } from "./substrate-ties.ts";
 import { time, timeRole, timeSequenceBy } from "./substrate-time.ts";
 import { traverse } from "./substrate-traverse.ts";
-import { caseChecker, caseCheckerUnmet } from "./tool-case-checker.ts";
+import {
+  caseChecker,
+  caseCheckerDifference,
+  caseCheckerDifferenceWhy,
+  caseCheckerSignatureCheck,
+  caseCheckerUnmet,
+} from "./tool-case-checker.ts";
 import { feed, feedAnswered, feedOrder } from "./ui-feed.ts";
 
 export const VOCABULARIES = {
@@ -320,6 +339,7 @@ export const VOCABULARIES = {
   "recognisers.trail-note": recognisersTrailNote,
   redaction,
   "row-changes": rowChanges,
+  "rule-questions": ruleQuestions,
   "runtime-limits": runtimeLimits,
   "text-chain": textChain,
   "text-chain.confidence": textChainConfidence,
@@ -434,7 +454,10 @@ export const VOCABULARIES = {
   "contradiction.respect-fact.what": contradictionRespectFactWhat,
   "contradiction.side-mark.mark": contradictionSideMarkMark,
   "contradiction.candidate-act.did": contradictionCandidateActDid,
+  "breach-effects": breachEffects,
+  "norm-answers": normAnswers,
   determinations,
+  "determinations.cure-shown.because": determinationsCureBecause,
   "determinations.figure-read.other-states": determinationsOtherStates,
   escalation,
   "escalation.escalation-act.did": escalationActDid,
@@ -448,9 +471,11 @@ export const VOCABULARIES = {
   "plans.plan-act.did": planActDid,
   export: exported,
   "counsel-packets": counselPackets,
+  "filing-templates": filingTemplates,
   filings,
   "filings.blank-filled.from": filingsBlankFilledFrom,
   "filings.face-line.line": filingsFaceLineLine,
+  "filings.statement-placed.stands": filingsStatementPlacedStands,
   find,
   "find.came.came": findCameCame,
   "find.held-now.since": findHeldNowSince,
@@ -501,10 +526,10 @@ export const VOCABULARIES = {
   "question-reading": questionReading,
   "question-reading.question-act.did": questionReadingQuestionActDid,
   citing,
+  "citing.against-from": citingAgainstFrom,
+  "citing.in": citingIn,
   "citing.narrower-part.because": citingNarrowerPartBecause,
   "citing.leg-in.in": citingLegInIn,
-  "basis.office-answer-part": basisOfficeAnswerPart,
-  "basis.office-kept": basisOfficeKept,
   looks,
   "looks.frontier-channel": looksFrontierChannel,
   network,
@@ -566,7 +591,9 @@ export const VOCABULARIES = {
   analysis,
   "analysis.lint-kind": analysisLintKind,
   "analysis.target-reading.definition": analysisTargetReadingDefinition,
+  "analysis-proposals": analysisProposals,
   datasets,
+  "acts-table": actsTable,
   calendar,
   "calendar.stage-reading.state": calendarStageReadingState,
   contracts,
@@ -576,12 +603,15 @@ export const VOCABULARIES = {
   judgments,
   "judgments.treatment": judgmentsTreatment,
   law,
+  "like-cases": likeCases,
+  "like-cases.definition": likeCasesDefinition,
   money,
   "money-sums": moneySums,
   "norm-binding": normBinding,
   norms,
   "norms.in-force-answer.answer": normsInForceAnswerAnswer,
   obligations,
+  "office-acts": officeActs,
   organisations,
   people,
   "people.person-fact-kind": peoplePersonFactKind,
@@ -593,6 +623,9 @@ export const VOCABULARIES = {
   "time.sequence.by": timeSequenceBy,
   traverse,
   "case-checker": caseChecker,
+  "case-checker.difference": caseCheckerDifference,
+  "case-checker.difference.why": caseCheckerDifferenceWhy,
+  "case-checker.signature-check": caseCheckerSignatureCheck,
   feed,
   "feed.order": feedOrder,
   "feed.answered": feedAnswered,

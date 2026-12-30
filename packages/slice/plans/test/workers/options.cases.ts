@@ -3,10 +3,10 @@
 import assert from "node:assert/strict";
 import { transact } from "@civicsmith/kernel-store";
 import type { WorkProposalId } from "@civicsmith/kernel-work";
-import { ACTION_PACKAGE, actionOf } from "@civicsmith/slice-action";
-import { stateClock } from "@civicsmith/slice-action-dates";
+import { ACTION_PACKAGE, actionOf, changeWithReason } from "@civicsmith/slice-action";
+import { settleClock, stateClock } from "@civicsmith/slice-action-dates";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { type ArgsOf, DUES, id, TIPS, type Who } from "@civicsmith/world";
+import { type ArgsOf, DAY, DUES, id, TIPS, value, type Who } from "@civicsmith/world";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { opened as asked } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
@@ -23,6 +23,7 @@ import {
   type OptionProposal,
   type OptionShown,
   optionSeen,
+  PLANS_PACKAGE,
   type PlanId,
   plansResting,
   remindMeOfOption,
@@ -321,6 +322,56 @@ export const Cases = casesObject({
       assert.deepEqual(await reminders("bo"), [null]);
     },
 
+  // canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+  "a date of an option that its action's clock says is owed no more is due no more: nothing points at it, and no reminder of it comes":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await deeds.breach(w);
+      const { plan } = await opens(w, { about: [breachOf(one)] });
+      const [{ matter } = { matter: "" }] = plan.about;
+      const to = { is: "office", office: one.office } as const;
+      const cites = { document: one.document, extent: paragraph(0) };
+      const promised = { basis: "commitment", date: on("2026-12-24"), cites };
+      const made = await writes(w, plan.plan, option([matter], { dates: [date("They answer", promised)], to }));
+      const [{ date: key } = { date: "" }] = made.dates;
+      const ask = (day: string | null) => ({ plan: plan.plan, option: made.option, date: key, on: day });
+      await decides(w, plan.plan, [made.option], "chosen");
+      await w.done("ann", remindMeOfOption, ask("2026-12-23"));
+      const { action } = await w.done("ann", startOption, await starting(w, plan.plan, made.option, to));
+      await deeds.breathe();
+      w.clock.advance(3 * DAY);
+      const now = async () => {
+        const its = await reads(w, plan.plan);
+        const [shown] = its.options.find((each) => each.option === made.option)?.dates ?? [];
+        const told = (await w.items("ann", PLANS_PACKAGE)).filter(
+          ({ kind }) => String(kind.name) === "option_reminder",
+        );
+        const passed = its.checks.filter(({ check }) => check === "date_passed").length;
+        return [shown?.sourceEnded, shown?.reminder, passed, told.length];
+      };
+      assert.deepEqual(await now(), [null, "2026-12-23", 1, 1]);
+
+      const norm = await deeds.ruled(w, one.office, { until: "2026-06-30" });
+      const { seen } = value(actionOf(actionsOf(w), await w.as("ann"), action));
+      const laws = [{ level: "city", citation: words("Ordinance 9"), norm }];
+      const { action: held } = await w.done("ann", changeWithReason, {
+        ...{ action, seen, change: { set: "laws", laws }, reason: words("It governs this.") },
+      } as never);
+      const law = String(held.laws[0]?.law);
+      const states = { says: words("They answer"), owedBy: "them", law, proposed: null, basis: window_("2026-12-24") };
+      const { clock } = await w.done("ann", stateClock, { action, entry: null, states } as never);
+      assert.deepEqual(await now(), [{ norm, lastDay: "2026-06-30", exact: true }, null, 0, 0]);
+      const refused = await w.ask("ann", remindMeOfOption, ask("2027-01-20"));
+      assert.deepEqual(refused.ok || [refused.code, refused.facts?.at(-1)], [
+        "reminder_refused",
+        { name: "state", code: "source_ended", owner: PLANS_PACKAGE.name },
+      ]);
+
+      // One that was met is not said to be owed no more.
+      await w.done("ann", settleClock, { clock: clock.clock, as: { met: "2026-12-24" }, why: null });
+      assert.equal((await now())[0], null);
+    },
+
   // canon:r366w0 — Documenting is first and the default, never a gate, and a member who takes another step first records why
   // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
   // canon:99rc80 — How the parts of Action connect
@@ -347,7 +398,7 @@ export const Cases = casesObject({
     assert.equal(await refusal(inward.option), "option_not_outward");
     const told = await before(made.option);
     assert.deepEqual(told, {
-      states: { to, rests: [{ on: { determination: one.determination }, as: "rests_on" }] },
+      states: { to, rests: [{ on: { determination: one.determination }, as: "rests_on" }], states: [] },
       ...{ withheld: false, refusedFor: ["documenting_not_begun"] },
     });
     assert.equal(await refusal(made.option, { whyFirst: null }), "documenting_not_begun");
@@ -384,6 +435,36 @@ export const Cases = casesObject({
       null,
     );
   },
+
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+  // canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+  "a start proposes to an office what a case states was not followed, to the public nothing, and a reason takes no draft's mark":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await deeds.breach(w);
+      const { plan } = await opens(w, { about: [breachOf(one)] });
+      const [{ matter } = { matter: "" }] = plan.about;
+      const office = { is: "office", office: one.office } as const;
+      const town = { is: "audience", described: words("The town") } as const;
+      const proposed = async (to: typeof office | typeof town) => {
+        const { option: its } = await writes(w, plan.plan, option([matter], { to }));
+        const { states } = await w.done("ann", beforeStartingOption, { plan: plan.plan, option: its });
+        return { its, states: states.states };
+      };
+      assert.deepEqual((await proposed(office)).states, [], "no case states it yet");
+      await deeds.statedInCase(w, one, one.determination);
+      const { its, states = [] } = await proposed(office);
+      assert.deepEqual([states, (await proposed(town)).states], [[breachOf(one)], []]);
+      await decides(w, plan.plan, [its], "chosen");
+      const asks = await starting(w, plan.plan, its, office, { states });
+      const drafted = { words: "It comes first.", drafted: { is: "assistant" } } as never;
+      assert.equal(await w.refused("ann", startOption, { ...asks, whyFirst: drafted }), "arguments_malformed");
+      const { action } = await w.done("ann", startOption, asks);
+      const held = actionOf(actionsOf(w), await w.as("ann"), action);
+      assert.deepEqual(held.ok && held.value.states.map(({ norm, gave }) => [norm, gave]), [
+        [one.norm, "not_followed"],
+      ]);
+    },
 
   // canon:peqeqq — A suggestion is kept apart and labeled as the machine's, and becomes an option only when a member adopts it
   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up

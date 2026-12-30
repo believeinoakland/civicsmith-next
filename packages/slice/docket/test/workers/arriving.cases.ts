@@ -159,7 +159,7 @@ export const Cases = casesObject({
     );
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "where an arrival is hidden from the member they are asked, and are told only of what they may see": async (
     state,
     env,

@@ -22,6 +22,7 @@ type Met = Codes<
   | At<CaseDocument.DeterminedOn, "stake">
   | At<CaseDocument.NormJudged, "inForce.answer">
   | At<CaseDocument.NormJudged, "outcome">
+  | At<CaseDocument.AgainstOfficeStated, "criteria.as">
   | At<CaseDocument.CaseOutcome, "is">
   | At<CaseDocument.CaseOutcome, "how">
   | At<CaseDocument.BiasManifest, "sets.scope">
@@ -33,6 +34,7 @@ type Met = Codes<
   | At<CaseDocument.NamedPerson, "basis">
   | At<CaseDocument.OpenedThinking, "is">
   | At<CaseDocument.OpenedThinking, "for">
+  | At<CaseDocument.OpenedThinking, "why.leftOut">
 >;
 
 /** What nobody meets, each with why (`UnmetWhy`). */
@@ -53,13 +55,14 @@ const ELSEWHERE = {
     "already_public",
     "project",
     "team",
-    "act",
   ],
 } as const satisfies Elsewhere<Met>;
 
 export const caseDocument = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
   {
     en: "English",
+    had_to_follow: "What the office had to follow",
+    compared_with: "What the office is only compared with",
     relied_on: "The case rests on it",
     supporting: "Shown beside what the case rests on",
     draft: "written in the draft",
@@ -125,7 +128,7 @@ export const caseDocument = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     unclear: "Unclear",
     success: "What was asked for was done.",
     harm_addressed: "The harm was addressed.",
-    cure: "The breach was put right.",
+    cure: "The rule was followed later.",
     remedied: "Remedied",
     mitigated: "Made less",
     compensated: "Compensated",
@@ -140,6 +143,7 @@ export const caseDocument = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     in_tension: "Not settled",
     explained: "Explained",
     held_irreconcilable: "Both stand, and the team could not bring them together.",
+    act: "because of something they did that is on record",
     position: "because of a public position they hold",
     tie: "because of a tie the case tells of",
     interest: "because of an interest the case tells of",
@@ -149,6 +153,8 @@ export const caseDocument = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     concluded: "What was concluded",
     taken_back: "What was taken back",
     withheld: "Withheld",
+    says_of_a_rule:
+      "What was said of it isn't shown: it says whether a rule was followed, and a case states that only in Civicsmith's own words.",
     source: "to protect a source",
     limited_material: "because it is limited to certain projects",
   },

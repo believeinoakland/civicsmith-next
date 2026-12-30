@@ -2,7 +2,14 @@
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, type OffendingItems } from "@civicsmith/kernel-ops";
 import { allocateId, append, sql, type Transaction } from "@civicsmith/kernel-store";
-import { ACTION_TEXT_MAX, type ActionId, type ActRefused, kindNow, type Wording } from "@civicsmith/slice-action";
+import {
+  ACTION_TEXT_MAX,
+  type ActionId,
+  type ActRefused,
+  kindNow,
+  type Reason,
+  type Wording,
+} from "@civicsmith/slice-action";
 import { kindHeld, normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { byKey, judgeBasis, namedIn, ofLawItself } from "./basis.ts";
@@ -17,7 +24,8 @@ import { accept, type Field, inField, must, refuse } from "./values.ts";
 // ---- one act ----
 
 /** An act's id: its package, its place among the acts on the action's dates, so that acts of one instant are told in the
- *  order done, and what makes it the only one. Whoever sees one sees the action, and all its acts with it. */
+ *  order done, and what makes it the only one. Whoever sees one sees the action, and all its acts with it but those told
+ *  to one project alone, which are not counted, so that no gap tells of them. */
 function newAct(state: State, before: number): string {
   const bytes = new Uint8Array(16);
   state.given.randomness.fill(bytes);
@@ -29,7 +37,7 @@ export function did(
   state: State,
   tx: Transaction,
   by: CallContext | null,
-  at: { readonly action: string; readonly clock: string | null },
+  at: { readonly action: string; readonly clock: string | null; readonly project?: string | null },
   deed: {
     readonly did: C.DateChanged["did"];
     readonly as?: "met" | "waived" | "open";
@@ -37,12 +45,16 @@ export function did(
     readonly wrote?: string | null;
   },
 ): string {
-  const [{ before = 0 } = {}] = runIn(tx, sql`SELECT count(*) AS before FROM ${DEED} WHERE action = ${at.action}`);
+  const [{ before = 0 } = {}] = runIn(
+    tx,
+    sql`SELECT count(*) AS before FROM ${DEED} WHERE action = ${at.action} AND project IS NULL`,
+  );
   const act = newAct(state, Number(before));
   must(
     append(tx, DEED, {
       ...{ act, action: at.action, clock: at.clock, did: deed.did, as_what: deed.as ?? null, day: deed.day ?? null },
       ...{ by_actor: by?.caller ?? null, at: state.instant(), wrote: deed.wrote ?? null },
+      project: at.project ?? null,
     }),
     "a line of the history",
   );
@@ -159,7 +171,7 @@ export function settleIn(
   at: { readonly action: ActionId; readonly clock: C.ClockId },
   as: "met" | "waived" | "open",
   day: string | null,
-  why: Wording | null,
+  why: Reason | null,
 ): void {
   const act = did(state, tx, ctx, at, { did: "date_settled", as, day, wrote: why === null ? null : SLOTS.why });
   if (why !== null) put(tx, at.action, act, SLOTS.why, why);

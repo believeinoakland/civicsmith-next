@@ -4,7 +4,8 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Instance, StageReading } from "@civicsmith/substrate-calendar";
 import type * as C from "../contract.ts";
 import type { NeedHeld } from "./acts.ts";
-import { amountRead } from "./amounts.ts";
+import { amountRead, oneEach } from "./amounts.ts";
+import type { Eyes } from "./eyes.ts";
 import { type FlowNeed, flowRead } from "./flows.ts";
 import type { State } from "./state.ts";
 
@@ -53,7 +54,13 @@ function isWeakly({ grade, stages }: Instance, wanted: GradeLetter | null): bool
   return grade.letter === null ? null : grade.letter > wanted;
 }
 
-async function judged(state: State, ctx: CallContext, need: FlowNeed, instance: Instance): Promise<InstanceJudged> {
+async function judged(
+  state: State,
+  ctx: CallContext,
+  need: FlowNeed,
+  instance: Instance,
+  isNoted: boolean,
+): Promise<InstanceJudged> {
   const lacks: StageReading[] = [];
   const discharged: StageReading[] = [];
   const noneExists: Answered[] = [];
@@ -74,7 +81,7 @@ async function judged(state: State, ctx: CallContext, need: FlowNeed, instance: 
     else lacks.push(stage);
   }
   const isWeak = isWeakly(instance, need.letter);
-  const amount = need.amount === null ? null : await amountRead(state, ctx, instance, need.amount);
+  const amount = need.amount === null ? null : await amountRead(state, ctx, instance, need.amount, isNoted);
   const isShort = lacks.length > 0 || isWeak === true;
   const isOpen = isUntold || isWeak === null || amount?.fits === null;
   return {
@@ -87,6 +94,10 @@ async function judged(state: State, ctx: CallContext, need: FlowNeed, instance: 
       letter: instance.grade?.letter ?? null,
       weakest: instance.weakest,
       amount: amount?.amount ?? null,
+      removed: oneEach([
+        ...instance.stages.flatMap(({ stage, removed }) => (need.stages.includes(stage) ? removed : [])),
+        ...(amount?.removed ?? []),
+      ]),
     },
     isWeak: isWeak === true,
     isAsked: amount?.fits !== false,
@@ -99,21 +110,38 @@ async function judged(state: State, ctx: CallContext, need: FlowNeed, instance: 
   };
 }
 
+type Notes = C.InstanceRead["removed"];
 /** The instances of a need, each as it stands for the call; whether there are more than one reading takes; and every id
- *  this was read from, those of the instances left out by their amount among them. */
+ *  this was read from, with what went of what they are judged by, those of the instances left out by their amount
+ *  among them. `tells` is of the reader's eyes: one whom a published case let in hears of no letter that would tell of a
+ *  source, on a stage neither. `isNoted` is whether anybody is told what went of an amount, which is asked apart. */
+// canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 export async function instancesRead(
   state: State,
   ctx: CallContext,
   need: FlowNeed,
+  tells: Eyes["tells"],
+  isNoted: boolean,
 ): Promise<{
   readonly instances: readonly InstanceJudged[];
   readonly cut: boolean;
   readonly from: readonly Id<string>[];
+  readonly removed: C.InstanceRead["removed"];
 }> {
   const { instances, cut } = await flowRead(state, ctx, need);
+  const toldOf = (notes: Notes): Notes => notes.filter(({ document }) => tells([document]));
   const read: InstanceJudged[] = [];
-  for (const instance of instances) read.push(await judged(state, ctx, need, instance));
-  return { instances: read.filter(({ isAsked }) => isAsked), cut, from: read.flatMap(({ from }) => from) };
+  for (const { stages, ...instance } of instances) {
+    const told = stages.map((stage) => ({ ...stage, removed: toldOf(stage.removed) }));
+    const one = await judged(state, ctx, need, { ...instance, stages: told }, isNoted);
+    read.push({ ...one, read: { ...one.read, removed: toldOf(one.read.removed) } });
+  }
+  return {
+    instances: read.filter(({ isAsked }) => isAsked),
+    cut,
+    from: read.flatMap(({ from }) => from),
+    removed: oneEach(read.flatMap((one) => one.read.removed)),
+  };
 }
 
 export type FlowProgress = Extract<C.NeedProgress, { readonly needs: "flow" }>;

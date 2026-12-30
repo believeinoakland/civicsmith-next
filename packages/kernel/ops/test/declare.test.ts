@@ -172,7 +172,7 @@ test("what an op tells a model is a copy nobody can change, each argument's shap
       note: { type: "string", description: "A note." },
       kind: { type: "string", description: "Its kind.", enum: ["plain", "pinned"] },
       limit: { type: "integer", description: "How many.", minimum: 1, maximum: 200 },
-      share: { description: "A share.", anyOf: [{ type: "number", description: "A share." }, { type: "null" }] },
+      share: { description: "A share.", anyOf: [{ type: "number" }, { type: "null" }] },
       held: { type: "boolean", description: "Whether held." },
       tags: { type: "array", description: "Tags.", items: { type: "string", description: "A tag." }, maxItems: 5 },
       at: { type: "object", description: "A passage." },

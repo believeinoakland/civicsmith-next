@@ -111,7 +111,7 @@ export class View {
   }
 
   /** Whether the call may see a document, or could see it last where it was expunged. */
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   document(document: string): boolean {
     const { ctx, state } = this;
     if (ctx === null) return true;
@@ -155,7 +155,7 @@ export class View {
 
   /** Whether the call may see an entry. What it was learned from is seen as it is now: an item cleared since was one
    *  every member could see. One put back whose reader saw it otherwise names nothing it was learned from. */
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
   entry(row: Row): boolean {
     const { ctx, state } = this;

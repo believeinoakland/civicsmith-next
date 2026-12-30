@@ -38,6 +38,9 @@
       "path": "../../slice/content"
     },
     {
+      "path": "../../slice/determinations"
+    },
+    {
       "path": "../../slice/find"
     },
     {
@@ -84,6 +87,9 @@
     },
     {
       "path": "../../substrate/obligations"
+    },
+    {
+      "path": "../../substrate/office-acts"
     },
     {
       "path": "../../substrate/organisations"

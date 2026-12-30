@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { findIn, neighbours } from "@civicsmith/kernel-dimension";
 import { heldAndVisible } from "@civicsmith/kernel-record";
+import { newDraftId } from "@civicsmith/kernel-work";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, at, DAY, DUES, MINE, START, TIPS, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
@@ -10,11 +11,13 @@ import { passage } from "@civicsmith/world/slice-content";
 import { opened } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
 import {
+  decideNoticed,
   holdHypothesis,
   hypotheses,
   readHypothesis,
   reviseHypothesis,
   sayBearing,
+  takeUpHypothesisForTeam,
   UNDERSTANDING_PACKAGE,
   weighSideBySide,
   withdrawHypothesis,
@@ -323,5 +326,29 @@ export const Cases = casesObject({
       await ask("held", { is: "<", value: at(START + DAY).slice(0, 10) }).then((all) => all.map((x) => x.record)),
       [id],
     );
+  },
+
+  // canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+  "a reason that carries the mark of a machine's draft is refused, by every act that takes one": async (state, env) => {
+    const w = world(state, env);
+    const [hypothesis, finding] = ["none", "none"];
+    const taken = {
+      proposal: `proposal-${"0".repeat(32)}` as never,
+      taken: { uptake: "as_proposed" as const },
+      acknowledged: [],
+    };
+    const answers = (drafted: unknown) => {
+      const why = { words: "It was drafted.", drafted } as never;
+      return Promise.all([
+        w.refused("ann", reviseHypothesis, { ...stated({}), hypothesis, reason: why, was: null }),
+        w.refused("ann", withdrawHypothesis, { hypothesis, reason: why }),
+        w.refused("ann", sayBearing, { hypothesis, weighed: { leg: "none" }, bears: "for", why }),
+        w.refused("ann", takeUpHypothesisForTeam, { ...taken, reason: why }),
+        w.refused("ann", decideNoticed, { finding, project: null, decide: "set_aside", reason: why }),
+      ]);
+    };
+    assert.ok((await answers(null)).every((code) => code !== "arguments_malformed"));
+    const marked = await answers({ draft: newDraftId(w.randomness), edited: true });
+    assert.ok(marked.every((code) => code === "arguments_malformed"));
   },
 });

@@ -11,6 +11,7 @@ import { type NormId, normOf, versionInForce } from "@civicsmith/substrate-norms
 import { datedFactOf, dateGiven, type Event, eventDocuments, eventOf } from "@civicsmith/substrate-time";
 import type { Eyes, Named } from "./eyes.ts";
 import type { State } from "./state.ts";
+import { laidFor, statesOf } from "./stated.ts";
 import { keyOf } from "./values.ts";
 
 /** One part of how a thing stands: which part, a digest of how it is under this copy's secret, since a day may come from
@@ -36,7 +37,8 @@ function documentsOfDay(state: State, ctx: CallContext, event: Event): readonly 
     return [stated?.passage.document, by.passage?.document].flatMap((document) => document ?? []);
   });
 }
-/** The norm that takes this one's place, the documents of its text, and whether it has ended by a day. */
+/** The norm that takes this one's place, the documents of its text, and whether it has ended by a day. Where another's
+ *  fact ended it, nothing here says who may see what that was read in, and no answer of its owner does. */
 function partsOfNorm(state: State, ctx: CallContext, partOf: PartOf, norm: NormId): readonly Part[] | null {
   const { norms, time } = state.given;
   const read = normOf(norms, ctx, norm);
@@ -70,18 +72,22 @@ export async function standingOf(eyes: Eyes, ctx: CallContext, named: Named): Pr
     case "action": {
       const held = actionOf(given.actions, ctx, named.action);
       if (!held.ok) return null;
-      const { tier, to, claimsBreach, laws, rests, stake, withheld } = held.value;
+      const { tier, to, laws, rests, states, stake, withheld } = held.value;
       const toward = "office" in to ? to.office : "outlet" in to ? to.outlet : "of" in to ? to.of : to.is;
       return {
         whole: !withheld,
         parts: [
-          partOf("itself", [tier.governs, toward, claimsBreach, stake?.act ?? null]),
+          partOf("itself", [tier.governs, toward, stake?.act ?? null]),
           ...laws.map(({ law, level }) => partOf(`law ${law}`, level)),
           ...laws.flatMap(({ law, norm }) => (norm === null ? [] : [partOf(`norm of ${law}`, norm, [norm])])),
           ...rests.map(({ on, as }) => {
             const thing = Object.values(on)[0] as Id<string>;
             return partOf(`rests ${thing}`, as, [thing]);
           }),
+          // By their ids, whoever is kept from a norm's answers would learn that an outcome changed.
+          ...states.map(({ determination, norm, portion, gave, stands }) =>
+            partOf(`states ${keyOf([determination, norm, portion])}`, [gave, stands], null),
+          ),
         ],
       };
     }
@@ -89,12 +95,20 @@ export async function standingOf(eyes: Eyes, ctx: CallContext, named: Named): Pr
       const held = determinationOf(given.determinations, ctx, named.determination);
       if (!held.ok) return null;
       const { standing, norms, curedBy, withheld } = held.value;
+      const states = statesOf(state, ctx, held.value);
+      const laid = laidFor(held.value, states);
       return {
-        whole: !withheld,
+        // A statement may be kept from a call that nothing else of the determination is.
+        whole: !withheld && states.every(({ why }) => why !== "withheld"),
         parts: [
           partOf("itself", { ...standing, because: null }),
           ...("because" in standing ? standing.because.map((why) => partOf(`because ${why}`, true, null)) : []),
-          ...norms.map(({ norm, portion, outcome }) => partOf(`norm ${keyOf([norm, portion])}`, outcome, [norm])),
+          ...norms.map(({ norm, portion, reads }) => partOf(`reads ${keyOf([norm, portion])}`, reads, null)),
+          // Its words, or the papers and passages it was worked out from, can change while the outcome stays, and there may
+          // come to be none that can stand outside.
+          ...states.map(({ norm, portion, says, from, why }, n) =>
+            partOf(`stated ${keyOf([norm, portion])}`, [says, from, laid[n], why], null),
+          ),
           ...curedBy.map(({ cure }) => partOf(`cure ${cure}`, true, null)),
         ],
       };
@@ -102,7 +116,7 @@ export async function standingOf(eyes: Eyes, ctx: CallContext, named: Named): Pr
     case "question": {
       const held = questionOf(given.inquiries, ctx, named.question);
       if (!held.ok) return null;
-      const { capture, connection, testimony } = await eyes.strength(named.question);
+      const { capture, connection, testimony } = (await eyes.strength(named.question)).letters;
       const letters = [capture, connection, testimony].map(({ state: is, letter }) => [is, letter]);
       return all([partOf("itself", [held.value.state, held.value.conclusion?.digest ?? null, letters])]);
     }
@@ -116,8 +130,11 @@ export async function standingOf(eyes: Eyes, ctx: CallContext, named: Named): Pr
       const event = eventOf(given.time, ctx, named.event);
       return event.ok ? all([partOf("day", dateGiven(event.value), documentsOfDay(state, ctx, event.value))]) : null;
     }
-    case "norm":
-      return all(partsOfNorm(state, ctx, partOf, named.norm));
+    case "norm": {
+      const parts = partsOfNorm(state, ctx, partOf, named.norm);
+      // A norm's owner never says that it withholds something, so a part that only it could tell of is told to nobody.
+      return parts === null ? null : { whole: false, parts };
+    }
     case "piece": {
       const [content] = contentNamed(given.contents, ctx, [named.piece]);
       return content == null ? null : all([partOf("itself", [content.stale, content.current, content.withdrawn])]);

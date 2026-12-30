@@ -24,7 +24,7 @@ import { CONTRADICTION_PAGE_MAX, FEED_MOST } from "./limits.ts";
 import { accept } from "./outcome.ts";
 import { orderAfter, positionAt } from "./positions.ts";
 import { newestFirst } from "./reading.ts";
-import { recommendedOn, respectsOf, shownRecommendation } from "./recommendations.ts";
+import { asideOn, recommendedOn, respectsOf, shownRecommendation } from "./recommendations.ts";
 import { Eyes } from "./sight.ts";
 import { ContradictionState, runIn } from "./state.ts";
 import { HAND_BACK, RECOMMENDATION, RUN, TAKEN } from "./tables.ts";
@@ -95,6 +95,7 @@ function toActOn(eyes: Eyes, one: Candidate, takenUp: C.TakenUpAs | null = null)
     touched: acts.length > 0,
     differences: differencesOf({ eyes, one, standing }),
     recommended: recommendedOn(eyes, one).map(shownRecommendation),
+    setAside: asideOn(eyes, one),
     told: isTold(eyes, one),
   };
 }
@@ -141,7 +142,7 @@ export function candidatesToTell(
   const items: C.CandidateToActOn[] = [];
   let last = 0;
   for (const row of newestFirst(state, from.value)) {
-    const one = candidateRead(row);
+    const one = candidateRead(state, row);
     if (isNoConflict(one) || !seesWhole(eyes, one)) continue;
     if (items.length === most) return accept({ items, next: positionAt(state, list, last) });
     items.push(toActOn(eyes, one));

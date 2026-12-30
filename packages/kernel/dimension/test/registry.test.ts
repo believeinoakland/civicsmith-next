@@ -40,6 +40,7 @@ test("registering returns the kinds' names in the order declared, and the reader
         { name: "worked_with", graded: true, hubBound: 500 },
         { name: "hunch_tie", graded: false, hubBound: 1000 },
       ],
+      removed: () => [],
       neighbours: empty,
     }),
   );
@@ -72,7 +73,12 @@ test("what the reader lists cannot be changed by its caller", () => {
   const registry = createDimensions();
   const declared = [{ name: "worked_with", graded: true, hubBound: 500 }];
   value(
-    registerDimension(holdOf(registry, "people"), { recordTypes: [], relationshipKinds: declared, neighbours: empty }),
+    registerDimension(holdOf(registry, "people"), {
+      recordTypes: [],
+      relationshipKinds: declared,
+      removed: () => [],
+      neighbours: empty,
+    }),
   );
   const reader = dimensionsReader(registry);
   const [entry] = dimensions(reader);
@@ -98,6 +104,7 @@ test("every refusal of a declaration names its kind of no and registers nothing"
     registerDimension(holdOf(registry, "events"), {
       recordTypes: [type("meeting")],
       relationshipKinds: [{ name: "within", graded: true, hubBound: 1000 }],
+      removed: () => [],
       neighbours: empty,
     }),
   );
@@ -108,7 +115,12 @@ test("every refusal of a declaration names its kind of no and registers nothing"
   const cases = [
     [{ recordTypes: [], relationshipKinds: [], neighbours: null }, { code: "dimension_empty" }],
     [{ recordTypes: [type("line")], relationshipKinds: [kind("a")], neighbours: null }, { code: "read_mismatch" }],
-    [{ recordTypes: [type("line")], relationshipKinds: [], neighbours: empty }, { code: "read_mismatch" }],
+    [
+      { recordTypes: [type("line")], relationshipKinds: [], removed: () => [], neighbours: empty },
+      { code: "read_mismatch" },
+    ],
+    // canon:tnxf4b — The removal of cited material is never silent
+    [{ recordTypes: [], relationshipKinds: [kind("a")], neighbours: empty }, { code: "read_mismatch" }],
     [
       { recordTypes: [type("meeting")], relationshipKinds: [], neighbours: null },
       { code: "kind_taken", kind: "meeting", heldBy: pkg("events") },
@@ -118,19 +130,24 @@ test("every refusal of a declaration names its kind of no and registers nothing"
       { code: "kind_taken", kind: "line" },
     ],
     [
-      { recordTypes: [], relationshipKinds: [kind("fresh"), kind("within")], neighbours: empty },
+      { recordTypes: [], relationshipKinds: [kind("fresh"), kind("within")], removed: () => [], neighbours: empty },
       { code: "kind_taken", kind: "within", heldBy: pkg("events") },
     ],
     [
-      { recordTypes: [], relationshipKinds: [kind("fresh"), kind("fresh")], neighbours: empty },
+      { recordTypes: [], relationshipKinds: [kind("fresh"), kind("fresh")], removed: () => [], neighbours: empty },
       { code: "kind_taken", kind: "fresh" },
     ],
     ...["Holds", "holds-seat", "_holds", "holds_", "holds__seat", "", "holds seat", "hölds"].map((name) => [
-      { recordTypes: [], relationshipKinds: [kind("fresh"), kind(name)], neighbours: empty },
+      { recordTypes: [], relationshipKinds: [kind("fresh"), kind(name)], removed: () => [], neighbours: empty },
       { code: "kind_name_malformed", kind: name },
     ]),
     ...[0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 53].map((bound) => [
-      { recordTypes: [], relationshipKinds: [kind("fresh"), kind("bounded", bound)], neighbours: empty },
+      {
+        recordTypes: [],
+        relationshipKinds: [kind("fresh"), kind("bounded", bound)],
+        removed: () => [],
+        neighbours: empty,
+      },
       { code: "hub_bound_malformed", kind: "bounded" },
     ]),
   ] as const;
@@ -141,7 +158,12 @@ test("every refusal of a declaration names its kind of no and registers nothing"
   }
   // After every refusal the same hold still registers, and the names it was refused for are free.
   value(
-    registerDimension(hold, { recordTypes: [type("line")], relationshipKinds: [kind("fresh")], neighbours: empty }),
+    registerDimension(hold, {
+      recordTypes: [type("line")],
+      relationshipKinds: [kind("fresh")],
+      removed: () => [],
+      neighbours: empty,
+    }),
   );
   assert.equal(ownerOf(reader, "fresh" as RelationshipKindName), pkg("lines"));
 });
@@ -155,6 +177,7 @@ test("a record type and a relationship kind may share a name, and one dimension 
     registerDimension(holdOf(registry, "b"), {
       recordTypes: [],
       relationshipKinds: [{ name: "seat", graded: true, hubBound: 1 }],
+      removed: () => [],
       neighbours: empty,
     }),
   );
@@ -168,6 +191,7 @@ test("each registry is its own: what one registers is free in another", () => {
     registerDimension(holdOf(a, "people"), {
       recordTypes: [type("person")],
       relationshipKinds: KINDS,
+      removed: () => [],
       neighbours: empty,
     }),
   );
@@ -176,6 +200,7 @@ test("each registry is its own: what one registers is free in another", () => {
     registerDimension(holdOf(b, "people"), {
       recordTypes: [type("person")],
       relationshipKinds: KINDS,
+      removed: () => [],
       neighbours: empty,
     }),
   );
@@ -217,7 +242,12 @@ test("binding or registering after the registry's first neighbours read is a def
   const registry = createDimensions();
   const late = holdOf(registry, "late");
   value(
-    registerDimension(holdOf(registry, "people"), { recordTypes: [], relationshipKinds: KINDS, neighbours: empty }),
+    registerDimension(holdOf(registry, "people"), {
+      recordTypes: [],
+      relationshipKinds: KINDS,
+      removed: () => [],
+      neighbours: empty,
+    }),
   );
   const reader = dimensionsReader(registry);
   value(neighbours(reader, await context(), pkg("people"), ask({ at: null, limit: 1 })));

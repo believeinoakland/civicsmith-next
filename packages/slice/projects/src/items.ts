@@ -87,7 +87,7 @@ async function quietItem(eyes: Eyes, name: string): Promise<Told[]> {
   // One that began before a copy was put back was told there.
   const copied = keptAt(state, project, "copied") as Instant | null;
   if (quietSince === null || (copied !== null && compareInstants(quietSince, copied) <= 0)) return [];
-  const { progress } = await conditionRead(eyes.anew());
+  const { progress } = await conditionRead(eyes.anew(), "unnoted");
   const code = { code: progress.state, values: { project: name } };
   const isOwner = gate.acts.may && gate.acts.owns;
   const [lead = actOn(stateObjective, project), ...others] = [
@@ -163,7 +163,7 @@ async function gapItems(eyes: Eyes, name: string): Promise<Told[]> {
   const held = conditionHeld(state, project);
   const condition = held === null ? null : conditionShown(eyes, held);
   if (condition === null) return [];
-  const { lacking } = await conditionRead(eyes);
+  const { lacking } = await conditionRead(eyes, "unnoted");
   return condition.needs.flatMap(({ key }) => {
     const missing = lacking.map(({ gap }) => gap).filter(({ need }) => need === key);
     const [first] = missing;

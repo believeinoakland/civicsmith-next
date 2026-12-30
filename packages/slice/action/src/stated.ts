@@ -9,7 +9,7 @@ import type { DeterminationHeld } from "@civicsmith/slice-determinations";
 import { stepOf } from "@civicsmith/slice-steps";
 import type * as C from "../contract.ts";
 import { addresseeOf } from "./addressees.ts";
-import { asWould, claimRefused, groundOf, isCarried, keptBasis, restsOf } from "./basis.ts";
+import { asWould, claimRefused, groundOf, isCarried, keptBasis, restsOf, statesOf, withStated } from "./basis.ts";
 import { kindOffered } from "./kinds.ts";
 import { ACTION_PARSE } from "./parsing.ts";
 import { actionSeen, actRefused, projectRefused, type State, UNDER_WAY } from "./state.ts";
@@ -22,6 +22,7 @@ type Judged = {
   readonly kind: C.KindOffered | null;
   readonly rests: readonly C.BasisShown[];
   readonly determinations: readonly DeterminationHeld[];
+  readonly states: readonly C.StatementKept[];
   readonly override: ActionOpening["says"]["override"];
   /** The action as it would be kept, `null` where anything refuses it. */
   readonly opening: ActionOpening | null;
@@ -94,8 +95,10 @@ export function judged(
   if (!addressed.ok && addressed.code === "text_malformed") return addressed as Refusal<C.TextMalformed>;
   const to = gathered(addressed);
 
-  const { refused, shown, determinations } = restsOf(state, ctx, states.rests, MAX.rests);
-  refusedFor.push(...refused);
+  const named = restsOf(state, ctx, states.rests, MAX.rests);
+  const stated = statesOf(state, ctx, states.states ?? [], states.project, MAX.states);
+  refusedFor.push(...named.refused, ...stated.refused);
+  const { shown, determinations } = withStated(state, ctx, named, stated);
 
   let override: Judged["override"] = null;
   if (states.claimsBreach && states.override !== null) {
@@ -109,6 +112,7 @@ export function judged(
   refusedFor.push(
     ...claimRefused({
       claims: states.claimsBreach,
+      tells: stated.kept.some(({ gave }) => gave === "not_followed"),
       carried: states.override !== null || isCarried(shown),
       toOffice: states.to.is === "office",
     }),
@@ -121,7 +125,7 @@ export function judged(
 
   const stands = refusedFor.length === 0 && kind !== null && to !== null;
   return accept({
-    ...{ refusedFor, rests: shown, determinations, override },
+    ...{ refusedFor, rests: shown, determinations, states: stated.kept, override },
     kind: kindOffered(state, ctx, states.kind, {
       office: to?.is === "office" ? to.office : null,
       follows: follows?.action ?? null,
@@ -131,7 +135,7 @@ export function judged(
       : {
           ...{ project: states.project as ActionOpening["project"], kind: kind.kind, follows, step, from },
           says: {
-            ...{ name: name.value, asks: asks.value, to, rests: shown.map(keptBasis) },
+            ...{ name: name.value, asks: asks.value, to, rests: named.shown.map(keptBasis), states: stated.kept },
             ...{ claimsBreach: states.claimsBreach, override, replyOwed: states.replyOwed },
             // What a member states later, by an act of its own.
             ...{ copied: [], partners: [], contact: null, press: null, laws: [], seeks: [], stake: null },
@@ -193,13 +197,13 @@ function openWith(state: State, ctx: CallContext, office: string): readonly C.Ac
   }
   return found.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).map(({ action }) => action);
 }
-// canon:c1m51v — Where the law's window is short, the refusal shows the window and a quick route to a determination
 export function judgeStated(state: State, ctx: CallContext, states: C.ActionAsked): ReturnType<typeof C.judgeStated> {
   const one = judged(state, ctx, states, null);
   if (!one.ok) return one;
-  const { refusedFor, kind, rests } = one.value;
+  const { refusedFor, kind, rests, states: carried } = one.value;
   const office = states.to.is === "office" && addresseeOf(state, ctx, states.to).ok ? states.to.office : null;
   return accept({
+    states: carried.map((stated) => ({ ...stated, stands: "stands" }) as const),
     ...{ refusedFor, kind, rests, discloses: wouldDisclose(state, ctx, one.value) },
     openWithOffice: office === null ? [] : openWith(state, ctx, office),
   });

@@ -76,7 +76,7 @@ export type NowOf = {
 };
 /** The table of the contract's head, "a finding pinned": of each arm, every row by which it falls. Where none holds it
  *  stands. A published finding of which nothing can be read can't be told either. */
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const FALLS: {

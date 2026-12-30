@@ -71,6 +71,12 @@ import {
 import { ASSISTANT_PACKAGE, ASSISTANT_READINGS } from "@civicsmith/slice-assistant";
 import { BIAS_PACKAGE, BIAS_READINGS, type Bias, biasRebuild } from "@civicsmith/slice-bias";
 import {
+  BREACH_EFFECTS_PACKAGE,
+  BREACH_EFFECTS_READINGS,
+  type BreachEffects,
+  breachEffectsRebuild,
+} from "@civicsmith/slice-breach-effects";
+import {
   CASE_CHECKS_PACKAGE,
   CASE_CHECKS_READINGS,
   type Checking,
@@ -120,6 +126,7 @@ import { DOCKET_INBOX_PACKAGE, DOCKET_INBOX_READINGS } from "@civicsmith/slice-d
 import { DOCKET_SIGNING_PACKAGE, DOCKET_SIGNING_READINGS } from "@civicsmith/slice-docket-signing";
 import { ESCALATION_PACKAGE, ESCALATION_READINGS } from "@civicsmith/slice-escalation";
 import { carriedAs, EXPORT_PACKAGE, EXPORT_READINGS, type TableExpected } from "@civicsmith/slice-export";
+import { FILING_TEMPLATES_PACKAGE, FILING_TEMPLATES_READINGS } from "@civicsmith/slice-filing-templates";
 import { FILINGS_PACKAGE, FILINGS_READINGS, type Filings, filingsRebuild } from "@civicsmith/slice-filings";
 import { FIND_PACKAGE, type Finding, findRebuild } from "@civicsmith/slice-find";
 import {
@@ -143,6 +150,12 @@ import {
 } from "@civicsmith/slice-litigation-holds";
 import { LOOKS_PACKAGE, LOOKS_READINGS, type Looks, looksRebuild } from "@civicsmith/slice-looks";
 import { NETWORK_PACKAGE, NETWORK_READINGS, NETWORK_REBUILD } from "@civicsmith/slice-network";
+import {
+  NORM_ANSWERS_PACKAGE,
+  NORM_ANSWERS_READINGS,
+  type NormAnswers,
+  normAnswersRebuild,
+} from "@civicsmith/slice-norm-answers";
 import {
   OPERATIONS_PACKAGE,
   OPERATIONS_READINGS,
@@ -252,6 +265,7 @@ import {
   wizardScriptsRebuild,
 } from "@civicsmith/slice-wizard-scripts";
 import { ANALYSIS_PACKAGE, ANALYSIS_READINGS } from "@civicsmith/substrate-analysis";
+import { ANALYSIS_PROPOSALS_PACKAGE, ANALYSIS_PROPOSALS_READINGS } from "@civicsmith/substrate-analysis-proposals";
 import { CALENDAR_PACKAGE, CALENDAR_READINGS, type Calendar, calendarRebuild } from "@civicsmith/substrate-calendar";
 import { CONTRACTS_PACKAGE, CONTRACTS_READINGS } from "@civicsmith/substrate-contracts";
 import { DATASETS_PACKAGE, DATASETS_READINGS } from "@civicsmith/substrate-datasets";
@@ -259,11 +273,13 @@ import { ENTITIES_PACKAGE, ENTITIES_READINGS } from "@civicsmith/substrate-entit
 import { INTEREST_CHECKS_PACKAGE, INTEREST_CHECKS_READINGS } from "@civicsmith/substrate-interest-checks";
 import { JUDGMENTS_PACKAGE, JUDGMENTS_READINGS } from "@civicsmith/substrate-judgments";
 import { LAW_PACKAGE } from "@civicsmith/substrate-law";
+import { LIKE_CASES_PACKAGE } from "@civicsmith/substrate-like-cases";
 import { MONEY_PACKAGE, MONEY_READINGS } from "@civicsmith/substrate-money";
 import { MONEY_SUMS_PACKAGE, MONEY_SUMS_READINGS } from "@civicsmith/substrate-money-sums";
 import { NORM_BINDING_PACKAGE, NORM_BINDING_READINGS } from "@civicsmith/substrate-norm-binding";
 import { NORMS_PACKAGE, NORMS_READINGS } from "@civicsmith/substrate-norms";
 import { OBLIGATIONS_PACKAGE, OBLIGATIONS_READINGS } from "@civicsmith/substrate-obligations";
+import { OFFICE_ACTS_PACKAGE, OFFICE_ACTS_READINGS } from "@civicsmith/substrate-office-acts";
 import {
   ORGANISATIONS_PACKAGE,
   ORGANISATIONS_READINGS,
@@ -333,8 +349,11 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   JUDGMENTS_PACKAGE,
   POLICIES_PACKAGE,
   OBLIGATIONS_PACKAGE,
+  OFFICE_ACTS_PACKAGE,
   DATASETS_PACKAGE,
   ANALYSIS_PACKAGE,
+  LIKE_CASES_PACKAGE,
+  ANALYSIS_PROPOSALS_PACKAGE,
   PATTERNS_PACKAGE,
   BIAS_PACKAGE,
   PUBLIC_DOCKET_PACKAGE,
@@ -370,7 +389,9 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   DOCKET_SIGNING_PACKAGE,
   REEVALUATION_PACKAGE,
   PROJECT_STANCES_PACKAGE,
+  NORM_ANSWERS_PACKAGE,
   DETERMINATIONS_PACKAGE,
+  BREACH_EFFECTS_PACKAGE,
   SUCCESS_RECORDS_PACKAGE,
   ACTION_KEEPING_PACKAGE,
   ACTION_PACKAGE,
@@ -385,6 +406,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   LITIGATION_HOLDS_PACKAGE,
   ACTION_DATES_PACKAGE,
   ESCALATION_PACKAGE,
+  FILING_TEMPLATES_PACKAGE,
   FILINGS_PACKAGE,
   COUNSEL_PACKETS_PACKAGE,
   PLANS_PACKAGE,
@@ -445,8 +467,10 @@ export const READINGS: readonly OwnerReadings[] = [
   NORM_BINDING_READINGS,
   JUDGMENTS_READINGS,
   OBLIGATIONS_READINGS,
+  OFFICE_ACTS_READINGS,
   DATASETS_READINGS,
   ANALYSIS_READINGS,
+  ANALYSIS_PROPOSALS_READINGS,
   PATTERNS_READINGS,
   BIAS_READINGS,
   PUBLIC_DOCKET_READINGS,
@@ -480,7 +504,9 @@ export const READINGS: readonly OwnerReadings[] = [
   DOCKET_SIGNING_READINGS,
   REEVALUATION_READINGS,
   PROJECT_STANCES_READINGS,
+  NORM_ANSWERS_READINGS,
   DETERMINATIONS_READINGS,
+  BREACH_EFFECTS_READINGS,
   SUCCESS_RECORDS_READINGS,
   ACTION_KEEPING_READINGS,
   ACTION_READINGS,
@@ -495,6 +521,7 @@ export const READINGS: readonly OwnerReadings[] = [
   LITIGATION_HOLDS_READINGS,
   ACTION_DATES_READINGS,
   ESCALATION_READINGS,
+  FILING_TEMPLATES_READINGS,
   FILINGS_READINGS,
   COUNSEL_PACKETS_READINGS,
   PLANS_READINGS,
@@ -523,6 +550,7 @@ export const RESTING: readonly Declared[] = [
   JUDGMENTS_PACKAGE,
   CONTRACTS_PACKAGE,
   OBLIGATIONS_PACKAGE,
+  OFFICE_ACTS_PACKAGE,
   DATASETS_PACKAGE,
   ANALYSIS_PACKAGE,
   PUBLICATION_PACKAGE,
@@ -538,6 +566,7 @@ export const RESTING: readonly Declared[] = [
   DOCKET_PACKAGE,
   CASE_DRAFTS_PACKAGE,
   REVIEW_COPIES_PACKAGE,
+  NORM_ANSWERS_PACKAGE,
   ACTION_KEEPING_PACKAGE,
   CASE_PREPARATION_PACKAGE,
   LITIGATION_HOLDS_PACKAGE,
@@ -549,20 +578,26 @@ export const RESTING: readonly Declared[] = [
 ];
 
 /** The root's own name to the record and to ops, through which it reads whether a document is held and seen, and what the
- *  feed is told of things (`above.ts`) and whom a norm binds (`offices.ts`). It keeps nothing. */
+ *  feed is told of things (`above.ts`). It keeps nothing. */
 export const PLANE_PACKAGE: PackageDeclaration<"meaning"> = Object.freeze({
   name: kept(parsePackageName("@civicsmith/app-plane")),
   scope: "meaning",
   tables: Object.freeze([]),
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze([
+    AI_USE_PACKAGE.name,
+    ASSISTANT_PACKAGE.name,
     AUTHORITY_PACKAGE.name,
     BIAS_PACKAGE.name,
+    CONTRADICTION_PACKAGE.name,
+    CONTRADICTION_ACTS_PACKAGE.name,
     FOLLOWING_PACKAGE.name,
     IMPORT_PACKAGE.name,
+    JUDGMENTS_PACKAGE.name,
     NORM_BINDING_PACKAGE.name,
     QUESTION_READING_PACKAGE.name,
     TIES_PACKAGE.name,
+    WIZARD_SCRIPTS_PACKAGE.name,
   ]),
 });
 /** Its name to the record in the projects' own scope, through which it reads what a project's bundles cite. */
@@ -618,7 +653,9 @@ export const rebuildsOf = (made: {
   readonly finding: Finding;
   readonly reevaluating: Reevaluating;
   readonly stances: ProjectStances;
+  readonly answering: NormAnswers;
   readonly determining: Determinations;
+  readonly effects: BreachEffects;
   readonly successes: Successes;
   readonly actions: Actions;
   readonly evidencing: Evidencing;
@@ -672,7 +709,9 @@ export const rebuildsOf = (made: {
   findRebuild(made.finding),
   reevaluationRebuild(made.reevaluating),
   projectStancesRebuild(made.stances),
+  normAnswersRebuild(made.answering),
   determinationsRebuild(made.determining),
+  breachEffectsRebuild(made.effects),
   successRecordsRebuild(made.successes),
   actionKeepingRebuild(made.actions),
   actionRebuild(made.actions),

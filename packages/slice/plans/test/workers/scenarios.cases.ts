@@ -1,11 +1,12 @@
 // Scenarios: when a phase starts by each kind of start and how it goes back; checkpoints judged; a scenario laid out
 // again, set aside and restored; what a member who sees less is told and keeps; and what the plan points out of itself.
 import assert from "node:assert/strict";
-import { declareNorm } from "@civicsmith/substrate-norms";
+import { recordFact } from "@civicsmith/substrate-money";
 import { matchOccurrence, occurrencesOf, reviseObligation } from "@civicsmith/substrate-obligations";
 import { holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, DUES, TIPS, type Who, type World } from "@civicsmith/world";
+import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { opened as asked } from "@civicsmith/world/slice-inquiry";
 import {
@@ -14,6 +15,7 @@ import {
   type OptionAsked,
   type PhaseAsked,
   type PhaseStart,
+  PLANS_PACKAGE,
   type PlanCheck,
   type ScenarioShown,
   setScenarioAside,
@@ -64,7 +66,7 @@ async function chosen(w: World, plan: string, serves: readonly string[], states:
 }
 /** The plan's own action, started from an option already chosen. */
 async function startedBy(w: World, plan: string, id: string, { office, determination }: deeds.Breach) {
-  const says = { rests: [{ on: { determination }, as: "rests_on" }], claimsBreach: true, replyOwed: true } as const;
+  const says = { rests: [{ on: { determination }, as: "rests_on" }], replyOwed: true } as const;
   await deeds.breathe();
   return (await w.done("ann", startOption, await starting(w, plan, id, { is: "office", office }, says))).action;
 }
@@ -112,6 +114,9 @@ export const Cases = casesObject({
       assert.equal(await w.refused("ann", judgeCheckpoint, early), "plan_moved");
       await pass(w, 1);
       assert.equal(await refusal("ask"), "reason_missing");
+      const drafted = { words: "They answered.", drafted: { is: "assistant" } } as never;
+      const byMachine = { ...(await judging(w, plan.plan, scenario, "ask", true)), note: drafted };
+      assert.equal(await w.refused("ann", judgeCheckpoint, byMachine), "arguments_malformed");
       await judge("ask", true, "Their letter was at the gate.");
       const [, { checkpoint: ask } = { checkpoint: null }] = (await read()).phases;
       assert.deepEqual([ask?.judged?.by, ask?.judged?.note?.words], ["bo", "Their letter was at the gate."]);
@@ -227,6 +232,38 @@ export const Cases = casesObject({
       assert.ok(opened.includes("late"));
     },
 
+  // canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+  "a phase that waits for what its duty owes no more starts by nothing, and says that the source ended, and on what day":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await deeds.breach(w);
+      const { plan } = await opens(w, { about: [breachOf(one)] });
+      const phases = async (until: string) => {
+        const waits = await deeds.underRule(w, one.office, until, "2026-05-20", "2026-07-01");
+        const starts = { on: "occurrence", ...waits, state: "undetermined" } as const;
+        // No first one is set running from now on.
+        const first = phase("first", { starts: { ...starts, occurrence: null } });
+        const { scenario } = await lays(w, plan.plan, [phase("wait", { starts }), first]);
+        const read = (await scenarioRead(w, plan.plan, scenario)).phases;
+        return read.flatMap(({ started, sourceEnded }) => [started, sourceEnded]);
+      };
+      const ends = (lastDay: string) => ({ lastDay, exact: true });
+      assert.deepEqual(await phases("2026-06-30"), [false, ends("2026-06-30"), false, ends("2026-06-30")]);
+      assert.deepEqual(await phases("2026-07-01"), [false, null, false, ends("2026-07-01")]);
+      assert.deepEqual(await phases("2027-06-30"), [false, null, false, null]);
+
+      // Of a duty that rests on a provision, that provision alone is told to have ended, on the page and to whoever answers.
+      const { norm, obligation } = await deeds.underPortion(w, one.office, "3", "2026-10-01", "2026-11-01");
+      const starts = { on: "occurrence", obligation, occurrence: null, state: "undetermined" } as const;
+      const { scenario } = await lays(w, plan.plan, [phase("first", { starts })]);
+      const [read] = (await scenarioRead(w, plan.plan, scenario)).phases;
+      assert.deepEqual([read?.started, read?.sourceEnded], [false, ends("2026-09-30")]);
+      const items = await w.items("ann", PLANS_PACKAGE);
+      const its = items.flatMap(({ summary, basis }) => (basis.rests.some(({ id }) => id === norm) ? [summary] : []));
+      const values = { source: "Harbour Ordinance 9", portion: "3", day: "2026-09-30", phases: 1 };
+      assert.deepEqual(its, [{ code: "portion_ended", values }]);
+    },
+
   // canon:8ghvb1 — Undetermined is a first-class answer
   // canon:m3nb22 — A count is a disclosure
   "a member who sees less of what phases wait on is told it is undetermined, and lays them out again without loss":
@@ -300,6 +337,36 @@ export const Cases = casesObject({
       );
       const early = await judging(w, plan.plan, scenario, "fixed", true, null, "cy");
       assert.equal(await w.refused("cy", judgeCheckpoint, early), "checkpoint_not_due");
+    },
+
+  // canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a phase that waits for a duty's first occurrence isn't started by one of which it isn't known whether its amount sets it running":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await deeds.breach(w);
+      const { plan } = await opens(w, { about: [breachOf(one)] });
+      const { document } = await bring(w, "Awards over $50,000 are read by the board.");
+      const unnamed = { stated: false } as const;
+      const { fact: limit } = await w.done("ann", recordFact, {
+        ...{ figure: "$50,000", kind: "allocation", phase: "adopted", stage: null, adjusts: null, standing: null },
+        ...{ basis: "budgetary", period: { period: on("2026-12-01"), fiscal: null }, debtPart: null },
+        ...{ payer: unnamed, payee: unnamed, balanceClass: null, buys: null, concerns: [] },
+        ...{ source: { passage: { document, extent: paragraph(0) } }, method: "typed", inquiry: null },
+      } as never);
+      const of = { kind: null, phase: null, stage: null };
+      const onlyWhere = { from: { limit, including: false }, upTo: null, of };
+      const trigger = { kind: "event", eventKind: "award", entity: one.office, onlyWhere };
+      const obligation = await deeds.duty(w, one.office, "2026-12-21", "2027-01-10", trigger);
+      const starts = { on: "occurrence", obligation, occurrence: null, state: "undetermined" } as const;
+      const { scenario } = await lays(w, plan.plan, [phase("first", { starts })]);
+      await w.done("ann", holdEvent, {
+        ...{ kind: "award", status: "scheduled", where: null, concerns: [one.office], within: null },
+        attestation: { testimony: { basis: "I was there.", date: on("2026-12-22") } },
+      } as never);
+      await pass(w, 2);
+      const [read] = (await scenarioRead(w, plan.plan, scenario)).phases;
+      assert.equal(read?.started, "undetermined");
     },
 
   // canon:h850gk — A plan holds any number of scenarios, and one set aside is kept and may be restored
@@ -376,7 +443,8 @@ export const Cases = casesObject({
     };
     const outward = await chosen(w, plan.plan, [suspected], { to });
     const both = await chosen(w, plan.plan, [broken, suspected], { to });
-    const lobbies = { restores: one.norm };
+    const required = await deeds.ruled(w, one.office, {});
+    const lobbies = { restores: required };
     const window = { basis: "window", date: on("2026-01-01") };
     const team = [{ date: null, says: words("We look at it"), basis: window }];
     const lobbying = await chosen(w, plan.plan, [broken], { lobbies, dates: team });
@@ -397,15 +465,7 @@ export const Cases = casesObject({
     );
 
     await deeds.judgedAnew(w, one, { vote: "noncompliant" });
-    const cites = { document: one.document, extent: paragraph(0) };
-    await w.done("ann", declareNorm, {
-      ...{ citation: "Harbour Ordinance 4", kind: "ordinance", issuer: { entity: one.office } },
-      held: { state: "text", text: [cites] },
-      copy: { declared: "official", saysOfItself: [], currentThrough: null },
-      period: { start: { stated: true, date: on("2026-06-01"), cites }, end: { stated: false } },
-      ...{ basis: { enactment: cites }, supersedes: one.norm, reason: "It was enacted anew." },
-      ...{ inquiry: null, restrictedTo: null, detail: null },
-    } as never);
+    await deeds.ruled(w, one.office, { from: "2026-06-01", supersedes: required });
     await lays(
       w,
       plan.plan,
@@ -424,5 +484,14 @@ export const Cases = casesObject({
     );
     await decides(w, plan.plan, [outward, lobbying], "declined");
     assert.deepEqual(await checks(), new Set());
+
+    // canon:jfns9s — Something is overdue on the local day, never on the day in universal time
+    // It is 22 December, and that hour was the evening of the 21st here.
+    const cites = { document: one.document, extent: paragraph(0) };
+    const date = { value: "2026-12-22T03:00:00", precision: "second", zone: "UTC" };
+    const promised = { basis: "commitment", date, cites };
+    const dates = [{ date: null, says: words("They answer"), basis: promised }];
+    const { option: late } = await writes(w, plan.plan, option([broken], { dates }));
+    assert.ok((await checks()).has(`date_passed ${late} holds`));
   },
 });

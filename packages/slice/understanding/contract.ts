@@ -64,7 +64,7 @@ import type {
   RunId,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
-import type { OutsideReader } from "@civicsmith/kernel-passages";
+import type { OutsideReader, RemovedNote } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -85,9 +85,9 @@ import type {
   Acceptance,
   DraftMark,
   OpenProposal,
-  OpenProposalsAsked,
   ProposalHeld,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   SettingAside,
   Uptake,
@@ -342,6 +342,10 @@ export type Written = { readonly act: ActId; readonly words: string | null; read
  *  texts is given a mark for each. */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 export type Wording = { readonly words: string; readonly drafted: DraftMark | null };
+/** A member's reason for an act, as the act is given it. No machine drafts one, so its mark is `null`, and any other is
+ *  refused (`arguments_malformed`). A reason kept from before such a mark was refused is read with it (`Written`). */
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+export type Reason = { readonly words: string; readonly drafted: null };
 /** What the act replaces has changed since the member read it (`was`). Nothing is written: they read it again. */
 // canon:343836 — A write over a stale base is never silently applied
 export type Moved = "moved";
@@ -476,7 +480,7 @@ export type HypothesisWithdrawn = "hypothesis_withdrawn";
 export const reviseHypothesis: Op<
   HypothesisSaid & {
     readonly hypothesis: string;
-    readonly reason: Wording;
+    readonly reason: Reason;
     readonly was: string | null;
   },
   { readonly hypothesis: Hypothesis },
@@ -497,7 +501,7 @@ export const reviseHypothesis: Op<
  *  reversible. */
 // canon:va61b6 — A hypothesis is never edited in place; revising and withdrawing are appended
 export const withdrawHypothesis: Op<
-  { readonly hypothesis: string; readonly reason: Wording },
+  { readonly hypothesis: string; readonly reason: Reason },
   { readonly hypothesis: Hypothesis },
   ActRefused | HypothesisUnknown | NotTheHolder | HypothesisWithdrawn | TextMalformed,
   "authored"
@@ -583,7 +587,7 @@ export const sayBearing: Op<
     readonly hypothesis: string;
     readonly weighed: WeighedAsked;
     readonly bears: Bears | null;
-    readonly why: Wording | null;
+    readonly why: Reason | null;
   },
   { readonly bearing: Bearing | null },
   ActRefused | HypothesisUnknown | HypothesisWithdrawn | LegUnknown | MatterUnknown | TextMalformed,
@@ -624,8 +628,9 @@ export const weighSideBySide: Op<
 // ---- the system's own hypotheses ----
 
 // What becomes of a proposal. It has a list of decisions, each made for a side, and is open to a call that sees none of
-// them. Which project is hidden is read at each reading: P made discoverable, its proposals are the team's and the
-// decisions made for it everybody's, and hidden again both turn back. Nothing leads out of "set aside".
+// them, set aside to one that sees no more than its setting aside, and taken up to one that sees it taken up. Which
+// project is hidden is read at each reading: P made discoverable, its proposals are the team's and the decisions made
+// for it everybody's, and hidden again both turn back.
 //
 //   proposal          act                                          decision seen by         then open to
 //   the team's        taken up, for no project or one not hidden   everybody                nobody
@@ -634,6 +639,8 @@ export const weighSideBySide: Op<
 //   kept to hidden P  taken up for P, or set aside                 readers of P's thinking  nobody
 //   kept to hidden P  taken up for another project, or for none    refused as `proposal_kept`
 //   kept to hidden P  `takeUpHypothesisForTeam`                    who sees the question    nobody
+//   set aside         taken up, as one that is open                as in that row above     as in that row, set aside
+//                                                                                          still, not open
 //   any               its words, or a document it names, expunged  everybody                nobody
 
 /** What is proposed as a hypothesis: the question; the project a member proposes it from, which they have joined, or
@@ -723,18 +730,21 @@ export type HypothesisProposed = OpenProposal<HypothesisProposal> & {
   readonly keptTo: Id<string> | null;
 };
 /** Takes a question, or `null` for any, and what is asked of open proposals, and answers those open to the call, as the
- *  table of this section has it. One that names anything the call may not see is left out. That one the team sees was
- *  decided on for a hidden project is not said, since it would tell of the project. */
+ *  table of this section has it, or with `aside` those that it sees set aside; by `about`, those alone on questions or
+ *  for projects named. One that names anything the call may not see is left out. That one the team sees was decided on
+ *  for a hidden project is not said, since it would tell of the project: one set aside before everybody and taken up
+ *  for that project is without `taken` for whoever may not learn of it, who may take it up too. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:m3nb22 — A count is a disclosure
 // canon:rz2ym0 — The system's hunches are kept apart from members', and one taken up is the member's own
 export const openHypothesisProposals: Op<
-  OpenProposalsAsked & { readonly question: string | null },
+  ProposalsAsked & { readonly question: string | null },
   readonly HypothesisProposed[],
   ArgumentsMalformed | QuestionUnknown,
   "look"
 > = openHypothesisProposalsImpl;
-/** The proposal is not held, or names something the call may not see; or, to an act, was decided on already, as far as
- *  the call may see; all alike. */
+/** The proposal is not held, or names something the call may not see; or, to an act, was taken up already, or set aside
+ *  where the act is to set it aside, as far as the call may see; all alike. */
 export type ProposalUnknown = "proposal_unknown";
 /** What became of a proposal: taken up, how, as which hypothesis, `null` for one the call may not see, by whom and
  *  when; or set aside. */
@@ -751,7 +761,7 @@ export type ProposalDecided =
 /** Takes a proposal, open or decided on, and answers it as it was proposed, but for a project the call may not learn of
  *  (`HypothesisProposed`), with how it was worked out, from what and what each part contributed, `null` once its words
  *  were expunged; and what was decided of it, of what the call may see, the oldest first: none while it is open, and
- *  more than one only where it was taken up for a hidden project too. */
+ *  more than one only where it was taken up for a hidden project too, or after it was set aside. */
 // canon:6ema10 — A signal comes with its method, inputs, contributions and false-alarm rate, and is published only on a member's proof
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -804,7 +814,7 @@ export const takeUpHypothesis: Op<
 // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
 // canon:rz2ym0 — The system's hunches are kept apart from members', and one taken up is the member's own
 export const takeUpHypothesisForTeam: Op<
-  Acceptance<HypothesisTaken> & { readonly reason: Wording; readonly acknowledged: readonly string[] },
+  Acceptance<HypothesisTaken> & { readonly reason: Reason; readonly acknowledged: readonly string[] },
   { readonly hypothesis: Hypothesis },
   | ActRefused
   | ProposalUnknown
@@ -817,8 +827,8 @@ export const takeUpHypothesisForTeam: Op<
   | TextMalformed,
   "authored"
 > = takeUpHypothesisForTeamImpl;
-/** Takes a proposal and why, or `null`, and sets it aside for good. It is kept, with the reason
- *  (`readHypothesisProposal`). Rung: terminal. */
+/** Takes a proposal and why, or `null`, and sets it aside: it is no longer open, and it is kept apart with
+ *  who set it aside, when and why, until a member takes it up. Rung: reversible, by `takeUpHypothesis`. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const setHypothesisAside: Op<SettingAside, ProposalSetAside, ActRefused | ProposalUnknown, "authored"> =
   setHypothesisAsideImpl;
@@ -930,13 +940,18 @@ export type NoticedKey = Branded<string, "NoticedKey">;
 export type NoticedSource =
   "money_detector" | "interest_check" | "pattern" | "overdue_obligation" | { readonly registered: string };
 /** One thing a check found: what it is about, `null` where its source names no one thing, as an interest check and a
- *  pattern over many facts; what it was worked out from; and
- *  when it was found as it stands, which the four sources of the substrate say, `null` where a registered source does
- *  not. */
+ *  pattern over many facts; what it was worked out from; when it was found as it stands, which the four sources of the
+ *  substrate say, `null` where a registered source does not; and `removed`, what the call is told went, with a passage
+ *  of a letter, or a document, removed since, of what it is found by, each once with the day: of something overdue, what set the
+ *  occurrence running, what met it and whether its source is in force; and of an interest check's result, as its source
+ *  tells it. So it may be found by what is left. It is made for the call at each read, is no part of what is kept with a
+ *  decision or of whether more was found since, and is empty for anybody else and where nothing went. */
+// canon:tnxf4b — The removal of cited material is never silent
 export type NoticedInstance = {
   readonly subject: Id<string> | null;
   readonly rests: readonly Id<string>[];
   readonly at: Instant | null;
+  readonly removed: readonly RemovedNote[];
 };
 /** What was decided of a noticed finding, by one project or outside any: adopted into the project's objective; made a
  *  question; deferred; or set aside; by whom, when and why; the question it became, or `null`; and whether more was
@@ -1037,7 +1052,7 @@ export const readNoticed: Op<
   "look"
 > = readNoticedImpl;
 /** One decision on something noticed, as it is kept: the finding's key, source, check and version, and the project it
- *  was noticed for, or `null`; what it said when it was decided on, `null` once a document it rested on was removed,
+ *  was noticed for, or `null`; what it said when it was decided on, with nothing of what went since, `null` once a document it rested on was removed,
  *  while its check may not be shown at its measured false-alarm rate, and where the call may not see everything that
  *  rested under it, since what is kept is what the member who decided saw; whether it is noticed now, is no longer, or
  *  its source cannot be read; the decision; and whether that is the project's last on it. */
@@ -1045,10 +1060,11 @@ export const readNoticed: Op<
 // canon:4ehffh — A detector version's results are shown only where its measured false-alarm rate is at most 20%
 // canon:m3nb22 — A count is a disclosure
 export type NoticedDecided = Pick<NoticedFinding, "finding" | "source" | "check" | "version" | "project"> & {
-  readonly said: Pick<
-    NoticedFinding,
-    "instances" | "more" | "derivation" | "denominator" | "falseAlarms" | "grade" | "level"
-  > | null;
+  readonly said:
+    | (Pick<NoticedFinding, "more" | "derivation" | "denominator" | "falseAlarms" | "grade" | "level"> & {
+        readonly instances: readonly Omit<NoticedInstance, "removed">[];
+      })
+    | null;
   readonly now: "noticed" | "no_longer" | "unread";
   readonly decision: NoticedDecision;
   readonly last: boolean;
@@ -1092,7 +1108,7 @@ export const decideNoticed: Op<
     readonly finding: string;
     readonly project: string | null;
     readonly decide: "adopted" | "deferred" | "set_aside";
-    readonly reason: Wording | null;
+    readonly reason: Reason | null;
   },
   { readonly decision: NoticedDecision },
   | ActRefused
@@ -1340,7 +1356,7 @@ export const isHypothesis: (id: Id<string>) => boolean = isHypothesisImpl;
  *  stands of how something bears on it, names one of the documents or a passage of it. What only the machine proposed
  *  rests on nothing, and neither does what was decided of something noticed: once the document is limited, that isn't
  *  shown to whoever may not see it (`NoticedDecided`). */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const restingReader: (understanding: Understanding) => RestingReader = restingReaderImpl;
 
 // ---- for the packages above ----

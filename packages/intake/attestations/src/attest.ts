@@ -114,12 +114,14 @@ function dayEndAfter(arrived: number, now: number): number {
 // ---- a capture's arrivals ----
 
 /** The containers a file was cut from, nearest first, by the chain its receipt carries: every hop after the file's own
- *  asserts the bytes of the container it is of. */
+ *  asserts the bytes of the container it is of, but one that was removed or that the caller may not see. */
 // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
 function containersOf(receipts: readonly Receipt[]): readonly Sha256Hex[] {
   const found = new Set<Sha256Hex>();
   for (const { route, capture, hops } of receipts)
-    if (route === "unpacked") for (const { asserts } of hops) if (asserts.sha256 !== capture) found.add(asserts.sha256);
+    if (route === "unpacked")
+      for (const { asserts } of hops)
+        if (asserts.sha256 !== null && asserts.sha256 !== capture) found.add(asserts.sha256);
   return [...found];
 }
 
@@ -655,9 +657,12 @@ export async function retryAttestations(
   if (!ownSession(state, ctx)) return refuse("not_a_session");
   const found = seen(state, ctx, capture);
   if (!found.ok) return found;
-  // A cut file's containers stand for it, unless it also came by itself.
-  const alone = found.value.receipts.some(({ route }) => route !== "unpacked");
-  for (const one of [...(alone ? [capture] : []), ...containersOf(found.value.receipts)]) {
+  // A cut file's containers stand for it, unless it also came by itself, or none is left that the call may see.
+  const containers = containersOf(found.value.receipts).filter(
+    (one) => receiptsOf(state.provenance, ctx, one).length > 0,
+  );
+  const alone = containers.length === 0 || found.value.receipts.some(({ route }) => route !== "unpacked");
+  for (const one of [...(alone ? [capture] : []), ...containers]) {
     const receipts = receiptsOf(state.provenance, ctx, one);
     const document = homeOf(state, receipts);
     if (document === null) continue;

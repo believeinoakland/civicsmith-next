@@ -156,6 +156,7 @@ import {
 import {
   meetingsChanged as meetingsChangedImpl,
   registerMeetingClock as registerMeetingClockImpl,
+  registerWatchReliers as registerWatchReliersImpl,
   startOperations as startOperationsImpl,
 } from "./src/start.ts";
 import { QUIET_LOOKS as QUIET_LOOKSImpl, REMOVAL_WINDOW_HOURS as REMOVAL_WINDOW_HOURSImpl } from "./src/values.ts";
@@ -606,14 +607,18 @@ export type WatchEnd = { readonly day: string; readonly by: Actor; readonly at: 
  *  record; the address, as captured, its versions being one subject; the document looks are judged against, `null`
  *  until the first is brought in; its project; how it came to be; how it was taken up from a proposal, `null`
  *  where it was not; the member behind it; how a page is captured; how often it is looked at; whether it runs; its last
- *  day, `null` stating that none is set; its last look, `null` for none yet; the last that reached the source; and how
- *  many in a row have not, since when, the team's own holds counted apart. */
+ *  day, `null` stating that none is set; its last look, `null` for none yet; the last that reached the source; how
+ *  many in a row have not, since when, the team's own holds counted apart; and whether an open plan, or a project other
+ *  than its own, that the call may see relies on it (`WatchReliers`), which is said and never whose. A screen shows one
+ *  that is relied on without offering `stopAct` of `slice/standing-acts` for it, which itself refuses nobody for that. */
 // canon:8z4wzz — See every watched address, including unscheduled ones
 // canon:tk9pk1 — Watched addresses
 // canon:068rfb — A watched address may be given an end date, after which it is never due
 // canon:j323sj — Frequency is scheduled per address, once in each project that watches it and once for the team, never per captured version
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
+// canon:m3nb22 — A count is a disclosure
 export type Watch = {
   readonly watch: WatchId;
   readonly version: VersionKey;
@@ -631,6 +636,7 @@ export type Watch = {
   readonly last: Look | null;
   readonly lastReached: Instant | null;
   readonly failing: { readonly times: number; readonly since: Instant; readonly heldBack: number } | null;
+  readonly reliedOn: boolean;
 };
 
 /** The document was never at a public address: it has none, or the one stated is not public. */
@@ -643,14 +649,14 @@ export type DayRefused = "day_refused";
 /** The document is limited to projects, and the watch or request to be judged against it is for none of them, so that
  *  its looks would name to others a document they may not see. Told only to a caller who sees the document. One limited
  *  afterward has none that stands either (`actsResting`). */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type DocumentLimited = "document_limited";
 
 /** What is said of a watch that stands and that the caller may not see, since its looks are judged against a document
  *  withheld from them: that the address they named is watched. It has no id here, since `readWatch` answers them
  *  `act_unknown` for it; `against` names no document; and neither who is behind it nor anything done to it is told. */
 // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type WatchUnseen = { readonly watch: null; readonly address: string; readonly against: null };
 
 /** Takes a document, the project it is watched for (`null` for the team at large), how a page is captured, whether a
@@ -924,7 +930,9 @@ export const registerRestingSources: (
 ) => Outcome<true, SlotFilled> = registerRestingSourcesImpl;
 
 /** A document that something of a project's rests on and that no watch of the project's own or of the team's watches,
- *  nor anything else for everyone: the document, its address, the project, and what rests on it. */
+ *  nor anything else for everyone: the document, its address, the project, and what rests on it. Of one that an owner
+ *  declined, `declined` says who, when and why, `reason` `null` once it was expunged; what rests on it now, maybe
+ *  nothing; and `taken`, where the project watches the address, who asked for that and when. */
 // canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
 // canon:prrfbf — Watch the sources a finding rests on
 export type ProposedWatch = {
@@ -932,28 +940,40 @@ export type ProposedWatch = {
   readonly address: string;
   readonly project: Id<string>;
   readonly rests: readonly RestsOn[];
+  readonly declined?: { readonly by: Actor; readonly at: Instant; readonly reason: string | null };
+  readonly taken?: { readonly by: Actor; readonly at: Instant };
 };
 
 /** Takes a project (`null` for any), a position and a limit, and answers what is proposed for watching to its owners,
- *  worked out now; and the kinds of thing whose sources could not be read, so that none is never taken for all watched.
+ *  worked out now; or, with `aside`, in place of it what an owner declined, whether or not anything still
+ *  rests on it, to whoever sees the project and the document: one that the project watches by now with `taken`, to a
+ *  call that may see the watch, and to any other not at all; and one whose watch ended again as declined still. With
+ *  either come the kinds of thing whose sources could not be read, so that none is never taken for all watched.
  *  A watch made for no project counts as watching, and so does what `registerAlsoWatched` says; that another project
  *  watches the address does not count, and is not said. The project's own watch counts for every caller, one who may
  *  not see it too, since its source is watched: that it is not proposed tells them so much, as asking for the watch
  *  would (`WatchUnseen`). A document that `watchDocument` would refuse the project is
- *  never proposed. An owner takes one up by `watchDocument`, naming the project. Admitted to a member's session and to
- *  the assistant. */
+ *  never proposed. An owner takes one up by `watchDocument`, naming the project; of what was declined
+ *  any member there may. Admitted to a member's session and to the assistant. */
 // canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
 // canon:prrfbf — Watch the sources a finding rests on
 // canon:m3nb22 — A count is a disclosure
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const proposedWatches: Op<
-  { readonly project: string | null; readonly after: string | null; readonly limit: number },
+  {
+    readonly project: string | null;
+    readonly aside?: boolean;
+    readonly after: string | null;
+    readonly limit: number;
+  },
   OperationsPage<ProposedWatch> & { readonly unread: readonly RestsOn[] },
   ArgumentsMalformed | ProjectUnknown | PositionMalformed,
   "look"
 > = proposedWatchesImpl;
 
 /** Takes a document, a project and a reason, and settles that the project does not watch it: it is not proposed to that
- *  project again, and anyone may still watch it. Admitted to a session of an owner of the project. */
+ *  project again, stands apart with who declined it, when and why (`proposedWatches`), and may still be watched. The
+ *  reason goes once the document is expunged. Admitted to a session of an owner of the project. */
 // canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
 export const declineWatch: Op<
   { readonly document: string; readonly project: string; readonly reason: string },
@@ -1157,6 +1177,20 @@ export type MeetingClock = (document: Id<string>, after: Instant) => Instant | n
 export const registerMeetingClock: (operating: Operating, clock: MeetingClock) => Outcome<true, SlotFilled> =
   registerMeetingClockImpl;
 
+/** Answers, of a call, whether an open plan, or a project other than its own, that the call may see relies on each of
+ *  the watches given, in the order given: by a link that stands, or by an answer to keep it whose day has not passed.
+ *  It is asked outside any transaction, and may wait. */
+// canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
+// canon:m3nb22 — A count is a disclosure
+export type WatchReliers = (ctx: CallContext, watches: readonly WatchId[]) => Promise<readonly boolean[]>;
+
+/** Takes the handle and what `slice/watches` answers, and registers it, or refuses once it is filled: the first then
+ *  stays. Called at startup. Until it is, nothing relies on any watch (`Watch.reliedOn`); where it throws, each watch
+ *  asked about is shown as relied on, so that none is offered for stopping by mistake. */
+// canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
+export const registerWatchReliers: (operating: Operating, reliers: WatchReliers) => Outcome<true, SlotFilled> =
+  registerWatchReliersImpl;
+
 /** Takes the handle, an open transaction, which it joins, and a document of which the clock may now answer otherwise, as
  *  when a member names its body or a meeting is moved. The next turn of each act judged against that document, whoever
  *  may see the act, is worked out anew from what the transaction holds by then, so the caller writes first what its
@@ -1215,7 +1249,7 @@ export const newsAfter: (
  *  named, whose looks are judged against one of them. So none is lost to its members without a word: whoever would
  *  limit the document stops those they see first. A stopped one holds nothing back, and is no longer shown to who may
  *  not see the document. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const actsResting: (operating: Operating) => LimitReader = actsRestingImpl;
 
 /** One watch read by its id, for the package that links watches to plans. `seen` answers whether the call may see it, as

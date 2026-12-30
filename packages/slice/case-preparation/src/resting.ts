@@ -1,9 +1,13 @@
-// What is told of prepared cases to the packages whose records rest on one, to the one that limits documents, to the one
-// that keeps litigation holds, and to whoever counts the weeks a project's members worked.
+// What is told of prepared cases to the packages whose records rest on one, to the one that keeps actions, of published
+// ones too, to the one that limits documents, to the one that keeps litigation holds, and to whoever counts the weeks a
+// project's members worked.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { caseStates, seenOfCase } from "@civicsmith/slice-case-checks";
+import { type CaseDocument, readCaseDocument } from "@civicsmith/slice-case-document";
 import { CASE_PREPARATION_PAGE_MAX } from "@civicsmith/slice-case-evidence";
+import type { EditionRef } from "@civicsmith/slice-public-docket";
+import { editionAsSigned, editionsNaming } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { type Held, heldBy, isOpen, lastingOf, unended } from "./held.ts";
 import { positionIn, State } from "./state.ts";
@@ -39,7 +43,7 @@ export const heldStateOf: typeof C.heldStateOf = (preparing, project, preparatio
   return held === null ? null : lastingOf(state, held);
 };
 
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
 export const heldMovedAfter: typeof C.heldMovedAfter = (preparing, project, after, limit) => {
   const moved = State.of(preparing)
@@ -63,6 +67,51 @@ export const heldMovedAfter: typeof C.heldMovedAfter = (preparing, project, afte
   return { moved, next: moved.at(-1)?.position ?? after };
 };
 
+/** The outcomes of a norm that a case states, by its document. */
+const outcomesIn = ({ determinations }: CaseDocument, norm: string, at: C.RuleInCase["in"]): readonly C.RuleInCase[] =>
+  determinations.flatMap(({ determination, rules = [] }) =>
+    rules.flatMap((rule) =>
+      rule.norm !== norm || "none" in rule
+        ? []
+        : [
+            {
+              determination,
+              norm: rule.norm,
+              portion: rule.portion,
+              part: rule.part,
+              reads: rule.worked.states.is,
+              in: at,
+            },
+          ],
+    ),
+  );
+/** Every edition that is the newest of its case, isn't withdrawn, and names a thing. */
+function* newestNaming({ given: { publication } }: State, id: Id<string>): Generator<EditionRef> {
+  for (let after: Parameters<typeof editionsNaming>[2] = null; ; ) {
+    const { items, next } = editionsNaming(publication, { id }, after, CASE_PREPARATION_PAGE_MAX);
+    for (const { at, standing } of items) if (standing.newest === null && !standing.withdrawn) yield at;
+    if (next === null) return;
+    after = next;
+  }
+}
+// canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export const rulesInCases: typeof C.rulesInCases = (preparing, project, norm) => {
+  const state = State.of(preparing);
+  const found: C.RuleInCase[] = [];
+  for (const at of newestNaming(state, norm)) {
+    const signed = editionAsSigned(state.given.publication, at);
+    if (signed.ok) found.push(...outcomesIn(signed.value.document, norm, { published: at }));
+  }
+  for (const held of unended(state, project)) {
+    // A text is long to read, and whether its check stands longer to tell: neither is asked of one without the norm.
+    const read = held.text?.includes(norm) === true ? readCaseDocument(held.text) : null;
+    const states = read?.ok === true ? outcomesIn(read.value, norm, { held: held.preparation }) : [];
+    if (states.length > 0 && lastingOf(state, held).is === "held") found.push(...states);
+  }
+  return found;
+};
+
 type Asked = Parameters<ReturnType<typeof C.preparationsResting>>;
 /** The cases of other projects than those named that no void was written of and that state one of the documents, or of
  *  which that can't be told (`isTold`). */
@@ -79,7 +128,7 @@ function* stating(state: State, [documents, within, projects]: Asked): Generator
 /** The reader is asked within the transaction that limits documents, so it writes nothing: a void found by how things
  *  stand at this instant alone reads undetermined, and the case counts as resting on what it states until a look has
  *  written it. Its `look`, asked before such a transaction, does. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export const preparationsResting: typeof C.preparationsResting = (preparing) => {
   const state = State.of(preparing);

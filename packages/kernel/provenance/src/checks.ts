@@ -40,7 +40,7 @@ function openHome(kernel: Kernel, homes: readonly Row[], read: CheckReader): "he
  *  sight, and at the audit. */
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 // canon:ep3cxn — Registering held bytes under a second document is refused by name
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
 // canon:ta5ckm — A check is fed identical input wherever it runs
 export function registerCheck(kernel: Kernel): CheckSpec<"home_held" | "home_unresolved"> {

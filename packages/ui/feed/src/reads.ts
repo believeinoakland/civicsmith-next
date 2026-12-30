@@ -4,6 +4,7 @@ import type { ItemClass, ItemKindName, ItemSubject, ReadItem } from "@civicsmith
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { held, heldOf, mayNameDoer, passedOnBy } from "./asked-whose.ts";
 import { doneBy, type Mark, markedBy, markedSince } from "./marks.ts";
 import {
   caseNamed,
@@ -140,8 +141,11 @@ export async function recentlyResolvedRun(state: State, ctx: CallContext) {
     if (item === "unread") isRead = false;
     if (item === "unread" || item === null) continue;
     const done = doneBy(state, item);
-    if (done === null || compareInstants(done.at, since) < 0 || !(await mayEnd(state, ctx, item))) continue;
+    if (done === null || compareInstants(done.at, since) < 0) continue;
+    // Whoever asked for work is told that another did it.
+    if (!(await mayEnd(state, ctx, item)) && heldOf(state, item.id)?.asker !== ctx.caller) continue;
     const { kind, by, at } = done;
+    if (!(await mayNameDoer(state, ctx, item.id, by))) continue;
     marked.push({ item: item.id, kind, subject: item.subject, by, at, undecided: false });
   }
   const all = [...marked, ...resolved].sort(newest);
@@ -200,6 +204,16 @@ const forwardedBy = (state: State, ctx: CallContext): readonly Did[] =>
       };
       return { at, key: `forwarded ${String(row.task)} ${String(row.line)}`, show };
     });
+/** The requests for work that the caller passed on. */
+const workPassedBy = (state: State, ctx: CallContext): readonly Did[] =>
+  passedOnBy(state, ctx.caller).map(({ request, line, to, at }) => {
+    const show = async () => {
+      const [one] = held(state, { request });
+      const asked = one === undefined ? null : await state.given.asked(ctx, one);
+      return asked === null ? null : ({ did: "forwarded", subject: asked.subject, to, at } as const);
+    };
+    return { at, key: `passed ${request} ${line}`, show };
+  });
 const snoozedBy = (state: State, ctx: CallContext): readonly Did[] =>
   state.rows(sql`SELECT * FROM ${SNOOZE} WHERE member = ${ctx.caller}`).map((row) => {
     const at = String(row.at) as Instant;
@@ -256,7 +270,7 @@ export async function whatIAnsweredRun(
   }
   const order = (one: Pick<Did, "at" | "key">, other: Pick<Did, "at" | "key">): number =>
     newest(one, other) || byText(one.key, other.key);
-  const all = [requestsAnsweredBy, resolvedBy, markedByCaller, forwardedBy, snoozedBy, asideBy]
+  const all = [requestsAnsweredBy, resolvedBy, markedByCaller, forwardedBy, workPassedBy, snoozedBy, asideBy]
     .flatMap((read) => read(state, ctx))
     .filter((one) => after === null || order({ at: after[0] as Instant, key: after[1] }, one) < 0)
     .sort(order);

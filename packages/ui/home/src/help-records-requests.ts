@@ -1,6 +1,6 @@
 // Help: how a records request works, by what the rules of the team's places give: the laws a request is made under, what
-// to ask for and what to expect, and how long an office has, each with its source. What they don't give is said not to be
-// known here, and is never filled in from what is usual.
+// to ask for and what to expect, how long an office has, what else it must do and where it takes requests, each with its
+// source. What they don't give is said not to be known here, and is never filled in from what is usual.
 
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
 import type {
@@ -8,6 +8,8 @@ import type {
   HeldPlace,
   PlaceBasis,
   PlaceSays,
+  PlacesFact,
+  RecordsHelp,
   RuleChange,
   RuleDifference,
   RuleStart,
@@ -50,6 +52,7 @@ type Kind = Answer<"actionKinds">["kinds"][number];
 type Reads = {
   readonly rules: Answer<"deadlineRules">;
   readonly kinds: { readonly given: readonly Kind[]; readonly each: readonly Reading<ProcedureGuides>[] };
+  readonly help: Answer<"recordsHelp">;
   /** Every place this release holds, by which one is named that says something else than another. */
   readonly held: readonly HeldPlace[];
 };
@@ -262,20 +265,165 @@ function guideShown({ profiles }: ProcedureGuides, to: Told): View {
   );
 }
 
+// ---- what else the law asks of the office ----
+
+/** What the places say of a fact, a line for each that says something else, under its name; one alone where they agree,
+ *  under the names of those that say it where not all of them do. */
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+// canon:g518jn — A fact the profile does not supply is answered undetermined, never by a default
+function linesOf<T>(fact: PlacesFact<T>, places: readonly string[], to: Told, saying: (says: T) => View) {
+  if (fact === null) return [said("screen.due-date.rule-unsaid")];
+  const line = (bases: readonly PlaceBasis[], says: T, isNamed: boolean): View =>
+    together(
+      isNamed ? [joined(bases.map(({ profile }) => placeNamed(to.held, profile))), called(": ")] : null,
+      saying(says),
+      space,
+      howCurrent(bases, to.language),
+    );
+  return fact.differs
+    ? fact.places.map(({ profile, basis, says }) => line([{ profile, basis }], says, true))
+    : [line(fact.bases, fact.says, fact.bases.length < places.length)];
+}
+
+/** The duties told by where the law states them. Places that differ there each ask the duty, by a law of their own. */
+const DUTIES = [
+  ["assist", "screen.help-records-requests.must-assist"],
+  ["segregate", "screen.help-records-requests.must-segregate"],
+  ["refuseInWriting", "screen.help-records-requests.must-refuse"],
+  ["electronic", "screen.help-records-requests.must-electronic"],
+  ["cost", "screen.help-records-requests.must-cost"],
+  ["costElectronic", "screen.help-records-requests.must-cost-electronic"],
+  ["inspectAndPhotograph", "screen.help-records-requests.must-inspect"],
+  ["purpose", "screen.help-records-requests.must-purpose"],
+] as const satisfies readonly (readonly [keyof RecordsHelp, WordKey])[];
+
+const mostMore = (days: number): View =>
+  said({ key: "screen.help-records-requests.longer-most", values: { days: String(days) } });
+
+/** What the office must do besides answering in time: by when at the latest and for which reasons it may take longer, how
+ *  that changes from a later day, and each duty with where its law states it. */
+const mustDo = (help: RecordsHelp, places: readonly string[], to: Told): View => {
+  const { law, extension, reasons, change } = help;
+  const lines = <T>(fact: PlacesFact<T>, saying: (says: T) => View) => linesOf(fact, places, to, saying);
+  return section("screen.help-records-requests.must", [
+    layout(
+      "stack",
+      ...lines(law, (name) => strong(called(name))).map((one) => paragraph(one)),
+      layout("small", said("screen.help-records-requests.must-under")),
+    ),
+    layout(
+      "sheet",
+      row({
+        key: "longer",
+        words: strong(said("screen.help-records-requests.longer")),
+        beneath: [
+          extension?.differs ? DIFFER() : null,
+          ...lines(extension, ({ days, citation }) => together(mostMore(days), called(" · "), called(citation))),
+          ...(change === null
+            ? []
+            : lines(change, ({ from, answerDays, extensionDays, count }) =>
+                together(
+                  said("screen.due-date.rule-from"),
+                  space,
+                  day(from),
+                  called(" · "),
+                  said({
+                    key: "screen.help-records-requests.answer-within",
+                    values: { days: String(answerDays) },
+                  }),
+                  called(" · "),
+                  mostMore(extensionDays),
+                  called(" · "),
+                  said(codeWord("instance", count)),
+                ),
+              )),
+        ],
+        says: layout(
+          "stack",
+          said("screen.help-records-requests.longer-reasons"),
+          ...lines(reasons, (all) =>
+            list(all.map(({ reason, citation }) => together(called(reason), called(` (${citation})`)))),
+          ).map((one) => layout("small", one)),
+        ),
+      }),
+      ...DUTIES.map(([duty, words]) =>
+        row({ key: duty, words: strong(said(words)), beneath: lines(help[duty], called) }),
+      ),
+    ),
+  ]);
+};
+
+const inRows = (lines: readonly View[]): View =>
+  layout("sheet", ...lines.map((words, nth) => row({ key: String(nth), words })));
+/** A request that a place answers faster, and its own page for requests; nothing where no place tells of one, which stands
+ *  with what isn't known. */
+const fasterShown = ({ faster }: RecordsHelp, places: readonly string[], to: Told): View | null =>
+  faster === null
+    ? null
+    : section("screen.help-records-requests.faster", [
+        inRows(
+          linesOf(faster, places, to, ({ request, ordinance, window, citation }) =>
+            together(
+              strong(called(request)),
+              called(" · "),
+              said({ key: "screen.help-records-requests.faster-says", values: { ordinance, window } }),
+              space,
+              called(citation),
+            ),
+          ),
+        ),
+        layout("note", said("screen.help-records-requests.faster-suits")),
+      ]);
+const portalShown = ({ portal }: RecordsHelp, places: readonly string[], to: Told): View | null =>
+  portal === null
+    ? null
+    : section("screen.help-records-requests.portal", [
+        inRows(linesOf(portal, places, to, ({ name, url }) => link(url, called(name)))),
+        layout("note", said("screen.help-records-requests.portal-says")),
+      ]);
+
+/** What this page can't tell, by what the places leave out. What anybody can read on the page for requests no place
+ *  tells. */
+// canon:g518jn — A fact the profile does not supply is answered undetermined, never by a default
+const unknown = (help: RecordsHelp | null): View =>
+  section("screen.help-records-requests.unknown", [
+    list(
+      [
+        said(
+          help === null || help.portal === null
+            ? "screen.help-records-requests.unknown-portal"
+            : "screen.help-records-requests.unknown-portal-shows",
+        ),
+        help === null || help.faster === null ? said("screen.help-records-requests.unknown-faster") : null,
+        help === null ? said("screen.help-records-requests.unknown-cost") : null,
+        help === null ? said("screen.help-records-requests.unknown-help") : null,
+      ].filter((one) => one !== null),
+    ),
+    layout("note", said("screen.help-records-requests.unknown-says")),
+    layout("links", link(`/${AT.elsewhere.join("/")}`, said("screen.places.elsewhere"))),
+  ]);
+
+// canon:kchttq — Help: How a records request works
+const helpShown = ({ places, help }: Reads["help"], to: Told): View =>
+  together(
+    ...(help === null ? [] : [mustDo(help, places, to), fasterShown(help, places, to), portalShown(help, places, to)]),
+    unknown(help),
+  );
+
 // ---- the page ----
 
-/** The laws of a kind, each by its citation. Where and when each was read is in no answer, which is said. */
+/** The laws of a kind, each by its citation, with how current it is. */
 // canon:e9s7mm — Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
-const lawsOf = ({ laws }: Kind): View =>
+const lawsOf = ({ laws }: Kind, { language }: Told): View =>
   laws.length === 0
     ? layout("note", said("screen.help-records-requests.no-law"))
     : layout(
         "sheet",
-        ...laws.map(({ name, citation, binds }) =>
+        ...laws.map(({ name, citation, binds, bases }) =>
           row({
             key: name,
             words: strong(called(name)),
-            beneath: [called(citation), undetermined(said("screen.help-records-requests.law-untold"))],
+            beneath: cited(citation, bases, language),
             says: together(
               said(codeWord("instance", "binds")),
               called(": "),
@@ -290,9 +438,13 @@ function kindShown(kind: Kind, guide: Reading<ProcedureGuides> | undefined, rule
   const those = rules.rules.filter(isOf(kind));
   // A rule that shares its name with one for something else is passed over, and only where it stands is told.
   const passed = rules.rules.flatMap(({ passedOver }) => passedOver.filter(isOf(kind)));
-  const label = those.map(({ appliesTo }) => (appliesTo.what === "action_kind" ? appliesTo.label : null)).at(0) ?? null;
+  // Where the places call it differently, a rule for it has what each does.
+  const label =
+    kind.label ??
+    those.map(({ appliesTo }) => (appliesTo.what === "action_kind" ? appliesTo.label : null)).at(0) ??
+    null;
   return section({ thing: label === null ? said("screen.help-records-requests.a-request") : called(label) }, [
-    subsection("screen.help-records-requests.laws", lawsOf(kind)),
+    subsection("screen.help-records-requests.laws", lawsOf(kind, to)),
     subsection(
       "screen.help-records-requests.time",
       those.length + passed.length === 0 ? layout("note", said("screen.help-records-requests.no-time")) : null,
@@ -316,11 +468,7 @@ function kindShown(kind: Kind, guide: Reading<ProcedureGuides> | undefined, rule
 const given = (rules: Reads["rules"], { given: kinds, each: guides }: Reads["kinds"], to: Told): View =>
   kinds.length === 0 || rules.places.length === 0
     ? nothingFrom(rules.places, "screen.help-records-requests.no-place", "screen.help-records-requests.nothing")
-    : together(
-        ...kinds.map((kind, nth) => kindShown(kind, guides[nth], rules, to)),
-        // canon:e9s7mm — Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
-        layout("note", said("screen.help-records-requests.current-means")),
-      );
+    : together(...kinds.map((kind, nth) => kindShown(kind, guides[nth], rules, to)));
 
 // canon:kchttq — Help: How a records request works
 // canon:7gxsvz — Civicsmith's own words never name a city, county or state
@@ -336,6 +484,7 @@ export const recordsRequests: Screen<Reads, Record<never, never>> = {
     kinds: each(kindsAsked(), (kinds) =>
       kinds.map(({ kind }) => look(OPS.procedureGuides, { action: kind, own: false, after: null, limit: 1 })),
     ),
+    help: look(OPS.recordsHelp, {}),
     held: look(OPS.heldPlaces, {}),
   }),
   draw: ({ readings, liking }) =>
@@ -348,15 +497,11 @@ export const recordsRequests: Screen<Reads, Record<never, never>> = {
       state(readings.rules, (rules) =>
         state(readings.kinds, (kinds) => given(rules, kinds, { held: readings.held, language: liking.language })),
       ),
-      section("screen.help-records-requests.unknown", [
-        list([
-          said("screen.help-records-requests.unknown-portal"),
-          said("screen.help-records-requests.unknown-cost"),
-          said("screen.help-records-requests.unknown-help"),
-        ]),
-        layout("note", said("screen.help-records-requests.unknown-says")),
-        layout("links", link(`/${AT.elsewhere.join("/")}`, said("screen.places.elsewhere"))),
-      ]),
+      state(readings.help, (help) => helpShown(help, { held: readings.held, language: liking.language })),
+      // canon:e9s7mm — Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
+      readings.rules.is === "read" && readings.rules.value.places.length > 0
+        ? layout("note", said("screen.help-records-requests.current-means"))
+        : null,
       section("screen.help-records-requests.does", layout("note", said("screen.help-records-requests.does-says"))),
     ),
 };

@@ -428,7 +428,7 @@ export const Cases = casesObject({
   "a caption goes from every version of its facet once its document is expunged, with the number and the description read there, and the proceedings stand in their order":
     async (s) => {
       const w = await world(s);
-      const doc = captured(w);
+      const doc = captured(w, true);
       const { proceeding: held, forum } = await proceeding(w);
       const later = await entity(w, "proceeding", "Port Ellery v. Harbour Trust");
       await wrote(w, registerProceeding, facetArgs(later, forum));
@@ -439,16 +439,23 @@ export const Cases = casesObject({
       const first = await entity(w, "proceeding", "In re the dredging");
       await wrote(w, registerProceeding, facetArgs(first, forum, { ...read, caption: page(doc, 8) }));
       await wrote(w, registerProceeding, facetArgs(await entity(w, "proceeding", "In re the quay"), forum));
-      const listed = async () =>
-        value(await act(w, proceedings, { forum: null, kind: null, after: null, limit: 10 })).items;
+      const listed = async (ctx = w.ctx.ann) =>
+        value(await act(w, proceedings, { forum: null, kind: null, after: null, limit: 10 }, ctx)).items;
       const rows = () => {
         const [table] = s.storage.sql.exec("SELECT name FROM sqlite_master WHERE name LIKE '%proceeding_facet'");
         return [...s.storage.sql.exec(`SELECT * FROM "${table?.name}" ORDER BY proceeding, version`)];
       };
       const kept = () =>
         rows().map(({ version, forum, reason, author, made_at }) => [version, forum, reason, author, made_at]);
+      const bos = await listed(w.ctx.bo);
       await expunged(w, doc);
       const [before, versions] = [await listed(), kept()];
+      // canon:tnxf4b — The removal of cited material is never silent
+      const told = [{ went: "document", document: doc, on: new Date(w.clock.now()).toISOString().slice(0, 10) }];
+      assert.deepEqual(
+        before.map(({ removed }) => removed),
+        bos.map(({ proceeding }) => ([held, first].includes(proceeding) ? told : [])),
+      );
       assert.ok(JSON.stringify(rows()).includes("page 7"));
       await w.fireOnce();
       for (const text of [doc, "page 7", "page 8", "page 9", "not_held", ...Object.values(read)])
@@ -458,6 +465,7 @@ export const Cases = casesObject({
         await listed(),
         before.map((one) => (one.number === read.number ? { ...one, ...gone } : one)),
       );
+      assert.deepEqual(await listed(w.ctx.bo), bos, "who could not see the document is told nothing");
       assert.deepEqual(kept(), versions, "who recorded each version, what and why");
     },
 

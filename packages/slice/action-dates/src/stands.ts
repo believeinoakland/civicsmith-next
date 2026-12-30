@@ -1,7 +1,9 @@
 // When a date is due and how it stands, worked out at each read. No day is stored.
 import { type Due, due, setBy, type Undetermined } from "@civicsmith/found-civil-time";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { type DueAsk, type DueDate, dueDate } from "@civicsmith/substrate-calendar";
+import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { type Days, dayIn, daysOf } from "./days.ts";
 import type { State } from "./state.ts";
@@ -21,6 +23,13 @@ export function dueOf(state: State, ctx: CallContext, basis: C.ClockBasis): DueD
       : { code: "computation_absent", fills: { computation: rule } };
   return notTold(basis as DueAsk, why);
 }
+/** What the call is told went of the event that a date goes by, so that it may be counted from an older day. It is asked
+ *  beside the date at each read, and nothing keeps it. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function goneOf(state: State, ctx: CallContext, event: string | null): readonly RemovedNote[] {
+  const held = event === null ? null : eventOf(state.given.time, ctx, event);
+  return held?.ok ? held.value.removed : [];
+}
 const notTold = (basis: DueAsk, why: Undetermined["why"]): DueDate =>
   ({ undetermined: true, code: "fact_absent", why, ...setBy(basis as Parameters<typeof setBy>[0]) }) as DueDate;
 /** A rule's date whose start nobody recorded: undetermined, naming the start it wants. */
@@ -35,6 +44,8 @@ type Facts = {
   readonly kept: "open" | "met" | "waived";
   readonly metOn: string | null;
   readonly due: DueDate | null;
+  /** Whether the law it rests on ended before its day (`ended.ts`). */
+  readonly ended: boolean;
   readonly days: Days | null;
   /** Today, in the zone the day is due in. */
   readonly today: string;
@@ -44,12 +55,18 @@ type Row = readonly [C.ClockStands, (at: Facts) => boolean];
 // canon:jfns9s — Something is overdue on the local day, never on the day in universal time
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+// canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
 export const READS: readonly Row[] = Object.freeze<Row[]>([
   ["taken_back", (at) => at.takenBack],
   ["waived", (at) => at.kept === "waived"],
-  ["met_late", (at) => at.kept === "met" && at.days !== null && at.metOn !== null && at.metOn > at.days.last],
+  // One that was not owed was not late.
+  [
+    "met_late",
+    (at) => at.kept === "met" && !at.ended && at.days !== null && at.metOn !== null && at.metOn > at.days.last,
+  ],
   ["met", (at) => at.kept === "met"],
   ["nothing_owed", (at) => at.due !== null && "nothingOwed" in at.due],
+  ["source_ended", (at) => at.ended],
   ["undetermined", (at) => at.days === null],
   ["overdue", (at) => at.days !== null && at.today > at.days.last],
   ["possibly_overdue", (at) => at.days !== null && at.today > at.days.first],

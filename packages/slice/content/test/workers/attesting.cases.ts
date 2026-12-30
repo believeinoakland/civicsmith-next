@@ -262,7 +262,7 @@ export const Cases = casesObject({
     assert.deepEqual([read.standing.attested, read.attestations], [false, [withdrawn]]);
     assert.equal((await attest(w, "bo", piece)).standing.attested, true);
   },
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "an attestation of a document its author may no longer see answers as one that is not held": async (state, env) => {
     const w = await world(state, env);
     const document = await w.read(TWO);

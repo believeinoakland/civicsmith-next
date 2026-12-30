@@ -55,6 +55,7 @@ import {
   PLACE_NAME_MAX,
   profiles,
   profilesReader,
+  type RecordsHelp,
   recordTeam,
   registerPlaceItems,
   setTeamDefaultBar,
@@ -1096,6 +1097,59 @@ export const Cases = casesObject({
         turnTo.map(({ name, hours, bases }) => ({ name, hours, bases })),
         listed,
       );
+    },
+
+  // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+  // canon:g518jn — A fact the profile does not supply is answered undetermined, never by a default
+  "what the places' records law asks of an office is told a member fact by fact, one the places differ on with what each says":
+    async (state) => {
+      const w = world(state);
+      const asked = async () =>
+        value(await ask(w, "records_help", "session-bob")) as {
+          places: readonly string[];
+          help: RecordsHelp | null;
+        };
+      const choose = async (profiles: readonly string[]) =>
+        assert.equal((await ask(w, "choose_profiles", "session-ann", { profiles })).ok, true);
+      assert.deepEqual(await asked(), { places: [], help: null });
+
+      const blocks = HELD.map((profile) => ({
+        profile,
+        block: get(profile)?.records_help as any,
+      }));
+      const amending = blocks.find(({ block }) => block.amended !== undefined) ?? assert.fail("none is amended");
+      const { profile, block } = amending;
+      const bases = [{ profile, basis: block.basis }];
+      const change = {
+        differs: false,
+        says: { from: "2027-01-01", answerDays: 10, extensionDays: 14, count: "business" },
+        bases: [{ profile, basis: block.amended.basis }],
+      };
+      await choose([profile]);
+      const alone = (await asked()).help;
+      assert.deepEqual(
+        [alone?.law, alone?.portal, alone?.costElectronic, alone?.change],
+        [
+          { differs: false, says: block.law, bases },
+          { differs: false, says: block.portal, bases },
+          { differs: false, says: block.citations.cost_electronic, bases },
+          change,
+        ],
+      );
+
+      await choose(HELD);
+      const { places, help } = await asked();
+      assert.equal(places.length, HELD.length);
+      assert.deepEqual(help?.extension, {
+        differs: true,
+        places: blocks.map(({ profile, block }) => ({
+          profile,
+          basis: block.basis,
+          says: { days: block.extra_days, citation: block.citations.extend },
+        })),
+      });
+      // A place that says nothing of a change differs with nobody on it.
+      assert.deepEqual(help?.change, change);
     },
 
   // canon:43wr4h — How this date was worked out

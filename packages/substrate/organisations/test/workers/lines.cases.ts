@@ -12,10 +12,13 @@ import {
   expunge,
   importSourceLines,
   type Line,
+  lastOfficeAct,
   linesOf,
   type OfficeState,
   officeReadAs,
+  officeReadings,
   officesAsHeld,
+  officesReadAlike,
   officesReadFor,
   readLine,
   recordLine,
@@ -458,7 +461,7 @@ export const Cases = casesObject({
       refusedWith(await act(w, importSourceLines, { rows: one, mark: "" }, w.ctx.scheduler), "arguments_malformed");
     },
 
-  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
   // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
   "a line a member withdrew is not written again until its source's row states otherwise": async (s) => {
     const w = await world(s);
@@ -758,6 +761,21 @@ export const Cases = casesObject({
     assert.deepEqual(officesReadFor(w.organisations, second), [second, third]);
     await confirm(second, first);
     assert.deepEqual(read(), [first, second, first, second, third, first], "both confirmed at once is one act");
+
+    // Of two read alike, one act moves both where it is on the office that both lead to.
+    const last = lastOfficeAct(w.organisations);
+    await correct(first, second);
+    await correct(second, third);
+    const since = (office: EntityId) => officeReadings(w.organisations, office).filter(({ act }) => act > last);
+    const [one = assert.fail(), other = assert.fail()] = since(first);
+    assert.deepEqual([one.office, other.office, since(second)], [second, third, [other]]);
+    assert.deepEqual([one.act, other.act], [last + 1, lastOfficeAct(w.organisations)]);
+
+    // All three read as the last now, whichever is asked about; one confirmed again is read by itself.
+    const alike = (office: EntityId) => [...officesReadAlike(w.organisations, office)].sort();
+    for (const office of [first, second, third]) assert.deepEqual(alike(office), [first, second, third].sort());
+    await confirm(second);
+    assert.deepEqual([alike(first), alike(third)], [[first, second].sort(), [third]]);
   },
 
   // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity

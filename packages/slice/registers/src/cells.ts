@@ -106,6 +106,13 @@ export function isAlikeBy(came: Cells, held: Compared, by: readonly string[]): b
   return compared === null ? null : isAlike(compared, held);
 }
 
+/** Whether a cell that was left out as a telephone number may read as it did: a number written just as a figure is was left
+ *  out for the cell before it alone, which its source may have dropped since, so that nobody can tell. */
+export const mayBeLeftOut = (was: string | undefined, now: string): boolean =>
+  was === PHONE_LEFT_OUT && isBareNumber(now);
+const isBareNumber = (cell: string): boolean => /^\+?[\d\s()./\p{Pd}]+$/u.test(cell) && /(?:\d\D*){7}/.test(cell);
+export const hasBareNumber = ({ cells }: Cells): boolean => cells.some(isBareNumber);
+
 // ---- what tells a row ----
 
 /** What tells a row among those of its part: its key, or, of a register that has none, its cells. */
@@ -135,7 +142,9 @@ export function amends(columns: readonly Column[], cells: readonly string[], key
 
 // ---- a row as it arrives ----
 
-/** What takes the rows of one opened file: which of its cells each kept column has, and the cutter. */
+/** What takes the rows of one opened file: the cutter, which is given every cell of a row in the file's order, since a cell
+ *  that isn't kept may name what the next one is, "Home phone" before a number; and which of its answers each kept column
+ *  has. */
 export type Taker = {
   readonly columns: readonly Column[];
   readonly by: readonly string[];
@@ -152,23 +161,27 @@ export function takerOf(
 ): Taker | null {
   const forms = headings.map(headingForm);
   const by = columns.map(({ heading }) => headingForm(heading));
-  const from = by.map((form) => forms.indexOf(form));
-  if (from.includes(-1)) return null;
+  const places = by.map((form) => forms.indexOf(form));
+  if (places.includes(-1)) return null;
+  const inFile = forms.map((_, at) => columns[places.indexOf(at)] ?? null);
+  // It answers those kept, in the file's order.
+  const kept = [...places].sort((a, b) => a - b);
   return {
     columns,
     by,
-    from,
+    from: places.map((at) => kept.indexOf(at)),
     cutter: rowCutter(
       view,
-      columns.map(({ role }) => cutOf(role)),
-      columns.map(({ heading }) => heading),
+      inFile.map((column) => (column === null ? "left_out" : cutOf(column.role))),
+      inFile.map((column, at) => column?.heading ?? (headings[at] as string)),
     ),
     view: viewed,
   };
 }
 
 function cutBy(taker: Taker, cells: readonly (string | null)[]) {
-  const cut = taker.cutter.cut(taker.from.map((at) => cells[at] ?? null));
+  const inFile = taker.cutter.cut(cells);
+  const cut = taker.from.map((at) => there(inFile[at], "a kept column's cell"));
   const kept: Cells = {
     by: taker.by,
     cells: cut.map((cell) => cell.written),

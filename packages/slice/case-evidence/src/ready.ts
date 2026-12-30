@@ -5,6 +5,7 @@ import {
   oweDayEndTimestamp,
   requestArchiveSave,
   requestTimestamp,
+  retryAttestations,
   timestampMade,
 } from "@civicsmith/intake-attestations";
 import { documentFacts } from "@civicsmith/intake-capture";
@@ -15,7 +16,7 @@ import { sql } from "@civicsmith/kernel-store";
 import { type CaseDay, dayOf, type HowTheyKnow, sealedOriginal } from "@civicsmith/slice-case-facts";
 import { originalSeal } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
-import { type Account, confirmedHere, type Told } from "./confirmed.ts";
+import { type Account, confirmedHere, servedAround, type Told } from "./confirmed.ts";
 import { askedOf, contributorOn, ownerOn } from "./door.ts";
 import { CASE_PREPARATION_TEXT_MAX, READY_AT_ONCE } from "./limits.ts";
 import { type Material, materialIn } from "./material.ts";
@@ -42,8 +43,32 @@ const toldOf = (one: Material): Told => ({
   stated: one.stated,
   sealed: one.sealed,
   source: one.source,
-  fromAddress: one.confirmed.lacking.includes("archive_save"),
+  fromAddress: !one.confirmed.cutFromServed && one.confirmed.lacking.includes("archive_save"),
+  cutFromServed: one.confirmed.cutFromServed,
 });
+
+/** Asks again for what an archive that a document was cut from lacks itself, since what confirms that archive confirms
+ *  what was in it, and answers whether that was put off: on a day whose hours the case may not tell none is asked. For
+ *  a withheld source's document no archive's copy is ever wanted, so its archive is left alone too. */
+// canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+// canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
+async function askForArchives(state: State, ctx: CallContext, one: Material, days: readonly CaseDay[]) {
+  const { attesting } = state.given;
+  const held = attestationsOf(attesting, ctx, one.own);
+  if (one.source.withheld || !held.ok) return false;
+  const isWanting = held.value.carried.some(({ container }) => {
+    const its = attestationsOf(attesting, ctx, container);
+    if (!its.ok) return false;
+    const { attempts, noArchiveSave } = its.value;
+    const holds = (kind: C.Lacking) =>
+      attempts.some((of) => of.kind === kind && of.outcome === "held" && of.asked !== "day_end");
+    return !holds("timestamp") || (noArchiveSave === null && !holds("archive_save"));
+  });
+  if (!isWanting) return false;
+  if (days.includes(dayOf(state.instant()))) return true;
+  await retryAttestations(attesting, ctx, one.own);
+  return false;
+}
 
 /** Asks again for what one document lacks. On a day whose hours the case may not tell nothing is asked of a service: a
  *  timestamp of a day's end is owed where a case may show one, and all else is put off, to be asked for by this act
@@ -78,6 +103,8 @@ async function askFor(state: State, ctx: CallContext, project: string, one: Mate
     else if (one.sealed) await stampSeal(state, ctx, project, one);
     else await call(ops, ctx, requestTimestamp, { capture: one.own });
   }
+  // After its own, so that one that came by itself too is asked for once.
+  if (await askForArchives(state, ctx, one, days)) putOff = true;
   return { due: due ?? (putOff ? ended : null), putOff };
 }
 /** Asks for a timestamp over the sealed fingerprint of a document, and keeps its token here by the document, for every
@@ -135,7 +162,8 @@ export async function readyRun(state: State, ctx: CallContext, args: C.DraftName
       continue;
     }
     let confirmed: C.ConfirmedHere = one.confirmed;
-    if (one.confirmed.lacking.length > 0) {
+    if (one.confirmed.lacking.length === 0) await askForArchives(state, ctx, one, told.days);
+    else {
       const { due, putOff } = await askFor(state, ctx, project, one, told.days);
       // The draft may have been published, set aside or taken from the caller while a service was asked.
       const still = state.transact(ctx, project, (tx) => {
@@ -163,7 +191,9 @@ export async function readyRun(state: State, ctx: CallContext, args: C.DraftName
 }
 
 const lackingWhole = (state: State, document: Id<string>): readonly C.Lacking[] =>
-  documentFacts(state.given.capturing, [document])[0]?.address != null ? ["timestamp", "archive_save"] : ["timestamp"];
+  documentFacts(state.given.capturing, [document])[0]?.address != null || servedAround(state, document).length > 0
+    ? ["timestamp", "archive_save"]
+    : ["timestamp"];
 
 /** One thing of a draft's case by its id, as the caller may see it; `null` for anything else. */
 export async function inCase(state: State, ctx: CallContext, door: Here, id: string) {

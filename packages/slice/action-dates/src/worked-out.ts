@@ -24,7 +24,7 @@ export function countedFrom({ anchorDay: day }: Trace): readonly [string, string
 
 type How = { readonly code: C.DateWorkedOutCode; readonly values: Readonly<Record<string, string>> };
 /** What a date's basis and its count come to, as a code with what fills its sentence. */
-// canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
+// canon:4vgeqc — A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
 // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
 export function howWorkedOut(basis: C.ClockBasis, due: DueDate | null): How {
   const trace = traceOf(due);

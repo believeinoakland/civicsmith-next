@@ -1,7 +1,7 @@
 // Sight in what is placed and expected: an instance's stages are read from the items and dates the call may see, and an
 // item it may not see is as one never placed.
 import assert from "node:assert/strict";
-import { findIn, neighbours } from "@civicsmith/kernel-dimension";
+import { findIn, neighbours, relationshipsRemoved } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { read, run, sql, tombstones } from "@civicsmith/kernel-store";
@@ -462,6 +462,45 @@ export const Cases = casesObject({
     },
 
   // canon:tnxf4b — The removal of cited material is never silent
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+  "what went with a document that is gone, or stood in a stage as that document, is told to whoever could see it, before it is removed and after, until it is purged":
+    async (s) => {
+      const w = await world(s);
+      const [doc, council] = [document(w, true), await entity(w, "body", "Harbor Council")];
+      const basis = { statement: "The rules on their fourth page.", cites: onPage(doc, 4) };
+      await wrote(w, declareProgression, { ...MEETINGS, basis });
+      const meets = { body: council, rule: "FREQ=WEEKLY;BYDAY=WE", start: "2026-01-07", zone: "America/Los_Angeles" };
+      await wrote(w, holdRecurrence, { ...meets, from: { observed: onPage(doc, 6) } });
+      const at = { progression: "meetings", entity: council };
+      await wrote(w, placeInStage, { ...at, stage: "minutes", item: doc, reason: "It is so." });
+      const told = async (ctx = w.ctx.ann) => {
+        const days = { body: council, from: "2026-11-01", to: "2026-11-30", sight: "own" };
+        const found = findIn(w.reader, ctx, CALENDAR_PACKAGE.name, {
+          ...{ types: ["progression" as never], terms: null, entities: null, documents: null, fields: [], on: null },
+          ...{ order: null, after: null, limit: 10 },
+        });
+        return [
+          value(await act(w, readProgression, { key: "meetings", version: null }, ctx)).removed,
+          value(await act(w, expectedMeetings, days, ctx)).removed,
+          value(await act(w, readInstance, at, ctx)).stages[1]?.removed,
+          value(await act(w, placingsIn, { ...at, after: null, limit: 9 }, ctx)).removed,
+          value(found).items.length,
+        ];
+      };
+      const nothing = [[], [], [], [], 0];
+      assert.deepEqual([await told(), await told(w.ctx.bo)], [[[], [], [], [], 1], nothing]);
+      await expungeDocument(w, doc, { ground: "confidential" });
+      const note = [{ went: "document", document: doc, on: new Date(w.clock.now()).toISOString().slice(0, 10) }];
+      const each = [[note, note, note, note, 0], nothing];
+      assert.deepEqual([await told(), await told(w.ctx.bo)], each);
+      await fireOnce(w);
+      assert.deepEqual([await told(), await told(w.ctx.bo)], each);
+      await w.purgeBundle(doc);
+      assert.deepEqual([await told(), await told(w.ctx.bo)], [nothing, nothing]);
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
   // canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document
   "a stage timed from the older day that is left of an event, by a norm of which something went, says so, and what the scan keeps doesn't":
     async (s) => {
@@ -486,6 +525,23 @@ export const Cases = casesObject({
       await wrote(w, chooseGoverning, { event: item, attestation: governs, reason: "It was moved." });
       const at = { progression: "meetings", entity: council };
       await wrote(w, placeInStage, { ...at, stage: "meeting", item, reason: "It is so." });
+      const alone = { kind: "meeting", status: "scheduled", attestation, where: null, concerns: [], within: null };
+      const lone = (await wrote(w, holdEvent, alone)).id;
+      const board = { progression: "meetings", entity: await entity(w, "body", "Pilot Board") };
+      await wrote(w, placeInStage, { ...board, stage: "meeting", item: lone, reason: "It is too." });
+      /** How many placings are listed, and what is told of the rest: there, and of a walk from the board. */
+      const listed = async (ctx = w.ctx.ann) => {
+        const page = value(await act(w, placingsIn, { ...board, after: null, limit: 9 }, ctx));
+        const asked = { node: board.entity as Id<string>, kinds: null };
+        return [page.items.length, page.removed, relationshipsRemoved(w.reader, ctx, CALENDAR_PACKAGE.name, asked)];
+      };
+      assert.deepEqual(
+        [await listed(), await listed(w.ctx.bo)],
+        [
+          [1, [], []],
+          [0, [], []],
+        ],
+      );
       const lead = { basis: "dependency", precedes: item, lead: 3, why: "The agenda." };
       const told = async (ctx = w.ctx.ann) => {
         const [, minutes] = value(await act(w, readInstance, at, ctx)).stages;
@@ -504,6 +560,13 @@ export const Cases = casesObject({
       await fireOnce(w);
       const ofEvent = { went: "passage", document: letter, on: "2026-12-21" };
       assert.deepEqual(await told(), ["overdue", [ofEvent, ofNorm], [ofEvent], [[ofEvent, ofNorm]]]);
+      assert.deepEqual(
+        [await listed(), await listed(w.ctx.bo)],
+        [
+          [0, [ofEvent], [ofEvent]],
+          [0, [], []],
+        ],
+      );
       // What is raised is raised for everybody now, and Bo, who may not see the letter, is told nothing of it.
       assert.deepEqual(await told(w.ctx.bo), [...bos.slice(0, 3), [[]]]);
       const kept = value(read(heldApart(s), sql`SELECT * FROM ${RAISED}`));

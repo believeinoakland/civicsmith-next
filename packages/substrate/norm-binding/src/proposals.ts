@@ -68,7 +68,15 @@ import {
 import { type BindingState, fullySees, isMember, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
 import { holdUndetermined, undeterminedOf } from "./undetermined.ts";
-import { decidedBy, decidedNow, type ProposalClosed, type ProposalDecided, type Taking, takeUp } from "./uptake.ts";
+import {
+  adopted,
+  decidedBy,
+  decidedNow,
+  type ProposalClosed,
+  type ProposalDecided,
+  type Taking,
+  takeUp,
+} from "./uptake.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -247,6 +255,9 @@ function proposalFrom(state: BindingState, ctx: CallContext, row: Row): C.HeldPr
     at: text(row.made_at) as C.HeldProposal["at"],
     placeUndetermined: undeterminedOf(state, ctx, text(row.id)),
     adoptedAs: madeSeen ? (made as Id<string>) : null,
+    taken: madeSeen
+      ? { by: text(row.taken_by) as ProposalSetAside["by"], at: text(row.taken_at) as ProposalSetAside["at"] }
+      : null,
     setAside:
       row.aside_by === null
         ? null
@@ -262,7 +273,7 @@ function proposalFrom(state: BindingState, ctx: CallContext, row: Row): C.HeldPr
 /** Receives a proposal and holds it apart under its own new id, labeled as its proposer's. */
 // canon:8qs4rb — A proposed norm is stored apart, labeled with its proposer, and never read as a norm
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
-// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 export async function proposeToNormsRun(
   state: BindingState,
   ctx: CallContext,
@@ -273,6 +284,15 @@ export async function proposeToNormsRun(
 
 type ProposalCodes = Judged | EventUnknown | RelationKindUnregistered | DetailRefused | DetailNotTaken;
 
+/** What is proposed as it is held, and the project it is made for: the assistant's is made for the project its run is
+ *  over, by the run and never by what it says, since its words may tell of that project; a member's own as they say. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+function heldFor(ctx: CallContext, sent: C.NormsProposal) {
+  if (ctx.class !== "assistant") return { proposal: sent, project: "norm" in sent ? sent.norm.project : null };
+  const project = ctx.run?.context.kind === "project" ? ctx.run.context.item : null;
+  return { proposal: "norm" in sent ? { norm: { ...sent.norm, project } } : sent, project };
+}
+
 function proposalJudged(
   state: BindingState,
   ctx: CallContext,
@@ -282,7 +302,7 @@ function proposalJudged(
   if (!args.ok) return args;
   const read = judged(state, ctx, args.value.proposal);
   if (!read.ok) return read;
-  const proposal = read.value;
+  const { proposal, project } = heldFor(ctx, read.value);
   const words = ctx.class === "interface" ? memberWords(proposal, null) : read;
   if (!words.ok) return words;
   const parts =
@@ -291,7 +311,6 @@ function proposalJudged(
   const names = named(proposal, parts.value);
   // Held with an event its proposer can't see, or that nobody holds, it would be answered to nobody, them included.
   if (!names.events.every((one) => state.seesEvent(ctx, one))) return refuse("event_unknown");
-  const project = "norm" in proposal ? proposal.norm.project : null;
   return accept({
     cites: names.passages,
     write: (undetermined) => {
@@ -327,7 +346,7 @@ export async function acceptNormsProposalRun(
   if (memberReason(args.value.reason) === null) return textRefused("reason", args.value.reason, REASON_MAX);
   const row = proposalRow(state, ctx, args.value.proposal);
   if (row === null) return refuse("proposal_unknown");
-  const already = decidedBy(row);
+  const already = adopted(row);
   if (already !== null) return refuse(already);
   const uptake = judgeUptake(NORMS_WORK_KIND, args.value.taken);
   if (!uptake.ok) return refuse(uptake.code);
@@ -409,7 +428,7 @@ export async function acceptNormsProposalRun(
   return recorded.ok ? accept({ made: recorded.value.id }) : recorded;
 }
 
-/** Sets a proposal aside as the member's own act, writing nothing it proposes. */
+/** Sets a proposal aside as the member's own act, writing nothing it proposes. A member may take it up later. */
 // canon:3c03sk — Proposal
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export async function setAsideNormsProposalRun(
@@ -465,7 +484,7 @@ export async function proposalsRun(
 > {
   const args = parseProposals(given);
   if (!args.ok) return args;
-  const { project, after, limit } = args.value;
+  const { project, about, after, limit } = args.value;
   const which = args.value.state;
   if (!["open", "adopted", "set_aside", "all"].includes(which)) return refuse("arguments_malformed");
   if (limit < 1 || limit > PROPOSALS_PAGE_MAX) return refuse("arguments_malformed");
@@ -476,13 +495,20 @@ export async function proposalsRun(
     position = Number(row.seq);
   }
   const rows = (
-    project === null
-      ? state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE project IS NULL AND seq > ${position} ORDER BY seq`)
-      : state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE project = ${project} AND seq > ${position} ORDER BY seq`)
+    about !== null
+      ? state.rows(
+          sql`SELECT * FROM ${PROPOSAL} WHERE project IN (SELECT value FROM json_each(${canonical(about)})) AND seq > ${position} ORDER BY seq`,
+        )
+      : project === null
+        ? state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE project IS NULL AND seq > ${position} ORDER BY seq`)
+        : state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE project = ${project} AND seq > ${position} ORDER BY seq`)
   ).filter((row) => {
     if (!proposalSeen(state, ctx, row)) return false;
     const { adoptedAs, setAside } = proposalFrom(state, ctx, row);
-    return which === "all" || which === (setAside !== null ? "set_aside" : adoptedAs !== null ? "adopted" : "open");
+    // One set aside and adopted since is both, with both acts told.
+    if (which === "set_aside") return setAside !== null;
+    if (which === "adopted") return adoptedAs !== null;
+    return which === "all" || (setAside === null && adoptedAs === null);
   });
   const page = rows.slice(0, limit);
   const items = page.map((row) => proposalFrom(state, ctx, row));

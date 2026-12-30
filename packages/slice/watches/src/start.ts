@@ -6,13 +6,17 @@ import { type CallContext, type Nature, type OffendingItems, type Op, provideOp 
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { expunge, joinTransaction, sql } from "@civicsmith/kernel-store";
 import { registerReliers } from "@civicsmith/slice-following";
-import { registerMeetingClock } from "@civicsmith/slice-operations";
+import { registerMeetingClock, registerWatchReliers } from "@civicsmith/slice-operations";
 import type * as C from "../contract.ts";
-import { answerRun, linkRun, planWatchesRun, reliersOf, unlinkRun } from "./acts.ts";
+import { answerRun, linkRun, planWatchesRun, reliersOf, unlinkRun, watchReliersOf } from "./acts.ts";
 import * as D from "./declare.ts";
 import { clearRun, expungeNotesRun, flagRun, flagsRun } from "./flags.ts";
+import { readConsumer } from "./judged.ts";
+import { looksRun, setLooksRun } from "./looked.ts";
 import { markRun, marksRun } from "./marks.ts";
 import { dropUnnamed, meetingClock, meetingsConsumer, namedRun, nameRun } from "./meetings.ts";
+import { forgetNamed, namedConsumer } from "./named.ts";
+import { bearingsRun, limitedBears } from "./offers.ts";
 import { runIn, State } from "./state.ts";
 import { FLAG, FLAG_NOTE, MARK, MEETINGS } from "./tables.ts";
 import { keepOrStop, markedChanged } from "./told.ts";
@@ -21,15 +25,19 @@ import { accept, refuse } from "./values.ts";
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
 type Forgetter = Parameters<typeof registerDocumentForgetter>[2];
 
-/** What goes with a document that is expunged: whose meetings it is about, and the flags on it with their notes, each
+/** What goes with a document that is expunged: which entities it names and what an AI
+ *  judged of it, which go too where only a passage goes from it;
+ *  whose meetings it is about, and the flags on it with their notes, each
  *  leaving its tombstone; and members' marks on it, of which nothing is left, since a tombstone would say that somebody
  *  watched it. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:25nyjs — A watch mark is read back only to the member who set it
 const forgetIn =
   (state: State): Forgetter =>
-  (open, document, ground, by, hold) => {
+  (open, document, ground, by, hold, goes) => {
     const tx = joinTransaction(open, state.given.store);
+    forgetNamed(tx, document);
+    if (goes === "file") return;
     const keyed = [
       [MEETINGS, { document }],
       [FLAG_NOTE, { item: document }],
@@ -50,8 +58,12 @@ export const startWatches: typeof C.startWatches = (start) => {
   const registrations: readonly (readonly [string, () => Registered])[] = [
     ["slice/following", () => registerReliers(start.following, reliersOf(state))],
     ["slice/operations", () => registerMeetingClock(start.operating, meetingClock(state))],
+    ["slice/operations", () => registerWatchReliers(start.operating, watchReliersOf(state))],
     ["intake/withholding", () => registerDocumentForgetter(start.withholding, D.PACKAGE_NAME, forgetIn(state))],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, meetingsConsumer(state))],
+    ["kernel/scheduler", () => registerConsumer(start.scheduler, namedConsumer(state))],
+    ["kernel/scheduler", () => registerConsumer(start.scheduler, readConsumer(state))],
+    ["kernel/notice", () => registerItemProducer(start.items, limitedBears(state))],
     ["kernel/notice", () => registerItemProducer(start.items, markedChanged(state))],
     ["kernel/notice", () => registerItemProducer(start.items, keepOrStop(state))],
   ];
@@ -88,6 +100,9 @@ export const startWatches: typeof C.startWatches = (start) => {
     provide(D.flagSecondLook, PARSE.flagSecondLook, flagRun),
     provide(D.clearSecondLook, PARSE.clearSecondLook, clearRun),
     provide(D.secondLooks, PARSE.secondLooks, flagsRun),
+    provide(D.limitedBearings, PARSE.limitedBearings, bearingsRun),
+    provide(D.limitedLook, PARSE.limitedLook, looksRun),
+    provide(D.setLimitedLooks, PARSE.setLimitedLooks, setLooksRun),
     provide(D.expungeSecondLookNotes, PARSE.expungeSecondLookNotes, expungeNotesRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);

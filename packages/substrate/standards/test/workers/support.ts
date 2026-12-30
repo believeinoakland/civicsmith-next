@@ -200,16 +200,15 @@ export type Contexts = Readonly<Record<"ann" | "bo" | "ada" | "sessionless" | "a
 
 const kind = (k: KindRegistration["kind"]): KindRegistration => ({
   kind: k,
-  unbound: "undetermined",
   imposes: true,
   restrictable: false,
   textKeptInTeam: null,
 });
 
-/** Policies: restrictable, so an adopting act may be a norm a caller may not see; a benchmark unbound; no detail. */
+/** Policies: restrictable, so an adopting act may be a norm a caller may not see; no detail. */
 export const POLICIES: LayerRegistration = {
   layer: pkg("substrate-policies"),
-  kinds: [{ kind: "policy", unbound: "benchmark", imposes: false, restrictable: true, textKeptInTeam: null }],
+  kinds: [{ kind: "policy", imposes: false, restrictable: true, textKeptInTeam: null }],
   roles: [],
   own: [],
   detail: {},
@@ -270,6 +269,8 @@ export type World = {
   readonly passages: { holds: boolean | null; inUse: boolean };
   /** Norms' own hold on ops: another package's, for standards. */
   readonly normsOps: PackageOps;
+  /** The office read in the place of each that was corrected. */
+  readonly corrected: Map<string, EntityId>;
   /** Replaces the jurisdiction the reader gives. */
   setJurisdiction(j: Jurisdiction): void;
 };
@@ -389,6 +390,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   );
   value(registerHypothesisTest(time, () => false));
   const normsOps = value(bindOpsPackage(ops, NORMS_PACKAGE));
+  const corrected: World["corrected"] = new Map();
   const { norms, bindings } = startNormsFamily({
     storeOf: (of) => value(bindPackage(store, of)),
     opsOf: (of) => (of === NORMS_PACKAGE ? normsOps : value(bindOpsPackage(ops, of))),
@@ -399,6 +401,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     entities,
     time,
     jurisdiction: () => current,
+    readAs: (body) => corrected.get(body) ?? body,
     clock,
   });
   const standardsOps = value(bindOpsPackage(ops, STANDARDS_PACKAGE));
@@ -440,6 +443,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ctx,
     passages,
     normsOps,
+    corrected,
     setJurisdiction(j) {
       current = j;
     },

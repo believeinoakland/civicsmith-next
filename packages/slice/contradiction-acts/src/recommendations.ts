@@ -6,9 +6,9 @@ import {
   askForWork,
   newProposalId,
   type OpenProposal,
-  type OpenProposalsAsked,
   type ProposalHeld,
   type ProposalSetAside,
+  type ProposalsAsked,
   type Proposed,
   type SettingAside,
   type WorkProposalId,
@@ -29,6 +29,7 @@ import {
 import type * as C from "../contract.ts";
 import { areHeld, isClosed } from "./acting.ts";
 import { RECOMMENDATION_WORK } from "./declare.ts";
+import { concernedBy } from "./judging.ts";
 import { PAIRING_KEYS } from "./keys.ts";
 import { isTested } from "./measured.ts";
 import { type Answer, accept, type Judged, must, passOn, refuse, refuseRespects } from "./outcome.ts";
@@ -43,7 +44,8 @@ export function areOffered({ a, b }: CandidateToActOn, named: readonly Respect[]
   const wrong = named.filter((respect, i) => !offered.includes(respect) || named.indexOf(respect) !== i);
   return named.length === 0 || wrong.length > 0 ? refuseRespects("respect_unknown", wrong) : accept(true);
 }
-/** The respects a member named, each with the recommendation it is taken from, or why they cannot stand. */
+/** The respects a member named, each with the recommendation it is taken from, set aside or not, or why they cannot
+ *  stand. */
 // canon:k5fkfs — Accepting a recommendation is an attributed act that names the proposal accepted
 export function respectsRead<R extends { readonly respect: Respect; readonly accepted: string | null }>(
   one: CandidateToActOn,
@@ -57,12 +59,11 @@ export function respectsRead<R extends { readonly respect: Respect; readonly acc
     asked.map(({ respect }) => respect),
   );
   if (!offered.ok) return offered;
-  const isOpen = ({ respect, accepted }: R): boolean =>
+  const untaken = [...one.recommended, ...one.setAside.filter(({ taken }) => taken === undefined)];
+  const isOffered = ({ respect, accepted }: R): boolean =>
     accepted === null ||
-    one.recommended.some(
-      (held) => held.proposal === accepted && held.respects.some((each) => each.respect === respect),
-    );
-  const absent = asked.filter((each) => !isOpen(each)).map(({ respect }) => respect);
+    untaken.some((held) => held.proposal === accepted && held.respects.some((each) => each.respect === respect));
+  const absent = asked.filter((each) => !isOffered(each)).map(({ respect }) => respect);
   if (absent.length > 0) return refuseRespects("recommendation_unknown", absent);
   return accept(asked.map((each) => ({ ...each, accepted: each.accepted as WorkProposalId | null })));
 }
@@ -95,7 +96,9 @@ export async function askRun(
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   if (candidateToActOn(state.given.acting, ctx, { candidate, forAnyone: true }) === null)
     return refuse("pair_members_only");
-  const asked = await askForWork(state.given.work, ctx, RECOMMENDATION_WORK, { candidate: one.value.candidate }, null);
+  const named = { candidate: one.value.candidate };
+  const concerned = await concernedBy(state, ctx, named);
+  const asked = await askForWork(state.given.work, ctx, RECOMMENDATION_WORK, named, concerned);
   return asked.ok ? accept({ request: asked.value.request }) : refuse(asked.code as ForeignCode);
 }
 
@@ -123,15 +126,32 @@ export async function recommendRun(
     const { candidate } = one.value;
     const id = newProposalId(state.given.work);
     const held = holdRecommendation(state.given.acting, tx, ctx, { proposal: id, request, candidate, respects });
-    return held.ok ? accept({ proposal: held.value.proposal }) : passOn(held.code, held);
+    if (!held.ok) return passOn(held.code, held);
+    const { proposal: of } = held.value;
+    const isMembers = of !== id && ctx.class !== "interface" && !isMachinesOpen(state, ctx, of);
+    return accept({ proposal: isMembers ? null : of });
   });
+}
+/** Whether a recommendation held already is the machine's and no member has decided on it. */
+function isMachinesOpen({ given }: ActsState, ctx: CallContext, proposal: WorkProposalId): boolean {
+  for (let after: string | null = null; ; ) {
+    const page: ReturnType<typeof recommendationsOpen> = recommendationsOpen(given.acting, ctx, {
+      request: null,
+      after,
+      limit: 200,
+    });
+    const found = page.find(({ id }) => id === proposal);
+    if (found !== undefined) return found.machine;
+    after = page.at(-1)?.id ?? null;
+    if (after === null) return false;
+  }
 }
 
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const openRun = async (
   state: ActsState,
   ctx: CallContext,
-  asked: OpenProposalsAsked,
+  asked: ProposalsAsked,
 ): Answer<readonly OpenProposal<C.RecommendationProposal>[], never> =>
   accept(recommendationsOpen(state.given.acting, ctx, asked));
 

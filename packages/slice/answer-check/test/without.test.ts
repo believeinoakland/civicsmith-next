@@ -29,6 +29,7 @@ const answer = (sentences: AnswerSentence[], more: object = {}): RunResult => ({
   asksBack: null,
   offers: [],
   legal: false,
+  determinations: [],
   ...more,
 });
 const left = (result: RunResult, asked: string[] = []) => resultWithout(result, READABLE, asked, "left_project");
@@ -55,6 +56,9 @@ test("a sentence stays only where all it rests on, and each of its words, is sti
   assert.deepEqual(result.sentences, stays);
   assert.deepEqual(result.withheld, ["left_project"]);
   assert.deepEqual(left(answer(stays)), answer(stays));
+  // What a sentence leaves open was looked through before, and is no verdict now.
+  const open = answer([says("joins", "You ask whether the Council violated the contract.")]);
+  assert.deepEqual(left(open, ["I ask you: the Council violated the contract?"]), open);
 });
 
 // canon:m3nb22 — A count is a disclosure
@@ -75,6 +79,7 @@ test("what else an answer holds stays by the same measure", () => {
   const whole = answer([says("rule", "The bidder must sign.", hidden)], {
     asksBack: "Which bidder do you mean?",
     legal: true,
+    determinations: ["DETR-open", "DETR-hidden"],
     offers: [
       { act, on: on("DOC-open") },
       { act, on: on("DOC-hidden") },
@@ -85,7 +90,8 @@ test("what else an answer holds stays by the same measure", () => {
       { address: "https://a.gov/hidden", why: "in_confidence" },
     ],
   });
-  const result = left(whole, ["What of https://a.gov/asked?"]);
+  const read = [...READABLE, answered({ determination: "DETR-open", act: "an award" })];
+  const result = resultWithout(whole, read, ["What of https://a.gov/asked?"], "left_project");
   assert.deepEqual(result, {
     is: "answer",
     withheld: ["left_project"],
@@ -94,6 +100,7 @@ test("what else an answer holds stays by the same measure", () => {
     asksBack: null,
     offers: [{ act, on: on("DOC-open") }],
     legal: false,
+    determinations: ["DETR-open"],
   });
 });
 

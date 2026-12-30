@@ -17,6 +17,7 @@ import {
 import {
   type Clock,
   type PackageStore,
+  type Randomness,
   type Row,
   read,
   run,
@@ -57,6 +58,9 @@ export class EntitiesState {
   kept: KeptReader | null = null;
   /** Entities' hold on the record, set once it follows what is expunged; without it, nothing is known to have gone. */
   record: RecordHold | null = null;
+
+  /** What a secret is drawn from, once entities follows what is expunged. */
+  randomness: Randomness | null = null;
 
   constructor(store: PackageStore, jurisdiction: JurisdictionReader, documents: DocumentSight, clock: Clock) {
     this.store = store;

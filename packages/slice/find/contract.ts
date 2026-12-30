@@ -79,6 +79,7 @@ import {
   registerTeamText as registerTeamTextImpl,
   startFind as startFindImpl,
 } from "./src/start.ts";
+import { subjectsIn as subjectsInImpl } from "./src/subjects-in.ts";
 import {
   ASSISTANT_HITS_MAX as ASSISTANT_HITS_MAXImpl,
   DOCUMENTS_NAMED_MAX as DOCUMENTS_NAMED_MAXImpl,
@@ -115,7 +116,8 @@ export type Finding = Branded<object, "Finding">;
  *  document, and those newer), withholding (which tells of a document expunged), provenance, the text of
  *  documents, what it means, acquisition (where each text stands), content and entities; its holds on ops and the
  *  scheduler; the team's jurisdiction, in whose zone a day is read; the view of the active profiles, whose language's
- *  words "find in this" reads by; the clock; and the randomness its selections' ids are drawn from. */
+ *  words "find in this" reads by; `readAlike`, which answers at once every office read as the same one as an entity's
+ *  id, itself among them (`officesReadAlike` of `substrate/organisations`); the clock; and the randomness its selections' ids are drawn from. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type FindStart = {
   readonly store: PackageStore;
@@ -137,6 +139,7 @@ export type FindStart = {
   readonly scheduler: SchedulerHold;
   readonly jurisdiction: () => Jurisdiction;
   readonly view: () => View;
+  readonly readAlike: (entity: EntityId) => readonly EntityId[];
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
@@ -242,7 +245,8 @@ export type LaneTold = {
  *  be read better than it was, by `intake/acquisition`'s words, several where there are several, or `none`. `format`:
  *  what its bytes are. `document_kind`: what kind of document it was recognized as, several where it is several.
  *  `set_aside`: `yes` or `no`. `about` (all): an entity it names or concerns, by id; of a record, one of those it
- *  concerns. To a caller that is no member a document names nothing by a text kept inside the team (`keptFrom` of
+ *  concerns. An office asked for, here or in an id a dimension's record holds, counts each office read as the same one
+ *  (`readAlike`); what is found names the one recorded. To a caller that is no member a document names nothing by a text kept inside the team (`keptFrom` of
  *  `intake/text`), and one that holds such a text is undetermined in `about`, whatever that text says, unless the rest of
  *  it names the entity. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -1185,6 +1189,27 @@ export const findStanding: (
   ctx: CallContext,
   asked: { readonly ask: FindAsk; readonly after: string | null; readonly limit: number },
 ) => Outcome<FoundInThis, FindRefused | NotForAMember> = findStandingImpl;
+
+// ---- for the package that tells whom material bears on ----
+
+/** Which entities one document names: each, of any kind, once, with the name of its that was met, by a reference its
+ *  reading resolved to it and nobody reported wrong, else as a name of its that stands whole in the text; or `null`,
+ *  where `was` says that nothing changed. `stands` is a digest of the text, the references and the registry's names. */
+export type SubjectsNamed = {
+  readonly document: Id<string>;
+  readonly stands: string;
+  readonly named: readonly { readonly entity: EntityId; readonly name: string }[] | null;
+};
+
+/** Takes the handle, the call's context and documents, each with the `stands` answered before or `null`, and returns
+ *  which entities each names. It stops once it read as much as one page of `findInThis` does, one document at least:
+ *  those not answered are asked for again. One the call may not see names none. Internal, and it writes nothing. */
+// canon:173kb6 — Whoever holds material limited to some projects is told of each discoverable project whose question it bears on, and can share it with those they pick
+export const subjectsIn: (
+  finding: Finding,
+  ctx: CallContext,
+  documents: readonly { readonly document: Id<string>; readonly was: string | null }[],
+) => readonly SubjectsNamed[] = subjectsInImpl;
 
 // ---- selections ----
 

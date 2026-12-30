@@ -161,7 +161,7 @@ test("the version names one set of checks, each once and in one of the two lists
 const LISTED = `
   no_relied_on_finding finding_below_bar strength_differs chain_incomplete evidence_unreached grounds_malformed finding_text_differs
   hunch_uncleared anonymous_uncorroborated independence_overstated material_unlisted passage_misstated
-  material_not_presentable original_carried original_fingerprint_told cover_unexplained extract_differs standard_text_carried standard_passage_unrelied benchmark_called_violation
+  material_not_presentable original_carried original_fingerprint_told cover_unexplained private_list_told extract_differs standard_text_carried standard_passage_unrelied benchmark_called_violation
   office_finding_unsupported calculation_incomplete custody_incomplete withheld_source_unexplained self_attested_undisclosed
   capture_grade_differs acceptance_incomplete determination_unsupported determination_overstated outcome_unsupported hour_told calculation_undisclosed searched_inconsistent
   lens_inconsistent machine_drafts_inconsistent reference_unlisted metadata_missing previous_edition_missing
@@ -1217,7 +1217,7 @@ test("another team's finding says what was missing where it recreated in part, a
 });
 
 // canon:zx7qjw — A determination rests on published, held or accepted findings
-// canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
+// canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 // canon:nh6ewp — The published form of an obligation-against-act finding
 test("a determination rests on a finding, says all it must, and shows what was asked, what was done and why", () => {
   const check = "determination_unsupported";
@@ -1452,7 +1452,8 @@ test("a relied-on calculation that differs or is unbound is disclosed", () => {
       ...legs(minutesLeg, onCalculation),
       calculations: [calculation({ recomputed, disclosed })],
     });
-    for (const none of [null, " "]) has("calculation_undisclosed", on(none), { finding: "lease", leg: 1 });
+    for (const none of [null, " "])
+      has("calculation_undisclosed", on(none), { finding: "lease", leg: 1, calculation: calculation().calculation });
     clean("calculation_undisclosed", on("The sheet was lost"));
   }
   clean("calculation_undisclosed", { calculations: [calculation({ recomputed: "differs" })] });
@@ -1469,7 +1470,7 @@ test("a relied-on calculation that differs or is unbound is disclosed", () => {
     { bindings: [{ ...binding, agreed: false }] },
     { recompute: { at: instant(), outcome: "differs", engine } },
   ] as const) {
-    has("calculation_undisclosed", on(over), { finding: "lease", leg: 1 });
+    has("calculation_undisclosed", on(over), { finding: "lease", leg: 1, calculation: workbook().calculation });
     clean("calculation_undisclosed", on(over, "One cell is off"));
   }
   clean("calculation_undisclosed", on({}));
@@ -1615,7 +1616,14 @@ test("nothing that is opened of the project's thinking is blank", () => {
     by: cover("Heron"),
     at: instant(),
   } as const;
-  clean("metadata_missing", { thinking: [one, { ...one, why: null }, { is: "question", text: "Who asked?" }] });
+  clean("metadata_missing", {
+    thinking: [
+      one,
+      { ...one, why: null },
+      { ...one, why: { leftOut: "says_of_a_rule" } },
+      { is: "question", text: "Who asked?" },
+    ],
+  });
   clean("metadata_missing", { thinking: [{ is: "withheld", for: "source" }] });
   for (const blank of [
     { ...one, text: " " },
@@ -1627,7 +1635,7 @@ test("nothing that is opened of the project's thinking is blank", () => {
 });
 
 // canon:kjhgd2 — Every edition after the first states what changed in it, and why
-// canon:23zjx3 — A case cannot be signed before its statement of what was left out is authored, fresh for each edition
+// canon:23zjx3 — A case cannot be signed before its statement of what was left out is authored, and confirmed anew for each edition
 // canon:1m777p — The acknowledgment is authored by the publisher, never prefilled
 test("every edition after the first states the one before it and what changed, and every edition its other statements", () => {
   const before = (edition: number): Partial<CaseDocument> => ({
@@ -1658,7 +1666,7 @@ test("a sentence that cites a bias statement is framed by it, but for the acknow
   clean("sentence_framed", { statements: { ...statements, acknowledgment: [framed] } });
 });
 
-// canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+// canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 test("every sentence of the account and of each statement is checked, and a reason in the account is a fact", () => {
   const { statements } = caseOf();

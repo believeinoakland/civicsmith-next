@@ -1,8 +1,7 @@
 // Person: one person, organization, office or other thing the record follows, with what the record holds of it.
 
 import type { IdentifierIs } from "@civicsmith/slice-follow-readings";
-import type { Entity, Page } from "@civicsmith/substrate-entities";
-import type { Line } from "@civicsmith/substrate-organisations";
+import type { Entity } from "@civicsmith/substrate-entities";
 import {
   type Ask,
   called,
@@ -20,7 +19,7 @@ import {
   type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { lookForSource, lookForWhom, NOWHERE } from "./choosing.ts";
+import { lookForLaw, lookForSource, lookForWhom, NOWHERE } from "./choosing.ts";
 import { askPlaces } from "./from-places.ts";
 import { askOrigins, originSaid } from "./office-origins.ts";
 import { OPS } from "./ops.ts";
@@ -40,18 +39,32 @@ import {
   proceedingAt,
   sortOf,
   timelineOf,
+  wentIn,
 } from "./parts.ts";
-import { askWho, countDocuments, namedIn, whoSaid } from "./people-rows.ts";
+import { askWho, countDocuments, namedIn, whoSaid, whoWent } from "./people-rows.ts";
 import { askEvents, eventsOn } from "./person-events.ts";
 import { factsOn, removing } from "./person-facts.ts";
 import { followOn } from "./person-follow.ts";
 import { askGraph, connectionsOn } from "./person-graph.ts";
 import { linesOn } from "./person-lines.ts";
 import { keepsKey, ORIGINS, officesIn, officesOn, whoKey } from "./person-offices.ts";
-import type { Memory, More, NamingAsked, OfficeAsked, Part, Reads, SourceKey, WhomKey } from "./person-page.ts";
+import { askOutside, outsideOn } from "./person-outside.ts";
+import type {
+  LinesRead,
+  Memory,
+  More,
+  NamingAsked,
+  OfficeAsked,
+  Part,
+  Reads,
+  SourceKey,
+  WhomKey,
+} from "./person-page.ts";
+import { askPowers, powersOn } from "./person-powers.ts";
 import { CANDIDATES, passagesOf, sameOn } from "./person-same.ts";
 import { heldKey, refsKey, saysOn } from "./person-says.ts";
 import { addStatement, kindsFor } from "./person-stating.ts";
+import { askNorm, BODIES } from "./standard-page.ts";
 
 /** How many stand on a page of each list. Each document one names is asked for by itself, for its name. */
 const LINES = 50;
@@ -73,14 +86,14 @@ const askLines = (
     readonly after: string | null;
     readonly limit: number;
   },
-): Ask<Named<Page<Line>>> =>
+): Ask<Named<LinesRead>> =>
   named(look(OPS.linesOf, { entity, ...given }), ({ items }) => ({
     entities: items.flatMap(endsOf),
     documents: items.flatMap(documentsOf),
   }));
 
 /** What one record holds, to be set beside what another does. */
-const askHeld = (entity: string): Ask<Named<Page<Line>>> =>
+const askHeld = (entity: string): Ask<Named<LinesRead>> =>
   named(
     look(OPS.linesOf, { entity, kinds: null, direction: "from", withdrawn: false, after: null, limit: SHARED }),
     ({ items }) => ({ entities: items.map(({ to }) => to.entity) }),
@@ -91,7 +104,7 @@ const askOffices = (
   entity: string,
   { turned }: Memory,
   now: () => number,
-): { offices: Ask<NonNullable<More["offices"]>>; officeNames: Ask<Named<Page<Line>>> } => {
+): { offices: Ask<NonNullable<More["offices"]>>; officeNames: Ask<Named<LinesRead>> } => {
   const given = {
     kinds: ["post_in"],
     direction: "to",
@@ -168,6 +181,7 @@ function askMore(
     graph: askGraph(id, memory, now),
     removedLines: look(OPS.linesRemovedOf, { entity: id, after: after(memory.turned.removedLines), limit: REMOVED }),
     ...((sort === "office" || sort === "organization") && { places: askPlaces() }),
+    ...(BODIES.includes(kind) && { outside: askOutside(id), powers: askPowers(id, memory.turned.powers, now) }),
     ...(sort === "office" && { origins: askOrigins([id]) }),
     ...(who !== null && { who }),
     ...(sort === "person" && {
@@ -175,6 +189,7 @@ function askMore(
       facts: named(look(OPS.personFactsOf, { person: id }), (all) => ({
         documents: all.map(({ cites }) => cites.document),
       })),
+      factsWent: taken(look(OPS.personFactsRemoved, { person: id }), ({ removed }) => removed),
       identity: named(look(OPS.identityOf, { person: id }), (cluster) => ({
         entities: [...("records" in cluster ? cluster.records : []), ...cluster.claims.flatMap(({ a, b }) => [a, b])],
         documents: cluster.claims.flatMap(passagesOf).map(({ document }) => document),
@@ -198,8 +213,8 @@ function askMore(
   };
 }
 
-const SOURCES: readonly SourceKey[] = ["state", "tie", "claim-a", "claim-b"];
-const WHOM: readonly WhomKey[] = ["state", "tie", "claim"];
+const SOURCES: readonly SourceKey[] = ["state", "tie", "claim-a", "claim-b", "outside"];
+const WHOM: readonly WhomKey[] = ["state", "tie", "claim", "outside"];
 
 /** Who they are today, and in how many documents they are named. */
 function underTheName({ entity, more }: Part): ViewPart {
@@ -250,11 +265,16 @@ export const person: Screen<Reads, Memory> = {
       documents: [],
       naming: [],
       follows: [],
+      powers: [],
       removedLines: [],
       removedFacts: [],
     },
-    source: { state: NOWHERE, tie: NOWHERE, "claim-a": NOWHERE, "claim-b": NOWHERE },
-    whom: { state: NOWHERE, tie: NOWHERE, claim: NOWHERE },
+    source: { state: NOWHERE, tie: NOWHERE, "claim-a": NOWHERE, "claim-b": NOWHERE, outside: NOWHERE },
+    whom: { state: NOWHERE, tie: NOWHERE, claim: NOWHERE, outside: NOWHERE },
+    law: NOWHERE,
+    powerLaw: NOWHERE,
+    outsideOf: "",
+    outsideKinds: "",
     stating: "",
     statedBy: "",
     claimBasis: "",
@@ -262,7 +282,7 @@ export const person: Screen<Reads, Memory> = {
     removing: "",
     removed: "",
     stated: "",
-    made: { state: 0, tie: 0, claim: 0, alias: 0, body: 0, register: 0, remove: 0 },
+    made: { state: 0, tie: 0, claim: 0, alias: 0, body: 0, register: 0, remove: 0, outside: 0 },
     unmatched: [],
     elsewhere: [],
     comparing: false,
@@ -283,6 +303,10 @@ export const person: Screen<Reads, Memory> = {
           ({ entity }) => ({ entities: entity === null ? [] : [entity] }),
         ),
       }),
+    ...(memory.law.words !== "" && memory.law.chosen === null && { law: lookForLaw(memory.law.words) }),
+    ...(memory.powerLaw.words !== "" &&
+      memory.powerLaw.chosen === null && { powerLaw: lookForLaw(memory.powerLaw.words) }),
+    ...(memory.powerLaw.chosen !== null && { powerRule: askNorm(memory.powerLaw.chosen.id) }),
     ...(memory.elsewhere.length > 0 && {
       elsewhere: look(OPS.labelsOf, { ids: [...new Set(memory.elsewhere.map(({ entity }) => entity))] }),
     }),
@@ -321,10 +345,13 @@ export const person: Screen<Reads, Memory> = {
         { thing: called(entity.label), card: [kindWord(entity.kind)] },
         underTheName(part),
       ),
+      wentIn(more.who, whoWent, view.liking.language),
       sortOf(entity.kind) === "office" ? layout("note", originSaid(more.origins, entity.id, more.places)) : null,
       connectionsOn(part),
       waysOn(part),
       officesOn(part),
+      powersOn(part),
+      outsideOn(part),
       linesOn(part, together(factsOn(part), addStatement(part), followOn(part))),
       eventsOn(part),
       saysOn(part),

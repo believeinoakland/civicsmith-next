@@ -33,8 +33,8 @@ const rowsOf = (value: unknown): readonly Readonly<Record<string, unknown>>[] =>
 export function kindOffered(state: State, ctx: CallContext, key: string, to: SpokenTo): C.KindOffered | null {
   const [of, there] = [kindNow(state.handle, key), kindForOffice(state.handle, ctx, key, to)];
   if (of === null || there === null) return null;
-  const { kind, tier, evidenceSeeking, recognition, guide } = of;
-  return { kind, tier, evidenceSeeking, recognition, guide, ...there };
+  const { kind, label, tier, evidenceSeeking, recognition, guide } = of;
+  return { kind, label, tier, evidenceSeeking, recognition, guide, ...there };
 }
 /** The keys of the kinds there are now: the profiles' in their order, then the product's own they don't have. */
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile

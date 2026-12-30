@@ -12,6 +12,7 @@ import {
   type ItemRef,
 } from "@civicsmith/kernel-notice";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import { wholeRestriction } from "@civicsmith/kernel-record";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import { actionOf } from "@civicsmith/slice-action";
 import { entityOf } from "@civicsmith/substrate-entities";
@@ -22,6 +23,7 @@ import { PACKAGE_NAME } from "./declare.ts";
 import { type EdgeRead, edgesOf, type Fact, sameFact, sinceOf } from "./edges.ts";
 import { type Seen, seenIn } from "./eyes.ts";
 import { answerStage } from "./judging.ts";
+import { heldNorms, type Line, normsOf } from "./line.ts";
 import { escalationRows } from "./listing.ts";
 import { changePursuit, takeUpEscalation } from "./pursuing.ts";
 import { pageOf, type State } from "./state.ts";
@@ -73,8 +75,18 @@ function raisedAt({ stands }: Seen, facts: readonly Fact[]): Item<C.StagePropose
 
 // ---- whom it asks ----
 
+/** Each thing that how a norm of the line reads turns on, and what its earlier outcomes went by, which whoever is told that
+ *  it reads as not followed need not see. */
+const restsOn = (state: State, line: Line): readonly Id<string>[] => {
+  const held = heldNorms(state, line);
+  return [...normsOf(line).keys()].flatMap((key) => {
+    const one = held.get(key);
+    return one === undefined ? [] : [...one.rests, ...(one.reads === "not_followed" ? [] : one.rested)];
+  });
+};
 /** Whoever took it up last, whoever opened it, or the project's active owners: the first who take part in the project,
- *  and in that of an action that met it, where it is of one. */
+ *  and in that of an action that met it, where it is of one; and who may see how each norm of the line reads, since nothing
+ *  is proposed to anybody else. */
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
 // canon:149fhq — Any member who can see an item may take it up by one act, which routes its to-dos to them
 function addressed(state: State, ctx: CallContext, one: Seen, facts: readonly Fact[]): Addressed {
@@ -83,8 +95,13 @@ function addressed(state: State, ctx: CallContext, one: Seen, facts: readonly Fa
     const held = action === null ? null : actionOf(actions, ctx, action);
     return held?.ok ? held.value.project : null;
   });
+  const limits = restsOn(state, one.line)
+    .map((thing) => wholeRestriction(state.given.record, thing) ?? [])
+    .filter((only) => only.length > 0);
   const takesPart = (member: Actor) =>
-    joined(one.project, member) && projects.some((project) => project === null || joined(project, member));
+    joined(one.project, member) &&
+    projects.some((project) => project === null || joined(project, member)) &&
+    limits.every((only) => only.some((project) => joined(project, member)));
   const whose = whoseIs(state, one).find(takesPart);
   if (whose !== undefined) return [{ to: "member", member: whose }];
   const [first, ...others] = (owners(one.project)?.active ?? [])
@@ -152,7 +169,7 @@ export const producer = (state: State): ItemProducerSpec => ({
       "items",
       { after, limit },
       (under, most) => escalationRows(state, { line: null, project: null }, under, most),
-      (row) => itemOf(state, ctx, row),
+      (row) => itemOf(state.during(ctx), ctx, row),
     );
     return page.ok ? accept(page.value) : refuse(page.code as string as ForeignCode);
   },

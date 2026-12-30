@@ -6,9 +6,9 @@ import { itemReader } from "@civicsmith/kernel-notice";
 import type { Op } from "@civicsmith/kernel-ops";
 import { fileToDocket, filings, readFiling, takeBackFiling } from "@civicsmith/slice-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import type { CallerName } from "@civicsmith/world-docket";
-import { OFFICE, published } from "@civicsmith/world-docket/cases";
-import { claimsSetAside, fileSubmission, setClaimAside } from "../../contract.ts";
+import { type CallerName, TIPS } from "@civicsmith/world-docket";
+import { OFFICE, publish, published } from "@civicsmith/world-docket/cases";
+import { claimsSetAside, fileSubmission, sentToCase, setClaimAside } from "../../contract.ts";
 import { readAll } from "./todos.ts";
 import { type World, world } from "./world.ts";
 
@@ -80,6 +80,59 @@ const howMany = async (w: World, of: string) =>
   (await w.done("dee", filings, { case: of, stands: null, after: null, limit: 50 })).items.length;
 
 export const Cases = casesObject({
+  // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
+  // canon:m3nb22 — A count is a disclosure
+  "what was sent to one case and waits is read a page at a time, those who claim standing first, and nothing else is":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { case: of, finding } = await published(w);
+      const second = await publish(w, { project: TIPS, findings: [finding] });
+      assert.deepEqual(await w.done("dee", sentToCase, { case: of, after: null, limit: 5 }), { items: [], next: null });
+      const neighbor = await w.sent(of, "I was there.", "other", "A neighbor", "guest-2");
+      const lessee = await w.sent(of, "We hold the lease.", "holder", "Pier One LLC", "guest-3");
+      const subject = await w.sent(of, "We voted.");
+      const aside = await w.sent(of, "It wasn't us.", "subject", "Somebody", "guest-2");
+      await w.sent(second.case, "We voted there too.");
+      w.clock.advance(1000);
+      const later = await w.sent(of, "So was I.", "other", "Another neighbor", "guest-3");
+      const page = (after: string | null, limit: number, who: CallerName = "dee", on: string = of) =>
+        w.ask(who, sentToCase, { case: on, after, limit });
+      const read = async (after: string | null, limit: number, who?: CallerName) => {
+        const answer = await page(after, limit, who);
+        assert.ok(answer.ok);
+        return { ...answer.value, items: answer.value.items.map(({ item, as, name }) => [item, as, name]) };
+      };
+      // One that an act was stopped over, before the inbox marked it, waits no more and takes no place on a page.
+      await stopped(state, () =>
+        w.ask("bo", setClaimAside, { item: aside, because: "not_from_them", reason: "They say so." }),
+      );
+      assert.equal(await statusOf(w, aside), "new");
+      const first = await read(null, 2);
+      assert.deepEqual(first.items, [
+        [subject, "subject", OFFICE],
+        [lessee, "holder", "Pier One LLC"],
+      ]);
+      const rest = await read(first.next, 1);
+      assert.deepEqual(rest.items, [[neighbor, "other", "A neighbor"]]);
+      assert.deepEqual(await read(rest.next, 1), { items: [[later, "other", "Another neighbor"]], next: null });
+      assert.equal(((await page(first.next, 2, "dee", second.case)) as { code?: string }).code, "position_malformed");
+      assert.equal(((await page(null, 2, "stranger")) as { code?: string }).code, "class_refused");
+
+      // The same once more is refused as its file is a document already, which says that nobody can discard it.
+      assert.match(await filed(w, "ann", subject, response(w, of)), /^DFIL-/);
+      const again = await w.sent(of, "We voted.", "subject", OFFICE, "guest-3");
+      assert.equal(await filed(w, "ann", again, response(w, of)), "filed_already");
+      const { items } = await w.done("dee", sentToCase, { case: of, after: null, limit: 9 });
+      assert.deepEqual(
+        items.map(({ item, document }) => [item, document !== null]),
+        [
+          [again, true],
+          [lessee, false],
+          [neighbor, false],
+          [later, false],
+        ],
+      );
+    },
   // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
   // canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
   "any member who holds contribute files what the subject sent, once, whoever else files it at the same time or after":

@@ -8,6 +8,7 @@
   "references": [
     { "path": "../../found/calc" },
     { "path": "../../found/jurisdictions" },
+    { "path": "../../found/rule-questions" },
     { "path": "../../intake/addresses" },
     { "path": "../../kernel/dimension" },
     { "path": "../../kernel/grammar" },

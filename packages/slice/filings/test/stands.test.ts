@@ -13,11 +13,8 @@ import {
   proposalState,
   SENTENCE_MOVES,
   sentenceState,
-  TEMPLATE_MOVES,
   TEXT_MOVES,
   type TextMove,
-  VERSION_MOVES,
-  versionState,
 } from "../src/stands.ts";
 
 /** What each state comes to by each move, `null` where the move is not open to it. */
@@ -29,7 +26,7 @@ const walked = <S extends string, M extends string>(
     (Object.keys(table) as S[]).map((state) => [state, moves.map((move) => table[state][move] ?? null)]),
   );
 
-test("a text, a version, a blank and a template move by nothing but what their tables name", () => {
+test("a text and a blank move by nothing but what their tables name", () => {
   const moves: readonly TextMove[] = ["revised", "approved", "approval_taken_back", "sent", "entry_taken_back"];
   assert.deepEqual(walked(TEXT_MOVES, moves), {
     not_sent: ["not_sent", "not_sent", "not_sent", "sent", null],
@@ -39,15 +36,7 @@ test("a text, a version, a blank and a template move by nothing but what their t
     moves.map((move) => mayMove("sent", move)),
     [false, false, false, false, true],
   );
-  assert.deepEqual(walked(VERSION_MOVES, ["put_in_use", "taken_out", "expunged"]), {
-    in_use: [null, "out", "expunged"],
-    out: ["in_use", null, "expunged"],
-    expunged: [null, null, null],
-  });
-  assert.deepEqual(walked(TEMPLATE_MOVES, ["retired"]), { in_use: ["retired"], retired: [null] });
   assert.deepEqual(walked(BLANK_MOVES, ["expunged"]), { open: [null], filled: ["expunged"], expunged: [null] });
-  const uses = [true, false].flatMap((held) => [true, false].map((inUse) => versionState({ held, inUse })));
-  assert.deepEqual(uses, ["in_use", "out", "expunged", "expunged"]);
   assert.deepEqual([null, { held: true }, { held: false }].map(blankState), ["open", "filled", "expunged"]);
 });
 

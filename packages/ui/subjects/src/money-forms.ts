@@ -28,10 +28,22 @@ import { checksOn } from "./money-checks.ts";
 import { amountOf, cleared, hasMoved, type MoneyView, partySaid, uncountedInForm, type WhomKey } from "./money-page.ts";
 import { standingBrief, standingFields, standingGiven } from "./money-standing.ts";
 import { OPS } from "./ops.ts";
-import { atTimes, inLine, menu, menuAtOnce, moneyAt, type Named, note, pager, spanGiven, timelineOf } from "./parts.ts";
+import {
+  atTimes,
+  inLine,
+  menu,
+  menuAtOnce,
+  moneyAt,
+  type Named,
+  note,
+  pager,
+  spanGiven,
+  timelineOf,
+  wentIn,
+} from "./parts.ts";
 import { eventSaid } from "./timeline-page.ts";
 
-const KINDS = {
+export const KINDS = {
   revenue: "receipt",
   expenditure: "outlay",
   transfer: "outlay",
@@ -47,8 +59,8 @@ const KINDS = {
   fee_charged: "receipt",
   other: null,
 } as const satisfies Readonly<Record<MoneyKind, "receipt" | "outlay" | null>>;
-const PHASES = ["proposed", "adopted", "adjusted", "actual"] as const satisfies readonly Phase[];
-const STAGES = {
+export const PHASES = ["proposed", "adopted", "adjusted", "actual"] as const satisfies readonly Phase[];
+export const STAGES = {
   outlay: ["encumbered", "incurred", "paid"],
   receipt: ["assessed", "collected"],
 } as const satisfies Readonly<Record<string, readonly Stage[]>>;
@@ -63,7 +75,7 @@ const CLASSES = [
   "net_investment_in_capital_assets",
   "unrestricted",
 ] as const satisfies readonly BalanceClass[];
-const choicesOf = (codes: readonly Parameters<typeof codeWord<"money">>[1][]): readonly Choice[] =>
+export const choicesOf = (codes: readonly Parameters<typeof codeWord<"money">>[1][]): readonly Choice[] =>
   codes.map((value) => ({ value, words: said(codeWord("money", value)) }));
 
 const HOLDERS: readonly EntityKind[] = ["institution", "body", "office"];
@@ -268,14 +280,24 @@ function itsEvent(view: MoneyView, name: string, moved: boolean): View {
 // canon:tkg27c — The member starts a money trail and includes or leaves out each item with a reason
 export function bringIn(view: MoneyView, set: string, known: ReadonlySet<string>): View {
   const { readings, memory, remember } = view;
+  const toBring = (items: readonly MoneyFact[]): readonly MoneyFact[] =>
+    items.filter(({ id, withdrawn }) => withdrawn === null && !known.has(id));
   return together(
     whomIn(view, "of", "screen.money.bring-whom", "screen.money.bring-help"),
+    wentIn(
+      atTimes(readings.brought),
+      ({ given: { items, removed } }) => [
+        ...removed,
+        ...toBring(items).flatMap(({ standingRemoved }) => standingRemoved),
+      ],
+      view.liking.language,
+    ),
     memory.whom.of.chosen === null
       ? null
       : state(
           atTimes(readings.brought) ?? { is: "waiting" },
           ({ given: { items, next }, names }: Named<{ items: readonly MoneyFact[]; next: string | null }>) => {
-            const others = items.filter(({ id, withdrawn }) => withdrawn === null && !known.has(id));
+            const others = toBring(items);
             return together(
               others.length === 0
                 ? note(

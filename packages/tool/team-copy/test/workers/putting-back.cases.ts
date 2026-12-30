@@ -149,7 +149,6 @@ export const Cases = casesObject({
         civicsmith,
         w.own,
       );
-    assert.deepEqual((await letIn("fay")).keys, ["refused.other"], "nothing was put back yet");
     const { lines } = await putBack(w, folder);
     assert.deepEqual(
       lines.slice(-2).map((line) => line.split("|")[0]),

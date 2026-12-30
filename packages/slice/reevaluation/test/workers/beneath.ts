@@ -159,7 +159,6 @@ import { actor, at, CALLERS, type CallerName, DUES, MINE, PROJECTS, run, SIGHTS,
 
 const kind = (k: KindRegistration["kind"], over: Partial<KindRegistration> = {}): KindRegistration => ({
   kind: k,
-  unbound: "undetermined",
   imposes: false,
   restrictable: false,
   textKeptInTeam: null,
@@ -979,6 +978,7 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
     organisations,
     norms,
     obligations,
+    time,
     analysis,
     contribute,
     position,

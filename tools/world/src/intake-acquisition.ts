@@ -7,8 +7,8 @@ import { looksOf } from "./slice-looks.ts";
 import { tiesOf } from "./substrate-ties.ts";
 import { keptOf, starter, value, type World } from "./world.ts";
 
-/** Acquisition and the packages that share its work: they read texts, and no scan or PDF, for which there is no worker
- *  here. */
+/** Acquisition and the packages that share its work: they read texts, small PDFs, and a scan where the test gives a
+ *  worker that reads one (`Given.ocr`). */
 const started = starter("intake-acquisition", (w) => {
   const kept = keptOf(w);
   const family = startAcquisitionFamily({
@@ -20,7 +20,7 @@ const started = starter("intake-acquisition", (w) => {
     safety: safetyOf(w),
     looks: looksOf(w),
     pdf: null,
-    ocr: null,
+    ocr: w.ocr as Parameters<typeof startAcquisitionFamily>[0]["ocr"],
     build: "build-1",
     view: () => w.jurisdiction().view,
     contribute: w.authority.contribute,

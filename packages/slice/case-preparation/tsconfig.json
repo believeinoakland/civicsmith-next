@@ -7,6 +7,9 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/rule-questions"
+    },
+    {
       "path": "../../intake/file-safety"
     },
     {
@@ -38,6 +41,9 @@
     },
     {
       "path": "../../substrate/organisations"
+    },
+    {
+      "path": "../case-check-forms"
     },
     {
       "path": "../case-checks"

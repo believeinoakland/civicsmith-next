@@ -2,7 +2,7 @@
 // cites it, and is disclosed with whose it is.
 import assert from "node:assert/strict";
 import { readBundle } from "@civicsmith/kernel-record";
-import { determine, type FindingAsked } from "@civicsmith/slice-determinations";
+import type { FindingAsked } from "@civicsmith/slice-determinations";
 import {
   acceptImported,
   expungeImported,
@@ -25,13 +25,14 @@ import {
   startStandingActs,
 } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { MINUTE, starter, TIPS, value, type World } from "@civicsmith/world";
+import { MINUTE, starter, value, type World } from "@civicsmith/world";
 import { captureFamilyOf, reviewingOf } from "@civicsmith/world/intake-capture";
 import { fetchingOf, pagesOf } from "@civicsmith/world/intake-fetch";
 import { safetyOf } from "@civicsmith/world/intake-file-safety";
 import { provenanceOf } from "@civicsmith/world/kernel-provenance";
 import { passage } from "@civicsmith/world/slice-content";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
+import { judged } from "@civicsmith/world-determinations/cases";
 import { CASE, caseOf, LEASED, Publisher, pack, TEAM } from "@civicsmith/world-imported";
 import { beneathArrivalsOf } from "@civicsmith/world-stances/reevaluating";
 import { beforePreparing, briefingOf, disclosuresFor, FILINGS_PACKAGE } from "../../contract.ts";
@@ -103,23 +104,8 @@ export const Cases = casesObject({
       value(registerWrittenOn(beneathArrivalsOf(w).within, () => null));
       const its = await oneOfEach(w);
       const asked = await accepted(w);
-      const says = (await passage(w, its.document, 0)) as never;
-      const did = (await passage(w, its.document, 1)) as never;
-      const { determination } = await w.done("ann", determine, {
-        ...{
-          project: TIPS,
-          act: { event: its.event, office: its.office, shownBy: [did] },
-          cause: null,
-          comparison: null,
-        },
-        findings: [asked],
-        norms: [
-          {
-            ...{ norm: its.norm, portion: null, outcome: "noncompliant", questions: [] },
-            rows: [{ requires: says, did: { piece: did }, reading: "diverges", note: null }],
-          },
-        ],
-      });
+      const act = { event: its.event, office: its.office, shownBy: [await passage(w, its.document, 1)] };
+      const determination = await judged(w, { ...act, findings: [asked], rule: its.rule }, "noncompliant");
       const rests = [{ on: { determination }, as: "rests_on" }] as never;
       const action = await opened(w, its.office, { rests });
       const given = await w.done("bo", beforePreparing, { action, purpose: { for: "chance_to_fix" } });

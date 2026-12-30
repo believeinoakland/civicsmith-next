@@ -349,7 +349,11 @@ export async function world(
       ),
     );
     const hold = value(bindRecordPackage(record, scopes.meaning, ENTITIES_PACKAGE, []));
-    value(registerEntitiesExpunged(entities, value(bindSchedulerPackage(scheduler, ENTITIES_PACKAGE)), hold));
+    value(
+      registerEntitiesExpunged(entities, value(bindSchedulerPackage(scheduler, ENTITIES_PACKAGE)), hold, {
+        fill: (bytes) => void crypto.getRandomValues(bytes as Uint8Array<ArrayBuffer>),
+      }),
+    );
     await startScheduler(scheduler);
     return (ctx) => {
       const by = { producedBy: { component: CAPTURES.name, version: "1.0.0" }, actor: ctx.caller };

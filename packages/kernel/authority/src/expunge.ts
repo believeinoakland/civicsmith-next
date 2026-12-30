@@ -17,6 +17,7 @@ import {
 import type * as C from "../contract.ts";
 import * as args from "./args.ts";
 import { Authority, add, exec, type Session } from "./authority.ts";
+import { removalBallot } from "./ballots.ts";
 import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
 import { tellStake } from "./marks.ts";
@@ -24,7 +25,7 @@ import { accept, refuse } from "./outcome.ts";
 import { everAsked } from "./participation.ts";
 import { historyRead } from "./projects.ts";
 import { inFull, seenBy } from "./seen.ts";
-import { HISTORY, MARKS, OWNER_VOTES, PARTICIPANTS, REQUESTS, UNDER_HOLD } from "./tables.ts";
+import { HELD_REASONS, HISTORY, MARKS, OWNER_VOTES, PARTICIPANTS, REQUESTS, UNDER_HOLD } from "./tables.ts";
 import { placeOf } from "./words.ts";
 
 /** A row whose words are to go: its table, its key, and how it is written again without them. */
@@ -96,6 +97,18 @@ const ownerVoteHeld = (row: Row): Held => ({
     ),
 });
 
+/** The reason of one who voted on an owner and owns the project no more, without it. */
+const reasonHeldOf = (row: Row): Held => ({
+  table: HELD_REASONS,
+  key: { project: row.project ?? null, entry: row.entry ?? null },
+  again: (tx) =>
+    void exec(
+      tx,
+      sql`INSERT INTO ${HELD_REASONS} (project, entry, target, voter, at) VALUES (${row.project ?? null},
+        ${row.entry ?? null}, ${row.target ?? null}, ${row.voter ?? null}, ${row.at ?? null})`,
+    ),
+});
+
 /** The words of one name, where they are held and the member may read them; else none. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 function named(auth: Authority, { member }: Session, project: C.ProjectId, words: string): Found | null {
@@ -136,12 +149,14 @@ function named(auth: Authority, { member }: Session, project: C.ProjectId, words
   return only(entry(HISTORY, ["project", "entry"], row, { reason: null }));
 }
 
+const hasReason = ({ reason }: Row): boolean => (reason ?? "") !== "";
+
 /** The rows that hold the words of an item, or why the caller may not have them removed. */
 function find(
   auth: Authority,
   session: Session,
   item: C.WordsItem,
-): Outcome<Found, C.ProjectAbsent | C.NotAnOwner | C.NothingToExpunge> {
+): Outcome<Found, C.ProjectAbsent | C.NotAnOwner | C.RemovalVoteOpen | C.NothingToExpunge> {
   const { member } = session;
   let found: Found | null;
   const seen = seenBy(auth, member, item.project);
@@ -149,11 +164,18 @@ function find(
   if ("words" in item) found = named(auth, session, item.project, item.words);
   else if (seen?.position !== "owner") return refuse("not_an_owner");
   else {
+    const left = auth.rows(
+      sql`SELECT * FROM ${HELD_REASONS} WHERE project = ${item.project} AND target = ${item.votesOn}
+        AND reason IS NOT NULL`,
+    );
+    // canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
+    const open = removalBallot(auth, item.project, item.votesOn).votes;
+    if (open.some(hasReason) || (open.length > 0 && left.length > 0)) return refuse("removal_vote_open");
     const votes = auth.rows(
       sql`SELECT * FROM ${OWNER_VOTES} WHERE project = ${item.project} AND target = ${item.votesOn}
         AND reason IS NOT NULL`,
     );
-    found = { held: votes.map(ownerVoteHeld), stake: null };
+    found = { held: [...votes.map(ownerVoteHeld), ...left.map(reasonHeldOf)], stake: null };
   }
   return found === null || (found.held.length === 0 && found.stake === null)
     ? refuse("nothing_to_expunge")

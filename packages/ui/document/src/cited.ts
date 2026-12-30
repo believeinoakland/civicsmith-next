@@ -29,7 +29,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { besidePassage, pieceOpened } from "./citing.ts";
-import { heldWhy, joined, placeOf, RUNNING, sentences, space, turning } from "./parts.ts";
+import { heldWhy, joined, placeOf, RUNNING, sentences, space, turning, wentFrom } from "./parts.ts";
 import { type DocumentView, type Pieces, type PiecesRead, type Resting, turnedIn, turner } from "./seen.ts";
 
 // ---- questions ----
@@ -96,7 +96,8 @@ export function whatCitesIt(view: DocumentView): View {
 // ---- passages, and what is said beside them ----
 
 type Piece = Pieces["given"]["items"][number];
-type Mark = NonNullable<Extract<Pieces["each"][number], { is: "read" }>["value"][number]>["marks"][number];
+type Marks = Extract<Pieces["each"][number], { is: "read" }>["value"][number];
+type Mark = Marks["marks"][number];
 
 /** What is said beside a passage because of what it conflicts with, and the way to see both sides. */
 // canon:6nq9zr — A stale mark, a qualifier and a tension are read wherever the side is shown, and never written onto it
@@ -142,9 +143,9 @@ function pieceRow(
   view: DocumentView,
   piece: Piece,
   read: PiecesRead["each"][number] | undefined,
-  marks: readonly Mark[],
-  more: boolean,
+  side: Marks | undefined,
 ): RowParts {
+  const { marks = [], more = false, removed = [] } = side ?? {};
   const { memory, remember } = view;
   const { address, place, madeBy, stale, current, typed, heldFrom, standing, hidden, part, machineRead } = piece;
   const opened = memory.open?.is === "piece" && memory.open.address === address;
@@ -154,6 +155,7 @@ function pieceRow(
     opened ? pieceOpened(view) : beside === null ? null : layout("small", beside),
     ...marks.map((mark) => paragraph(markShown(mark))),
     more ? said("screen.document.more-marks") : null,
+    wentFrom(view, removed),
   ].filter((one) => one !== null);
   return {
     key: `piece-${address}`,
@@ -203,7 +205,7 @@ export function passagesMarked(view: DocumentView): View {
               "sheet",
               ...items.map((piece, at) => {
                 const side = read?.is === "read" ? read.value[at] : undefined;
-                return row(pieceRow(view, piece, wordsOf(piece.address), side?.marks ?? [], side?.more ?? false));
+                return row(pieceRow(view, piece, wordsOf(piece.address), side));
               }),
             ),
         // Marks that could not be read are not said to be none.

@@ -4,6 +4,7 @@
 import { codeWord } from "@civicsmith/edge-words";
 import {
   act,
+  askedHere,
   called,
   empty,
   event,
@@ -26,11 +27,13 @@ import {
   section,
   state,
   strong,
+  subsection,
   tag,
   together,
   type View,
   written,
 } from "@civicsmith/ui-shell";
+import { accusesShown, hasGap, hasWords, lessWords, rewordingHead } from "./accusing.ts";
 import {
   changedAs,
   courtOver,
@@ -44,7 +47,7 @@ import {
   whyField,
 } from "./acting.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { asked, byWhom, line, projectNamed, space, untold, valueIn, valueOf } from "./parts.ts";
+import { asked, byWhom, line, projectNamed, space, untold, valueIn, valueOf, wentFrom } from "./parts.ts";
 import {
   claimSides,
   headKnown,
@@ -74,11 +77,14 @@ const missing = (what: Phrase): Missing => ({ missing: what });
 /** What a reading is worth, or what it would be were it accepted, which is a what-if. */
 // canon:nkb9cw — A "what if" over a basis is exploration, never a record value
 // canon:7t05mf — Every leg is needed by default; independent sufficiency is claimed set by set
-const worthOf = (read: Strength, { state: stands }: Listed): View =>
+const worthOf = (view: QuestionView, question: string, read: Strength, { state: stands }: Listed): View =>
   structureStated(read, { legs: read.axes.capture.legs })
-    ? strengthPlain(
-        read,
-        said(stands === "accepted" ? "screen.question.its-strength" : "screen.question.strength-if-accepted"),
+    ? together(
+        strengthPlain(
+          read,
+          said(stands === "accepted" ? "screen.question.its-strength" : "screen.question.strength-if-accepted"),
+        ),
+        wentFrom(view, question, read.removed),
       )
     : layout("small", said("screen.question.structure-first"));
 
@@ -149,9 +155,10 @@ function decidingOn(view: QuestionView, question: string, { name, state: stands,
   );
 }
 
-/** Taking up a reading that was suggested: as it is, or with words of the member's own; and setting it aside for good.
+/** Taking up a reading that was suggested: as it is, or with words of the member's own; and setting it aside.
  *  One that only a hidden project sees is shown to the whole team by it, which is asked for once that is so. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 // canon:3f1ekm — Every journey and screen is designed both ways, with and without the assistant
 function takingUp(view: QuestionView, { id, proposal }: Proposed): View {
   const { memory, remember } = view;
@@ -232,6 +239,9 @@ function takingUp(view: QuestionView, { id, proposal }: Proposed): View {
       `${key}-aside`,
       "screen.question.reject-suggestion",
       form(
+        proposal.legs.some(({ role }) => role === "cuts_against")
+          ? layout("note", said("screen.question.reject-published"))
+          : null,
         whyField(of("aside")),
         layout(
           "acts",
@@ -262,12 +272,13 @@ function suggestedShown(view: QuestionView, question: string, one: Listed, propo
     return [
       layout("small", said({ key: "screen.question.suggestion-rests", values: { count: basis.legs.length } })),
       ...shownOf(basis.legs, memory.every).map((leg) => {
-        const { words, from, notes } = saidOf(leg, known, question);
+        const { words, from, notes, went = [] } = saidOf(leg, known, question);
         return layout(
           "box",
           words,
           layout("small", line(said(codeWord("basis", leg.role)), ...from)),
           ...notes.map((note) => layout("small", note)),
+          wentFrom(view, question, [...went, ...leg.removed]),
           leg.note === null ? null : layout("small", said("screen.question.note"), space, written(`“${leg.note}”`)),
         );
       }),
@@ -305,6 +316,7 @@ function readingShown(view: QuestionView, question: Question, one: Listed, worth
     claims === null
       ? null
       : marksBeside(
+          { view, question: question.question },
           claimSides(question.question, view.memory, claims.given.items),
           claims.each[0],
           [{ claim: { question: question.question, version: one.name } }],
@@ -323,6 +335,7 @@ function readingShown(view: QuestionView, question: Question, one: Listed, worth
     says: [
       layout("small", written(description)),
       claim === null ? null : layout("small", said("screen.question.claims"), space, written(`“${claim}”`)),
+      accusesShown(view, question, one),
       layout(
         "small",
         line(
@@ -420,9 +433,28 @@ function writing(view: QuestionView, question: Question, shown: Shown): View | n
   const id = question.question;
   const of = (part: string): string => `reading-${part}-${shown.version ?? ""}-${memory.done}`;
   const known = knowingly(view, `reading-${shown.version ?? ""}`);
-  return fold(
-    "write-reading",
-    "screen.question.write-reading",
+  // What accuses in the reading shown is left out of what the form begins with, for the member to say there what happened.
+  const accuses = shown.account?.accuses ?? [];
+  const inClaim = accuses.filter((one) => one.in === "claim");
+  const inReasons = accuses.filter((one) => one.in === "reasons");
+  const isReworded = ({ label, statement }: (typeof grounds)[number]): boolean =>
+    hasWords(label, inReasons) || hasWords(statement ?? "", inReasons);
+  const ofSet = (part: string, label: string): string =>
+    of(`${part}-${grounds.findIndex((one) => one.label === label)}`);
+  const starts =
+    accuses.length === 0 || shown.account === null
+      ? null
+      : { ...shown.account, name: "", claim: lessWords(shown.account.claim ?? "", inClaim) || null };
+  /** A set of reasons as the new reading has it: one that accuses, in the member's other words. */
+  const setSaid = (given: Given, set: (typeof grounds)[number]) =>
+    isReworded(set)
+      ? {
+          label: hasWords(set.label, inReasons) ? typedIn(given, ofSet("set-name", set.label)) : set.label,
+          statement: typedIn(given, ofSet("set-why", set.label)),
+          drafted: null,
+        }
+      : set;
+  const body =
     read === null || !structureStated(read, shown.basis)
       ? layout("small", said("screen.question.structure-first"))
       : legs.length > shownOf(legs, memory.every).length
@@ -448,7 +480,24 @@ function writing(view: QuestionView, question: Question, shown: Shown): View | n
               },
               held: legs.map(({ leg }) => leg),
             }),
-            ...nameFields(of, null),
+            ...nameFields(of, starts),
+            ...grounds.filter(isReworded).flatMap(({ label, statement }) => [
+              hasWords(label, inReasons)
+                ? field({
+                    name: ofSet("set-name", label),
+                    label: "screen.question.set-name",
+                    help: "screen.question.set-name-help",
+                    takes: "line",
+                  })
+                : null,
+              field({
+                name: ofSet("set-why", label),
+                label: "screen.question.set-why",
+                takes: "lines",
+                ownWords: true,
+                ...(statement !== null && { starts: lessWords(statement, inReasons) }),
+              }),
+            ]),
             grounds.length === 0
               ? null
               : field({
@@ -468,16 +517,26 @@ function writing(view: QuestionView, question: Question, shown: Shown): View | n
                   const taken = given.ticked(of("legs"));
                   if ("missing" in words) return words;
                   if (taken.length === 0) return missing("screen.question.reading-takes-needed");
+                  const sets = grounds.flatMap((set) => {
+                    const here = legs.filter(({ leg, ground }) => ground === set.label && taken.includes(leg));
+                    return here.length === 0 ? [] : [{ ...setSaid(given, set), was: set.statement, cites: here }];
+                  });
+                  const hasLeft =
+                    starts !== null &&
+                    (hasGap(words.claim, shown.account?.claim ?? null) ||
+                      sets.some(({ statement, was }) => hasGap(statement, was)));
+                  if (hasLeft) return missing("screen.question.reword-needed");
+                  const named = sets.flatMap(({ label, statement, drafted, cites }) =>
+                    label === null ? [] : [{ label, legs: cites.map(({ leg }) => leg), statement, drafted }],
+                  );
+                  if (named.length < sets.length) return missing("screen.question.set-name-needed");
                   return {
                     question: id,
                     seen: question.seen,
                     derivedFrom: shown.version,
                     ...words,
                     legs: taken,
-                    grounds: grounds.flatMap(({ label, statement, drafted }) => {
-                      const here = legs.filter(({ leg, ground }) => ground === label && taken.includes(leg));
-                      return here.length === 0 ? [] : [{ label, legs: here.map(({ leg }) => leg), statement, drafted }];
-                    }),
+                    grounds: named,
                     regroupedWhy: typedIn(given, of("regrouped")),
                     drafted: null,
                     limited: known.said(given),
@@ -486,11 +545,19 @@ function writing(view: QuestionView, question: Question, shown: Shown): View | n
                 ...told(view, OPS.writeVersion),
                 refused: known.refused,
                 then: ({ written: { version } }) =>
-                  remember({ reading: { version: version.name }, without: null, done: memory.done + 1 }),
+                  remember({
+                    reading: { version: version.name },
+                    without: null,
+                    ...{ rewording: null, lit: null },
+                    done: memory.done + 1,
+                  }),
               }),
             ),
-          ),
-  );
+          );
+  // The form stands open for a member who pressed for it.
+  return shown.version !== null && memory.rewording === shown.version
+    ? subsection("screen.question.reword", rewordingHead(view, shown.version, accuses), body)
+    : fold("write-reading", accuses.length === 0 ? "screen.question.write-reading" : "screen.question.reword", body);
 }
 
 // ---- two beside each other ----
@@ -582,6 +649,7 @@ function comparing(view: QuestionView, question: Naming<Question>, shown: Shown,
               ...rows.map(([title, body]) => layout("stack", layout("small", strong(said(title))), body)),
               graded(one, chosen.first),
               graded(two, chosen.second),
+              wentFrom(view, id, [...one.removed, ...two.removed]),
               withheld ? layout("small", said("screen.question.compared-withheld")) : null,
             ];
           }),
@@ -645,7 +713,7 @@ export function readings(view: QuestionView, question: Naming<Question>, shown: 
                     worth === undefined || worth.is === "waiting"
                       ? null
                       : worth.is === "read"
-                        ? worthOf(worth.value, one)
+                        ? worthOf(view, given.question, worth.value, one)
                         : layout("small", said("screen.question.strength-unread"), space, untold(worth)),
                     stands(one.name),
                   );
@@ -690,6 +758,7 @@ export function readings(view: QuestionView, question: Naming<Question>, shown: 
       isWorked(given)
         ? layout("acts", act(OPS.askForVersions, { tone: "quiet", args: () => ({ question: given.question }) }))
         : null,
+      askedHere(view, ["versions"]),
     ),
     { means: "screen.question.readings-means" },
   );

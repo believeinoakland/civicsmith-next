@@ -71,6 +71,12 @@ export const startCaseEvidence: typeof C.startCaseEvidence = (start) => {
   return accept(held as C.Evidencing);
 };
 
+export const registerRuleEvidence: typeof C.registerRuleEvidence = (evidencing, reader) => {
+  const state = State.of(evidencing);
+  if (state.ruleEvidence !== null) return refuse("rule_evidence_registered");
+  state.ruleEvidence = reader;
+  return accept(true);
+};
 export const reachOf: typeof C.reachOf = (evidencing, ctx, asked) => reachIn(State.of(evidencing), ctx, asked);
 export const materialBehind: typeof C.materialBehind = (evidencing, material) =>
   behindOf(State.of(evidencing), material, "any");

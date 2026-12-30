@@ -28,6 +28,9 @@ export const startQuestionReading: typeof C.startQuestionReading = (start) => {
     recordTypes: INQUIRY_TYPES.map((one) => one.name),
     relationshipKinds: [{ name: "hunch", graded: false, hubBound: HUB_BOUND, class: "hunch" }],
     neighbours: hunchNeighbours(state, () => kind as RelationshipKindName),
+    // A hunch is a member's leg, seen still by how what it names stood when that went (`targetsSeen`).
+    // canon:tnxf4b — The removal of cited material is never silent
+    removed: () => [],
     find: questionsFound(state),
   });
   if (!dimension.ok)

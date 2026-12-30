@@ -260,6 +260,8 @@ test("a condition fits the field it names when the field can answer it, its valu
     ["capture", { is: "<=", value: "undetermined" }, false],
     ["capture", { is: "between", from: "A", to: "B" }, false],
     ["id", { is: "nearly", value: "x" }, false],
+    ["id", { is: "=", value: "x", or: ["y"] }, true],
+    ["state", { is: "=", value: "open", or: ["open"] }, false],
   ];
   for (const [name, condition, fits] of cases)
     assert.equal(fit(name, condition), fits, `${name} ${JSON.stringify(condition)}`);

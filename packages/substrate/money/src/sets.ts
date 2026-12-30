@@ -31,6 +31,11 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 export const seesProject = (ctx: CallContext, project: string): boolean =>
   ctx.sight.projects === "all" || (ctx.sight.projects as readonly string[]).includes(project);
 
+/** Whether the call may be told of a proposal, by the project in whose run the assistant made it. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+export const isToldOf = (ctx: CallContext, proposal: Row): boolean =>
+  proposal.project === null || seesProject(ctx, text(proposal.project));
+
 /** A contract the call names: an entity of kind `contract`, `entity_unknown` where none is held, or `not_a_contract`. */
 export function contractOf(state: MoneyState, ctx: CallContext, id: string | null): EntityId | "not_a_contract" {
   if (id === null) return "not_a_contract";
@@ -197,7 +202,7 @@ export function setView(state: MoneyState, ctx: CallContext, set: Row, at: Insta
   const proposed = state
     .rows(sql`SELECT * FROM ${PROPOSAL} WHERE money_set = ${id} AND uptake IS NULL AND aside_by IS NULL ORDER BY seq`)
     .filter((row) => at === null || compareInstants(text(row.made_at) as Instant, at) <= 0)
-    .filter((row) => seenRow(state, ctx, row.fact) !== null)
+    .filter((row) => isToldOf(ctx, row) && seenRow(state, ctx, row.fact) !== null)
     .filter((row) => !decidedSince(latest, row))
     .map((row) => ({
       proposal: text(row.id) as WorkProposalId,

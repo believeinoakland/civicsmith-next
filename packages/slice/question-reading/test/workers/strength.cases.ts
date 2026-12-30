@@ -67,6 +67,9 @@ export const Cases = casesObject({
     ]);
     assert.ok(!JSON.stringify(some).includes(kept.leg) && !JSON.stringify(some).includes(hunch.leg));
     assert.equal(all.axes.testimony.state, "unrated");
+    // canon:ang3nk — Every finding in a case has at least one piece of evidence for it that counts
+    assert.deepEqual(all.support, { state: "counts", legs: [open.leg, kept.leg] });
+    assert.deepEqual(some.support, { state: "counts", legs: [open.leg] });
   },
 
   // canon:1agfmv — Across legs all needed, strength is the weakest; across independent grounds, the strongest ground
@@ -503,7 +506,14 @@ export const Cases = casesObject({
         within: null,
       });
       await t.done("ann", linkUse, { obligation, event: waived.id, linked: true, reason: "It cites the rule." });
-      const uses = await t.done("ann", freezeUses, { office: null, from: null, to: null, focus: null });
+      const uses = await t.done("ann", freezeUses, {
+        powers: null,
+        classBy: null,
+        office: null,
+        from: null,
+        to: null,
+        focus: null,
+      });
       assert.deepEqual(await counts({ table: uses.table.key }), [
         ["counted", false],
         ["undetermined", false],
@@ -643,7 +653,10 @@ export const Cases = casesObject({
     );
     const version = await basisRead(t.w.reading, ann, before, before.versions[0] as HeldVersion);
     assert.deepEqual([version.strength.version, version.strength.structure], ["First", "stated"]);
-    assert.deepEqual(await conclusionRead(t.w.reading, ann, before), { ...before.conclusion, conditions: [] });
+    assert.deepEqual(await conclusionRead(t.w.reading, ann, before), {
+      ...{ ...before.conclusion, conditions: [] },
+      support: { state: "counts", legs: [own.leg] },
+    });
     await t.write(beneath.id, { state: "deferred" }, { did: "set_aside", said: { reason: "Later." } });
     const { conditions } = await conclusionRead(t.w.reading, ann, before);
     assert.deepEqual(

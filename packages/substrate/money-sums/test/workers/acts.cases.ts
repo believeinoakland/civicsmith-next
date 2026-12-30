@@ -73,7 +73,7 @@ export const Cases = casesObject({
     ]);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a check's parameter and a detector's version that govern by a passage of the document rest on it, until another act replaces them":
     async (s) => {
       const w = await world(s);

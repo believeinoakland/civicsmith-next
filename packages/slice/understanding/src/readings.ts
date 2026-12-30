@@ -89,7 +89,7 @@ export const isHypothesis: typeof C.isHypothesis = (id) => id.startsWith("HYP-")
 
 /** A hypothesis is seen by who sees its question, all it names, and, where it is held for a hidden project, that; so
  *  what somebody outside sees of it is told by how each of these stands with them. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const restingReader =
   (handle: C.Understanding): RestingReader =>
   (documents, within, projects) => {

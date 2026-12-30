@@ -163,6 +163,8 @@ export type BoundNames = {
     | "worker_bytes"
     | "need_mb"
     | "page_content"
+    /** What one picture of a PDF comes to once its stream is inflated. */
+    | "picture_stream"
     | "object_stream"
     | "cmap"
     | "embedded_file"
@@ -181,7 +183,11 @@ export type BoundNames = {
     | "image_placements"
     /** The links one range of a PDF gathers before it ends. */
     | "range_links"
-    | "info_string";
+    | "info_string"
+    /** What one object of a PDF may weigh in memory once it is parsed, and what a walk holds of several together. */
+    | "object_weight"
+    /** What one part of a reading of a PDF may read, over and over, beside what its length allows it. */
+    | "work_bytes";
   readonly image:
     | "pixels"
     | "edge"
@@ -190,6 +196,8 @@ export type BoundNames = {
     | "cover_bytes"
     | "picture_frame"
     | "working_set"
+    /** What the bitmaps of a JBIG2 picture that live at once come to, a byte a point. */
+    | "bitmaps"
     | "retained_objects"
     | "picture_source"
     | "rows_pixels"

@@ -125,7 +125,8 @@ export const FURNITURE = table(
 // ---- suggestions ----
 
 /** A suggestion that a held capture bears on a question (`state.ts`, table 2). `connects` is a list, as JSON, of what was
- *  given as connecting them. */
+ *  given as connecting them. Who dismissed it and when, and of one so ended who took it up since and when, are kept;
+ *  `NULL` for one dismissed before that was, and for one taken up as it stood. */
 export const SUGGESTION = table(
   "suggestion",
   (t) => [
@@ -140,6 +141,17 @@ export const SUGGESTION = table(
     {
       step: 2,
       statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN run TEXT`, sql`ALTER TABLE ${t} ADD COLUMN ended INTEGER`],
+    },
+    // The project that its run was over, which alone is told of it; `NULL` for a run over none.
+    { step: 3, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN project TEXT`] },
+    {
+      step: 4,
+      statements: (t) => [
+        sql`ALTER TABLE ${t} ADD COLUMN dismissed_by TEXT`,
+        sql`ALTER TABLE ${t} ADD COLUMN dismissed_at TEXT`,
+        sql`ALTER TABLE ${t} ADD COLUMN taken_by TEXT`,
+        sql`ALTER TABLE ${t} ADD COLUMN taken_at TEXT`,
+      ],
     },
   ],
 );

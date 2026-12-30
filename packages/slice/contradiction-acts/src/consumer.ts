@@ -4,8 +4,9 @@
 import { documentsGone } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { whenExpunged } from "@civicsmith/kernel-passages";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
-import { sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import { armCiting, handBack } from "@civicsmith/slice-citing";
 import { contentNamed, type ObservationPosition, observationsChangedAfter } from "@civicsmith/slice-content";
 import { noteHandedBack, questionsToHandBack } from "@civicsmith/slice-contradiction";
@@ -24,12 +25,14 @@ import {
   strongestByDocument,
 } from "@civicsmith/substrate-entities";
 import { type FactPosition, factOf, factsChangedAfter, type MoneyFact } from "@civicsmith/substrate-money";
+import { PRODUCED_BY } from "./names.ts";
 import { must } from "./outcome.ts";
 import { concernsOf, readFrom } from "./reads.ts";
 import { type ActsState, runIn, setReached } from "./state.ts";
 import {
   EXPLORED,
   EXPLORED_BY,
+  EXPUNGED,
   HELD_ABOUT,
   HELD_AMOUNT,
   HELD_CLAIM,
@@ -163,6 +166,45 @@ function dropGone(turn: Turn, things: readonly string[]): void {
   for (const { fact } of runIn(tx, sql`SELECT fact FROM ${HELD_AMOUNT} WHERE document IS NULL`))
     takeFact(turn, String(fact));
 }
+
+/** The rows made from what a document said: those of the questions that cite it, whom it concerns, and the amounts read
+ *  from it or from a table, which names no document here. */
+function madeFrom(rows: (statement: Statement) => readonly Row[], document: string) {
+  const questions = rows(
+    sql`SELECT DISTINCT question FROM ${HELD_LEG} WHERE kind = 'content' AND target = ${document}`,
+  );
+  const concerns = rows(sql`SELECT 1 AS held FROM ${HELD_CONCERN} WHERE document = ${document} LIMIT 1`);
+  const facts = rows(sql`SELECT fact FROM ${HELD_AMOUNT} WHERE document = ${document} OR document IS NULL`);
+  return { questions, concerns, facts };
+}
+/** The consumer `contradiction-pairs-expunged`: of a letter whose file gave way, every row made from it is made anew as
+ *  things stand, so that nothing stays of what was read in the old file. No litigation hold is asked, as for a document
+ *  expunged: these are made from what others hold, who ask it. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export const filesGone = (state: ActsState): ConsumerSpec =>
+  whenExpunged({
+    ...{ store: state.given.store, record: state.given.record, clock: state.given.clock },
+    ...{ producedBy: PRODUCED_BY, name: "contradiction-pairs-expunged", phase: PHASE, tables: EXPUNGED },
+    files: true,
+    held: (tx, _ctx, went) =>
+      went.filter(
+        (one) =>
+          one.went === "file" &&
+          Object.values(madeFrom((statement) => runIn(tx, statement), one.document)).some((rows) => rows.length > 0),
+      ),
+    marks: (tx, _ctx, went) => {
+      const turn = { state, tx, whole: state.given.whole() };
+      for (const { document } of went) {
+        const { questions, facts } = madeFrom((statement) => runIn(tx, statement), document);
+        runIn(tx, sql`DELETE FROM ${HELD_CONCERN} WHERE document = ${document}`);
+        for (const { question } of questions) takeQuestion(turn, String(question) as Id<string>);
+        for (const { fact } of facts) takeFact(turn, String(fact));
+      }
+    },
+    remove: () => {},
+    under: [],
+    stays: () => [],
+  });
 
 // ---- the feeds ----
 

@@ -8,7 +8,13 @@ import type { CommentId } from "@civicsmith/slice-case-drafts";
 import type { evidenceStill } from "@civicsmith/slice-case-evidence";
 import { type RecordCheck, recordsNamed } from "@civicsmith/slice-case-judging";
 import type { EntryRef } from "@civicsmith/slice-public-docket";
-import { type EditionRefusal, editionAsSigned, editionsOf, editionsOfFinding } from "@civicsmith/slice-publication";
+import {
+  type EditionRefusal,
+  editionAsSigned,
+  editionsOf,
+  editionsOfFinding,
+  ruleFiles,
+} from "@civicsmith/slice-publication";
 import { type EvidencePart, type GrantId, saidExpunged } from "@civicsmith/slice-review-copies";
 import { tiesMark } from "@civicsmith/substrate-organisations";
 import { findingKey } from "./chain.ts";
@@ -61,11 +67,14 @@ const lapsed = (judging: Judging, why: Judging["still"]["lapsed"][number]["why"]
   judging.still.lapsed.filter((one) => one.why === why).map(({ material }) => materialAt(judging, material));
 /** Of a case prepared before, a part it states otherwise than the record gives it now. A part that can't be read now is
  *  wanted (`readable`), and is not held to be another. */
-const differs = <P extends keyof CaseDocument>(
+const differs = <P extends EvidencePart>(
   { document, now, kept }: Judging,
   part: P,
   of: (value: CaseDocument[P]) => unknown = (value) => value,
-): boolean => kept !== null && !now.undrawn.has(part as never) && !same(of(document[part]), of(now.document[part]));
+): boolean => kept !== null && !now.undrawn.has(part) && !same(of(document[part]), of(now.document[part]));
+
+const leftOutDiffers = ({ document, now, kept }: Judging): boolean =>
+  kept !== null && !now.undrawn.has("determinations") && !same(document.rulesLeftOut, now.document.rulesLeftOut);
 
 type Leg = CaseDocument["chain"][number]["legs"][number];
 /** Of a case prepared before, each leg that states something otherwise than the record gives it now. */
@@ -85,12 +94,6 @@ const bindingOf = (leg: Leg): unknown => {
   const { binding } = leg.standard;
   const because = "because" in binding ? String(binding.because).replace(/^as of \d{4}-\d\d-\d\d, /, "") : null;
   return { ...leg.standard, binding: { ...binding, because } };
-};
-/** What a member answered of a finding against an office. What its two sides say is their legs', and is told of those. */
-const answerIn = ({ againstOffice: against }: CaseDocument["chain"][number]): unknown => {
-  if (against === null) return null;
-  const { criteria, condition } = against;
-  return { ...against, criteria: criteria.legs, condition: condition.legs };
 };
 /** What a leg states of a thing the record derives. How the member who asserted it is named is another check's. */
 const derivedIn = (leg: Leg): unknown => {
@@ -140,6 +143,13 @@ export const saidGone = ({ given }: State, project: Id<string>, { comments, gran
     comments: comments as readonly CommentId[],
     grants: grants as readonly GrantId[],
   });
+/** Each determination of which a rule goes by a list, or by the profile of its place, that this copy ships no more: a
+ *  release corrected it, and nothing is worked out by another. */
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+export const filesOutdated = (document: CaseDocument): readonly Found[] =>
+  [...new Set(ruleFiles(document).outdated.map(({ at }) => at.determination))].map((determination) => ({
+    determination,
+  }));
 type OfText = Pick<Judging, "state" | "ctx" | "project" | "document">;
 /** The parts each of the next checks goes by: nothing is judged of the case where one of them couldn't be stated, and
  *  stands empty. */
@@ -211,14 +221,11 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
     if (kept === null) return unconcluded;
     const [stood, stands] = [new Map(kept.stands), new Map(now.pins.stands)];
     const worth = new Map(document.findings.map(({ key, strength }) => [key, strength]));
-    const answers = ({ chain }: CaseDocument) => new Map(chain.map((one) => [one.key, answerIn(one)]));
-    const [answered, answer] = [answers(document), answers(now.undrawn.has("chain") ? document : now.document)];
     const moved = kept.findings.flatMap(({ question, key, role }) => {
       const strength = now.chain.strengths.get(question);
       const isOther = stood.get(question) !== stands.get(question);
       const isWorth = role !== null && strength !== undefined && !same(strength, worth.get(key));
-      const isAnswered = same(answered.get(key), answer.get(key));
-      return isOther || isWorth || !isAnswered ? [{ finding: key }] : [];
+      return isOther || isWorth ? [{ finding: key }] : [];
     });
     const legs = [...legsDiffering(judging, derivedIn), ...derivedMoved(judging, kept)];
     return [...unconcluded, ...moved, ...legs, ...(differs(judging, "bar") ? [{}] : [])];
@@ -355,7 +362,13 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
     });
   },
   actions_misstated: (judging) => (differs(judging, "actions") || differs(judging, "risk") ? [{}] : []),
-  determination_misstated: (judging) => (differs(judging, "determinations") ? [{}] : []),
+  // What is said to be left out though it points the other way stands with what was determined, and is unread with it. That
+  // a rule was left out is no fault.
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  determination_misstated: (judging) => [
+    ...(differs(judging, "determinations") || leftOutDiffers(judging) ? [{}] : []),
+    ...filesOutdated(judging.document),
+  ],
   outcome_misstated: (judging) => (differs(judging, "outcomes") ? [{}] : []),
   // What a reader may be shown of its citations grows with what is published, which makes none of it untrue.
   // canon:mha29n — Hunch debt blocks ratification; bias debt is disclosed and blocks nothing

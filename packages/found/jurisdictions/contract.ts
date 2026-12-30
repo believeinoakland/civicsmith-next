@@ -19,8 +19,16 @@ import { legislativeSystems as legislativeSystemsImpl } from "./src/legislative.
 import { bodyLevel as bodyLevelImpl } from "./src/levels.ts";
 import * as lists from "./src/lists.ts";
 import { localityReader as localityReaderImpl } from "./src/localities.ts";
+import { personHeading as personHeadingImpl } from "./src/person-headings.ts";
 import { federalCampaignFinance } from "./src/profiles/every-place.ts";
 import { publicRegisters as publicRegistersImpl } from "./src/registers.ts";
+import {
+  ruleListFor as ruleListForImpl,
+  ruleList as ruleListImpl,
+  ruleListKnown as ruleListKnownImpl,
+  ruleListsOf as ruleListsOfImpl,
+  sameRuleText as sameRuleTextImpl,
+} from "./src/rule-lists.ts";
 import { numberSigns as numberSignsImpl } from "./src/signs.ts";
 import { needsLawyerReview as needsLawyerReviewImpl } from "./src/templates.ts";
 import { validate as validateImpl } from "./src/validate.ts";
@@ -65,9 +73,11 @@ export type ViewId = string & { readonly __brand: "ViewId" };
  * body's practice, and where the level of the body isn't known, it holds as a venue does; where the deadline doesn't say
  * whom it is for either, whose it is isn't known.
  *
- * Three more facts say whose they are. The days that minutes may take (`practice`, `minutes_due_days`) have `bodies`
+ * Four more facts say whose they are. The days that minutes may take (`practice`, `minutes_due_days`) have `bodies`
  * always, and hold as a venue does. A system that publishes the meetings and records of the bodies of some levels alone
- * says so in its `bodies`. A fiscal year (`fiscal_year`) is of the body named in `body`; or of every body of the level
+ * says so in its `bodies`. A system that a body keeps itself names that body in its `whose`, each body as the profile
+ * names it, and only where a source shows it: a record fetched there was had from the body itself, and one fetched from a
+ * system that names none, or that republishes another's records, can't be told to have been. A fiscal year (`fiscal_year`) is of the body named in `body`; or of every body of the level
  * named in `level`, which such an entry has in place of `body`; or, where `body` is `*`, of each body of the levels in
  * its `bodies` that no other entry names, and it is the one taken where nobody is named. No level is in two of them, in a
  * view either: where one profile gives a level's year by its `level` and another by its `*`, the two are compared, and the
@@ -434,7 +444,7 @@ export const rereadDue: (fact: JsonValue) => RereadDue = rereadDueImpl;
  * carries it too. Never throws.
  *
  * A view holds its templates in `action_kinds`. Each kind there has its name, `kind`; its `label`, which joins those of
- * the profiles that differ by "; "; and, where a profile gives it any, `templates`, one for each `purpose`: `initial`, or
+ * the profiles that differ by "; "; its `labels`, each different one apart, more than one where they differ; and, where a profile gives it any, `templates`, one for each `purpose`: `initial`, or
  * another word in small letters such as `account` or `chance_to_fix`. A profile may give a kind one template alone, as
  * `template`, with no `purpose`: the view has it there still, and in `templates` as the `initial` one. One that the
  * profiles disagree on is left out of both, so `templates` may be empty or missing.
@@ -617,10 +627,31 @@ export type DocumentWordKey = keyof typeof documentWordUses;
  *  what says so by a colon after it or by its brackets, "home: 612 345 678", "612 345 678 (h)" (`phone_side_words`);
  *  the abbreviations and labels that say so in any of these places, "mob" (`phone_short_words`); and what names a number
  *  of another kind right before it, as a case's, an account's or a permit's (`reference_words`), "case no." or "permit
- *  number". */
+ *  number".
+ *
+ *  One more, `UNMEASURED` too, says of somebody that they violated, broke or failed to follow a rule (`accusing_words`):
+ *  exact words and phrases, each in all its forms. A reader matches it without regard to letter case, with no letter
+ *  or digit right before or after it, and only outside quotation marks, which is for the reader to see
+ *  (`accusingWords` of `found/rule-questions`, which is the one that others ask). A match says that the words are there,
+ *  whoever they are said of, a denial or a question among them, but not what stands behind "whether"; that nothing
+ *  matches says of no text that it accuses nobody.
+ *
+ *  And one more, `UNMEASURED` too, says of somebody that they followed a rule (`followed_words`): matched as those are,
+ *  by the same reader, which gives both alike. Each such word stands beside the name of a rule, a duty or the law, since
+ *  "followed the usual procedure" and "the vote followed a hearing" say nothing of one; but for those that mean a rule
+ *  by themselves ("lawful", "the city complied"). Said of a bidder, a tenant or another who is no office, right before
+ *  the verb, they aren't matched. A language may lack this kind
+ *  and have the other.
+ *
+ *  Two more, `UNMEASURED` too, are read by `personHeading` in the headings of a list of people: what says that a column
+ *  tells the race, the sex, the age or the like of each (`person_fact_heading_words`), and what says that it tells who
+ *  they are (`person_heading_words`), but for a telephone and an address, whose own kinds are read there too. They are
+ *  matched as the five are, but the longest run of words that one of them fits is taken; and letters with strokes
+ *  between them are one word, "r/s". */
 // canon:r36beb — "Find in this", and browse
 // canon:v3j2jh — A statement that assigns a truth value wholesale to a source is refused
 // canon:9ntqgt — A statement that sets a threshold is refused; that is the project's bar
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 export const languageWordKinds = lists.languageWordKinds;
 /** A kind of word in a language's shared list. */
 export type LanguageWordKind = (typeof languageWordKinds)[number];
@@ -643,6 +674,11 @@ export type LanguageWordKind = (typeof languageWordKinds)[number];
  *  person by what they are; `which`, which of several a thing is ("primary"); `own`, what says of
  *  a telephone that it is a person's ("home"); or `fact`, any other thing told of one; or `kind` and `value`, the headings
  *  of two columns that name nothing of their own ("Kind", "Value"); `contact`, that word itself; or else `number`, what follows the name of a number; `joining`, "and"; or `within`, "of", after which a word heads nothing by itself.
+ *  Of a word over a fact of a person it is `word`, which says so wherever it stands; `whole`, which does as the whole
+ *  of a heading; or `other`, words that mean another thing though one of them is listed ("sex offender"). Of a word
+ *  over who a person is it is `name`, wherever it stands but beside an official; `own`, wherever it stands; `whole`, with
+ *  nothing beside it but such words, a person and what is `beside` ("no.", "of"); `person`, what a listed person is
+ *  called; `official`, who acts for an office; or `other`, as before ("school name").
  *
  *  The value is a month's or weekday's number (Monday 1), a number word's value, the unit a time word is (`minutes`,
  *  `hours`, `days`, `business_days`, `weeks`, `months`, `years`), the conjunction a word is (`and`, `or`), the part of a
@@ -1028,6 +1064,32 @@ export type TelephoneHeadings = {
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const telephoneHeadings: (view: View) => TelephoneHeadings = telephoneHeadingsImpl;
 
+/** What the heading of a column says of the people listed under it: a `fact` of the kind of race, ethnicity, national
+ *  origin, religion, sex, age, disability, or marital or veteran status; `who` they are, by a name, a full date of birth,
+ *  a number by which another paper names them, an address, a telephone or whatever else; or `both`, where one column
+ *  holds the two, as under "Name/Race" or "DOB (Age)". */
+export type PersonHeading = "fact" | "who" | "both";
+/** Takes a view, and returns what tells of the heading of a table's column which of these it is, or `null`; **or
+ *  `null` in its place, where the view has no language or one without such words:** then no heading was read, which is
+ *  not to be told as nothing found. It is made once and asked of many headings, by the words of the view's language (`person_fact_heading_words`,
+ *  `person_heading_words`, and those of an address and a telephone): shortened ("Vic Eth"), run together ("SuspectAge",
+ *  "LAST_NAME"), or several in one cell with a stroke, a comma, brackets, "and" or a line's end between them.
+ *
+ *  **It is a guess from a few words, to propose by and never to decide by.** `null` says nothing of what stands under a
+ *  heading: "R" over B and W, "No.", "Location" and a heading in another language than the view's all answer it. And one answered may be over something else, as "Race" is in a table of an election's contests.
+ *
+ *  A year of birth is a fact, as an age is. The name or the number of whoever acts for an office, "Officer name" or "Badge
+ *  no.", is `null`, unless a person is named in the same heading or another's name stands before them,
+ *  "Name/Supervisor"; an employee, one of a staff, a witness and an attorney are persons. So a roster of officers by race
+ *  has a fact and nobody who is told. A number is `who`, "Clock no.", but for what is known to number no person or their
+ *  papers, "Page no.". A
+ *  firm's, a school's or a program's name is `null`, and so are the place where something happened, a postal code, a word
+ *  that counts ("Number of applicants", "% Black"), and what is told of a name or a number and isn't it ("ID type").
+ *  Where a person's word says whose the fact beside it is, the heading is a fact: "Victim/Suspect Race". A person's
+ *  word alone, "Applicant", is `who`. Neither throws. */
+// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+export const personHeading: (view: View) => ((heading: string) => PersonHeading | null) | null = personHeadingImpl;
+
 /** Takes a text, and returns it with every sign that may stand between the digits of one number written as the
  *  keyboard's: "-" for each dash, hyphen and minus that Unicode has, "." for each full stop, "\u00b7" for each dot at half
  *  height, "/" for each stroke, and a blank for what parts digits and shows nothing. A comma that parts a number of 7 to
@@ -1099,3 +1161,121 @@ export const publicRegisters: (view: View) => {
  *  program and the files that give the Commission's files their headings, each a day and an address, with `; ` between. */
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 export const federalLimitBasis: string = federalCampaignFinance.basis;
+
+// ---- the lists of what rules turn on ----
+//
+// The evidence decides whether a rule was followed, and Civicsmith states what the evidence shows, by a fixed list of
+// questions for that rule. The lists are shipped here as data, for the place whose rules they are, as its deadlines are;
+// what a list means, whether it is whole and what follows from the answers are `found/rule-questions`', which depends on
+// this package, so nothing of its form is known here. A list is data of its own and no part of a profile: a profile names,
+// in its section `rule_lists`, `{list, whose, basis}` for each of its own place, `whose` being the bodies whose records the
+// list names, each as the profile names it: in its `covers`, or as the `body` of an office in `counterparties` or the
+// `label` of what that is `within`. `validate` refuses a list not held, and a body the profile doesn't name
+// (`value_invalid`). In a view they are the union of its profiles', and whose a list is, the profile of its own place
+// alone says.
+//
+// Rule: whose acts a list is for. It names the records of its own place ("the Town Clerk's certificate"), its closed days
+// and its exceptions; so for a body whose records they are not, though the same law in the same words binds it, an outcome
+// would rest on the wrong records. Such a body has a list of its own, shipped with its place, or none.
+//
+// Rule: where the data stands. One file for each list, `src/lists/<place>/<list>.ts`, holding its newest version alone;
+// `src/lists/held.ts` names the files; and `src/lists/past.ts` has one line for each earlier version ever shipped, its id,
+// version and digest, with what the version after it says it corrects, and never less than it had. `contract.ts` holds none
+// of it.
+//
+// | A version of a list is | When | Moved on by |
+// |---|---|---|
+// | current | it is the newest shipped | the release that ships the next: a correction, by the list's own `corrects` |
+// | corrected | a later one was shipped | nothing; its digest stays, so a case that states by it is still known as ours |
+// | not known | this copy or checker never shipped it | an update that does |
+//
+// No team changes, adds or switches off a list; it reports one. A rule amended isn't a list corrected: its new text has a
+// list of another id, or none, and the old list stays current for acts of the old text's days.
+
+/** A list as it is held: its id and version; the citation of its rule and its title; `holds`, the whole list as
+ *  `readList` of `found/rule-questions` takes it, its basis among it and the part of the rule that it asks about; and `sha256`, the digest of its canonical JSON (keys
+ *  in code-unit order at every depth, no whitespace), by which a case file's copy of it is known to be the one shipped. */
+// canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
+// canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
+// canon:3j86ah — A team never changes a shipped layer: it corrects a calendar fact, reports a law or deadline, and adds its own rules beside
+export type RuleListHeld = {
+  readonly list: string;
+  readonly version: number;
+  readonly citation: string;
+  readonly title: string;
+  readonly holds: JsonValue;
+  readonly sha256: string;
+};
+
+/** Takes two texts of a law, and returns whether they are the same words: compared letter for letter and by letter case,
+ *  but for spacing, line breaks and the hyphens that break a word at one, and how a quotation mark, an apostrophe or a
+ *  dash is drawn or letters are joined ("ﬁ" for "fi"), which a copy's making changes. A word, a digit or a stop more or
+ *  less is another text. */
+export const sameRuleText: (a: string, b: string) => boolean = sameRuleTextImpl;
+
+/** What is found for a rule: its `list`; `other_wording`, that the view has a list for that citation and that it is tied
+ *  to other words, so that the text held was amended, is an older one, or was misread; `other_body`, that it has a list
+ *  for these very words, and none that names the records of the body whose act is at issue, or nothing given tells that
+ *  it does; `other_citation`, that it has one for these very words and that body, and the citation given isn't that of
+ *  one, tells not of which, or is none; or `none`. The first three hold those lists' ids, so that whoever holds the rule
+ *  is told what stands in the way. Only `list` ever leads to an outcome, and only on the part that the list asks about
+ *  (`ListPart` of `found/rule-questions`): of the rest nothing is stated. */
+// canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
+export type RuleListFound =
+  | { readonly found: "list"; readonly held: RuleListHeld }
+  | { readonly found: "other_wording" | "other_body" | "other_citation"; readonly lists: readonly string[] }
+  | { readonly found: "none" };
+/** A body as a team holds it: its `name`, and in `seeded` the profile and the entry it was made from, as `SeededOffice` of
+ *  `substrate/organisations` writes them (`counterparties/<role>/<body>`), `null` for one that a member named. */
+export type BodyHeld = {
+  readonly name: string;
+  readonly seeded: { readonly profile: string; readonly entry: string } | null;
+};
+/** Takes a view; the words of a rule or of the portion of it at issue as a team holds them, whole; its citation, that of
+ *  the portion where one is at issue, blank for none; and in `bodies` the office whose act is at issue with each body it
+ *  is part of, at any remove. It returns the list of that rule for that office. It is found by the words alone, against
+ *  the list's text and each other printing it gives (`sameRuleText`); the citation alone never finds one: it tells
+ *  `other_wording` from `none`, where it names the code and the section as a list for that office does.
+ *
+ *  A list is only ever found for a body whose records it names (rule: whose acts a list is for): one of `bodies` has the
+ *  name of one in its `whose`, whatever its capitals, or was seeded from an entry of the list's own place that is of or
+ *  within one. One seeded from another place's entry is that place's, whatever its name; and where the profile says that
+ *  the one in `whose` is within a body, its name ("Finance Department") tells only with that body's among `bodies`.
+ *  What isn't given is not guessed: a department held without the city it is part of finds `other_body`, and its list
+ *  once that is recorded. Whether the rule binds the office is not asked here.
+ *
+ *  And the citation must have the numbers of the list's own, each whole and in their order, however the code's name is
+ *  written. It may stop at the section where the list's goes on to a part of it ("§ 54954.2" for "§ 54954.2(a)(1)"), and
+ *  names no other part. Any other, or none, finds `other_citation`; and so it is where several lists have the same words
+ *  and the citation names no single one. Words that hold more or less than the rule's text or a printing find none.
+ *  Never throws. */
+// canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
+export const ruleListFor: (
+  view: View,
+  rule: { readonly words: string; readonly citation: string; readonly bodies: readonly BodyHeld[] },
+) => RuleListFound = ruleListForImpl;
+
+/** Takes a list's id, and returns its newest version, as the caller's own copy, or `null` for one not held. */
+export const ruleList: (list: string) => RuleListHeld | null = ruleListImpl;
+
+/** Every list a view has, by id: for a page that shows for which rules Civicsmith can state what the evidence shows. */
+export const ruleListsOf: (view: View) => readonly Pick<RuleListHeld, "list" | "version" | "citation" | "title">[] =
+  ruleListsOfImpl;
+
+/** Takes the id, version and digest of a list as somebody else's file states it, and returns whether it is one that was
+ *  shipped: `current`; `corrected`, with the newest version and, for each version after the one named, the oldest first,
+ *  what it says it corrects; or `not_known`: never shipped, shipped after this copy or checker was made, or changed by
+ *  somebody. A file whose list is not known states nothing that a reader should take for Civicsmith's. */
+// canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it
+export const ruleListKnown: (named: { readonly list: string; readonly version: number; readonly sha256: string }) =>
+  | { readonly is: "current" }
+  | {
+      readonly is: "corrected";
+      readonly by: number;
+      readonly corrections: readonly {
+        readonly version: number;
+        readonly why: string;
+        readonly changed: readonly string[];
+      }[];
+    }
+  | { readonly is: "not_known" } = ruleListKnownImpl;

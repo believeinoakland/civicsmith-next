@@ -1,9 +1,8 @@
 // The contract of `substrate/time`: the time and events dimension. It holds the dates documents state (dated facts)
 // apart from the happenings they attest (events), with their attestations, participants and cited relations; derives
-// sequence, a happening's "when" and timelines on read; and holds what the assistant proposes of them until a member
-// decides. What is due, expected or late is `substrate/calendar`'s, which stands above and reads events here. Every day
-// computation is `found/civil-time`'s. It reads what higher packages and slices know only through the slots below.
-// Everything it holds is team-wide, in the meaning scope.
+// sequence, a happening's "when" and timelines on read; and holds what the assistant proposes of them. What is due,
+// expected or late is `substrate/calendar`'s, which reads events here. It reads what higher packages know only through
+// the slots below. All it holds is team-wide, in the meaning scope.
 
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type {
@@ -46,8 +45,8 @@ import type {
 import type {
   Acceptance,
   OpenProposal,
-  OpenProposalsAsked,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   SettingAside,
   WorkHold,
@@ -110,6 +109,7 @@ import {
   EVENTS_CONCERNING_MAX as EVENTS_CONCERNING_MAXImpl,
   eventAttestedOnce as eventAttestedOnceImpl,
   eventDateHeld as eventDateHeldImpl,
+  eventDetails as eventDetailsImpl,
   eventDocuments as eventDocumentsImpl,
   eventGrade as eventGradeImpl,
   eventIdsConcerning as eventIdsConcerningImpl,
@@ -121,9 +121,11 @@ import {
   eventPutOffFrom as eventPutOffFromImpl,
   eventsConcerning as eventsConcerningImpl,
   eventsListed as eventsListedImpl,
+  eventsOfDays as eventsOfDaysImpl,
   eventsRemoved as eventsRemovedImpl,
   limitedTo as limitedToImpl,
   noHypothesisCited as noHypothesisCitedImpl,
+  ownDaysOf as ownDaysOfImpl,
   registerFollowReader as registerFollowReaderImpl,
   registerHypothesisTest as registerHypothesisTestImpl,
   registerTimelineSource as registerTimelineSourceImpl,
@@ -225,8 +227,7 @@ export type SlotClosed = "slot_closed";
 // canon:0nkwpc — Lane
 export type Lane = "what_they_did" | "what_we_did";
 
-/** What a timeline source is asked: the set the timeline is read over (entities or events), and the inclusive local
- *  days it covers (`null` at an open end). */
+/** What a timeline source is asked: the timeline's set and its days. */
 export type TimelineAsk = {
   readonly over: readonly Id<string>[];
   readonly from: string | null;
@@ -248,8 +249,11 @@ export type TimelineItem = {
 };
 
 /** A source of timeline items beside the events: takes the call's context and what is asked, and answers its items,
- *  each in its own lane, or refuses with its owner's code. */
-export type TimelineSource = (ctx: CallContext, ask: TimelineAsk) => Outcome<readonly TimelineItem[], ForeignCode>;
+ *  each in its own lane, or refuses with its owner's code; and, where any can go with its document, tells what went. */
+export type TimelineSource = {
+  (ctx: CallContext, ask: TimelineAsk): Outcome<readonly TimelineItem[], ForeignCode>;
+  readonly removed?: (ctx: CallContext, ask: TimelineAsk) => readonly RemovedNote[];
+};
 
 /** Another source holds that name, or the name is not lower-case words joined by underscores. */
 export type SourceNameTaken = "source_name_taken";
@@ -257,7 +261,7 @@ export type SourceNameTaken = "source_name_taken";
 /** Takes the handle, a source's name and the source, and adds it to what `timeline` reads; one per name. Filled at
  *  startup by the composition root with `substrate/money`'s money lane (the money facts concerning the set's events
  *  and entities, with their parties, in "what they did") and with the slices' sources of the team's own acts and the
- *  record's own acts (in "what we did"). Time imports none of them. */
+ *  record's own acts (in "what we did"). */
 // canon:xcmqr9 — The team's own acts and the record's own acts are not events, and are read beside world events in the "what we did" lane
 // canon:dbfx2f — An event never holds an amount; the amount is a money fact
 export const registerTimelineSource: (
@@ -712,7 +716,7 @@ export type EventRelation = {
  *  either is shown only to who may see it stated; after a split each may be one the other event holds. `kindBy` is
  *  `null` where no attestation the call sees states the kind and it reads as held; `statusBy`, with its status.
  *
- *  `removed` tells that something read of the event in a letter was removed since, and the day: a day, its kind, its
+ *  `removed` tells that something read of the event was removed since, and the day: a day, its kind, its
  *  status, where, what it concerns, the larger event, a relation. `participantsRemoved` tells it of who took part, and, of
  *  what went as confidential, only to whoever could see the document removed too. Each tells only a call that may see all
  *  that it was read in (`removedNotes` of `kernel/passages`), is empty where nothing went, and stays though another
@@ -870,15 +874,13 @@ export type CascadeLimit = "other_scope";
  *  every moved event and corrected participant is answered `other_scope`, and each cascade is kept in the record's feed
  *  of cascades (`kernel/record`'s `cascadesSetOff`), which the owners of what other scopes hold replay there.
  *
- *  An event's date moves where somebody read a day as its when and now reads another or none, and where what it gives to
- *  what is dated by it (`dateGiven`) is another than it was for whoever reads it: it is canceled or put off, or stands
- *  again, or is given a first day. It moves for all, or only for those who see the attestations that tell it. Whichever
- *  act moves it sets the cascade off once over the event, in the act's own transaction, and once over each event absorbed
- *  into it, whose id gives its date; one that moves it for nobody, as a status stated again, sets off none. An act's
- *  answer tells of a date only where it moved by what the caller may see: where an attestation hidden from them alone
- *  makes it one that moved, the cascade is set off all the same, and the answer holds nothing of it. Who could see a
- *  document that was purged is not known afterward, so a purge moves a date where it would for somebody who saw any of
- *  the documents purged, and not the others. */
+ *  An event's date moves where what somebody read as its when, or what it gives to what is dated by it (`dateGiven`), is
+ *  another now, or none: it is canceled or put off, or stands again, or is given a first day; for all, or only for those
+ *  who see the attestations that tell it. Whichever act moves it sets the cascade off in its own transaction, once over
+ *  the event and once over each absorbed into it, whose id gives its date; one that moves it for nobody sets off none. An
+ *  act's answer tells of a date only where it moved by what the caller may see: where an attestation hidden from them
+ *  alone moved it, the cascade is set off all the same, and the answer holds nothing of it. Who could see a document that
+ *  was purged is not known afterward, so a purge moves a date where it would for somebody who saw any of them. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
@@ -1049,31 +1051,30 @@ export type FollowsUnreadable = "follows_unreadable";
  *  publishes, each with the source's own identifier (`{ system, key, kind, date, status, where, within, participants
  *  }`: the identifier, the event's kind, the date the row states or `null`, its status, the words of where, the key of
  *  the row of the larger event, and each participant's entity, role and vote), and writes the events they state,
- *  attested by those rows, each concerning the body; a row dated outside the period is refused as not followed; a row
- *  already imported is matched by its identifier, and where the event's date moves (`CascadeReach`), by the day or the
- *  status the row states now, the cascade is set off over the event's direct dependents. A date the row writes
- *  plainly, with no zone of its own, has not moved where only the team's zone changed since it was last read plainly:
- *  the event is read in the new zone, and nothing is set off. Where the row now states another place, that one takes
- *  the place of the one it stated before and is the latest stated; one that states no place says nothing against the
- *  one held, and a place a member stated is never taken away. Where it now states another vote of somebody whose vote
- *  it stated before, or another mover or seconder than the one it stated, that participant is corrected forward:
- *  another takes its place, the one before is kept as replaced with when and why, and the cascade is set off as
- *  `correctParticipant` sets it off; whom a member resolved the participant to stays, but where the row names somebody
- *  else. Of two votes it once stated of one person, the one it no longer states gives way likewise to the other. A
- *  participant or a vote the row no longer states stays, since a row may be read in part. It answers the events
- *  written, those whose when is another day than it was or none, by what the call may see, those of whom a participant
- *  was corrected, and what the cascade reached and could not reach.
+ *  attested by those rows, each concerning the body; a row dated outside the period is refused as not followed. A row
+ *  already imported is matched by its identifier, and what it states now is taken over:
  *
- *  `mark` is an opaque text of the caller's own, of at most 200 characters, one for each handing on of one set of rows;
- *  left out or `null`, there is none. Each row given under a mark is kept with it, and what was done for it, in
- *  the same transaction. So a caller that was stopped before it kept the answer gives the same rows again under the same mark,
- *  and is answered also what was done for them under it before, each event once in each list, by the event that the row
- *  attests now, where events were merged or split since. A row given under the mark before, and that states the
- *  same, brings nothing in again, whatever another import did since: at most its event is set within the larger one it
- *  states, where that one was not held before; `cascade` tells of this call alone. What was done under another mark, or none, is not told. No read tells a mark.
+ *  - Where the day or the status it states moves the event's date (`CascadeReach`), the cascade is set off over the
+ *    event's direct dependents. A date written plainly, with no zone of its own, has not moved where only the team's zone
+ *    changed since: the event is read in the new zone, and nothing is set off.
+ *  - Another place takes the place of the one it stated and is the latest stated; a row that states none leaves
+ *    the one held, and a place a member stated is never taken away.
+ *  - Another vote of somebody, or another mover or seconder, corrects that participant forward, with the cascade, as
+ *    `correctParticipant` does; whom a member resolved the participant to stays, unless the row names somebody else. Of two
+ *    votes it once stated of one person, the one it no longer states gives way likewise. A participant or a vote the row
+ *    no longer states stays: a row may be read in part.
  *
- *  The only way the machine writes an event by itself. It carries no rung, on the ground
- *  of machinery. */
+ *  It answers the events written, those whose day is another or none by what the call may see, those of whom a
+ *  participant was corrected, and what the cascade reached and could not reach.
+ *
+ *  `mark` is the caller's own opaque text, at most 200 characters, one for each handing on of one set of rows, or
+ *  `null`. What was done for each row given under a mark is kept with it in the same transaction. So a caller that was
+ *  stopped before it kept the answer gives the same rows again under it, and is answered also what was done for them
+ *  before, each event once in each list, by the event the row attests now. A row that then states the same brings
+ *  nothing in again: at most its event is set within the larger one it states, where that one was not held before;
+ *  `cascade` tells of this call alone. No answer or read tells of another mark.
+ *
+ *  The only way the machine writes an event by itself. No rung: machinery. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
@@ -1104,7 +1105,8 @@ export const readEvent: Op<{ readonly event: string }, Event, ArgumentsMalformed
 /** Takes an entity, the kinds wanted (or `null`), inclusive local days (or `null` at an open end), a position and a
  *  limit (at most 500), and answers a page of the events it took part in or that concern it, with the days read and
  *  the record time the answer is as of. An event is answered only where an attestation the call may see states its
- *  participant or concern naming the entity, as `eventsConcerning` reads it. */
+ *  participant or concern naming the entity, as `eventsConcerning` reads it. `removed`, on the first page, is what the
+ *  call is told went of these, on whatever days. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
 export const eventsFor: Op<
@@ -1116,7 +1118,12 @@ export const eventsFor: Op<
     readonly after: string | null;
     readonly limit: number;
   },
-  Page<Event> & { readonly from: string | null; readonly to: string | null; readonly asOf: Instant },
+  Page<Event> & {
+    readonly from: string | null;
+    readonly to: string | null;
+    readonly asOf: Instant;
+    readonly removed: readonly RemovedNote[];
+  },
   ArgumentsMalformed | EntityUnknown | VocabularyUnknown | DateMalformed | PositionMalformed,
   "look"
 > = eventsForImpl;
@@ -1142,7 +1149,7 @@ export const whoWasSent: Op<
 
 /** Takes an entity, inclusive local days and a limit, and answers its statements and communications in order, with
  *  the days read and the record time the answer is as of: those naming it in a stating role through an attestation
- *  the call may see. */
+ *  the call may see. `removed` is as of `eventsFor`. */
 // canon:aat24v — How far events reach: six rungs
 // canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
 export const statementsOf: Op<
@@ -1152,6 +1159,7 @@ export const statementsOf: Op<
     readonly from: string | null;
     readonly to: string | null;
     readonly asOf: Instant;
+    readonly removed: readonly RemovedNote[];
   },
   ArgumentsMalformed | EntityUnknown | DateMalformed,
   "look"
@@ -1184,7 +1192,8 @@ export const sequence: Op<
 
 /** A timeline: the set it was read over, its days, the record time it is as of, and the two lanes, never interleaved
  *  as one, each in order (bands shown as bands, undated items last as "placed nowhere"), with the items of every
- *  registered source in their lanes and the sources that refused named with their codes. */
+ *  registered source in their lanes, the sources that refused named with their codes, and what the call is told went of
+ *  what the set was read by, on whatever days. */
 // canon:7zfqcd — Timeline
 // canon:v6yft8 — The two lanes are never interleaved as one
 // canon:brye5m — A timeline is read over a stated set; bands are shown as bands, and an undated item as "placed nowhere"
@@ -1197,10 +1206,10 @@ export type Timeline = {
   readonly whatTheyDid: readonly TimelineItem[];
   readonly whatWeDid: readonly TimelineItem[];
   readonly refused: readonly { readonly source: string; readonly code: ForeignCode }[];
+  readonly removed: readonly RemovedNote[];
 };
 
-/** Takes a set of entities or events (at most 500), inclusive local days (or `null` at an open end) and a limit per
- *  lane, and answers the timeline. An entity's events, and the events said to concern an event or by a relation to be
+/** Takes a set of entities or events (at most 500), inclusive local days and a limit per lane, and answers the timeline. An entity's events, and the events said to concern an event or by a relation to be
  *  within it, are read only through an attestation the call may see stating the link. Lateness and anomalies of
  *  sequence are calculations, never part of it. */
 // canon:brye5m — A timeline is read over a stated set; bands are shown as bands, and an undated item as "placed nowhere"
@@ -1230,15 +1239,14 @@ export const timeline: Op<
  *  read there, so that it is never taken for one that names none. `dateGiven` takes it.
  *
  *  `putOffFrom` is each day it was put off from, once, the earliest first, by every status that such an attestation
- *  states and that puts it off (`postponed`, `rescheduled`), not by the latest alone: an event moved twice tells both old
- *  days, and one canceled after it was moved the old day still. The day it gives now (`dateGiven`) isn't among them where
- *  its dates settle that it is the same: that both lie on one local day of the team's zone, or of a zone that either is
- *  written in. For a reader that names the zones it counts days in (`teamTime`, `eventPutOffFrom`), an old day is another
- *  day, too, where it lies on one local day of a zone named and the date beside it isn't settled to lie on that one: so
- *  a meeting moved from the morning to the evening tells its old day where those are two days in such a zone. An event is moved by such a status alone, so an attestation that states another day tells none; and a day
- *  that only a limited document gives isn't told, nor that there is one. A `rescheduled` whose attestation neither
- *  states a day nor gave the one the event held leaves open whether it was moved from that day or to it, as where a member
- *  had the new day govern first: then the day that what was attested before gives is told beside that one. */
+ *  states and that puts it off (`postponed`, `rescheduled`), not by the latest alone: one moved twice, or canceled after
+ *  it was moved, tells each old day still. The day it gives now (`dateGiven`) isn't among them where its dates settle
+ *  that it is the same: that both lie on one local day of the team's zone, or of a zone that either is written in. For a
+ *  reader that names the zones it counts days in (`teamTime`, `eventPutOffFrom`), an old day is another day, too, where
+ *  the two aren't settled to lie on one local day of a zone named, as for a meeting moved from the morning to the evening.
+ *  An attestation that states another day without such a status tells none, nor is a day told that only a limited document
+ *  gives, nor that there is one. Where a `rescheduled` neither states a day nor gave the one held, whether the event was
+ *  moved from that day or to it is open: the day given before is told beside it. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:m3nb22 — A count is a disclosure
 export type TeamEvent = Pick<Event, "id" | "status" | "putOff" | "when" | "concerns"> & {
@@ -1324,11 +1332,11 @@ export const eventDateHeld: (time: Time, id: unknown) => Event["when"] = eventDa
 export const eventAttestedOnce: (time: Time, id: Id<string>) => readonly (readonly DocumentId[])[] =
   eventAttestedOnceImpl;
 
-/** An event by its id; the events of a kind that concern an entity or that it takes part in; or those that stand in a
+/** An event by its id; the events of a kind (`null` for any) that concern an entity or that it takes part in; or those that stand in a
  *  relation to an event. */
 export type EventsAsked =
   | { readonly event: Id<string> }
-  | { readonly concerning: Id<string>; readonly kind: EventKind }
+  | { readonly concerning: Id<string>; readonly kind: EventKind | null }
   | { readonly to: Id<string>; readonly relation: EventRelationKind };
 
 /** Takes the handle, the call's context, the events asked of and what the note will stand on (`NotedField`), and answers
@@ -1344,27 +1352,22 @@ export const eventsRemoved: (
 
 /** Takes the handle, the call's context and a dated fact's id, as an attestation names it (`AttestedBy`), and answers the
  *  dated fact as `datedFactsFor` does, whatever the call's class; or `null` where none is held or the call may not see
- *  its document. Read by the packages that show where an event's day comes from. */
+ *  its document. */
 // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
 export const datedFactOf: (time: Time, ctx: CallContext, id: DatedFactId) => DatedFact | null = datedFactOfImpl;
 
 /** A document set beside others in order (`statedOrder`), with the date a member says it was made or given out on, or
- *  `null` for none. That date is the member's word, which the package that asks holds and has checked; time keeps
- *  nothing of it. */
+ *  `null` for none: the member's word, which the package that asks holds and has checked. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 export type DocumentDated = { readonly document: DocumentId; readonly byMember: AsJson<DateTime> | null };
 
-/** Takes the handle, the call's context and the ids of the documents to be compared, and answers, whatever the call's
- *  class, how any two of them stand: whether the first is the earlier or the later by the dates they state of
- *  themselves, or `undetermined`, as is any pair with one that wasn't given. What counts is when a document was made or
- *  given out: the dates adopted, signed, entered, issued, published and edited, but for one marked stale. Like is
- *  compared with like: one is the later only where they state at least one such kind both, and in every kind they both
- *  state, each of its dates is wholly after each of the other's. Any other two are `undetermined`, one that the call may
- *  not see being as one that states no date. A member's date (`DocumentDated`) counts only while the document, as the
- *  call sees it, states none of those kinds unmarked; being of no kind, it is set beside each such date of the other, or
- *  beside the other's own member's date. When a document was captured never counts. The dates are read once, as they
- *  stand at this call, so what it answers with is asked in the same turn and never kept. Read by the packages that hold
- *  states of the same data. */
+/** Takes documents, and answers, whatever the call's class, which of any two is the earlier or the later by the dates
+ *  they state of themselves, or `undetermined`, as with one that wasn't given. What counts is when one was made or
+ *  given out (adopted, signed, entered, issued, published, edited), but for a date marked stale, never when it was
+ *  captured. One is the later only where both state one such kind, and in every kind both state each of its dates is
+ *  wholly after each of the other's; one that the call may not see states none. A member's date (`DocumentDated`) counts
+ *  only while the document, as the call sees it, states none, and is set beside each of the other's, or its member's date.
+ *  Ask in the same turn: the dates are read once. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:25jh66 — Comparison is three-valued: before, after or undetermined
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
@@ -1374,6 +1377,11 @@ export const statedOrder: (
   documents: readonly DocumentId[],
 ) => (first: DocumentId | DocumentDated, second: DocumentId | DocumentDated) => "earlier" | "later" | "undetermined" =
   statedOrderImpl;
+
+/** The one day on which each document was made or given out, in their order, by its own dates that `statedOrder` goes by;
+ *  `null` where they give none, two days or one not known to the day, and where the call may not see it. */
+export const ownDaysOf: (time: Time, ctx: CallContext, documents: readonly DocumentId[]) => readonly (string | null)[] =
+  ownDaysOfImpl;
 
 /** Takes the handle, the call's context and an event's id from outside, and answers the documents its attestations
  *  cite that the call may see (each dated fact's own passage and the passage stating the happening), each once, in
@@ -1405,6 +1413,24 @@ export const eventsListed: (
  *  see it, which are not told apart. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const eventListed: (time: Time, ctx: CallContext, id: Id<string>) => Event | null = eventListedImpl;
+
+/** What an event concerns, and the larger events it is said to be within (the first is `Event.within`), each once, with
+ *  the attestations that state it. */
+export type EventDetails = {
+  readonly concerns: readonly { readonly what: Id<string>; readonly by: readonly AttestationId[] }[];
+  readonly within: readonly { readonly what: EventId; readonly by: readonly AttestationId[] }[];
+};
+/** An event's details by the attestations the call may see; `null` where `eventListed` answers `null`. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+export const eventDetails: (time: Time, ctx: CallContext, id: Id<string>) => EventDetails | null = eventDetailsImpl;
+/** As `eventsConcerning`, of every event of the kinds, whatever it is linked to. */
+export const eventsOfDays: (
+  time: Time,
+  ctx: CallContext,
+  kinds: readonly EventKind[],
+  window: { readonly from: string; readonly to: string },
+  limit: number,
+) => Outcome<EventsConcerning, ArgumentsMalformed | DateMalformed> = eventsOfDaysImpl;
 
 /** Who could see a thing when it was read: for each document it rests on that was limited, the projects that one was
  *  limited to; none where every member could see it. For a package that keeps it, and shown to nobody. */
@@ -1544,8 +1570,8 @@ export const EVENTS_CONCERNING_MAX: number = EVENTS_CONCERNING_MAXImpl;
  *  only through attestations that do not name the entity, is not answered. In a window, an event is answered where its
  *  when may lie in the days, and one with no when only where neither end is given; where those that give no date are
  *  asked, whatever day they hold: the cut then falls within the window, and one whose start is open or unknown is
- *  answered before it, so a caller reads past it by a later window, from the day the last one answered begins. Read by
- *  `substrate/organisations`' party reader, which looks for a contract's signatories in its signing events. */
+ *  answered before it, so a caller reads past it by a later window, from the day the last one answered begins. What went
+ *  of them `eventsRemoved` tells. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:vehp3e — Each participant cites the attestation that states it
 export const eventsConcerning: (
@@ -1560,7 +1586,7 @@ export const eventsConcerning: (
 
 /** Takes the handle, the call's context, an entity's id from outside and a kind, and answers the id of every event of
  *  the kind that `eventsConcerning` would answer over all time, in id order, none cut: ids alone, so that a package
- *  holding a digest of one finds it however many there are. Read by `substrate/obligations`, for an occurrence's key. */
+ *  holding a digest of one finds it however many there are. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const eventIdsConcerning: (
   time: Time,
@@ -1575,19 +1601,19 @@ export const eventIdsConcerning: (
  *  event seen by those documents alone; and what cites, outside those projects, an event or a participant that goes
  *  with the documents. What a machine only proposed rests on nothing. The composition root gives it to
  *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const eventsResting: (time: Time) => RestingReader = eventsRestingImpl;
 
 /** Takes the handle and what is asked, and returns how an event, by any id it answers to, or a participant stands with
  *  whoever sees none of the projects named once the documents are limited to them; one not held stands `apart`. For the
  *  packages above, whose own facts name events. Internal: it applies no sight. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const eventsOutside: (time: Time, asked: LimitAsked) => (event: Id<string>) => StandsOutside = eventsOutsideImpl;
 
 /** Takes the handle, and answers the names `kernel/dimension` gave time's kinds: one per role of taking part
- *  (`event_<role>`), `event_concerns`, and one per event relation (`event_<kind>`), each with a hub bound of 1,000, the
- *  exploration's fan-out: a vote with more voters is named a hub, never walked in part. */
+ *  (`event_<role>`), `event_concerns`, and one per event relation (`event_<kind>`), each with a hub bound of 1,000: a
+ *  vote with more voters is named a hub, never walked in part. */
 // canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
 export const eventKinds: (time: Time) => {
   readonly roles: Readonly<Record<Role, RelationshipKindName>>;
@@ -1633,9 +1659,9 @@ export type TimeProposal =
     }
   | { readonly deadline: { readonly rule: string; readonly anchor: EventId; readonly office: EntityId | null } };
 
-/** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
- *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none, and the same
- *  sent twice is held twice. The passage it cites is judged here and again when it is taken up. */
+/** Holds a proposal from the work route apart under its own new id, labeled, until a member's act decides; it replaces
+ *  no other. The assistant's is told only to a call that sees the project its run is over. The passage it cites is
+ *  judged here and again when it is taken up. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const proposeToTime: Op<
   Proposed<TimeProposal>,
@@ -1645,31 +1671,32 @@ export const proposeToTime: Op<
 > = proposeToTimeImpl;
 
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
- *  of the proposals not yet decided, oldest first, each labeled with who proposed it, whether it is machine work and
- *  the bound its passage was `unchecked` at when it was made; one that names anything the call may not see is neither
- *  listed nor counted. */
+ *  of the proposals not yet decided, or with `aside` of those set aside, oldest first, each labeled with who proposed
+ *  it, whether it is machine work and the bound its passage was `unchecked` at when it was made; one that names
+ *  anything the call may not see is neither listed nor counted. By `about`, those alone of runs over projects named. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const openTimeProposals: Op<
-  OpenProposalsAsked,
+  ProposalsAsked,
   Page<OpenProposal<TimeProposal> & Unchecked>,
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = openTimeProposalsImpl;
 
-/** No proposal of that id is held, it is already taken up or set aside, or it names something the caller may not
- *  see. */
+/** No proposal of that id is held, it is taken up, or set aside where the act would set it aside, or it names something
+ *  the caller may not see. */
 export type ProposalUnknown = "proposal_unknown";
 
-/** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept. An event,
+/** Takes the acceptance of a proposal and performs what it proposes as the member's own act, the uptake kept. An event,
  *  a participant or a relation taken up is attested through the dated fact of the passage's document, never as the
  *  member's testimony: the fact drawn from that passage, else the document's one dated fact; `part_unknown` where the
  *  document holds none, or several and none drawn from the passage. It weighs as the heaviest of the acts it performs,
  *  `holdEvent`, though a relation can be withdrawn by `withdrawEventRelation`: it carries no rung, on the ground of an
  *  observation. Where attesting a participant moves the event's date, as `attest` does, `cascade` tells what was
  *  reached and what was not; otherwise it holds nothing. */
-// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 export const acceptTimeProposal: Op<
   Acceptance<TimeProposal>,
   { readonly made: Id<string> | RelationshipId | ParticipantId | DatedFactId | null; readonly cascade: CascadeReach },
@@ -1688,10 +1715,9 @@ export const acceptTimeProposal: Op<
 > = acceptTimeProposalImpl;
 
 /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
- *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept
- *  with who set it aside, when and why. Refused, as its acceptance is, where it is not held, is already taken up or set
- *  aside, or names something the caller may not see. A reason that begins with a web address is `text_malformed`; any
- *  other that isn't taken is `arguments_malformed`. */
+ *  nothing the proposal proposes, and the proposal is kept apart from those open, with who set it aside, when and why,
+ *  until a member takes it up. A reason that begins with a web address is `text_malformed`; any other that isn't taken
+ *  is `arguments_malformed`. */
 // canon:3c03sk — Proposal
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const setAsideTimeProposal: Op<

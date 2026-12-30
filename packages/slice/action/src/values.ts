@@ -52,6 +52,7 @@ export type Field =
   | "stage"
   | "stake"
   | "rests"
+  | "states"
   | "laws"
   | "citation"
   | "level"
@@ -113,6 +114,7 @@ export const MAX: typeof C.ACTION_MAX = Object.freeze({
   partners: 20,
   laws: 12,
   rests: 50,
+  states: 12,
   seeks: 12,
   claims: 50,
 });
@@ -126,19 +128,19 @@ export function lineOf(given: string, field: Field, most: number): Outcome<strin
   const shows = /[^\s\p{Cc}\p{Cf}]/u.test(line) && !/\p{Cs}/u.test(line);
   return shows ? accept(line) : refuse("text_malformed", atField(field));
 }
-export function wordingOf(
-  given: C.Wording,
+export function wordingOf<Given extends C.Wording>(
+  given: Given,
   field: Field,
   most: number,
-): Outcome<C.Wording, C.TextMalformed, OffendingItems> {
+): Outcome<Given, C.TextMalformed, OffendingItems> {
   const line = lineOf(given.words, field, most);
-  return line.ok ? accept({ words: line.value, drafted: given.drafted }) : line;
+  return line.ok ? accept({ ...given, words: line.value }) : line;
 }
-export const wordingOrNull = (
-  given: C.Wording | null,
+export const wordingOrNull = <Given extends C.Wording>(
+  given: Given | null,
   field: Field,
   most: number,
-): Outcome<C.Wording | null, C.TextMalformed, OffendingItems> =>
+): Outcome<Given | null, C.TextMalformed, OffendingItems> =>
   given === null ? accept(null) : wordingOf(given, field, most);
 /** Words of somebody else's that a member copies, such as an office's: they are nobody's draft. */
 export const quotedOrNull = (
@@ -174,12 +176,15 @@ export const listOf =
     Array.isArray(value) && value.every(check);
 export const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
-/** An object that holds exactly the fields named. It checks what each is; the act judges what it holds. */
+/** An object that holds exactly the fields named, and of those in `may` any. It checks what each is; the act judges what it
+ *  holds. */
 export const shape =
-  (fields: Readonly<Record<string, Check>>): Check =>
+  (fields: Readonly<Record<string, Check>>, may: Readonly<Record<string, Check>> = {}): Check =>
   (value) =>
     isObject(value) &&
-    Object.keys(value).every((key) => Object.hasOwn(fields, key)) &&
+    Object.keys(value).every(
+      (key) => Object.hasOwn(fields, key) || (Object.hasOwn(may, key) && may[key]?.(value[key]) === true),
+    ) &&
     Object.entries(fields).every(([key, check]) => Object.hasOwn(value, key) && check(value[key]));
 /** A parser of arguments by their check. */
 export const parser =
@@ -187,3 +192,6 @@ export const parser =
   (input: unknown): Outcome<A, ArgumentsMalformed> =>
     check(input) ? accept(input as A) : refuse("arguments_malformed");
 export const wording: Check = shape({ words: text, drafted: (value) => parseDraftMark(value).ok });
+/** Why a member does something, which no machine drafts. */
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+export const reasonGiven: Check = shape({ words: text, drafted: (value) => value === null });

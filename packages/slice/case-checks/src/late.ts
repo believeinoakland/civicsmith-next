@@ -6,9 +6,10 @@ import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { LateDisclosure, LateDisclosures } from "@civicsmith/slice-docket-signing";
 import { type AcceptedWorkFacts, acceptedWork, type ImportedFindingRef } from "@civicsmith/slice-import";
 import { editionAsSigned } from "@civicsmith/slice-publication";
-import { calculationForCase, staleSince } from "@civicsmith/substrate-analysis";
+import { staleSince } from "@civicsmith/substrate-analysis";
 import type * as C from "../contract.ts";
 import { type EntryOf, readOn } from "./feeds.ts";
+import { calculationIn } from "./once.ts";
 import type { State } from "./state.ts";
 import { asJson } from "./values.ts";
 
@@ -50,7 +51,7 @@ export const lateDisclosuresOf =
     if (stated.length > 0) {
       const marked = markedStale(state, ctx);
       for (const { calculation } of stated) {
-        const read = calculationForCase(state.given.analysis, ctx, calculation);
+        const read = calculationIn(state, { of: ctx }, calculation);
         if (!read.ok) return null;
         const { status } = read.value.calculation;
         if (status !== "stale" && status !== "differs") continue;

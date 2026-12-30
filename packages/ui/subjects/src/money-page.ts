@@ -3,7 +3,7 @@
 import type { HeldDocument } from "@civicsmith/intake-review";
 import type { TeamFiscalYear } from "@civicsmith/kernel-instance";
 import type { SearchAnswer } from "@civicsmith/slice-find";
-import type { Entity, EntityKind, Page } from "@civicsmith/substrate-entities";
+import type { Entity, EntityKind, Page, Removed } from "@civicsmith/substrate-entities";
 import type {
   AuthorityChain,
   FactLabel,
@@ -159,12 +159,14 @@ export type SetRead = Bundle<MoneySet, Readonly<Record<string, FactAsked>>>;
 /** The checks of a contract, with what is known of the figures that they name. */
 export type ChecksRead = { readonly given: readonly AmountCheck[] } & Called;
 export type FactLabels = readonly { readonly id: string; readonly label: FactLabel | null }[];
+/** Figures of a list, with what went from it. */
+export type FactsListed = Page<FactListed> & Removed;
 export type Label = { readonly id: string; readonly label: string | null; readonly kind: EntityKind | null };
 export type Reads = {
   readonly set?: SetRead;
   readonly fact?: FactAsked;
   /** The figures of somebody or something, with those read whole that other sources state too, or may. */
-  readonly facts?: Bundle<Named<Page<FactListed>>, Readonly<Record<string, FactAsked>>>;
+  readonly facts?: Bundle<Named<FactsListed>, Readonly<Record<string, FactAsked>>>;
   readonly entity?: Entity;
   readonly fund?: FundTypeRead;
   /** The trails begun in a project, or in none; or, of a contract, the payments counted toward it. */
@@ -176,7 +178,7 @@ export type Reads = {
   readonly chain?: Bundle<AuthorityChain, Readonly<Record<string, EventsRead | HeldDocument>>>;
   readonly pair?: Reconciled;
   /** The figures of whom the member would bring into the trail. */
-  readonly brought?: Named<Page<FactListed>>;
+  readonly brought?: Named<FactsListed>;
   /** What happened that the figure being read may be tied to. */
   readonly events?: EventsRead;
   /** The zone that a period's dates are read in: that of the team's place. */
@@ -187,7 +189,7 @@ export type Reads = {
   readonly "settled-by"?: SearchAnswer;
 } & { readonly [K in WhomKey as `whom-${K}`]?: Page<Entity> } & {
   /** The figures of each thing that was the graph's center. */
-  readonly [K in `flow-${string}`]?: Named<Page<FactListed>>;
+  readonly [K in `flow-${string}`]?: Named<FactsListed>;
 } & {
   /** The checks of a contract again, by what the member chose for one of them. */
   readonly [K in `counts-${string}`]?: ChecksRead;
@@ -283,9 +285,9 @@ const labelsOf = (all: readonly string[]): readonly Ask<FactLabels>[] => {
 /** The most figures whose names one call takes (`factLabelsOf` of `substrate/money`). */
 export const LABELS_MOST = 500;
 export const FIGURES = 50;
-const askPage = (entity: string, after: string | null): Ask<Page<FactListed>> =>
+const askPage = (entity: string, after: string | null): Ask<FactsListed> =>
   look(OPS.moneyOf, { entity, period: null, kinds: null, phases: null, withdrawn: true, after, limit: FIGURES });
-export const askMoneyOf = (entity: string, after: string | null = null): Ask<Named<Page<FactListed>>> =>
+export const askMoneyOf = (entity: string, after: string | null = null): Ask<Named<FactsListed>> =>
   named(askPage(entity, after), ({ items }) => factIds(items));
 /** A figure of a list, those that the list shows (`beside`) having their source there already. */
 export const askListedFact = (fact: string, beside: readonly string[]): Ask<FactAsked> =>

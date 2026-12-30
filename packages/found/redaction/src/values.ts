@@ -7,7 +7,9 @@ import { Table } from "./beside.ts";
 import { asRead, REFERENCE } from "./entities.ts";
 import { utf8 } from "./platform.ts";
 import type { Piece, Stretch } from "./reading.ts";
+import type { Room } from "./refusal.ts";
 import { DELIMITERS, type Field, fieldsOf } from "./text.ts";
+import { weightOf } from "./xml.ts";
 
 /** A stretch of a text that is looked at by itself, with what stands beside it. */
 interface Told {
@@ -292,20 +294,24 @@ type Line = { readonly block: Whole; readonly fields: readonly Field[]; readonly
  *  with as many fields. All that one delimiter parts is one table, over the lines and gaps between, as a delimited file
  *  is, so that no number loses its heading. They are read as they are asked for, the elements in their order, so that the
  *  cells of a long text are never held together; `null` for an element with none. */
-export async function rowsIn(pieces: readonly Piece[]): Promise<(piece: number) => Iterable<readonly CellIn[]> | null> {
+export async function rowsIn(
+  pieces: readonly Piece[],
+  room: Room,
+): Promise<(piece: number) => Iterable<readonly CellIn[]> | null> {
   const isOfLines = !pieces.some(({ text }) => text.trim().includes("\n"));
   const blocks = (isOfLines ? [new Whole(pieces)] : pieces.map((piece, i) => new Whole([piece], i))).filter(
     ({ text }) => /[,;\t|]/.test(text),
   );
   const delimiters = new Map<Whole, string>();
   for (const block of blocks) {
+    room.take(weightOf(block.text));
     if (!block.text.trim().includes("\n")) continue;
     const read = await readCells(utf8(`${block.text}\n`), { whole: "delimited" }, { charset: "utf-8" });
     const name = read.ok ? read.dialect?.delimiter : null;
     if (name !== null && name !== undefined) delimiters.set(block, DELIMITERS[name]);
   }
   const tables = [...new Set(delimiters.values())].map((delimiter) => {
-    const rows = rowsOf(partedBy(delimiter, blocks, delimiters));
+    const rows = rowsOf(partedBy(delimiter, blocks, delimiters, room));
     return { rows, next: rows.next() };
   });
   return (piece) => {
@@ -337,10 +343,11 @@ function partedBy(
   delimiter: string,
   blocks: readonly Whole[],
   delimiters: ReadonlyMap<Whole, string>,
+  room: Room,
 ): readonly Line[] {
   const lines = blocks.flatMap((block) => {
     const own = delimiters.get(block);
-    return own === undefined || own === delimiter ? linesOf(block, delimiter, own !== undefined) : [];
+    return own === undefined || own === delimiter ? linesOf(block, delimiter, own !== undefined, room) : [];
   });
   // How many fields the row nearest to each line has, before it and after it.
   const widths = (all: readonly Line[]): readonly number[] => {
@@ -351,8 +358,12 @@ function partedBy(
   const after = widths(lines.toReversed()).toReversed();
   return lines.filter(({ fields, isRow }, i) => isRow || fields.length === before[i] || fields.length === after[i]);
 }
-function linesOf(block: Whole, delimiter: string, isParted: boolean): readonly Line[] {
+/** What a field weighs in memory, in bytes about. */
+const FIELD_WEIGHT = 150;
+function linesOf(block: Whole, delimiter: string, isParted: boolean, room: Room): readonly Line[] {
   if (!block.text.includes(delimiter)) return [];
+  for (const end of [delimiter, "\n"])
+    for (let at = block.text.indexOf(end); at >= 0; at = block.text.indexOf(end, at + 1)) room.take(FIELD_WEIGHT);
   let fields: Field[];
   try {
     fields = fieldsOf(block.text, delimiter);

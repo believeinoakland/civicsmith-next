@@ -65,9 +65,12 @@ export type LeftOut =
   /** The second record of its properties a PDF keeps (XMP), or a picture's own details: camera, place, time. Those of a
    *  picture within a document go only where they may repeat what was removed. */
   | "file_details"
-  /** Data a program keeps for itself: private data, bound data stores, printer settings, calculation order. */
+  /** Data a program keeps for itself: private data, bound data stores, printer settings, calculation order, a drawing
+   *  written a second time for a program, a picture that nothing an office file shows names; of a web
+   *  page its comments, its templates, and the descriptions and attributes that nothing of the page is shown by. */
   | "program_data"
-  /** Files attached or embedded, and sound and video. */
+  /** Files attached or embedded, and sound and video; of a web page all that it carries in itself, its pictures too, and
+   *  a picture at an address that holds many digits of which it can't be told what they say. */
   | "attached_files"
   /** Macros, scripts and actions. */
   | "active_content"
@@ -78,7 +81,8 @@ export type LeftOut =
   /** Text a PDF or an office file states for those who cannot see its page, on the pages and in the passages changed,
    *  and the names of the drawings in those. */
   | "text_descriptions"
-  /** Lines, shapes and small pictures drawn in the page that reached into an area removed and went whole. */
+  /** Lines, shapes and small pictures drawn in the page that reached into an area removed and went whole; in an office
+   *  file, pictures that went black with a marked one, or with words, since they stand in one drawing with it. */
   | "drawings"
   /** Comments, form fields and other notes laid on a page that reached into an area removed from beyond it, and went
    *  whole. */
@@ -92,7 +96,10 @@ export type LeftOut =
   /** Fonts carried in the file, where they would have told which letters were removed. */
   | "fonts"
   /** Words where no reader is shown them, and so could not be marked, that repeated a passage removed or stood in one
-   *  removed whole: bookmarks, properties, a field's code, a web page's attributes, comments and scripts. */
+   *  removed whole: bookmarks, properties, a field's code, a web page's title, styles and attributes. And what a
+   *  PDF still held that none of its pages leads to, whatever it says: pages taken out of it, and the form fields and
+   *  comments that no page lists; and the letters and annotations of a page marked by sight that show nothing
+   *  (`bySight`). */
   | "hidden_words";
 
 /**
@@ -104,18 +111,27 @@ export type LeftOut =
  * they are too few to be told from chance (under four letters or digits; under two of a script written without spaces)
  * or are in a picture, which is not read here: what is proved of those is that they are gone from the place itself.
  * `stillShown` lists where a removed passage still stands in the copy, where the caller asked for that to be allowed;
- * else it is empty. `unread` lists where the copy may show words that could not be looked through, so that a person must:
+ * else it is empty. Of the places in `mayStand` it says only where their words stand out of sight. `unread` lists where the copy may show words that could not be looked through, so that a person must:
  * each picture of an office file no place named, by its hash; each page of a PDF that still shows a picture, or letters
  * whose font does not say which they are; and the whole of a document whose pictures have no place of their own. Of a
- * file that is itself a picture, `unsought` tells it.
+ * file that is itself a picture, `unsought` tells it. Of a web page, a text, JSON, XML and a delimited file it is empty: a
+ * page's copy holds nothing that was not read, and a text in which something can't be is refused.
  *
  * Not looked for: a passage of one word, or of fewer than eight letters or digits, where it is run on to another word
  * (any other is found run on too, but for a figure run on to a figure); a word or a figure among the format's own, such
  * as widths, counts and the names of its parts; a passage in what a font or a colour profile carried in the file says of
- * itself.
+ * itself; and in a text what `found/formats` does not tell as a file (`ActivePart`), such as a short run of digits to
+ * the base 64 that is no text, or words encrypted, digested or run together by a program, a name in the code of a
+ * site's address (`xn--`) among them; and a passage whose letters are written in another order than they are read in, or
+ * with their sounds between them (ruby).
  *
  * Not proved, since no reading of the copy can tell: that a person cannot work out what was removed from what is left,
- * such as a total beside the other figures, a sentence about it, or the width of the gap it left in a line of a PDF.
+ * such as a total beside the other figures, a sentence about it, the place of a row in a list sorted by it, or, on a
+ * page of a PDF, the width of the gap before a letter that stays and of a column as wide as its longest cell. Where no
+ * letter follows, the page says nothing of how many went, where each stood or how far they reached. Nor do the fonts
+ * tell which letters went, or in which order they first came; nor a PNG's rows, by how they are written, what they
+ * showed; nor an office file, by its runs, the marks of its spelling checker and of languages, the widths that a program
+ * fits to a cell or a box, a column's filter, and where a removed cell's link leads.
  */
 export interface Redacted {
   readonly ok: true;
@@ -133,7 +149,8 @@ export interface Redacted {
 /** Why no copy is given. Refusing the same file and places again gives the same refusal, but for a source that did not
  *  give its bytes. */
 export type RedactCode =
-  /** No copy is made here of files of this kind. */
+  /** No copy is made here of files of this kind. Letters are among them, a mailbox and the body of one in parts too: each
+   *  part is written in its own way, and one form of a letter's words says again what another does. */
   | "kind_not_redacted"
   /** A place named is not in the file, or nothing is there to remove; `place` is its index. */
   | "place_unknown"
@@ -162,7 +179,9 @@ export type RedactDetail =
   /** The source did not give its bytes. */
   | "source"
   /** The file is over the most bytes a copy is made of (`limit.document.clean_bytes`, the inline figure), or one of its
-   *  parts, or one paragraph, note or slide, is over its own limit. */
+   *  parts, or one paragraph, note or slide, is over its own limit; or a file, however few its bytes, would take more
+   *  memory or more reading than one copy may: a PDF by its objects, an office file by the largest of its parts and by
+   *  all of them unpacked, a text or a web page by its paragraphs and its tags. */
   | "too_large"
   /** The file is encrypted, or opens with a password. */
   | "encrypted"
@@ -178,6 +197,9 @@ export type RedactDetail =
   | "letters_unknown"
   /** Where the letters stand on the page could not be told. */
   | "letters_unplaced"
+  /** On a page marked by sight (`bySight`), whether some of its letters show could not be told, as where they are pale and
+   *  stand on a picture. The whole page can be marked instead. */
+  | "letters_unseen"
   /** The font carried in the file would tell which letters were removed, and could not be cut down. */
   | "font_tells"
   /** What a page of a PDF paints is stored in a way not read here, so that what it shows, and hides, could not be told. */
@@ -187,7 +209,8 @@ export type RedactDetail =
   /** A drawing in the area is made in a way whose parts cannot be told apart (a pattern, a mask or a mesh). */
   | "drawing_unread"
   /** The file holds a part whose content cannot be judged here: an embedded object, a control, a pivot table's own copy
-   *  of its data. */
+   *  of its data; in a text, JSON, XML or a delimited file, a file written in its characters, or an address of its own
+   *  (`data:`) that holds no text. */
   | "part_unread"
   /** The copy read back differs from the original where nothing was to change, or does not read back whole. */
   | "copy_differs"
@@ -210,11 +233,33 @@ export interface RedactRefusal {
 /** How a copy is made. `declaredType` is the media type the file was served or stored under, which tells a delimited
  *  file, JSON and XML from other text. `shownElsewhere` says what becomes of a removed passage that stands in another
  *  place where a reader sees it: `refuse` (the default), or `allow`, which gives the copy and says where
- *  (`stillShown`); in a hidden part it is never allowed. `yieldNow` is awaited between slices of long work; no answer
- *  depends on it, and one that throws is ignored. */
+ *  (`stillShown`); in a hidden part it is never allowed. `mayStand` allows it for some places alone, each by its index in
+ *  `places`, whatever `shownElsewhere` says: the words taken out there are gone from the place, are looked for in every
+ *  hidden part, and may stand anywhere the document shows them, as the "Black" of a race's column may where James Black
+ *  is taken out of the names. The copy isn't refused for them there, and `stillShown` doesn't list them: the caller
+ *  answers for where else they are read. **Out of sight they are held to `shownElsewhere` as any others are:** in an
+ *  office file's comments, notes to a speaker, tracked deletions, words said of a picture, and hidden sheets, slides,
+ *  shapes and paragraphs; in what a PDF lays over its pages, a form's fields among it; and in what a web page's element
+ *  hides by `hidden` or a style of its own. A row or a column that a sheet hides, hidden words within a paragraph that
+ *  shows others, what a style sheet hides, and all that a page of a PDF writes, off its edge, invisible or on a layer
+ *  switched off too, count as in sight. What another place takes out in the same words is looked for all the same, and
+ *  an index that no place has changes nothing.
+ *
+ *  `bySight` names the places, each by its index in `places`, that somebody marked by what they saw. Of those that lie on
+ *  a page of a PDF, where one lies on a picture, or on no letter that shows, every letter goes from that page that shows
+ *  nothing, wherever it stands, since a scan's words may be written there again, set off from it: letters drawn
+ *  invisible, off the page, clipped away, smaller than a point, without ink or an outline, in the colour of what is beneath
+ *  them, on a layer switched off, or beneath a picture or a shape painted after them; and so does each annotation that the
+ *  page shows nowhere. The copy tells them as `hidden_words`; they are not looked for elsewhere. Letters that show stay,
+ *  and where it can't be told of one, no copy is made (`letters_unseen`). Not told: dark letters on a part of a picture as
+ *  dark, letters of an older or a compact font (Type 1, CFF) that has no outline for them, and a font that calls its
+ *  letters by others. Of any other kind of file it changes nothing. `yieldNow` is awaited between slices of long work; no answer depends on
+ *  it, and one that throws is ignored. */
 export interface RedactOptions {
   readonly declaredType?: string | null;
   readonly shownElsewhere?: "refuse" | "allow";
+  readonly mayStand?: readonly number[];
+  readonly bySight?: readonly number[];
   readonly yieldNow?: () => unknown;
 }
 
@@ -229,9 +274,14 @@ export interface RedactOptions {
  * it, whole or, in a hidden part, four words together, and everything that was not marked reads as it did. Never rejects.
  *
  * Per format: a PDF's earlier revisions, attachments, actions, signatures and second set of properties never stay, nor a
- * picture or a drawing no page paints. An
+ * picture or a drawing no page paints, nor a second form of a picture, nor a carried font no page shows text in. A PDF's
+ * copy is made of what its pages lead to and of its bookmarks, labels, form, structure and layers, each with what the
+ * format says it holds and nothing else; where something in one can't be read, and so not judged, no copy is made. An
  * office or OpenDocument file keeps its other parts as they were; macros, embedded files and stored copies of bound data
- * never stay. Text is written as UTF-8. A picture keeps its format and its orientation, and none of its details. A copy
+ * never stay. Of a web page only what it shows is kept, with the attributes and styles that say how: its scripts, templates
+ * and comments, what it carries in addresses of its own, and all that is not known to be for its reader go, whatever they
+ * say. A text, JSON, XML and a delimited file are shown whole, and are looked through as what they say with every way of
+ * writing undone (references, escapes, codes, digits to the base 64, tags). Text is written as UTF-8. A picture keeps its format and its orientation, and none of its details. A copy
  * is not made of Word's and Excel's older binary formats, of archives, nor of any format `found/formats` does not read.
  */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason

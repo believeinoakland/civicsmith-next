@@ -1,0 +1,13 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/packages/substrate/analysis/test/workers/support.ts",
+        "$TURBO_ROOT$/tools/world-norms/src/**"
+      ]
+    }
+  }
+}

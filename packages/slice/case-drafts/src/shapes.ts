@@ -69,6 +69,7 @@ const WORDS: Readonly<Record<Exclude<DraftPart, (typeof SENTENCE_PARTS)[number]>
   area: text,
   addressed: record({ to: text, for: text }),
   findings: list(either(record({ role, question: text }), record({ role, key: text }))),
+  rules: list(either(record({ determination: text, norm: text, portion: orNull(text) }), record({ key: text }))),
   left_out: record({ sentences, exclusions: list(record({ key: orNull(text), what: text, why: text })) }),
   disclosures: list(
     either(

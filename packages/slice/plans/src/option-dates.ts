@@ -1,7 +1,7 @@
 // A date an option hangs on: when it is due now, whether it is one on the clock of the option's action, how it is read,
 // and the reminders members ask for of it. A day is worked out at each reading and kept nowhere.
 import { due, parseEdtf, setBy } from "@civicsmith/found-civil-time";
-import { compareInstants, type Instant, type Outcome } from "@civicsmith/kernel-grammar";
+import { compareInstants, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -26,7 +26,7 @@ function idAt(basis: unknown, ...path: readonly string[]): string | null {
   return typeof at === "string" ? at : null;
 }
 /** The event a basis counts from or comes before. */
-const eventOf = (basis: unknown): string | null => idAt(basis, "precedes") ?? idAt(basis, "anchor", "event");
+export const eventOf = (basis: unknown): string | null => idAt(basis, "precedes") ?? idAt(basis, "anchor", "event");
 /** The document whose passage states the day, `null` for a basis that cites none. */
 export const citedBy = (basis: unknown): string | null => idAt(basis, "cites", "document");
 /** Everything a basis names that a call may not see. */
@@ -73,13 +73,20 @@ export function certainDay(date: AsJson<DueDate> | DueDate | null): string | nul
   return CERTAIN.has(precision) ? value.slice(0, 10) : null;
 }
 
-/** The first and the last day a due date may be, each `null` where it is open; `null` where no day can be told. */
+/** The first and the last day a due date may be, each `null` where it is open; `null` where no day can be told. A time
+ *  held in universal time falls on the team's day, and one held in a place's zone on that place's. */
+// canon:jfns9s — Something is overdue on the local day, never on the day in universal time
 export function daysOfDue(
+  today: (at: Instant) => string | null,
   date: AsJson<DueDate> | DueDate | null,
 ): { readonly first: string | null; readonly last: string | null } | null {
   if (date === null || !("due" in date)) return null;
-  const each = ("candidates" in date.due ? date.due.candidates : [date.due]).map(({ value, precision }) => {
-    if (CERTAIN.has(precision)) return { first: value.slice(0, 10), last: value.slice(0, 10) };
+  const each = ("candidates" in date.due ? date.due.candidates : [date.due]).map(({ value, precision, zone }) => {
+    if (CERTAIN.has(precision)) {
+      const isUniversal = zone === "UTC" && precision !== "day";
+      const day = isUniversal ? today(instantAt(Date.parse(`${value}Z`), "second")) : value.slice(0, 10);
+      return { first: day, last: day };
+    }
     const band = parseEdtf(value);
     return "refused" in band ? { first: null, last: null } : { first: band.earliest, last: band.latest };
   });
@@ -93,8 +100,11 @@ export function daysOfDue(
 
 /** How an entry of a clock stands while it is neither settled nor taken back, and its day can be told. */
 const NOT_SETTLED: ReadonlySet<string> = new Set<ClockHeld["stands"]>(["pending", "possibly_overdue", "overdue"]);
+/** Whether an entry is owed no more since its law ended; one met, waived or taken back is not, though its law ended too. */
+const isEnded = ({ stands }: ClockHeld): boolean => stands === "source_ended";
 /** The entry of the option's action that is the same date: due the same certain day and not settled, the first stated
- *  where several are; `null` where there is none that the call sees. */
+ *  where several are, else one of that day that is owed no more since its law ended; `null` where there is none that the
+ *  call sees. */
 // canon:xenz0n — One date gives one reminder
 function onClock({ rows, eyes }: Door, option: OptionHeld, date: DueDate | null): ClockHeld | null {
   const action = rows.actionOf(option);
@@ -102,19 +112,25 @@ function onClock({ rows, eyes }: Door, option: OptionHeld, date: DueDate | null)
   if (action === null || day === null || eyes.action(action) === null) return null;
   const course = eyes.once(`course ${action}`, () => courseOf(eyes.state.given.dates, eyes.ctx, action));
   if (!course.ok) return null;
-  return (
-    course.value.dates
-      .filter((entry) => NOT_SETTLED.has(entry.stands) && certainDay(entry.due) === day)
-      .toSorted((one, other) => compareInstants(one.at, other.at))[0] ?? null
-  );
+  const same = course.value.dates
+    .filter((entry) => certainDay(entry.due) === day)
+    .toSorted((one, other) => compareInstants(one.at, other.at));
+  return same.find(({ stands }) => NOT_SETTLED.has(stands)) ?? same.find(isEnded) ?? null;
 }
 
 /** A date as it is now for a door: when it is due, `null` where that turns on an event withheld, and the entry of its
- *  action's clock that is the same date, or `null`. */
-export type DateNow = { readonly due: DueDate | null; readonly clock: ClockHeld | null };
+ *  action's clock that is the same date, or `null`; or else in `over` one by which it is owed no more, its law having
+ *  ended. */
+export type DateNow = {
+  readonly due: DueDate | null;
+  readonly clock: ClockHeld | null;
+  readonly over: ClockHeld | null;
+};
 export function dateNow(door: Door, option: OptionHeld, date: DateHeld): DateNow {
   const now = counted(door.rows, door.eyes, date);
-  return { due: now, clock: onClock(door, option, now) };
+  const entry = onClock(door, option, now);
+  const isOver = entry !== null && isEnded(entry);
+  return { due: now, clock: isOver ? null : entry, over: isOver ? entry : null };
 }
 
 // ---- how it is read ----
@@ -139,9 +155,10 @@ export function basisShown({ rows, eyes }: Door, { basis, why: at }: DateHeld, w
 /** A date as a call reads it. Its reminder is the caller's own, there or here, and none is told to a call that a
  *  published case alone let in. */
 // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
+// canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
 export function dateShown(door: Door, option: OptionHeld, date: DateHeld, withheld: Withheld): C.OptionDate {
   const { rows, eyes } = door;
-  const { due: now, clock } = dateNow(door, option, date);
+  const { due: now, clock, over } = dateNow(door, option, date);
   const { whole, basis } = basisShown(door, date, withheld);
   const reminder = clock?.reminder ?? reminderOf(rows, option.option, date.date, eyes.ctx.caller);
   return {
@@ -149,8 +166,9 @@ export function dateShown(door: Door, option: OptionHeld, date: DateHeld, withhe
     says: writtenAt(rows, eyes, date.says),
     basis,
     due: (now === null || whole ? now : uncited(now)) as C.OptionDate["due"],
+    sourceEnded: over === null || !eyes.tellsOfSource(over.clock) ? (over?.ended ?? null) : withheld.of(null),
     onClock: clock === null || !eyes.tellsOfSource(clock.clock) ? (clock?.clock ?? null) : withheld.of(null),
-    reminder: door.reads === "sees" ? reminder : null,
+    reminder: door.reads === "sees" && over === null ? reminder : null,
   };
 }
 
@@ -235,7 +253,8 @@ export function remindOf(
   if (as !== "chosen") return refused({ state: dispositionTold(as) });
   const held = dateOf(rows, option, date);
   if (held?.has !== true) return refused({});
-  const { clock } = dateNow(door, option, held.date);
+  const { clock, over } = dateNow(door, option, held.date);
+  if (over !== null) return refused({ state: "source_ended" });
   if (clock !== null) return refuse("date_on_clock", { ...naming(clock.action), ...telling({ clock: clock.clock }) });
   const ahead = judgeAhead(eyes.state, on, "on");
   if (!ahead.ok) return ahead;

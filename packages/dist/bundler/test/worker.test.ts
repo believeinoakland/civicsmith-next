@@ -202,7 +202,7 @@ test("an interface that brings in a script from outside the release is refused, 
   assert.deepEqual([made.program, [...made.imports].sort()], ["interface", [first, later]]);
 });
 
-test("a binding whose other end is not there stops the release, but for one that is awaited", async () => {
+test("a binding whose other end is not there stops the release", async () => {
   const all = (exports: readonly string[]) =>
     Object.fromEntries(PROGRAM_NAMES.map((name) => [name, { worker: { exports }, parts: [], images: [] }])) as never;
   const scanner = statedFor(null)["file-scanner"];

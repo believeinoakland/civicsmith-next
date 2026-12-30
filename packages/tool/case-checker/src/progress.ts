@@ -3,7 +3,13 @@
 
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import { canonicalJson, type JsonValue, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
-import type { ExtractedTextMalformed, PassageNotFound } from "@civicsmith/slice-case-judging";
+import type { JudgedRef } from "@civicsmith/slice-case-document";
+import type {
+  AnswerTextSearched,
+  ExtractedTextMalformed,
+  PassageNotFound,
+  StatedFault,
+} from "@civicsmith/slice-case-judging";
 import type {
   CalculationParts,
   CheckOptions,
@@ -31,6 +37,13 @@ export type Judged =
       readonly faults: readonly { readonly at: PassageAt; readonly why: PassageNotFound | ExtractedTextMalformed }[];
       /** Its passages are too many to be looked for here, all of them. */
       readonly tooMany: boolean;
+      /** What of the rules' answers isn't in it, or was passed over there, and how far that could be told; `null` where
+       *  no rule gives anything of the document; `byOurs`, the rules in which more is found by this checker's own profiles. */
+      readonly answers: {
+        readonly faults: readonly StatedFault[];
+        readonly searched: AnswerTextSearched;
+        readonly byOurs: readonly JudgedRef[];
+      } | null;
     }
   | { readonly is: "picture"; readonly found: "same" | "other_pixels" | "not_a_picture" | "not_decoded" }
   /** For each attestation the token is given for, by its place, why it does not hold, or `null`. */

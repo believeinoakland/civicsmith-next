@@ -21,7 +21,7 @@ import { fetchingPause, OPERATIONS_PAGE_MAX, type OperationsPage } from "@civics
 import type * as C from "../contract.ts";
 import { confirmedFor } from "./imports.ts";
 import { DOING } from "./moves.ts";
-import { toPlace } from "./reading.ts";
+import { toTell } from "./reading.ts";
 import { lastRunOf, type Run, runOf, summed } from "./runs.ts";
 import { besidesOwn } from "./since.ts";
 import { importSeen, inSession, type Standing, type State, sees, standingFrom } from "./state.ts";
@@ -34,7 +34,7 @@ type Answered<T, K extends string> = Promise<Outcome<T, K, OffendingItems>>;
 type Words = Parameters<ReturnType<typeof keptFrom>>;
 /** What `keptFrom` is asked of the words of a reading's files: each file that a reading of the same part of the register,
  *  or of the same bytes, came to, whichever import it was for, by its digest, which stands for every document that has it
- *  or had it; each that such a reading was read from, by itself and what it came out of, since it may have more in it than
+ *  or had it, until the document it was read from is expunged; each that such a reading was read from, by itself and what it came out of, since it may have more in it than
  *  the file and one that stopped has no digest; and each that keeps its rows. What the package can't know of is told at
  *  `ImportReading`. */
 function wordsFrom(state: State): (run: Run) => Iterable<Words> {
@@ -108,8 +108,8 @@ function readingAs(state: State, ctx: CallContext, run: Run, isKeptOf: Kept): C.
   const sum = summed(run);
   const files = run.files.flatMap((file): readonly SourceFile[] => {
     // While it arrives neither its size nor its fingerprint is known, and one that stopped has none.
-    if (file.unchanged !== null || file.got === null || file.got.bytes === 0) return [];
-    const place = toPlace(file);
+    if (file.unchanged !== null || ((file.got ?? file.gone)?.bytes ?? 0) === 0) return [];
+    const place = toTell(file);
     return place === null ? [] : [sourceFileOf(registers, ctx, run.register as never, place)];
   });
   const documents = kept.files.flatMap(({ document }): readonly InformationId[] =>

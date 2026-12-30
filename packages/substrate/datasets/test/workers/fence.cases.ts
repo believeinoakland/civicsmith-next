@@ -72,7 +72,7 @@ export const Cases = casesObject({
     );
     assert.equal((value(await read(old.key)) as { table: { supersededBy: unknown } }).table.supersededBy, null);
     const at = { vintage: "closed", at: "2025-06-01" };
-    assert.deepEqual(await looked(w, tableValidOn, at, w.ctx.bo), { table: old.key });
+    assert.deepEqual(await looked(w, tableValidOn, at, w.ctx.bo), { table: old.key, removed: [] });
 
     const ids = [captured(w), captured(w)];
     const set = await wrote(w, freezeSet, { query: "the project's question", ids, ...own });
@@ -83,7 +83,14 @@ export const Cases = casesObject({
       "set_unknown",
     );
     const uses = await heldUses(w, ["waiver"]);
-    const frozen = await wrote(w, freezeUses, { office: uses.clerk, from: null, to: null, ...own });
+    const frozen = await wrote(w, freezeUses, {
+      powers: null,
+      classBy: null,
+      office: uses.clerk,
+      from: null,
+      to: null,
+      ...own,
+    });
     refusedWith(await read(frozen.table.key), "table_unknown");
     // The tables are listed and paged without a word of those the call may not see.
     const list = async (after: unknown, limit: number, ctx = w.ctx.bo) => {
@@ -136,7 +143,12 @@ export const Cases = casesObject({
       ),
       await act(w, freezeSet, { query: "q", ids, focus: PROJECT_A }, w.ctx.ada),
       await act(w, recordDraw, { set: set.key, n: 1, seed: "s", question: null, focus: PROJECT_A }, w.ctx.ada),
-      await act(w, freezeUses, { office: null, from: null, to: null, focus: PROJECT_A }, w.ctx.ada),
+      await act(
+        w,
+        freezeUses,
+        { powers: null, classBy: null, office: null, from: null, to: null, focus: PROJECT_A },
+        w.ctx.ada,
+      ),
     ];
     for (const position of ["uninvited", "invited"] as const) {
       w.fakes.positions.set(`ada ${PROJECT_A}`, position);
@@ -278,7 +290,7 @@ export const Cases = casesObject({
       const roster = (ctx = w.ctx.bo) =>
         value(
           rosterSource(w.datasets)(ctx, { organisation: office, units: [], at: day("2025-06-01") as never }),
-        ).flatMap((one) => one.entries.map((entry) => entry.person));
+        ).rosters.flatMap((one) => one.entries.map((entry) => entry.person));
       value(await table(w, csv, columns, { ...HIDDEN, vintage }));
       assert.deepEqual([roster(), roster(w.ctx.ann)], [[], [null]]);
       // The person is registered only now, so what the project's own declaration matched is not what this one does.

@@ -25,7 +25,7 @@ export const modelUses: Readonly<Record<string, ModelUse>> = {
   },
   edition_in_force: {
     purpose:
-      "Find which edition of a standard was in force for a body on a date, from the body's adoptions. `removed` names a letter from which something was removed that said whether an edition binds the body, and the day: say so.",
+      "Find which edition of a standard was in force for a body on a date, from the body's adoptions. `removed` names a document from which something was removed that said whether an edition binds the body, and the day: say so.",
     args: record("The standard, by its designation or by one of its editions and never both, the body and the date.", {
       designation: orNull(text("The standard's designation; null where an edition is given.")),
       standard: orNull(text("The id of one of its editions; null where the designation is given.")),

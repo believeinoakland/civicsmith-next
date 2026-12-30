@@ -273,7 +273,7 @@ export const Cases = casesObject({
     assert.deepEqual(await linking(w, plan), [], "one that is retired is named by no link again");
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:vw1p27 — A link the source made is kept apart from a citation a member makes
   "a page that is limited goes on linking to what is open, for those alone who may see it": async (state, env) => {
     const w = await site(state, env);
@@ -294,7 +294,7 @@ export const Cases = casesObject({
     assert.deepEqual(await linking(w, plan, "cy"), [own]);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a page's link keeps nobody from limiting what it leads to, not even one they may not see": async (state, env) => {
     const w = await site(state, env);
     const given = await w.bring("cy", "a clerk's own notes");
@@ -310,6 +310,38 @@ export const Cases = casesObject({
     assert.deepEqual(await linking(w, given, "cy"), [pages[1]]);
     value(await w.limit("cy", [given], [DUES]));
     assert.deepEqual(await linking(w, given), [pages[1]]);
+  },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+  "a page shared with more projects names what isn't until that is shared too": async (state, env) => {
+    const w = await site(state, env);
+    const plan = await w.fetched("ann", PLAN, "the plan");
+    const page = await w.fetched("ann", PAGE, '<a href="/plan">plan</a>');
+    await w.settle();
+    await w.restrict(page, [TIPS]);
+    await w.restrict(plan, [TIPS]);
+    assert.deepEqual(await linking(w, plan), [page]);
+    await w.open("ann", [page], [DUES]);
+    await w.settle();
+    assert.deepEqual(await linking(w, plan), [], "Cy would read there what is kept from them");
+    await w.open("ann", [plan], [DUES]);
+    await w.settle();
+    assert.deepEqual(await linking(w, plan, "cy"), [page]);
+
+    // Shared together, they go on as they were, and no history tells that anything was done.
+    const [led, leading] = [`${SITE}/led`, `${SITE}/leading`];
+    const pair = [
+      await w.fetched("ann", led, "led"),
+      await w.fetched("ann", leading, '<a href="/led">led</a>'),
+    ] as const;
+    await w.settle();
+    for (const one of pair.toReversed()) await w.restrict(one, [TIPS]);
+    const ann = await w.as("ann");
+    const version = () => value(readBundle(w.record, ann, pair[1])).version;
+    const before = version();
+    await w.open("ann", pair, [DUES]);
+    await w.settle();
+    assert.deepEqual([await linking(w, pair[0], "cy"), version()], [[pair[1]], before]);
   },
 
   // canon:0jk819 — The frontier has two sources: derived and authored

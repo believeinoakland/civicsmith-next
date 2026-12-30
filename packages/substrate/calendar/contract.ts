@@ -109,10 +109,12 @@ import {
   rulesDue as rulesDueImpl,
   takeOutOfStage as takeOutOfStageImpl,
   withdrawRecurrence as withdrawRecurrenceImpl,
+  workOutDeadline as workOutDeadlineImpl,
 } from "./src/declare.ts";
 import { calendarExpungedUnderHold as calendarExpungedUnderHoldImpl } from "./src/expunged.ts";
 import { stagesChangedAfter as stagesChangedAfterImpl } from "./src/feed.ts";
 import {
+  correctedDays as correctedDaysImpl,
   dueDate as dueDateImpl,
   lateStage as lateStageImpl,
   overdueRaised as overdueRaisedImpl,
@@ -381,8 +383,9 @@ export type Definition = {
 };
 
 /** A definition as a call reads it: with what it is told went from the basis (`removedNotes` of `kernel/passages`): that
- *  something read in a letter was removed, and the day, for whoever may see that letter, the basis itself being
- *  `withheld`; empty for anybody else, and wherever nothing went. A version declared since says nothing of it. */
+ *  something read in a letter was removed, or the document it was read in, and the day, for whoever may see that letter
+ *  or could see that document, the basis itself being `withheld`; empty for anybody else, and wherever nothing went. A
+ *  version declared since says nothing of it. */
 // canon:tnxf4b — The removal of cited material is never silent
 export type DefinitionRead = Definition & { readonly removed: readonly RemovedNote[] };
 
@@ -477,8 +480,8 @@ export type StageUndetermined =
  *  `removed` tells whoever may see a letter that something read there was removed, and the day, by which the stage might
  *  read otherwise: of an event that stands in it, or stood till it went, or that it is timed from (`Event.removed` of `substrate/time`), as a
  *  later day, or that it was canceled; or of whether the norm that the definition's basis names was in force, where that
- *  was asked. The stage reads by what is left, an older day among it. It is empty for anybody else and wherever nothing
- *  went; of an event that the letter alone attested, only the letter's own dates tell. */
+ *  was asked. So it tells whoever could see a document that is gone, of what was read there, and of the document itself
+ *  where it stood in the stage. The stage reads by what is left, an older day among it. It is empty for anybody else and wherever nothing went. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:v0nj5a — An instance's grade, missing stages and overdue stages are derived on every read and never stored
@@ -627,9 +630,11 @@ export type StagePlacing = {
 
 /** Takes a progression, an entity, a position and a limit (at most 500), and answers a page of every placing made in
  *  that instance, those taken out again among them, in the order placed. One of an item the call may not see is left
- *  out, and nothing says so, a position included. */
+ *  out, and nothing says so, a position included; but one of an event that went with a letter's file or with a
+ *  document, or of a document that is gone, is told of, on the first page, by `removed`, to a call that could see it. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:m3nb22 — A count is a disclosure
+// canon:tnxf4b — The removal of cited material is never silent
 export const placingsIn: Op<
   {
     readonly progression: string;
@@ -637,7 +642,7 @@ export const placingsIn: Op<
     readonly after: string | null;
     readonly limit: number;
   },
-  Page<StagePlacing>,
+  Page<StagePlacing> & { readonly removed: readonly RemovedNote[] },
   ArgumentsMalformed | ProgressionUnknown | EntityUnknown | PositionMalformed,
   "look"
 > = placingsInImpl;
@@ -771,7 +776,7 @@ export const stageKinds: (calendar: Calendar) => { readonly placed: Relationship
  *  by the entity its instance follows, or by the progression's key. The composition root gives it to
  *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. What rests
  *  there of events themselves is told by `substrate/time`'s `eventsResting`. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const stagesResting: (calendar: Calendar) => RestingReader = stagesRestingImpl;
 
@@ -946,6 +951,79 @@ export const proposeDeadline: Op<
   "look"
 > = proposeDeadlineImpl;
 
+// ---- a deadline, told to whoever counts no days ----
+
+/** What `workOutDeadline` is asked: the day it is counted from (`YYYY-MM-DD`) or the event, by its id; the rule's key in
+ *  the jurisdiction's deadlines, or `null` where `from` is itself the day due; the office whose calendar counts, `null`
+ *  for none, and always without a rule; and the day to judge it on, `null` for today. */
+export type DeadlineAsked = {
+  readonly from: string;
+  readonly rule: string | null;
+  readonly office: string | null;
+  readonly on: string | null;
+};
+/** A day, whole, as `YYYY-MM-DD`; or the first and the last that it may be. */
+export type DaysTold = string | readonly [first: string, last: string];
+/** How a day due stands to the day it is judged on: that one is before it, is the day itself, or is after it; nothing is
+ *  owed, since the event was canceled; or it can't be told, as where one of the two days it may be has come. `after` says
+ *  that the day is over, and never that anything was late. */
+export type DayStanding = "before" | "on_the_day" | "after" | "nothing_owed" | "undetermined";
+/** A deadline as it is told, each day in the zone the due date falls in:
+ *
+ *  - `due`: the day, `null` where it can't be told or nothing is owed; `hour`, where it ends at an hour (`HH:MM`).
+ *  - `countedFrom`: the day counted from, after whatever moved the day of receipt; `null` where nothing was counted.
+ *  - `counted`: how much, in which units, whether of every day (`calendar`) or of those the office is open (`business`),
+ *    and which way.
+ *  - `on` and `stands`: the day it is judged on (`null` where no zone tells which day it is), and how the two stand.
+ *  - `longer`: the same with the extension that the rule allows, and how many days that is and of which kind (`null` where
+ *    that can't be counted, and then `due` is too); `null` where the rule allows none. Whether one was taken isn't known
+ *    here.
+ *  - `calendar`: how each calendar entry that the count read stands (`FactStatus` of `found/civil-time`), each once;
+ *    `notes`: the codes of what the count noted (`NoteCode` there); `why`: the code of why it can't be told, or `null`.
+ *  - `removed`: as `DueProposed` has it.
+ *
+ *  What an office was seen to practice beside the rule (`Observed` of `found/civil-time`) isn't told: `proposeDeadline`
+ *  has it. */
+// canon:7m3k4f — Dates are computed in the office's local day
+// canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
+// canon:tnxf4b — The removal of cited material is never silent
+export type DeadlineTold = {
+  readonly due: DaysTold | null;
+  readonly hour: string | null;
+  readonly countedFrom: DaysTold | null;
+  readonly counted: {
+    readonly amount: number;
+    readonly units: string;
+    readonly days: "calendar" | "business";
+    readonly direction: "forward" | "backward";
+  } | null;
+  readonly on: string | null;
+  readonly stands: DayStanding;
+  readonly longer: {
+    readonly due: DaysTold | null;
+    readonly counted: { readonly amount: number; readonly days: "calendar" | "business" } | null;
+    readonly stands: DayStanding;
+  } | null;
+  readonly calendar: readonly string[];
+  readonly notes: readonly string[];
+  readonly why: string | null;
+  readonly removed: readonly RemovedNote[];
+};
+
+/** Takes what is asked and answers when it falls due and how that stands to a day, for whoever counts and compares no
+ *  days themselves, as the assistant: the same count as `proposeDeadline`'s, told in days alone. It writes nothing. A
+ *  `from` that is neither a day nor an event's id, and an `on` that is no day, are `date_malformed`; an office without a
+ *  rule is `arguments_malformed`. */
+// canon:6kg9g3 — Who does what in time and events: the member, the system and the assistant
+// canon:jfns9s — Something is overdue on the local day, never on the day in universal time
+// canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
+export const workOutDeadline: Op<
+  DeadlineAsked,
+  AsJson<DeadlineTold>,
+  ArgumentsMalformed | RuleUnknown | EventUnknown | EntityUnknown | DateMalformed | WhenStale,
+  "look"
+> = workOutDeadlineImpl;
+
 // ---- local facts ----
 
 /** A local fact's path: the profile's entry for a holiday, an office's hours or a zone, as the profiles name it. */
@@ -994,6 +1072,15 @@ export const actOnLocalFact: Op<
 /** Takes a local fact's path, and answers it. */
 export const localFact: Op<{ readonly path: string }, LocalFact, ArgumentsMalformed | FactUnknown, "look"> =
   localFactImpl;
+
+/** Takes the handle, a profile's id and two days, and returns each day from the one to the other, both among them, on
+ *  which a member's correction makes this copy's calendar say otherwise than that profile does: of a year's holidays,
+ *  each day that one of the two holds and the other doesn't; of a zone or an office's hours, every day. It is for
+ *  whoever counts on a profile as it was shipped, as what Civicsmith states of a norm is counted, and may count over no
+ *  such day. It answers at once. Internal: it applies no sight; a local fact is everybody's. */
+// canon:3j86ah — A team never changes a shipped layer: it corrects a calendar fact, reports a law or deadline, and adds its own rules beside
+export const correctedDays: (calendar: Calendar, profile: string, from: string, to: string) => readonly string[] =
+  correctedDaysImpl;
 
 /** What a read over live deadlines read them from: how many sources are registered, and each that refused with its
  *  code. With none registered, no deadline is live to calendar, which the read says rather than answering "none
@@ -1124,10 +1211,11 @@ export type MeetingSight = "own" | "team";
  *  its instances can't name them all, those never put off being named first. A meeting that an instance names as put off
  *  from its day is not among them, since it is that meeting, held later.
  *
- *  `removed` says that a recurrence of the body was read in a letter and removed since, and the day, so that what is
- *  expected here may lack something; it stays once one is read again. It is told in the caller's own sight, to whoever
- *  may see that letter, and since it stands on an organisation, of what went as confidential only to whoever could see
- *  the document removed too (`removedNotes` of `kernel/passages`, `about` a `party`). It is empty for anybody else,
+ *  `removed` says that a recurrence of the body was read in a letter and removed since, or in a document that is gone,
+ *  and the day, so that what is expected here may lack something; it stays once one is read again. It is told in the
+ *  caller's own sight, to whoever may see that letter or could see that document, and since it stands on an organisation,
+ *  of what went from a letter as confidential only to whoever could see the document removed too (`removedNotes` of
+ *  `kernel/passages`, `about` a `party`). It is empty for anybody else,
  *  wherever none went, and always in the whole team's sight, which can't tell what every member may know of it: a reader
  *  that shows a member what it read there asks for this in that member's own sight. */
 // canon:tnxf4b — The removal of cited material is never silent

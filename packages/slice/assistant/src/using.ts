@@ -3,7 +3,7 @@
 import type { Desk, Held } from "@civicsmith/fleet-agent";
 import { readPublicAddress, type SourcePlace } from "@civicsmith/intake-fetch";
 import type { CaptureRequest } from "@civicsmith/intake-gathering";
-import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type { ReadInRun } from "@civicsmith/slice-answer-check";
@@ -15,7 +15,7 @@ import type { AtWork } from "./composed.ts";
 import { comes, enters, stillAt } from "./entering.ts";
 import { directedAt, openingAt } from "./openings.ts";
 import { carryOn, owe } from "./owed.ts";
-import { aiMayHave, rest } from "./read.ts";
+import { aiMayHave, isOld, rest } from "./read.ts";
 import { leftOf, spend } from "./spent.ts";
 import { once, runIn, type State } from "./state.ts";
 import { USED, WORK } from "./tables.ts";
@@ -65,7 +65,7 @@ export const looksWith = (state: State, run: AtWork): readonly ToolGiven[] =>
 type Brought = {
   readonly answered: DoorAnswer;
   readonly given: boolean;
-  readonly of: WordsOf | null;
+  readonly of: (WordsOf & { readonly read: Instant }) | null;
   readonly own: ReadInRun["own"];
   readonly look: LookGiven | null;
   readonly capture: CaptureRequest | null;
@@ -87,7 +87,8 @@ async function usesOnce(
   step: string,
   call: Parameters<Desk["use"]>[2],
 ): ReturnType<Desk["use"]> {
-  const entered = await enters(state, held, step, false);
+  // What an AI asks for may tell of what it was given, so it is asked first whether it may still have that.
+  const entered = await enters(state, held, step, true);
   if (entered === null) return HALT;
   const { ctx, run } = entered;
   const { answer, pass } = run.work;
@@ -144,13 +145,15 @@ async function atDoor(state: State, held: Held, op: string, args: JsonValue): Pr
 
 /** A look at the record or the open web. */
 async function reads(state: State, held: Held, run: AtWork, tool: ToolGiven, takes: JsonValue): Promise<Brought> {
+  const read = state.instant();
   const answered = await atDoor(state, held, nameOfOp(tool.op), takes);
   if (!answered.ok) return { ...NONE, answered, given: NOBODY_ASKED.has(answered.code) };
   if (tool.reads === null) return { ...NONE, answered };
   const { own, look, ...of } = tool.reads(takes, answered.value);
-  // Held to again here, since a limit may have come while the op was answering.
+  // Held to again here, since a limit may have come while the op was answering, or a letter's file given way.
   // canon:hjk254 — The assistant never reads material under a keep-away limit
   if (aiMayHave(state, run, of.documents).size < new Set(of.documents).size) return backWith("subject_absent");
+  if (of.documents.some((document) => isOld(state, document, read))) return backWith("subject_absent");
   if (own !== null)
     showDocument(
       state.given.web,
@@ -158,7 +161,7 @@ async function reads(state: State, held: Held, run: AtWork, tool: ToolGiven, tak
       own.document,
       own.parts.map(({ words }) => words),
     );
-  return { answered, given: false, of, own, look, capture: null };
+  return { answered, given: false, of: { ...of, read }, own, look, capture: null };
 }
 
 const isPlace = fields({ site: text, whose: (value) => value === "own" || value === "team" });
@@ -256,7 +259,7 @@ async function kept(
     );
     // What a run asked for it waits for, though the stretch that asked is over.
     if (capture !== null) keepCapture(tx, run, answer, call.id, capture);
-    if (of !== null) rest(tx, run, answer, at, of);
+    if (of !== null) rest(tx, run, answer, at, of, of.read);
     if (look !== null) {
       putWords(tx, run, answer, "look", underRun(look, run), call.id);
       owe(tx, run, state.instant(), "look", `${answer} ${call.id}`);

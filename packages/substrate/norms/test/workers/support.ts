@@ -211,7 +211,7 @@ export function jurisdiction(...profiles: Profile[]): Jurisdiction {
 
 // ---- callers ----
 
-/** The project Ann sees and Bo does not; Ada owns it. */
+/** The project Ann sees and Bo does not; Ada owns it, and the next. */
 export const PROJECT_A = "PRJ-2026-0001" as Id<string>;
 /** Another project, which Dee alone sees beside Ann's. */
 export const PROJECT_B = "PRJ-2026-0002" as Id<string>;
@@ -243,14 +243,13 @@ export type Contexts = Readonly<
 
 const kind = (k: KindRegistration["kind"], over: Partial<KindRegistration> = {}): KindRegistration => ({
   kind: k,
-  unbound: "undetermined",
   imposes: false,
   restrictable: false,
   textKeptInTeam: null,
   ...over,
 });
 
-/** Laws: statutes, regulations, ordinances and court decisions, which impose and read undetermined unbound; the
+/** Laws: statutes, regulations, ordinances and court decisions, which impose; the
  *  temporal roles and refers to, defines, excepts. */
 export const LAW: LayerRegistration = {
   layer: pkg("substrate-law"),
@@ -293,7 +292,7 @@ export function named(detail: JsonValue): JsonValue | NamedDetail {
   return names.length === 0 ? detail : namedDetail(detail, names);
 }
 
-/** Policies: restrictable, a benchmark unbound; a policy's detail is an object, `{ bad: true }` refused, and a force's
+/** Policies: restrictable; a policy's detail is an object, `{ bad: true }` refused, and a force's
  *  any, each naming the passages and the event as `named` does; a detail `{ echo: true }` is held as what the validator
  *  is shown of the norm held cited, or of the provision, and a policy's `{ parts: [...] }` is answered naming the parts
  *  given as they are. Claims `implements`, from a policy to a law; a relation's detail any, named as `named` does, and
@@ -301,10 +300,7 @@ export function named(detail: JsonValue): JsonValue | NamedDetail {
  *  the "from" norm's text. */
 export const POLICIES: LayerRegistration = {
   layer: pkg("substrate-policies"),
-  kinds: [
-    kind("policy", { unbound: "benchmark", restrictable: true }),
-    kind("commitment", { unbound: "benchmark", restrictable: true }),
-  ],
+  kinds: [kind("policy", { restrictable: true }), kind("commitment", { restrictable: true })],
   roles: [{ role: "implements", from: ["policy"], to: ["statute", "ordinance", "regulation"] }],
   own: [],
   detail: {
@@ -335,14 +331,13 @@ export const POLICIES: LayerRegistration = {
   },
 };
 
-/** Standards: a benchmark unbound, a reading-room text kept inside the team; claims `incorporates`, to a standard; a
+/** Standards: a reading-room text kept inside the team; claims `incorporates`, to a standard; a
  *  standard's detail any, naming the passages at `lone` and in `list`; an adoption's and an incorporation's detail
  *  any. */
 export const STANDARDS: LayerRegistration = {
   layer: pkg("substrate-standards"),
   kinds: [
     kind("standard", {
-      unbound: "benchmark",
       textKeptInTeam: (detail) => {
         const { access } = (detail ?? {}) as { readonly access?: unknown };
         return access === null ? null : access === "reading_room";
@@ -469,7 +464,11 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const kernel = createRecord(clock, randomness);
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
   if (options.projectsUnread !== true)
-    value(registerProjectReader(kernel, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
+    value(
+      registerProjectReader(kernel, (project) =>
+        [PROJECT_A, PROJECT_B].includes(project) ? { owners: [actor("ada")] } : null,
+      ),
+    );
   const passages: World["passages"] = { holds: true, of: null };
   if (options.passagesUnread !== true)
     value(

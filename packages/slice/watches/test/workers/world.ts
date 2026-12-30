@@ -1,7 +1,10 @@
 // The world of this package's cases: the real packages beneath it, started once over the case's own kernel, and itself
-// over them. Plans and standing questions, whose packages rest on this one, are stood in for by what a case says of them.
+// over them. Plans and standing questions, whose packages rest on this one, are stood in for by what a case says of them;
+// and so are the team's questions and what the text of a document names, whose packages rest on much that nothing else
+// here needs.
 import assert from "node:assert/strict";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
+import { captureHold, holdingOf } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, registerMandateReader, startFetch } from "@civicsmith/intake-fetch";
 import {
   FILE_SAFETY_ITEMS,
@@ -15,10 +18,11 @@ import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-
 import { newerDocuments } from "@civicsmith/intake-review";
 import { registerTextIndex } from "@civicsmith/intake-text";
 import { passageToldOf, registerSentLetters } from "@civicsmith/intake-withholding";
+import { AUTHORITY_PACKAGE, projectStanding } from "@civicsmith/kernel-authority";
 import { bindSecretsPackage, CREDENTIALS_PACKAGE, startCredentials } from "@civicsmith/kernel-credentials";
 import { bindDimensionPackage, createDimensions, dimensionsReader } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
-import { bindOpsPackage, createOps } from "@civicsmith/kernel-ops";
+import { bindOpsPackage, createOps, provideOp } from "@civicsmith/kernel-ops";
 import { registerNewerDocumentsReader, registerPassageReader, registerWentReader } from "@civicsmith/kernel-passages";
 import { PROVENANCE_PACKAGE, registerActReader, startProvenance } from "@civicsmith/kernel-provenance";
 import { heldAndVisible, recordRebuild, registerUseReader } from "@civicsmith/kernel-record";
@@ -33,6 +37,15 @@ import {
   startFollowing,
 } from "@civicsmith/slice-following";
 import { LOOKS_PACKAGE, looksRebuild, startLooks } from "@civicsmith/slice-looks";
+import {
+  drawingsOf,
+  QUESTION_READING_PACKAGE,
+  type QuestionListed,
+  questions as questionsListed,
+  questionsNaming,
+  readQuestion,
+  restingOn,
+} from "@civicsmith/slice-question-reading";
 import { CALENDAR_PACKAGE, calendarRebuild, startCalendar } from "@civicsmith/substrate-calendar";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
 import { createEntity, ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
@@ -58,9 +71,13 @@ import {
   startStandingActsFamily,
 } from "@civicsmith/world-standing-acts";
 import {
+  type LimitedLooker,
   type PlanReader,
+  registerGovernmentReader,
+  registerLimitedLooker,
   registerPlanReader,
   registerStandingQuestions,
+  registerSubjectsReader,
   type StandingQuestions,
   startWatches,
   WATCHES_ITEMS,
@@ -93,10 +110,21 @@ export type Question = {
   meanwhile?: (() => Promise<void>) | null;
 };
 
+/** A question of the team as a case has it: its words; its state; the entities it is about; the documents its legs rest
+ *  on; and the projects that draw on it. */
+export type Asked = {
+  words: string;
+  state: QuestionListed["state"];
+  about: readonly string[];
+  /** The documents it is about, beside those. */
+  documents?: readonly string[];
+  cites: readonly string[];
+  draws: readonly Id<string>[];
+};
+
 const unreachable = async () => ({ ok: false, unanswered: "worker-unreachable" }) as never;
 const kind = (k: KindRegistration["kind"]): KindRegistration => ({
   kind: k,
-  unbound: "undetermined",
   imposes: false,
   restrictable: false,
   textKeptInTeam: null,
@@ -339,6 +367,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
     joined,
     owners,
     everyProject: everyProject as never,
+    fence: k.authority.fence as never,
     systemOf: () => null,
     systemKnown: () => true,
     demandKnown,
@@ -600,6 +629,180 @@ export function world(state: DurableObjectState, env: CasesEnv) {
   };
   value(registerStandingQuestions(watches, keeper));
 
+  /** The team's questions, by their ids, as `slice/question-reading` answers them; all of them asked as the world began. */
+  const asked = new Map<string, Asked>();
+  const listedAs = (question: string, { words, state, about, documents = [] }: Asked): QuestionListed =>
+    ({
+      question,
+      words,
+      state,
+      origin: { from: "member" },
+      askedBy: "cy",
+      at: at(clock.now()),
+      limited: false,
+      about: [...about.map((entity) => ({ entity })), ...documents.map((document) => ({ document }))],
+      claim: null,
+      published: false,
+    }) as never;
+  const about = (entity: string) => [...asked].filter(([, one]) => one.about.includes(entity));
+  const reading = k.holds(QUESTION_READING_PACKAGE).ops;
+  const page = <T>(items: readonly T[]) => ({ ok: true, value: { items, next: null } }) as never;
+  value(
+    provideOp(
+      reading,
+      questionsNaming,
+      async (_, { about: of }) =>
+        ({
+          ok: true,
+          value: of.map((one) => ({
+            questions: "entity" in one ? about(one.entity).length : 0,
+            more: false,
+            newest: null,
+          })),
+        }) as never,
+      null,
+      null,
+    ),
+  );
+  value(
+    provideOp(
+      reading,
+      questionsListed,
+      async (_, { states, about: of }) =>
+        page(
+          about(of !== null && "entity" in of ? of.entity : "")
+            .filter(([, { state }]) => states === null || states.includes(state))
+            .map(([question, one]) => listedAs(question, one)),
+        ),
+      null,
+      null,
+    ),
+  );
+  value(
+    provideOp(
+      reading,
+      readQuestion,
+      async (_, { question }) => {
+        const one = asked.get(question);
+        return (one ? { ok: true, value: listedAs(question, one) } : { ok: false, code: "question_unknown" }) as never;
+      },
+      null,
+      null,
+    ),
+  );
+  value(
+    provideOp(
+      reading,
+      restingOn,
+      async (_, { on }) =>
+        page([...asked].filter(([, one]) => one.cites.includes(on)).map(([question]) => ({ question, live: true }))),
+      null,
+      null,
+    ),
+  );
+  value(
+    provideOp(
+      reading,
+      drawingsOf,
+      async (ctx, { question }) =>
+        page(
+          (asked.get(question)?.draws ?? [])
+            .filter((project) => k.authority.fence(ctx, project) === "open")
+            .map((project) => ({ project, drawing: null })),
+        ),
+      null,
+      null,
+    ),
+  );
+  value(
+    provideOp(
+      k.holds(AUTHORITY_PACKAGE).ops,
+      projectStanding,
+      async (ctx, { project }) =>
+        (k.authority.fence(ctx, project) === "open"
+          ? { ok: true, value: { project, name: `The project ${project.slice(-1)}` } }
+          : { ok: false, code: "project_absent" }) as never,
+      null,
+      null,
+    ),
+  );
+  /** Which entities the text of each document names, as `slice/find` finds them, and the documents asked for, in the order
+   *  asked. */
+  const names = new Map<string, readonly { readonly entity: string; readonly name: string }[]>();
+  const looked: string[] = [];
+  value(
+    registerSubjectsReader(watches, (_, documents) =>
+      documents.map(({ document, was }) => {
+        looked.push(document);
+        const named = names.get(document) ?? [];
+        const stands = JSON.stringify(named);
+        return { document, stands, named: stands === was ? null : (named as never) };
+      }),
+    ),
+  );
+
+  /** The institutions that are governments. */
+  const governments = new Set<string>();
+  value(registerGovernmentReader(watches, async (_, institution) => governments.has(institution)));
+
+  /** What an AI's look finds and does here, as a case has it: whether an AI is tested; the units of each document's text,
+   *  a document without any having none read; whether a machine read them and whether the file hides them; the projects that say "no AI"; the changed questions, in order; and what the
+   *  AI answers. Each asking is kept as it was sent. */
+  type Asking = Parameters<LimitedLooker["look"]>[1];
+  const ai = {
+    tested: false,
+    texts: new Map<string, readonly string[]>(),
+    marks: { machineRead: false, hidden: false },
+    isWhole: true,
+    noAi: new Set<string>(),
+    changed: [] as Id<string>[],
+    askings: [] as Asking[],
+    answers: async (_: Asking): ReturnType<LimitedLooker["look"]> =>
+      ({ ok: false, code: "provider_down" }) as { readonly ok: false; readonly code: never },
+  };
+  const standsAs = (document: string) => {
+    const units = ai.texts.get(document);
+    return units === undefined ? null : sha256(JSON.stringify(units));
+  };
+  const mayRead = (projects: readonly string[]) => !projects.some((one) => ai.noAi.has(one));
+  value(
+    registerLimitedLooker(watches, {
+      isTested: () => ai.tested,
+      holder: (document) => holdingOf(captureHold(capturing), document).holder,
+      mayRead: (projects) => (mayRead(projects) ? "yes" : "no"),
+      stands: standsAs,
+      text: (document) => {
+        const stands = standsAs(document);
+        const units = (ai.texts.get(document) ?? []).map(({ length }, unit) => ({
+          unit,
+          page: unit,
+          characters: length,
+        }));
+        return stands === null ? null : { stands, units, isWhole: ai.isWhole };
+      },
+      open: () => [...asked].flatMap(([question, { state }]) => (state === "open" ? [question as Id<string>] : [])),
+      asked: (question) => {
+        const one = asked.get(question);
+        const projects = (one?.draws ?? [])
+          .filter((project) => k.authority.hidden(project)?.hidden === false)
+          .map((project) => ({ project, forAi: mayRead([project]) }));
+        return one?.state !== "open" || projects.length === 0 ? null : { question, words: one.words, projects };
+      },
+      changed: (after, limit) => {
+        const questions = ai.changed.slice(after ?? 0, (after ?? 0) + limit);
+        return { questions, next: (after ?? 0) + questions.length };
+      },
+      unit: (_, document, unit) => {
+        const text = ai.texts.get(document)?.[unit];
+        return text === undefined ? null : { place: { kind: "pdf-page", page: unit }, text, ...ai.marks };
+      },
+      look: async (_, asking) => {
+        ai.askings.push(asking);
+        return ai.answers(asking);
+      },
+    }),
+  );
+
   /** What the packages here do over their tables once a team's copy is put back, each after those it is made from. */
   const rebuilds = (): readonly OwnerRebuild[] => [
     recordRebuild(k.scopes, everyProject, randomness),
@@ -620,6 +823,11 @@ export function world(state: DurableObjectState, env: CasesEnv) {
     capturing,
     withholding,
     letters,
+    asked,
+    names,
+    looked,
+    governments,
+    ai,
     following,
     operating,
     acts,

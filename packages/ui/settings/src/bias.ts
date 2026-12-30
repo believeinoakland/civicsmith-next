@@ -5,6 +5,7 @@ import { codeWord } from "@civicsmith/edge-words";
 import type { LensInForce, LensStatement, StatementRef } from "@civicsmith/slice-bias";
 import {
   type Ask,
+  askAsked,
   called,
   each,
   empty,
@@ -17,6 +18,7 @@ import {
   loading,
   look,
   moment,
+  NOTHING_ASKED,
   type Phrase,
   press,
   row,
@@ -55,7 +57,7 @@ import {
 } from "./bias-seen.ts";
 import { sets } from "./bias-sets.ts";
 import { beginning } from "./bias-writing.ts";
-import { type Answer, OPS } from "./ops.ts";
+import { type Answer, OPS, POLICY_KIND } from "./ops.ts";
 import { AT, asked, line, memberNamed, pageAt, space, turning } from "./parts.ts";
 
 // ---- the lens in force ----
@@ -326,7 +328,7 @@ const BEGIN: BiasMemory = {
   policyMissing: null,
   policyTurned: [],
   proposalsTurned: [],
-  asked: false,
+  askedWork: NOTHING_ASKED,
   debtsTurned: [],
   settledTurned: [],
 };
@@ -396,6 +398,11 @@ export const bias: Screen<BiasReads, BiasMemory> = {
           }),
         }),
       ...(view === "policy" && {
+        // One for the team names nothing, and is found by the name of its kind.
+        askedWork: askAsked(
+          project === null ? { kind: "bias", id: POLICY_KIND } : { kind: "project", id: project },
+          memory.askedWork,
+        ),
         proposals: look(OPS.openStatementProposals, { request: null, ...page(pageAt(memory.proposalsTurned)) }),
         ...(memory.policy !== null && {
           sentences: look(OPS.readPolicy, { text: memory.policy.text, ...page(pageAt(memory.policyTurned), MOST) }),

@@ -1,6 +1,7 @@
 // What each cite of a case holds, read from the document alone.
 
 import type { Figure, Undetermined } from "@civicsmith/found-calc";
+import type { OutcomeKind, WordsRead } from "@civicsmith/found-rule-questions";
 import type { Id, JsonValue, Sha256Hex } from "@civicsmith/kernel-grammar";
 import {
   type AcceptedWork,
@@ -9,16 +10,20 @@ import {
   type ChainFinding,
   type CitedEdition,
   type Material,
+  type OutcomeTold,
   officeTexts,
 } from "@civicsmith/slice-case-facts";
 import type {
   CaseDetermination,
   CaseDocument,
   CaseOutcome,
+  CaseRule,
   Cite,
   DeterminedOn,
   Evidence,
   JudgedRef,
+  NormJudged,
+  RulesLeftOut,
   SentenceEvidence,
 } from "../contract.ts";
 import {
@@ -26,6 +31,7 @@ import {
   cellWords,
   countsWords,
   creditWords,
+  dueWords,
   figureCounts,
   figureIn,
   figureWords,
@@ -33,8 +39,9 @@ import {
   termsWords,
   whenWords,
 } from "./content.ts";
-import { cureStands, fellShort } from "./determinations.ts";
+import { cureStands, fellShort, statesNotFollowed } from "./determinations.ts";
 import { listsOf, rowsOf } from "./facts.ts";
+import { partLine } from "./rules.ts";
 import { type Say, sayIn } from "./words.ts";
 
 const texts = (...all: readonly (string | null)[]): Evidence => ({
@@ -155,12 +162,84 @@ function determinedOnTexts(
   ];
 }
 
-/** All that is stated of a determination: the act and who acted, what it rests on, each norm with its outcome, why the
- *  act fell short where it did, and who determined it and when; and what it found, by which a sentence is refused that
- *  says it found otherwise. */
-// canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
-function determinationTexts(say: Say, chain: ReadonlyMap<string, ChainFinding>, one: CaseDetermination): Evidence {
-  const { act, rests, norms, cause, by, at } = one;
+/** The words of every passage that a rule gives of documents, but for what a machine read and nobody checked: as it
+ *  counts for nothing in the outcome, it bears out no sentence. */
+const readIn = (rule: OutcomeTold): readonly WordsRead<Sha256Hex>[] =>
+  passagesOf(rule).filter(({ text }) => text !== "machine");
+const passagesOf = (rule: OutcomeTold): readonly WordsRead<Sha256Hex>[] => [
+  ...rule.answers.flatMap(({ laid, looks, keeper }) => [
+    ...[...laid, ...keeper].flatMap(({ of, shows, day, votes, elsewhere, sums }) => [
+      shows,
+      ...(day === null ? [] : [day]),
+      ...(votes === null ? [] : [votes.inFavor, votes.against, ...(votes.present === null ? [] : [votes.present])]),
+      ...elsewhere,
+      ...(sums === null ? [] : sums.each.map(({ read }) => read)),
+      ...of.marks,
+    ]),
+    ...looks.flatMap(({ listed, held, terms }) => [
+      ...terms.map(({ read }) => read),
+      ...listed.flatMap(({ of, days, year }) => [
+        ...days.map(({ read }) => read),
+        ...(year === null ? [] : [year]),
+        ...of.marks,
+      ]),
+      ...held.flatMap(({ of, named }) => [...named, ...of.marks]),
+    ]),
+  ]),
+  ...rule.by.actShownBy,
+  ...rule.by.dated.map(({ read }) => read),
+];
+
+/** All that is stated of a rule set beside an act. A document left out is named with a member's words, which show
+ *  nothing. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+function ruleTexts(say: Say, rule: CaseRule): readonly (string | null)[] {
+  const { norm, title, citedAs, portion, words, inForce, binding, rows } = rule;
+  return [
+    norm,
+    title,
+    citedAs,
+    portion,
+    words,
+    say(`force.${inForce.answer}`, { because: inForce.because }),
+    say(`binding.${binding.answer}`, { body: binding.body, because: binding.because }),
+    ...rows.flatMap(({ requires, did }) => [requires, did === null ? say("determination.done_not_shown") : did.says]),
+    ...("none" in rule
+      ? rule.none === "overridden"
+        ? rule.overriddenBy
+        : []
+      : [
+          rule.says,
+          rule.before === undefined ? null : say(`rule.before.${rule.before.reads}`, { edition: rule.before.edition }),
+          ...rule.questions.flatMap(({ asks, quotes, ways }) => [asks, ...quotes, ...ways]),
+          ...readIn(rule).map((one) => one.words),
+        ]),
+  ];
+}
+
+/** What a determination is called by a rule, or nothing where it is called neither. */
+// canon:16nmcn — Determination
+const CALLED: Readonly<Record<OutcomeKind, readonly NormJudged["outcome"][]>> = {
+  followed: ["compliant"],
+  not_followed: ["noncompliant"],
+  undetermined: ["unclear"],
+  asked_nothing: [],
+  no_measure: [],
+};
+
+/** All that is stated of a determination: the act and who acted, what it rests on, each rule with what is stated of it,
+ *  why the act fell short and what came of it, what was left out though it points the other way, and who set it beside
+ *  the rules and when; and what it is called, by which
+ *  a sentence is refused that says otherwise. */
+// canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
+function determinationTexts(
+  say: Say,
+  chain: ReadonlyMap<string, ChainFinding>,
+  one: CaseDetermination,
+  leftOut: RulesLeftOut["named"],
+): Evidence {
+  const { act, rests, norms, rules, cause, effect, by, at } = one;
+  const short = rules === undefined ? fellShort(norms) : statesNotFollowed(rules);
   const held = texts(
     one.determination,
     act.what,
@@ -180,11 +259,22 @@ function determinationTexts(say: Say, chain: ReadonlyMap<string, ChainFinding>, 
       done === null ? say("determination.done_not_shown") : done.says,
       ...questions,
     ]),
-    cause !== "not_established" ? cause.says : fellShort(norms) ? say("determination.cause_not_established") : null,
+    ...(rules ?? []).flatMap((rule) => ruleTexts(say, rule)),
+    cause !== "not_established" ? cause.says : short ? say("determination.cause_not_established") : null,
+    effect ? effect.says : effect === null && short ? say("determination.effect_not_stated") : null,
+    ...leftOut.flatMap(({ norm, title, citedAs, portion, part }) => [
+      norm,
+      title,
+      citedAs,
+      portion,
+      partLine(say, part),
+      say("rule.left_out_against", { cited_as: citedAs }),
+    ]),
     creditWords(say, by),
     at,
   );
-  return { ...held, determined: norms.map(({ outcome }) => outcome) };
+  const called = (rules ?? []).flatMap((rule) => ("none" in rule ? [] : CALLED[rule.worked.states.is]));
+  return { ...held, determined: rules === undefined ? norms.map(({ outcome }) => outcome) : called };
 }
 
 /** All that is stated of an outcome, and of a harm addressed or a cure, each act judged, the norm and what was found.
@@ -193,11 +283,18 @@ function outcomeTexts(say: Say, document: CaseDocument, one: CaseOutcome): Evide
   const judged = ({ determination, norm }: JudgedRef): readonly (string | null)[] => {
     const made = document.determinations[determination];
     if (made === undefined) return [];
+    const rule = made.rules?.[norm];
     const by = made.norms[norm];
     return [
       made.act.what,
       made.act.office,
       whenWords(say, made.act.when),
+      ...(rule === undefined
+        ? []
+        : [
+            ...[rule.norm, rule.title, rule.citedAs, rule.portion, "none" in rule ? null : rule.says],
+            "none" in rule ? null : partLine(say, rule.part),
+          ]),
       ...(by === undefined ? [] : [by.norm, by.title, by.citedAs, by.portion, say(`determination.${by.outcome}`)]),
     ];
   };
@@ -232,6 +329,13 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
           if (held === undefined) quoted.set(passage.capture, [passage.quoted]);
           else held.push(passage.quoted);
         }
+  for (const rule of document.determinations.flatMap(({ rules = [] }) => rules))
+    if (!("none" in rule))
+      for (const { passage, words } of readIn(rule)) {
+        const held = quoted.get(passage.document);
+        if (held === undefined) quoted.set(passage.document, [words]);
+        else held.push(words);
+      }
 
   // Any number of legs may rest on one finding or one calculation. Each is given the same list, which whoever checks
   // sentences then reads once.
@@ -296,7 +400,7 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
         duty,
         owedBy,
         ...(owedTo === null ? [] : [owedTo]),
-        whenWords(say, due),
+        due === null ? dueWords(say, due) : whenWords(say, due),
       ];
     }
     if ("connection" in leg) {
@@ -357,7 +461,7 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
         const leg = chain.get(cite.finding)?.legs[cite.leg];
         if (leg === undefined) return null;
         // A leg on a finding holds what that finding claims, so a sentence may no more deny it here than there.
-        // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+        // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
         const beneath = leg.target.kind === "inquiry" ? lists.answering.get(leg.target.inquiry) : undefined;
         return { texts: legTexts(leg), claim: beneath === undefined ? null : claimOf(beneath), role: leg.role };
       }
@@ -385,7 +489,8 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
       }
       case "determination": {
         const determination = document.determinations[cite.item];
-        return determination === undefined ? null : determinationTexts(say, chain, determination);
+        const leftOut = document.rulesLeftOut?.named.filter(({ at }) => at === cite.item) ?? [];
+        return determination === undefined ? null : determinationTexts(say, chain, determination, leftOut);
       }
       case "outcome": {
         const outcome = document.outcomes[cite.item];

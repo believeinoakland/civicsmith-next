@@ -185,16 +185,16 @@ export const Cases = casesObject({
       version: "One",
       falsifier: { none: true } as const,
       drafted: null,
-      againstOffice: { against: false } as const,
     });
     const question = await open("conflict 1");
     const own = await conclusion(question);
     assert.equal(await w.refused("ann", concludeQuestion, own), "concluded_elsewhere");
-    const conclude = (given: object = {}) => w.above(ann, (tx) => concludeFor(w.opener, tx, ann, { ...own, ...given }));
+    const conclude = (given: object = {}) =>
+      w.above(ann, (tx) => concludeFor(w.opener, tx, ann, { ...own, beside: [], ...given }));
     assert.deepEqual(told(conclude({ seen: "earlier" })), ["question_moved"]);
     assert.deepEqual(told(conclude({ version: "Two" }))[0], "version_unknown");
-    // canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
-    assert.deepEqual(told(conclude({ againstOffice: null }))[0], "office_answer_missing", "due here as anywhere");
+    // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+    assert.deepEqual(told(conclude({ beside: ["They differ.", "The port broke the law."] }))[0], "words_accuse");
     const { seen, conclusion: made } = value(conclude());
     const after = await w.read(question);
     assert.deepEqual([after.state, after.seen, after.conclusion, made.by], ["concluded", seen, made, "ann"]);
@@ -208,7 +208,11 @@ export const Cases = casesObject({
     const second = await open("conflict 2");
     assert.deepEqual([value(back(second)), value(back(second))], [true, true]);
     assert.deepEqual(
-      told(w.above(ann, (tx) => concludeFor(w.opener, tx, ann, { ...own, question: second as never, seen: own.seen }))),
+      told(
+        w.above(ann, (tx) =>
+          concludeFor(w.opener, tx, ann, { ...own, beside: [], question: second as never, seen: own.seen }),
+        ),
+      ),
       ["question_moved"],
     );
     const given = await conclusion(second);

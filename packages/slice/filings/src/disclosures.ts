@@ -32,19 +32,19 @@ function ofFinding(eyes: Eyes, rests: RestsOnHeld): readonly C.FaceDisclosure[] 
   if (rests.from === "accepted") return [anotherTeams(eyes.state, rests.finding)];
   return eyes.sees(rests.finding) ? [{ discloses: "checked_not_published", checkedAt: rests.checkedAt }] : [];
 }
-/** What an action itself discloses. What it discloses is so whoever asks, so whatever of that the call isn't shown is
+/** What an action itself discloses, but why a member claimed a breach: no text says such a claim. What it discloses is so whoever asks, so whatever of that the call isn't shown is
  *  withheld from it. */
-// canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
 function ofAction(eyes: Eyes, action: string): readonly C.FaceDisclosure[] {
   const { state, ctx } = eyes;
   const mine = actionSeen(state, ctx, action)?.discloses ?? [];
   const seen = new Set(mine.map(same));
   return actionWhole(state, action).discloses.flatMap((one: DisclosureHeld): readonly C.FaceDisclosure[] => {
-    if (!seen.has(same(one))) eyes.withheld = true;
-    // An override is read whole or in part: that a determination carries the claim since may be kept from a call.
-    if (one.discloses === "override")
-      return mine.flatMap((each) => (each.discloses === "override" && !eyes.tells(each.reason.act) ? [each] : []));
-    if (!seen.has(same(one))) return [];
+    if (one.discloses === "override") return [];
+    if (!seen.has(same(one))) {
+      eyes.withheld = true;
+      return [];
+    }
+    if (one.discloses === "another_teams_case") return one.findings.map((finding) => anotherTeams(state, finding));
     if (one.discloses !== "another_team") return [one];
     const under = determinationWhole(state, one.determination)?.rests ?? [];
     return under.flatMap((rests) => (rests.from === "accepted" ? ofFinding(eyes, rests) : []));
@@ -57,7 +57,7 @@ export function disclosedBy(eyes: Eyes, action: string | null, rests: readonly R
 }
 export const disclosuresFor: typeof C.disclosuresFor = (handle, ctx, action, rests) => {
   const state = State.of(handle);
-  const eyes = action === null ? Eyes.onTemplates(state, ctx) : Eyes.on(state, ctx, action);
+  const eyes = action === null ? Eyes.onNone(state, ctx) : Eyes.on(state, ctx, action);
   if (eyes === null) return { discloses: [], withheld: true };
   return { discloses: disclosedBy(eyes, action, rests), withheld: eyes.withheld };
 };

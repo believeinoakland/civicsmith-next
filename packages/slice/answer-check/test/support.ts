@@ -1,10 +1,18 @@
 // What the tests' run read, and short ways to say a sentence.
 
-import type { ContactFinder } from "@civicsmith/found-jurisdictions";
+import { type ContactFinder, combine } from "@civicsmith/found-jurisdictions";
+import { accusingWords } from "@civicsmith/found-rule-questions";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import type { OpName } from "@civicsmith/kernel-ops";
 import type { DraftId } from "@civicsmith/kernel-work";
-import type { AnswerSentence, CheckedAgainst, ReadInRun, SentenceRests, SentenceWithheld } from "../contract.ts";
+import type {
+  AccusingFinder,
+  AnswerSentence,
+  CheckedAgainst,
+  ReadInRun,
+  SentenceRests,
+  SentenceWithheld,
+} from "../contract.ts";
 import { checkAnswer } from "../contract.ts";
 
 const id = (text: string) => text as Id<string>;
@@ -54,6 +62,10 @@ export const finder: ContactFinder = {
     return at === -1 ? [] : [{ is: "phone", from: at, to: at + 8 }];
   },
 };
+const made = combine(["test-port-ellery" as never]);
+if (!made.ok) throw new Error("the place of tests is not held");
+const place = { view: made.view, conflicts: made.conflicts };
+export const accuses: AccusingFinder = (words) => accusingWords(words, place);
 export function against(read: readonly ReadInRun[], more: Partial<CheckedAgainst> = {}): CheckedAgainst {
   let drawn = 0;
   return {
@@ -62,6 +74,7 @@ export function against(read: readonly ReadInRun[], more: Partial<CheckedAgainst
     offers: ["request_capture" as OpName],
     suggests: () => null,
     contacts: finder,
+    accuses,
     draft: () => `DRAFT-${++drawn}` as DraftId,
     ...more,
   };
@@ -69,7 +82,7 @@ export function against(read: readonly ReadInRun[], more: Partial<CheckedAgainst
 
 /** An AI's answer of sentences alone. */
 export const answerOf = (...sentences: AnswerSentence[]): JsonValue =>
-  ({ sentences, asksBack: null, offers: [], suggests: [] }) as unknown as JsonValue;
+  ({ sentences, asksBack: null, offers: [], determinations: [], suggests: [] }) as unknown as JsonValue;
 
 /** Why one sentence of an answer is withheld, `null` where it is shown. */
 export function why(

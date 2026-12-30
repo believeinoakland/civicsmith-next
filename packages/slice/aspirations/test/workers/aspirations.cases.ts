@@ -1,5 +1,6 @@
 // Aspirations: who may declare one and see one, what it goes through, which meet, and what work serves them.
 import assert from "node:assert/strict";
+import { newDraftId } from "@civicsmith/kernel-work";
 import { declareProgression, placeInStage } from "@civicsmith/substrate-calendar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, DUES, MINE, member, STRANGER, TIPS, value, type World } from "@civicsmith/world";
@@ -11,16 +12,19 @@ import {
   aspirations,
   aspirationsChangedAfter,
   aspirationWords,
+  closeGoal,
   contacts,
   declareAspiration,
   declareGoal,
   departFromAspiration,
   judgeContact,
+  linkObjective,
   readAspiration,
   recordDeadEnd,
   registerOpenGaps,
   retireAspiration,
   reviseAspiration,
+  reviseGoal,
   servesMine,
   workServes,
 } from "../../contract.ts";
@@ -377,4 +381,26 @@ export const Cases = casesObject({
       assert.deepEqual([serves(loose), serves(board, TIPS), serves(port)], ["objective_gap", "objective_gap", a]);
       assert.deepEqual(asked[1], [board, TIPS]);
     },
+
+  // canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+  "a reason that carries the mark of a machine's draft is refused, by every act that takes one": async (state, env) => {
+    const w = world(state, env);
+    const [aspiration, goal] = ["none", "none"];
+    const [aims, acknowledged] = [{ entities: [], progressions: [] }, []];
+    const answers = (drafted: unknown) => {
+      const [why, statement] = [{ words: "It was drafted.", drafted } as never, say("Open books.")];
+      const goals = { goal, statement, bounds: say("A year."), acknowledged, was: null };
+      return Promise.all([
+        w.refused("ann", reviseAspiration, { ...aims, aspiration, statement, reason: why, acknowledged, was: null }),
+        w.refused("ann", departFromAspiration, { project: TIPS, aspiration, departs: true, reason: why }),
+        w.refused("ann", judgeContact, { a: aspiration, b: aspiration, contradict: true, why }),
+        w.refused("ann", reviseGoal, { ...goals, reason: why }),
+        w.refused("ann", linkObjective, { goal, project: TIPS, serves: true, why }),
+        w.refused("ann", closeGoal, { goal, reason: why }),
+      ]);
+    };
+    assert.ok((await answers(null)).every((code) => code !== "arguments_malformed"));
+    const marked = await answers({ draft: newDraftId(w.randomness), edited: true });
+    assert.ok(marked.every((code) => code === "arguments_malformed"));
+  },
 });

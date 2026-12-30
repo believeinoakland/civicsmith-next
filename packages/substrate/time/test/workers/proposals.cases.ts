@@ -20,6 +20,7 @@ import {
   event,
   failUptakes,
   onPage,
+  PROJECT_A,
   refusedWith,
   requestId,
   UNHELD_PROPOSAL,
@@ -54,7 +55,7 @@ export const Cases = casesObject({
     },
 
   // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
-  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
   // canon:6kg9g3 — Who does what in time and events: the member, the system and the assistant
   // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
   "a proposal is held apart until a member takes it up, which performs it as the member's act": async (s) => {
@@ -375,13 +376,27 @@ export const Cases = casesObject({
       const reason = `Read wrong. ${"\u{1F4DC}".repeat(1_100)}`;
       const kept = value(await aside(second, ` ${reason} `)).written;
       assert.deepEqual(kept, { proposal: second, by: "ann", at: kept.at, reason });
-      refusedWith(
-        await act(w, acceptTimeProposal, { proposal: second, taken: { uptake: "as_proposed" } }),
-        "proposal_unknown",
-      );
       for (const decided of [first, second]) refusedWith(await aside(decided, null), "proposal_unknown");
       assert.deepEqual(await ids(null), [[again, third], null], "one set aside is no longer open");
       assert.equal(value(await aside(third, null)).written.reason, null);
+      // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+      const taking = { proposal: second, taken: { uptake: "as_proposed" } };
+      value(await act(w, acceptTimeProposal, taking));
+      refusedWith(await act(w, acceptTimeProposal, taking), "proposal_unknown");
+      const apart = async (ctx = w.ctx.ann, about: readonly string[] | null = null) =>
+        value(
+          await act(w, openTimeProposals, { request: null, after: null, limit: 10, aside: true, about }, ctx),
+        ).items.map((one) => [one.id, one.aside?.by, one.aside?.reason, one.taken?.by]);
+      const ofSecond = [second, "ann", reason, "ann"];
+      assert.deepEqual(await apart(), [ofSecond, [third, "ann", null, undefined]]);
+      assert.deepEqual(await apart(w.ctx.bo), [ofSecond], "nothing of a hidden document");
+      // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+      const over = await send(null, plain, w.ctx.inRun);
+      assert.deepEqual(await ids(null, null, 10, w.ctx.bo), [[again], null], "told to its project alone");
+      refusedWith(await aside(over, null, w.ctx.bo), "proposal_unknown");
+      value(await aside(over, "Not ours."));
+      const ofRun = [over, "ann", "Not ours.", undefined];
+      assert.deepEqual([await apart(w.ctx.ann, [PROJECT_A]), await apart(w.ctx.bo, [PROJECT_A])], [[ofRun], []]);
     },
 
   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up

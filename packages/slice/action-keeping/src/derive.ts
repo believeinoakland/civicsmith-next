@@ -6,7 +6,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { stampAfter, standsAfter, stateAfter } from "./fold.ts";
-import { doneOn, type HeldAction, heldAction, lettersOf, type Standing, standingOf } from "./held.ts";
+import { doneOn, type HeldAction, heldAction, lettersOf, restsHeld, type Standing, standingOf } from "./held.ts";
 import { keep, runIn, type State } from "./state.ts";
 import { ACTION, DEED, FEED, MARKED, NAMED, STANDING } from "./tables.ts";
 
@@ -32,7 +32,7 @@ function namedBy(held: HeldAction): readonly Named[] {
   const addressee = addressedTo(held);
   const of = (thing: string | null, how: Naming, entry = ""): readonly Named[] =>
     thing === null ? [] : [[thing, how, entry]];
-  const rests = (held.part("rests")?.value ?? []).flatMap(({ on, as }) => of(Object.values(on)[0] ?? null, as));
+  const rests = restsHeld(held).flatMap(({ on, as }) => of(Object.values(on)[0] ?? null, as));
   const seeks = (held.part("seeks")?.value ?? []).flatMap((one) => of(one.of, "seeks"));
   const entries = held.entries.flatMap(({ entry, says, receipt, takenBack, arisen }) => {
     const document = documentOf(says.held);

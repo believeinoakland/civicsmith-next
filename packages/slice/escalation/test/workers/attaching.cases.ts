@@ -10,8 +10,10 @@ import {
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { MINE, type World } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
+import { lettersOf, passageGone } from "@civicsmith/world/letters";
 import { paragraph } from "@civicsmith/world/slice-content";
-import { entity } from "@civicsmith/world/substrate-entities";
+import { PART } from "@civicsmith/world/stated-cases";
+import { officeOf } from "@civicsmith/world-determinations/cases";
 import {
   type AccountabilityPurpose,
   attachAction,
@@ -47,9 +49,9 @@ async function oversees(w: World, from: string, to: string, until: string | null
 
 export const Cases = casesObject({
   // canon:jytemd — A member attaches a breach action to its escalation with a reason, only at stage 2, 5 or 7, and once
-  // canon:q2r0v7 — An action sent on the override grounds is attached only once a member's revision makes it rest on the determination
+  // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
   // canon:ksjztj — Each stage: how it is entered, its acts, and the trigger to the next
-  "an action is attached once, at a stage that takes it, where it claims this very breach to the office that acted":
+  "an action is attached once, at a stage that takes it, where it presses this very breach to the office that acted, with Civicsmith's statement or without":
     async (state, env) => {
       const w = world(state, env);
       const one = await breach(w);
@@ -57,14 +59,20 @@ export const Cases = casesObject({
       let at = await open(w, one.determination);
       await refused(w, at, notice, ["stage_takes_none"]);
       at = await answered(w, at, "notification");
-      const other = await entity(w, "office", "Harbour Authority", "ann");
+      // Of the same name, so that the rules' lists are for it too once it is read in the other's place.
+      const other = await officeOf(w);
       const elsewhere = await started(w, { ...one, office: other });
       await refused(w, at, elsewhere, ["not_the_office"]);
       await refused(w, at, notice, ["purpose_refused", "norm_not_pursued"], {
         purpose: "testimony",
         norms: [{ norm: one.norm, portion: null }],
       });
-      await refused(w, at, await started(w, one, { claimsBreach: false }), ["not_of_this_breach"]);
+      // Whatever it carries, one that only seeks evidence or thanks presses nothing.
+      const states = [
+        { determination: one.determination, norm: one.norm, portion: null, gave: "not_followed", part: PART },
+      ] as never;
+      for (const kind of ["records_request", "recognition_letter"])
+        await refused(w, at, await started(w, one, { kind, claimsBreach: false, states }), ["not_of_this_breach"]);
       const ground = { ground: "legal_deadline", cites: wrote("The appeal is due."), day: "2026-12-24" } as const;
       const override = { ground, reason: wrote("It can't wait.") };
       await refused(w, at, await started(w, one, { rests: [], override }), ["not_of_this_breach"]);
@@ -77,12 +85,12 @@ export const Cases = casesObject({
       // The office that a corrected one is read as is the office that acted.
       await w.done("ann", correctOffice, { office: one.office, to: other });
       const rests = [{ on: { determination: one.determination }, as: "rests_on" }] as const;
-      const early = await started(w, { ...one, office: other }, { rests, override });
+      const early = await started(w, { ...one, office: other }, { rests, claimsBreach: false, states });
       at = await attached(w, at, early);
       const [held] = at.attached;
       assert.deepEqual(
-        [held?.stage, held?.by, held?.override?.ground.ground],
-        ["notification", "ann", "legal_deadline"],
+        [held?.stage, held?.by, held?.states],
+        ["notification", "ann", [{ ...(states[0] as object), stands: "stands" }]],
       );
       assert.deepEqual([held?.purpose, held?.norms, held?.office, held?.dates], [null, [], null, []]);
       const twice = await w.ask("ann", attachAction, attaching(at, early));
@@ -113,6 +121,7 @@ export const Cases = casesObject({
   "at the last stage an action says for what, for which rule, and of whom, by a line of the record or the profile's word":
     async (state, env) => {
       const w = world(state, env);
+      lettersOf(w);
       const one = await breach(w);
       const { created } = await w.done("ann", seedOffices, {});
       const seat = (role: string) => {
@@ -205,5 +214,14 @@ export const Cases = casesObject({
       assert.deepEqual([page()?.office, at.withheld], [{ is: true, by: null }, true]);
       const theirs = await before(w, at, toBoard, ask("oversight_request"), "bo");
       assert.deepEqual([theirs.overseers.map(({ line }) => line), theirs.withheld], [[unplaced], true]);
+
+      // canon:tnxf4b — The removal of cited material is never silent
+      const note = await passageGone(w, document);
+      const left = async (who: "ann" | "bo") => {
+        const { overseers, removed } = await before(w, at, toBoard, ask("oversight_request"), who);
+        return [overseers.map(({ line }) => line), removed];
+      };
+      assert.deepEqual(await left("ann"), [[unplaced], [note]]);
+      assert.deepEqual(await left("bo"), [[unplaced], []]);
     },
 });

@@ -11,15 +11,16 @@ import {
   type OpenProposal,
   type ProposalSetAside,
   parseAcceptance,
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
+  type SetAside,
   type WorkProposalId,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
 import { createEntity, type EntityId, type Page } from "@civicsmith/substrate-entities";
 import type { CitationRefused, ContactInText, LineId, OrganisationsProposal } from "../contract.ts";
-import { hypothesisIn, inTransaction, isMember } from "./acts.ts";
+import { hypothesisIn, inTransaction, isMember, seesProject } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
 import { CAPACITIES, kindOf, LINE_KINDS, LINE_ROLES, MATCH_FIELDS, oneOf } from "./declare.ts";
 import { basisInUse, citedBy, entityAt, holdLine, isOfNow, judgeLine, type LineCode, refusalOf } from "./lines.ts";
@@ -156,9 +157,17 @@ function seen(state: OrgState, ctx: CallContext, row: Row): boolean {
   const held = json<OrganisationsProposal>(row.proposal);
   // A decided one that cited what went since holds nothing of what it proposed.
   if (Object.keys(held).length === 0) return false;
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  if (row.project !== null && !seesProject(ctx, text(row.project))) return false;
   const read = judged(state, ctx, held, text(row.made_at) as Instant);
   return read.ok || !UNSEEN.includes(read.code);
 }
+
+/** The project that the assistant's run is over, kept with what it proposes there, since its words may tell of that
+ *  project; `null` for a run over none, and for a member's own call. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+const projectOfRun = (ctx: CallContext): string | null =>
+  ctx.class === "assistant" && ctx.run?.context.kind === "project" ? ctx.run.context.item : null;
 
 /** Whether what the call sends is machine work, as the table keeps it: whatever no member sent in their own session. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -188,13 +197,14 @@ export async function proposeToOrganisationsRun(
     if (!used.ok) return used;
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${state.readAt(...documentsOf(proposal))})`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, project, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${projectOfRun(ctx)}, ${ctx.caller}, ${isMachine(ctx)}, ${state.readAt(...documentsOf(proposal))})`,
     );
     return accept({ proposal: id });
   });
 }
 
-/** A page of the proposals not yet decided, oldest first, each only where the call may see all it names. */
+/** A page of the proposals not yet decided, or of those set aside, oldest first, each only where the call may see all
+ *  it names. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export async function openOrganisationsProposalsRun(
@@ -202,20 +212,23 @@ export async function openOrganisationsProposalsRun(
   ctx: CallContext,
   given: unknown,
 ): Answer<Page<OpenProposal<OrganisationsProposal>>, "arguments_malformed" | "position_malformed"> {
-  const args = parseOpenProposalsAsked(given);
+  const args = parseProposalsAsked(given);
   if (!args.ok) return args;
-  const { request, after, limit } = args.value;
+  const { request, after, limit, aside, about } = args.value;
+  // Nothing is proposed on a question here, so an id that is no project the call sees finds nothing.
+  const projects = about?.filter((project) => seesProject(ctx, project)) ?? null;
   let position = 0;
   if (after !== null) {
-    const [row] = state.rows(sql`SELECT seq, proposal, made_at FROM ${PROPOSAL} WHERE id = ${after}`);
+    const [row] = state.rows(sql`SELECT seq, proposal, project, made_at FROM ${PROPOSAL} WHERE id = ${after}`);
     if (row === undefined || !seen(state, ctx, row)) return refuse("position_malformed");
     position = Number(row.seq);
   }
   const rows = state.rows(
-    sql`SELECT * FROM ${PROPOSAL} WHERE uptake IS NULL AND aside_by IS NULL AND seq > ${position} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
+    sql`SELECT * FROM ${PROPOSAL} WHERE iif(${aside ? 1 : 0}, aside_by IS NOT NULL, uptake IS NULL AND aside_by IS NULL) AND seq > ${position} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
   );
   const items: OpenProposal<OrganisationsProposal>[] = [];
   for (const row of rows) {
+    if (projects !== null && !projects.includes(String(row.project))) continue;
     if (!seen(state, ctx, row)) continue;
     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
     items.push({
@@ -225,15 +238,29 @@ export async function openOrganisationsProposalsRun(
       by: text(row.proposer) as OpenProposal<OrganisationsProposal>["by"],
       machine: Number(row.machine) === 1,
       at: text(row.made_at) as Instant,
+      ...(aside ? asideOf(row) : {}),
     });
   }
   return accept({ items, next: null });
 }
 
+/** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody
+ *  did. */
+const asideOf = (row: Row): Pick<OpenProposal<OrganisationsProposal>, "aside" | "taken"> => ({
+  aside: {
+    by: text(row.aside_by) as SetAside["by"],
+    at: text(row.aside_at) as Instant,
+    reason: textOrNull(row.aside_reason),
+  },
+  ...(row.uptake === null
+    ? {}
+    : { taken: { by: text(row.taken_by) as SetAside["by"], at: text(row.taken_at) as Instant } }),
+});
+
 /** Takes a proposal up as the member's own act, as proposed, edited, or in their own words: a person through
  *  entities' `createEntity`, a line through the checks `recordLine` makes, from the passage proposed and with no date
  *  stated; a match makes nothing, a claim being the member's act with their basis and grade. */
-// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 export async function acceptOrganisationsProposalRun(
   state: OrgState,
   ctx: CallContext,
@@ -252,9 +279,9 @@ export async function acceptOrganisationsProposalRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const [row] = state.rows(
-    sql`SELECT proposal, made_at, uptake, aside_by FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`,
+    sql`SELECT proposal, project, made_at, uptake FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`,
   );
-  if (row === undefined || row.uptake !== null || row.aside_by !== null) return refuse("proposal_unknown");
+  if (row === undefined || row.uptake !== null) return refuse("proposal_unknown");
   const held = json<OrganisationsProposal>(row.proposal);
   if (!seen(state, ctx, row)) return refuse("proposal_unknown");
   const uptake = judgeUptake(kindOf(held), args.value.taken);
@@ -311,7 +338,7 @@ export async function acceptOrganisationsProposalRun(
 /** Registers a proposed person through entities' `createEntity`, which writes in a transaction of its own that this
  *  one cannot join. So the proposal is marked taken up first: a second acceptance is refused before it could register
  *  the person again, and the uptake is never lost. Where the person is then not registered, the mark is taken back and
- *  the proposal is open again. */
+ *  the proposal stands as it did, open or set aside. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 async function registerPerson(
   state: OrgState,
@@ -363,7 +390,7 @@ export async function setAsideOrganisationsProposalRun(
   if (!isMember(ctx)) return refuse("not_a_member");
   if (args.value.reason !== null && beginsWithAddress(args.value.reason))
     return refuse("text_malformed", aboutField("reason"));
-  const [row] = state.rows(sql`SELECT proposal, made_at FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
+  const [row] = state.rows(sql`SELECT proposal, project, made_at FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
   if (row === undefined || !seen(state, ctx, row)) return refuse("proposal_unknown");
   return inTransaction(state, ctx, (tx) => putAside(state, tx, ctx, args.value));
 }

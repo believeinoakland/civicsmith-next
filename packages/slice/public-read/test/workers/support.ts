@@ -192,6 +192,7 @@ export const document = (sha: Sha256Hex, its: string, over: object = {}): Materi
     author: { named: "City Clerk" },
     source: { named: "Port of Oakland", basis: "published_it" },
     origin: `https://example.org/${its}`,
+    ...("earlierTimestamp" in over ? {} : { cutFromServed: false }),
     archivedCopy: null,
     attestations: [{ by: "project", at: PREPARED }],
     selfAttested: { by: { level: "team" }, at: PREPARED, reason: "The page takes no archive" },

@@ -19,7 +19,7 @@
       "path": "../../found/passages"
     },
     {
-      "path": "../../intake/capture"
+      "path": "../../found/rule-questions"
     },
     {
       "path": "../../intake/file-safety"
@@ -47,6 +47,9 @@
     },
     {
       "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/passages"
     },
     {
       "path": "../../kernel/provenance"
@@ -94,6 +97,9 @@
       "path": "../bias"
     },
     {
+      "path": "../case-check-forms"
+    },
+    {
       "path": "../case-document"
     },
     {
@@ -134,6 +140,9 @@
     },
     {
       "path": "../network"
+    },
+    {
+      "path": "../norm-answers"
     },
     {
       "path": "../project-stances"

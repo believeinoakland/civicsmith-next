@@ -40,6 +40,7 @@ import {
 } from "./norms.ts";
 import { accept, POSITION_MALFORMED, refuse } from "./outcome.ts";
 import { textRefused, toldPart } from "./refusals.ts";
+import { relationsRemoved } from "./removed.ts";
 import {
   calendarDate,
   canonical,
@@ -201,6 +202,7 @@ export function openNorms(
       class: "evidenced" as const,
     })),
     neighbours: names.length === 0 ? null : (ctx, ask) => neighboursOf(state.serve(), ctx, ask),
+    removed: names.length === 0 ? null : (ctx, ask) => relationsRemoved(state.serve(), ctx, ask),
     find: findDeclared(state),
   });
   if (!registered.ok) return refuse("registration_refused", { kernelCode: registered.code });

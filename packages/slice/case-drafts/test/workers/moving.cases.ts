@@ -108,7 +108,7 @@ export const Cases = casesObject({
   },
 
   // canon:krb8v7 — A published case is revised only as a new edition
-  // canon:qpfzb5 — Why the acknowledgment is checked for freshness and the manifest is not
+  // canon:qpfzb5 — Why the acknowledgment is given anew for each edition and the manifest is not
   // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
   "the next edition's draft begins with the last one's findings, title, addressee, area, works and scope alone": async (
     state,
@@ -121,6 +121,7 @@ export const Cases = casesObject({
     await w.write(first, { left_out: leftOut("We left out the minutes.", "The minutes") });
     const key = (await w.shown(first)).parts.left_out.words?.exclusions[0]?.key;
     await w.write(first, {
+      rules: [{ determination: "DETR-1", norm: "LAW-1", portion: null }],
       scope: [
         says(scope, { as: "own_reason", cites: [onFinding(it.question), { to: "exclusion", key }] }),
         says("They hid it.", { as: "narrative" }),
@@ -165,7 +166,16 @@ export const Cases = casesObject({
       [parts.title.by, parts.title.began, parts.scope.began, parts.area.began],
       ["dee", { edition, edited: false }, { edition, edited: true }, null],
     );
-    for (const part of ["account", "left_out", "says", "why_this_subject", "acknowledgment", "what_changed"] as const)
+    // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+    for (const part of [
+      "account",
+      "left_out",
+      "rules",
+      "says",
+      "why_this_subject",
+      "acknowledgment",
+      "what_changed",
+    ] as const)
       assert.equal(parts[part].words, null, part);
     await w.write(started.draft, { title: "The lease, again" });
     assert.deepEqual(w.held(started.draft).began, [

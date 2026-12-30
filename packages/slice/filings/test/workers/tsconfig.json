@@ -277,6 +277,9 @@
     },
     {
       "path": "../../../../slice/case-drafts"
+    },
+    {
+      "path": "../../../filing-templates"
     }
   ]
 }

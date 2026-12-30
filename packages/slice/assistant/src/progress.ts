@@ -38,7 +38,7 @@ export async function readsLog(
   if (!page.ok || run.end === null) return page;
   // The rows that sum it up say which bound stopped it, with its most, where the run itself is told so and no further.
   // canon:m3nb22 — A count is a disclosure
-  const told = stateOf(state, run, counted(state, ctx, run, answersOf(state, run).at(-1)?.answer ?? 1));
+  const told = stateOf(state, ctx, run, counted(state, ctx, run, answersOf(state, run).at(-1)?.answer ?? 1));
   const isTold = told.state !== "ended" || told.end.why !== "bound" || told.end.bound !== null;
   if (isTold) return page;
   return accept({ ...page.value, items: page.value.items.map((one) => (one.endsRun ? { ...one, bound: null } : one)) });
@@ -116,15 +116,16 @@ export async function progresses(
   // What was written before its member stopped it was not come to, and is not answered.
   const result = given && one.gave !== null ? wordsOf(state, run, answer, "result") : null;
   return accept({
-    state: stateOf(state, run, one === last ? seen : counted(state, ctx, run, last?.answer ?? 1)),
+    state: stateOf(state, ctx, run, one === last ? seen : counted(state, ctx, run, last?.answer ?? 1)),
     understood: told.words(wordsOf(state, run, answer, "understood")),
     ...seen.did,
     result: result === null ? null : told.result(result),
     news: given ? (one.news as StandingNewsId | null) : null,
     mark: given ? markOf(state, run, answer) : null,
-    searches: searchesOf(state.given.web, { run: id, answer }).map((search) => ({
-      ...search,
-      words: told.words(search.words),
-    })),
+    searches: searchesOf(state.given.web, { run: id, answer }).map((search) => {
+      // The address by which the member may search themselves holds the same words.
+      const words = told.words(search.words);
+      return { ...search, words, ownBrowser: words === null ? null : search.ownBrowser };
+    }),
   });
 }

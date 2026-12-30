@@ -3,6 +3,7 @@ import { limitToProjects } from "@civicsmith/intake-withholding";
 import { canonicalJson } from "@civicsmith/kernel-grammar";
 import { type ActionAsked, type MoveAsked, moveAction } from "@civicsmith/slice-action";
 import { readAction, recordReceived, recordSent, stateClock } from "@civicsmith/slice-action-dates";
+import { recordConsequence } from "@civicsmith/slice-breach-effects";
 import { changePursuit, openEscalation } from "@civicsmith/slice-escalation";
 import {
   changePlan,
@@ -16,8 +17,10 @@ import {
   readActionPlan,
   startOption,
 } from "@civicsmith/slice-plans";
+import { declareNorm } from "@civicsmith/substrate-norms";
+import { declareObligation, occurrencesOf } from "@civicsmith/substrate-obligations";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { aiIn, DAY, MINE, TIPS, type Who, type World } from "@civicsmith/world";
+import { aiIn, at, DAY, MINE, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { cited, opened } from "@civicsmith/world/slice-inquiry";
@@ -34,12 +37,15 @@ import {
   planTimeline,
   proposalsExpungedUnderHold,
   proposeOption,
+  type ReasonsLeft,
   setOptionProposalAside,
   startedByReply,
 } from "../../contract.ts";
 import { world } from "./world.ts";
 
 const wrote = (words: string) => ({ words, drafted: null });
+/** Of a proposal that hangs on no date and says whom it would address. */
+const NO_REASONS = { nobodyYet: null, dates: [] } as const;
 const day = (value: string) => ({ value, precision: "day", zone: "America/Halifax" }) as const;
 const AI = aiIn(TIPS);
 const run = (name: string): Who => ({ ai: "ann", over: { kind: "project", item: TIPS }, run: name });
@@ -83,12 +89,14 @@ async function actionOn(w: World, one: OneOfEach, on: Planned) {
   const to = { is: "office", office: one.office } as const;
   const states = proposal(on, [one.question], { summary: "Write to the office", category: "other", tier: null, to });
   const held = await propose(w, "ann", states);
-  const { option } = (await w.done("ann", adoptOption, { proposal: held, taken: { uptake: "as_proposed" } })).option;
+  const { option } = (
+    await w.done("ann", adoptOption, { proposal: held, taken: { uptake: "as_proposed" }, reasons: NO_REASONS })
+  ).option;
   const chosen = { plan: on.plan, options: [option], as: "chosen", why: null, remind: [] } as const;
   await w.done("ann", decideOptions, { ...chosen, seen: await seenOf(w, on.plan) });
-  const asked: Omit<ActionAsked, "project"> = {
+  const asked: Omit<ActionAsked, "project" | "claimsBreach" | "override"> = {
     ...{ kind: "other", name: wrote("A letter to the office"), asks: wrote("Publish the lease.") },
-    ...{ to: { is: "office", office: one.office }, rests: [], claimsBreach: false, override: null, replyOwed: true },
+    ...{ to: { is: "office", office: one.office }, rests: [], replyOwed: true },
     ...{ follows: null, forStep: null },
   };
   const { action } = await w.done("ann", startOption, {
@@ -130,7 +138,7 @@ const reply = async (w: World, action: string, who: Who = "ann") =>
 export const Cases = casesObject({
   // canon:peqeqq — A suggestion is kept apart and labeled as the machine's, and becomes an option only when a member adopts it
   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-  "a proposal is held apart, and is adopted or set aside once": async (state, env) => {
+  "a proposal is held apart, and is adopted once, set aside before or not, both acts kept": async (state, env) => {
     const { w } = world(state, env);
     const one = await oneOfEach(w);
     const on = await planOn(w, one.question);
@@ -159,20 +167,28 @@ export const Cases = casesObject({
 
     // The machine decides nothing, and neither does a member who takes no part.
     assert.notEqual(
-      await w.refused(AI, adoptOption, { proposal: first, taken: { uptake: "as_proposed" } }),
+      await w.refused(AI, adoptOption, { proposal: first, taken: { uptake: "as_proposed" }, reasons: NO_REASONS }),
       "accepted",
     );
     assert.equal(
-      await w.refused("cy", adoptOption, { proposal: first, taken: { uptake: "as_proposed" } }),
+      await w.refused("cy", adoptOption, { proposal: first, taken: { uptake: "as_proposed" }, reasons: NO_REASONS }),
       "proposal_unknown",
     );
     const other = { ...proposal(on, []), plan: (await planOn(w, await opened(w, "Who signed it?"), "Another")).plan };
     assert.equal(
-      await w.refused("bo", adoptOption, { proposal: first, taken: { uptake: "edited", content: other } }),
+      await w.refused("bo", adoptOption, {
+        proposal: first,
+        taken: { uptake: "edited", content: other },
+        reasons: NO_REASONS,
+      }),
       "arguments_malformed",
     );
     const content = proposal(on, [], { summary: "Ask the office for every lease" });
-    const { option } = await w.done("bo", adoptOption, { proposal: first, taken: { uptake: "edited", content } });
+    const { option } = await w.done("bo", adoptOption, {
+      proposal: first,
+      taken: { uptake: "edited", content },
+      reasons: NO_REASONS,
+    });
     assert.equal(option.summary.words, "Ask the office for every lease");
     assert.equal(option.disposition, "open");
     assert.ok(option.origin.from === "assistant");
@@ -193,9 +209,24 @@ export const Cases = casesObject({
         ["Tell the neighbours", "set_aside"],
       ],
     );
+    const kept = { by: "bo", at: aside.at, reason: "They know." };
+    assert.deepEqual([after.proposals[0]?.aside, after.proposals[1]?.aside], [undefined, kept]);
+    assert.equal(
+      await w.refused("ann", setOptionProposalAside, { proposal: second, reason: null }),
+      "proposal_unknown",
+    );
+    const taken = { uptake: "as_proposed" } as const;
+    const { option: late } = await w.done("ann", adoptOption, { proposal: second, taken, reasons: NO_REASONS });
+    const [, now] = (await w.done("bo", optionProposals, { plan: on.plan, run: "RUN-1" })).proposals;
+    assert.deepEqual(
+      [now?.became, now?.aside, now?.taken?.by, now?.states?.states.summary],
+      [{ option: late.option }, kept, "ann", "Tell the neighbours"],
+    );
     for (const decided of [first, second]) {
-      const taken = { uptake: "as_proposed" } as const;
-      assert.equal(await w.refused("ann", adoptOption, { proposal: decided, taken }), "proposal_unknown");
+      assert.equal(
+        await w.refused("ann", adoptOption, { proposal: decided, taken, reasons: NO_REASONS }),
+        "proposal_unknown",
+      );
       assert.equal(
         await w.refused("ann", setOptionProposalAside, { proposal: decided, reason: null }),
         "proposal_unknown",
@@ -210,7 +241,7 @@ export const Cases = casesObject({
     );
     assert.equal(await w.refused("ann", askForOptions, { plan: on.plan }), "plan_closed");
     assert.equal(
-      await w.refused("ann", adoptOption, { proposal: third, taken: { uptake: "as_proposed" } }),
+      await w.refused("ann", adoptOption, { proposal: third, taken: { uptake: "as_proposed" }, reasons: NO_REASONS }),
       "plan_closed",
     );
     await w.done("ann", setOptionProposalAside, { proposal: third, reason: null });
@@ -234,7 +265,7 @@ export const Cases = casesObject({
     assert.deepEqual([forBo.proposals.map(({ proposal: held }) => held), forBo.withheld], [[seen], true]);
     assert.equal(await w.refused("bo", setOptionProposalAside, { proposal: hidden, reason: null }), "proposal_unknown");
     assert.equal(
-      await w.refused("bo", adoptOption, { proposal: hidden, taken: { uptake: "as_proposed" } }),
+      await w.refused("bo", adoptOption, { proposal: hidden, taken: { uptake: "as_proposed" }, reasons: NO_REASONS }),
       "proposal_unknown",
     );
     // Once its words are gone it is withheld from him all the same, and from who saw it nothing more is.
@@ -244,7 +275,7 @@ export const Cases = casesObject({
         says: "They publish it",
         basis: { basis: "commitment", date: day("2027-03-01"), cites: { document, extent: paragraph(0) } },
       },
-      { says: "Before they meet", basis: { basis: "dependency", precedes: one.event, lead: 3, why: "They decide." } },
+      { says: "Before they meet", basis: { basis: "dependency", precedes: one.event, lead: 3 } },
     ];
     const dated = await propose(w, "ann", proposal(on, [one.question], { dates: dates as never }));
     await w.done("ann", expungeOptionProposal, {
@@ -275,6 +306,81 @@ export const Cases = casesObject({
       await w.refused("dee", proposeOption, { request: null, proposal: proposal(on, [one.question]) }),
       "not_a_participant",
     );
+  },
+
+  // canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+  "the reasons a proposal leaves out are written by whoever takes it up": async (state, env) => {
+    const { w } = world(state, env);
+    const one = await oneOfEach(w);
+    const on = await planOn(w, one.question);
+    const lead = {
+      says: "Before they meet",
+      basis: { basis: "dependency", precedes: one.event as never, lead: 3 },
+    } as const;
+    const leaves = proposal(on, [one.question], { to: { is: "undetermined" }, dates: [lead] });
+    const [held, other] = [await propose(w, AI, leaves), await propose(w, AI, proposal(on, [one.question]))];
+    // The machine writes no reason of a member's.
+    const why = { ...lead, basis: { ...lead.basis, why: "They decide." } };
+    const words = { ...leaves, states: { ...leaves.states, dates: [why] } };
+    assert.equal(
+      await w.refused(AI, proposeOption, { request: null, proposal: words as never }),
+      "arguments_malformed",
+    );
+    const taken = { uptake: "as_proposed" } as const;
+    const nobodyYet = wrote("Nobody could tell us which office holds it.");
+    const dates = [wrote("They decide that day.")];
+    const drafted = { ...nobodyYet, drafted: { by: AI } } as never;
+    const refused = async (its: typeof held, reasons: ReasonsLeft) =>
+      w.refused("ann", adoptOption, { proposal: its, taken, reasons });
+    assert.deepEqual(
+      [
+        await refused(held, { nobodyYet: null, dates }),
+        await refused(held, { nobodyYet, dates: [null] }),
+        await refused(held, { nobodyYet, dates: [] }),
+        await refused(held, { nobodyYet: drafted, dates }),
+        await refused(other, { nobodyYet, dates: [] }),
+      ],
+      ["reason_missing", "reason_missing", ...Array(3).fill("arguments_malformed")],
+    );
+    const { option } = await w.done("ann", adoptOption, { proposal: held, taken, reasons: { nobodyYet, dates } });
+    assert.ok(option.to?.is === "undetermined" && option.origin.from === "assistant");
+    const [date] = option.dates;
+    assert.ok(date?.basis?.basis === "dependency");
+    assert.deepEqual(
+      [option.to.why.words, date.basis.why, option.origin.uptake],
+      [nobodyYet.words, "They decide that day.", "as_proposed"],
+    );
+  },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a proposal may rest on what a breach did, and is withheld whole from who may not see that": async (state, env) => {
+    const { w } = world(state, env);
+    const one = await oneOfEach(w);
+    const on = await planOn(w, await opened(w, "Was the pier leased twice?"), "The team's own", null);
+    const states = {
+      ...{ norm: one.norm, portion: null, measure: { in: "people" } },
+      affected: { is: "class", says: wrote("The harbour's tenants"), entity: null },
+      extent: { state: "assessed", least: "1", most: "9", how: wrote("The clerk counted them."), restsOn: [] },
+      ...{ period: { from: null, to: null }, followsBy: null },
+    };
+    const { consequence } = await w.done("ann", recordConsequence, {
+      determination: one.determination,
+      states,
+    } as never);
+    const asked = proposal(on, [consequence.consequence]);
+    const held = await propose(w, "ann", asked);
+    const read = async (who: Who) => {
+      const { proposals, withheld } = await w.done(who, optionProposals, { plan: on.plan, run: null });
+      return [proposals.map((its) => its.proposal), withheld];
+    };
+    assert.deepEqual(
+      [await read("ann"), await read("cy")],
+      [
+        [[held], false],
+        [[], true],
+      ],
+    );
+    assert.equal(await w.refused("cy", proposeOption, { request: null, proposal: asked }), "support_unknown");
   },
 
   // canon:yk45f5 — The planning run lists every option it proposes, with no cut-off
@@ -471,7 +577,11 @@ export const Cases = casesObject({
       await propose(w, AI, proposal(other, [one.question], { summary: "Phone the caretaker" })),
     ];
     await w.done("ann", setOptionProposalAside, { proposal: aside, reason: "The caretaker asked us not to." });
-    const { option } = await w.done("ann", adoptOption, { proposal: adopted, taken: { uptake: "as_proposed" } });
+    const { option } = await w.done("ann", adoptOption, {
+      proposal: adopted,
+      taken: { uptake: "as_proposed" },
+      reasons: NO_REASONS,
+    });
     const asked = { proposals: [open, aside, elsewhere], reason: "It names a person." };
     const confidential = { ...asked, ground: { ground: "confidential" } } as const;
     assert.equal(await w.refused("ann", expungeOptionProposal, confidential, { password: null }), "password_required");
@@ -511,7 +621,7 @@ export const Cases = casesObject({
       ["Thank the caretaker", true],
     ]);
     assert.equal(
-      await w.refused("ann", adoptOption, { proposal: open, taken: { uptake: "as_proposed" } }),
+      await w.refused("ann", adoptOption, { proposal: open, taken: { uptake: "as_proposed" }, reasons: NO_REASONS }),
       "proposal_unknown",
     );
     // An adopted proposal's words go with its option.
@@ -654,6 +764,55 @@ export const Cases = casesObject({
     assert.deepEqual(await coming(), ["court start", "press checkpoint"]);
   },
 
+  // canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+  "a phase that waits for what a duty owes no more, its law having ended, is not to come, nor what follows it": async (
+    state,
+    env,
+  ) => {
+    const { w } = world(state, env);
+    const { office, question } = await oneOfEach(w);
+    const on = await planOn(w, question);
+    const phase = { options: [], checkpoint: null, answersHostile: false };
+    const coming = async (until: string) => {
+      const { document } = await bring(w, `Harbour Ordinance 9 binds from 2020 until ${until}.`);
+      const cites = { document, extent: paragraph(0) };
+      const bound = (date: string) => ({ stated: true, date: day(date), cites });
+      const { id: norm } = await w.done("ann", declareNorm, {
+        ...{ citation: "Harbour Ordinance 9", kind: "ordinance", issuer: { entity: office } },
+        ...{ basis: { enactment: cites }, held: { state: "text", text: [cites] }, supersedes: null, inquiry: null },
+        copy: { declared: "official", saysOfItself: [], currentThrough: null },
+        period: { start: bound("2020-01-01"), end: bound(until) },
+        ...{ reason: "It binds the office.", restrictedTo: null, detail: null },
+      } as never);
+      const { obligation } = await w.done("ann", declareObligation, {
+        clause: "By the tenth.",
+        fields: {
+          ...{ obligee: null, actingFor: null, commitsTo: null, enforcer: null, matter: null, delegation: null },
+          ...{ reviews: null, focus: null, exceptions: [], observers: [], reported: [], modality: "duty" },
+          ...{ obligor: office, performance: { act: "answer us", moneyFacts: [], reaches: [] } },
+          ...{ source: { kind: "norm", norm, path: null }, trigger: { kind: "date", date: day("2026-05-20") } },
+          due: { basis: "window", date: day("2026-07-01") },
+        },
+      } as never);
+      const window = { obligation, asOf: at(w.clock.now()).replace(/\.\d+Z$/u, "Z"), from: null, to: null };
+      const [first] = (await w.done("ann", occurrencesOf, window)).occurrences;
+      assert.ok(first);
+      const starts = { on: "occurrence", obligation, occurrence: first.key, state: "undetermined" } as const;
+      const { scenario } = (
+        await w.done("ann", layOutScenario, {
+          ...{ plan: on.plan, seen: await seenOf(w, on.plan), scenario: null, name: wrote(`Until ${until}`) },
+          phases: [
+            { ...phase, key: "wait", name: wrote("Wait"), starts },
+            { ...phase, key: "then", name: wrote("Then"), starts: { on: "after", phase: "wait" } },
+          ],
+        })
+      ).scenario;
+      const line = await w.done("ann", planTimeline, { plan: on.plan, ahead: true, after: null, limit: 100 });
+      return line.items.flatMap(({ is }) => ("phase" in is && is.scenario === scenario ? [is.phase] : [])).sort();
+    };
+    assert.deepEqual([await coming("2026-07-01"), await coming("2026-06-30")], [["then", "wait"], []]);
+  },
+
   // canon:mfsxfm — Action plan
   // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
   "beside a legal option stand the profile's venues and organizations, and beside none nothing": async (state, env) => {
@@ -662,7 +821,7 @@ export const Cases = casesObject({
     const on = await planOn(w, one.question);
     assert.deepEqual(await w.done("bo", legalBeside, { plan: on.plan }), { legal: null });
     const held = await propose(w, "ann", proposal(on, [one.question]));
-    await w.done("ann", adoptOption, { proposal: held, taken: { uptake: "as_proposed" } });
+    await w.done("ann", adoptOption, { proposal: held, taken: { uptake: "as_proposed" }, reasons: NO_REASONS });
     const { legal } = await w.done("bo", legalBeside, { plan: on.plan });
     assert.ok(legal);
     const venue = (kind: string) => legal.venues.find((each) => each.kind === kind) ?? assert.fail(kind);
@@ -695,7 +854,11 @@ export const Cases = casesObject({
     assert.ok(!refused.ok);
     assert.deepEqual([refused.code, refused.items], ["rests_elsewhere", [on.plan]]);
     // Taken up, its date is the option's, and `slice/plans` tells of it.
-    await w.done("ann", adoptOption, { proposal: held, taken: { uptake: "as_proposed" } });
+    await w.done("ann", adoptOption, {
+      proposal: held,
+      taken: { uptake: "as_proposed" },
+      reasons: { nobodyYet: null, dates: [null] },
+    });
     await w.done("ann", limitToProjects, limiting);
   },
 });

@@ -361,6 +361,65 @@ export const Cases = casesObject({
     assert.deepEqual(idsOf(await searched(w, `spoke about:${pat}`, { join: "all" }), "passages"), [document]);
   },
 
+  // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "what was recorded for an office is found by each office read as the same one, in every lane, as it was recorded":
+    async (state, env) => {
+      const w = await world(state, env);
+      const make = async (label: string) =>
+        String((await w.done("ann", createEntity, { kind: "office", label, aliases: [] } as never)).entity);
+      const [former, now, other] = [await make("Town Clerk"), await make("City Clerk"), await make("Treasurer")];
+      const document = await w.read("The Town Clerk spoke.\n", { name: "a.txt" });
+      const paid = await w.read("A receipt.\n", { name: "b.txt" });
+      const references = [
+        { passage: { document, extent: para(0) }, text: "Town Clerk", key: null, name: "Town Clerk" },
+      ];
+      await w.done("ann", resolve, { document, references } as never);
+      const [first, second] = [
+        await w.note({ title: "Former", body: "x", about: [former] }),
+        await w.note({ title: "Now", body: "x", about: [now] }),
+      ];
+      w.tolls.records = [
+        { record: "TOLL-1", about: [now] },
+        { record: "TOLL-2", about: [former], payer: former, cites: [whole(paid)] },
+        { record: "TOLL-3", about: [other], payer: other },
+        { record: "TOLL-4", about: [now], payer: now },
+        { record: "TOLL-5", about: [former], payer: former, seenBy: ["bo"] },
+      ];
+      const found = async (query: string, lane: string) =>
+        [...idsOf(await searched(w, query, { lanes: [lane as never], join: "all" }), lane)].sort();
+      const about = async (office: string) => [
+        await found(`about:${office}`, "documents"),
+        await found(`spoke about:${office}`, "passages"),
+        await found(`about:${office}`, "team"),
+        await found(`about:${office}`, "tolls"),
+        await found(`tolls.payer:${office}`, "tolls"),
+        await found(`tolls.payer:${office}`, "documents"),
+      ];
+      assert.deepEqual(await about(now), [[], [], [second], ["TOLL-1", "TOLL-4"], ["TOLL-4"], []]);
+      w.slots.alike = [former, now];
+      const both = [
+        [document],
+        [document],
+        sorted(first, second),
+        ["TOLL-1", "TOLL-2", "TOLL-4"],
+        ["TOLL-2", "TOLL-4"],
+        [paid],
+      ];
+      assert.deepEqual([await about(now), await about(former)], [both, both]);
+      assert.deepEqual(await found(`-about:${now} type:toll`, "tolls"), ["TOLL-3"]);
+      // In the dimension's own order, page after page, each naming the office it was recorded for.
+      const paged = await everyPage(w, `about:${now}`, "tolls", {}, 1);
+      assert.deepEqual(paged.ids, ["TOLL-1", "TOLL-2", "TOLL-4"]);
+      const ask = asked(`about:${now}`, { lanes: ["tolls" as never] });
+      const counted = await w.done("ann", countValues, { ask, lane: "tolls", field: "about" });
+      assert.deepEqual(counted.counted, { lane: "tolls", searched: true, n: 3, undetermined: 0, looked: "whole" });
+      assert.deepEqual(counted.values, [
+        { value: now, n: 2 },
+        { value: former, n: 1 },
+      ]);
+    },
+
   // canon:3qjs2b — A query needing more arms than one statement allows is refused, with the reason
   "each refusal is given by its code, and a query read in part is no refusal": async (state, env) => {
     const w = await world(state, env);

@@ -45,6 +45,7 @@ export const orNull =
   (value) =>
     value === null || check(value);
 export const number: Check = (value) => typeof value === "number" && Number.isFinite(value);
+export const flag: Check = (value) => typeof value === "boolean";
 export const list =
   (check: Check, least: number, most: number): Check =>
   (value) =>

@@ -9,6 +9,7 @@ import { lookAgainClaim, nextReview, reviewClaim } from "./days.ts";
 import { plansMarks } from "./marks.ts";
 import { matterShown } from "./matters.ts";
 import { optionShown } from "./option-shown.ts";
+import { planRemoved } from "./removed.ts";
 import { scenarioShown } from "./scenario-shown.ts";
 import { seenOf } from "./seen.ts";
 import { type Door, mattersSeen, Withheld } from "./sight.ts";
@@ -78,7 +79,7 @@ function rhythmShown(door: Door): C.PlanShown["rhythm"] {
 
 /** Where the plan stood when it closed, as the call may be told it. */
 // canon:06k47v — A closed plan keeps its reason, a frozen closing summary and an optional note
-function closingShown(door: Door, withheld: Withheld): C.WhereItStands | null {
+async function closingShown(door: Door, withheld: Withheld): Promise<C.WhereItStands | null> {
   const { closing } = door.rows;
   return closing === null ? null : standsTold(door, closing.stood as unknown as StoodHeld, withheld);
 }
@@ -94,8 +95,9 @@ export async function planShown(door: Door): Promise<C.PlanShown> {
     Promise.all(rows.scenarios.map((scenario) => scenarioShown(door, scenario, withheld))),
     kindsOfWork(door, withheld),
   ]);
-  const closing = closingShown(door, withheld);
+  const closing = await closingShown(door, withheld);
   const marks = plansMarks(door, withheld);
+  const removed = await planRemoved(door);
   const checks = await checksOf(door, withheld.is);
   return {
     ...headOf(door, withheld.is),
@@ -108,6 +110,7 @@ export async function planShown(door: Door): Promise<C.PlanShown> {
     paused: pausedShown(door),
     rhythm: rhythmShown(door),
     closing,
+    removed,
     withheld: withheld.is,
     seen: seenOf(rows, eyes),
   };

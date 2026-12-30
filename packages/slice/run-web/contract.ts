@@ -340,8 +340,9 @@ export type SearchCame = "found" | "nothing_found" | ResultsUntold | "refused" |
  *  credit, was not reached or is not set up (`slice/web-search`'s `chooseSearch`), which serve from the run's next
  *  search on; there are none otherwise. An AI's own search that was refused or failed is no exception: the words go to
  *  no second company until the member chooses. Where a search brought nothing for any of those reasons, its member is
- *  shown its words beside why, and may search with them in their own browser, at `slice/web-search`'s
- *  `ownBrowserSearch`, by an act of theirs. */
+ *  shown its words beside why, and may search with them in their own browser, by an act of theirs: `ownBrowser` is the
+ *  address for that (`ownBrowserSearch` of `slice/web-search`), which no program of ours opens, and `null` for any
+ *  other search and once its words are gone. */
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 // canon:4bcd76 — The assistant, whichever provider runs it, meets a refusal by offering the next route, never by getting around it
 // canon:arfq6z — What each level's looks record
@@ -357,6 +358,7 @@ export type WebSearched = {
   readonly askAgain: Instant | null;
   readonly captures: boolean;
   readonly others: readonly EngineId[];
+  readonly ownBrowser: string | null;
 };
 /** Takes an answer of a run's, and returns the searches made toward it, the latest first and 100 at most. It asks no
  *  caller: `slice/assistant` shows them to the run's own member alone. */

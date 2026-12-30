@@ -1,8 +1,8 @@
 // An option as it is read: what it states as far as the call may see it, what it rests on, what became of it, the marks
 // on it and what it needs prepared.
 import { call } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { Actor } from "@civicsmith/kernel-store";
-import type { AddresseeAsked } from "@civicsmith/slice-action";
 import { holderAt } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import { groundOf, liveOf } from "./matters.ts";
@@ -45,7 +45,9 @@ export async function supportOf(door: Door, serves: readonly string[]): Promise<
 // ---- whom it would address ----
 
 /** The entity an addressee names, `null` for an audience or nobody yet. */
-export function entityOfTo(to: ToHeld | AddresseeAsked): string | null {
+export function entityOfTo(
+  to: ToHeld | NonNullable<C.OptionAsked["to"] | C.OptionProposal["states"]["to"]>,
+): string | null {
   if (to.is === "office") return to.office;
   if (to.is === "press") return to.outlet;
   return to.is === "organization" || to.is === "civic_team" ? to.of : null;
@@ -56,19 +58,24 @@ export function seesTo({ rows, eyes }: Door, to: ToHeld): boolean {
   return id === null || eyes.sees({ kind: "entity", id }, rows);
 }
 type EntityId = Extract<C.OptionTo, { readonly is: "office" }>["office"];
-/** Who holds an office on the team's day, or `null` where the record names nobody that the call may see. */
-async function holderNow({ state, ctx }: Eyes, office: string): Promise<EntityId | null> {
-  const value = state.today();
-  const zone = state.given.zone();
-  if (value === null || zone === null) return null;
-  const held = await call(state.given.ops, ctx, holderAt, { office, at: { value, precision: "day", zone } });
-  return held.ok ? held.value.holder : null;
-}
+type HolderNow = { readonly holder: EntityId | null; readonly removed: readonly RemovedNote[] };
+/** Who holds an office on the team's day, or `null` where the record names nobody that the call may see; and what the call
+ *  is told went of who held it. */
+export const holderNow = (eyes: Eyes, office: string): Promise<HolderNow> =>
+  eyes.once(`holder ${office}`, async () => {
+    const { state, ctx } = eyes;
+    const value = state.today();
+    const zone = state.given.zone();
+    const untold = { holder: null, removed: [] };
+    if (value === null || zone === null) return untold;
+    const held = await call(state.given.ops, ctx, holderAt, { office, at: { value, precision: "day", zone } });
+    return held.ok ? { holder: held.value.holder, removed: held.value.removed } : untold;
+  });
 // canon:01a54q — An action is addressed to a role, never to a private individual
 async function toShown(door: Door, held: ToHeld, withheld: Withheld): Promise<C.OptionTo | null> {
   const to = toNamed(door, held, withheld);
   if (to?.is !== "office") return to;
-  const holder = await holderNow(door.eyes, to.office);
+  const { holder } = await holderNow(door.eyes, to.office);
   return { ...to, heldBy: holder === null || !door.eyes.tellsOfSource(holder) ? holder : withheld.of(null) };
 }
 type OptionPut = Extract<C.PutByAct, { readonly option: object }>["option"];

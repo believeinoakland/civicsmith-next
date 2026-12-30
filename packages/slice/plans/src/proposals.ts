@@ -3,7 +3,7 @@
 import { parseId } from "@civicsmith/kernel-grammar";
 import { documentOutside } from "@civicsmith/kernel-passages";
 import { sql } from "@civicsmith/kernel-store";
-import { CONSEQUENCE_ID, consequenceOf } from "@civicsmith/slice-determinations";
+import { CONSEQUENCE_ID, consequenceOf } from "@civicsmith/slice-breach-effects";
 import type * as C from "../contract.ts";
 import { PLAN_ID } from "./declare.ts";
 import { citedBy, namedBy } from "./option-dates.ts";
@@ -15,7 +15,8 @@ import { State } from "./state.ts";
 import { OPTION, OPTION_VERSION, WORDS } from "./tables.ts";
 import { heldAt } from "./words.ts";
 
-type Names = Pick<C.OptionAsked, "serves" | "to" | "lobbies"> & {
+type Names = Pick<C.OptionAsked, "serves" | "lobbies"> & {
+  readonly to: C.OptionAsked["to"] | C.OptionProposal["states"]["to"];
   readonly dates: readonly { readonly basis: unknown }[];
 };
 /** Whether eyes see a thing, or it is held no more, so that nobody does. */
@@ -48,7 +49,7 @@ function seesGround(eyes: Eyes, id: string): boolean {
   const { state, ctx } = eyes;
   if (eyes.tellsOfSource(id)) return false;
   if (parseId(PLAN_ID, id).ok) return doorOf(state, ctx, id) !== null;
-  if (parseId(CONSEQUENCE_ID, id).ok) return consequenceOf(state.given.determinations, ctx, id).ok;
+  if (parseId(CONSEQUENCE_ID, id).ok) return consequenceOf(state.given.effects, ctx, id).ok;
   return eyes.seesHeld(id);
 }
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up

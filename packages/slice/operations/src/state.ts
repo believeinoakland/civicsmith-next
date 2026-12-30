@@ -26,7 +26,14 @@ import {
   type SlotFilled,
   type StandingAct,
 } from "@civicsmith/slice-standing-acts";
-import type { AlsoWatchedReader, MeetingClock, Operating, OperationsStart, RestingReader } from "../contract.ts";
+import type {
+  AlsoWatchedReader,
+  MeetingClock,
+  Operating,
+  OperationsStart,
+  RestingReader,
+  WatchReliers,
+} from "../contract.ts";
 import { ITSELF, PRODUCED_BY } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { REACHED } from "./tables.ts";
@@ -37,6 +44,7 @@ export interface Slots {
   finding: RestingReader | null;
   also: AlsoWatchedReader | null;
   meetings: MeetingClock | null;
+  reliers: WatchReliers | null;
 }
 
 export class OperationsState {
@@ -48,6 +56,7 @@ export class OperationsState {
     finding: null,
     also: null,
     meetings: null,
+    reliers: null,
   };
 
   constructor(start: OperationsStart) {

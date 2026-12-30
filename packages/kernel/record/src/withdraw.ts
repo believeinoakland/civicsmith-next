@@ -158,7 +158,7 @@ function without(fields: FrontMatterFields, named: Named, told: readonly string[
   return { ...fields, [REFERENCES]: kept as FrontMatterFields[string] };
 }
 
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:gse9ge — Retirement is refused while a live edge cites the item
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:ja743p — A mechanical write changes only its operation's declared fields

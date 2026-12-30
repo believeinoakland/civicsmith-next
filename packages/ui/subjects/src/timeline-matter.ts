@@ -42,6 +42,7 @@ import {
   note,
   noticed,
   pager,
+  removedSaid,
   timelineOf,
 } from "./parts.ts";
 import { opens, sourceOn } from "./timeline-forms.ts";
@@ -86,7 +87,7 @@ const titleOf = (flow: Definition, key: string): View => {
   return at < 0 ? said("screen.subject.no-name") : called(`${at + 1} · ${flow.stages[at]?.name ?? ""}`);
 };
 
-function stepRow(flow: Definition, names: Names, reading: StageReading): View {
+function stepRow(flow: Definition, names: Names, reading: StageReading, language: string): View {
   const stage = stageOf(flow, reading.stage);
   return row({
     key: reading.stage,
@@ -109,6 +110,7 @@ function stepRow(flow: Definition, names: Names, reading: StageReading): View {
       reading.state === "overdue" ? noticed() : null,
       reading.over ? said("screen.timeline.step-over") : null,
       reading.unchecked === undefined ? null : undetermined(said("screen.subject.unchecked")),
+      removedSaid(reading.removed, language),
     ],
   });
 }
@@ -202,7 +204,7 @@ function skipping(view: TimelineView, flow: Definition, entity: string): View {
 // canon:sm6c0p — A decided question shows its decision wherever read, and a decision never hides a finding
 // canon:p7atyb — A decision records the definition's version the member saw, and is refused if that version is not current
 // canon:drcy2j — Derived questions are gathered one per progression and stage
-function finding(flow: Definition, { version, decisions }: Instance, reading: StageReading): View {
+function finding(flow: Definition, { version, decisions }: Instance, reading: StageReading, language: string): View {
   return row({
     key: `finding ${reading.stage}`,
     mark: withIcon("undetermined"),
@@ -214,6 +216,7 @@ function finding(flow: Definition, { version, decisions }: Instance, reading: St
     beneath: [
       reading.due === null ? null : together(said("screen.timeline.expected-by"), gapless, dayTold(reading.due)),
       reading.level === null ? null : said("screen.timeline.finding-level"),
+      removedSaid(reading.removed, language),
       ...decisions
         .filter(({ stage }) => stage === reading.stage)
         .map(({ decision, by, at, reason, current }) =>
@@ -250,7 +253,7 @@ function theMatter(view: TimelineView, flow: Definition, { given: instance, name
     section(
       "screen.timeline.steps",
       together(
-        layout("sheet", ...instance.stages.map((reading) => stepRow(flow, names, reading))),
+        layout("sheet", ...instance.stages.map((reading) => stepRow(flow, names, reading, view.liking.language))),
         layout(
           "acts",
           opens(view, "thread", "screen.timeline.thread", true),
@@ -275,7 +278,7 @@ function theMatter(view: TimelineView, flow: Definition, { given: instance, name
         found.length > 0
           ? together(
               note("screen.timeline.decision-holds"),
-              layout("sheet", ...found.map((reading) => finding(flow, instance, reading))),
+              layout("sheet", ...found.map((reading) => finding(flow, instance, reading, view.liking.language))),
             )
           : unsureOf(instance.stages) === null
             ? note("screen.timeline.findings-none")
@@ -350,6 +353,10 @@ export function flowsOn(view: TimelineView): ViewPart {
                       ? said("screen.timeline.findings-none")
                       : null,
                   unsureOf(stages),
+                  removedSaid(
+                    stages.flatMap(({ removed }) => removed),
+                    view.liking.language,
+                  ),
                 ],
               });
             }),

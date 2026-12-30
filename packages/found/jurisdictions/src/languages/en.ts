@@ -8,6 +8,9 @@
 // canon:wenq8a — A shipped fact shows that its source has not yet been re-read until someone actually reads it again
 import type { LanguageWord, LanguageWordKind } from "../../contract.ts";
 import { notYetReread } from "../checks.ts";
+import { enAccusing } from "./en-accusing.ts";
+import { enFollowed } from "./en-followed.ts";
+import { enPersonFacts, enPersonWords } from "./en-people.ts";
 import { enPhrases } from "./en-phrases.ts";
 
 const R = String.raw;
@@ -62,6 +65,10 @@ export const en: {
     "phone_side_words",
     "phone_short_words",
     "reference_words",
+    "accusing_words",
+    "followed_words",
+    "person_fact_heading_words",
+    "person_heading_words",
   ],
   words: {
     months: [
@@ -895,6 +902,10 @@ export const en: {
       },
       { pattern: { re: R`(?:check|claim|contract|file|id|order)(?=\s*#)` } },
     ],
+    accusing_words: enAccusing,
+    followed_words: enFollowed,
+    person_fact_heading_words: enPersonFacts,
+    person_heading_words: enPersonWords,
     ...enPhrases,
   },
 };

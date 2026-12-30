@@ -7,6 +7,7 @@ type Met = Codes<
   | At<Packets.PacketAsked, "for">
   | At<Packets.PacketShown, "for">
   | At<Packets.PacketShown, "counsel">
+  | At<Packets.PacketStatement, "why">
   | Packets.PacketMarks
 >;
 
@@ -35,6 +36,11 @@ export const counselPackets = vocabulary<Met | Told>()({
   for_counsels_review: "Prepared for a lawyer's review",
   no_legal_advice: "This is not legal advice.",
   not_for_filing: "Not for filing",
+  not_live: "The determination doesn't stand now.",
+  not_stated: "Civicsmith states no outcome of this rule.",
+  withheld: "Something it rests on is withheld from you.",
+  not_publishable:
+    "What may be told outside your team doesn't show an outcome by itself: a document it rests on is limited to a project, or nobody said who gave it, or its giver may not be told, or something that bears on it is unread, was removed, or gives no exact day.",
   privileged: "Between a lawyer and a client. Ask the lawyer before you share this with anybody outside.",
   project: "The project",
   action: "The action",

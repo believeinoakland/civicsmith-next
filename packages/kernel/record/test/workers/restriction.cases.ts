@@ -810,7 +810,7 @@ export const Cases = casesObject({
     const history = value(bundleHistory(terms.hold, w.ctx.bo, secret.bundle, 0, 10));
     assert.deepEqual(
       history.releases.map(({ ownerOf, restrictedTo, reason }) => [ownerOf, restrictedTo, reason]),
-      [[PROJECT_A, [], "Published in the council's minutes."]],
+      [[null, [], "Published in the council's minutes."]],
       "the release is recorded, naming to each reader only the projects it sees",
     );
     // A later revision keeps it released, and nothing restores the restriction.
@@ -821,7 +821,7 @@ export const Cases = casesObject({
     assert.deepEqual(value(readBundle(terms.hold, w.ctx.bo, both.bundle)).restrictedTo, [PROJECT_B], "others kept");
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a type's owner says who releases its bundles, in place of the projects' owners, and a judge that fails lets nobody":
     async (s) => {
       const { w, terms } = await started(s);

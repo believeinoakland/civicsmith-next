@@ -39,6 +39,7 @@ import {
   type Op,
   type PackageOps,
   type ResolvedCaller,
+  type RunId,
   registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
@@ -263,6 +264,14 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   away: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
   adminAway: { caller: actor("ada"), class: "interface", actsFor: actor("ada"), session: null, away: true },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
+  /** The assistant in a run that Ann started over her project. */
+  inRun: {
+    caller: actor("ai-1"),
+    class: "assistant",
+    actsFor: actor("ann"),
+    session: null,
+    run: { id: "RUN-1" as RunId, context: { kind: "project", item: PROJECT_A } },
+  },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
 
@@ -276,7 +285,7 @@ const SIGHTS: Readonly<Record<string, Sight>> = {
 
 export type Contexts = Readonly<
   Record<
-    "ann" | "bo" | "admin" | "invited" | "sessionless" | "away" | "adminAway" | "assistant" | "scheduler",
+    "ann" | "bo" | "admin" | "invited" | "sessionless" | "away" | "adminAway" | "assistant" | "inRun" | "scheduler",
     CallContext
   >
 >;
@@ -507,7 +516,12 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       }),
     );
   for (const [name, source] of Object.entries(options.rosters ?? {}))
-    value(registerRosterSource(organisations, name, (_ctx, ask) => source(ask) as never));
+    value(
+      registerRosterSource(organisations, name, (_ctx, ask) => {
+        const read = source(ask);
+        return (read.ok ? { ok: true, value: { rosters: read.value, removed: [] } } : read) as never;
+      }),
+    );
   const positions: World["positions"] = new Map([
     [`ann ${PROJECT_A}`, "joined"],
     [`bo ${PROJECT_B}`, "owner"],
@@ -543,6 +557,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     away: value(await admitCaller(ops, "away")),
     adminAway: value(await admitCaller(ops, "adminAway")),
     assistant: value(await admitCaller(ops, "assistant")),
+    inRun: value(await admitCaller(ops, "inRun")),
     scheduler: value(await admitCaller(ops, "scheduler")),
   };
   return {

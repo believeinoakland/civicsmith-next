@@ -50,8 +50,8 @@ export const documentsFound = (words: string) =>
     after: null,
     limit: OFFERED,
   });
-export const subjectsFound = (words: string, kinds: readonly string[] | null = null) =>
-  look(OPS.subjectsNamed, { words, kinds, after: null, limit: OFFERED });
+export const subjectsFound = (words: string) =>
+  look(OPS.subjectsNamed, { words, kinds: null, after: null, limit: OFFERED });
 export const themesFound = (words: string) => look(OPS.themes, { words, after: null, limit: OFFERED });
 
 /** One thing offered: its id and what it is called. */

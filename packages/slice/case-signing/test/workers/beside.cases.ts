@@ -382,6 +382,19 @@ export const Cases = casesObject({
     const why = { name: "why", code: "material_unlawful", owner: "@civicsmith/slice-publication" };
     assert.deepEqual(facts, [why, ...entry(3), ...entry(5)]);
     assert.deepEqual(reason?.failed, ["material_unlawful"]);
+    // Of a member's words that accuse, which they are, each once.
+    const accuse = (words: string) => ({
+      ...{ check: "words_accuse", of: { at: "title", words }, name: null, hour: null },
+      ...{ told: "readers", unmade: false },
+    });
+    const accusing = [accuse("violated"), accuse("broke the law"), accuse("violated")] as never;
+    const refused = ofPrepared(State.of(signingOf(w)), its, { code: "case_not_ready", faults: accusing });
+    assert.deepEqual(refused.facts, [
+      { name: "check", code: "words_accuse", owner: "@civicsmith/slice-case-judging" },
+      { name: "forbidden_word", value: "violated" },
+      { name: "forbidden_word", value: "broke the law" },
+    ]);
+    assert.deepEqual(refused.reason?.failed, ["words_accuse"]);
   },
 
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -424,11 +437,16 @@ export const Cases = casesObject({
       assert.deepEqual(await judges(w, its, { "st-1": false, "st-2": true }), ["tells_of_none", "tells"]);
       await signed(w, its);
       assert.equal(isKept(w, "st-1"), false);
+      // Each step ends what it stored: starting again and putting back would else be one write, too long for a slow machine.
+      await pause();
       const taken = takeCopy(store as never, state, w.store, C.CASE_SIGNING_PACKAGE.name);
       await state.storage.deleteAll();
+      await pause();
       const again = world(state, env);
       await again.ready();
+      await pause();
       putBack(store as never, again.store, C.CASE_SIGNING_PACKAGE.name, taken);
+      await pause();
       rebuilt(casePreparationRebuild(preparationOf(again)));
       rebuilt(C.caseSigningRebuild(signingOf(again)));
       const stands = await told(again, "ann", its, ["st-1", "st-2"]);

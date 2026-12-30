@@ -98,6 +98,7 @@ export async function madeUp(): Promise<string> {
       import { DurableObject } from "cloudflare:workers";
       export const mainProgram = ({ build }) => ({
         Store: class extends DurableObject {},
+        AssistantDesk: { fetch: () => new Response("desk") },
         worker: { fetch: () => Response.json({ build }) },
       });`,
     "dist/bundler/node_modules/@civicsmith/ui-interface/index.js": `

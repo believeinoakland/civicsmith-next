@@ -37,7 +37,7 @@ export function citesOf(
 /** The sentences of a part as the case states them. Commentary, narrative and framing under a declared bias have no
  *  form in a case, and are wanted out. A cite that resolves to nothing is left out: the checks then judge the sentence
  *  by what is left. */
-// canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
+// canon:j08amc — A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
 // canon:vkwbhb — Framing under a bias statement stays in drafts and working products
 export function sentencesStated(making: Making, part: StatementKind | "account"): readonly Sentence[] {
   return sentencesOf(making, part).flatMap(({ text, cites, as, framedBy }): Sentence[] => {

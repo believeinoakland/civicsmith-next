@@ -115,7 +115,7 @@ function takeWords(state: TimeState, tx: Transaction, went: Went): void {
   );
   runIn(
     tx,
-    sql`UPDATE ${PROPOSAL} SET proposal = 'null', unchecked = NULL WHERE id IN (SELECT value FROM json_each(${citedIn(1)}))`,
+    sql`UPDATE ${PROPOSAL} SET proposal = 'null', unchecked = NULL, aside_reason = NULL WHERE id IN (SELECT value FROM json_each(${citedIn(1)}))`,
   );
   runIn(
     tx,

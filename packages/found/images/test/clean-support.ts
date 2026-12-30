@@ -5,7 +5,7 @@
 
 import { crc32, deflateRawSync, deflateSync, inflateRawSync, inflateSync } from "node:zlib";
 import type { Flavour } from "@civicsmith/found-formats-container";
-import type { PdfDocument, PdfObjects, PdfStream, PdfValue } from "../contract.ts";
+import type { PdfDocument, PdfRevision, PdfStream, PdfValue } from "../contract.ts";
 
 export const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
 export const latin = (b: Uint8Array): string => Buffer.from(b).toString("latin1");
@@ -396,32 +396,35 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfDocument | null> {
     for (let k = 0; k + 1 < head.length; k += 2)
       if (!table.has(head[k]!)) table.set(head[k]!, new Lexer(text, first + head[k + 1]!).value());
   }
-  const resolve = (v: PdfValue): PdfValue | PdfStream | undefined =>
-    v !== null && typeof v === "object" && v.t === "ref" ? table.get(v.n) : v;
-  const objects = (): PdfObjects => {
-    const unresolved: { num: number; gen: number }[] = [];
+  const reached = (from: PdfValue): NonNullable<ReturnType<PdfRevision["reached"]>> => {
+    let lost: { n: number; g: number } | null = null;
     const seen = new Set<number>();
     const walk = (v: PdfValue | PdfStream | undefined): void => {
       if (v === null || v === undefined || typeof v !== "object") return;
       if (v.t === "ref") {
         if (seen.has(v.n)) return;
-        seen.add(v.n);
-        if (!table.has(v.n)) unresolved.push({ num: v.n, gen: v.g });
-        else walk(table.get(v.n));
+        if (table.has(v.n)) {
+          seen.add(v.n);
+          walk(table.get(v.n));
+        } else if (lost === null || v.n < lost.n) lost = v;
       } else if (v.t === "arr") v.items.forEach(walk);
       else if (v.t === "dict") Object.values(v.map).forEach(walk);
       else if (v.t === "stream") Object.values(v.dict).forEach(walk);
     };
-    walk(trailer.Root);
-    return { trailer, objects: [...table].map(([num, value]) => ({ num, value })), unresolved };
+    walk(from);
+    return { numbers: [...seen].sort((a, b) => a - b), lost };
   };
-  return {
-    isEncrypted: () => Boolean(trailer.Encrypt),
-    objects,
-    resolve,
+  const revision: PdfRevision = {
+    trailer,
+    reached,
+    object: (n) => table.get(n) ?? null,
     streamRawBytes: (st) => raw.get(st) ?? null,
     streamDecoded: async (st) => decode(st),
+    isOver: () => false,
+    isSpent: () => false,
+    release: () => {},
   };
+  return { isEncrypted: () => Boolean(trailer.Encrypt), revision: () => revision };
 }
 
 // ---- images ----

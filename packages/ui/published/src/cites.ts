@@ -1,11 +1,27 @@
 // What a case's sentences rest on, named as a reader finds it on the page.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { Cite, Sentence } from "@civicsmith/slice-case-document";
-import type { ChainFinding, Material } from "@civicsmith/slice-case-facts";
-import { called, type Phrase, quiet, said, tag, together, type View, written } from "@civicsmith/ui-shell";
+import type { Cite, SaidAndShown, Sentence, ShownBy } from "@civicsmith/slice-case-document";
+import type { AcceptedWork, ChainFinding, Material } from "@civicsmith/slice-case-facts";
+import {
+  called,
+  identifier,
+  layout,
+  madeBy,
+  origin,
+  type Phrase,
+  quiet,
+  recreated,
+  said,
+  tag,
+  together,
+  type View,
+  type ViewPart,
+  written,
+} from "@civicsmith/ui-shell";
+import { fileAt } from "./addresses.ts";
 import type { Facts } from "./facts.ts";
-import { joined } from "./parts.ts";
+import { credited, joined, line, named, when } from "./parts.ts";
 
 /** What a cite is looked up in: a case's facts, or as many of them as a draft has yet. */
 export type Cited = {
@@ -23,6 +39,11 @@ export const chainedOf = ({ chain }: Pick<Cited, "chain">, key: string | null): 
 /** A document of the case, by its fingerprint. */
 export const materialOf = ({ materials }: Pick<Cited, "materials">, sha256: string | null): Material | null =>
   (materials ?? []).find((one) => one.sha256 === sha256) ?? null;
+
+/** The address of a document's file as it travels with a published case: its own, or that of the copy made of it; `null`
+ *  where no file of it does. */
+export const fileOf = ({ travels: held, sha256 }: Material): string | null =>
+  held.as === "whole" ? fileAt(sha256) : "copy" in held ? fileAt(held.copy) : null;
 
 /** What a document of the case is called: its title, or that it has none. */
 export function documentCalled(facts: Pick<Cited, "materials">, sha256: string | null): View {
@@ -56,6 +77,47 @@ export function citeCalled(facts: Cited, cite: Cite): View {
       return said(codeWord("case-document", cite.to));
   }
 }
+
+/** Something stated in a member's words, with what shows it. */
+export const shown = (facts: Cited, { says, shownBy }: SaidAndShown): View =>
+  together(
+    written(says),
+    called(" ("),
+    joined(
+      shownBy.map((one: ShownBy) =>
+        "notCarried" in one ? said("screen.published.not-carried") : citeCalled(facts, one),
+      ),
+      "; ",
+    ),
+    called(")"),
+  );
+
+/** Several short facts under a name, or nothing where there is none. */
+const notes = (name: Phrase, all: readonly string[]): ViewPart =>
+  all.length === 0 ? null : layout("small", named(name, joined(all.map(called), "; ")));
+/** Another team's work that this one accepted: whose, how far it was worked out again, and who accepted it and why; and
+ *  what is `more` to be said of it. */
+// canon:e7763z — Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
+// canon:yqe3tz — The origin family: the team's own work carries no mark, and everything else says who made it
+export const theirWork = (work: AcceptedWork, ...more: readonly ViewPart[]): View =>
+  madeBy(
+    { by: "elsewhere", team: called(work.team) },
+    line(
+      called(work.case),
+      said({ key: "screen.published.edition", values: { edition: work.edition } }),
+      recreated(work.recreated === "recreated" ? "recreated" : "in_part"),
+      origin({
+        by: "accepted",
+        facts: line(credited(work.accepted.by), when(work.accepted.at), written(work.accepted.reason)),
+      }),
+    ),
+    ...more,
+    layout("small", said(work.shownTheirs ? "screen.published.theirs" : "screen.published.theirs-not-shown")),
+    layout("small", identifier(work.address)),
+    notes("screen.published.work-missing", work.missing),
+    notes("screen.published.work-unconfirmed", work.unconfirmed),
+    notes("screen.published.work-issues", work.openIssues),
+  );
 
 const STATED_AS: Readonly<Record<Exclude<Sentence["as"], "fact"> | "commentary" | "narrative", Phrase>> = {
   opinion: codeWord("case-document", "opinion"),

@@ -228,6 +228,8 @@ function saysOf(one: AiAttention, waits: Waits, known: Known): ViewPart {
     case "warning_changed":
     case "retests_off":
       return since(one.since);
+    case "looks_on":
+      return said("screen.ai.looks-on-says");
     case "no_credit":
       return sentences(since(one.since), said("screen.ai.no-credit-do"));
     case "stopped":

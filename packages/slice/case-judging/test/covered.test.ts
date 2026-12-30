@@ -4,7 +4,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { CASE_FORMAT, type CaseDocument, writeCaseDocument, writeFinding } from "@civicsmith/slice-case-document";
-import { type Material, type OriginalSecret, sealedFingerprint, type Travels } from "@civicsmith/slice-case-facts";
+import {
+  type CaseLeg,
+  type Material,
+  type OriginalSecret,
+  sealedFingerprint,
+  type Travels,
+} from "@civicsmith/slice-case-facts";
 import {
   type CaseFileEntry,
   caseFilePath,
@@ -15,6 +21,7 @@ import {
   writeExtractedText,
 } from "../contract.ts";
 import {
+  calculation,
   caseOf,
   contentLeg,
   digest,
@@ -73,7 +80,37 @@ test("the original can't be found by trying house numbers against anything the c
   }
 });
 
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+test("a list of private persons that wasn't public is named whole beside other evidence, and nothing more is told of it", () => {
+  const { address } = passage(SEALED, "", { extent: extent({ kind: "document", ref: "document" }) });
+  const named = contentLeg(SEALED, ID, "", { passages: [] });
+  const list = { ...LETTER, text: null, travels: { as: "private_list" } } as Material;
+  const naming = (over: Partial<CaseDocument> = {}, legs = finding().legs, place = address): CaseDocument =>
+    caseOf({
+      chain: [finding({ legs: [...legs, { ...named, target: { ...named.target, address: place } } as CaseLeg] })],
+      materials: [...caseOf().materials, list],
+      ...over,
+    });
+  const told = (doc: CaseDocument) => faultsOf(doc, "private_list_told").length;
+  assert.equal(told(naming()), 0);
+  for (const check of ["passage_misstated", "original_carried", "original_fingerprint_told"] as const)
+    assert.deepEqual(faultsOf(naming(), check), [], check);
+  // The address of a place in it could be found by trying words.
+  assert.equal(told(naming({}, finding().legs, quoting.address)), 1);
+  assert.equal(told({ ...resting(), materials: [...caseOf().materials, list] }), 1);
+  assert.equal(told(naming({}, [])), 1);
+  const table = calculation({ inputs: [{ ...input(), readFrom: [SEALED] } as never] });
+  assert.equal(told(naming({ calculations: [table] })), 1);
+  assert.equal(
+    faultsOf(
+      naming({ materials: [...caseOf().materials, { ...list, sealed: false } as Material] }),
+      "original_fingerprint_told",
+    ).length,
+    1,
+  );
+});
+
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 test("a relied-on document may travel as a covered copy with the copy's own text, in which a quotation is found", () => {
   const doc = resting();
   for (const check of [
@@ -189,7 +226,7 @@ test("the case file carries the covered copy and its own text, and never the ori
 });
 
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
-test("neither digest nor size of an answer that lost something as it came is stated, shown or not, and any other file's are", () => {
+test("neither digest nor size of an answer that lost something as it came is stated, shown or not, and any other file's are until its document is expunged", () => {
   const { file } = extract();
   const stands = (over: object, quoted = ROW) => {
     const rows = [{ ...extract(), ...over }];
@@ -208,6 +245,11 @@ test("neither digest nor size of an answer that lost something as it came is sta
   assert.equal(stands({ file: { ...file, of: "file", bytes: null }, leftOut }), false);
   assert.equal(stands({ file: { ...file, of: "file", sha256: null }, leftOut }), false);
   assert.equal(stands({ file: { ...file, of: "file" }, leftOut }), true);
+  // Neither is stated of a file whose document was expunged, nor its address.
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  const gone = { ...file, of: "file", sha256: null, bytes: null };
+  assert.equal(stands({ file: gone, leftOut }), false);
+  assert.equal(stands({ file: { ...gone, origin: { ...file.origin, address: null } }, leftOut }), true);
   // What was left out may stand in another row of the answer, or in part of a cell, which a mark then tells.
   const unstated = { ...answer, sha256: null, bytes: null };
   const note = (written: string) => ({ cells: [{ heading: "note", written }], leftOut: [] });

@@ -264,7 +264,7 @@ export const sourcesLocked: (sources: Sources) => OwnerLocked<CallContext> = sou
  *  file cut from an archive, is not to see what it came from, nor the source of that. An administrator sees no more
  *  than any member does. To see a source is not to see its history: each entry has a sight of its own
  *  (`SourceEntry`). */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:m3nb22 — A count is a disclosure
 export type SourceUnknown = "source_unknown";
 
@@ -293,7 +293,7 @@ export type SourceRung = "unknown" | "same_knocker" | "partly_known" | "known_to
  *
  *  An entry is seen by the member who recorded it, by its readers, and by whoever may see everything the source had
  *  given that its recorder could see then, where they could see any of it: as each thing given is seen now, so that an
- *  entry follows its material when that is opened to the team or limited afterward. So what was learned from material
+ *  entry follows its material when that is limited, shared with more projects or opened to the team afterward. So what was learned from material
  *  limited to projects stays with those who may see that material, though the source knocks again or is named as the
  *  giver of an open document; and what was learned from open material is not hidden by material its recorder never saw.
  *  A mistake is seen by whoever sees the entry it is about. A link is absent for whoever may not see the other source,
@@ -308,7 +308,7 @@ export type SourceRung = "unknown" | "same_knocker" | "partly_known" | "known_to
 // canon:zy2aav — A stored detail names who may read it, and every read is logged
 // canon:54kb1a — A claim that two sources are one person does not merge them
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export type SourceEntry = {
   readonly entry: EntryId;
@@ -446,7 +446,7 @@ export type ArrivalGiver = {
  *  gave it nor that none did. Admitted to a member's session. */
 // canon:d5fzkw — Source and disclosure
 // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const sourcesOf: Op<
   { readonly document: string },
   { readonly arrivals: readonly ArrivalGiver[]; readonly originUnseen: boolean },
@@ -1172,7 +1172,7 @@ export type ArrivalGiven = {
  *  document and the instant, by which `sourcesOf` and `recordGiver` know the same arrival. */
 // canon:d5fzkw — Source and disclosure
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 export const arrivalsGiven: (
   sources: Sources,
@@ -1256,7 +1256,7 @@ export const withdrawnOf: (
  *  what `attributionOf` answers may have changed, each time it may have, in order, with the position to read on from,
  *  for the packages that keep a case still to be published. It says neither what changed nor which source. What follows
  *  from an item pulled, a source's answer that came or what became of one, that two presented the same secret, what a part of a team's copy brought, from
- *  another arrival of bytes held already, from limiting or opening a document that a detail was learned from, and what
+ *  another arrival of bytes held already, from limiting, sharing or opening a document that a detail was learned from, and what
  *  a change of one, or its expunging, makes of the documents made from it, is said at the consumer's next run
  *  (`sources-tell`), so `attributionOf` is asked again before a case is signed or published. Internal: it applies no
  *  sight. */

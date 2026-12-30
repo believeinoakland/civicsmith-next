@@ -122,7 +122,7 @@ export const Cases = casesObject({
       const check = {
         check: "late-tests",
         version: 1,
-        instances: [{ subject: null, rests: [id(board)], at: null }],
+        instances: [{ subject: null, rests: [id(board)], at: null, removed: [] }],
         more: false,
         derivation: "tests later than their day",
         denominator: null,

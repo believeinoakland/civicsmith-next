@@ -47,6 +47,7 @@ import {
   space,
   stateOf,
   turning,
+  wentFrom,
 } from "./parts.ts";
 
 type Listed = Browsed["items"][number];
@@ -193,7 +194,7 @@ function listedFrom({ memory }: FindView, within: Browsed["within"]): View {
 /** All that is held, as the member narrowed it. */
 export function browsing(view: FindView): View {
   const { memory, readings, remember } = view;
-  if (memory.theme !== null) return state(asked(readings.theme), (placed) => inTheme(placed));
+  if (memory.theme !== null) return state(asked(readings.theme), (placed) => inTheme(view, placed));
   return state(asked(readings.listed), (listed) => {
     const { items, next, total, awaitingReview, leftOut, within, unread } = listed;
     const hold = { acts: (picked: readonly string[]) => onPicked(view, items, picked) };
@@ -289,7 +290,10 @@ const named = ({ kind, id, name }: Listed): View => itemNamed(kind, id, name);
 
 /** What a member placed in a theme, and apart from it what was only proposed for it. */
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
-function inTheme({ given: { theme, members, hunches, truncated }, each }: Reads["theme"]): View {
+function inTheme(
+  view: FindView,
+  { given: { theme, members, hunches, truncated, removed }, each }: Reads["theme"],
+): View {
   const placed = (all: typeof members): View =>
     layout(
       "sheet",
@@ -308,6 +312,7 @@ function inTheme({ given: { theme, members, hunches, truncated }, each }: Reads[
     );
   return together(
     paragraph(strong(called(theme.name)), called(": "), written(theme.test)),
+    wentFrom(view, removed),
     members.length === 0 ? layout("note", said("screen.find.theme-empty")) : placed(members),
     hunches.length === 0
       ? null

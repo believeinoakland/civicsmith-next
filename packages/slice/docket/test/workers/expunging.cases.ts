@@ -73,6 +73,10 @@ export const Cases = casesObject({
     assert.equal(await expunge(w, [at(filing)]), "expunged");
     const left = await w.shown(filing, "dee");
     assert.deepEqual([left.states, left.removed?.ground, left.removed?.by], [null, unlawful, "ann"]);
+    // What it is of stays, by which it is stated anew, and of what was said only what is no word of anybody's.
+    const { received } = w.states("response");
+    assert.deepEqual([left.case, left.edition], [w.edition.case, w.edition.edition]);
+    assert.deepEqual(left.kept, { who: "subject", received, goes: "public", contests: true });
     assert.deepEqual(
       [left.stands, left.owed, left.bars, left.document],
       [{ is: "to_place" }, true, ["expunged"], document],
@@ -295,7 +299,7 @@ export const Cases = casesObject({
     assert.equal(pressureOf(w.docket, await w.as("dee"), filing).ok, false);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a document isn't limited out of the sight of those who see a filing on it, until that is taken back": async (
     state,
     env,

@@ -1,5 +1,6 @@
 // The words of `substrate/norms`'s codes.
 
+import type * as NormBinding from "@civicsmith/substrate-norm-binding";
 import type * as Norms from "@civicsmith/substrate-norms";
 import { type At, type Codes, vocabulary } from "../../bind.ts";
 
@@ -14,7 +15,8 @@ type Met = Codes<
   | At<Norms.InForceReason, "boundNotStated">
   | Norms.HeldState
   | Norms.Force
-  | Norms.Unbound
+  // The word that `substrate/norm-binding` takes from here.
+  | Extract<At<NormBinding.Binding, "answer">, "benchmark">
   | At<Norms.KnownThrough, "as">
   | Norms.Comparator
   | Norms.RelationRole

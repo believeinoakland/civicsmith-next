@@ -110,6 +110,8 @@ function caseFileOf(
         : { is: "material_signature", material: named as Sha256Hex },
       written(signature),
     );
+  // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
+  for (const { as, text: its } of act.shipped) hold(as, written(its));
   for (const { sha256: digest, as } of act.owed) {
     const bytes = sizes.get(digest);
     if (bytes === undefined || as === "captured_copy") throw new Error("publication: a file it owes was not asked for");

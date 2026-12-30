@@ -29,14 +29,17 @@ import {
 import { registerOwnActs } from "@civicsmith/slice-success-records";
 import { registerTriggerSource } from "@civicsmith/substrate-obligations";
 import { actor, starter, value } from "@civicsmith/world";
+import { sourcesOf } from "@civicsmith/world/intake-sources";
 import { biasOf } from "@civicsmith/world/slice-bias";
 import { citingOf, inquiriesOf, openerOf } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
+import { casesOf } from "@civicsmith/world/stated-cases";
 import { calendarOf } from "@civicsmith/world/substrate-calendar";
 import { entitiesOf } from "@civicsmith/world/substrate-entities";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import { organisationsOf } from "@civicsmith/world/substrate-organisations";
 import { normsOf } from "@civicsmith/world/substrate-policies";
+import { timeOf } from "@civicsmith/world/substrate-time";
 import { determinationsOf, docketOf, stancesOf, stepsOf, successesOf } from "@civicsmith/world-actions";
 
 /** What keeps the actions, by whose `writing` a test writes them as `slice/action` does. */
@@ -60,6 +63,8 @@ export const keptOf = starter("slice-action-keeping", (w) => {
       owners: authority.owners,
       activeMember: authority.activeMember,
       counselMatter: authority.counselMatter,
+      sources: sourcesOf(w),
+      cases: casesOf(w),
       passagesRemoved: () => null,
       profiles: () => w.jurisdiction(),
       whole: w.whole,
@@ -164,7 +169,13 @@ export const datesOf = starter("slice-action-dates", (w) => {
       ...{ store: own.store, ops: own.ops, record: own.record([]), scheduler: own.scheduler },
       ...{ work: own.work([ACTION_WORK]), items: own.items(ACTION_DATES_ITEMS) },
       ...{ actions: actionsOf(w), holds: holdsOf(w) },
-      ...{ determinations: determinationsOf(w), steps: stepsOf(w), norms: normsOf(w), calendar: calendarOf(w) },
+      ...{
+        determinations: determinationsOf(w),
+        steps: stepsOf(w),
+        norms: normsOf(w),
+        calendar: calendarOf(w),
+        time: timeOf(w),
+      },
       ...{ entities: entitiesOf(w), obligations: obligationsOf(w), stances: stancesOf(w) },
       ...{ contribute: authority.contribute, joined: authority.joined, owners: authority.owners },
       ...{

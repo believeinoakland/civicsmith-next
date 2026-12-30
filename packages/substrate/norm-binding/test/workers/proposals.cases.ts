@@ -1,7 +1,9 @@
 // Proposals: held apart under their own ids, labeled with their proposer and whether machine work, never read as what
 // they propose; taken up by a member's own act with their own reason, at most once; and read only by a viewer who may
 // fully see the project and every passage and norm a proposal names.
+
 import assert from "node:assert/strict";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { parseWorkProposalId } from "@civicsmith/kernel-work";
 import { normsIn, roleKinds } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -17,6 +19,7 @@ import {
   act,
   captured,
   entity,
+  expunged,
   hiddenEvent,
   inUse,
   norm,
@@ -64,6 +67,21 @@ const accept = (w: World, held: { readonly proposal: string }, over: Record<stri
   );
 
 export const Cases = casesObject({
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  "what the assistant proposes in a run over a project is made for that project, though it says otherwise": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const held = value(await propose(w, 1, proposedNorm(captured(w)), w.ctx.inRun));
+    const listed = async (project: string | null, ctx: CallContext) =>
+      value(await act(w, proposals, { project, state: "open", after: null, limit: 9 }, ctx)).items.map(({ id }) => id);
+    assert.deepEqual(
+      [await listed(PROJECT_A, w.ctx.ann), await listed(PROJECT_A, w.ctx.bo), await listed(null, w.ctx.bo)],
+      [[held.proposal], [], []],
+    );
+    refusedWith(await act(w, readProposal, { proposal: held.proposal }, w.ctx.bo), "proposal_unknown");
+  },
+
   // canon:8qs4rb — A proposed norm is stored apart, labeled with its proposer, and never read as a norm
   // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
   // canon:b3280c — The machine proposes laws with their captured text, and never states the law
@@ -98,7 +116,9 @@ export const Cases = casesObject({
 
   // canon:3c03sk — Proposal
   // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
-  "a proposal a member sets aside is kept with who, when and why, listed apart, and never taken up": async (s) => {
+  "a proposal a member sets aside is kept with who, when and why, listed apart, and may be taken up later": async (
+    s,
+  ) => {
     const w = await world(s);
     const doc = captured(w);
     const { proposal: first } = value(await propose(w, 1, proposedNorm(doc)));
@@ -118,7 +138,6 @@ export const Cases = casesObject({
     assert.deepEqual(kept, { proposal: first, by: "bo", at: kept.at, reason: "Repealed." });
     const read = value(await act(w, readProposal, { proposal: first }));
     assert.deepEqual([read.setAside, read.adoptedAs], [kept, null]);
-    refusedWith(await accept(w, { proposal: first }), "proposal_set_aside");
     refusedWith(await aside(first, null), "proposal_set_aside");
     value(await accept(w, { proposal: second }));
     refusedWith(await aside(second, null), "proposal_adopted");
@@ -130,6 +149,22 @@ export const Cases = casesObject({
       [[third], [second], [first], [first, second, third]],
     );
     assert.equal(value(await aside(third, null)).written.reason, null);
+    // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+    const { made } = value(await accept(w, { proposal: first })).written;
+    refusedWith(await accept(w, { proposal: first }), "proposal_adopted");
+    const both = value(await act(w, readProposal, { proposal: first }));
+    assert.deepEqual([both.setAside, both.adoptedAs, both.taken?.by], [kept, made, w.ctx.ann.caller]);
+    assert.deepEqual([await listed("open"), await listed("set_aside")], [[], [first, third]]);
+    // By projects, only what was made for one the viewer sees.
+    value(await aside(secret, "Not ours."));
+    const about = async (ctx: typeof w.ctx.ann) =>
+      value(
+        await act(w, proposals, { project: null, about: [PROJECT_A], state: "set_aside", after: null, limit: 10 }, ctx),
+      ).items.map((one) => one.id);
+    assert.deepEqual([await about(w.ctx.ann), await about(w.ctx.bo)], [[secret], []]);
+    await expunged(w, doc, { ground: "confidential" });
+    assert.deepEqual([await listed("set_aside"), await about(w.ctx.ann)], [[], []]);
+    refusedWith(await accept(w, { proposal: third }), "proposal_unknown");
   },
 
   // canon:8qs4rb — A proposed norm is stored apart, labeled with its proposer, and never read as a norm

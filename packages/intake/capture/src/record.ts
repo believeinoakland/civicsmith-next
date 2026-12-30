@@ -34,7 +34,7 @@ export const writerOf = (ctx: CallContext, operation: MechanicalOperation): Writ
  *  is, whether or not the call sees every project of that one. */
 // canon:3ztv17 — The system creates a capture record only from named standing intent, and only as held
 // canon:srf5fe — What a named request fetches enters at collected, and the instance never verifies
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function createBundle(
   state: State,
   tx: Transaction,
@@ -118,7 +118,7 @@ export const moveDocument: typeof C.moveDocument = (hold, open, ctx, document, t
   return accept({ at });
 };
 
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const withdrawLinks: typeof C.withdrawLinks = (hold, open, ctx, kind, to) => {
   const state = Hold.of(hold);
   const withdrawn = { kind, to, operation: state.linking };

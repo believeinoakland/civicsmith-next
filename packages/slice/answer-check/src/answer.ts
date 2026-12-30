@@ -4,10 +4,12 @@ import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { ItemRef } from "@civicsmith/kernel-notice";
 import type { InterviewQuestion } from "@civicsmith/slice-project-journal";
 import type {
+  AccusingFinder,
   AnswerSentence,
   AnswerUnreadable,
   CheckedAgainst,
   ContactGiven,
+  ProposedText,
   RunResult,
   SentenceRests,
   SentenceWithheld,
@@ -17,7 +19,10 @@ import { publicOf } from "./addresses.ts";
 import { formed, wordsOf } from "./form.ts";
 import { type Failed, judge } from "./judge.ts";
 import { listsFor } from "./lists/index.ts";
-import { Readings } from "./readings.ts";
+import { namesIt, standsAsCell } from "./names.ts";
+import { quotedOutright } from "./quotes.ts";
+import { Part, Readings } from "./readings.ts";
+import { standsIn } from "./standing.ts";
 
 // ---- the form ----
 
@@ -61,6 +66,10 @@ const FORMS: { readonly [is in RunResult["is"]]: Schema } = {
     sentences: SENTENCES,
     asksBack: orNull(TEXT),
     offers: listOf(fields({ act: TEXT, on: orNull(fields({ kind: TEXT, id: TEXT })) })),
+    determinations: {
+      ...listOf(TEXT),
+      description: "The id of each determination you read that bears on what was asked. Say nothing of what it states.",
+    },
     suggests: SUGGESTS,
   }),
   draft: fields({ framings: listOf(fields({ words: TEXT, rests: RESTS })), suggests: SUGGESTS }),
@@ -105,6 +114,7 @@ type Given = {
     readonly sentences: readonly AnswerSentence[];
     readonly asksBack: string | null;
     readonly offers: readonly { readonly act: string; readonly on: ItemRef | null }[];
+    readonly determinations: readonly Id<string>[];
     readonly suggests: readonly string[];
   };
   readonly draft: {
@@ -134,14 +144,19 @@ export function speaksOfLaw({ words, says }: AnswerSentence): boolean {
   return lists !== null && text.search(lists.rule) !== -1;
 }
 
+/** Whether an id is of a determination that is among what was read. */
+export const isDetermination = (id: string, readings: Readings): boolean =>
+  id.startsWith("DETR-") && readings.all.some((one) => one.names(id));
+
 /** Judges one sentence of an answer or a note. In a note each is tied to a quote of the very document it stands beside. */
 // canon:fen5qw — A note beside a source ties every sentence to a quote and is never shown in place of the source
 export function judgeSentence(
   { words, says, rests }: AnswerSentence,
   beside: string | null,
   readings: Readings,
+  accuses: AccusingFinder | null,
 ): { readonly sentence: AnswerSentence; readonly failed: Failed | null } {
-  const judged = judge(words, says, rests, readings);
+  const judged = judge(words, says, rests, readings, accuses);
   const sentence = { words: judged.words, says, rests: judged.rests };
   const [first] = judged.failed;
   if (first !== undefined) return { sentence, failed: { words, why: first.why } };
@@ -163,20 +178,20 @@ export function checkAnswer(
 
   const sentences = (all: readonly AnswerSentence[], beside: string | null): AnswerSentence[] =>
     all.flatMap((one) => {
-      const judged = judgeSentence(one, beside, readings);
+      const judged = judgeSentence(one, beside, readings, against.accuses);
       if (judged.failed === null) return [judged.sentence];
       failed.push(judged.failed);
       return [];
     });
   /** Words for a member to keep: whole, or not at all, since a text with a sentence out of it is another text. */
   const text = (words: string, rests: readonly SentenceRests[]): Omit<ReturnType<typeof judge>, "failed"> | null => {
-    const judged = judge(words, "text", rests, readings);
+    const judged = judge(words, "text", rests, readings, against.accuses);
     for (const one of judged.failed) failed.push(one);
     return judged.failed.length === 0 ? judged : null;
   };
   const joining = (words: string | null): string | null => {
     if (words === null) return null;
-    const [first] = judge(words, "joins", [], readings).failed;
+    const [first] = judge(words, "joins", [], readings, against.accuses).failed;
     if (first === undefined) return words;
     failed.push({ words, why: first.why });
     return null;
@@ -184,7 +199,7 @@ export function checkAnswer(
 
   const passed = ((): DistributiveOmit<RunResult, "withheld" | "suggests"> => {
     if (is === "answer") {
-      const { sentences: all, asksBack, offers } = given(is);
+      const { sentences: all, asksBack, offers, determinations } = given(is);
       const kept = sentences(all, null);
       return {
         is,
@@ -195,6 +210,7 @@ export function checkAnswer(
           return may === undefined ? [] : [{ act: may, on }];
         }),
         legal: kept.some(speaksOfLaw),
+        determinations: [...new Set(determinations)].filter((one) => isDetermination(one, readings)),
       };
     }
     if (is === "draft") {
@@ -247,19 +263,58 @@ type DistributiveOmit<T, K extends string> = T extends unknown ? Omit<T, K> : ne
 
 export function checkJoiningWords(
   words: string,
-  against: Pick<CheckedAgainst, "read" | "asked">,
+  against: Pick<CheckedAgainst, "read" | "asked" | "accuses">,
 ): SentenceWithheld | null {
-  return judge(words, "joins", [], new Readings(against.read, against.asked)).failed[0]?.why ?? null;
+  const readings = new Readings(against.read, against.asked);
+  return judge(words, "joins", [], readings, against.accuses).failed[0]?.why ?? null;
+}
+
+/** The texts that answers gave which have these words, each as a stretch of its own. */
+const answeredWith = (words: string, readings: Readings): Part[] =>
+  readings.all
+    .flatMap(({ texts }) => texts)
+    .filter((text) => standsIn(formed(words).text.trim(), formed(text)) !== null)
+    .map((text) => new Part("", "", text));
+
+/** Why a text may not be, by what its field says it is given as. */
+function whyNot(
+  one: ProposedText,
+  text: string,
+  cells: ReadonlySet<string>,
+  readings: Readings,
+  accuses: AccusingFinder,
+): readonly SentenceWithheld[] {
+  const sought = formed(text).text.trim();
+  const own = () => judge(text, "proposed", [], readings, accuses).failed.map((failed) => failed.why);
+  if (typeof one === "string") return own();
+  if ("name" in one) {
+    const named = namesIt(sought, readings);
+    if (named === "whole") return accuses(sought)?.length ? ["verdict_given"] : [];
+    return named === null ? own() : [named === "accuses" ? "verdict_given" : "rests_on_nothing"];
+  }
+  const parts = readings.all.flatMap((read) => read.parts);
+  if ("cell" in one && !/[\p{L}\p{N}]/u.test(sought)) return [];
+  const found =
+    "cell" in one
+      ? parts.map(({ words }) => standsAsCell(sought, words, cells))
+      : ("repeats" in one ? answeredWith(text, readings) : parts).map((part) => quotedOutright(text, part));
+  if (found.includes(true)) return [];
+  return [found.includes(false) ? "rests_on_nothing" : "quote_not_read"];
 }
 
 export function checkProposed(
-  words: readonly string[],
-  against: Pick<CheckedAgainst, "read" | "contacts">,
+  words: readonly ProposedText[],
+  against: Pick<CheckedAgainst, "read" | "contacts" | "accuses">,
 ): readonly (SentenceWithheld | ContactGiven)[] {
   const readings = new Readings(against.read, []);
   const why = new Set<SentenceWithheld | ContactGiven>();
-  for (const text of words) {
-    for (const failed of judge(text, "proposed", [], readings).failed) why.add(failed.why);
+  const cells = new Set(
+    words.flatMap((one) => (typeof one !== "string" && "cell" in one ? [formed(one.cell).text.trim()] : [])),
+  );
+  cells.delete("");
+  for (const one of words) {
+    const text = typeof one === "string" ? one : (Object.values(one)[0] as string);
+    for (const code of whyNot(one, text, cells, readings, against.accuses)) why.add(code);
     // The finder is asked of both forms, so that no unseen character parts a number that a reader would see whole.
     if ([text, formed(text).text].some((form) => against.contacts.in(form).length > 0)) why.add("contact_given");
   }

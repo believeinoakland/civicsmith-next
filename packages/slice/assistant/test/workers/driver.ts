@@ -21,7 +21,7 @@ export const quote = (document: string) => ({
 });
 export const joins = (words: string) => ({ words, says: "joins", rests: [] });
 export const composed = (sentences: readonly object[], proposals: readonly object[] = []) => ({
-  ...{ sentences, asksBack: null, offers: [], suggests: [], proposals },
+  ...{ sentences, asksBack: null, offers: [], determinations: [], suggests: [], proposals },
 });
 export const PLAN = { understood: "", looks: ["the minutes"] };
 export const NOTES = { notes: "The minutes tell of it." };

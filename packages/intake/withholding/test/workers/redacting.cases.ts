@@ -222,7 +222,7 @@ export const Cases = casesObject({
     assert.equal((await seen(w, "bo", await approved(w, "bo", redaction)))?.redacted?.made, "by_member");
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a copy of limited material opens only by whoever could open that, and tells nothing of it": async (state, env) => {
     const w = await world(state, env, { redactor: redactorOf().redactor });
     const document = await w.bring("ann", WORDS, { limitedTo: [TIPS] });

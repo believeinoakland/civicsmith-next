@@ -89,16 +89,28 @@
       "path": "../../slice/operations"
     },
     {
+      "path": "../../slice/watches"
+    },
+    {
       "path": "../../slice/question-reading"
     },
     {
       "path": "../../slice/renditions"
     },
     {
+      "path": "../../substrate/datasets"
+    },
+    {
       "path": "../../substrate/entities"
     },
     {
+      "path": "../../substrate/money"
+    },
+    {
       "path": "../../substrate/ties"
+    },
+    {
+      "path": "../../substrate/time"
     },
     {
       "path": "../shell"

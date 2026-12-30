@@ -4,7 +4,7 @@ import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type * as C from "../contract.ts";
-import { consumerOf } from "./consumer.ts";
+import { consumerOf, filesGone } from "./consumer.ts";
 import { differRun, dismissRun, noDifferenceRun, reopenRun, wrongRun } from "./deciding.ts";
 import * as D from "./declare.ts";
 import { producer } from "./items.ts";
@@ -21,8 +21,11 @@ export const startContradictionActs: typeof C.startContradictionActs = (start) =
   const held: object = state;
   const produced = registerItemProducer(start.items, producer(state));
   if (!produced.ok) return refuse("registration_refused", { package: "kernel/notice", packageCode: produced.code });
-  const consumed = registerConsumer(start.scheduler, consumerOf(state));
-  if (!consumed.ok) return refuse("registration_refused", { package: "kernel/scheduler", packageCode: consumed.code });
+  for (const consumer of [consumerOf(state), filesGone(state)]) {
+    const consumed = registerConsumer(start.scheduler, consumer);
+    if (!consumed.ok)
+      return refuse("registration_refused", { package: "kernel/scheduler", packageCode: consumed.code });
+  }
 
   /** Provides an op whose arguments are read by its own parser first, so that a package's call is held to the same
    *  checks as a request from outside. */

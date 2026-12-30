@@ -91,7 +91,7 @@ export const Cases = casesObject({
   },
   // canon:zs5006 — The body's response is evidence, and the team's own act never is
   // canon:xjcen7 — The team's own confirming letter is not the body's confirmation
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a letter the team sent is its own act, a reply never is, and both name their documents": async (state, env) => {
     const w = world(state, env);
     const office = await entity(w, "office", "Harbour Master");

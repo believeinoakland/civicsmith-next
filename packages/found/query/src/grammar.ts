@@ -114,6 +114,7 @@ export function conditionFits(field: QueryField, condition: FieldCondition): boo
     case "matching":
       return field.holds === "text" && matchFits(condition.match);
     case "=":
+      if (condition.or !== undefined && (field.holds !== "id" || !condition.or.every(fits))) return false;
       return fits(condition.value);
     case ">":
     case ">=":

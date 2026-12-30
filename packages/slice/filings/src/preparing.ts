@@ -1,14 +1,13 @@
 // What a member is shown before a text is prepared for an action.
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { templatesFor } from "@civicsmith/slice-filing-templates";
 import type * as C from "../contract.ts";
 import { mayPrepare } from "./basis.ts";
 import { blankTold, givenSeen } from "./blanks.ts";
 import type { ArgsOf } from "./declare.ts";
-import { Library } from "./library.ts";
 import { givenFor, noticesFor } from "./points.ts";
 import { Eyes, placeRefused } from "./sight.ts";
 import type { State } from "./state.ts";
-import { listed } from "./templates.ts";
 import { accept, refuse } from "./values.ts";
 
 /** The templates offered now that the act is chosen. At the highest risk counsel drafts, and none is. */
@@ -17,11 +16,7 @@ import { accept, refuse } from "./values.ts";
 function offered(eyes: Eyes, purpose: C.TextPurpose) {
   const { action, state } = eyes;
   if (action === null || action.tier.governs === "not_without_counsel") return [];
-  const library = new Library(state);
-  return library.offeredFor({ use: "send", kind: action.kind, purpose: purpose.for }).map(({ of, versions }) => ({
-    ...listed(library, eyes, of),
-    versions: versions.map((one) => ({ version: one.named.version, needsReview: library.labeled(of, one) })),
-  }));
+  return templatesFor(state.given.templates, { use: "send", kind: action.kind, purpose: purpose.for });
 }
 
 // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
@@ -38,7 +33,7 @@ export async function beforePreparingRun(state: State, ctx: CallContext, args: A
     templates: offered(eyes, args.purpose),
     blanks: blanks.map(blankTold),
     ...given,
-    notices: noticesFor(eyes, { namesBallot: false, profiles: null }),
+    notices: noticesFor(eyes, { namesBallot: false, profiles: null, version: null }),
     refusedFor: [...(place === null || place === "not_a_session" ? [] : [place]), ...mayPrepare(eyes, args.purpose)],
     withheld: eyes.withheld,
     seen,

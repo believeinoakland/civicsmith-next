@@ -55,18 +55,23 @@ const signer = async (w: World, by: string): Promise<Signer> => ({
   key: await keyOf(w, by),
 });
 
-/** Publishes a case, or the next edition of the one given, signed by an owner of its project. */
+/** Publishes a case, or the next edition of the one given, signed by an owner of its project; `over` puts some of its
+ *  facts in place of the usual ones, as what it states of an act. */
 export async function published(
   w: World,
   about: About,
-  { of, by = "ann" }: { readonly of?: Id<"CASE">; readonly by?: string } = {},
+  {
+    of,
+    by = "ann",
+    over = {},
+  }: { readonly of?: Id<"CASE">; readonly by?: string; readonly over?: Parameters<typeof soundCase>[3] } = {},
 ): Promise<EditionRef> {
   const all = publishing(w);
   // An edition is signed at a later second than the one before it.
   await w.pass(SECOND);
   const [first, ...rest] = about.papers;
   const its = { ...about, question: about.question as Id<string>, papers: [cited(first), ...rest.map(cited)] as const };
-  const doc = soundCase(all, of ?? value(drawCaseId(all.publication)), its);
+  const doc = soundCase(all, of ?? value(drawCaseId(all.publication)), its, over);
   await publishCase(all, await signer(w, by), doc);
   return { case: doc.case, edition: doc.edition };
 }

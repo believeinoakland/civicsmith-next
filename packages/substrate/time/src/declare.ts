@@ -20,7 +20,7 @@ import {
   declareWorkKind,
   type Proposed,
   parseAcceptance,
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
   type WorkKind,
@@ -474,7 +474,7 @@ export const proposeToTime: typeof C.proposeToTime = must(
   "the op propose_to_time",
 );
 
-export const openTimeProposals: typeof C.openTimeProposals = lookOp("open_time_proposals", parseOpenProposalsAsked);
+export const openTimeProposals: typeof C.openTimeProposals = lookOp("open_time_proposals", parseProposalsAsked);
 
 export const acceptTimeProposal: typeof C.acceptTimeProposal = authoredOp(
   "accept_time_proposal",

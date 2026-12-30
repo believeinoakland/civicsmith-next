@@ -247,7 +247,7 @@ export const Cases = casesObject({
   },
 
   // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a removal as confidential is told only to who could see what was removed, and a document's to the inbox too": async (
     state,
     env,

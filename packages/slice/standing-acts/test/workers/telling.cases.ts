@@ -169,7 +169,7 @@ export const Cases = casesObject({
       assert.equal(code(await w.go("ann", "watch", team.act)), "accepted");
     },
   // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "an act judged against a document the call may not see answers as one not held": async (state, env) => {
     const w = await world(state, env);
     const document = await w.fetched("ann", MINUTES, TEXT);

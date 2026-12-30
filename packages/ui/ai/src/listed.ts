@@ -264,7 +264,8 @@ export function checksShown(ai: AnyAi, checks: OnPlan["checks"], { catalog }: Kn
 // ---- whether it may be used here ----
 
 type Reason = CatalogEntry["notOffered"][AiPart][number];
-const reasonShown = (reason: Reason, { catalog, language }: Known): ViewPart => [
+/** Why an AI isn't offered for a piece of work, in words. */
+export const reasonShown = (reason: Reason, { catalog, language }: Known): ViewPart => [
   said(codeWord("ai-catalog.not-offered.why", reason.why)),
   "by" in reason ? [space, said(codeWord("ai-catalog.not-offered.by", reason.by))] : null,
   "check" in reason

@@ -6,11 +6,13 @@ import type { GradeNote, HeldFrom } from "@civicsmith/intake-capture";
 import type { HeldDocument } from "@civicsmith/intake-review";
 import type { UnitShown } from "@civicsmith/intake-text";
 import {
+  type Address,
   type Ask,
   called,
   each,
   grade,
   identifier,
+  type Liking,
   layout,
   link,
   list,
@@ -19,6 +21,8 @@ import {
   paragraph,
   press,
   type Reading,
+  type RemovedFrom,
+  removedSaid,
   said,
   screenAddress,
   taken,
@@ -49,6 +53,10 @@ export const FIND = {
   registers: ["app", "registers", ":subject"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 
+/** Where an act of an office is set beside the rules it was under, from what a question found (`ui/matter`). */
+export const matterFrom = (question: string): string =>
+  screenAddress(["app", "matter", ":subject", ":within"], { subject: "new", within: question });
+
 /** The way to another file held with a document, by its digest: a part of a page, or a redacted copy not yet approved.
  *  Its page shows it as far as it may be seen. */
 export const fileWith = (document: string, digest: string, words: Phrase): View =>
@@ -60,6 +68,20 @@ export const isProject = (id: string): boolean => id.startsWith("PROJ-");
 /** An instant or a name that stands inside what another package answers as plain data (`AsData`), whose type then says
  *  every part of a text and no longer that it is one. */
 export const asText = (given: { readonly charAt: unknown }): string => given as unknown as string;
+
+/** That something read in a letter was removed, beside what may lack it; on that letter's own page, without a link. */
+export const wentFrom = (
+  {
+    address: { subject },
+    liking,
+  }: { readonly address: Pick<Address, "subject">; readonly liking: Pick<Liking, "language"> },
+  removed: readonly RemovedFrom[],
+): View | null =>
+  removedSaid(
+    removed,
+    (letter) => (letter === subject ? null : screenAddress(AT.document, { subject: letter })),
+    liking.language,
+  );
 
 export const space = called(" ");
 /** Several said one after another, a separator between each two. */

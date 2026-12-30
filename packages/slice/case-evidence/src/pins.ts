@@ -2,7 +2,7 @@
 // marks under the project's secret; no words, no name, no source and no instant that can be read out of it.
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type Actor, sql } from "@civicsmith/kernel-store";
-import type { Carried } from "@civicsmith/slice-renditions";
+import { type Carried, wasPublic } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
 import { isHeld, type Named, namedIn, standingOf, whose } from "./credit.ts";
 import { knowsOf, leftOutRows, lookActOf, lookOf } from "./said.ts";
@@ -25,7 +25,7 @@ export const containerOf = (travels: Carried): Sha256Hex | null =>
 /** One document or observation: a mark of the acts that last decided what is covered in it and left out of it, and one of
  *  what was last said of how its source knows; whether a file of it travels, or the case states its fingerprint alone;
  *  the copy and the archive that travel, with a mark of what is covered in each other file of that archive, which holds
- *  its original; a mark of all that is told of its source; and one of each detail of a source that the case shows, by which it is told whether each may be shown yet. */
+ *  its original; whether a determination alone brings it; a mark of all that is told of its source; and one of each detail of a source that the case shows, by which it is told whether each may be shown yet. */
 export type MaterialPin = {
   readonly material: Id<string>;
   readonly cover: string;
@@ -34,6 +34,7 @@ export type MaterialPin = {
   readonly copy: Sha256Hex | null;
   readonly container: Sha256Hex | null;
   readonly beside: readonly { readonly document: Id<string>; readonly cover: string }[];
+  readonly uncited: boolean;
   readonly source: string;
   readonly shows: readonly string[];
 };
@@ -53,14 +54,15 @@ export type Pins = {
   readonly credits: readonly CreditPin[];
 };
 
-/** A mark of the newest acts here on what is covered in a document or left out of it, and of whether the look through it
- *  still counts: of the act and not of what it says, so a change undone is seen. */
+/** A mark of the newest acts here on what is covered in a document or left out of it, of whether the look through it
+ *  still counts, and of whether the document was public: of the act and not of what it says, so a change undone is seen. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export const coverMark = (state: State, draft: C.DraftHere, material: Id<string>): string =>
   state.sealed(draft.project, "cover", [
     material,
     lookActOf(state, draft, material),
     material.startsWith("OBS") ? null : (lookOf(state, draft, material)?.act ?? null),
+    material.startsWith("OBS") ? null : wasPublic(state.given.renditions, material),
     [...leftOutRows(state, draft, material)].map(([what, { act }]) => [what, act]),
   ]);
 export const knowsMark = (state: State, draft: C.DraftHere, material: Id<string>): string => {
@@ -140,6 +142,7 @@ export const pinsOf = (
   materials: readonly C.MaterialHere[],
   began: number,
   beside: (document: Id<string>, container: Sha256Hex | null) => readonly Id<string>[],
+  isUncited: (document: Id<string>) => boolean,
 ): C.EvidencePins =>
   pinned({
     made: madeFrom(state, draft.project, began),
@@ -158,6 +161,7 @@ export const pinsOf = (
                 document,
                 cover: coverMark(state, draft, document),
               })),
+              uncited: isUncited(one.material),
               source: sourceMark(state, draft.project, one.source),
               shows: showsMarks(state, draft.project, one.material, one.source),
             },

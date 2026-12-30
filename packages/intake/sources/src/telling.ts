@@ -78,7 +78,7 @@ function keepMade(tx: Transaction, made: readonly Made[]): void {
 
 /** What the sources gave of whom a public detail was learned from a document: whether it may be shown rests on who may
  *  see that document. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 function givenByThoseLearnedOf(state: SourcesState, document: string): readonly string[] {
   const given = JSON.stringify([document, ...itemsOfDocument(state, document).map(({ item }) => item)]);
   return state
@@ -88,7 +88,7 @@ function givenByThoseLearnedOf(state: SourcesState, document: string): readonly 
     .flatMap(({ source }) => documentsOf(state, String(source)));
 }
 
-/** Reads which documents came again, or were limited or opened, from where that was last read: what each may have been
+/** Reads which documents came again, or were limited, shared or opened, from where that was last read: what each may have been
  *  made from beside what is known, and that what it stands on changed, unless every arrival of it, the earlier among
  *  them, came from no person; and the same of what stands on a source of whom a public detail was learned from it.
  *  Answers whether it was read to the end. */

@@ -13,6 +13,7 @@ import {
   readProposal,
   recordAdoption,
   recordImposition,
+  setAsideNormsProposal,
   whomItBinds,
   withdrawBinding,
 } from "../../contract.ts";
@@ -97,6 +98,7 @@ export const Cases = casesObject({
       };
       const open = await proposed(page(doc, 8), "Clause 88 says so.");
       const taken = await proposed(page(doc, 8), "Clause 88 says so.");
+      value(await act(w, setAsideNormsProposal, { proposal: taken, reason: "It binds the harbor alone." }));
       const accepting = { proposal: taken, taken: { uptake: "as_proposed" }, declaration: null, reason: "It is so." };
       const { made } = value(await act(w, acceptNormsProposal, accepting)).written;
 
@@ -105,7 +107,7 @@ export const Cases = casesObject({
           .map(({ name }) => String(name))
           .filter((name) => name.includes("substrate_norm_binding"))
           .filter((name) => JSON.stringify([...s.storage.sql.exec(`SELECT * FROM "${name}"`)]).includes(words));
-      const words = ["page 7", "page 8", "page 9", "2025-03-04", "1987", "Clause 88"];
+      const words = ["page 7", "page 8", "page 9", "2025-03-04", "1987", "Clause 88", "harbor alone"];
       const reads = async () => ({
         binds: value(binds(w.bindings, w.ctx.ann, { norm: code.id, body: board, date: "2026-06-01" })).answer,
         whom: value(await act(w, whomItBinds, { norm: code.id })),
@@ -118,7 +120,7 @@ export const Cases = casesObject({
       const { next } = bindingsChangedAfter(w.bindings, null, 500);
       await expunged(w, doc, { ground: "confidential" });
       const before = await reads();
-      assert.deepEqual([before.binds, before.whom.adoptions, before.proposals], ["benchmark", [], [false, false]]);
+      assert.deepEqual([before.binds, before.whom.adoptions, before.proposals], ["undetermined", [], [false, false]]);
 
       const told = () =>
         bindingsChangedAfter(w.bindings, next, 500).changes.map(({ fact, did, body }) => [fact, did, body]);
@@ -195,7 +197,7 @@ export const Cases = casesObject({
       const accepting = { proposal: first.proposed, taken: { uptake: "as_proposed" }, declaration: null };
       const taking = await act(w, acceptNormsProposal, { ...accepting, reason: "It is so." });
       refusedWith(taking, "proposal_unknown");
-      assert.deepEqual([answer(), await counts(first)], ["benchmark", hidden]);
+      assert.deepEqual([answer(), await counts(first)], ["undetermined", hidden]);
       const recorded = [first.adoption.id, "recorded"];
       const withdrawn = [first.adoption.id, "withdrawn"];
       assert.deepEqual(told(), [recorded]);
@@ -203,7 +205,7 @@ export const Cases = casesObject({
       // A hold keeps what was read, which counts for nobody all the while.
       w.holds.stands = true;
       await fireOnce(w);
-      assert.deepEqual([answer(), await counts(first), told()], ["benchmark", hidden, [recorded, withdrawn]]);
+      assert.deepEqual([answer(), await counts(first), told()], ["undetermined", hidden, [recorded, withdrawn]]);
       // Who couldn't see what was removed is told of the norm, and not that the letter named the body.
       const both = [[letter], [letter]];
       assert.deepEqual([await noted(), await noted(w.ctx.bo)], [both, [[], [letter]]]);
@@ -245,7 +247,7 @@ export const Cases = casesObject({
       w.holds.stands = true;
       await givesWay(w, letter, unlawful);
       await fireOnce(w);
-      assert.deepEqual([answer(), await counts(third), kept("2025-03-03")], ["benchmark", hidden, false]);
+      assert.deepEqual([answer(), await counts(third), kept("2025-03-03")], ["undetermined", hidden, false]);
       assert.deepEqual(await noted(), both, "told alike once it is removed");
       assert.deepEqual(
         bindingsExpungedUnderHold(w.bindings, null, 10).expunged.map(({ over, ground, hold }) => [over, ground, hold]),
@@ -256,9 +258,10 @@ export const Cases = casesObject({
       const last = await read("2025-03-04");
       assert.deepEqual([answer(), await counts(last)], ["binds", shown]);
       await expunged(w, letter, { ground: "unlawful_to_hold" });
-      assert.deepEqual([answer(), await counts(last), kept("2025-03-04")], ["benchmark", hidden, true]);
-      assert.deepEqual(await noted(), [[], []], "of a letter held no more nothing is told");
+      assert.deepEqual([answer(), await counts(last), kept("2025-03-04")], ["undetermined", hidden, true]);
+      assert.deepEqual([await noted(), await noted(w.ctx.bo)], [both, both], "as a document that is gone");
       await fireOnce(w);
+      assert.deepEqual(await noted(), both, "told alike once it is removed");
       assert.deepEqual(
         [kept("2025-03-04"), kept("page 7"), told().at(-1)],
         [false, false, [last.adoption.id, "withdrawn"]],

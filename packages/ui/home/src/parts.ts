@@ -3,11 +3,15 @@
 
 import {
   called,
+  type Liking,
   layout,
   type Phrase,
   press,
   type Reading,
+  type RemovedFrom,
+  removedSaid,
   said,
+  screenAddress,
   thing,
   together,
   type View,
@@ -36,6 +40,17 @@ export function joined(all: readonly ViewPart[], by = ", "): View | null {
 export const line = (...all: readonly ViewPart[]): View | null => joined(all, " · ");
 /** Sentences one after another. */
 export const sentences = (...all: readonly ViewPart[]): View | null => joined(all, " ");
+
+/** That something read in a letter was removed, beside what may lack it. */
+export const wentFrom = (
+  { liking }: { readonly liking: Pick<Liking, "language"> },
+  removed: readonly RemovedFrom[],
+): View | null =>
+  removedSaid(
+    removed,
+    (letter) => screenAddress(["app", "document", ":subject"], { subject: letter }),
+    liking.language,
+  );
 
 /** What a member typed, `null` where that is nothing. */
 export const orNull = (typed: string): string | null => typed.trim() || null;
@@ -90,6 +105,7 @@ const NOUNS: Readonly<Record<string, Phrase>> = {
   determination: "screen.queue.a-determination",
   document: "screen.document.a-document",
   entity: "screen.queue.a-subject",
+  escalation: "screen.queue.an-escalation",
   event: "screen.queue.an-event",
   inbox_item: "screen.queue.an-inbox-item",
   money_fact: "screen.explore.a-payment",

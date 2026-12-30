@@ -39,7 +39,7 @@ export type Drawing = {
   readonly made: (
     content: Extract<
       Content,
-      { readonly is: "act" | "field" | "table" | "rows" | "press" | "thing" | "keep" | "headed" }
+      { readonly is: "act" | "field" | "table" | "rows" | "press" | "thing" | "keep" | "headed" | "assistant" }
     >,
     place: string,
   ) => Content;
@@ -120,6 +120,7 @@ function drawOne(given: Content, drawing: Drawing, within: Within): readonly (Dr
     case "headed":
     case "thing":
     case "keep":
+    case "assistant":
       return drawOne(drawing.made(content, drawing.place), drawing, within);
     case "element":
       break;

@@ -4,6 +4,8 @@
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
 import type { DueDate } from "@civicsmith/substrate-calendar";
 import type { AsJson } from "@civicsmith/substrate-entities";
+import type { InForceAnswer } from "@civicsmith/substrate-norms";
+import type { InForceRead, Occurrence } from "@civicsmith/substrate-obligations";
 import {
   called,
   figure,
@@ -282,6 +284,18 @@ export function workedOut(told: DueTold, cited: ViewPart = null): View {
   );
 }
 
+/** That what a duty rests on ended before the day, so that nothing is owed any more, with the last day it was in force, or
+ *  the latest day that may have been; nothing where it didn't end. */
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+export const endedSaid = (ended: Occurrence["derivation"]["sourceEnded"]): View | null =>
+  ended === undefined
+    ? null
+    : together(
+        said(ended.exact ? "screen.subject.source-ended" : "screen.subject.source-ended-latest"),
+        gapless,
+        dateShown(ended.lastDay),
+      );
+
 /** A due date in a line, wherever one is named: its day, or why it has none. */
 export const dueInLine = (told: DueTold): View =>
   "due" in told
@@ -291,3 +305,18 @@ export const dueInLine = (told: DueTold): View =>
       : "undetermined" in told
         ? undetermined(becauseOf(told.why))
         : undetermined(said("screen.due-date.not-read"));
+
+/** Whether what a duty or a power rests on was in force on the day it was asked of. */
+export const forceSaid = (read: InForceRead): View =>
+  "answer" in read ? answerSaid(read.answer) : said(codeWord("obligations", read.heldAs));
+export const answerSaid = ({ answer, reason }: Pick<InForceAnswer, "answer" | "reason">): View =>
+  answer === "undetermined"
+    ? undetermined(said(whyUntold(reason)))
+    : said(codeWord("norms.in-force-answer.answer", answer));
+/** Why it can't be told whether it was in force: that it began or ended is stated nowhere, or something else. */
+export const whyUntold = (reason: InForceAnswer["reason"]): Phrase =>
+  "boundNotStated" in reason
+    ? reason.boundNotStated === "start"
+      ? "screen.standard.start-untold"
+      : "screen.standard.end-untold"
+    : "screen.due-date.force-untold";

@@ -83,6 +83,21 @@ export const allWordsOf = <K extends WordsKind>(
       sql`SELECT id, value FROM ${WORDS} WHERE n = ${run.n} AND answer = ${answer} AND kind = ${kind} ORDER BY rowid`,
     )
     .map((row) => ({ id: asText(row.id), value: readBack<Words[K]>(row.value) }));
+/** The uses that an AI asked for from the first that `went` names on, or all where that is every one, but for those it
+ *  names: what each of them was asked may quote what its AI had been given, so it goes with that, and what it answered
+ *  stays. */
+export function askedSince(
+  state: State,
+  run: Pick<Run, "n">,
+  answer: number,
+  went: ((id: string) => boolean) | "all",
+): readonly { readonly id: string; readonly left: Words["used"] }[] {
+  const uses = allWordsOf(state, run, answer, "used");
+  const first = went === "all" ? 0 : uses.findIndex(({ id }) => went(id));
+  return (first < 0 ? [] : uses.slice(first)).flatMap(({ id, value }) =>
+    value.takes === null || (went !== "all" && went(id)) ? [] : [{ id, left: { ...value, takes: null } }],
+  );
+}
 /** Removes words that a run no longer needs, or of one kind alone. */
 export const dropWords = (
   tx: Transaction,

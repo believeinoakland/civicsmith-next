@@ -33,10 +33,15 @@ export type Budget = { left: number };
 
 type Line = { readonly source: Id<string>; readonly record: Id<string>; readonly kind: WorkCounted };
 
-/** Whether a change is a member's work: an authored write in their own session. */
+/** Whether a change is a member's work: an authored write in their own session. Sharing a document with more projects is
+ *  none: a line for it would tell the first ones that something was done to it, which its history keeps from them. */
 // canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
+// canon:m3nb22 — A count is a disclosure
 const isWork = (one: Change): boolean =>
-  one.change !== "flagged" && one.class === "interface" && one.writer?.writer === "authored";
+  one.change !== "flagged" &&
+  one.change !== "widened" &&
+  one.class === "interface" &&
+  one.writer?.writer === "authored";
 
 /** The lines one change gives: its record, and what the version it made live cites. */
 // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
@@ -143,7 +148,7 @@ function gatherChanges(kernel: Kernel, feed: ChangeFeed, week: SealWeek, open: b
       }
       // An earlier week that still waits finds this in the feed no more: `limitedSince` reads on from the position kept.
       for (const one of changes)
-        if (one.change === "restricted")
+        if (changesReaders(one))
           change(
             tx,
             sql`DELETE FROM ${GATHERED} WHERE source = ${one.bundle} AND projects IS NULL AND week < ${weekOf(one.at)}`,
@@ -155,7 +160,12 @@ function gatherChanges(kernel: Kernel, feed: ChangeFeed, week: SealWeek, open: b
   }
 }
 
-/** When a record of a team-wide scope was last limited to projects by a change not gathered yet, `null` where by none. */
+/** Whether a change limited its record to projects or shared it with more, by which its focus may be another from then
+ *  on: a document's focus is every project it was ever limited to. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+const changesReaders = ({ change }: Change): boolean => change === "restricted" || change === "widened";
+
+/** When a record of a team-wide scope was last limited to projects, or shared with more, by a change not gathered yet, `null` where by none. */
 export type LimitedSince = (place: string, source: Id<string>) => Instant | null;
 
 /** Reads each feed once, on from where its gathering stands as it is first asked of, and answers by that for the run. */
@@ -168,8 +178,7 @@ export function limitedSince(kernel: Kernel): LimitedSince {
     for (;;) {
       const { happened, next } = projectedChanges(kernel.start.projector, feedNamed(place).place, position, PAGE);
       for (const one of happened)
-        if (one.happened === "changed" && one.change.change === "restricted")
-          limited.set(one.change.bundle, one.change.at);
+        if (one.happened === "changed" && changesReaders(one.change)) limited.set(one.change.bundle, one.change.at);
       if (happened.length < PAGE) return limited;
       position = next;
     }
@@ -181,8 +190,8 @@ export function limitedSince(kernel: Kernel): LimitedSince {
   };
 }
 
-/** Whether a team-wide record was written again, or limited to projects, since the week ended, so that its focus now
- *  may be another than it was then. Limiting writes no version. */
+/** Whether a team-wide record was written again, limited to projects or shared with more since the week ended, so that
+ *  its focus now may be another than it was then. Neither limiting nor sharing writes a version. */
 function writtenSince(
   kernel: Kernel,
   limited: LimitedSince,

@@ -9,7 +9,7 @@ import type * as C from "../contract.ts";
 import { goneConsumer } from "./consumer.ts";
 import * as D from "./declare.ts";
 import { expungeRun, filingExpunged } from "./expunging.ts";
-import { asidesRun, fileRun, setAsideRun } from "./filing.ts";
+import { asidesRun, fileRun, sentRun, setAsideRun } from "./filing.ts";
 import { producer } from "./items.ts";
 import { doorRun, sendRun, standingRun, subjectsRun } from "./outside.ts";
 import { bindKind } from "./sent.ts";
@@ -59,6 +59,7 @@ export const startDocketInbox: typeof C.startDocketInbox = (start) => {
     provide(D.standingOf, PARSE.standingOf, standingRun),
     provide(D.docketDoor, PARSE.docketDoor, doorRun),
     provide(D.sendToDocket, PARSE.sendToDocket, sendRun),
+    provide(D.sentToCase, PARSE.sentToCase, sentRun),
     provide(D.fileSubmission, PARSE.fileSubmission, fileRun),
     provide(D.setClaimAside, PARSE.setClaimAside, setAsideRun),
     provide(D.claimsSetAside, PARSE.claimsSetAside, asidesRun),

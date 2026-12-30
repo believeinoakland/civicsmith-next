@@ -113,8 +113,11 @@ export class Gathered {
   refusal: OverLimit | null = null;
   /** Lets go of something kept that can be read again, or answers false where nothing is: asked before a refusal. */
   spare: (() => boolean) | null = null;
+  /** Whether what is held only while its element is open was too much by itself, so that no shorter stretch has room. */
+  deep = false;
   private objects = 0;
   private chars = 0;
+  private readonly standing = { objects: 0, chars: 0 };
   protected readonly share: number;
   private readonly textShare: number;
   /** One that holds a `share`th of what may be held at once, for what is read a stretch at a time beside more; and of
@@ -145,20 +148,56 @@ export class Gathered {
   private count(as: number): void {
     this.objects += as;
     const bound = this.limitOf(readBounds.office.retained_objects);
-    while (this.objects > bound.standard && this.spare?.() === true);
-    if (this.objects > bound.standard) this.refusal ??= over(bound, this.objects);
+    while (this.held.objects > bound.standard && this.spare?.() === true);
+    if (this.held.objects > bound.standard) this.refusal ??= over(bound, this.held.objects);
   }
   /** Counts characters kept. */
   text(chars: number): void {
     const bound = this.limitOf(readBounds.office.decoded_chars, this.textShare);
     this.chars += chars;
-    while (this.chars > bound.standard && this.spare?.() === true);
-    if (this.chars > bound.standard) this.refusal ??= over(bound, this.chars);
+    while (this.held.chars > bound.standard && this.spare?.() === true);
+    if (this.held.chars > bound.standard) this.refusal ??= over(bound, this.held.chars);
   }
   /** Counts what may be let go of again, by the paragraphs it is worth and its characters. */
   spend(paragraphs: number, chars: number): void {
     this.count(paragraphs);
     this.text(chars);
+  }
+  // What counts against the limits: in a stretch, only what is kept of it.
+  private get held(): { readonly objects: number; readonly chars: number } {
+    const { objects, chars, standing } = this;
+    return this.share === 1
+      ? { objects: objects + standing.objects, chars: chars + standing.chars }
+      : { objects, chars };
+  }
+  /** Counts what is held whatever stretch is asked for, until the element it stands in ends: by the paragraphs it is
+   * worth and its characters. It has the room beside a stretch. In the stretch's own, it would leave each stretch as
+   * little as it liked, and a part would be read once for each few things in it. */
+  stands(paragraphs: number, chars: number): void {
+    const { standing } = this;
+    standing.objects += paragraphs;
+    standing.chars += chars;
+    if (this.share === 1) {
+      this.count(0);
+      this.text(0);
+      return;
+    }
+    const { retained_objects, decoded_chars } = readBounds.office;
+    const beside = 1 - 1 / this.share;
+    for (const [bound, held] of [
+      [retained_objects, standing.objects],
+      [decoded_chars, standing.chars],
+    ] as const) {
+      const most = Math.floor(bound.standard * beside);
+      if (held <= most) continue;
+      this.deep = true;
+      this.refusal ??= over({ key: bound.key, standard: most }, held);
+    }
+  }
+  /** Takes off what stood. */
+  falls(paragraphs: number, chars: number): void {
+    this.standing.objects -= paragraphs;
+    this.standing.chars -= chars;
   }
   /** Takes off what was counted and is let go. */
   release(paragraphs: number, chars: number): void {

@@ -5,6 +5,7 @@ for (const cases of [
   "binding",
   "statements",
   "transactions",
+  "writes",
   "ids",
   "leases",
   "claims",

@@ -2,11 +2,20 @@
 // a second founder there.
 import assert from "node:assert/strict";
 import * as kernelStore from "@civicsmith/kernel-store";
-import { sql } from "@civicsmith/kernel-store";
+import {
+  append,
+  bindPackage,
+  declareTable,
+  openStore,
+  parseStoreName,
+  run,
+  sql,
+  transact,
+} from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { differing, putBack, takeCopy } from "@civicsmith/workers-test/copies";
 import { claim, installClaim, inviteMember, MEMBERS_PACKAGE, voteAdministratorRemoval } from "../../contract.ts";
-import { MEMBER_EVENTS } from "../../src/tables.ts";
+import { MEMBER_EVENTS, REMOVAL_VOTES } from "../../src/tables.ts";
 import { actor, ONE_TIME, PASSWORD, refusedWith, value, world } from "./support.ts";
 
 const BY = MEMBERS_PACKAGE.name;
@@ -60,5 +69,40 @@ export const Cases = casesObject({
       assert.equal((await remove(w, "gus")).removed, true);
       const events = w.rows(sql`SELECT deciders, reason FROM ${MEMBER_EVENTS} WHERE event = 'administrator_removed'`);
       assert.deepEqual(events, [{ deciders: '["dan","eli","flo","gus"]', reason: "flo's reason" }]);
+    },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "a vote closed as its voter left, before such votes were told apart, is held where the vote on that administrator is still open":
+    async (state) => {
+      const clock = { now: () => Date.UTC(2026, 11, 21, 9, 30) };
+      const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
+      const early = value(declareTable({ ...REMOVAL_VOTES, migrations: REMOVAL_VOTES.migrations.slice(0, 2) }));
+      const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), clock, randomness));
+      const before = value(bindPackage(store, { ...MEMBERS_PACKAGE, tables: [MEMBER_EVENTS, early] }));
+      value(
+        transact(before, { producedBy: { component: BY, version: "test" }, actor: actor("fay") }, (tx) => {
+          const left = { entry: "e-1", member: "cy", event: "stepped_down", by: "cy", at: "2026-12-02" };
+          value(append(tx, MEMBER_EVENTS, left));
+          for (const [vote, target, at, open] of [
+            ["earlier", "cy", "2026-12-01", 0],
+            ["left", "cy", "2026-12-03", 0],
+            ["stands", "cy", "2026-12-04", 1],
+            ["over", "dan", "2026-12-03", 0],
+          ] as const)
+            value(
+              run(
+                tx,
+                sql`INSERT INTO ${early} (vote, target, voter, reason, at, open) VALUES (${vote}, ${target}, 'eli', 'r', ${at}, ${open})`,
+              ),
+            );
+          return { ok: true, value: true };
+        }),
+      );
+      assert.deepEqual(world(state).rows(sql`SELECT vote, open FROM ${REMOVAL_VOTES} ORDER BY vote`), [
+        { vote: "earlier", open: 0 },
+        { vote: "left", open: 2 },
+        { vote: "over", open: 0 },
+        { vote: "stands", open: 1 },
+      ]);
     },
 });

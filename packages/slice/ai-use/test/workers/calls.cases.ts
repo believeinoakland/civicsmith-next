@@ -281,9 +281,15 @@ export const Cases = casesObject({
       }
       for (const whom of ["one_member", "group_of_members"] as const)
         for (const name of ["ann", "fay", "Harbor", "oakland"]) assert.ok(!openingStatement(whom).includes(name), name);
-      // Every use an account may pay for is said: asked for, unasked, exploring, and with nobody present.
+      // Every use an account may pay for is said: asked for, unasked, exploring, with nobody present, and looking by itself.
       for (const whom of ["one_member", "group_of_members"] as const)
-        for (const use of [/work they ask for/, /suggest things they did not ask for/, /explore questions/, /while/])
+        for (const use of [
+          /work they ask for/,
+          /suggest things they did not ask for/,
+          /explore questions/,
+          /while/,
+          /read documents that/,
+        ])
           assert.match(openingStatement(whom), use);
       assert.notEqual(openingStatement("one_member"), openingStatement("group_of_members"));
       const none = { plan: BUILT_IN, given: { way: "built_in" }, told: [CLOUD] } as const;

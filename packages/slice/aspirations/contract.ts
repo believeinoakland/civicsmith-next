@@ -76,6 +76,7 @@ import type {
   NothingThere,
   NoticedKey,
   PositionMalformed,
+  Reason,
   SourceTaken,
   TextMalformed,
   Understanding,
@@ -303,7 +304,7 @@ export const reviseAspiration: Op<
     readonly statement: Wording;
     readonly entities: readonly string[];
     readonly progressions: readonly string[];
-    readonly reason: Wording;
+    readonly reason: Reason;
     readonly acknowledged: readonly string[];
     readonly was: string | null;
   },
@@ -354,7 +355,7 @@ export type DepartureUnchanged = "departure_unchanged";
 // canon:3b7er9 — Who may declare, revise or retire an aspiration, and a machine never
 // canon:h0msnz — An aspiration is scoped to the team, a project or a member
 export const departFromAspiration: Op<
-  { readonly project: string; readonly aspiration: string; readonly departs: boolean; readonly reason: Wording },
+  { readonly project: string; readonly aspiration: string; readonly departs: boolean; readonly reason: Reason },
   { readonly departs: boolean },
   ActRefused | PositionCode | AspirationUnknown | AspirationRetired | NotTheTeams | DepartureUnchanged | TextMalformed,
   "authored"
@@ -427,7 +428,7 @@ export type NoContact = "no_contact";
 // canon:rjpqyc — Contact between aspirations is detected and shown; whether it is a contradiction is a member's judgment
 // canon:yhmvfc — A contradiction between aspirations is a different construct, and its rule is never carried over to claims
 export const judgeContact: Op<
-  { readonly a: string; readonly b: string; readonly contradict: boolean | null; readonly why: Wording | null },
+  { readonly a: string; readonly b: string; readonly contradict: boolean | null; readonly why: Reason | null },
   { readonly contact: Contact },
   ActRefused | AspirationUnknown | NoContact | TextMalformed,
   "authored"
@@ -494,7 +495,7 @@ export const reviseGoal: Op<
     readonly goal: string;
     readonly statement: Wording;
     readonly bounds: Wording;
-    readonly reason: Wording;
+    readonly reason: Reason;
     readonly acknowledged: readonly string[];
     readonly was: string | null;
   },
@@ -509,7 +510,7 @@ export type LinkUnchanged = "link_unchanged";
  *  to those who may learn of it. Rung: reversible. */
 // canon:aq8yn5 — Breaking a goal into objectives is a member's claim, authored and dated
 export const linkObjective: Op<
-  { readonly goal: string; readonly project: string; readonly serves: boolean; readonly why: Wording | null },
+  { readonly goal: string; readonly project: string; readonly serves: boolean; readonly why: Reason | null },
   { readonly goal: Goal },
   ActRefused | PositionCode | GoalUnknown | GoalClosed | LinkUnchanged | TextMalformed,
   "authored"
@@ -518,7 +519,7 @@ export const linkObjective: Op<
  *  Rung: terminal. */
 // canon:vtmew6 — An aspiration moves only from held to retired, a goal only from open to closed
 export const closeGoal: Op<
-  { readonly goal: string; readonly reason: Wording },
+  { readonly goal: string; readonly reason: Reason },
   { readonly goal: Goal },
   ActRefused | GoalUnknown | GoalClosed | TextMalformed,
   "authored"

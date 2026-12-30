@@ -1,4 +1,5 @@
 // The slots higher packages fill at startup, and the reads calendar offers through its handle to the packages above.
+
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Id, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -20,6 +21,7 @@ import type {
 } from "../contract.ts";
 import { dueDateRun } from "./due.ts";
 import { lateStageOf } from "./lateness.ts";
+import { correctedDaysOf } from "./local-facts.ts";
 import { accept, refuse } from "./outcome.ts";
 import { definition } from "./progressions.ts";
 import { overdueRaisedRun } from "./scan.ts";
@@ -83,6 +85,8 @@ export function lateStage(calendar: Calendar): LateStageMeasure {
   return lateStageOf(() => state.serve());
 }
 
+export const correctedDays = (calendar: Calendar, profile: string, from: string, to: string): readonly string[] =>
+  correctedDaysOf(CalendarState.of(calendar).serve(), profile, from, to);
 export function progressionOf(calendar: Calendar, key: string): Outcome<Definition, ProgressionUnknown> {
   const found = definition(CalendarState.of(calendar).serve(), key, null);
   return found === null ? refuse("progression_unknown") : accept(found);

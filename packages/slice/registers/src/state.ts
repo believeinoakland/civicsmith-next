@@ -22,6 +22,7 @@
 //   where a kept file stands                         `meant` while it is being kept, then `kept_file`, moved by `KEPT_MOVES`
 //   whether a kept file may be read                  file safety, asked at each use and never kept
 //   what may not come in again                       `bar`, written by `src/barring.ts` alone
+//   which file was one of a document expunged         a mark in the place of its digests (`goneAs`), by `src/forgetting.ts`
 //   by what a mark was made                          `known_by`: every key and set of columns the register had
 //   who keeps a file now, and what a stop left       `keeping`, written by `src/keeping.ts` alone
 //   whether a file's address was cut back           capture, at each use; `cut_told` what the feed has told of it
@@ -32,7 +33,7 @@
 
 import { useReader } from "@civicsmith/intake-file-safety";
 import type { CapabilityMissing, NotASession } from "@civicsmith/kernel-authority";
-import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { instantAt, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -138,10 +139,11 @@ export class State {
       }
     };
   }
-  askedOf(reading: string, sha: string): ReturnType<C.AskedOfFile> | null {
+  /** A file whose digest went with its document is of no answer, so that nothing it was asked by goes by that. */
+  askedOf(reading: string, sha: string | null): ReturnType<C.AskedOfFile> | null {
     if (this.asked === null) return null;
     try {
-      return this.asked(reading as C.ReadingId, sha as never);
+      return this.asked(reading as C.ReadingId, (sha ?? "") as never);
     } catch {
       return null;
     }
@@ -225,8 +227,16 @@ export const noteChanged = (tx: Transaction, register: string, at: Instant): voi
 /** What a row would be told by were it known and kept by the keys and columns its register had before, hidden by the
  *  register's random number, since some of those cells are kept no longer. */
 export type Older = { readonly known: readonly string[]; readonly cells: readonly string[] };
-export const hiddenBy = (secret: string, kind: "known" | "cells", digest: string): string =>
+export const hiddenBy = (secret: string, kind: "known" | "cells" | "same" | "bytes", digest: string): string =>
   digestOf([secret, kind, digest]);
+/** What stands in the place of a file's two digests once no document that has the file is held: by it the same file is
+ *  known again. No digest has its form. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const goneAs = (secret: string, kind: "same" | "bytes", digest: string): string =>
+  `gone ${hiddenBy(secret, kind, digest)}`;
+/** A file's digest as it is held, `null` where a mark stands in its place. */
+export const digestHeld = (value: SqlValue | undefined): Sha256Hex | null =>
+  String(value).startsWith("gone ") ? null : (String(value) as Sha256Hex);
 /** The marks a row could bear: by what tells it in its part, whatever its period; and by its cells, in the register; and
  *  by what did so before. */
 export function barsOf(secret: string, part: string, known: string, stated: string, older?: Older): readonly string[] {

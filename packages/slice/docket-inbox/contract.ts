@@ -43,12 +43,21 @@
 // From that record on it may not be listed, and the docket says that one was withdrawn (`withdrawnOf`, by the rule of
 // `slice/docket`).
 //
+// Rule: what an AI suggested of a letter's old file. A document that the team sent as a letter stays while its file
+// gives way to a copy without a passage (`removePassage` of `intake/withholding`). What an AI wrote of the old file may
+// quote the passage: the name, why it suggested it and the summary. So from that moment a suggestion that an AI made
+// until then is answered to nobody, set aside or not, and nobody takes it up or sets it aside; whoever may see its
+// document can still expunge it by its id. The consumer then removes it, on the ground and in the name of the member of
+// the act that this followed, asking the litigation hold of the letter as for a document expunged. Of one decided on
+// before, those words go, and that it was decided stays, with why a member set it aside. What was suggested since
+// stays, as does what a member suggested, and what a filing states.
+//
 // Rule: what a refusal tells. Beyond its code each says what it concerns, and nothing that the caller may not see: the
 // item, the document, the suggestion and the filing by their ids; and as facts (`RefusalFact` of `kernel/ops`) which
 // field of what was given is wrong (`field`), a text's length and its bound where it is too long (`size`, `bound`),
 // and which bound was reached. What a package beneath told of its own refusal is passed on whole.
 
-import type { Capturing, WordsMalformed } from "@civicsmith/intake-capture";
+import type { Capturing, InformationId, WordsMalformed } from "@civicsmith/intake-capture";
 import type { FilesUnavailable } from "@civicsmith/intake-captured-files";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { FileNotWaiting, FileStated } from "@civicsmith/intake-gathering";
@@ -104,9 +113,9 @@ import type {
 import type {
   Acceptance,
   OpenProposal,
-  OpenProposalsAsked,
   ProposalHeld,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   SettingAside,
   WorkHold,
@@ -147,6 +156,7 @@ import {
   SUBMISSION_BOUNDS as SUBMISSION_BOUNDSImpl,
   SUBMISSION_BYTES_MAX as SUBMISSION_BYTES_MAXImpl,
   sendToDocket as sendToDocketImpl,
+  sentToCase as sentToCaseImpl,
   setClaimAside as setClaimAsideImpl,
   setResponseAside as setResponseAsideImpl,
   standingOf as standingOfImpl,
@@ -180,7 +190,8 @@ export type DocketInbox = Branded<object, "DocketInbox">;
 /** What the package is given at startup: its store handle; its holds on ops, the scheduler, work, bound with
  *  `RESPONSE_WORK`, and items, bound with `DOCKET_ITEMS`; the handles of the inbox, of capture and withholding, by
  *  which it knows a document held and one expunged, of the published editions, of the public docket, for the standing
- *  given on it, and of the docket; the record's hold, by which it asks who saw a document since removed; authority's
+ *  given on it, and of the docket; the record's hold, by which it asks who saw a document since removed, and whether and when a
+ *  letter's file gave way; authority's
  *  readers of who holds contribute, who owns a project and whether one is hidden; the kinds of lawful demand; the
  *  clock; and randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -226,14 +237,16 @@ export type RegistrationRefused = "registration_refused";
  *  and nothing else here does.
  *
  *  **Consumer.** `docket-expunged` expunges what was suggested of a document that `intake/withholding` expunged, taken
- *  up or not, on the same ground and by the same member; one that a litigation hold stops it tries again. What a filing
+ *  up or not, on the same ground and by the same member, and what an AI suggested of a letter's file that gave way
+ *  (rule: what an AI suggested of a letter's old file); one that a litigation hold stops it tries again. What a filing
  *  states stays the members' to expunge (`expungeFromDocket` of `slice/docket`). It also ends what
  *  `expungeFromDocketInbox` began and was stopped in. It takes a bounded batch a firing,
- *  keeps its own position, does its work before it marks it done, may run twice or be stopped at any instant, and wants
+ *  but reads the record's cascades to their end, by which it knows of such a file, keeps its own positions, does its work before it marks it done, may run twice or be stopped at any instant, and wants
  *  no wake with nothing to do. */
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
@@ -408,6 +421,40 @@ export const sendToDocket: Op<
   "authored"
 > = sendToDocketImpl;
 
+/** Something sent to a case's docket that waits: its inbox item; the edition it was sent about; who its sender says they
+ *  are and the name they gave themselves, which are their own words and no more, whomever they name, and `null` where
+ *  those are gone; when it came; the document its file is already, where an act was refused or stopped before it had
+ *  filed it, `null` for none, since one that has a document can be discarded by nobody; and whether its file stayed
+ *  behind when the team's copy was put back, so that it can't be filed. How to reach the sender, and the file, are told
+ *  by the item itself (`inboxItem` of `intake/inbox`). */
+// canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
+// canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
+// canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
+export type SentWaiting = {
+  readonly item: InboxId;
+  readonly edition: number;
+  readonly as: SenderClaims;
+  readonly name: string | null;
+  readonly received: Instant;
+  readonly document: InformationId | null;
+  readonly fileStayed: boolean;
+};
+
+/** Takes a published case, a position (or `null`) and a limit, and answers what was sent to its docket, about any of its
+ *  editions, and waits (rule: what becomes of what somebody sent): first what says it is the subject's, then what says
+ *  it is a holder's, then the rest, of each what has waited longest first. Each is there for whoever sees its item in
+ *  the inbox: one whose file is a document that the call may not see is absent, and nothing says so, as there. Of all
+ *  else a page leaves nothing out: it holds fewer than the limit only where `next` is `null`, and an empty first page
+ *  says that nothing waits that the call may see. Admitted to a member's session. */
+// canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
+// canon:m3nb22 — A count is a disclosure
+export const sentToCase: Op<
+  { readonly case: string; readonly after: string | null; readonly limit: number },
+  DocketPageOf<SentWaiting>,
+  ArgumentsMalformed | NotASession | CaseUnknown | PositionMalformed,
+  "look"
+> = sentToCaseImpl;
+
 /** No item of the docket's kinds has that id. */
 export type SubmissionUnknown = "submission_unknown";
 
@@ -567,28 +614,35 @@ export const suggestResponse: Op<
   "propose"
 > = suggestResponseImpl;
 
-/** Takes what `kernel/work` asks of such a read, and answers the suggestions no member has decided on, oldest first.
- *  One whose document the caller may not see is left out. */
+/** Takes what `kernel/work` asks of such a read, and answers the suggestions no member has decided on, or with `aside`
+ *  those set aside, oldest first. By `about`, it answers those alone of a case of a project that is named and that the
+ *  caller sees, or made in a run over such a hidden project. One whose document the caller may not see is left out, and
+ *  so is one whose words were expunged, and one made of a letter's file that gave way since (rule: what an AI suggested
+ *  of a letter's old file). That one made in a run over a hidden project was set aside is told in that project alone,
+ *  once it is taken up too. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const openSuggestedResponses: Op<
-  OpenProposalsAsked,
+  ProposalsAsked,
   readonly OpenProposal<ResponseSuggestion>[],
   ArgumentsMalformed,
   "look"
 > = openSuggestedResponsesImpl;
 
-/** No open suggestion has that id, or the caller may not see it. */
+/** No suggestion of that id waits to be taken up, or, for the act that sets one aside, is open; the caller may not see
+ *  it; or an AI made it of a letter's file that gave way since (rule: what an AI suggested of a letter's old file). */
 export type SuggestionUnknown = "suggestion_unknown";
 
 /** What the member states is not of the document, the case or the edition suggested. */
 export type SuggestionOther = "suggestion_other";
 
-/** Takes a suggestion, how it is taken up, what the filing states in the member's own statement, and which arrival a
- *  response came by, `null` where the member wasn't asked, and files it, found by the assistant, in the commit in which
- *  the suggestion is taken up. It is judged by `foreseeFiling` of `slice/docket` before, and made by its `fileFor`. A
- *  member who takes up a response for somebody is told what its sender should have been told, by `subjectsOf`. A
- *  summary the machine drafted keeps its mark. Rung: reasoned. */
+/** Takes a suggestion, set aside or not, how it is taken up, what the filing states in the member's own statement, and
+ *  which arrival a response came by, `null` where the member wasn't asked, and files it, found by the assistant, in the
+ *  commit in which the suggestion is taken up. It is judged by `foreseeFiling` of `slice/docket` before, and made by
+ *  its `fileFor`. A member who takes up a response for somebody is told what its sender should have been told, by
+ *  `subjectsOf`. A summary the machine drafted keeps its mark. Rung: reasoned. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:3r4djs — How responses are found and placed after publication
 // canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
@@ -599,7 +653,8 @@ export const takeUpResponse: Op<
   "authored"
 > = takeUpResponseImpl;
 
-/** Takes a suggestion and why, or `null`, and sets it aside for good. Rung: terminal. */
+/** Takes a suggestion and why, or `null`, and sets it aside: it is no longer open, and it is kept apart with who set it
+ *  aside, when and why, until a member takes it up. Rung: reversible, by `takeUpResponse`. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const setResponseAside: Op<
   SettingAside,
@@ -679,7 +734,8 @@ export type DocketInboxPosition = Branded<number, "DocketInboxPosition">;
  *  while a litigation hold covered it or could not be asked, in order, for the package that keeps the holds: the
  *  suggestion, or the item whose claim was set aside; the case's project; what the hold was asked of (`over`), by which
  *  its placers are found, `null` for the whole store; the ground, by whom and when. A suggestion that went with its
- *  filing is told by `docketExpungedUnderHold` of `slice/docket` alone. Internal: it applies no sight. */
+ *  filing is told by `docketExpungedUnderHold` of `slice/docket` alone. One is told of twice where first what an AI had
+ *  written of a letter's old file went, and later why a member had set it aside. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const docketInboxExpungedUnderHold: (
   docketInbox: DocketInbox,

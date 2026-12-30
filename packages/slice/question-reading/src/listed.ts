@@ -114,7 +114,7 @@ export async function questionRun(
     askedIn: question.askedIn,
     requirement: requirement !== null && normOf(state.given.norms, ctx, requirement.norm).ok ? requirement : null,
     drafted: question.drafted,
-    basis: basisShown(state, ctx, question, walked, live),
+    basis: await basisShown(state, ctx, question, walked, live),
     structure: structureSeen(state, ctx, question),
     conclusion: question.conclusion === null ? null : await conclusionRead(handle, ctx, question),
     aside: question.aside,

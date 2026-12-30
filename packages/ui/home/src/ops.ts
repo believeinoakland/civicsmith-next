@@ -53,15 +53,13 @@ type Owned = Pick<
     | "courtNotice"
     | "deadlineRules"
     | "heldPlaces"
+    | "recordsHelp"
     | "instanceReport"
     | "placesToTurnTo"
     | "teamDescription"
     | "toldOfCourt"
   > &
-  Pick<
-    typeof members,
-    "confirmExpertise" | "endorseAdministrator" | "invitations" | "membersByHandle" | "voteAdministratorRemoval"
-  > &
+  Pick<typeof members, "confirmExpertise" | "invitations" | "membersByHandle" | "voteAdministratorRemoval"> &
   Pick<typeof provenance, "determineAuthority"> &
   Pick<typeof gathering, "retryCaptureRequest" | "takeOverCaptureRequest"> &
   Pick<typeof review, "heldCaptures" | "heldDocument"> &
@@ -74,7 +72,7 @@ type Owned = Pick<
   Pick<typeof following, "follows" | "stopFollow" | "takeOverFollow"> &
   Pick<typeof importArrivals, "readDocketNow" | "stopBringing" | "takeUpBringing" | "watchDocket"> &
   Pick<typeof inquiry, "answerWait" | "personsNamed" | "remindMeOfWait" | "takeUpQuestion"> &
-  Pick<typeof operations, "checkNow" | "declineWatch" | "takeVersion"> &
+  Pick<typeof operations, "checkNow" | "declineWatch" | "readWatch" | "takeVersion"> &
   Pick<typeof projectJournal, "remindMeOfMilestone"> &
   Pick<typeof questionReading, "readQuestion"> &
   Pick<typeof registerImports, "setWatched" | "stopAlert" | "stopReading" | "takeOverStanding"> &
@@ -94,7 +92,9 @@ type Owned = Pick<
     typeof feed,
     | "endMute"
     | "endSnooze"
+    | "forwardAsked"
     | "forwardTask"
+    | "letGoAsked"
     | "lookedAtCase"
     | "markItemsDone"
     | "muteItem"
@@ -106,8 +106,10 @@ type Owned = Pick<
     | "recordCheck"
     | "setItemsAside"
     | "snoozeCase"
+    | "startAssistantOn"
     | "takeBackDone"
     | "takeBackSettingAside"
+    | "takeAsked"
     | "takeCheck"
     | "whatIAnswered"
     | "whatIQuieted"
@@ -139,8 +141,8 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   endMute: opRef("end_mute"),
   endSnooze: opRef("end_snooze"),
   endStep: opRef("end_step"),
-  endorseAdministrator: opRef("endorse_administrator"),
   follows: opRef("follows"),
+  forwardAsked: opRef("forward_asked"),
   forwardTask: opRef("forward_task"),
   heldCaptures: opRef("held_captures"),
   heldDocument: opRef("held_document"),
@@ -150,6 +152,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   invitations: opRef("invitations"),
   joinProject: opRef("join_project"),
   keepCited: opRef("keep_cited"),
+  letGoAsked: opRef("let_go_asked"),
   listCases: opRef("list_cases"),
   lookedAtCase: opRef("looked_at_case"),
   markItemsDone: opRef("mark_items_done"),
@@ -173,9 +176,11 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   readFollowNow: opRef("read_follow_now"),
   readProject: opRef("read_project"),
   readQuestion: opRef("read_question"),
+  readWatch: opRef("read_watch"),
   recentlyResolved: opRef("recently_resolved"),
   recordCheck: opRef("record_check"),
   recordReading: opRef("record_review_reading"),
+  recordsHelp: opRef("records_help"),
   remindMe: opRef("remind_me"),
   remindMeOfMilestone: opRef("remind_me_of_milestone"),
   remindMeOfStep: opRef("remind_me_of_step"),
@@ -189,6 +194,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   setWatched: opRef("set_register_import_watched"),
   settleClock: opRef("settle_clock"),
   snoozeCase: opRef("snooze_case"),
+  startAssistantOn: opRef("start_assistant_on"),
   stopAct: opRef("stop_act"),
   stopAlert: opRef("stop_register_alert"),
   stopBringing: opRef("stop_bringing"),
@@ -196,6 +202,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   stopReading: opRef("stop_register_reading"),
   takeBackDone: opRef("take_back_done"),
   takeBackSettingAside: opRef("take_back_setting_aside"),
+  takeAsked: opRef("take_asked"),
   takeCheck: opRef("take_check"),
   takeOverAct: opRef("take_over_act"),
   takeOverCaptureRequest: opRef("take_over_capture_request"),

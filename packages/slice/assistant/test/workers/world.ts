@@ -3,6 +3,7 @@
 
 import type { Agent } from "@civicsmith/fleet-agent";
 import { contactFinder } from "@civicsmith/found-jurisdictions";
+import { accusingWords } from "@civicsmith/found-rule-questions";
 import { requestCapture } from "@civicsmith/intake-gathering";
 import {
   type AiCredentialId,
@@ -45,11 +46,17 @@ import {
   type UseHoldId,
 } from "@civicsmith/slice-ai-use";
 import { registerWorkProducts } from "@civicsmith/slice-bias";
-import { guidesInForce, openGuideProposals, proposeGuide } from "@civicsmith/slice-guides";
+import {
+  GUIDE_WORK_KINDS,
+  guidesInForce,
+  openGuideProposals,
+  procedureGuides,
+  proposeGuide,
+} from "@civicsmith/slice-guides";
 import { rewordQuestion, surfaceQuestion } from "@civicsmith/slice-inquiry";
-import { PLAN_WORK } from "@civicsmith/slice-plan-replies";
 import type { DraftField, ToolGiven, WorkTaken } from "@civicsmith/slice-run-kinds";
 import { RUN_WEB_PACKAGE, searchWeb, startRunWeb } from "@civicsmith/slice-run-web";
+import { HYPOTHESIS_WORK } from "@civicsmith/slice-understanding";
 import { startWebSearch, WEB_SEARCH_PACKAGE } from "@civicsmith/slice-web-search";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { actor, at, world as begin, HOUR, id, starter, value, type Who, type World } from "@civicsmith/world";
@@ -71,6 +78,10 @@ import {
   startAssistant,
 } from "../../contract.ts";
 
+/** Work whose receiver no tool of its part's is. */
+export const GUIDE_WORK = GUIDE_WORK_KINDS[0] as unknown as WorkTaken["kind"];
+/** Stands in for the work that a recorded reply starts, whose package is not built: a kind of work that it takes. */
+export const REPLY_WORK = HYPOTHESIS_WORK as unknown as WorkTaken["kind"];
 /** What a caller has in place of this world's stand-ins: the accounts, over the same world, and what asks an AI. */
 export type InPlace = {
   readonly accounts?: (w: World) => AccountsForWork;
@@ -229,6 +240,8 @@ const accountsOf = starter("the accounts", (w) => {
     /** The money a step's room has, and the most that a call may write by what is left of its room; none at zero. */
     money: null as Chosen["room"]["money"],
     bears: Number.POSITIVE_INFINITY,
+    /** What happens while an account says what it presents. */
+    meanwhile: null as null | (() => void),
     /** Whether a call told of is taken. */
     counts: true,
   };
@@ -242,6 +255,8 @@ const accountsOf = starter("the accounts", (w) => {
   /** In whose call each thing presented was asked for. */
   const presented: CallContext[] = [];
   const explored: string[] = [];
+  /** What an account was asked for to look through limited documents. */
+  const looked: Parameters<AccountsForWork["chooseToLook"]>[1][] = [];
   const serves = (room: UseAsked["room"]) => {
     holds += 1;
     const hold = `hold-${holds}` as UseHoldId;
@@ -271,6 +286,7 @@ const accountsOf = starter("the accounts", (w) => {
     AccountsForWork,
     | "choose"
     | "chooseToExplore"
+    | "chooseToLook"
     | "chooseToTest"
     | "others"
     | "estimate"
@@ -291,6 +307,10 @@ const accountsOf = starter("the accounts", (w) => {
       explored.push(act);
       return now.explores === null ? serves(room) : { ok: false, code: now.explores as "not_answered" };
     },
+    chooseToLook: async (_ctx, asked) => {
+      looked.push(asked);
+      return serves(asked.room);
+    },
     chooseToTest: async () => serves({ tokens: 1000, calls: 2 }),
     others: async () => now.others,
     estimate: async (_ctx, steps) => {
@@ -308,6 +328,7 @@ const accountsOf = starter("the accounts", (w) => {
     costOf: () => [],
     credential: async (ctx, hold) => {
       presented.push(ctx);
+      now.meanwhile?.();
       return now.presentsNothing !== null
         ? { ok: false, code: now.presentsNothing as "no_ai_offered" }
         : held.has(hold)
@@ -332,7 +353,7 @@ const accountsOf = starter("the accounts", (w) => {
   };
   const stood = inPlace.get(w)?.accounts?.(w);
   const given = {
-    ...{ now, line, estimate, chosen, held, ended, told, counted, troubles, presented, weighed, explored },
+    ...{ now, line, estimate, chosen, held, ended, told, counted, troubles, presented, weighed, explored, looked },
     accounts: stood ?? (accounts as AccountsForWork),
   };
   // Those that are in its place provide their own ops.
@@ -378,6 +399,7 @@ const workerOf = starter("the assistant's worker", () => {
     /** What was asked of an AI outside any run, and what it wrote. */
     asked: [] as Parameters<Agent["askOnce"]>[0][],
     says: "ready",
+    isCut: false,
   };
   const answered = () =>
     worker.is === "there"
@@ -393,7 +415,7 @@ const workerOf = starter("the assistant's worker", () => {
       return {
         ok: true,
         calls: [{ ...TOLD, call: ask.call, connecting: ask.leave.connecting } as never],
-        answer: { text: worker.says, stopped: "finished", model: "one-1" },
+        answer: { text: worker.says, stopped: worker.isCut ? "length" : "finished", model: "one-1" },
       };
     },
     version: async () => {
@@ -457,6 +479,7 @@ const NOTHING = { documents: [], things: [], work: [] } as const;
 const TOOLS: readonly ToolGiven[] = [
   {
     op: guidesInForce,
+    parts: null,
     use: "read",
     reads: (args: Json, answer: Json) => {
       const { document, words, held } = answer as { document?: string; words?: string; held?: string };
@@ -476,13 +499,23 @@ const TOOLS: readonly ToolGiven[] = [
     },
     proposes: null,
   },
-  { op: requestCapture, use: "capture", reads: null, proposes: null },
-  { op: searchWeb, use: "web", reads: null, proposes: null },
+  // Of one part alone.
+  {
+    op: procedureGuides,
+    parts: ["explain_rule"],
+    use: "read",
+    reads: () => ({ ...NOTHING, own: null, look: null }),
+    proposes: null,
+  },
+  { op: requestCapture, parts: null, use: "capture", reads: null, proposes: null },
+  { op: searchWeb, parts: null, use: "web", reads: null, proposes: null },
   {
     op: surfaceQuestion,
+    parts: null,
     use: "propose_question",
     reads: () => ({ ...NOTHING, own: null, look: null }),
     proposes: {
+      ofProject: null,
       made: (answer: Json) => (answer as { made: never }).made,
       names: (sent: Json) => ({ ...NOTHING, documents: [id((sent as { about: string }).about)] }),
       open: null,
@@ -490,14 +523,25 @@ const TOOLS: readonly ToolGiven[] = [
   },
   {
     op: proposeGuide,
+    parts: null,
     use: "propose_guide",
     reads: () => ({ ...NOTHING, own: null, look: null }),
     proposes: {
+      ofProject: (sent: Json, project: string | null) =>
+        "project" in (sent as object) ? { ...(sent as object), project } : sent,
+      ...{ quotes: ["quote"], repeats: ["sentence"], worded: "Say it as an instruction." },
+      ...{ named: ["label"], cells: ["cells.text"] },
+      byAi: (sent: Json, by: Json) => ("machine" in (sent as object) ? { ...(sent as object), machine: by } : sent),
+      ofAsk: (sent: Json, ask: Json) => {
+        const { proposal } = sent as { proposal: object };
+        const { about } = ask as { about?: string };
+        return "about" in proposal ? ({ ...(sent as object), proposal: { ...proposal, about } } as Json) : sent;
+      },
       made: (answer: Json) => (answer as { made: never }).made,
       names: () => NOTHING,
       open: {
         op: openGuideProposals,
-        args: () => ({ request: null, after: null, limit: 200 }),
+        args: (_sent: Json, _run: RunId, project: string | null) => ({ project, after: null, limit: 200 }),
         same: (answer: Json, sent: Json, _run: RunId, isOurs: (id: string, by: string | null) => boolean) =>
           (answer as { sent: string; as: { proposal: string }; by?: string }[]).find(
             (one) => one.sent === JSON.stringify(sent) && isOurs(one.as.proposal, one.by ?? null),
@@ -520,6 +564,8 @@ export const assistantOf = starter("slice-assistant", (w) => {
     concerns: new Map<string, ReturnType<AssistantStart["concerns"]>>(),
     /** The requests that the package asking lets nobody hand to the assistant. */
     keptBack: new Set<string>(),
+    /** For which project each request was asked of, `null` for none. */
+    handedFor: [] as (string | null)[],
     /** What each op answers at the door, by its name, once the gate has let it through. */
     door: new Map<string, (args: Json) => Json | { readonly ok: false; readonly code: string }>(),
     live: true,
@@ -551,6 +597,7 @@ export const assistantOf = starter("slice-assistant", (w) => {
   const start: AssistantStart = {
     store: own.store,
     ops: own.ops,
+    record: own.record(),
     scheduler: own.scheduler,
     items: own.items(ASSISTANT_ITEMS),
     door,
@@ -587,14 +634,19 @@ export const assistantOf = starter("slice-assistant", (w) => {
     gathering: gatheringOf(w),
     withholding: withholdingOf(w),
     tools: TOOLS,
-    takes: [{ kind: PLAN_WORK as unknown as WorkTaken["kind"], part: "investigate", told: null, only: null }],
+    takes: [REPLY_WORK, GUIDE_WORK].map((kind) => ({ kind, part: "investigate", told: null, only: null })),
+    replies: REPLY_WORK,
     drafts: [{ op: rewordQuestion as unknown as DraftField["op"], field: "question", part: "draft" }],
     offers: [],
     explorers: (question) => now.explorers.get(question) ?? [],
     contacts: contactFinder(w.jurisdiction().view),
+    accuses: (words) => accusingWords(words, w.jurisdiction()),
     demandKinds: w.demandKnown,
     concerns: (_ctx, thing) => now.concerns.get(thing) ?? null,
-    mayHandOver: async (_ctx, { id: request }) => !now.keptBack.has(request),
+    mayHandOver: async (_ctx, { id: request }, project) => {
+      now.handedFor.push(project);
+      return !now.keptBack.has(request);
+    },
     clock: w.clock,
     randomness: w.randomness,
   };

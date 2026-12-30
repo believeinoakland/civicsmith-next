@@ -4,10 +4,11 @@
 // absent with the reason: a list missing a page would read as that page having no images.
 
 import type { ImagesUnread, Marker, PdfDictMap, PdfDocument, PdfImage, PdfStream, Rect } from "../contract.ts";
-import { getBound, IMAGES_MAX } from "./bounds.ts";
-import { type Token, tokenize } from "./content.ts";
+import { getBound, IMAGES_MAX, SAVED_WEIGHT } from "./bounds.ts";
+import { TOKENIZE_COST, type Token, tokenize } from "./content.ts";
 import { own, type PdfDoc } from "./document.ts";
 import { nameOfIn } from "./fonts.ts";
+import { WORK_SPENT } from "./object-table.ts";
 import {
   clipRect,
   decodeContentStreams,
@@ -17,6 +18,7 @@ import {
   rectArea,
   visibleBox,
 } from "./pages.ts";
+import { Scope } from "./scope.ts";
 import { glyphCount, matMul, SLICE_UNITS, type Slicer } from "./text.ts";
 import { isRef, isStream } from "./values.ts";
 import { shortFilter } from "./xref.ts";
@@ -158,6 +160,7 @@ async function placementsOrThrow(
     placements.push(p);
   };
   const pageBound = getBound("page_content");
+  const operandsMax = getBound("operands");
   let expanded = top.data.length;
   const formData = new Map<number, Uint8Array | null>();
   let held = 0;
@@ -169,6 +172,7 @@ async function placementsOrThrow(
     depth: number,
     chain: readonly number[],
   ): Promise<void> => {
+    doc.objs.spendStream(content.length * TOKENIZE_COST);
     const xobjects = resources ? doc.dictOf(resources.XObject) : null;
     let ctm = ctm0;
     const saved: (readonly number[])[] = [];
@@ -176,14 +180,19 @@ async function placementsOrThrow(
     for (const tk of tokenize(content, true)) {
       if (sl && ++sl.n >= SLICE_UNITS) await sl.go();
       if (tk.t !== "op") {
+        // No operator that paints a picture takes any but the last of so many.
+        if (operands.length >= operandsMax) operands.splice(0, operandsMax / 2);
         operands.push(tk);
         continue;
       }
       switch (tk.v) {
         case "q":
+          expanded += SAVED_WEIGHT;
+          if (expanded > pageBound) throw new Unwalkable({ code: "page-over-bound", page: pageIdx });
           saved.push(ctm);
           break;
         case "Q":
+          if (saved.length > 0) expanded -= SAVED_WEIGHT;
           ctm = saved.pop() ?? ctm;
           break;
         case "cm": {
@@ -231,6 +240,7 @@ async function placementsOrThrow(
             let data = key !== null ? formData.get(key) : undefined;
             if (data === undefined) {
               data = await doc.streamDecoded(st);
+              // One that doesn't decode ends the walk.
               if (key !== null && data && held + data.length <= pageBound) {
                 formData.set(key, data);
                 held += data.length;
@@ -240,8 +250,13 @@ async function placementsOrThrow(
             expanded += data.length;
             if (expanded > pageBound) throw new Unwalkable({ code: "page-over-bound", page: pageIdx });
             const m = matrixOf(doc, st.dict.Matrix) ?? [1, 0, 0, 1, 0, 0];
-            const formRes = doc.dictOf(st.dict.Resources) ?? resources;
-            await walk(data, formRes, matMul(m, ctm), depth + 1, key !== null ? [...chain, key] : chain);
+            const entered = scope.enter(st);
+            if (entered === null) throw new Unwalkable({ code: "images-unreadable", page: pageIdx });
+            // A walk of a form holds none of what was written before it.
+            operands.length = 0;
+            const within = key !== null ? [...chain, key] : chain;
+            await walk(data, entered.resources ?? resources, matMul(m, ctm), depth + 1, within);
+            scope.leave(entered.held);
           }
           break;
         }
@@ -277,9 +292,12 @@ async function placementsOrThrow(
       }
       operands.length = 0;
     }
+    expanded -= SAVED_WEIGHT * saved.length;
   };
+  const own = pageResources(doc, pageMap);
+  const scope = new Scope(doc, pageMap, own, ["XObject"]);
   try {
-    await walk(top.data, pageResources(doc, pageMap), [1, 0, 0, 1, 0, 0], 0, []);
+    await walk(top.data, own, [1, 0, 0, 1, 0, 0], 0, []);
   } catch (e) {
     if (e instanceof Unwalkable) return { placements: null, why: e.why };
     throw e;
@@ -295,7 +313,7 @@ export async function pageImages(
 > {
   const d = own(doc);
   if (!d) return { images: null, why: { code: "page-unreadable", page: pageIndex } };
-  const got = await placementsOf(d, pageIndex);
+  const got = await placementsOf(d.within(), pageIndex);
   return got.placements ? { images: got.placements.map((p) => p.image), why: null } : { images: null, why: got.why };
 }
 
@@ -316,6 +334,8 @@ export class ImageList implements ImagesListed {
   private readonly doc: PdfDoc;
   private readonly sl: Slicer | null;
   private readonly budget = placementBudget();
+  // What stood before the page last listed.
+  private before: { listed: number; why: ImagesUnread | null; left: number } | null = null;
   constructor(doc: PdfDoc, sl: Slicer | null = null) {
     this.doc = doc;
     this.sl = sl;
@@ -324,6 +344,7 @@ export class ImageList implements ImagesListed {
   /** Lists the page's, stating it unlisted where they cannot be. With `ends`, one whose images would pass what one
    *  reading lists is left out instead, and the answer is false: the list ends before it. */
   async add(idx: number, ends = false): Promise<boolean> {
+    this.before = { listed: this.images.length, why: this.why, left: this.budget.left };
     const got = await placementsOf(this.doc, idx, this.sl, this.budget);
     if (ends && got.why?.code === "images-over-bound") return false;
     if (got.placements) for (const p of got.placements) this.images.push(p.image);
@@ -332,6 +353,14 @@ export class ImageList implements ImagesListed {
       this.why ??= got.why;
     }
     return true;
+  }
+  /** Takes back the page last listed. */
+  drop(idx: number): void {
+    if (this.before === null) return;
+    this.images.length = this.before.listed;
+    this.why = this.before.why;
+    this.budget.left = this.before.left;
+    this.unlisted.delete(idx);
   }
 }
 
@@ -410,6 +439,16 @@ export function markImages(
     ];
     added = true;
   }
+  // None, too, where the bound on the work ends the search for it.
+  const boxOf = (page: number): Rect | null => {
+    try {
+      const pageMap = doc.pageDict(page);
+      return pageMap ? visibleBox(doc, pageMap) : null;
+    } catch (e) {
+      if (e !== WORK_SPENT) throw e;
+      return null;
+    }
+  };
   const byPage = new Map<number, PdfImage[]>();
   for (const im of images) {
     const list = byPage.get(im.page);
@@ -423,8 +462,7 @@ export function markImages(
     if (marks.some((m) => m.reason === "no-text-layer")) continue;
     const glyphs = glyphCount(pg.text) + marks.reduce((n, m) => n + (Number.isFinite(m.count) ? m.count : 0), 0);
     if (glyphs >= IMAGE_CONTENT_TEXT_GLYPHS) continue;
-    const pageMap = doc.pageDict(pg.page);
-    const box = pageMap ? visibleBox(doc, pageMap) : null;
+    const box = boxOf(pg.page);
     const share =
       box && rectArea(box) > 0
         ? Math.round((unionArea(painted.map((im) => clipRect(im.rect, box))) / rectArea(box)) * 10000) / 10000
@@ -447,8 +485,7 @@ export function markImages(
   for (const pg of pages) {
     const painted = byPage.get(pg.page) ?? [];
     if (!painted.length) continue;
-    const pageMap = doc.pageDict(pg.page);
-    const box = pageMap ? visibleBox(doc, pageMap) : null;
+    const box = boxOf(pg.page);
     const boxArea = box ? rectArea(box) : 0;
     const marks: Marker[] = [];
     for (const im of painted) {

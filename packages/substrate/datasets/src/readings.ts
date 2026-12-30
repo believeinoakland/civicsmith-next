@@ -6,11 +6,13 @@ import { PACKAGE_NAME } from "./declare.ts";
 import {
   DATA_TABLE,
   DRAW,
+  EDITION_MARK,
   EXPUNGED,
   FROZEN_SET,
   HELD_LIST,
   INGEST,
   INGEST_OUTCOME,
+  MARK_KEY,
   MONEY_BINDING,
   ROSTER_MATCH,
   TABLE_ROW,
@@ -26,7 +28,7 @@ function naming(digest: unknown): RowNames | null {
   return read.ok ? { ...said, names: [{ held: "file", files: "captured", sha256: read.value, size: null }] } : null;
 }
 
-/** A declaration names the captured file its table was read from; a frozen table of uses names none, nor does one whose
+/** A declaration names the captured file its table was read from; a frozen table of acts names none, nor does one whose
  *  document is expunged. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 const DECLARED: TableReading = Object.freeze({
@@ -40,6 +42,8 @@ export const DATASETS_READINGS: OwnerReadings = Object.freeze({
   owner: PACKAGE_NAME,
   tables: Object.freeze({
     [DATA_TABLE.name]: DECLARED,
+    [EDITION_MARK.name]: SAYS_NOTHING,
+    [MARK_KEY.name]: SAYS_NOTHING,
     [TABLE_ROW.name]: SAYS_NOTHING,
     [ROSTER_MATCH.name]: SAYS_NOTHING,
     [TABLE_SAID.name]: SAYS_NOTHING,

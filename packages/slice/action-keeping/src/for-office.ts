@@ -1,6 +1,7 @@
 // What of a kind of action, as the active profiles state it, is for the body it is judged by. Nothing else here judges
 // whose body a thing is for.
 import type { LawLevel } from "@civicsmith/found-jurisdictions";
+import type { PlaceBasis } from "@civicsmith/kernel-instance";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import { officeReadAs, seededOffice } from "@civicsmith/substrate-organisations";
@@ -37,6 +38,11 @@ function requestBefore(state: State, ctx: CallContext, follows: string | null) {
   }
   return null;
 }
+
+/** What an entry of the profiles rests on, by each that gives it. */
+// canon:e9s7mm — Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
+const basesOf = ({ bases }: Row): readonly PlaceBasis[] =>
+  listOf(bases).map(({ profile, basis }) => ({ profile, basis }) as PlaceBasis);
 
 type Judge = (bodies: unknown) => ReturnType<typeof C.ruleForOffice>;
 const levelsOf = (law: Row): unknown => (isObject(law.binds) ? law.binds.levels : null);
@@ -106,6 +112,7 @@ export function kindForOffice(
         ...{ name: String(law.name), level: law.level as LawLevel, citation: String(law.citation) },
         binds: isObject(law.binds) ? textOf(law.binds.text) : null,
         untold: is === "theirs" ? null : is,
+        bases: basesOf(law),
       };
     }),
   };

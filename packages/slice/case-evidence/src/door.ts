@@ -44,4 +44,7 @@ export const askedOf = ({ here, held }: Here): C.ReachAsked => ({
       ? [{ question: question as C.FindingReached["question"], entry: key, role, version: null }]
       : [],
   ),
+  // As the draft holds it, whoever asks: two owners reach the same case.
+  // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+  chosen: (held.parts.rules.words ?? []).flatMap(({ rule }) => ("unseen" in rule ? [] : [rule])),
 });

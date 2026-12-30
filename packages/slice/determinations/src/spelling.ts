@@ -1,5 +1,6 @@
 // One spelling of each thing that is compared: a finding, a norm with its portion, an event, an office. Two things are
 // one here, or nowhere.
+import { parsePortionPath } from "@civicsmith/found-passages";
 import { canonicalJson } from "@civicsmith/kernel-grammar";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import { officeReadAs } from "@civicsmith/substrate-organisations";
@@ -9,6 +10,11 @@ import type { State } from "./state.ts";
 
 /** The whole norm and a portion of it are two, and a portion is its parsed path. */
 export const normKey = (norm: string, portion: string | null): string => canonicalJson([norm, portion]);
+/** The same of a portion as it was asked for, in whichever spelling; one that isn't well formed is as it was given. */
+export function normAsked(norm: string, portion: string | null): string {
+  const path = portion === null ? null : parsePortionPath(portion);
+  return normKey(norm, path?.ok ? path.path : portion);
+}
 export const sameNorm = (
   one: { readonly norm: string; readonly portion: string | null },
   other: { readonly norm: string; readonly portion: string | null },

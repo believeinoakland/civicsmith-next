@@ -8,7 +8,7 @@ import { ACTION_PACKAGE } from "../../contract.ts";
 import { change, move, started, world } from "./world.ts";
 
 export const Cases = casesObject({
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
   "whoever answers for an action under way is told while what it rests on doesn't stand": async (state, env) => {
     const w = world(state, env);

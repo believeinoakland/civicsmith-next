@@ -4,6 +4,7 @@
 
 import {
   type Ask,
+  askedHere,
   called,
   heading,
   layout,
@@ -52,21 +53,24 @@ import { restsOn, strengthShown, whatIf } from "./strength.ts";
 import { leaningOn, waiting } from "./waiting.ts";
 import { putBack } from "./working.ts";
 
-/** The ways on from a question: bringing in a source for it, what is held and not vouched for yet, asking the record, and
- *  what it is connected with. */
-const waysOn = (question: string): View =>
+/** The ways on from a question: bringing in a source for it, what is held and not vouched for yet, asking the record,
+ *  what it is connected with, and, where a project's reading of it is shown, that project's cases (`ui/case`). */
+const waysOn = (question: string, project: string | null): View =>
   layout(
     "links",
     link(screenAddress(AT.add, { subject: question }), withIcon("add", said("screen.question.to-add"))),
     link(screenAddress(AT.held, { subject: question }), withIcon("hold", said("screen.question.to-held"))),
     link(screenAddress(AT.ask, { subject: question }), withIcon("search", said("screen.question.to-ask"))),
     link(screenAddress(AT.explore, { subject: question }), withIcon("connection", said("screen.question.to-explore"))),
+    project === null
+      ? null
+      : link(`/app/case/${encodeURIComponent(project)}`, withIcon("case", said("screen.question.to-case"))),
   );
 
 /** What the reading shown holds, and what it is worth. */
 function read(view: QuestionView, naming: Naming<Question>, shown: Shown): View {
   const question = naming.given;
-  const over = together(readingChosen(view, shown), readingIs(view, shown));
+  const over = together(readingChosen(view, shown), readingIs(view, question, shown));
   const isBlank = isLive(shown) && isWorked(question) && shown.basis.legs.length === 0 && !shown.basis.withheld;
   return together(
     isBlank ? null : strengthShown(view, question, shown),
@@ -94,7 +98,14 @@ function read(view: QuestionView, naming: Naming<Question>, shown: Shown): View 
     decidedBefore(view, naming),
     more(view, naming),
     doing(view, question),
+    askedBesides(view),
   );
+}
+/** What was asked about it that no part of this page asks for. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+function askedBesides(view: QuestionView): View | null {
+  const besides = askedHere(view, { but: ["next_step", "hypotheses", "versions"] });
+  return besides === null ? null : section("screen.shell.asked-besides", besides);
 }
 
 /** What stands in place of the evidence while nothing is cited: that a source comes first, and the ways to one. */
@@ -155,7 +166,7 @@ const drawn = (view: QuestionView, question: Naming<Question>): View => {
       : null,
     state(shown, (one) => read(view, question, one)),
     shown.is === "read" ? history(view, given, shown.value) : null,
-    waysOn(given.question),
+    waysOn(given.question, stance?.is === "read" ? within : null),
   );
 };
 

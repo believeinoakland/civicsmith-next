@@ -1,13 +1,11 @@
 // A ZIP written afresh: each member's bytes in the order given, one fixed time, no comment, no extra field and nothing
 // between members, so that no byte of the file it was made from stands in it but its members'.
 
-import { crc32 } from "@civicsmith/found-formats-container";
-import { concat, deflate, utf8 } from "./platform.ts";
+import { concat, type Packed, utf8 } from "./platform.ts";
 
-/** A member to write: its name, its bytes, and whether it is kept uncompressed. */
-export interface Member {
+/** A member as it is written: its name, its bytes as they stand in the ZIP, and whether that is uncompressed. */
+export interface Member extends Packed {
   readonly name: string;
-  readonly bytes: Uint8Array;
   readonly stored: boolean;
 }
 
@@ -24,21 +22,21 @@ function record(fields: readonly (readonly [bytes: 2 | 4, value: number])[], nam
 }
 
 /** The ZIP of `members`. */
-export async function writeZip(members: readonly Member[]): Promise<Uint8Array> {
+export function writeZip(members: readonly Member[]): Uint8Array {
   const pieces: Uint8Array[] = [];
   const directory: Uint8Array[] = [];
   let at = 0;
   for (const m of members) {
     const name = utf8(m.name);
-    const data = m.stored ? m.bytes : await deflate(m.bytes, "deflate-raw");
+    const { data } = m;
     const shared = [
       [2, UTF8_NAMES],
       [2, m.stored ? 0 : 8],
       [2, 0],
       [2, DATE],
-      [4, crc32(m.bytes)],
+      [4, m.crc],
       [4, data.length],
-      [4, m.bytes.length],
+      [4, m.size],
       [2, name.length],
       [2, 0],
     ] as const;

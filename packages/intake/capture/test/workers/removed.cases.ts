@@ -301,7 +301,7 @@ export const Cases = casesObject({
     const before = await w.captured(SCHEDULER, "one", unpacked(box));
     value(
       w.act(ann, (tx) => {
-        openDocuments(w.hold, tx, ann, [box.document], "They agreed.");
+        openDocuments(w.hold, tx, ann, [box.document], "They agreed.", null);
         return { ok: true, value: true };
       }),
     );
@@ -478,7 +478,7 @@ export const Cases = casesObject({
       assert.deepEqual(letters(file), ["C lowered"]);
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:m3nb22 — A count is a disclosure
   "whoever an archive is kept away from is told of a file of it as if it had come by no archive, until it is opened":
     async (state, env) => {
@@ -509,7 +509,7 @@ export const Cases = casesObject({
       assert.deepEqual(await told("bo", last), ["C", null, 0, ["C"]]);
       // Opened to the team, it is told of with all that its receipts state, as they are themselves.
       const open = (tx: Parameters<Parameters<typeof w.act>[1]>[0]) =>
-        openDocuments(w.hold, tx, ann, [file.document], "They agreed.");
+        openDocuments(w.hold, tx, ann, [file.document], "They agreed.", null);
       value(w.act(ann, (tx) => (open(tx), { ok: true, value: true })));
       assert.deepEqual(await told("bo", file), await told("ann", file));
       assert.equal(receiptsOf(w.provenance, bo, file.capture).length, 2);

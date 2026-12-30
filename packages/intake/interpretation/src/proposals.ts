@@ -1,10 +1,11 @@
-// What is proposed of a document beyond what its readers found: asked for as work, received and held apart, and decided
-// once by a member, who takes it up or sets it aside.
+// What is proposed of a document beyond what its readers found: asked for as work, received and held apart, and decided by
+// a member, who takes it up or sets it aside; one set aside may be taken up later.
 import { canonicalExtent, extentCovers } from "@civicsmith/found-passages";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import { ASSISTANT_READS } from "@civicsmith/intake-text";
 import { canonicalJson, type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { wholeRestriction } from "@civicsmith/kernel-record";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import {
@@ -13,6 +14,8 @@ import {
   judgeUptake,
   newProposalId,
   newRequestId,
+  type ProposalSetAside,
+  type ProposalsAsked,
   type Proposed,
   type SettingAside,
   type WorkProposalId,
@@ -47,6 +50,23 @@ type Purpose = C.PartsToInterpret["for"];
 
 // ---- asking for one ----
 
+/** What a request concerns, by which whoever works on it knows over what: the project it is for; or, where its question
+ *  and the document are both limited to projects, the first of the caller's that sees both; or else whichever of the two
+ *  is limited, the question where neither is. */
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
+function concernedBy(state: State, ctx: CallContext, { document, for: purpose }: C.ReadingWork): Id<string> {
+  if (purpose?.project != null) return purpose.project;
+  const read = document as Id<string>;
+  const question = purpose?.question ?? null;
+  if (question === null) return read;
+  const { record } = state.given;
+  const [ofRead, ofQuestion] = [wholeRestriction(record, read), wholeRestriction(record, question)];
+  if (ofRead === null) return question;
+  const { projects } = ctx.sight;
+  const both = ofQuestion?.filter((one) => ofRead.includes(one) && projects !== "all" && projects.includes(one)) ?? [];
+  return both[0] ?? read;
+}
+
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export async function askRun(state: State, ctx: CallContext, work: C.ReadingWork) {
   if (ctx.session === null) return refuse("not_a_session");
@@ -72,7 +92,7 @@ export async function askRun(state: State, ctx: CallContext, work: C.ReadingWork
     );
     return accept(true);
   });
-  const taken = await askForWork(state.given.work, ctx, READING_WORK, work, document as Id<string>, request);
+  const taken = await askForWork(state.given.work, ctx, READING_WORK, work, concernedBy(state, ctx, work), request);
   if (!taken.ok) {
     state.transact(ctx, (tx) => {
       runIn(tx, sql`DELETE FROM ${READING_ASK} WHERE request = ${request}`);
@@ -154,7 +174,8 @@ const sentOf = (state: State, proposal: string): C.ReadingProposal =>
 const isSeen = (state: State, ctx: CallContext, row: Row): boolean =>
   seesDocument(state, ctx, String(row.document)) &&
   seesPurpose(state, ctx, { question: orNull(row.for_question), project: orNull(row.for_project) } as Purpose);
-function shownOf(state: State, ctx: CallContext, row: Row): C.ReadingProposed {
+/** `request` is the one the call asked by, which tells it nothing that it doesn't know. */
+function shownOf(state: State, ctx: CallContext, row: Row, request: string | null): C.ReadingProposed {
   const id = String(row.proposal) as WorkProposalId;
   const proposal = sentOf(state, id);
   const { document, machine, proposes } = proposal;
@@ -166,33 +187,44 @@ function shownOf(state: State, ctx: CallContext, row: Row): C.ReadingProposed {
   );
   return {
     id,
-    request: asked === undefined ? null : (String(row.request) as WorkRequestId),
+    request: asked === undefined && request === null ? null : (String(row.request) as WorkRequestId),
     proposal,
     // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-    by: isMachine ? null : (String(row.by_actor) as Actor),
+    by: isMachine && row.by_actor !== ctx.caller ? null : (String(row.by_actor) as Actor),
     machine: isMachine,
     at: String(row.at) as Instant,
     grades: gradesOf(proposes),
     cap,
+    ...asideOf(row),
   };
 }
+/** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody
+ *  did. Nothing of any other. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function asideOf(row: Row): Pick<C.ReadingProposed, "aside" | "taken"> {
+  const decided = { by: String(row.decided_by) as Actor, at: String(row.decided_at) as Instant };
+  if (row.stands === "set_aside") return { aside: { ...decided, reason: orNull(row.reason) } };
+  if (row.aside === null) return {};
+  return { aside: JSON.parse(String(row.aside)) as Omit<ProposalSetAside, "proposal">, taken: decided };
+}
 
-type Listed = {
-  readonly request: string | null;
-  readonly document: string | null;
-  readonly after: string | null;
-  readonly limit: number;
-};
+type Listed = ProposalsAsked & { readonly document: string | null };
 const ROWS = 200;
-/** The open proposals of a list that the call may be told of, newest first, from one of them on. */
-function* openAfter(state: State, ctx: CallContext, { request, document }: Listed, from: number): Iterable<Row> {
+/** The open proposals of a list, or those set aside, that the call may be told of, newest first, from one of them on.
+ *  */
+function* openAfter(state: State, ctx: CallContext, asked: Listed, from: number): Iterable<Row> {
+  const { request, document, aside = false, about = null } = asked;
+  // A call that doesn't see all that a proposal is for isn't told of it, by whichever id it asks.
+  const isAbout = (row: Row): boolean =>
+    about === null || [row.for_question, row.for_project].some((one) => one !== null && about.includes(String(one)));
   for (let last = from; ; ) {
     const rows = state.rows(
-      sql`SELECT * FROM ${PROPOSAL} WHERE stands = 'open' AND n < ${last} AND (${document} IS NULL OR document = ${document}) AND (${request} IS NULL OR request = ${request}) ORDER BY n DESC LIMIT ${ROWS}`,
+      sql`SELECT * FROM ${PROPOSAL} WHERE iif(${aside ? 1 : 0}, stands = 'set_aside' OR aside IS NOT NULL, stands = 'open') AND n < ${last} AND (${document} IS NULL OR document = ${document}) AND (${request} IS NULL OR request = ${request}) ORDER BY n DESC LIMIT ${ROWS}`,
     );
     for (const row of rows) {
       last = Number(row.n);
-      if (isSeen(state, ctx, row) && isTold(state, ctx, String(row.document), String(row.at))) yield row;
+      if (isAbout(row) && isSeen(state, ctx, row) && isTold(state, ctx, String(row.document), String(row.at)))
+        yield row;
     }
     if (rows.length < ROWS) return;
   }
@@ -228,7 +260,7 @@ export function openRun(state: State, ctx: CallContext, asked: Listed) {
     }
     const next = items.at(-1)?.id ?? null;
     if (items.length === most) return accept({ items, next, ...leftOut });
-    const shown = shownOf(state, ctx, row);
+    const shown = shownOf(state, ctx, row, asked.request);
     left -= JSON.stringify(shown).length;
     if (items.length > 0 && left < 0) return accept({ items, next, ...leftOut });
     items.push(shown);
@@ -239,9 +271,9 @@ export function openRun(state: State, ctx: CallContext, asked: Listed) {
 
 // ---- deciding one ----
 
-/** An open proposal that the call may decide. */
-function openSeen(state: State, ctx: CallContext, proposal: string): Row | null {
-  const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE proposal = ${proposal} AND stands = 'open'`);
+/** A proposal that the call may decide: an open one, or one set aside, which a member may take up still. */
+function untakenSeen(state: State, ctx: CallContext, proposal: string): Row | null {
+  const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE proposal = ${proposal} AND stands <> 'taken'`);
   return row !== undefined && isSeen(state, ctx, row) ? row : null;
 }
 type Decided =
@@ -256,9 +288,10 @@ const decide = (
 ): void => {
   const uptake = decided.stands === "taken" ? decided.uptake : null;
   const reason = decided.stands === "set_aside" ? decided.reason : null;
+  // One taken up after it was set aside keeps both.
   runIn(
     tx,
-    sql`UPDATE ${PROPOSAL} SET stands = ${decided.stands}, decided_by = ${ctx.caller}, decided_at = ${at}, reason = ${reason}, uptake = ${uptake} WHERE proposal = ${proposal} AND stands = 'open'`,
+    sql`UPDATE ${PROPOSAL} SET aside = iif(stands = 'set_aside', json_object('by', decided_by, 'at', decided_at, 'reason', reason), NULL), stands = ${decided.stands}, decided_by = ${ctx.caller}, decided_at = ${at}, reason = ${reason}, uptake = ${uptake} WHERE proposal = ${proposal} AND stands <> 'taken'`,
   );
 };
 
@@ -319,7 +352,7 @@ export async function acceptRun(state: State, ctx: CallContext, asked: Acceptanc
   if (ctx.session === null) return refuse("not_a_session");
   if (!state.given.contribute(ctx)) return refuse("capability_missing");
   const { proposal } = asked;
-  const row = openSeen(state, ctx, proposal);
+  const row = untakenSeen(state, ctx, proposal);
   if (row === null) return refuse("proposal_unknown");
   const sent = sentOf(state, proposal);
   const { document, machine } = sent;
@@ -367,7 +400,7 @@ export async function acceptRun(state: State, ctx: CallContext, asked: Acceptanc
 export function declineRun(state: State, ctx: CallContext, { proposal, reason: given }: SettingAside) {
   if (ctx.session === null) return refuse("not_a_session");
   if (!state.given.contribute(ctx)) return refuse("capability_missing");
-  if (openSeen(state, ctx, proposal) === null) return refuse("proposal_unknown");
+  if (untakenSeen(state, ctx, proposal)?.stands !== "open") return refuse("proposal_unknown");
   const judged = given === null ? accept(null) : reasonOf(given);
   if (!judged.ok) return judged;
   const reason = judged.value;

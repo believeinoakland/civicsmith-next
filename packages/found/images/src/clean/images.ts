@@ -147,9 +147,11 @@ function emfWithoutDescription(d: Uint8Array): { bytes: Uint8Array; changed: boo
 /** A JBIG2 segment stream (as a PDF embeds it) with its comment extension segments dropped and every other segment
  *  copied as it is. Throws a refusal when its segments cannot be walked. */
 export function jbig2WithoutComments(d: Uint8Array, where: string): { bytes: Uint8Array; changed: boolean } {
-  const keep: Uint8Array[] = [];
+  // Made with the first comment, and what is kept is put in it at once: a segment may be of eleven bytes, so what is
+  // kept is not listed.
+  let out: Uint8Array | null = null;
+  let kept = 0;
   let o = 0;
-  let changed = false;
   const bad = (why: string) => refusedAt("image-not-cleanable", "jbig2-segments-unwalkable", { where, why });
   while (o < d.length) {
     const start = o;
@@ -176,19 +178,18 @@ export function jbig2WithoutComments(d: Uint8Array, where: string): { bytes: Uin
     o += len;
     // The comment extensions: ASCII and Unicode text.
     if (ext === 0x20000000 || ext === 0x20000002) {
-      changed = true;
+      if (out === null) {
+        out = new Uint8Array(d.length);
+        out.set(d.subarray(0, start));
+        kept = start;
+      }
       continue;
     }
-    keep.push(d.subarray(start, o));
+    if (out === null) continue;
+    out.set(d.subarray(start, o), kept);
+    kept += o - start;
   }
-  if (!changed) return { bytes: d, changed: false };
-  const out = new Uint8Array(keep.reduce((k, x) => k + x.length, 0));
-  let w = 0;
-  for (const x of keep) {
-    out.set(x, w);
-    w += x.length;
-  }
-  return { bytes: out, changed: true };
+  return out === null ? { bytes: d, changed: false } : { bytes: out.subarray(0, kept), changed: true };
 }
 
 // A gzip member's header rewritten to carry no name, comment, extra field or time, the deflate data and trailer

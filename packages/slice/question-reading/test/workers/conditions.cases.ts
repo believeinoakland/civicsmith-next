@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { DAY } from "@civicsmith/clock";
 import { expungeDocument } from "@civicsmith/intake-withholding";
+import { neighbours } from "@civicsmith/kernel-dimension";
 import { type Id, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import { type DetermineAuthorityArgs, determineAuthority } from "@civicsmith/kernel-provenance";
 import type { LegTarget } from "@civicsmith/slice-basis";
@@ -10,7 +11,14 @@ import { createCalculation } from "@civicsmith/substrate-analysis";
 import { createEntity, testify } from "@civicsmith/substrate-entities";
 import { recordFact, withdrawFact } from "@civicsmith/substrate-money";
 import { declareNorm } from "@civicsmith/substrate-norms";
-import { declareObligation, occurrencesOf, reviseObligation } from "@civicsmith/substrate-obligations";
+import {
+  declareObligation,
+  matchOccurrence,
+  OBLIGATIONS_PACKAGE,
+  obligationKinds,
+  occurrencesOf,
+  reviseObligation,
+} from "@civicsmith/substrate-obligations";
 import { recordLine, withdrawLine } from "@civicsmith/substrate-organisations";
 import { assertConnection, connectionsOf, deriveThrough } from "@civicsmith/substrate-ties";
 import { holdEventFound } from "@civicsmith/substrate-time";
@@ -217,6 +225,41 @@ export const Cases = casesObject({
       assert.deepEqual(
         [underived.codes, underived.since, underived.counts],
         [["underived"], null, ["undetermined", "undetermined"]],
+      );
+
+      // canon:tnxf4b — The removal of cited material is never silent
+      const letter = await t.read(LEASE.replace("Monday", "Friday"), "https://port.example.org/four");
+      await t.names(letter, acme);
+      await t.settle();
+      await t.done("ann", deriveThrough, { entity: acme, bound: null });
+      const wrote = await t.asked("Who wrote it?", [{ document: letter }]);
+      await t.cited(wrote.id, t.cites({ document, place: null }));
+      await t.limit(letter, [TIPS]);
+      // The document expunged above was connected to the passage's too, and is told of by itself.
+      const gone = ["document", other];
+      const either = [gone, ["passage", letter]];
+      const told = async (who: "ann" | "cy") => {
+        const { legs } = (await t.done(who, readQuestion, { question: wrote.id })).basis;
+        const strength = await t.done(who, strengthOf, { question: wrote.id, version: null, asPublished: false });
+        const names = (notes: typeof strength.removed = []) => notes.map((one) => [one.went, one.document]).sort();
+        return [legs[0]?.through.map((one) => one.why), names(legs[0]?.removed), names(strength.removed)];
+      };
+      assert.deepEqual(
+        [await told("ann"), await told("cy")],
+        [
+          [["established"], [gone], [gone]],
+          [[], [], []],
+        ],
+      );
+      await t.passageGone(letter);
+      await t.settle();
+      await t.done("ann", deriveThrough, { entity: acme, bound: null });
+      assert.deepEqual(
+        [await told("ann"), await told("cy")],
+        [
+          [["none_held"], either, either],
+          [[], [], []],
+        ],
       );
     },
 
@@ -515,4 +558,39 @@ export const Cases = casesObject({
       await t.done("ann", withdrawLine, { line, reason: "Misread." });
       assert.ok(before !== null && ofLaw() !== before, "a line come and gone since is told of");
     },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  "a leg on a duty says that what met it went with a letter's old file": async (state, env) => {
+    const t = await begin(state, env);
+    const port = await t.entity("office", "Port Clerk");
+    const asked = duty("", port, { kind: "date", date: day("2026-01-05") });
+    const source = { kind: "dependency", why: "The audit needs it." };
+    const { obligation } = await t.done("ann", declareObligation, { ...asked, fields: { ...asked.fields, source } });
+    const letter = await t.read("The lease was posted on January 4, 2026.\n", "https://port.example.org/letter");
+    const passage = { document: letter, extent: para(0) };
+    const event = await t.done("ann", holdEventFound, {
+      ...{ kind: "meeting", status: "scheduled", passage, directness: "direct", where: null, within: null },
+      date: { passage, kind: "meeting", value: day("2026-01-04"), method: "read" },
+      concerns: [port],
+    } as never);
+    const target = await occurrenceOf(t, obligation);
+    const { occurrence } = target as Extract<LegTarget, { readonly kind: "occurrence" }>;
+    const met = { obligation, occurrence, event: event.id, exception: null, payment: null };
+    await t.done("ann", matchOccurrence, { ...met, reason: "It is that posting." });
+    const { id } = await t.asked("Was the lease posted?");
+    const leg = await t.cited(id, t.cites(target));
+    t.w.clock.advance(1000);
+    const { metBy } = obligationKinds(t.w.obligations);
+    const ask = { node: obligation, kinds: [metBy], at: at(t.w.clock.now()), after: null, limit: 10 } as const;
+    const ann = await t.w.as("ann");
+    const { items } = value(neighbours(t.w.dimensions, ann, OBLIGATIONS_PACKAGE.name, ask as never));
+    const [one = assert.fail("nothing is derived of it")] = items;
+    const { from, to, id: name, derivation } = one;
+    const by = { kind: "derived_connection", id: name, relationship: metBy, from, to, ...derivation };
+    const derived = await t.cited(id, t.cites(by as never));
+    const told = async () => [(await t.shown(id, leg)).removed, (await t.shown(id, derived)).removed];
+    assert.deepEqual(await told(), [[], []]);
+    const note = await t.passageGone(letter);
+    assert.deepEqual(await told(), [[note], [note]]);
+  },
 });

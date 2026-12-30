@@ -119,6 +119,6 @@ export const responsesOf: typeof C.responsesOf = look("responses_of", PARSE.resp
 });
 export const projectActions: typeof C.projectActions = look("project_actions", PARSE.projectActions, {
   purpose:
-    "Lists what one project sent out, newest first, in short: the kind of each action, whom it speaks to and how it stands. Nothing planned, confidential or of a counsel matter is in it. It is what somebody invited to the project may see of its actions.",
+    "Lists what one project sent out, newest first, in short: the kind of each action, whom it speaks to and how it stands. `holderRemoved` names a document from which something was removed that said who held the office, and the day: say so. Nothing planned, confidential or of a counsel matter is in it. It is what somebody invited to the project may see of its actions.",
   args: record("Which project.", { project: said("The project's id."), ...PAGE_SHAPE }),
 });

@@ -190,7 +190,7 @@ const currencyOf = (old: Register | null): string | undefined =>
   readOf(old)?.columns.flatMap(({ role }) => (role.holds === "amount" ? [role.currency] : []))[0];
 
 /** What each column of the file holds, as the member says it. A column nobody says anything of is never kept. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 const columnsOf = (name: string, file: FoundFile, old: Register | null): View =>
   layout(
     "stack",

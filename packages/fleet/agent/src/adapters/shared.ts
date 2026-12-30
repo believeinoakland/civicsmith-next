@@ -1,7 +1,7 @@
 // What the adapters share: the parts of an answer that all forms state alike, and a stream of events read whole.
 
 import type { JsonValue, Message } from "@civicsmith/found-ai-gate";
-import type { Answered, Asking, Incoming, Metered, OwnSearch, Tool } from "../../contract.ts";
+import type { Answered, Asking, Incoming, Metered, OwnSearch, Tool, Turn } from "../../contract.ts";
 import { SAID } from "../instructions.ts";
 import { base64, count, type Fields, isFields, isShallow, isText, json, parsed, text } from "../values.ts";
 
@@ -52,6 +52,44 @@ export function takesOf(given: unknown): JsonValue {
   return isFields(value) && isShallow(value) ? json(value) : null;
 }
 
+/** What every provider takes as a tool's name: letters, digits, `_` and `-`, 64 at most, no digit or `-` first. */
+const NAME = /^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/;
+/** The name of a call as it is sent back. An AI may write one that its provider refuses in the next request, as OpenAI's
+ *  known slip `multi_tool_use.parallel`. Such a one goes as `unknown_` and what can stand of it, since only cleaned it
+ *  could come out as the name of a tool there is (`Tool.name`). */
+export const nameBack = (name: string): string =>
+  NAME.test(name) ? name : `unknown_${name.replace(/[^a-zA-Z0-9_-]/gu, "_") || "tool"}`.slice(0, 64);
+
+/** The ids of an answer's calls, by which each result finds its call: as they came, but one of our own for a call that has
+ *  none, or that has the id of one before it, in this answer or in the turns it was asked with. */
+export function idsOf(given: readonly string[], turns: readonly Turn[]): readonly string[] {
+  const results = turns.flatMap((turn) => (turn.from === "us" ? turn.messages : []));
+  const before = new Set(results.flatMap((message) => (message.kind === "result" ? [message.call] : [])));
+  const taken = new Set([...before, ...given]);
+  return given.map((id, at) => {
+    if (id !== "" && !before.has(id) && given.indexOf(id) === at) return id;
+    let own = `call-${before.size + at}`;
+    while (taken.has(own)) own += "x";
+    taken.add(own);
+    return own;
+  });
+}
+
+/** A call's arguments as the text they are sent back in: as they came, but an object of none where they were none or can't
+ *  be read, and written anew where they hold half of a pair of surrogates (`bodyText`), since some servers read them
+ *  again and refuse the whole request. */
+export function argumentsBack(given: unknown): string {
+  const takes = takesOf(given);
+  const anew = bodyText(takes ?? {});
+  return isText(given) && given.trim() !== "" && takes !== null && anew === JSON.stringify(takes) ? given : anew;
+}
+
+/** A request's body. Half of a pair of surrogates, as an AI may leave of a sign it cut, is no text, and a server that
+ *  reads strictly refuses a body that holds one, in a field's name too. `JSON.stringify` writes such a half, and no
+ *  other sign, as an escape that begins with `\ud`. */
+export const bodyText = (body: JsonValue): string =>
+  JSON.stringify(body).replace(/(?<!\\)((?:\\\\)*)\\ud[89a-f][0-9a-f]{2}/g, "$1\ufffd");
+
 export const modelOf = (given: Fields): string | null =>
   isText(given.model) && given.model !== "" ? given.model : null;
 
@@ -70,6 +108,12 @@ export function resultOf(
   const address = text(given[names.address]);
   return address === "" ? null : { address, title: text(given[names.title]), says: text(given[names.says]) };
 }
+
+/** An answer's parts up to the last that is no thinking. Thinking that nothing follows, as where the answer ran out of
+ *  room in it, is refused when it is sent back. */
+export const untilSaid = (parts: readonly Fields[], ...thinking: readonly string[]): readonly Fields[] =>
+  parts.slice(0, parts.findLastIndex(({ type }) => !thinking.includes(text(type))) + 1);
+
 /** What a table says of a provider's word, or `undefined` for one that is not in it. */
 export const known = <T>(table: { readonly [word: string]: T }, word: string): T | undefined =>
   Object.hasOwn(table, word) ? table[word] : undefined;

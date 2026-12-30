@@ -125,6 +125,22 @@ function reachExposure(
   return { physical, use: { physical, columns: exposure.columns, view: exposureView(physical, exposure.columns) } };
 }
 
+// The most texts a store keeps as judged: the program's own are some thousands, and only a text made as it is run could
+// bring more.
+const MOST_JUDGED = 10_000;
+
+// Judges a text for a use once: what it is judged to be turns on it alone, and a call runs the same few hundred
+// statements thousands of times over. The pieces are joined as `judgeText` reads them, so one key is one text.
+function judgedOnce(store: StoreState, pieces: readonly string[], use: StatementUse): ReturnType<typeof judgeText> {
+  const text = `${use} ${pieces.join(" ? ")}`;
+  const known = store.judged.get(text);
+  if (known !== undefined) return known;
+  const judged = judgeText(pieces, use);
+  if (store.judged.size >= MOST_JUDGED) store.judged.clear();
+  store.judged.set(text, judged);
+  return judged;
+}
+
 /** Writes a statement out for a runner and a use, or refuses one that names a table the runner cannot reach, by its
  *  parts or by its text (`table_unreachable`), or that is not one statement of a kind the use allows, or binds a value
  *  past the platform's limit (`statement_refused`). */
@@ -135,7 +151,7 @@ export function write(
   use: StatementUse,
 ): Written | TableUnreachable | StatementRefused {
   const held = StatementState.of(statement);
-  const judged = judgeText(held.text, use);
+  const judged = judgedOnce(runner.store, held.text, use);
   if (judged !== null) return judged;
   let text = held.text[0] ?? "";
   const bindings: SqlValue[] = [];

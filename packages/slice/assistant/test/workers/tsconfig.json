@@ -36,6 +36,9 @@
       "path": "../../../../../packages/found/jurisdictions"
     },
     {
+      "path": "../../../../../packages/found/rule-questions"
+    },
+    {
       "path": "../../../../../packages/found/passages"
     },
     {
@@ -220,12 +223,6 @@
     },
     {
       "path": "../../../../../packages/slice/operations"
-    },
-    {
-      "path": "../../../../../packages/slice/plan-replies"
-    },
-    {
-      "path": "../../../../../packages/slice/plans"
     },
     {
       "path": "../../../../../packages/slice/project-stances"

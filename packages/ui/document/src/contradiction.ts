@@ -5,6 +5,10 @@
 import { type CodeIn, codeWord, foreignCodeWord } from "@civicsmith/edge-words";
 import {
   type Ask,
+  type AskedMemory,
+  type AskedRead,
+  askAsked,
+  askedHere,
   called,
   day,
   each,
@@ -12,9 +16,11 @@ import {
   expunged,
   heading,
   layout,
+  link,
   list,
   look,
   moment,
+  NOTHING_ASKED,
   origin,
   type Phrase,
   paragraph,
@@ -37,7 +43,6 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { wordsMissing } from "./citing.ts";
-import { OFFICE_FINDER, OFFICE_KINDS } from "./office.ts";
 import { type Answer, OPS } from "./ops.ts";
 import {
   AT,
@@ -46,6 +51,7 @@ import {
   isProject,
   joined,
   line,
+  matterFrom,
   pageAt,
   projectNamed,
   type Standings,
@@ -55,11 +61,12 @@ import {
   type Turned,
   turning,
   type WithProjects,
+  wentFrom,
   withProjects,
 } from "./parts.ts";
-import { documentsFound, type Finds, subjectsFound } from "./picking.ts";
+import { documentsFound, type Finds } from "./picking.ts";
 import type { PiecesRead, With } from "./seen.ts";
-import { acts } from "./settling.ts";
+import { acts, asksToDiffer } from "./settling.ts";
 import { unseenConflict } from "./unseen.ts";
 
 export type Candidate = Answer<"readCandidate">;
@@ -67,6 +74,8 @@ export type Side = Candidate["a"];
 export type Conflict = Answer<"unseenConflicts">["items"][number];
 
 export type Reads = {
+  /** The work that members asked for about the two. */
+  readonly askedWork: AskedRead;
   readonly candidate: WithProjects<Candidate>;
   readonly history: Answer<"candidateHistory">;
   /** What the project it was opened from is told, where the member may see one side alone. */
@@ -84,14 +93,11 @@ export type Reads = {
   readonly persons: Answer<"personsNamed">;
   /** The version the member concludes on, with its legs. */
   readonly concludedOn: With<Candidate, Answer<"readVersion">>;
-  /** What the member is asked of an office for that version, with what the offices found are called; and those looked for
-   *  by name. */
-  readonly office: With<Candidate, With<Answer<"againstOffice">, Answer<"labelsOf">>>;
-  readonly bodies: Answer<"subjectsNamed">;
   /** The persons in no public role whom the question it became names, where nobody has asked it yet. */
   readonly personsInIt: With<Candidate, With<Answer<"readQuestion">, Answer<"personsNamed">>>;
 };
 export type Memory = {
+  readonly askedWork: AskedMemory;
   readonly finds: Finds;
   readonly history: Turned;
   readonly unseen: Turned;
@@ -101,8 +107,6 @@ export type Memory = {
   /** The accepted version they conclude on, and the pages turned to of the question's versions. */
   readonly version: string | null;
   readonly versions: Turned;
-  /** Whether it is a finding against an office, as the member is about to say for that version; `null` until they have. */
-  readonly against: "yes" | "no" | null;
   /** The pages turned to of the marked passages of each document, by its id. */
   readonly showing: Readonly<Record<string, Turned>>;
   /** The question the member last wrote here, by its field, to be told whom it names. */
@@ -185,8 +189,8 @@ const unsettled = (why: keyof typeof UNSTATED): View =>
 
 /** One side as it is written, with where it is from, its date, its kind and how settled it is said to be. */
 // canon:8x26f7 — Two documents in tension
-export function sideShown(title: Phrase, one: Side, held: boolean): View {
-  const { words, wordsAbsent, readInPart, date, kind, by } = one;
+export function sideShown(view: Parameters<typeof wentFrom>[0], title: Phrase, one: Side, held: boolean): View {
+  const { words, wordsAbsent, readInPart, date, kind, by, standingRemoved = [] } = one;
   const standing = settled(one);
   return layout(
     "box",
@@ -216,15 +220,16 @@ export function sideShown(title: Phrase, one: Side, held: boolean): View {
       ),
     ),
     standing === null ? null : layout("small", standing),
+    wentFrom(view, standingRemoved),
     held ? null : tag("screen.contradiction.held-no-longer", { as: "attention" }),
   );
 }
 
-const bothSides = ({ a, b, held }: Candidate): View =>
+const bothSides = (view: TensionView, { a, b, held }: Candidate): View =>
   layout(
     "areas",
-    sideShown("screen.contradiction.first", a, held.a),
-    sideShown("screen.contradiction.second", b, held.b),
+    sideShown(view, "screen.contradiction.first", a, held.a),
+    sideShown(view, "screen.contradiction.second", b, held.b),
   );
 
 // ---- why they stand beside each other ----
@@ -364,8 +369,18 @@ const differs = ({ respects, words, shown, by, at }: NonNullable<Candidate["diff
   );
 
 type Resolved = NonNullable<Candidate["resolved"]>;
+/** The way to where what was done is set beside the rule that the other side states. What is concluded here says nothing of
+ *  whether the rule was followed. */
+// canon:537qee — Obligation against act is routed to the determination
+const besideTheRule = (question: string): View =>
+  layout(
+    "note",
+    said("screen.contradiction.matter-says"),
+    space,
+    link(matterFrom(question), withIcon("standard", said("screen.matter.new-title"))),
+  );
 function resolvedAs(resolved: Resolved): View {
-  const { kind, by, at } = resolved;
+  const { kind, by, at, question } = resolved;
   return layout(
     "box",
     paragraph(strong(said(codeWord("contradiction", kind)))),
@@ -386,6 +401,7 @@ function resolvedAs(resolved: Resolved): View {
             ),
           )
         : null,
+    kind === "obligation_against_act" && question !== null ? besideTheRule(asText(question)) : null,
     layout(
       "small",
       said({ key: "screen.contradiction.by", values: { member: asText(by) } }),
@@ -502,6 +518,7 @@ function asks(
       ...asking.flatMap(({ project: own, named }) => [own, ...named]),
       ...facts.flatMap(({ a, b }) => [a, b].flatMap((one) => ("from" in one ? [one.from] : []))).filter(isProject),
     ]),
+    askedWork: askAsked({ kind: "contradiction", id: candidate }, memory.askedWork),
     history: look(OPS.candidateHistory, { candidate, after: pageAt(memory.history), limit: PAGE }),
     question: each(read, asked),
     personsInIt: each(read, (one) =>
@@ -522,15 +539,6 @@ function asks(
         : [look(OPS.versionsOf, { question: takenUp.question, after: pageAt(memory.versions), limit: PAGE })],
     ),
     concludedOn: each(read, version),
-    office: each(read, ({ takenUp }) =>
-      takenUp === null || memory.version === null
-        ? []
-        : [
-            each(look(OPS.againstOffice, { question: takenUp.question, version: memory.version }), ({ offices }) =>
-              offices.length === 0 ? [] : [look(OPS.labelsOf, { ids: offices.map(asText) })],
-            ),
-          ],
-    ),
     ...(memory.asked !== null && { persons: look(OPS.personsNamed, { text: memory.asked.words, subjects: [] }) }),
     ...(project !== null && {
       unseen: withProjects(
@@ -542,32 +550,39 @@ function asks(
         ({ items }) => items.map((one) => one.project),
       ),
     }),
-    ...(finds?.for === OFFICE_FINDER && { bodies: subjectsFound(finds.words, OFFICE_KINDS) }),
-    ...(finds !== null &&
-      finds.for !== OFFICE_FINDER && {
-        found: documentsFound(finds.words),
-        ...(finds.chosen !== null && {
-          showing: each(
-            look(OPS.contentOfDocument, {
-              document: finds.chosen.id,
-              after: pageAt(memory.showing[finds.chosen.id] ?? []),
-              limit: PAGE,
-            }),
-            ({ items }) => items.map(({ document, address }) => look(OPS.readContent, { document, address })),
-          ),
-        }),
+    ...(finds !== null && {
+      found: documentsFound(finds.words),
+      ...(finds.chosen !== null && {
+        showing: each(
+          look(OPS.contentOfDocument, {
+            document: finds.chosen.id,
+            after: pageAt(memory.showing[finds.chosen.id] ?? []),
+            limit: PAGE,
+          }),
+          ({ items }) => items.map(({ document, address }) => look(OPS.readContent, { document, address })),
+        ),
       }),
+    }),
   };
 }
 
 const whole = (view: TensionView, candidate: Candidate): View =>
   together(
-    bothSides(candidate),
+    wentFrom(view, candidate.removed),
+    bothSides(view, candidate),
     whyTogether(view, candidate),
     standing(view, candidate),
     acts(view, candidate),
+    askedBesides(view, candidate),
     history(view),
   );
+/** What was asked for about the two that no part of this page asks for as they stand: once they are decided, how they may
+ *  differ is asked nowhere, and what was asked before stands here. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+function askedBesides(view: TensionView, candidate: Candidate): View | null {
+  const besides = askedHere(view, { but: asksToDiffer(candidate) ? ["respects"] : [] });
+  return besides === null ? null : section("screen.shell.asked-besides", besides);
+}
 
 /** Whether the member was answered as one who may not see both sides. What stands behind that isn't told apart. */
 const notShown = ({ readings: { candidate } }: TensionView): boolean =>
@@ -591,13 +606,13 @@ export const contradiction: Screen<Reads, Memory> = {
           },
         ],
   memory: {
+    askedWork: NOTHING_ASKED,
     finds: null,
     history: [],
     unseen: [],
     responses: [],
     kind: null,
     version: null,
-    against: null,
     versions: [],
     showing: {},
     asked: null,

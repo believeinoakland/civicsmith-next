@@ -157,7 +157,7 @@ function filingRefused(state: State, ctx: CallContext, filing: C.DocumentFiling)
   const over = from !== null && (came === "unpacked" || came === "with_page") ? limitOf(state, from) : null;
   if (over !== null && !limitedTo?.every((one) => over.includes(one))) return "restriction_malformed";
   if (limitedTo === null) return null;
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   if (isPublicFiling(state, filing)) return "public_not_limited";
   return limitRefused(state, ctx, limitedTo, behindOf(ctx, filing));
 }
@@ -226,7 +226,7 @@ const isMemberThere = (ctx: CallContext, { observed, heldOpenly }: C.DocumentFil
   (["given", "pulled", "own_browser", "in_person", "with_page"].includes(cameBy(observed)) ||
     (observed.route === "redacted" && heldOpenly === "refuse"));
 /** An open document that holds the bytes within it, as a file of an archive or a part of a page, `null` for none. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 function openWithin(state: State, capture: Sha256Hex): C.InformationId | null {
   const within = namingOf(state.given.fileHold, capture).find(
     ({ document, as }) =>
@@ -541,7 +541,7 @@ export const fileDocument: typeof C.fileDocument = (hold, open, ctx, given, fili
     return accept(sightAgain(state, open, tx, ctx, again, ready));
   }
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   if (isMemberThere(ctx, filing)) {
     const seen = homes.letters.find((one) => seesDocument(state, ctx, one.document));
     if (seen !== undefined) return refuse("letter_as_sent", { items: [seen.document] });
@@ -583,7 +583,7 @@ export const fileDocument: typeof C.fileDocument = (hold, open, ctx, given, fili
 
 /** Bytes that would be limited and that the team holds openly, or that a letter came as: no arrival says so, since it
  *  would show the document's readers who gave them. Kept is only from which document they came once more, and how. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 function cameOnceMore(
   state: State,
   tx: Transaction,

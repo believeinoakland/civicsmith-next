@@ -1,16 +1,19 @@
 // The list of determinations, by what they name.
+
 import { canonicalJson } from "@civicsmith/kernel-grammar";
 import { type CallContext, shapes } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { readFor, spokenOf } from "./answers.ts";
 import { type ArgsOf, DETERMINATIONS_PAGE_MAX, look, type RunOf } from "./declare.ts";
+import type { Eyes } from "./eyes.ts";
 import { determinationSeen, type Seen } from "./eyes.ts";
 import { type DeterminationKept, latestLook, restsAt, supersededBy } from "./kept.ts";
 import { pageOf } from "./pages.ts";
 import { type CausesRead, causesRead } from "./questions.ts";
 import { heldShown, normsListed } from "./reading.ts";
 import { eventNow, isOurs, officeNow } from "./spelling.ts";
-import { standingShown } from "./standing.ts";
+import { standingOf, standingShown } from "./standing.ts";
 import type { State } from "./state.ts";
 import { questionsSeen, stirredShown, underPins } from "./stirred.ts";
 import { DETERMINATION } from "./tables.ts";
@@ -18,21 +21,27 @@ import { accept, flag, number, oneOf, orNull, parser, text } from "./values.ts";
 import { actKept } from "./words.ts";
 
 type Asked = ArgsOf<typeof C.determinations>;
-export const PARSE_LISTING = parser<Asked>({
+const READS = ["followed", "not_followed", "asked_nothing", "undetermined", "no_measure", "not_stated"] as const;
+const isReads = orNull(oneOf(...READS));
+const LISTING = parser<Asked>({
   project: orNull(text),
   event: orNull(text),
   office: orNull(text),
   norm: orNull(text),
   finding: orNull(text),
   outcome: orNull(oneOf("compliant", "noncompliant", "unclear")),
+  reads: isReads,
   superseded: flag,
   after: orNull(text),
   limit: number,
 });
+/** What asks nothing of how a norm reads may leave that out. */
+export const PARSE_LISTING = (input: unknown): ReturnType<typeof LISTING> =>
+  LISTING(typeof input === "object" && input !== null ? { reads: null, ...input } : input);
 const said = (what: string) => shapes.orNull(shapes.text(what));
 export const determinations: typeof C.determinations = look("determinations", PARSE_LISTING, {
   purpose:
-    "Lists the determinations the caller may see, newest first: which act each judges, how it was found against each norm, and how it stands now. Each filter may be null for any.",
+    "Lists the determinations the caller may see, newest first: which act each is of, what the evidence shows of each norm, and how it stands now. An outcome speaks of the `part` of the norm that is named beside it, or of all of it where that is null: never tell one without its part and what wasn't looked at. Each filter may be null for any.",
   args: shapes.record("What to list by, and which page.", {
     project: said("A project's id, or null."),
     event: said("The id of the event that was judged, or null."),
@@ -40,7 +49,10 @@ export const determinations: typeof C.determinations = look("determinations", PA
     norm: said("The id of a norm it was judged against, or null."),
     finding: said("The id of the question whose finding it rests on, or null."),
     outcome: shapes.orNull(
-      shapes.word("The outcome the member found for a norm.", ["compliant", "noncompliant", "unclear"]),
+      shapes.word("What a determination is called for a norm.", ["compliant", "noncompliant", "unclear"]),
+    ),
+    reads: shapes.orNull(
+      shapes.word("How a norm reads now, not_stated where Civicsmith states no outcome; or null for any.", [...READS]),
     ),
     superseded: shapes.flag("Whether those another one took the place of are listed too."),
     after: said("The position a page before this one gave, or null for the first."),
@@ -48,6 +60,23 @@ export const determinations: typeof C.determinations = look("determinations", PA
   }),
 });
 
+/** Whether one of these norms reads as is asked for: by how it reads now, or by what it is called. One whose outcome is
+ *  withheld from the call is found by neither. */
+function isReadAs(eyes: Eyes, kept: DeterminationKept, norms: DeterminationKept["norms"], asked: Asked): boolean {
+  const reads = asked.reads ?? null;
+  if (reads === null && asked.outcome === null) return true;
+  const { state, ctx } = eyes;
+  if (!eyes.sees(eventNow(state, kept.event))) return false;
+  const isUndetermined = standingOf(state, kept).is === "undetermined";
+  return readFor(state, ctx, kept, norms).some((read) => {
+    if (read === null || ("none" in read.shows && read.shows.none === "withheld")) return false;
+    const now = spokenOf(read.reads, isUndetermined);
+    return (
+      (reads ?? now.reads ?? "not_stated") === (now.reads ?? "not_stated") &&
+      (asked.outcome ?? now.called) === now.called
+    );
+  });
+}
 /** Whether one is of what is asked for, as far as the call sees it: by a thing that is kept from the call, it is not
  *  listed, as nothing is by an id that names nothing. A finding of ours is named by its question; those of another team
  *  by the edition as it is held here, since their own ids are never compared with ours. */
@@ -58,12 +87,11 @@ function isAsked(state: State, { kept, eyes }: Seen<DeterminationKept>, asked: A
   if (asked.project !== null && asked.project !== project) return false;
   if (!asked.superseded && supersededBy(state, determination) !== null) return false;
   if (asked.office !== null && officeNow(state, asked.office) !== officeNow(state, office)) return false;
-  const [named, judged] = [eventNow(state, asked.event ?? event), eventNow(state, event)];
-  if (asked.event !== null && (named !== judged || !eyes.sees(judged))) return false;
-  const isNamed = norms.some(
-    ({ norm, outcome }) => (asked.norm ?? norm) === norm && (asked.outcome ?? outcome) === outcome && eyes.sees(norm),
-  );
-  if ((asked.norm !== null || asked.outcome !== null) && !isNamed) return false;
+  const [sought, judged] = [eventNow(state, asked.event ?? event), eventNow(state, event)];
+  if (asked.event !== null && (sought !== judged || !eyes.sees(judged))) return false;
+  const named = norms.filter(({ norm }) => (asked.norm ?? norm) === norm && eyes.sees(norm));
+  if (asked.norm !== null && named.length === 0) return false;
+  if (!isReadAs(eyes, kept, named, asked)) return false;
   if (asked.finding === null) return true;
   return (
     eyes.sees(asked.finding) &&

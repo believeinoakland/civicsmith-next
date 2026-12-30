@@ -105,7 +105,7 @@ export function fitVerdicts(state: State, tx: Transaction, page: string): void {
 
 /** Whether an edge from a page to a document would name that one only to those who may see it. A call from which the
  *  material of one project is kept away sees nothing that is limited to that one among others, so limits must agree. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const mayName = (page: Limits, target: Limits): boolean =>
   target === null || (page !== null && page.length === target.length && isWithin(page, target));
 
@@ -207,7 +207,8 @@ class Judge {
     );
     return { at: served.flatMap(({ at }) => at ?? []).at(-1) ?? null, named };
   }
-  /** Whether an edge may name a document. One that stands was withdrawn before either was limited, opened or retired. */
+  /** Whether an edge may name a document. One that stands was withdrawn as either was limited, shared, opened
+   *  or retired. */
   // canon:gse9ge — Retirement is refused while a live edge cites the item
   private mayStand(page: string, target: string): boolean {
     return mayName(this.limits(page), this.limits(target)) && this.factsOf(target)?.state !== "retired";

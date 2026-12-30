@@ -3,13 +3,14 @@
 // content. A link that cannot be resolved is undetermined with the step that failed, never dropped or invented.
 
 import type { AnchorText, LinkSource, LinkWhy, PdfDictMap, PdfLink, PdfStream, Rect, Sha256Hex } from "../contract.ts";
-import { DEST_HOPS_MAX, getBound, RANGE_LINKS_MAX } from "./bounds.ts";
+import { DEST_HOPS_MAX, getBound, RANGE_LINKS_MAX, WEIGHT_MOST } from "./bounds.ts";
 import type { PdfDoc } from "./document.ts";
 import { attachedBy, embeddedName, type FileWithin, filesWithinSteps, firstOf, textIn } from "./files.ts";
 import { nameOfIn } from "./fonts.ts";
+import { WORK_SPENT, weightOf } from "./object-table.ts";
 import { sha256Hex } from "./sha256.ts";
 import type { Placed, Slicer } from "./text.ts";
-import { isArr, isRef, type Obj } from "./values.ts";
+import { isArr, isRef, type Obj, WEIGHT } from "./values.ts";
 
 type Unanchored<L> = L extends PdfLink ? Omit<L, "anchor"> : never;
 /** A link before its anchor text is read. */
@@ -118,7 +119,7 @@ async function lookupNamedDest(doc: PdfDoc, name: string, using: LinkReading): P
     if (using.named === null) {
       // The first of a name's values is the one it leads to.
       const named = new Map<string, Obj>();
-      for (const [key, value] of await nameTreePairs(doc, names.Dests, using.sl, TREE_STEPS_MAX))
+      for (const [key, value] of await nameTreePairs(doc, names.Dests, using.sl))
         if (key !== null && value !== null && !named.has(key)) named.set(key, value);
       using.named = named;
     }
@@ -199,18 +200,19 @@ interface Tree {
   readonly pairs: [string | null, Obj][];
   readonly seen: Set<number>;
   left: number;
+  /** What the pairs, and the nodes that lead to the one gone through, may still weigh: they are held together. */
+  room: number;
 }
 
-// Every pair of a name tree, in order, `most` steps of it. A node is entered once: a kid named twice, or a node that names itself, is not
+// Every pair of a name tree, in order, as far as the steps it has `left`. A node is entered once: a kid named twice, or a node that names itself, is not
 // walked again. `onLost` is told where a part of the tree could not be reached.
 async function nameTreePairs(
   doc: PdfDoc,
   nodeIn: Obj | undefined,
   sl: Slicer | null,
-  most: number,
   onLost: () => void = () => {},
   depth = 0,
-  tree: Tree = { pairs: [], seen: new Set(), left: most },
+  tree: Tree = { pairs: [], seen: new Set(), left: TREE_STEPS_MAX, room: 2 * WEIGHT_MOST },
 ): Promise<[string | null, Obj][]> {
   const { pairs: acc, seen } = tree;
   if (isRef(nodeIn)) {
@@ -223,28 +225,48 @@ async function nameTreePairs(
     if (map || doc.isLost(nodeIn, node)) onLost();
     return acc;
   }
+  let held = 0;
+  const holds = (weight: number): boolean => {
+    tree.room -= weight;
+    if (tree.room >= 0) return true;
+    doc.noteHeavy();
+    onLost();
+    return false;
+  };
+  const holdsNode = (v: Obj): boolean => {
+    const weight = weightOf(v);
+    held += weight;
+    return holds(weight);
+  };
+  if (!holdsNode(node)) return acc;
   const names = doc.resolve(map.Names);
   if (isArr(names)) {
+    if (isRef(map.Names) && !holdsNode(names)) return acc;
     for (let i = 0; i + 1 < names.items.length; i += 2) {
       if (sl) await sl.add(1);
       if (--tree.left < 0) {
         onLost();
         return acc;
       }
-      acc.push([textIn(doc, names.items[i]), names.items[i + 1] ?? null]);
+      const [key, value] = [textIn(doc, names.items[i]), names.items[i + 1] ?? null];
+      if (!holds(WEIGHT.name + (key?.length ?? 0) + weightOf(value))) return acc;
+      acc.push([key, value]);
     }
   } else if (doc.isLost(map.Names, names)) onLost();
   const kids = doc.resolve(map.Kids);
-  if (isArr(kids))
+  if (isArr(kids)) {
+    if (isRef(map.Kids) && !holdsNode(kids)) return acc;
     for (const kid of kids.items) {
       if (sl) await sl.add(1);
       if (--tree.left < 0) {
         onLost();
         return acc;
       }
-      await nameTreePairs(doc, kid, sl, most, onLost, depth + 1, tree);
+      if (tree.room < 0) return acc;
+      await nameTreePairs(doc, kid, sl, onLost, depth + 1, tree);
     }
-  else if (doc.isLost(map.Kids, kids)) onLost();
+  } else if (doc.isLost(map.Kids, kids)) onLost();
+  tree.room += held;
   return acc;
 }
 
@@ -275,7 +297,8 @@ async function* linkAnnotations(
   }
 }
 
-/** How many links a page makes, and whether it may make more that could not be reached. */
+/** How many links a page makes, and whether it may make more that could not be reached, or that the bound on the work
+ *  kept from being looked for. */
 export async function linkCount(
   doc: PdfDoc,
   pageIdx: number,
@@ -286,13 +309,28 @@ export async function linkCount(
   const onLost = (): void => {
     isShort = true;
   };
-  for await (const _ of linkAnnotations(doc, pageIdx, sl, onLost)) linked++;
+  try {
+    for await (const _ of linkAnnotations(doc, pageIdx, sl, onLost)) linked++;
+  } catch (e) {
+    if (e !== WORK_SPENT) throw e;
+    onLost();
+  }
   return { linked, isShort };
 }
 
-/** The links a page makes. */
+/** The links a page makes; where the bound on the work ends them, those before it, and a note. */
 export async function pageLinks(doc: PdfDoc, pageIdx: number, using: LinkReading): Promise<RawLink[]> {
   const links: RawLink[] = [];
+  try {
+    await addPageLinks(doc, pageIdx, using, links);
+  } catch (e) {
+    if (e !== WORK_SPENT) throw e;
+    noteLinksUnread(doc);
+  }
+  return links;
+}
+
+async function addPageLinks(doc: PdfDoc, pageIdx: number, using: LinkReading, links: RawLink[]): Promise<void> {
   for await (const { subtype, map } of linkAnnotations(doc, pageIdx, using.sl)) {
     const source = { page: pageIdx, rect: rectOf(doc, map) };
     if (subtype === "FileAttachment") {
@@ -305,6 +343,7 @@ export async function pageLinks(doc: PdfDoc, pageIdx: number, using: LinkReading
       const uri = textIn(doc, action.URI);
       if (uri === null) links.push(undetermined(source, "uri-action-without-uri"));
       else {
+        doc.objs.spend(uri.length);
         const partition = classifyUri(uri);
         links.push({ partition, target: { url: uri }, source });
       }
@@ -328,7 +367,6 @@ export async function pageLinks(doc: PdfDoc, pageIdx: number, using: LinkReading
         : undetermined(source, "link-without-action-or-dest"),
     );
   }
-  return links;
 }
 
 /** A file the catalog attaches to the document as a whole: its name there, and its specification. */
@@ -337,10 +375,16 @@ export type AttachedFile = readonly [string | null, Obj];
 /** The files the catalog attaches to the document as a whole. Where they, or some, could not be looked for, it notes so. */
 export async function attachedFiles(doc: PdfDoc, sl: Slicer | null): Promise<readonly AttachedFile[]> {
   const onLost = (): void => noteLinksUnread(doc);
-  const names = doc.root ? doc.dictOf(doc.root.Names) : null;
-  if (names) return nameTreePairs(doc, names.EmbeddedFiles, sl, RANGE_LINKS_MAX, onLost);
-  if (!doc.root || doc.isLost(doc.root.Names, doc.resolve(doc.root.Names))) onLost();
-  return [];
+  const tree: Tree = { pairs: [], seen: new Set(), left: RANGE_LINKS_MAX, room: WEIGHT_MOST };
+  try {
+    const names = doc.root ? doc.dictOf(doc.root.Names) : null;
+    if (names) await nameTreePairs(doc, names.EmbeddedFiles, sl, onLost, 0, tree);
+    else if (!doc.root || doc.isLost(doc.root.Names, doc.resolve(doc.root.Names))) onLost();
+  } catch (e) {
+    if (e !== WORK_SPENT) throw e;
+    onLost();
+  }
+  return tree.pairs;
 }
 
 /** The files in the document that neither that list nor a page's annotation tells: named elsewhere, or by nothing. An
@@ -356,11 +400,16 @@ export async function otherFiles(doc: PdfDoc, sl: Slicer | null): Promise<readon
   if (!others.some(({ at }) => annotated.has(at))) return others;
   // An annotation that stands on no page makes no link of its own.
   const onPages = new Set<number>();
-  for (let page = 0; page < doc.pageCount; page++)
-    for await (const { map } of linkAnnotations(doc, page, sl)) {
-      const at = attachedBy(doc, map);
-      if (at !== null) onPages.add(at);
-    }
+  try {
+    for (let page = 0; page < doc.pageCount; page++)
+      for await (const { map } of linkAnnotations(doc, page, sl)) {
+        const at = attachedBy(doc, map);
+        if (at !== null) onPages.add(at);
+      }
+  } catch (e) {
+    // One on a page not looked at is told here too, rather than by nothing.
+    if (e !== WORK_SPENT) throw e;
+  }
   return others.filter(({ at }) => !onPages.has(at));
 }
 
@@ -373,20 +422,26 @@ export async function fileLinks(
   using: LinkReading,
 ): Promise<RawLink[]> {
   const links: RawLink[] = [];
-  for (const [name, filespec] of files) {
-    if (using.sl) await using.sl.add(1);
-    links.push(await embeddedFileRecord(doc, filespec, null, name, using));
-  }
-  for (const file of others) {
-    if (using.sl) await using.sl.add(1);
-    links.push(await streamRecord(doc, file, null, using));
+  try {
+    for (const [name, filespec] of files) {
+      if (using.sl) await using.sl.add(1);
+      links.push(await embeddedFileRecord(doc, filespec, null, name, using));
+    }
+    for (const file of others) {
+      if (using.sl) await using.sl.add(1);
+      links.push(await streamRecord(doc, file, null, using));
+    }
+  } catch (e) {
+    if (e !== WORK_SPENT) throw e;
+    noteLinksUnread(doc);
   }
   return links;
 }
 
 /** Every link of the document: each page's, then the files attached to the whole, then any other file in it; none of an
  *  encrypted one. It notes where some may be missing. */
-export async function readLinks(doc: PdfDoc): Promise<RawLink[]> {
+export async function readLinks(whole: PdfDoc): Promise<RawLink[]> {
+  const doc = whole.within();
   const using = linkReading(doc, null);
   const links: RawLink[] = [];
   // Its addresses are locked text, and a file's hash would be that of its locked bytes.
@@ -396,22 +451,55 @@ export async function readLinks(doc: PdfDoc): Promise<RawLink[]> {
     if (isShort) noteLinksUnread(doc);
     if (linked > 0) for (const l of await pageLinks(doc, pageIdx, using)) links.push(l);
   }
-  const files = await attachedFiles(doc, null);
-  for (const l of await fileLinks(doc, files, await otherFiles(doc, null), using)) links.push(l);
+  const within = whole.within();
+  const files = await attachedFiles(within, null);
+  for (const l of await fileLinks(within, files, await otherFiles(within, null), using)) links.push(l);
+  for (const part of [doc, within]) part.noteSpent(false);
   return links;
 }
 
 /** A link with the text under it, `placed` being its page's glyphs. */
-export const anchored = async (link: RawLink, placed: Placed | null, sl: Slicer | null): Promise<PdfLink> =>
-  ({ ...link, anchor: await anchorOf(link.source ? placed : null, link.source, sl) }) as PdfLink;
+export async function anchored(doc: PdfDoc, link: RawLink, placed: Placed | null, sl: Slicer | null): Promise<PdfLink> {
+  let anchor: AnchorText;
+  try {
+    anchor = await anchorOf(doc, link.source ? placed : null, link.source, sl);
+  } catch (e) {
+    if (e !== WORK_SPENT) throw e;
+    anchor = { text: null, why: "text-not-read", tier: 1 };
+  }
+  return { ...link, anchor } as PdfLink;
+}
+
+// The ink points of a page's glyphs, two figures each, none for a separator or a glyph of no ink: every link of the page
+// goes through them.
+const inks = new WeakMap<Placed, Float64Array>();
+function inkOf(placed: Placed): Float64Array {
+  let ink = inks.get(placed);
+  if (ink === undefined) {
+    ink = new Float64Array(2 * placed.pieces.length).fill(Number.NaN);
+    for (let i = 0; i < placed.pieces.length; i++) {
+      const box = placed.boxes[i];
+      if (box && !/^\s*$/.test(placed.pieces[i]!)) ink.set(box.c, 2 * i);
+    }
+    inks.set(placed, ink);
+  }
+  return ink;
+}
 
 // A glyph met by a link's rectangle is a sixteenth of a slice's unit, told this many at a time.
 const GLYPHS_STEP = 1024;
 const GLYPHS_A_UNIT = 16;
+// How many are compared at the cost of one byte read.
+const GLYPHS_A_BYTE = 32;
 
 /** The text tier 1 shows under a link: each glyph whose ink point lies in the rectangle, in showing order, anything
  *  between two such glyphs one space, trimmed; `why` names what keeps the reading from being complete. */
-async function anchorOf(placed: Placed | null, source: LinkSource, sl: Slicer | null): Promise<AnchorText> {
+async function anchorOf(
+  doc: PdfDoc,
+  placed: Placed | null,
+  source: LinkSource,
+  sl: Slicer | null,
+): Promise<AnchorText> {
   if (!source?.rect) return { text: null, why: "no-rect", tier: 1 };
   if (!placed) return { text: null, why: "text-not-read", tier: 1 };
   const [a, b, c, d] = source.rect;
@@ -420,15 +508,17 @@ async function anchorOf(placed: Placed | null, source: LinkSource, sl: Slicer | 
   const y0 = Math.min(b, d);
   const y1 = Math.max(b, d);
   const inside = (pt: readonly [number, number]): boolean => pt[0] >= x0 && pt[0] <= x1 && pt[1] >= y0 && pt[1] <= y1;
+  doc.objs.spend((placed.pieces.length + placed.undecodedCenters.length) / GLYPHS_A_BYTE);
+  const ink = inkOf(placed);
   let out = "";
   let gap = false;
   for (let i = 0; i < placed.pieces.length; i++) {
     if (sl && i > 0 && i % GLYPHS_STEP === 0) await sl.add(GLYPHS_STEP / GLYPHS_A_UNIT);
-    const p = placed.pieces[i]!;
-    const bx = placed.boxes[i];
-    if (bx && !/^\s*$/.test(p) && inside(bx.c)) {
+    const x = ink[2 * i]!;
+    const y = ink[2 * i + 1]!;
+    if (x >= x0 && x <= x1 && y >= y0 && y <= y1) {
       if (gap && out.length) out += " ";
-      out += p;
+      out += placed.pieces[i]!;
       gap = false;
     } else gap = true;
   }

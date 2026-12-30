@@ -1,5 +1,5 @@
-// The people and offices the registry holds, found by the names it holds for them.
-import type { EntityId } from "@civicsmith/substrate-entities";
+// The entities the registry holds, found by the names it holds for them: people and offices alone, or those of every kind.
+import type { Entity, EntityId } from "@civicsmith/substrate-entities";
 import type { Call } from "./call.ts";
 import { entitiesAfter } from "./subjects-lane.ts";
 import { type Span, type Token, wordsOf } from "./tokens.ts";
@@ -8,16 +8,17 @@ type Name = { readonly entity: EntityId; readonly name: string; readonly words: 
 
 export type NameFound = { readonly entity: EntityId; readonly name: string; readonly at: Span };
 
-const isPerson = (kind: string): boolean => kind === "person" || kind === "office";
+type Kind = Entity["kind"];
+export const isPerson = (kind: Kind): boolean => kind === "person" || kind === "office";
 
-/** Every name of a person or an office, by its first word. */
-export class PeopleNames {
+/** Every name of the entities of some kinds, by its first word. */
+export class EntityNames {
   readonly #names = new Map<string, Name[]>();
   readonly #entities = new Set<string>();
 
-  constructor(call: Call) {
+  constructor(call: Call, isWanted: (kind: Kind) => boolean) {
     for (const { id, kind, label, aliases } of entitiesAfter(call, null, null)) {
-      if (!isPerson(kind)) continue;
+      if (!isWanted(kind)) continue;
       this.#entities.add(id);
       const seen = new Set<string>();
       for (const name of [label, ...aliases]) {
@@ -28,6 +29,11 @@ export class PeopleNames {
         this.#names.set(first, [...(this.#names.get(first) ?? []), { entity: id, name, words }]);
       }
     }
+  }
+
+  /** Every name held, in one text: the same for as long as none is added, changed or withdrawn. */
+  written(): string {
+    return JSON.stringify([...this.#names.values()].flatMap((some) => some.map(({ entity, name }) => [entity, name])));
   }
 
   has(entity: string): boolean {

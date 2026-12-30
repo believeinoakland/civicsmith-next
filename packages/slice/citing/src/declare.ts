@@ -16,7 +16,7 @@ import {
   openProposalsShape,
   type ProposalHeld,
   parseAcceptance,
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
   proposedShape,
@@ -246,7 +246,7 @@ export const PARSE = {
   openSuggestedVersions: (input: unknown): Outcome<ArgsOf<typeof C.openSuggestedVersions>, "arguments_malformed"> => {
     if (typeof input !== "object" || input === null) return refuse("arguments_malformed");
     const { question, ...rest } = input as { readonly question?: unknown };
-    const given = parseOpenProposalsAsked(rest);
+    const given = parseProposalsAsked(rest);
     if (!given.ok) return given;
     return orNull(text)(question)
       ? accept({ ...given.value, question: question as string | null })
@@ -263,6 +263,9 @@ export const PARSE = {
       : refuse("arguments_malformed");
   },
   setAsideSuggestedVersion: parseSettingAside,
+  suggestedAgainst: parser<ArgsOf<typeof C.suggestedAgainst>>({
+    questions: (value) => Array.isArray(value) && value.length >= 1 && value.length <= 20 && listOf(text)(value),
+  }),
   narrowerParts: parser<ArgsOf<typeof C.narrowerParts>>({ question: text, version: orNull(text), leg: text }),
   narrowLeg: parser<ArgsOf<typeof C.narrowLeg>>(
     { question: text, leg: text, where: legIn, place: json },
@@ -288,11 +291,10 @@ export const PARSE = {
     version: orNull(text),
     project: orNull(text),
   }),
-  againstOffice: parser<ArgsOf<typeof C.againstOffice>>({ question: text, version: text }),
-  // What is said of a falsifier, and of an office, is judged by the act, which has a code for each thing wrong with it.
+  // What is said of a falsifier is judged by the act, which has a code for each thing wrong with it.
   concludeQuestion: parser<ArgsOf<typeof C.concludeQuestion>>(
-    { question: text, seen: text, version: text, falsifier: json, drafted: draftMark, againstOffice: json },
-    { acknowledged: listOf(text), limited: flag },
+    { question: text, seen: text, version: text, falsifier: json, drafted: draftMark },
+    { againstOffice: json, acknowledged: listOf(text), limited: flag },
   ),
   divideQuestion: parser<ArgsOf<typeof C.divideQuestion>>(
     { question: text, seen: text, reason: text, parts: listOf(part), acknowledged: listOf(text) },
@@ -429,9 +431,9 @@ export const acceptSuggestedForTeam: typeof C.acceptSuggestedForTeam = act(
 export const setAsideSuggestedVersion: typeof C.setAsideSuggestedVersion = act(
   "set_aside_suggested_version",
   PARSE.setAsideSuggestedVersion,
-  "terminal",
-  { asksPassword: false },
+  "reversible",
 );
+export const suggestedAgainst: typeof C.suggestedAgainst = look("suggested_against", PARSE.suggestedAgainst, null);
 
 const LEG = said("The leg's key, as a read of the question gave it.");
 export const narrowerParts: typeof C.narrowerParts = look("narrower_parts", PARSE.narrowerParts, {
@@ -458,7 +460,6 @@ export const statementsBearing: typeof C.statementsBearing = look("statements_be
   }),
 });
 
-export const againstOffice: typeof C.againstOffice = look("against_office", PARSE.againstOffice, null);
 export const concludeQuestion: typeof C.concludeQuestion = act("conclude_question", PARSE.concludeQuestion, "reasoned");
 export const divideQuestion: typeof C.divideQuestion = act("divide_question", PARSE.divideQuestion, "terminal", {
   asksPassword: false,

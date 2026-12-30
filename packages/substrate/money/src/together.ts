@@ -2,15 +2,17 @@
 // sight, whether any was left out for that, which sets include some, and what tells it that something has moved.
 import { canonicalJson, type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import type { EntityId } from "@civicsmith/substrate-entities";
+import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import type { AccountingPeriod, FactsGiven, Money, MoneyFactId, MoneySetId } from "../contract.ts";
-import { factRow, factSeen, factSight, factView, withdrawnOf } from "./facts.ts";
+import { factRow, factSeen, factSight, factsNamingParty, factView, withdrawnOf } from "./facts.ts";
 import { hypothesisFence } from "./judge.ts";
 import { accept } from "./outcome.ts";
 import { periodNow, rowNow, rowUndetermined } from "./period.ts";
-import { askedRemoved, datesRemoved } from "./removed.ts";
+import { askedRemoved, datesRemoved, factsRemoved, togetherRemoved } from "./removed.ts";
 import { json, text } from "./shapes.ts";
 import { MoneyState } from "./state.ts";
 import { CONCERN, FACT, MONEY_SET, SAME_SAID, SET_ACT, WITHDRAWAL } from "./tables.ts";
@@ -54,6 +56,31 @@ export function standingFactsOn(
       sql`SELECT * FROM ${FACT} WHERE id IN (SELECT fact FROM ${CONCERN} WHERE target IN (SELECT value FROM json_each(${listed(concerning)}))) AND (${phase} IS NULL OR phase = ${phase}) AND (${stage} IS NULL OR stage = ${stage}) AND (${kind} IS NULL OR kind = ${kind}) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
     ),
   );
+}
+
+/** What the call is told went of the facts asked of, looked for only where a file ever gave way. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function factsWent(
+  money: Money,
+  ctx: CallContext,
+  asked: Parameters<typeof C.factsWent>[2],
+): readonly RemovedNote[] {
+  const state = MoneyState.of(money).serve();
+  if (bundlesGaveWay(state.record, ctx).size === 0) return [];
+  if ("concerning" in asked)
+    return askedRemoved(
+      state,
+      ctx,
+      state.rows(
+        sql`SELECT * FROM ${FACT} WHERE id IN (SELECT fact FROM ${CONCERN} WHERE target IN (SELECT value FROM json_each(${listed(asked.concerning)}))) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
+      ),
+    );
+  if ("together" in asked) {
+    const rows = asked.together.map((id) => factRow(state, id));
+    return rows.some((row) => row === null) ? [] : togetherRemoved(state, ctx, rows as readonly Row[]);
+  }
+  const held = entityOf(state.entities, ctx, asked.party);
+  return held.ok ? factsRemoved(state, ctx, held.value.id, factsNamingParty(state, held.value.id)) : [];
 }
 
 // canon:0htwma — Each payment counted toward a contract, or left out, is a member's act with a reason, and the latest act on a fact governs

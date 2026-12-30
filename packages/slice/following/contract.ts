@@ -35,6 +35,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { BundleType, BundleView, RecordHold, VersionKey } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -55,9 +56,9 @@ import type {
 import type {
   Acceptance,
   OpenProposal,
-  OpenProposalsAsked,
   ProposalHeld,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   RouteAbsent,
   SettingAside,
@@ -678,7 +679,7 @@ export const followWordsExpungedUnderHold: (
 // canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
 // canon:v4vvtc — What is followed, and how each is read
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type PolicyWatch = {
   readonly watch: PolicyWatchId;
   readonly policy: NormId;
@@ -718,16 +719,21 @@ export type PolicyUnknown = "policy_unknown";
 /** One version of a policy's published copy, beside the one served before it: the two documents and when each was first
  *  served; how the change was judged; and whether a later version of the policy, or an override of part of it, that the
  *  call may see is held in force from a day between the two, `null` where a date needed is not stated. One the call may
- *  not see answers exactly as one not held. Neither text is changed. */
+ *  not see answers exactly as one not held. Neither text is changed.
+ *
+ *  `removed` names each document from which something read was removed that bore on `heldChange`, as `Norm` and
+ *  `InForceAnswer` of `substrate/norms` tell it: where no change is held, what said of one may have gone. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 // canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
 // canon:aqwmm5 — A policy's history is rebuilt from captures and productions, and a changed text between two captures of one address is a version
 // canon:xrm1nx — On every change both versions are kept, and a newer copy never replaces an earlier one
+// canon:tnxf4b — The removal of cited material is never silent
 export type PolicyVersion = {
   readonly before: { readonly document: InformationId; readonly at: Instant };
   readonly now: { readonly document: InformationId; readonly at: Instant };
   readonly judged: FollowJudged;
   readonly heldChange: boolean | null;
+  readonly removed: readonly RemovedNote[];
 };
 
 /** Takes a policy, a position (or `null`) and a limit, and answers each version of its published copy that differed
@@ -747,7 +753,7 @@ export const policyVersions: Op<
 // ---- proposals ----
 
 /** A follow as proposed: all that `followSubject` takes, and why. It is open until a member takes it up or sets it
- *  aside, and is open again after neither; expunged in any of the three it is gone for good. */
+ *  aside, and one set aside may be taken up later; neither puts it back among the open, and expunged in any of the three it is gone for good. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
 export type FollowProposal = {
@@ -767,7 +773,7 @@ export type FollowWork = { readonly want: string; readonly project: string | nul
 export const FOLLOW_WORK: WorkKind<FollowWork, FollowProposal> = FOLLOW_WORKImpl;
 
 /** Takes what a member wants to be told of, and asks for a follow to be worked out, answering the request's id. It goes
- *  to the members' list of work, and nothing here starts a run. Admitted to a session of a member who holds contribute
+ *  to the member's route (`kernel/work`), and nothing here starts a run. Admitted to a session of a member who holds contribute
  *  and, where a project is named, has joined it. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export const askForFollow: Op<
@@ -785,8 +791,9 @@ export const askForFollow: Op<
 > = askForFollowImpl;
 
 /** Takes a proposal and the request it answers (or `null`), judges it as `followSubject` would, and holds it, fetching
- *  nothing. One for a project is held only from a call that sees it. Admitted to a member's session and to the
- *  assistant. */
+ *  nothing. One for a project is held only from a call that sees it; the assistant's is for the project its run is over,
+ *  or for none, whatever it says. Admitted to a member's session and to the assistant. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 export const proposeFollow: Op<
@@ -796,24 +803,27 @@ export const proposeFollow: Op<
   "propose"
 > = proposeFollowImpl;
 
-/** Takes a request (`null` for any), a position and a limit, and answers the proposals not yet decided, newest first,
- *  to a call that sees the project and the standard each names. Admitted to a member's session and to the assistant. */
+/** Takes a request (`null` for any), a position and a limit, and answers the proposals not yet decided, or with
+ *  `aside` those set aside, newest first, to a call that sees the project and the standard each names; by `about`, those
+ *  alone for projects named. Admitted to a member's session and to the assistant. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const openFollowProposals: Op<
-  OpenProposalsAsked,
+  ProposalsAsked,
   FollowingPage<OpenProposal<FollowProposal>>,
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = openFollowProposalsImpl;
 
-/** No proposal of that id waits to be decided, or the call may not see all it names; they answer alike. */
+/** No proposal of that id is held, it is taken up, or set aside where the act would set it aside, or the call may not see
+ *  all it names; they answer alike. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** What is taken up names another project than the proposal's, or one where the proposal names none. It says nothing of
  *  whether that project is held. */
 export type OtherProject = "other_project";
 
-/** Takes the acceptance of a proposal and follows what it proposes as the member's own act, as `followSubject` would;
+/** Takes the acceptance of a proposal, set aside or not, and follows what it proposes as the member's own act, as `followSubject` would;
  *  the uptake is kept in the follow's history and, where the follow was made or set going by it, told with it. Admitted
  *  as `followSubject` is.
  *
@@ -837,7 +847,8 @@ export const acceptFollow: Op<
   "authored"
 > = acceptFollowImpl;
 
-/** Takes a proposal and a reason, or `null`, and sets the proposal aside for good, the act kept. Admitted to a session
+/** Takes a proposal and a reason, or `null`, and sets the proposal aside: it is no longer open, and it is
+ *  kept apart with who set it aside, when and why, until a member takes it up. Admitted to a session
  *  of a member who holds contribute and, where it is for a project, has joined it. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:9vkpjy — Every act on a project checks the actor's own position

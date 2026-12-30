@@ -1,4 +1,5 @@
-// What is proposed for following: asked for, held apart, listed, and taken up or set aside. Nothing proposed fetches
+// What is proposed for following: asked for, held apart, listed, and taken up or set aside; one set aside may be
+// taken up later. Nothing proposed fetches
 // anything or is a follow until a member's own act makes it one.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -10,8 +11,9 @@ import {
   judgeUptake,
   newProposalId,
   type OpenProposal,
-  type OpenProposalsAsked,
+  type ProposalsAsked,
   type Proposed,
+  type SetAside,
   type SettingAside,
   type WorkProposalId,
   type WorkRequestId,
@@ -44,11 +46,22 @@ export type HeldProposal = {
   readonly machine: boolean;
   readonly at: Instant;
   readonly isOpen: boolean;
+  /** Who set it aside, when and why, or `null`; and who took it up and when, or `null`. */
+  readonly aside: SetAside | null;
+  readonly taken: Omit<SetAside, "reason"> | null;
   /** The follow it was taken up as, `null` for none. */
   readonly followed: FollowId | null;
   /** What a litigation hold is asked of, `null` where any in the team covers it, as it does what is for no project. */
   readonly over: Id<string> | null;
 };
+/** What became of a proposal decided: set aside, taken up, or both. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function becameOf(row: Row): Pick<HeldProposal, "aside" | "taken"> {
+  const decided = { by: String(row.decided_by) as Actor, at: String(row.decided_at) as Instant };
+  if (row.uptake === null)
+    return { aside: { ...decided, reason: row.reason === null ? null : String(row.reason) }, taken: null };
+  return { aside: row.aside === null ? null : (JSON.parse(String(row.aside)) as SetAside), taken: decided };
+}
 const heldIn = (row: Row, isOpen: boolean): HeldProposal => ({
   id: String(row.proposal) as WorkProposalId,
   n: Number(row.n),
@@ -58,6 +71,7 @@ const heldIn = (row: Row, isOpen: boolean): HeldProposal => ({
   machine: Number(row.machine) === 1,
   at: String(row.at) as Instant,
   isOpen,
+  ...(isOpen ? { aside: null, taken: null } : becameOf(row)),
   followed: isOpen || row.followed === null ? null : (String(row.followed) as FollowId),
   over: (row.project === null || isOpen ? row.project : row.bundle) as Id<string> | null,
 });
@@ -78,10 +92,6 @@ export function proposalSeen(state: State, ctx: CallContext, asked: string): Hel
   const held = heldIn(row, open !== undefined);
   return seesAll(state, ctx, held.proposal) ? held : null;
 }
-const openSeen = (state: State, ctx: CallContext, asked: string): HeldProposal | null => {
-  const held = proposalSeen(state, ctx, asked);
-  return held?.isOpen === true ? held : null;
-};
 
 /** Judges words a member or a machine must give: that they say something, and aren't too long. */
 const wordsRefused = (words: string) => {
@@ -106,8 +116,18 @@ export async function askRun(state: State, ctx: CallContext, asked: C.FollowWork
   return { ...sent, code };
 }
 
+/** A proposal as it is held: the assistant's is for the project its run is over, by the run and never by what it says,
+ *  since its words may tell of that project; a member's own is as they say. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+function heldFor(ctx: CallContext, sent: C.FollowProposal): C.FollowProposal {
+  if (ctx.class !== "assistant") return sent;
+  return { ...sent, project: ctx.run?.context.kind === "project" ? ctx.run.context.item : null };
+}
+
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
-export async function proposeRun(state: State, ctx: CallContext, { request, proposal }: Proposed<C.FollowProposal>) {
+export async function proposeRun(state: State, ctx: CallContext, sent: Proposed<C.FollowProposal>) {
+  const { request } = sent;
+  const proposal = heldFor(ctx, sent.proposal);
   const malformed = wordsRefused(proposal.why);
   if (malformed !== null) return malformed;
   const isByName = await asksByName(state, ctx, proposal.subject);
@@ -128,42 +148,52 @@ const BATCH = 100;
  *  though the proposal was decided meanwhile, and any other is refused alike. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:m3nb22 — A count is a disclosure
-export async function openRun(state: State, ctx: CallContext, asked: OpenProposalsAsked) {
-  const { request, after } = asked;
+export async function openRun(state: State, ctx: CallContext, asked: ProposalsAsked) {
+  const { request, after, aside = false, about = null } = asked;
   const from = after === null ? null : proposalSeen(state, ctx, after);
   if (after !== null && from === null) return refuse("position_malformed");
   const limit = limitOf(asked.limit, OPERATIONS_PAGE_MAX);
   const found: HeldProposal[] = [];
   for (let n: number | null = from?.n ?? Number.MAX_SAFE_INTEGER; n !== null && found.length <= limit; ) {
     const rows = state.rows(
-      sql`SELECT * FROM ${OPEN} WHERE n < ${n} AND (${request} IS NULL OR request = ${request}) ORDER BY n DESC LIMIT ${BATCH}`,
+      aside
+        ? sql`SELECT * FROM ${DECIDED} WHERE (uptake IS NULL OR aside IS NOT NULL) AND n < ${n} AND (${request} IS NULL OR request = ${request}) ORDER BY n DESC LIMIT ${BATCH}`
+        : sql`SELECT * FROM ${OPEN} WHERE n < ${n} AND (${request} IS NULL OR request = ${request}) ORDER BY n DESC LIMIT ${BATCH}`,
     );
-    const batch = rows.map((row) => heldIn(row, true));
-    found.push(...batch.filter(({ proposal }) => seesAll(state, ctx, proposal)));
+    const batch = rows.map((row) => heldIn(row, !aside));
+    found.push(
+      ...batch.filter(
+        ({ proposal }) =>
+          (about === null || (proposal.project !== null && about.includes(proposal.project))) &&
+          seesAll(state, ctx, proposal),
+      ),
+    );
     n = batch.length < BATCH ? null : (batch.at(-1)?.n ?? null);
   }
   const page = found.slice(0, limit);
   const items = page.map(
-    ({ id, request, proposal, by, machine, at }): OpenProposal<C.FollowProposal> => ({
+    ({ id, request, proposal, by, machine, at, aside: set, taken }): OpenProposal<C.FollowProposal> => ({
       id,
       request,
       proposal,
       by,
       machine,
       at,
+      ...(set === null ? {} : { aside: set, ...(taken === null ? {} : { taken }) }),
     }),
   );
   return accept({ items, next: found.length > limit ? (page.at(-1)?.id ?? null) : null, paused: pauseNow(state) });
 }
 
-/** The proposal a member's decision is on, once it was judged who they are. */
-function toDecide(state: State, ctx: CallContext, asked: string) {
+/** The proposal a member takes up, open or set aside, once it was judged who they are. */
+function toTake(state: State, ctx: CallContext, asked: string) {
   const refused = actRefused(state, ctx);
   if (refused !== null) return refuse(refused);
-  const held = openSeen(state, ctx, asked);
-  return held === null ? refuse("proposal_unknown") : accept(held);
+  const held = proposalSeen(state, ctx, asked);
+  return held === null || held.taken !== null ? refuse("proposal_unknown") : accept(held);
 }
-/** Puts a proposal decided in the place of the open one. */
+/** Puts a proposal decided in the place of the open one; or keeps, of one set aside, who takes it up beside who had set
+ *  it aside. */
 function decided(
   state: State,
   tx: Transaction,
@@ -173,6 +203,13 @@ function decided(
 ): Instant {
   const at = state.instant();
   const { uptake, reason, followed } = how;
+  if (held.aside !== null) {
+    runIn(
+      tx,
+      sql`UPDATE ${DECIDED} SET aside = ${JSON.stringify(held.aside)}, decided_by = ${ctx.caller}, decided_at = ${at}, uptake = ${uptake}, reason = NULL, followed = ${followed}, bundle = ifnull(${followed}, project) WHERE proposal = ${held.id}`,
+    );
+    return at;
+  }
   runIn(
     tx,
     sql`INSERT INTO ${DECIDED} (proposal, n, request, project, proposed, by_actor, machine, at, decided_by, decided_at, uptake, reason, followed, bundle) SELECT proposal, n, request, project, proposed, by_actor, machine, at, ${ctx.caller}, ${at}, ${uptake}, ${reason}, ${followed}, ifnull(${followed}, project) FROM ${OPEN} WHERE proposal = ${held.id}`,
@@ -183,13 +220,13 @@ function decided(
 
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export async function acceptRun(state: State, ctx: CallContext, asked: Acceptance<C.FollowProposal>) {
-  const first = toDecide(state, ctx, asked.proposal);
+  const first = toTake(state, ctx, asked.proposal);
   if (!first.ok) return first;
   const taken = must(judgeUptake(FOLLOW_WORK, asked.taken), "how a proposal is taken up, which vouches for nothing");
   const given = taken.uptake === "as_proposed" ? first.value.proposal : taken.content;
   const isByName = await asksByName(state, ctx, given.subject);
   return actedBehind(state, ctx, (tx) => {
-    const held = toDecide(state, ctx, asked.proposal);
+    const held = toTake(state, ctx, asked.proposal);
     if (!held.ok) return held;
     const { id, machine, proposal } = held.value;
     if (given.project !== proposal.project) return refuse("other_project");
@@ -206,8 +243,9 @@ export async function acceptRun(state: State, ctx: CallContext, asked: Acceptanc
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export async function declineRun(state: State, ctx: CallContext, { proposal, reason }: SettingAside) {
   return state.transact(ctx, (tx) => {
-    const held = toDecide(state, ctx, proposal);
+    const held = toTake(state, ctx, proposal);
     if (!held.ok) return held;
+    if (!held.value.isOpen) return refuse("proposal_unknown");
     if (!joins(state, ctx, held.value.proposal.project as Id<string> | null)) return refuse("not_joined");
     const at = decided(state, tx, ctx, held.value, { uptake: null, reason, followed: null });
     return accept({ proposal: held.value.id, by: ctx.caller, at, reason });

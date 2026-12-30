@@ -2,6 +2,7 @@
 import { type Extent, extentRelation } from "@civicsmith/found-passages";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { connectionFrom, type EndMentions, type Mention } from "@civicsmith/substrate-ties";
 import type { ConnectionUnknown, Contents, ContentUnknown, PieceNamed, PortionEarns } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -43,22 +44,33 @@ export async function portionEarns(
   const read = connectionFrom(state.given.ties, ctx, connection, seen.piece.document);
   if (!read.ok) return refuse("connection_unknown");
   const { grade } = read.value.connection;
-  const { mentions } = read.value;
+  const { mentions, end } = read.value;
   const portion = seen.piece.place;
   if (mentions === null) {
     // It was made otherwise than through an entity, so that no mention places it: the whole document holds it.
-    if (portion.kind !== "document") return accept({ state: "undetermined", why: "mention_unplaced" });
+    if (portion.kind !== "document") return accept({ state: "undetermined", why: "mention_unplaced", removed: [] });
     const mention = read.value.connection.assertedBy.by === "member" ? "chosen" : "machine";
-    return accept({ state: "within", mention, place: plain(WHOLE), grade });
+    return accept({ state: "within", mention, place: plain(WHOLE), grade, removed: [] });
   }
-  return accept(earns(portion, mentions, grade));
+  // The grade is the weaker end's, so what went at the other bears on it as much.
+  const other = read.value.connection[end === "from" ? "to" : "from"];
+  const across = connectionFrom(state.given.ties, ctx, connection, other);
+  const removed = oneEach([...mentions.removed, ...((across.ok && across.value.mentions?.removed) || [])]);
+  return accept({ ...earns(portion, mentions, grade), removed });
+}
+/** One note for each letter, by its id, with the last day. */
+function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
+  const last = new Map<string, RemovedNote>();
+  for (const note of notes) if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
+  return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
 }
 
+type Earns = PortionEarns extends infer One ? (One extends unknown ? Omit<One, "removed"> : never) : never;
 function earns(
   portion: Extent,
   mentions: EndMentions,
   grade: Extract<PortionEarns, { state: "within" }>["grade"],
-): PortionEarns {
+): Earns {
   const { onPoint, by, others, more } = mentions;
   const inside = isIn(portion, onPoint);
   if (inside === null) return { state: "undetermined", why: "mention_unplaced" };

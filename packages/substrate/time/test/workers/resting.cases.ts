@@ -68,7 +68,7 @@ const witnessed = (w: World, names: { concerns?: readonly string[]; within?: str
   });
 
 export const Cases = casesObject({
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "an event and a participant that go with the document rest on it only by what cites them outside the projects":
     async (s) => {
       const w = await world(s);
@@ -92,7 +92,7 @@ export const Cases = casesObject({
       assert.deepEqual(resting(w, document(w)), []);
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "an event another attestation keeps seen rests on the document, by its own attestation or one a split left elsewhere":
     async (s) => {
       const w = await world(s);
@@ -110,7 +110,7 @@ export const Cases = casesObject({
       assert.deepEqual(resting(w, doc), [attested.id, split.id].sort());
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "what names an event seen by the document alone rests on it, until the relation is withdrawn": async (s) => {
     const w = await world(s);
     const doc = document(w);
@@ -129,7 +129,7 @@ export const Cases = casesObject({
     assert.deepEqual(resting(w, doc), [concerning.id, inside.id].sort());
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "how an event or a participant stands is told by any id it answers to": async (s) => {
     const w = await world(s);
     const [doc, hidden] = [document(w), document(w, true)];

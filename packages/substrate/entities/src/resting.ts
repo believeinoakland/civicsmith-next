@@ -6,7 +6,7 @@ import type { Entities } from "../contract.ts";
 import { EntitiesState, text } from "./state.ts";
 import { IDENTIFIER, RELATION } from "./tables.ts";
 
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const entitiesResting =
   (entities: Entities) =>
   (documents: readonly Id<string>[]): readonly Id<string>[] => {

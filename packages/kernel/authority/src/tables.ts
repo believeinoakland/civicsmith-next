@@ -152,6 +152,22 @@ export const OWNER_VOTES = table({
   ]),
 });
 
+/** The reasons given in votes to remove an owner that are still open, by voters who own the project no more: their votes
+ *  are gone from the votes, and count no more. They go once nobody's vote on that owner stands. */
+// canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
+export const HELD_REASONS = table({
+  name: "held_reasons",
+  mode: "mutable",
+  key: ["project", "entry"],
+  purge: "clear",
+  exportClass: "administrators_only",
+  bundleColumn: "project",
+  migrations: created((t) => [
+    sql`CREATE TABLE ${t} (project TEXT NOT NULL, entry TEXT NOT NULL, target TEXT NOT NULL, voter TEXT NOT NULL,
+      reason TEXT, at TEXT NOT NULL, PRIMARY KEY (project, entry))`,
+  ]),
+});
+
 // A request's asking fields are written once, and its closing fields once, by the one statement that closes it.
 // canon:q00jv7 — Requests and their answers are recorded and never edited
 export const REQUESTS = table({
@@ -213,7 +229,7 @@ export const UNDER_HOLD = table({
 export const AUTHORITY_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "head",
-  tables: [PROJECTS, PARTICIPANTS, HISTORY, OWNER_VOTES, REQUESTS, MARKS, UNDER_HOLD],
+  tables: [PROJECTS, PARTICIPANTS, HISTORY, OWNER_VOTES, HELD_REASONS, REQUESTS, MARKS, UNDER_HOLD],
   idKinds: [PROJECT_ID],
   dependsOn: [],
 });
@@ -227,6 +243,7 @@ export const AUTHORITY_READINGS: OwnerReadings = Object.freeze({
     [PARTICIPANTS.name]: SAYS_NOTHING,
     [HISTORY.name]: SAYS_NOTHING,
     [OWNER_VOTES.name]: SAYS_NOTHING,
+    [HELD_REASONS.name]: SAYS_NOTHING,
     [REQUESTS.name]: SAYS_NOTHING,
     [MARKS.name]: SAYS_NOTHING,
     [UNDER_HOLD.name]: SAYS_NOTHING,

@@ -473,6 +473,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
         {
           recordTypes: [],
           relationshipKinds: [{ name: "part_of", graded: true, hubBound: 1000, class: "evidenced" }],
+          removed: () => [],
           neighbours: (_ctx, ask) => {
             const items: Relationship[] = lines.flatMap((line, i) => {
               if (line.from !== ask.node && line.to !== ask.node) return [];

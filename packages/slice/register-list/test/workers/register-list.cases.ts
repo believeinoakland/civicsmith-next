@@ -511,7 +511,7 @@ export const Cases = casesObject({
     assert.deepEqual((await w.done("ann", lookAtRegister, fetched)).useLimit, fecTold);
     const other = await bring(w, `${text}Chen,,,6\n`, { name: "people.csv", limitedTo: [TIPS] });
     const limited = { file: { document: other.document }, inside: null, form: null };
-    // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+    // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
     assert.equal(await w.refused("ann", lookAtRegister, limited), "document_limited");
     assert.equal(await w.refused("dee", lookAtRegister, limited), "document_unknown");
     const nowhere = { file: { address: "https://team.example.org/x" }, inside: null, form: null };

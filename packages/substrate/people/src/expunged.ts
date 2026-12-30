@@ -83,6 +83,12 @@ function keepStated(
 const linedClaims = (tx: Transaction): readonly Row[] =>
   runIn(tx, sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE basis <> '{}' AND lines <> '[]' AND withdrawn_at IS NULL`);
 
+/** Whether a claim that a line of the document took with it is marked as that goes, by its row: where the line was read in
+ *  a file that gave way, of which organisations keeps nothing, though the document may be expunged itself by now. */
+const leavesMark = (state: PeopleState, row: Row, went: Went): boolean =>
+  goesWith(went, text(row.made_at)) &&
+  (went.went === "file" || readBefore(state.record, went.document, text(row.made_at) as Instant));
+
 /** Of what went, what people holds anything of. */
 function heldOf(state: PeopleState, tx: Transaction, ctx: CallContext, asked: readonly Went[]): readonly Went[] {
   const stands = state.standing();
@@ -101,8 +107,7 @@ function heldOf(state: PeopleState, tx: Transaction, ctx: CallContext, asked: re
   return asked.filter(
     (went) =>
       held.some((row) => row.document === went.document && goesWith(went, text(row.at))) ||
-      (went.went === "file" &&
-        lined.some((row) => goesWith(went, text(row.made_at)) && isLineGone(state, row, went.document, stands))),
+      lined.some((row) => leavesMark(state, row, went) && isLineGone(state, row, went.document, stands)),
   );
 }
 
@@ -146,10 +151,8 @@ function takeFacts(state: PeopleState, tx: Transaction, went: ExpungedDocument):
 function takeClaims(state: PeopleState, tx: Transaction, went: ExpungedDocument): void {
   const { document, ground, by, hold } = went;
   const stands = state.standing();
-  if (went.went === "file")
-    for (const row of linedClaims(tx))
-      if (goesWith(went, text(row.made_at)) && isLineGone(state, row, document, stands))
-        keepClaimNote(state, tx, row, stands);
+  for (const row of linedClaims(tx))
+    if (leavesMark(state, row, went) && isLineGone(state, row, document, stands)) keepClaimNote(state, tx, row, stands);
   for (const row of runIn(
     tx,
     sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE basis <> '{}' AND EXISTS (SELECT 1 FROM json_tree(json_array(json(documents), json(stated_in))) o WHERE o.atom = ${document}) ORDER BY seq`,

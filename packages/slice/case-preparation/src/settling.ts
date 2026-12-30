@@ -4,16 +4,18 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import {
   type CaseFault,
-  type CaseKept,
-  type CaseMoved,
   type CaseWant,
   CHECK_VOIDS,
   FORESEEN_VOIDS,
+  type MovedCause,
+  WANTED_AS,
+} from "@civicsmith/slice-case-check-forms";
+import {
+  type CaseKept,
+  type CaseMoved,
   judgeCase,
   judgeCaseNow,
-  type MovedCause,
   type MovedMark,
-  WANTED_AS,
   whatMoved,
 } from "@civicsmith/slice-case-checks";
 import type { QuestionId } from "@civicsmith/slice-inquiry";

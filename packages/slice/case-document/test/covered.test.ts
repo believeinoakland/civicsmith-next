@@ -46,7 +46,7 @@ const resting = (over: object = {}): CaseDocument => {
   return caseOf({ chain, materials: [...caseOf().materials, { ...LETTER, ...over } as Material] });
 };
 
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 test("a covered copy is read back with what it covers, and a reader is told of it", () => {
   const doc = resting();
   assert.deepEqual(readCaseDocument(writeCaseDocument(doc)), { ok: true, value: doc });
@@ -98,7 +98,7 @@ test("each thing a copy may leave out besides is read back, and told in words of
   assert.equal(new Set(told).size, leftOut.length);
 });
 
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 // canon:aws2cd — A published fingerprint claims these bytes, this address, this date, this chain of custody, and no more
 test("the page is told what its fingerprints are of, and whether the copy's text is there", () => {
   const page = writeCaseDocument(resting());
@@ -120,9 +120,14 @@ test("the page is told what its fingerprints are of, and whether the copy's text
 });
 
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
-test("a reader is told where neither digest nor size of a register's answer is stated", () => {
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+test("a reader is told why neither digest nor size of a register's answer, or of a file removed since, is stated", () => {
   const { file } = extract();
-  const rows = [extract({ file: { ...file, of: "answer", sha256: null, bytes: null }, leftOut: ["Street"] })];
+  const unstated = { ...file, sha256: null, bytes: null };
+  const rows = [
+    extract({ file: { ...unstated, of: "answer" }, leftOut: ["Street"] }),
+    extract({ file: { ...unstated, of: "file" } }),
+  ];
   const cited = contentLeg(REGISTER, REGISTER_ID, ROW, { passages: [rowPassage(ROW)] });
   const page = writeCaseDocument(
     caseOf({
@@ -131,4 +136,5 @@ test("a reader is told where neither digest nor size of a register's answer is s
     }),
   );
   assert.ok(page.includes(words["register.digest.not_stated"]));
+  assert.ok(page.includes(words["register.digest.removed"]));
 });

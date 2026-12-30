@@ -10,6 +10,7 @@
 //   asked         a hold stops it, no file can be reached, or
 //                 nobody says yet which documents are letters   -> leaving, a day later
 //   asked         the run was stopped before either was kept    -> asked, and asked for by itself first: it may be gone
+//   asked         more becomes known to be of its document      -> taken without that, which is leaving
 //   leaving       the text of the letter is still to be read    -> leaving, a day later, for a week at most
 //   leaving       another one asked for may be gone or not      -> leaving, a day later
 //   leaving       the document is held no more, or the sending
@@ -61,7 +62,7 @@ import {
 import type { Eyes } from "./sight.ts";
 import { add, keep, runIn, State } from "./state.ts";
 import { FORGETTING, LEAVING, PASSAGE, SENDING, TAKEN } from "./tables.ts";
-import { accept, jsonOf, must, partsFilled, spelled } from "./values.ts";
+import { accept, jsonOf, must, partsFilled, STATEMENT, spelled } from "./values.ts";
 import { keepPassages, type PassageKept } from "./write.ts";
 
 // ---- which documents ----
@@ -98,11 +99,12 @@ function knownOf(state: State, document: Id<string>, source: Id<string>): readon
 /** A document is a letter sent while the entry of a sending recorded here stands by it, and for good once a passage was
  *  taken out of it, since it holds no longer what came, though a run was stopped before that was kept. */
 // canon:ej45e4 — A member sends by the venue's own means, and records the sending with the bytes sent
-export const sentLetters: typeof C.sentLetters = (handle) => (document) => isLetter(State.of(handle), document);
-const isLetter = (state: State, document: Id<string>): boolean =>
-  takenFrom(state, document).length > 0 ||
-  sendingsStanding(state, document).length > 0 ||
-  (askedFor(state, document).length > 0 && gaveWay(state, document));
+export const lettersAsSent: typeof C.lettersAsSent = (handle) => (document) => isLetter(State.of(handle), document);
+export const isLetter = (state: State, document: Id<string>): boolean =>
+  wasCut(state, document) || sendingsStanding(state, document).length > 0;
+/** Whether a passage was taken out of a document. */
+export const wasCut = (state: State, document: Id<string>): boolean =>
+  takenFrom(state, document).length > 0 || (askedFor(state, document).length > 0 && gaveWay(state, document));
 /** What was asked for with nothing kept yet of what came of that. */
 const askedFor = (state: State, document: Id<string>): readonly Row[] =>
   state.rows(sql`SELECT source FROM ${LEAVING} WHERE document = ${document} AND asked = 1`);
@@ -122,8 +124,8 @@ function lettersIn(state: State, document: Id<string>): readonly VersionHeld[] {
   const sent = standing.length > 0 ? standing : sentBy(state, document);
   return [...new Map(sent.map(({ version }) => [version.act, version] as const)).values()];
 }
-/** The other documents that might hold a passage still that went from a letter sent, those a call sees alone: that
- *  there is another is told of none of the rest, which is nothing the letter draws on. */
+/** The documents that might hold a passage still that went from a letter sent, the letter's own among them, those a call
+ *  sees alone: that there is another is told of none of the rest, which is nothing the letter draws on. */
 export const passageElsewhere = (eyes: Eyes, text: string): readonly InformationId[] => [
   ...new Set(
     eyes.state
@@ -137,7 +139,11 @@ export const passageElsewhere = (eyes: Eyes, text: string): readonly Information
 
 // ---- the text of one ----
 
-type Parts = readonly { readonly text: string; readonly machineRead: boolean }[];
+type Parts = readonly {
+  readonly text: string;
+  readonly machineRead: boolean;
+  readonly legibility: { readonly partlyLegible: boolean } | null;
+}[];
 type Read = {
   readonly parts: Parts;
   /** Whether all that the document holds was read. */
@@ -437,14 +443,16 @@ function blanksOfOthers(state: State, sources: readonly Id<string>[], letters: r
  *  own, with those that a machine read labeled. Where those can't be read, or this copy can't tell a passage in them, its
  *  digest being under a secret that it doesn't hold, the letter's own words stand in their place, as left. So they do in
  *  the place of what a machine read, where no more than that, or nothing, was read of the letter there and the passage
- *  isn't in it as it was, so that it may stand there otherwise. */
+ *  isn't in it as it was, so that it may stand there otherwise. `mayStay`, where some of what goes may stand in them yet:
+ *  a few words of it, or what a machine read beneath a typed letter on a page that is legible in part alone, or of which
+ *  nothing says how well. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 function wordsWithout(
   state: State,
   document: Id<string>,
   read: Read | null,
   going: readonly Id<string>[],
-): PassageGoing["words"] {
+): { readonly words: PassageGoing["words"]; readonly mayStay: boolean } {
   const went = wentFrom(state, document, going);
   const versions = lettersIn(state, document);
   const sources = [...new Set([...going, ...takenFrom(state, document).map(({ source }) => source)])];
@@ -458,30 +466,36 @@ function wordsWithout(
   };
   const letters = versions.map((version) => ({ version, blanks: blanksOf(state, version, went) }));
   const blanks = [...letters.flatMap((one) => one.blanks), ...blanksOfOthers(state, sources, versions, went)];
-  const lookedThrough = (text: Bared) => located(text, blanks, ownWords(state, versions), read?.days ?? []);
+  const lookedThrough = (text: Bared, ...how: [isRead?: boolean, machine?: readonly Stretch[]]) =>
+    located(text, blanks, ownWords(state, versions), read?.days ?? [], ...how);
   const all = read === null ? null : wordsIn(read, "all");
-  const found = all === null ? null : lookedThrough(all);
+  const found = all === null || read === null ? null : lookedThrough(all, false, machineIn(read));
   const isUntold = found?.missing.some((one) => one.is === "goes" && one.secret === null) === true;
   if (read === null || all === null || found === null || isUntold)
-    return naming(wordsOfLetters(state, versions, went, false));
+    return { words: naming(wordsOfLetters(state, versions, went, false)), mayStay: false };
   const typed = wordsIn(read, "own");
-  const scanned = lookedThrough(wordsIn(read, "machine"));
+  const scanned = lookedThrough(wordsIn(read, "machine"), true);
   // The passage may stand typed elsewhere, as in an exhibit, and be misread in the letter.
   const isLost = ({ version, blanks: mine }: (typeof letters)[number]) =>
     !isTyped(state, version, typed) &&
     mine.some(({ places }) => places.some((one) => one.is === "goes" && scanned?.unsure.includes(one) !== false));
   const isAllOwn = read.isWhole && read.parts.every((one) => !one.machineRead);
   const lost = isAllOwn ? [] : letters.filter(isLost);
-  if (lost.length === 0) return naming(cutOut(all, found.found, machineIn(read)));
+  if (lost.length === 0) {
+    // A page that a machine read well leaves nothing standing otherwise than it was found.
+    const isPoorlyRead = read.parts.some((one) => one.machineRead && one.legibility?.partlyLegible !== false);
+    const isBeneath = isPoorlyRead && letters.some((one) => isTyped(state, one.version, typed));
+    return { words: naming(cutOut(all, found.found, machineIn(read))), mayStay: found.isSomeLeft || isBeneath };
+  }
   // What went before from between the lines that a machine read is named among the letter's own words.
   const named = new Set<Place>(lost.flatMap((one) => one.blanks.flatMap(({ places }) => places)));
-  const there = lookedThrough(typed)?.found ?? [];
+  const { found: there, isSomeLeft } = lookedThrough(typed) ?? { found: [], isSomeLeft: false };
   const kept = cutOut(
     typed,
     there.map((one) => (one.isNote === true && named.has(one.place) ? { ...one, isRest: true } : one)),
   );
   const words = lost.map((one) => one.version);
-  return naming([...kept, ...wordsOfLetters(state, words, went, kept.length > 0)]);
+  return { words: naming([...kept, ...wordsOfLetters(state, words, went, kept.length > 0)]), mayStay: isSomeLeft };
 }
 const wordsOfLetters = (
   state: State,
@@ -504,7 +518,7 @@ function wordsLeft(state: State, version: VersionHeld, went: Went): PassageGoing
       const mine = words[at] ?? null;
       return gone !== null ? [placeOf(gone)] : mine === null ? [] : [mine];
     });
-    return passages.flatMap((one, at) => (at === 0 ? [one] : [" ", one]));
+    return passages.flatMap((one, at) => (at === 0 ? [one] : [part.blank === STATEMENT ? "\n\n" : " ", one]));
   });
 }
 
@@ -520,31 +534,44 @@ const put = (state: State, document: Id<string>, sources: readonly Id<string>[],
     return accept(true);
   });
 };
-/** Keeps that these are asked for together, before they are. */
-const ask = (state: State, document: Id<string>, sources: readonly Id<string>[]): void => {
+/** What was known to be of each document as it was asked for (`knownOf`). */
+type Known = ReadonlyMap<Id<string>, string>;
+/** Keeps that these are asked for together, before they are, and what was known as each first was. */
+const ask = (state: State, document: Id<string>, known: Known): void => {
   state.transact(null, (tx) => {
-    for (const source of sources)
-      runIn(tx, sql`UPDATE ${LEAVING} SET asked = 1 WHERE document = ${document} AND source = ${source}`);
+    for (const [source, one] of known)
+      runIn(
+        tx,
+        sql`UPDATE ${LEAVING} SET asked = 1, known = coalesce(known, ${one}) WHERE document = ${document} AND source = ${source}`,
+      );
     return accept(true);
   });
 };
-/** Ends the waiting for what went, and keeps that it did for each that is named. */
+/** Ends the waiting for what went, and keeps that it did for each that is named, with what was `known` as it was asked for
+ *  now, or first where it was gone `before`. What became known since is still to go. */
 const end = (
   state: State,
   document: Id<string>,
   sources: readonly Id<string>[],
-  taken: { readonly named: ReadonlySet<Id<string>>; readonly elsewhere: readonly InformationId[] } | null,
+  taken: {
+    readonly named: ReadonlySet<Id<string>>;
+    readonly elsewhere: readonly InformationId[];
+    readonly known: Known;
+    readonly removed: "now" | "before";
+  } | null,
 ): void => {
   state.transact(null, (tx) => {
     const text = sentBy(state, document)[0]?.version.text;
     const elsewhere = JSON.stringify(taken?.elsewhere ?? []);
     for (const source of sources) {
+      const [{ first = null } = {}] = state.rows(
+        sql`SELECT known AS first FROM ${LEAVING} WHERE document = ${document} AND source = ${source}`,
+      );
       runIn(tx, sql`DELETE FROM ${LEAVING} WHERE document = ${document} AND source = ${source}`);
-      if (text !== undefined && taken?.named.has(source) === true)
-        add(tx, TAKEN, {
-          ...{ document, source, outgoing: text, elsewhere },
-          known: JSON.stringify(knownOf(state, document, source)),
-        });
+      if (text === undefined || taken?.named.has(source) !== true) continue;
+      const known = (taken.removed === "before" ? first : null) ?? taken.known.get(source) ?? "[]";
+      add(tx, TAKEN, { document, source, outgoing: text, elsewhere, known });
+      leave(state, tx, { source });
     }
     return accept(true);
   });
@@ -575,15 +602,22 @@ async function takeOut(
     end(state, document, sources, null);
     return false;
   }
-  ask(state, document, sources);
+  // As the words are given, since more may become known while the file is made anew.
+  const known: Known = new Map(sources.map((one) => [one, JSON.stringify(knownOf(state, document, one))]));
+  ask(state, document, known);
   const { withholding } = state.given;
-  const remove = (from: Read | null) =>
-    removePassage(withholding, ctx, { document, words: wordsWithout(state, document, from, [...named]) });
+  const remove = async (from: Read | null) => {
+    const { words, mayStay } = wordsWithout(state, document, from, [...named]);
+    const removed = await removePassage(withholding, ctx, { document, words });
+    if (!removed.ok) return removed;
+    const { elsewhere } = removed.value;
+    return accept({ ...removed.value, elsewhere: mayStay ? [document, ...elsewhere] : elsewhere });
+  };
   let done = await remove(read === "waiting" ? null : read);
   // More words than a copy can have: the letter's alone are left.
   if (!done.ok && done.code.startsWith("over_limit_")) done = await remove(null);
   if (done.ok) {
-    end(state, document, sources, { named, elsewhere: done.value.elsewhere });
+    end(state, document, sources, { named, known, ...done.value });
     return false;
   }
   // One that is a letter all the same is asked of before the root registers the reader that says so.

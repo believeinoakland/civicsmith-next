@@ -19,20 +19,19 @@ const table = (
       purge: "clear",
       exportClass: "exported",
       bundleColumn: null,
-      migrations: [{ step: 1, statements: create }],
       ...more,
+      migrations: [{ step: 1, statements: create }, ...(more.migrations ?? [])],
     }),
     `the table ${name}`,
   );
 
 // ---- acts and their words ----
 
-/** Each act here, by whom and when: the one place that says either. `bundle` is the text or the team's template it was
- *  on, `null` for a review of a starter one. */
+/** Each act here, by whom and when: the one place that says either. `bundle` is the text it was on. */
 export const ACT = table(
   "act",
   (t) => [
-    sql`CREATE TABLE ${t} (act TEXT NOT NULL UNIQUE, bundle TEXT, did TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (act TEXT NOT NULL UNIQUE, bundle TEXT NOT NULL, did TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
   ],
   { key: ["act"], bundleColumn: "bundle" },
 );
@@ -40,7 +39,7 @@ export const ACT = table(
 export const SAID = table(
   "said",
   (t) => [
-    sql`CREATE TABLE ${t} (act TEXT NOT NULL, slot TEXT NOT NULL, bundle TEXT, drafted TEXT, UNIQUE (act, slot))`,
+    sql`CREATE TABLE ${t} (act TEXT NOT NULL, slot TEXT NOT NULL, bundle TEXT NOT NULL, drafted TEXT, UNIQUE (act, slot))`,
   ],
   { key: ["act", "slot"], bundleColumn: "bundle" },
 );
@@ -48,39 +47,9 @@ export const SAID = table(
 export const WORDS = table(
   "words",
   (t) => [
-    sql`CREATE TABLE ${t} (act TEXT NOT NULL, slot TEXT NOT NULL, bundle TEXT, words TEXT NOT NULL, UNIQUE (act, slot))`,
+    sql`CREATE TABLE ${t} (act TEXT NOT NULL, slot TEXT NOT NULL, bundle TEXT NOT NULL, words TEXT NOT NULL, UNIQUE (act, slot))`,
   ],
   { mode: "mutable", key: ["act", "slot"], bundleColumn: "bundle" },
-);
-
-// ---- templates ----
-
-/** A team's template: `act` first wrote it and gave its title, `retired` ended it. */
-export const TEMPLATE = table(
-  "template",
-  (t) => [
-    sql`CREATE TABLE ${t} (template TEXT PRIMARY KEY, kind TEXT NOT NULL, use TEXT NOT NULL, purpose TEXT, profiles TEXT, act TEXT NOT NULL, retired TEXT)`,
-  ],
-  { mode: "mutable", key: ["template"], bundleColumn: "template" },
-);
-/** A version of a team's template: what it was made from; `starter_born`, fixed as it is written, whether at whatever
- *  remove that is a starter one (rule: the label); and whether a member has it in use. */
-export const TEMPLATE_VERSION = table(
-  "template_version",
-  (t) => [
-    sql`CREATE TABLE ${t} (template TEXT NOT NULL, version INTEGER NOT NULL, act TEXT NOT NULL UNIQUE, made_from TEXT, starter_born INTEGER NOT NULL, in_use INTEGER NOT NULL, PRIMARY KEY (template, version))`,
-  ],
-  { mode: "mutable", key: ["template", "version"], bundleColumn: "template" },
-);
-/** A review a member recorded of a version, of a starter one too, which its digest names beside its number. `own` is
- *  whether it is the member's, or a professional's they recorded. */
-export const REVIEW = table(
-  "review",
-  (t) => [
-    sql`CREATE TABLE ${t} (act TEXT NOT NULL UNIQUE, bundle TEXT, template TEXT NOT NULL, version INTEGER NOT NULL, digest TEXT, own INTEGER NOT NULL, as_lawyer INTEGER NOT NULL, found TEXT NOT NULL, whole INTEGER NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_template ON ${t} (template, version)`,
-  ],
-  { key: ["act"], bundleColumn: "bundle" },
 );
 
 // ---- texts ----
@@ -114,7 +83,8 @@ export const FILL = table(
   ],
   { key: ["outgoing", "version", "blank"], bundleColumn: "outgoing" },
 );
-/** Each passage of documents in a blank of a version, in its order (`place`), by the document whose words it is, which is
+/** Each passage of documents in a blank of a version, a statement of Civicsmith's being one of all whose words or amounts it gives,
+ *  or of the text itself where it gives none, in its order (`place`), by the document whose words it is, which is
  *  the one that another letter of the team's had them from where they came out of that: of several (`source`) for a
  *  value that a member changed, for words that two documents have, or where it can't be told which has them. `length` and `digest`, of its letters, digits and
  *  marks alone, stretch by stretch, tell it in the document of a letter that was sent, under a secret (`MARK_KEY`), once
@@ -128,6 +98,17 @@ export const PASSAGE = table(
     sql`CREATE INDEX ${t}_by_source ON ${t} (source)`,
   ],
   { mode: "mutable", key: ["outgoing", "version", "blank", "place", "source"], bundleColumn: "outgoing" },
+);
+/** Each statement of Civicsmith's that a version places, in its order: of which determination, norm and portion; the
+ *  documents it was worked out from, and the passages of them, by their places alone. Its words are the passage of the
+ *  blank `statement` at the same place, by the documents whose words or amounts it gives. No outcome is kept here. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+export const OUTGOING_STATEMENT = table(
+  "outgoing_statement",
+  (t) => [
+    sql`CREATE TABLE ${t} (outgoing TEXT NOT NULL, version INTEGER NOT NULL, place INTEGER NOT NULL, determination TEXT NOT NULL, norm TEXT NOT NULL, portion TEXT, documents TEXT NOT NULL, pieces TEXT NOT NULL, UNIQUE (outgoing, version, place))`,
+  ],
+  { key: ["outgoing", "version", "place"], bundleColumn: "outgoing" },
 );
 /** What a member said of a sentence of a version, which its key names (`sentenceKey`): how it is stated and how it was
  *  resolved. Why it stands is a slot of the version's act. Once words of the sentence are removed its key goes too,
@@ -149,7 +130,8 @@ export const CITE = table(
   { key: ["outgoing", "version", "mark", "cite"], bundleColumn: "outgoing" },
 );
 /** A reason that stood as a sentence was resolved, by which it is told whether one came later. Its phrase is a slot of
- *  the version's act; `proposal` is the one it came by, which a copy put back holds no more. */
+ *  the version's act, but of a proposal that is one project's; `proposal` is the one it came by, which a copy put back
+ *  holds no more. */
 export const COVERED = table(
   "covered",
   (t) => [
@@ -275,12 +257,13 @@ export const EXPUNGED = declareExpungedTables();
 
 /** What is still to be taken out of the document of a letter that was sent, by the document whose words it is, and when
  *  that is next tried; how often it was put off because the text of the letter was still to be read (`waited`); and
- *  whether it was `asked` for with nothing kept yet of what came of that. A copy put back works it out anew
+ *  whether it was `asked` for with nothing kept yet of what came of that, with the passages that were `known` to be of that
+ *  document as it first was (`TAKEN`), since only those are gone if it went then. A copy put back works it out anew
  *  (`followCopy`). */
 export const LEAVING = table(
   "leaving",
   (t) => [
-    sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, again_at TEXT NOT NULL, waited INTEGER NOT NULL, asked INTEGER NOT NULL, PRIMARY KEY (document, source))`,
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, again_at TEXT NOT NULL, waited INTEGER NOT NULL, asked INTEGER NOT NULL, known TEXT, PRIMARY KEY (document, source))`,
   ],
   { mode: "mutable", key: ["document", "source"], bundleColumn: "document", exportClass: "never" },
 );
@@ -299,7 +282,11 @@ export const PROPOSAL = table(
     sql`CREATE TABLE ${t} (proposal TEXT NOT NULL UNIQUE, outgoing TEXT NOT NULL, version INTEGER NOT NULL, request TEXT, machine INTEGER NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_text ON ${t} (outgoing)`,
   ],
-  { key: ["proposal"], bundleColumn: "outgoing", exportClass: "never" },
+  {
+    ...{ key: ["proposal"], bundleColumn: "outgoing", exportClass: "never" },
+    // The project that the assistant's run was over, which alone is told of the proposal; `NULL` for any other.
+    migrations: [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN project TEXT`] }],
+  },
 );
 /** What a proposal says: its sentences, each by its key and with why (`SentenceProposed`). */
 export const PROPOSED = table(
@@ -314,21 +301,7 @@ export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMA
 });
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
-  ...[
-    ACT,
-    SAID,
-    WORDS,
-    TEMPLATE,
-    TEMPLATE_VERSION,
-    REVIEW,
-    OUTGOING,
-    OUTGOING_VERSION,
-    FILL,
-    PASSAGE,
-    MARK,
-    CITE,
-    COVERED,
-  ],
+  ...[ACT, SAID, WORDS, OUTGOING, OUTGOING_VERSION, FILL, PASSAGE, OUTGOING_STATEMENT, MARK, CITE, COVERED],
   ...[
     APPROVAL,
     SENDING,

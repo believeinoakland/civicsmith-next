@@ -71,7 +71,7 @@ export const Cases = casesObject({
       assert.equal(again?.is, "composed", "nothing is shown to an answer that has ended");
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a document counts as confidential as it stands at each asking, and where its source may not be told": async (
     state,
     env,

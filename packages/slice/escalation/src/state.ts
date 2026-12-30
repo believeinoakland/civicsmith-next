@@ -23,8 +23,15 @@ const ITSELF = must(parseActor("escalation"), "the package's own name as an acto
 
 export class State {
   readonly given: C.EscalationStart;
-  constructor(given: C.EscalationStart) {
+  /** The call it answers now, `null` for none, by which what that call worked out is found again (`once.ts`). */
+  readonly within: CallContext | null;
+  constructor(given: C.EscalationStart, within: CallContext | null = null) {
     this.given = given;
+    this.within = within;
+  }
+  /** The same, while it answers a call. */
+  during(within: CallContext): State {
+    return new State(this.given, within);
   }
   static of(handle: C.Escalations | State): State {
     if (!(handle instanceof State)) throw new TypeError("escalation: not a handle of startEscalation");

@@ -12,7 +12,7 @@ import type { WorkProposalId } from "@civicsmith/kernel-work";
 import type { CitationRefused, CitedPassage, DocumentId, UncheckedBound } from "@civicsmith/substrate-entities";
 import type { DatedFact, DatedFactId, DatedFactKind, DocumentDated, DrawnFor } from "../contract.ts";
 import { mayCite } from "./citing.ts";
-import { orderOfMany, plain, readDate } from "./dates.ts";
+import { dayNamed, orderOfMany, plain, readDate } from "./dates.ts";
 import {
   DATED_FACT_KINDS,
   parseAskForDate,
@@ -39,7 +39,7 @@ import {
   text,
   uncheckedOf,
 } from "./shapes.ts";
-import { rowsIn, runIn, type TimeState } from "./state.ts";
+import { rowsIn, runIn, seesProject, type TimeState } from "./state.ts";
 import { ATTESTATION, DATED_FACT, DRAWN_FOR, EARNED, PROPOSAL, STALE } from "./tables.ts";
 
 export type Given = {
@@ -121,13 +121,16 @@ export function drawingsSeen(
   for (const row of rowsIn(
     state,
     tx,
-    sql`SELECT d.fact, d.asked_by, d.proposal, d.member, d.author, d.made_at, p.id AS proposed, p.request FROM ${DRAWN_FOR} d LEFT JOIN ${PROPOSAL} p ON d.proposal = 1 AND p.id = d.asked_by WHERE d.document = ${document} ORDER BY d.write_order`,
+    sql`SELECT d.fact, d.asked_by, d.proposal, d.member, d.author, d.made_at, p.id AS proposed, p.request, p.project FROM ${DRAWN_FOR} d LEFT JOIN ${PROPOSAL} p ON d.proposal = 1 AND p.id = d.asked_by WHERE d.document = ${document} ORDER BY d.write_order`,
   )) {
     const [asked, by] = [text(row.asked_by), text(row.author)];
     const proposal = Number(row.proposal) === 1;
     const member = Number(row.member) === 1;
     const told = proposal
-      ? by === ctx.caller || (row.proposed !== null && (row.request === null || sees(text(row.request))))
+      ? by === ctx.caller ||
+        (row.proposed !== null &&
+          (row.request === null || sees(text(row.request))) &&
+          (row.project === null || seesProject(ctx, text(row.project))))
       : member
         ? by === ctx.caller
         : sees(asked);
@@ -449,18 +452,18 @@ export function datedFactOfRun(state: TimeState, ctx: CallContext, id: DatedFact
 // canon:gfac3f — A dated fact is one of a closed list of kinds
 const MADE: readonly DatedFactKind[] = ["adopted", "signed", "entered", "issued", "published", "edited"];
 
-/** How any two of the documents given stand in order by the dates both state of their making, kind by kind, a member's
- *  date standing in, of no kind, for one that states none. Their dates are read once, in one statement, those marked
- *  stale left out, however many pairs are then asked about. */
-// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
-// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
-export function statedOrderRun(
+type DateMade = { readonly kind: string; readonly value: DateTime };
+
+/** The dates of their making that the documents given state, those marked stale left out, by the document: none for one
+ *  that states none or that the call may not see. They are read once, in one statement. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function datesMade(
   state: TimeState,
   ctx: CallContext,
   documents: readonly DocumentId[],
-): (first: DocumentId | DocumentDated, second: DocumentId | DocumentDated) => "earlier" | "later" | "undetermined" {
+): ReadonlyMap<string, readonly DateMade[]> {
   const seen = [...new Set(documents)].filter((document) => state.sees(ctx, document));
-  const madeOn = new Map<string, { readonly kind: string; readonly value: DateTime }[]>();
+  const madeOn = new Map<string, readonly DateMade[]>();
   const stated = state.rows(
     sql`SELECT f.document, f.made_at, f.kind, f.value, f.precision, f.zone FROM ${DATED_FACT} f WHERE f.document IN (SELECT value FROM json_each(${canonicalJson(seen)})) AND f.kind IN (SELECT value FROM json_each(${canonicalJson(MADE)})) AND NOT EXISTS (SELECT 1 FROM ${STALE} s WHERE s.fact = f.id)`,
   );
@@ -473,6 +476,34 @@ export function statedOrderRun(
     const dates = madeOn.get(text(row.document)) ?? [];
     madeOn.set(text(row.document), [...dates, { kind: text(row.kind), value }]);
   }
+  return madeOn;
+}
+
+/** The one day on which each document given was made or given out, by those dates. */
+// canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
+export function ownDaysRun(
+  state: TimeState,
+  ctx: CallContext,
+  documents: readonly DocumentId[],
+): readonly (string | null)[] {
+  const madeOn = datesMade(state, ctx, documents);
+  return documents.map((document) => {
+    const [day, ...others] = new Set((madeOn.get(document) ?? []).map(({ value }) => dayNamed(value)));
+    return day === undefined || others.length > 0 ? null : day;
+  });
+}
+
+/** How any two of the documents given stand in order by the dates both state of their making, kind by kind, a member's
+ *  date standing in, of no kind, for one that states none. Their dates are read once, however many pairs are then asked
+ *  about. */
+// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+export function statedOrderRun(
+  state: TimeState,
+  ctx: CallContext,
+  documents: readonly DocumentId[],
+): (first: DocumentId | DocumentDated, second: DocumentId | DocumentDated) => "earlier" | "later" | "undetermined" {
+  const madeOn = datesMade(state, ctx, documents);
   const asked = new Set<string>(documents);
   const datesOf = (
     side: DocumentId | DocumentDated,

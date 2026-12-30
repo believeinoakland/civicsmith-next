@@ -114,7 +114,7 @@ export const producer = (state: ContradictionState): ItemProducerSpec => ({
     // One candidate may give several items, so a position holds the candidate and how many of its items were read.
     let skipped = after === null ? 0 : Number(index);
     for (const row of newestFirst(state, after === null ? from.value : from.value + 1)) {
-      const one = candidateRead(row);
+      const one = candidateRead(state, row);
       const all = (seesWhole(eyes, one) ? [] : unseenItems(eyes, one)) as unknown as readonly Item[];
       const start = one.n === from.value ? skipped : 0;
       skipped = 0;

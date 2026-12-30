@@ -40,6 +40,7 @@ type Met = Codes<
   | At<Provenance.ImportedEdition, "route">
   | At<Provenance.PartOfRegister, "route">
   | At<Provenance.PartOfRegister, "fileOf">
+  | At<Provenance.SourceStated, "said">
   | Provenance.ContainerTooDeep
   | At<Provenance.DetermineAuthorityArgs, "outcome.status">
 >;
@@ -48,6 +49,7 @@ type Met = Codes<
 const UNMET = {
   act: "shape",
   not_told: "between_programs",
+  digest: "between_programs",
 } as const satisfies Unworded<Met>;
 
 export const provenance = vocabulary<Met, typeof UNMET>()({
@@ -94,6 +96,7 @@ export const provenance = vocabulary<Met, typeof UNMET>()({
   file: "The whole file",
   file_in_archive: "One file inside an archive",
   answer: "Its site's answer to a question",
+  removed: "What it was made from was removed for good.",
   container_too_deep: "It lies inside too many archives.",
   determined: "Determined",
   undetermined: "Undetermined",

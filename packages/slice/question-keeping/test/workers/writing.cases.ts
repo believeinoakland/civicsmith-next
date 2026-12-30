@@ -434,8 +434,13 @@ export const Cases = casesObject({
       const accepted = value(moved(written, "accepted"));
       assert.deepEqual([accepted.versions[0]?.state, accepted.versions[0]?.moved?.by], ["accepted", "ann"]);
       assert.equal(code(moved(accepted, "accepted")), "state_unchanged");
-      const concluded = wrote(w, ann, accepted, "concluded", concludedOn(a));
+      // One kept while members were still asked whether an office broke a rule: their answer is read by nobody.
+      const { conclusion } = concludedOn(a);
+      const answered = { ...(conclusion as NonNullable<typeof conclusion>), againstOffice: { against: false } };
+      const concluded = wrote(w, ann, accepted, "concluded", { conclusion: answered });
+      assert.match(value(readOwnFile(w.start.record, ann, concluded.id, "held.json")).text, /"againstOffice"/);
       assert.deepEqual([concluded.state, concluded.conclusion?.adopted], ["concluded", true]);
+      assert.equal("againstOffice" in (concluded.conclusion ?? {}), false);
       assert.deepEqual(moved(concluded, "rejected"), {
         ok: false,
         code: "version_concluded_on",

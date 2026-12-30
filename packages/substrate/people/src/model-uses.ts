@@ -16,7 +16,7 @@ const at = either("The date read on.", [
 export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
   person_at: {
     purpose:
-      "Read a person as of a date: the posts and facts that held then. `removed`, of the facts, and `linesRemoved`, of the posts, name a letter from which something read there was removed, and the day: say so.",
+      "Read a person as of a date: the posts and facts that held then. `removed`, of the facts, and `linesRemoved`, of the posts, name a document from which something read there was removed, and the day: say so.",
     args: record("The person and the date.", { person, at }),
   },
   person_facts_of: {
@@ -26,12 +26,12 @@ export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
   },
   person_facts_removed: {
     purpose:
-      "Read whether any fact read of a person went because a passage of a letter was removed: `removed` names the letter and the day, and is empty where nothing did.",
+      "Read whether any fact read of a person went because a document, or a passage of one, was removed: `removed` names the document and the day, and is empty where nothing did.",
     args: onePerson,
   },
   identity_of: {
     purpose:
-      "Read which other records members judged to be the same person as this one, or not. `removed` names a letter from which what such a judgment rested on was removed, and the day: say so.",
+      "Read which other records members judged to be the same person as this one, or not. `removed` names a document from which what such a judgment rested on was removed, and the day: say so.",
     args: onePerson,
   },
   same_person_candidates: {

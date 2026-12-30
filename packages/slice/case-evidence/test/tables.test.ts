@@ -71,11 +71,15 @@ test("what confirms a document is shown, waited for, asked for in vain, or not a
   });
 });
 
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
-test("a look through a document counts until the document is read otherwise", () => {
-  const all = ([null, "first", "second"] as const).map((over): LookFacts => ({ over, now: "second" }));
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+test("a look counts until the document is read otherwise, and only where it says all that is asked", () => {
+  const all = ([null, "first", "second"] as const).flatMap((over) =>
+    either.map((saysAll): LookFacts => ({ over, now: "second", saysAll })),
+  );
   walk<LookFacts>(LOOK_TABLE, lookStands, all, {
-    checkHomeDetails: (facts) => [{ ...facts, over: facts.now }],
+    checkHomeDetails: (facts) => [{ ...facts, over: facts.now, saysAll: true }],
     "the document is read otherwise": (facts) => [{ ...facts, now: "third" }],
+    "it is no longer known to have been public": (facts) => [{ ...facts, saysAll: false }],
+    "it comes to be public": (facts) => [{ ...facts, saysAll: true }],
   });
 });

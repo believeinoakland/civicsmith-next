@@ -67,7 +67,7 @@ export const Cases = casesObject({
     const unnamed = await opened(w, office, { to: { is: "undetermined", why: words("Nobody says who keeps them.") } });
     await recorded(w, unnamed, "sent", "2026-05-01");
     value(await said(w, unnamed, "to", { to }));
-    assert.deepEqual((await shown(w, unnamed)).to, { ...to, heldBy: null });
+    assert.deepEqual((await shown(w, unnamed)).to, { ...to, heldBy: null, holderRemoved: [] });
 
     const again = await said(w, action, "tier", { tier: "undetermined" }, "As before.");
     assert.equal(again.ok ? "accepted" : again.code, "nothing_changed");
@@ -118,7 +118,7 @@ export const Cases = casesObject({
       assert.deepEqual(await refused(w, action, write), ["entry_unknown", [sent], ["planned"]]);
   },
   // canon:1j8n2m — A records request and its reply are one round trip
-  // canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
+  // canon:4vgeqc — A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
   "a sending answers a reply, and a question arises from a silence or a sending as from a reply": async (
     state,
     env,

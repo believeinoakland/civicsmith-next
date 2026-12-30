@@ -26,6 +26,7 @@
 // | `waived` | a member waived it |
 // | `met`, `met_late` | a member recorded the day; late only if that is after the latest day it may fall on |
 // | `nothing_owed` | what it depended on was canceled |
+// | `source_ended` | the law it rests on, or the portion of it, ended before it fell due (rule: a date whose law ended) |
 // | `undetermined` | it can't be told, with why in `due`: its rule, its event or its calendar can't be read, or doesn't settle a day; an event that the call may not see can't be read |
 // | `overdue` | the latest day it may fall on has passed |
 // | `possibly_overdue` | the earliest has passed, and the latest hasn't |
@@ -35,8 +36,34 @@
 // reads `overdue`; again only where what it is counted from moved it later and that day passed too. While its action
 // has ended none is told; reopened, one that passed meanwhile is told, once.
 //
+// Rule: a date whose law ended. It is owed no more once that law's last day in force has passed, where the first day it may
+// fall on comes after that; `ended` says which norm, which portion where that alone ended, and what day. What fell due by
+// that day stays, as do a date that was met, though it is never called late, and whatever was sent. A date rests on the law it names, by the norm that the
+// action's list holds for it; one that a law sets and that names none, on all the laws of the list, and goes once every
+// one has ended; and where the list holds no norm for it, on what the adopted duties that are the same date rest on
+// (`startedBy`), and goes once each has ended. A promise, a window, the other side's own day or a day before an event
+// goes only where it names a law. Whether a norm has ended is told by `normEnded` of `substrate/obligations` alone, as
+// the call sees the norm: a doubt, an amendment, a renewal or a supersession takes nothing away; and whoever may not see
+// the end reads the date as without it, and is told when it passes.
+//
+// Rule: what is told of a law that ended. One item for each action that goes on and each norm that a law of its list
+// names, or that a date of it went by; and one for each portion that a date went by, where the law itself goes
+// on. It is worked out at each read, and nothing here keeps that it was told: what a member did with it is kept under its key, which is the action, the norm, the last day and the portion:
+//
+// | What happens | The item |
+// |---|---|
+// | the law's last day passes, or a member records an end that is past, one before the action was started too | comes, once, saying which dates it takes away, or that it takes none |
+// | an action is started under a law that has ended, or one is put on its list | the same |
+// | a member acknowledges it | is gone for them for good |
+// | the action ends, or the law leaves its list | goes; the same one comes back with either, still acknowledged |
+// | the end is corrected to another day | goes, and another comes, for what was told wasn't so |
+// | the end turns out to be none | goes; its dates read as before it, and one that has passed is told as any is |
+// | the law ends again on the same day | is the same one |
+// | a date is stated later that goes by the same end | is the same one, and that date's own reading tells it |
+//
 // Rule: who tells of a date. One day gives a member one item. An adopted duty of which the date is an occurrence
-// (`startedBy` of `substrate/obligations`) tells it to whoever may see that duty; else this package does, for a step's
+// (`startedBy` of `substrate/obligations`) tells it to whoever may see that duty, unless the duty's own source ended
+// before the day; else this package does, for a step's
 // own day too where the action was started for the step. Whoever can't see the duty is told here, since they would be
 // told by nobody. Who is told of an action's passed date is `toldOfAction` of `slice/action`.
 //
@@ -57,6 +84,7 @@
 // told of its own refusal is passed on whole.
 
 import type { Jurisdiction, When } from "@civicsmith/found-civil-time";
+import type { PortionPath } from "@civicsmith/found-passages";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { RestingReader } from "@civicsmith/intake-withholding";
 import type {
@@ -83,6 +111,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -147,6 +176,7 @@ import type {
   NothingChanged,
   NothingThere,
   PositionMalformed,
+  Reason,
   ReceivedAsked,
   RegistrationRefused,
   ReplyRefused,
@@ -155,6 +185,7 @@ import type {
   SentAsked,
   SlotFilled,
   StatedRefused,
+  StatementShown,
   TextMalformed,
   TooMany,
   Wording,
@@ -180,9 +211,9 @@ import type {
   VenueUnknown,
 } from "@civicsmith/substrate-calendar";
 import type { AsJson, Entities, EntityUnknown } from "@civicsmith/substrate-entities";
-import type { Norms, NormUnknown } from "@civicsmith/substrate-norms";
-import type { ObligationId, Obligations, OccurrenceKey } from "@civicsmith/substrate-obligations";
-import type { EventUnknown } from "@civicsmith/substrate-time";
+import type { NormId, Norms, NormUnknown } from "@civicsmith/substrate-norms";
+import type { ObligationId, Obligations, OccurrenceKey, SourceEnded } from "@civicsmith/substrate-obligations";
+import type { EventUnknown, Time } from "@civicsmith/substrate-time";
 
 import {
   actionDeadlines as actionDeadlinesImpl,
@@ -276,6 +307,7 @@ export type ActionDatesStart = {
   readonly steps: Steps;
   readonly norms: Norms;
   readonly calendar: Calendar;
+  readonly time: Time;
   readonly entities: Entities;
   readonly obligations: Obligations;
   readonly contribute: ContributeReader;
@@ -441,7 +473,7 @@ export const settleClock: Op<
   {
     readonly clock: string;
     readonly as: { readonly met: string } | { readonly waived: true } | { readonly open: true };
-    readonly why: Wording | null;
+    readonly why: Reason | null;
   },
   { readonly clock: ClockShown },
   ActRefused | ClockUnknown | ClockSettled | DayMalformed,
@@ -449,12 +481,13 @@ export const settleClock: Op<
 > = settleClockImpl;
 
 /** How a dated entry stands, worked out at each read (rule: how a date stands). */
-// canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
+// canon:4vgeqc — A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
 // canon:7m3k4f — Dates are computed in the office's local day
 // canon:jfns9s — Something is overdue on the local day, never on the day in universal time
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:8ghvb1 — Undetermined is a first-class answer
+// canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
 export type ClockStands =
   | "pending"
   | "possibly_overdue"
@@ -463,18 +496,31 @@ export type ClockStands =
   | "met_late"
   | "waived"
   | "nothing_owed"
+  | "source_ended"
   | "taken_back"
   | "undetermined";
 
+/** That the law a date rests on ended before the date fell due: its norm; `portion`, there only where the duty that
+ *  the date is rests on a portion that ended while the rest of the law went on; the last day it was in force; and whether
+ *  it is known to have been so on that day (`exact`); where it isn't, that is the latest day that may be. */
+// canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+export type DateSourceEnded = { readonly norm: NormId; readonly portion?: PortionPath } & SourceEnded;
+
 /** A dated entry as it is read: what is due; its basis and the date worked out from it, with how it was counted and
  *  whether the calendar it was counted on was confirmed; whether the law sets it, as the due date itself says; whose it
- *  is; the law it cites; how it stands, and on what day it was met; the step whose day it stands for, or `null`; the
+ *  is; the law it cites; how it stands, that the law it rests on ended before its day (rule: a date whose law ended), or
+ *  `null`, and on what day it was met; the step whose day it stands for, or `null`; the
  *  occurrence of an adopted obligation that is told in its place to this caller when the date passes, or `null` (rule:
  *  who tells of a date); who stated it and whether the machine or a rule proposed it; the day the caller asked to be
  *  reminded, theirs alone, or `null`; and whether anything of it is withheld from the call. Where that is the passage
  *  its basis cites, `basis` is `null`, and `due` gives the day, which a member stated, with a citation of `null`; where
  *  it is the event the date goes by, `due` is `null` as well, and the date, unless it is settled, reads
- *  `undetermined`. */
+ *  `undetermined`.
+ *
+ *  `removed` is what the call is told went of the event the date goes by, with a passage of a letter, or a document, removed since, and
+ *  the day (`Event.removed` of `substrate/time`): the date may then be counted from an older day of it. It is empty for
+ *  anybody else, for a date that goes by no event, and where the event is withheld; and nothing keeps it. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:7gta01 — Clock
 // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
 // canon:ppmm1n — A profile's deadline is counted in calendar or business days, saying whether a member confirmed the holiday calendar
@@ -491,6 +537,7 @@ export type ClockShown = {
   readonly owedBy: OwedBy;
   readonly law: LawShown | null;
   readonly stands: ClockStands;
+  readonly ended: DateSourceEnded | null;
   readonly metOn: string | null;
   readonly why: Written | null;
   readonly step: StepId | null;
@@ -499,13 +546,14 @@ export type ClockShown = {
   readonly statedBy: Actor;
   readonly at: Instant;
   readonly reminder: string | null;
+  readonly removed: readonly RemovedNote[];
   readonly withheld: boolean;
 };
 
 /** Takes what to list by, each `null` for any: a project, an action, whose the date is, how it stands; a position (or
  *  `null`) and a limit; and answers the dated entries the call may see, the earliest due first and those with no date
  *  last. Those of an action that has ended are listed only where the action is named. */
-// canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
+// canon:4vgeqc — A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
 // canon:fjz8my — A date that was met is shown with the same care as one that was missed
 export const clocks: Op<
   {
@@ -527,7 +575,6 @@ type RuleByKey = Extract<ClockBasis, { readonly rule: string }>;
  *  `slice/action`); and beside it what the date is if it is (`ifTheirs`), or the start it wants, so that a member learns
  *  how long the law would leave. It is never shown as that body's date. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-// canon:c1m51v — Where the law's window is short, the refusal shows the window and a quick route to a determination
 export type DueUntold = {
   readonly undetermined: true;
   readonly code: ForOfficeUntold;
@@ -537,7 +584,9 @@ export type DueUntold = {
 /** A date worked out from a profile's rule for an action's kind, kept apart until a member states it: the letter that it
  *  is counted from, or whose start isn't recorded, `null` where it goes by none; what would be stated; and the date as it is now, or that it can't be told to be the office's (`DueUntold`), when a member who knows
  *  that it is may state it. Where the rule counts from a start that nobody recorded, `anchor` is `null`, and `due` is
- *  undetermined and names the start it wants (that of `ifTheirs`, where it is untold); stated so, it is `basis_malformed`. */
+ *  undetermined and names the start it wants (that of `ifTheirs`, where it is untold); stated so, it is `basis_malformed`. `removed` is
+ *  told of the event it is counted from, as `ClockShown` tells it. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:x7ct7b — A clock entry computed from a profile is a proposal kept apart, and a member states every entry
 // canon:pmgp2e — A deadline is proposed from a rule and adopted by a member, in one act, and none is invented
 // canon:ppmm1n — A profile's deadline is counted in calendar or business days, saying whether a member confirmed the holiday calendar
@@ -550,10 +599,12 @@ export type ClockProposed = {
     readonly owedBy: OwedBy;
   };
   readonly due: AsJson<DueDate> | DueUntold;
+  readonly removed: readonly RemovedNote[];
 };
 
 /** Takes an action, and answers the dates the active profiles' rules give for its kind that nobody has stated or
- *  waived, counted from what its correspondence holds: of each request the team sent, or, where the rule is on the
+ *  waived, but for one that would fall due after the end of every law the action goes under, counted from what its
+ *  correspondence holds: of each request the team sent, or, where the rule is on the
  *  decision of an appeal, of each that asked to have an answer reconsidered. One whose start is not recorded is
  *  undetermined, and says which start it wants; so is one that counts from what no letter of the team's tells, as what
  *  was served on the team, or of which can't be told what it is about. A rule for other bodies than the
@@ -651,7 +702,6 @@ export const recordReceived: Op<
 
 /** What everything prepared from an action says of what it rests on, whole: as `slice/action` answers it at once
  *  (`DisclosureHeld`); and that a finding is another team's, with whose and their stake. */
-// canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
 export type Disclosure =
@@ -662,7 +712,7 @@ export type Disclosure =
  *  ago, or `null`; and whether a litigation hold that the call may see reaches it, `null` where that can't be told,
  *  which is shown so and never as none. */
 // canon:mydh7q — Action
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 // canon:9egx2d — The Action dashboard
 export type ActionListed = ActionBrief & {
   readonly next: ClockShown | null;
@@ -670,11 +720,13 @@ export type ActionListed = ActionBrief & {
 };
 
 /** An action as its page reads it: all that `slice/action` keeps of it, what everything prepared from it discloses
- *  with whose finding it rests on, and what a list shows. Its correspondence, its dates and its holds have reads of
+ *  with whose finding it rests on, and what a list shows. What a letter of thanks is for (`thanksFor`) names each norm that
+ *  was followed, or broken by the act undone, with the part of it that this speaks of and what wasn't looked at. Of a determination it rests on, `removed` is what the call is
+ *  told went of what that was worked out from (`BasisShown`). Its correspondence, its dates and its holds have reads of
  *  their own. */
 // canon:xh9rrm — Action
-// canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
-// canon:kcwkwe — Recognition is an action, resting on a compliant determination or a success record
+// canon:kcwkwe — Recognition is an action, resting on a compliant determination, a success record, or a cure by which the office undid the act
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 export type ActionShown = Omit<ActionHeld, "discloses"> &
   Pick<ActionListed, "next" | "held"> & { readonly discloses: readonly Disclosure[] };
 
@@ -720,7 +772,8 @@ export const actionsAtAGlance: Op<
 
 /** One act in an action's history: its id, what was done, by whom, `null` for the system, when, and the member's
  *  words or `null`; with the entry or date it concerns, or `null`. What `slice/action` keeps of its own acts, and
- *  what was done to the dates, in one row of time. Its litigation holds tell their own (`litigationHolds`). */
+ *  what was done to the dates, in one row of time. That a proposal of a run over a project was expunged is told to
+ *  whoever sees that project alone. Its litigation holds tell their own (`litigationHolds`). */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export type ActionAct = {
   readonly act: string;
@@ -781,10 +834,12 @@ export const courseOf: (
  *  for what a rule counts from, as the `due` of a date that wants one names it, or `null` where the member names none;
  *  and answers what starting it would do, before anything is written, as `judgeStated` of `slice/action` judges it:
  *  every code it would be refused with, not the first alone; its kind, as it is offered for that office; each date a
- *  profile's rule would propose, counted from there where the rule counts from that start and else undetermined, which for a claim of a breach with
- *  no determination shows how long the law leaves, beside the quick way to one; how each thing it rests on stands;
- *  what everything prepared from it would disclose; and the open actions with the same office. */
-// canon:c1m51v — Where the law's window is short, the refusal shows the window and a quick route to a determination
+ *  profile's rule would propose, counted from there where the rule counts from that start and else undetermined, which
+ *  shows how long the law leaves, whether or not there is a statement of Civicsmith's to carry; how each thing it rests on
+ *  stands, with what went of a determination's grounds since (`removed`); each statement it would carry, with the outcome
+ *  that gives; what everything prepared from it would disclose; and the open actions with the same office. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:tz8j21 — Bias is factored out of the action options, and a hunch is never shown as an option's support
 export const beforeStarting: Op<
   {
@@ -799,6 +854,7 @@ export const beforeStarting: Op<
     readonly kind: KindOffered | null;
     readonly dates: readonly ClockProposed[];
     readonly rests: readonly BasisShown[];
+    readonly states: readonly StatementShown[];
     readonly discloses: readonly Disclosure[];
     readonly openWithOffice: readonly ActionId[];
   },
@@ -855,7 +911,9 @@ export const askAboutAction: Op<
 > = askAboutActionImpl;
 
 /** Takes a proposal and holds it apart, labeled the machine's where the assistant sent it. Nothing about the action
- *  changes by it. Admitted to a member's session and to the assistant. */
+ *  changes by it. The assistant's is told, and decided on, only by a call that sees the project its run is over.
+ *  Admitted to a member's session and to the assistant. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:rdgm2h — The machine may find, compare, compute, propose and draft, labeled, and never files or sends
@@ -897,7 +955,7 @@ export type ProposalUnknown = "proposal_unknown";
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:6yerxn — A member takes every act that commits the team
 export const acceptForAction: Op<
-  Acceptance<ActionProposal> & { readonly seen: string; readonly reason: Wording | null },
+  Acceptance<ActionProposal> & { readonly seen: string; readonly reason: Reason | null },
   { readonly action: ActionShown },
   | ActRefused
   | ActionMoved
@@ -1010,6 +1068,15 @@ export type ActionReminderCode = "reminder";
  *  that is, and `dates`, how many of theirs are still to come. */
 export type MemberLeftCode = "dates_of_one_who_left";
 
+/** What an item about a law that ended says: that it did, with `source`, the norm's citation, `day`, the last day it was in
+ *  force, and `dates`, how many dates of the action are owed no more by that; `_by` where that day is the latest that may
+ *  be; and `_no_date` where no date of the action changes, which comes without `dates`. `portion_`
+ *  where a portion alone ended, which `portion` names by its path. */
+// canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+export type SourceEndedCode =
+  | ("source_ended" | "source_ended_by" | "source_ended_no_date" | "source_ended_by_no_date")
+  | ("portion_ended" | "portion_ended_by");
+
 /** The kinds of item this package puts before members, for the composition root to bind to the catalog. Each is seen
  *  only by who may see what it is about, and nothing is sent outside the queue.
  *
@@ -1024,8 +1091,12 @@ export type MemberLeftCode = "dates_of_one_who_left";
  *
  *  A Status, once, to a project's owners when a member has left it, or the team, who was the contact or the starter
  *  of actions under way with pending dates; for actions of no project, to the administrators, when the member has
- *  left the team: it names those dates. */
-// canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
+ *  left the team: it names those dates.
+ *
+ *  A Status, once, to whoever is told of an action that goes on, when a law it goes under, or a portion of one, has
+ *  ended (rule: what is told of a law that ended): it names the dates that went. It offers `stateClock`, and `changeWithReason` and `moveAction` of
+ *  `slice/action`: going on, changing or stopping stays a member's act. */
+// canon:4vgeqc — A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
 // canon:m9b3rh — An overdue date notifies once, a nearing date changes display only, and nothing repeats unless asked
 // canon:xenz0n — One date gives one reminder
 // canon:dt26kx — A deadline reminder is the member's own request, set when the option is chosen, and fires as asked
@@ -1037,6 +1108,7 @@ export const ACTION_DATES_ITEMS: readonly [
   ItemKind<DatePassedCode | DateWorkedOutCode>,
   ItemKind<ActionReminderCode>,
   ItemKind<MemberLeftCode>,
+  ItemKind<SourceEndedCode>,
 ] = ACTION_DATES_ITEMSImpl;
 
 // ---- for the packages above ----
@@ -1055,7 +1127,7 @@ export const recordSentFor: (
 ) => Outcome<EntryId, ActRefused | SentRefused, OffendingItems> = recordSentForImpl;
 
 /** Takes the handle, an open transaction, an action, a day, a member and the day they asked to be reminded of what falls
- *  due then, and keeps that reminder on the action's entry due that day, not yet settled, the first stated where several
+ *  due then, and keeps that reminder on the action's entry due that day, still owed, the first stated where several
  *  are, as `remindMe` would; and returns the entry. A reminder they have there, or answered there with none, stands
  *  instead, and the entry is returned all the same. It returns `null`, and keeps nothing, where no such entry stands, or
  *  the member has not joined the action's project, or, of an action of none, is not active: of anybody else nothing
@@ -1145,9 +1217,10 @@ export const registerOutwardActSource: (
 // ---- readers the root hands on ----
 
 /** Takes the handle, and returns what `slice/case-checks` asks for a case (`registerOutwardActs`). `read` answers
- *  the project's outward acts, each with the id of its action: each sending and each action's end, with
- *  evidence-seeking ones that claim no breach
- *  as context, those of every source registered, and the risk of its actions that claim a breach. That is
+ *  the project's outward acts, each with the id of its action: each sending, and each action's end as what the team
+ *  closed it as, since a member picks that and shows nothing for it; with evidence-seeking ones that tell of no breach
+ *  as context, those of every source registered, and the risk of its actions that tell of one, which carry a statement
+ *  that gave `not_followed`, whatever it reads since. That is
  *  `not_without_counsel` where it governs (`TierShown`) one whose risk a member stated; else `undetermined` where
  *  there is none, or nobody stated the risk of one; else the strictest that governs any. No act is of an action that
  *  may not go out (`mayGoOut` of `slice/action`), or taken back, and no reporter's name, promise or pressure is in
@@ -1236,5 +1309,5 @@ export const markableActions: (dates: ActionDates) => MarkableReader = markableA
 /** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to
  *  some projects (`registerRestingReader`): the dates, of actions seen by somebody outside those projects, whose
  *  basis cites a passage of one of the documents. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const datesResting: (dates: ActionDates) => RestingReader = datesRestingImpl;

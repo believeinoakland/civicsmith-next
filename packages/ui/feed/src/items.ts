@@ -28,7 +28,20 @@ import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { determineAuthority } from "@civicsmith/kernel-provenance";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { askForCheck, forwardTask, PACKAGE_NAME, putTaskAside, recordCheck, takeCheck } from "./declare.ts";
+import { ASKED_OVER, ASKED_SAYS, RUN_SAYS } from "./asked.ts";
+import { type Held, listedFor, mayOf, mayTake, runOf, toldOf } from "./asked-whose.ts";
+import {
+  askForCheck,
+  forwardAsked,
+  forwardTask,
+  letGoAsked,
+  PACKAGE_NAME,
+  putTaskAside,
+  recordCheck,
+  startAssistantOn,
+  takeAsked,
+  takeCheck,
+} from "./declare.ts";
 import { checkOf, isReached } from "./inbox.ts";
 import { subjectSeen } from "./reads.ts";
 import { isSession, positionAt, type State, seesBundle, whereOf } from "./state.ts";
@@ -42,7 +55,7 @@ const kind = <const Code extends string>(
   n: number,
   name: string,
   says: readonly Code[],
-  resolves: readonly AnyOp[] | "status",
+  resolves: readonly AnyOp[] | "general_resolve" | "status",
 ): ItemKind<Code> =>
   must(
     declareItemKind<Code>({
@@ -56,6 +69,9 @@ const kind = <const Code extends string>(
     }),
     `the kind of item ${name}`,
   );
+
+/** The sentence of what another member asked, beside the one of what the reader did. */
+const byOther = <Says extends C.AskedSays>(says: Says): `by_${Says}` => `by_${says}`;
 
 export const FEED_ITEMS: typeof C.FEED_ITEMS = Object.freeze({
   authorityUndetermined: kind(
@@ -75,7 +91,15 @@ export const FEED_ITEMS: typeof C.FEED_ITEMS = Object.freeze({
   ballotOpen: kind(
     5,
     "ballot_open",
-    ["administrator_proposed", "administrator_removal", "owner_proposed", "owner_removal", "standing"],
+    [
+      "administrator_proposed",
+      "administrator_removal",
+      "owner_proposed",
+      "owner_removal",
+      "standing",
+      "unacted",
+      "enough",
+    ],
     [endorseAdministrator, voteAdministratorRemoval, agreeOwner, voteOwnerRemoval],
   ),
   expertiseDeclared: kind(6, "expertise_declared", ["declared", "from_member"], "status"),
@@ -83,6 +107,17 @@ export const FEED_ITEMS: typeof C.FEED_ITEMS = Object.freeze({
   // The operator may revoke a key by the act that approves one, and no act open to a machine may resolve a To-do.
   // canon:7e02jj — Who decides a Noticed item, and who resolves a To-do; a machine credential may not resolve
   keyPending: kind(8, "key_pending", ["pending", "from_member"], "status"),
+  // What says that it is done is its member alone: no later act, and no run's end, is taken for it.
+  // canon:7e02jj — Who decides a Noticed item, and who resolves a To-do; a machine credential may not resolve
+  workAsked: kind(
+    10,
+    "work_asked",
+    [...ASKED_SAYS, ...ASKED_SAYS.map(byOther), ...ASKED_OVER, ...RUN_SAYS, "passed_on"],
+    "general_resolve",
+  ),
+  // Nobody of those told has to take it, so it is no to-do, and each may mute it.
+  // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
+  workToTake: kind(11, "work_to_take", ASKED_SAYS.map(byOther), "status"),
   projectInvited: kind(9, "project_invited", ["invited", "from_invitation"], [joinProject]),
 });
 
@@ -290,9 +325,14 @@ const invitations = (state: State) => (ctx: CallContext) =>
   });
 
 type Tally = ReturnType<C.FeedWaiting["ownerRemovals"]>[number]["tally"];
-/** An open ballot, told to each who may still act, whom its tally names; of an owner's removal, with the reason given. */
+/** How a ballot stands: nobody has acted, some have, or as many as it needs, so that it carries at one more act. */
+const standingOf = ({ acted, needed }: Tally) =>
+  acted.length === 0 ? "unacted" : acted.length < needed ? "standing" : "enough";
+/** An open ballot, told to each who may still act, with who has acted and for whom it waits, as its tally names them; of
+ *  a removal, with the reason given. */
 // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
 // canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
+// canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
 function ballot(
   ctx: CallContext,
   code: "administrator_proposed" | "administrator_removal" | "owner_proposed" | "owner_removal",
@@ -328,9 +368,10 @@ function ballot(
           ...counted,
           ...(given.reason !== undefined && { reason: given.reason }),
         }),
-        detail: words("standing", {
+        detail: words(standingOf(tally), {
           ...counted,
           eligible: tally.eligible,
+          voted: tally.acted.join(", "),
           awaited: tally.awaited.join(", "),
         }),
         door: [on(op, ref)],
@@ -430,6 +471,83 @@ const keys = (state: State) => (ctx: CallContext) =>
     };
   });
 
+// ---- work asked for ----
+
+/** A request for work, as whoever has it meets it: what was asked, by whom, of what, in their words; and why it can't be
+ *  done any more, or how the assistant's run for it stands. As the others meet it who may take it, while nobody has: that,
+ *  and the act of taking it. `null` for what the caller isn't told of or can do nothing with: one that another took; one
+ *  that nobody can do now, for whoever hasn't it; and, while the assistant works on it, for whoever has it. One marked
+ *  done is told to whoever asked it and whoever had it. */
+// canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
+// canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
+// canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
+async function workItem(
+  state: State,
+  ctx: CallContext,
+  held: Held,
+  assists: ReturnType<C.AssistsReader>,
+): Promise<Item | null> {
+  const told = await toldOf(state, ctx, held, true);
+  if (told === null) return null;
+  const { has, isTaken } = told;
+  const { says, subject, over, words: own, case: under } = told.asked;
+  const isMine = held.asker === ctx.caller;
+  const said = isMine ? says : byOther(says);
+  const values = { words: own, ...(!isMine && { by: held.asker }) };
+  const item = {
+    key: held.request,
+    subject,
+    instances: [],
+    case: under,
+    summary: words(said, values),
+    basis: { rests: [{ kind: subject.kind, id: subject.id }], derivation: null },
+    door: null,
+    raised: { at: held.at },
+    deadline: null,
+  } as const;
+  if (has !== ctx.caller && !held.done)
+    return !isMine && over === null && mayTake(ctx, told)
+      ? {
+          ...item,
+          kind: FEED_ITEMS.workToTake,
+          detail: item.summary,
+          options: [on(takeAsked, null)],
+          addressed: "all_who_see",
+        }
+      : null;
+  if (has === null) return null;
+  // Of one marked done it is told what it was, whatever became of a run.
+  const run = held.done ? null : await runOf(state, ctx, held, says);
+  if (run?.stands === "works") return null;
+  const { last } = held;
+  const from = isTaken && last?.did === "forwarded" ? last.by : null;
+  const may = await mayOf(ctx, told, run, assists);
+  const options = [
+    ...(may.start ? [on(startAssistantOn, null)] : []),
+    ...(may.take ? [on(takeAsked, null)] : []),
+    ...(may.passOn ? [on(forwardAsked, null)] : []),
+    ...(may.letGo ? [on(letGoAsked, null)] : []),
+  ];
+  return {
+    ...item,
+    kind: FEED_ITEMS.workAsked,
+    detail: words(over ?? run?.says ?? (from === null ? said : "passed_on"), {
+      ...values,
+      ...(run?.stands === "ended" && { proposed: run.proposed }),
+      ...(from !== null && { from }),
+    }),
+    options,
+    addressed: [{ to: "member", member: has }],
+  };
+}
+const worksAsked = (state: State) => (ctx: CallContext) => {
+  const assists = state.given.assists(ctx);
+  return listedFor(state, ctx).map((held) => ({
+    order: orderOf(held.at, held.request),
+    item: () => workItem(state, ctx, held, assists),
+  }));
+};
+
 /** One producer for each owner that is read, so that one that fails takes nothing from the others. */
 // canon:b0c12k — The feed says which of its sources answered, and a failed source never reads as "none"
 export const producers = (state: State): readonly ItemProducerSpec[] => {
@@ -443,6 +561,7 @@ export const producers = (state: State): readonly ItemProducerSpec[] => {
     listed(state, "feed_ballots", [all.ballotOpen], ballots(state)),
     listed(state, "feed_expertise", [all.expertiseDeclared], expertise(state)),
     listed(state, "feed_ownerless", [all.projectOwnerless], ownerless(state)),
+    listed(state, "feed_asked", [all.workAsked, all.workToTake], worksAsked(state)),
     listed(state, "feed_keys", [all.keyPending], keys(state)),
   ];
 };

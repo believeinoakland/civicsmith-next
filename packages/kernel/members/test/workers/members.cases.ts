@@ -60,21 +60,25 @@ const cover = (text: string) => text as Cover;
 const label = (text: string) => text as ExpertiseLabel;
 
 export const Cases = casesObject({
-  "a head-scope dependent reads each member's handle and whether active, and nothing else": async (state) => {
-    const w = world(state);
-    await w.founded();
-    await w.member("ann");
-    await w.done("session:fay", deactivateMember, { member: actor("ann"), reason: null });
-    const name = value(parsePackageName("@civicsmith/kernel-credentials"));
-    const credentials = value(
-      bindPackage(w.store, { name, scope: "head", tables: [], idKinds: [], dependsOn: [MEMBERS_PACKAGE.name] }),
-    );
-    assert.deepEqual(value(read(credentials, sql`SELECT member, active FROM ${MEMBERS_EXPOSURE} ORDER BY member`)), [
-      { member: "ann", active: 0 },
-      { member: "fay", active: 1 },
-    ]);
-    refusedWith(read(credentials, sql`SELECT cover FROM ${MEMBERS_EXPOSURE}`), "column_unexposed");
-  },
+  "a head-scope dependent reads each member's handle, whether active and whether administering, and nothing else":
+    async (state) => {
+      const w = world(state);
+      await w.founded();
+      await w.member("ann");
+      await w.done("session:fay", deactivateMember, { member: actor("ann"), reason: null });
+      const name = value(parsePackageName("@civicsmith/kernel-credentials"));
+      const credentials = value(
+        bindPackage(w.store, { name, scope: "head", tables: [], idKinds: [], dependsOn: [MEMBERS_PACKAGE.name] }),
+      );
+      assert.deepEqual(
+        value(read(credentials, sql`SELECT member, active, administrator FROM ${MEMBERS_EXPOSURE} ORDER BY member`)),
+        [
+          { member: "ann", active: 0, administrator: 0 },
+          { member: "fay", active: 1, administrator: 1 },
+        ],
+      );
+      refusedWith(read(credentials, sql`SELECT cover FROM ${MEMBERS_EXPOSURE}`), "column_unexposed");
+    },
 
   // canon:szpcqh — A member is never deleted
   "the exposure gives when each member was last deactivated, kept through a reactivation, and nothing else": async (

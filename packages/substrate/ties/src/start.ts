@@ -67,6 +67,7 @@ import { tiesExpunged } from "./expunged.ts";
 import { neighboursOf, rederiveOf } from "./neighbours.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { overlapsRun } from "./overlaps.ts";
+import { relationshipsRemoved } from "./removed.ts";
 import { allRules, editRuleRun } from "./rules.ts";
 import { RECORD_TYPES, searchOf } from "./searched.ts";
 import { TiesState } from "./state.ts";
@@ -119,6 +120,7 @@ export function startTies(
       class: cls,
     })),
     neighbours: (ctx, ask) => neighboursOf(state, ctx, ask),
+    removed: (ctx, ask) => relationshipsRemoved(state, ctx, ask),
     rederive: (ctx, ask) => rederiveOf(state, ctx, ask),
     find: searchOf(state),
   });

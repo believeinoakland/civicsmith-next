@@ -361,7 +361,7 @@ export interface Bare {
 /** A line with every contact point removed: its words closed up, the runs between removed points (a boundary no name
  *  runs across), and how many were removed. Of a line whose words are kept, not only counted, every telephone number
  *  and street address the view's finder knows is removed too. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export function withoutContacts(rw: RosterWords, line: string, isKept = false): Bare {
   const raw = String(line);
   if (!CONTACT_POSSIBLE.test(raw)) {
@@ -414,13 +414,13 @@ const LONG_NUMBER = /(?<![\p{L}\d.,$/])\+?\(?\d(?:[\s()–-]{0,2}\d){6,}(?!\d|[.
 const YEARS = /^(?=.*\b(?:19|20)\d\d\b)(?:\d{1,2}|(?:19|20)\d\d)(?:[\s–-]+(?:\d{1,2}|(?:19|20)\d\d))*$|\s\d\d[–-]\d\d$/;
 
 /** A line whose words are kept, without any number long enough to be a telephone's in any plan. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const withoutLongNumbers = (line: string): string =>
   /\d{2}/.test(line) ? line.replace(LONG_NUMBER, (n) => (YEARS.test(n) ? n : MARK)) : line;
 
 /** A line kept as it is printed, without what may be a house number and street that no word of a street shows, "Birch,
  *  Bo, 1234 Broadway, Apt 5". A number that opens the line may be a row's, and one before a staff title a post's. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export function withoutLooseStreets(rw: RosterWords, titles: readonly RegExp[], line: string): string {
   if (!/\d/.test(line)) return line;
   const out = line.replace(rw.looseStreet, (m, ...rest) =>

@@ -14,7 +14,9 @@ import type { Datasets, DatasetsStart, RegistrationRefused } from "../contract.t
 import { declareTableRun, readTableRun, stateTableDataRun, tablesHeldRun, tableValidOnRun } from "./datasets.ts";
 import * as D from "./declare.ts";
 import { datasetsExpunged } from "./expunged.ts";
+import { frozenStandsRun } from "./frozen-stands.ts";
 import { adoptBindingRun, ingestConsumer, readIngestRun, writeMoneyRun } from "./ingest.ts";
+import { freezeOccurrencesRun } from "./occurrence-acts.ts";
 import { accept, refuse } from "./outcome.ts";
 import { tablesRemovedRun } from "./removed.ts";
 import {
@@ -80,6 +82,8 @@ export function startDatasets(
     provide(D.drawsHeld, drawsHeldRun),
     provide(D.spotCheck, spotCheckRun),
     provide(D.freezeUses, freezeUsesRun),
+    provide(D.freezeOccurrences, freezeOccurrencesRun),
+    provide(D.frozenStands, frozenStandsRun),
   ];
   for (const provided of provisions) {
     if (provided.ok) continue;

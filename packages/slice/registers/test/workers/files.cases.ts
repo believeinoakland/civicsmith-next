@@ -897,4 +897,24 @@ export const Cases = casesObject({
     assert.equal((await rowNamed(w, first, "Ada Lane")).latest.then.name, stated.name);
     assert.deepEqual(w.keeps(REGISTERS_PACKAGE, "Port Ellery campaign contributions"), []);
   },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  "a number that a column not kept names a telephone's stays out, and no change is told once that column is gone":
+    async (state, env) => {
+      const w = world(state, env);
+      const ofValue = { heading: "Value", role: { holds: "words" } } as const;
+      const read = await named(w, { columns: [...COLUMNS.filter(({ heading }) => heading !== "Amount"), ofValue] });
+      // The register's own columns stand in another order than its file's.
+      const file = (...lines: readonly string[]): string => lines.map((line) => `${line}\n`).join("");
+      const first = await reads(
+        w,
+        read,
+        file("Contributor,Filing ID,Kind,Value", "Ada Lane,F-1,Home phone,5550142", "Ben Stone,F-2,Case,5550143"),
+      );
+      const valueOf = async (name: string) => written((await rowNamed(w, first, name)).latest, 2);
+      assert.deepEqual([await valueOf("Ada Lane"), await valueOf("Ben Stone")], [null, "5550143"]);
+      const later = file("Contributor,Filing ID,Value", "Ada Lane,F-1,5550142", "Ben Stone,F-2,5550144");
+      assert.deepEqual(countsOf(await reads(w, read, later)), { ...NONE, held: 1, changed: 1 });
+      assert.deepEqual([await valueOf("Ada Lane"), await valueOf("Ben Stone")], [null, "5550144"]);
+    },
 });

@@ -137,7 +137,7 @@ function legRow(view: QuestionView, question: Question, shown: Shown, legs: read
   const strength = valueIn(shown.strength);
   const stated = strength === null ? null : structureStated(strength, shown.basis);
   const letters = stated === true && strength !== null ? strengthHere(view, shown, strength) : null;
-  const { words, from, notes } = saidOf(leg, shown.known, question.question);
+  const { words, from, notes, went = [] } = saidOf(leg, shown.known, question.question);
   const marks = badges(leg, letters);
   const without = untoldOn(leg, letters);
   const ungraded = letters?.ungraded.includes(leg.leg) ?? false;
@@ -203,7 +203,13 @@ function legRow(view: QuestionView, question: Question, shown: Shown, legs: read
       ...leg.conditions.map(({ what, since }) =>
         changed(codeWord("question-reading", what), since === null ? null : moment(since)),
       ),
-      tensionsOn(shown, legs, sideOf(leg), leg.leg),
+      tensionsOn(
+        { view, question: question.question, went: [...went, ...leg.removed] },
+        shown,
+        legs,
+        sideOf(leg),
+        leg.leg,
+      ),
       ungraded ? layout("small", strong(said("screen.question.carries-nothing"))) : null,
       letters === null || ungraded || leg.hunch ? null : layout("small", fallsWithout(leg, shown)),
       inside.length === 0 ? null : fold(`carries-${leg.leg}`, "screen.question.what-it-carries", list(inside)),

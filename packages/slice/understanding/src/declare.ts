@@ -16,10 +16,10 @@ import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@c
 import {
   type Acceptance,
   declareWorkKind,
-  type OpenProposalsAsked,
   openProposalsShape,
+  type ProposalsAsked,
   parseAcceptance,
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
   proposedShape,
@@ -39,6 +39,7 @@ import {
   number,
   orNull,
   parser,
+  reasonGiven,
   record,
   refuse,
   STATED,
@@ -211,25 +212,25 @@ export const PARSE = {
   reviseHypothesis: parser<ArgsOf<typeof C.reviseHypothesis>>({
     ...said,
     hypothesis: text,
-    reason: wording,
+    reason: reasonGiven,
     was: orNull(text),
   }),
-  withdrawHypothesis: parser<ArgsOf<typeof C.withdrawHypothesis>>({ hypothesis: text, reason: wording }),
+  withdrawHypothesis: parser<ArgsOf<typeof C.withdrawHypothesis>>({ hypothesis: text, reason: reasonGiven }),
   hypotheses: parser<ArgsOf<typeof C.hypotheses>>({ question: text, withdrawn: flag, ...paged }),
   readHypothesis: parser<ArgsOf<typeof C.readHypothesis>>({ hypothesis: text, ...paged }),
   sayBearing: parser<ArgsOf<typeof C.sayBearing>>({
     hypothesis: text,
     weighed: either(record({ leg: text }), matter),
     bears: orNull(word("for", "against", "neither")),
-    why: orNull(wording),
+    why: orNull(reasonGiven),
   }),
   weighSideBySide: parser<ArgsOf<typeof C.weighSideBySide>>({ question: text, hypotheses: listOf(text), ...paged }),
   proposeHypothesis: enveloped<ArgsOf<typeof C.proposeHypothesis>, object>(parseProposed, {}, ({ proposal }) =>
     hypothesisProposed(proposal),
   ),
   askForHypotheses: parser<ArgsOf<typeof C.askForHypotheses>>({ question: text }),
-  openHypothesisProposals: enveloped<OpenProposalsAsked, { readonly question: string | null }>(
-    parseOpenProposalsAsked,
+  openHypothesisProposals: enveloped<Required<ProposalsAsked>, { readonly question: string | null }>(
+    parseProposalsAsked,
     { question: orNull(text) },
   ),
   readHypothesisProposal: parser<ArgsOf<typeof C.readHypothesisProposal>>({ proposal: text }),
@@ -240,7 +241,7 @@ export const PARSE = {
   ),
   takeUpHypothesisForTeam: enveloped<Taking, Omit<ArgsOf<typeof C.takeUpHypothesisForTeam>, keyof Taking>>(
     parseAcceptance,
-    { reason: wording, acknowledged: listOf(text) },
+    { reason: reasonGiven, acknowledged: listOf(text) },
     isTaking,
   ),
   setHypothesisAside: parseSettingAside,
@@ -264,7 +265,7 @@ export const PARSE = {
     finding: text,
     project: orNull(text),
     decide: word("adopted", "deferred", "set_aside"),
-    reason: orNull(wording),
+    reason: orNull(reasonGiven),
   }),
   askOfNoticed: parser<ArgsOf<typeof C.askOfNoticed>>({
     finding: text,
@@ -425,8 +426,7 @@ export const takeUpHypothesisForTeam: typeof C.takeUpHypothesisForTeam = act(
 export const setHypothesisAside: typeof C.setHypothesisAside = act(
   "set_hypothesis_aside",
   PARSE.setHypothesisAside,
-  "terminal",
-  { asksPassword: false },
+  "reversible",
 );
 
 // ---- what the system noticed ----

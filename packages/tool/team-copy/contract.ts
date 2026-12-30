@@ -5,7 +5,7 @@
 // complete copy holds of the team's sources it carries as it comes, sealed: it has nothing that opens it, and asks for
 // nothing that would.
 
-import type { AdministratorAbsent, AlreadyEntered } from "@civicsmith/kernel-credentials";
+import type { AdministratorAbsent } from "@civicsmith/kernel-credentials";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { AdmissionCode } from "@civicsmith/kernel-ops";
 import type {
@@ -121,7 +121,6 @@ export type ToldRefusal =
   | MigrationFailed
   | RowMalformed
   | AdministratorAbsent
-  | AlreadyEntered
   | "other";
 
 /** The keys of the words the program prints, a closed list: every code it can meet, and its own lines. `kind` says which
@@ -145,8 +144,9 @@ export type ToldRefusal =
  *  that comes back with it; `checking_there`, `writing` and `put_back`; `enter_again`, what no copy carries;
  *  `unknown_secrets`, of a complete copy, that a source from before is known there by their secret once a member who
  *  may see them has opened their part, and of a reduced one, that none is;
- *  `founder_first`, the founder, who is to be named to get in first; `may_enter`, another administrator who may be named,
- *  whose words say that a reason is asked and every administrator is told it; and `let_in`, the one-time password of
+ *  `founder_first`, the founder, who is to be named to get in first; `may_enter`, another administrator to be let in the
+ *  same way after them, or first instead, whose words say that a reason is asked and every administrator is told it; and
+ *  `let_in`, the one-time password of
  *  the one named, this once. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 export type TeamCopyWordKey =
@@ -261,10 +261,12 @@ export type ProgramStatus = 0 | 1 | 2;
  *  says that they stay closed there until their members open them, and that sources from before are known there by their
  *  secret only from then on; and after a reduced one, that none of them is.
  *
- *  It then says who may be named to get in first, since no password comes with a copy: the founder, before any other,
- *  where they still administer the team, and the other administrators, any of whom may be named instead, with a reason.
- *  `let-in` names one, and prints the one-time password with which that administrator chooses their own: whoever runs
- *  it gives it to them. Run again, it ends the one before and prints another, until one of them has chosen a password.
+ *  It then says who is to be let in, since no password comes with a copy: the founder, before any other, where they still
+ *  administer the team, and the other administrators, any of whom may be named first instead, with a reason. `let-in`
+ *  names one, and prints the one-time password with which that administrator chooses their own: whoever runs it gives it
+ *  to them. It is run once for each administrator, since no administrator's link opens for another in a copy just put
+ *  back. Run again for one, it ends theirs from before and prints another. It serves a team at work too, for an
+ *  administrator who lost their password, their recovery codes and every browser they had signed in from.
  *
  *  It asks for no credential and holds none, prints none but that one-time password, and prints nothing the record holds but the names of tables,
  *  digests, items' ids, the administrators who may get in first, and who signed for the copy, with their public key.
@@ -277,6 +279,7 @@ export type ProgramStatus = 0 | 1 | 2;
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
 // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
+// canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
 export const runProgram: (
   args: readonly string[],
   host: ProgramHost,

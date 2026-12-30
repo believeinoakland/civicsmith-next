@@ -57,6 +57,7 @@ test("the question as it stands now is changed in place, a reading that was writ
     at: AT,
     state: "considering",
     regrouped: null,
+    accuses: [],
     legLeftBehind: false,
     basis: { legs: [leg("1")], grounds: [], withheld: false },
   };
@@ -238,6 +239,23 @@ test("words found to be cited say before and after they are picked that they are
     memory: { citing: { words: "days", picked: { ...picked, of: { ...of, useLimit: null } } } },
   });
   assert.ok(says("screen.document.beside-the-text") && says("screen.document.machine-read"));
+});
+
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+test("of a time that a duty falls due no more, the list of its times says that what it rests on ended, and on what day", () => {
+  const time = (key: string, derivation: object) => ({
+    ...{ key, trigger: { label: key, ref: key }, state: "discharged", derivation },
+    ...{ triggerRemoved: [], matchRemoved: [] },
+  });
+  const listed = (derivation: object) =>
+    drawn({
+      readings: { ...read(), times: yes({ occurrences: [time("k1", derivation)], undated: [], removed: [] }) },
+      memory: { citing: { words: "report", picked: { is: "duty", id: "OBLG-1", name: "The report", at: AT } } },
+    }).keys.filter((key) => key.startsWith("screen.subject.source-ended"));
+  assert.deepEqual(
+    [{}, ...[true, false].map((exact) => ({ sourceEnded: { lastDay: "2026-06-30", exact } }))].map(listed),
+    [[], ["screen.subject.source-ended"], ["screen.subject.source-ended-latest"]],
+  );
 });
 
 // canon:hf5a4g — Every reference points at content, in one target vocabulary

@@ -27,7 +27,19 @@ import {
 import { choosing } from "./looking.ts";
 import { gapSaid, needStands, progressSaid } from "./objective-said.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { AT, byAndWhen, documentAmong, joined, sentences, space, subjectAmong, turning, wordsOf } from "./parts.ts";
+import {
+  AT,
+  byAndWhen,
+  documentAmong,
+  joined,
+  sentences,
+  space,
+  subjectAmong,
+  turning,
+  untoldIn,
+  wentFrom,
+  wordsOf,
+} from "./parts.ts";
 import { waited } from "./project-dates.ts";
 import {
   caseTitle,
@@ -122,7 +134,7 @@ export const standing = (view: ProjectView): View =>
 
 /** Things that are missing, a line each; `labels` name whom or what a flow is about. */
 export function gapRows(
-  view: Parameters<typeof questionKnown>[0],
+  view: Parameters<typeof questionKnown>[0] & Parameters<typeof wentFrom>[0],
   gaps: readonly Gap[],
   labels: Answer<"labelsOf">,
 ): View {
@@ -134,22 +146,26 @@ export function gapRows(
         key: one.gap,
         mark: withIcon("status"),
         words: gapSaid(one, named, (id) => questionKnown(view, id)),
+        ...(one.lacks === "stage" && { beneath: wentFrom(view, one.stage.removed) }),
       }),
     ),
   );
 }
 
 const missing = (view: ProjectView): View =>
-  state(view.readings.gaps, ({ given: { gaps }, each: [names] }) =>
-    gaps.items.length === 0
-      ? gaps.withheld
-        ? layout("small", gap("withheld"))
-        : layout("stack")
-      : together(
-          strong(said("screen.project.missing")),
-          gapRows(view, gaps.items, names?.is === "read" ? names.value : []),
-          gaps.next === null && !gaps.withheld ? null : layout("small", said("screen.project.missing-more")),
-        ),
+  state(view.readings.gaps, ({ given: { gaps, removed }, each: [names] }) =>
+    together(
+      wentFrom(view, untoldIn(view.readings.work, removed)),
+      gaps.items.length === 0
+        ? gaps.withheld
+          ? layout("small", gap("withheld"))
+          : layout("stack")
+        : together(
+            strong(said("screen.project.missing")),
+            gapRows(view, gaps.items, names?.is === "read" ? names.value : []),
+            gaps.next === null && !gaps.withheld ? null : layout("small", said("screen.project.missing-more")),
+          ),
+    ),
   );
 
 const objectiveIn = (view: ProjectView, { objective, condition, progress }: Work): View =>
@@ -164,7 +180,7 @@ const objectiveIn = (view: ProjectView, { objective, condition, progress }: Work
             row({
               key: need.key,
               words: need.needs === "evidence" ? questionKnown(view, need.question) : said("screen.project.need-flow"),
-              beneath: needStands(need),
+              beneath: together(needStands(need), wentFrom(view, need.removed)),
             }),
           )),
     ),

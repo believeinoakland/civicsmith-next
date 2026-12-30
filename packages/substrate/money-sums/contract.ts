@@ -235,7 +235,7 @@ export const contractMoneyReader: (sums: MoneySums) => ContractMoneyReader = con
  *  detector. One that a later act replaced governs nothing and isn't told. What rests on the documents in money itself
  *  is `factsResting`'s to tell. The composition root gives the reader to `intake/withholding`'s
  *  `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const parametersResting: (sums: MoneySums, whole: () => CallContext) => RestingReader = parametersRestingImpl;
 
 // ---- what is chosen for a sum ----

@@ -1,6 +1,7 @@
 // The format's tokens and bounds: a text from outside is held to them before anything of it is built.
 
 import { methodVersions } from "@civicsmith/found-calc";
+import { OUTCOME_METHODS } from "@civicsmith/found-rule-questions";
 import { GRADING_VERSIONS } from "@civicsmith/slice-basis";
 import { DATA_NESTING } from "@civicsmith/slice-case-facts";
 import type { CaseFormat, ChecksVersion } from "../contract.ts";
@@ -46,19 +47,32 @@ export const pastCaseLimits = (text: string, json: string): "documentBytes" | "n
 
 const VERSION = /^[a-z0-9.-]{1,64}\/[0-9]{1,9}$/;
 
+const rowsAt = (facts: Readonly<Record<string, unknown>>, name: string): readonly unknown[] =>
+  Array.isArray(facts[name]) ? (facts[name] as readonly unknown[]) : [];
+
+/** The method each rule's outcome names, with its path. */
+const outcomeMethods = (facts: Readonly<Record<string, unknown>>): readonly (readonly [string, unknown])[] =>
+  rowsAt(facts, "determinations").flatMap((one, item) =>
+    (isRow(one) ? rowsAt(one, "rules") : []).flatMap((rule, place) =>
+      isRow(rule) && isRow(rule["worked"])
+        ? [[`determinations[${item}].rules[${place}].worked.method`, rule["worked"]["method"]] as const]
+        : [],
+    ),
+  );
+
 /** The first version a case's facts name that is not held here, and the path of the field that names it, or `null`. What
  *  is of no version's form is left to the shape of the facts. */
 // canon:zsn27p — The document names the versions of the grading method and the publication checks it was judged against
 export function versionNotHeld(facts: unknown): { readonly at: string; readonly version: string } | null {
   if (!isRow(facts)) return null;
   const method = isRow(facts["method"]) ? facts["method"] : {};
-  const calculations = Array.isArray(facts["calculations"]) ? (facts["calculations"] as readonly unknown[]) : [];
   const named: readonly (readonly [string, unknown, readonly string[]])[] = [
     ["method.grading", method["grading"], GRADING_VERSIONS],
     ["method.checks", method["checks"], [CHECKS_VERSION]],
-    ...calculations.map(
+    ...rowsAt(facts, "calculations").map(
       (one, place) => [`calculations[${place}].method`, isRow(one) ? one["method"] : null, methodVersions] as const,
     ),
+    ...outcomeMethods(facts).map(([at, version]) => [at, version, OUTCOME_METHODS] as const),
   ];
   for (const [at, version, held] of named)
     if (typeof version === "string" && VERSION.test(version) && !held.includes(version)) return { at, version };

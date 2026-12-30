@@ -11,6 +11,7 @@ import type {
   Origin,
   PublicationStep,
   Recreation,
+  RemovedFrom,
   StrengthShown,
   TagShown,
   View,
@@ -31,6 +32,8 @@ import {
   saysNothing,
   several,
 } from "../view.ts";
+import { layout, link } from "./layout.ts";
+import { said } from "./words.ts";
 
 const text = (value: string): Content => ({ is: "text", text: value });
 const says = (key: Phrase): Content => sayIt(key);
@@ -362,6 +365,34 @@ export const expunged: View = made(
     tip: mark(says("screen.shell.expunged-means")),
   }),
 );
+
+// canon:tnxf4b — The removal of cited material is never silent
+export function removedSaid(
+  removed: readonly RemovedFrom[],
+  letterAt: (letter: string) => string | null,
+  language: string,
+): View | null {
+  if (removed.length === 0) return null;
+  const last = new Map<string, string>();
+  let gone = "";
+  for (const { went, document, on } of removed)
+    if (went === "document") gone = on > gone ? on : gone;
+    else if (on > (last.get(document) ?? "")) last.set(document, on);
+  const written = new Intl.DateTimeFormat(language, { dateStyle: "long", timeZone: "UTC" });
+  const lines = [...last].map(([document, on]) => {
+    const line = said({
+      key: "screen.subject.removed-from-letter",
+      values: { day: written.format(Date.parse(on)) },
+    });
+    const at = letterAt(document);
+    return at === null ? line : link(at, line);
+  });
+  if (gone !== "")
+    lines.push(
+      said({ key: "screen.subject.removed-with-document", values: { day: written.format(Date.parse(gone)) } }),
+    );
+  return layout("note", ...lines);
+}
 
 /** An act's weight, for its button: the dots and the rung's name, or nothing for an act a member can undo. */
 // canon:w872jp — Only an act heavier than reversible shows a weight mark: Reasoned, Terminal, Signed or Irreversible

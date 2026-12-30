@@ -52,12 +52,10 @@ const detail: DetailValidators = {
   },
 };
 
-/** Each of law's kinds: undetermined unbound, may impose, never restricted, its text never kept inside the team. */
-// canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
+/** Each of law's kinds: may impose, never restricted, its text never kept inside the team. */
 // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
 const kindOf = (kind: KindRegistration["kind"]): KindRegistration => ({
   kind,
-  unbound: "undetermined",
   imposes: true,
   restrictable: false,
   textKeptInTeam: null,

@@ -73,6 +73,9 @@
       "path": "../../found/row-changes"
     },
     {
+      "path": "../../found/rule-questions"
+    },
+    {
       "path": "../../found/runtime-limits"
     },
     {
@@ -208,6 +211,9 @@
       "path": "../../slice/case-drafts"
     },
     {
+      "path": "../../slice/case-check-forms"
+    },
+    {
       "path": "../../slice/case-checks"
     },
     {
@@ -238,7 +244,13 @@
       "path": "../../slice/contradiction-acts"
     },
     {
+      "path": "../../slice/breach-effects"
+    },
+    {
       "path": "../../slice/determinations"
+    },
+    {
+      "path": "../../slice/norm-answers"
     },
     {
       "path": "../../slice/escalation"
@@ -248,6 +260,9 @@
     },
     {
       "path": "../../slice/counsel-packets"
+    },
+    {
+      "path": "../../slice/filing-templates"
     },
     {
       "path": "../../slice/filings"
@@ -364,6 +379,9 @@
       "path": "../../slice/understanding"
     },
     {
+      "path": "../../slice/use-counts"
+    },
+    {
       "path": "../../slice/watches"
     },
     {
@@ -376,10 +394,16 @@
       "path": "../../substrate/analysis"
     },
     {
+      "path": "../../substrate/analysis-proposals"
+    },
+    {
       "path": "../../substrate/calendar"
     },
     {
       "path": "../../substrate/contracts"
+    },
+    {
+      "path": "../../substrate/dataset-forms"
     },
     {
       "path": "../../substrate/datasets"
@@ -392,6 +416,9 @@
     },
     {
       "path": "../../substrate/law"
+    },
+    {
+      "path": "../../substrate/like-cases"
     },
     {
       "path": "../../substrate/money"
@@ -412,7 +439,13 @@
       "path": "../../substrate/obligations"
     },
     {
+      "path": "../../substrate/office-acts"
+    },
+    {
       "path": "../../substrate/interest-checks"
+    },
+    {
+      "path": "../../substrate/organisation-forms"
     },
     {
       "path": "../../substrate/organisations"

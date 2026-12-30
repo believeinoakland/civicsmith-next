@@ -36,6 +36,7 @@ export const PARTS: readonly DraftPart[] = Object.freeze([
   "addressed",
   "area",
   "findings",
+  "rules",
   ...SENTENCE_PARTS,
   "disclosures",
   "people",
@@ -128,6 +129,7 @@ export function wordsIn(part: DraftPart, words: DraftWords[DraftPart]): string |
     return keyOf((words as readonly DraftSentence[]).map(({ text }) => text));
   if (part === "findings")
     return keyOf((words as NonNullable<DraftWords["findings"]>).map(({ question, role }) => ({ question, role })));
+  if (part === "rules") return keyOf((words as NonNullable<DraftWords["rules"]>).map(({ rule }) => rule));
   if (part === "disclosures")
     return keyOf((words as NonNullable<DraftWords["disclosures"]>).map(({ of, says }) => ({ of, says })));
   if (part === "people")

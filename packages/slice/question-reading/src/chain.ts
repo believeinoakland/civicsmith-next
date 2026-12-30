@@ -15,7 +15,7 @@ import type * as C from "../contract.ts";
 import { Look } from "./earns.ts";
 import { hunchesIn } from "./hunches.ts";
 import { originsWithin } from "./origins.ts";
-import { conditionsTold, isWithheld, sightOf } from "./show.ts";
+import { conditionsTold, goneIn, isWithheld, sightOf } from "./show.ts";
 import { State } from "./state.ts";
 import { accept, orNull, refuse } from "./values.ts";
 import { basisNamed, factsOf, type Walked, walk } from "./walk.ts";
@@ -89,8 +89,14 @@ export function basisAsked(
 }
 
 export const chainOf: typeof C.chainOf = async (reading, ctx, asked) => {
+  const read = await chainTold(reading, ctx, asked);
+  return read.ok ? accept(read.value.chain) : read;
+};
+// canon:tnxf4b — The removal of cited material is never silent
+export const chainTold: typeof C.chainTold = async (reading, ctx, asked) => {
   const state = State.of(reading);
   const named = basisAsked(state, ctx, asked);
   if (!named.ok) return named;
-  return accept((await chainRead(state, ctx, { ...asked, ...named.value })).chain);
+  const { walked, chain } = await chainRead(state, ctx, { ...asked, ...named.value });
+  return accept({ chain, removed: (keeps) => goneIn(state, ctx, walked, { keeps }) });
 };

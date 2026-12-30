@@ -68,11 +68,11 @@ docs/specs/16-action.md	rule 33	rule 33	entered	v54d2e,zmem1h	Same contradiction
 docs/specs/16-action.md	rule 34	rule 34	entered	7tkt9r	
 docs/specs/16-action.md	rule 35	rule 35	entered	fbybmj	
 docs/specs/16-action.md	rule 36	rule 36	entered	v0sc9r	
-docs/specs/16-action.md	rule 37	rule 37	entered	5b700g	Bob's ruling of 17 Dec (map §6 item 49) keeps the override; no remaining contradiction.
-docs/specs/16-action.md	rule 38	rule 38	entered	6k13t3	
-docs/specs/16-action.md	rule 39	rule 39	entered	mdja54	
-docs/specs/16-action.md	rule 40	rule 40	entered	c1m51v	
-docs/specs/16-action.md	rule 41	rule 41	entered	mpqwbt	
+docs/specs/16-action.md	rule 37	rule 37	superseded		Bob's ruling of 17 Dec (map §6 item 49) keeps the override; no remaining contradiction. Superseded in part or whole by harvest map §6 item 995: the grounds for asserting a breach without a determination are retired.
+docs/specs/16-action.md	rule 38	rule 38	superseded		Superseded in part or whole by harvest map §6 item 995: the grounds for asserting a breach without a determination are retired.
+docs/specs/16-action.md	rule 39	rule 39	superseded		Superseded in part or whole by harvest map §6 item 995: the grounds for asserting a breach without a determination are retired.
+docs/specs/16-action.md	rule 40	rule 40	superseded		Superseded in part or whole by harvest map §6 item 995: the grounds for asserting a breach without a determination are retired.
+docs/specs/16-action.md	rule 41	rule 41	superseded		Superseded in part or whole by harvest map §6 item 995: the grounds for asserting a breach without a determination are retired.
 docs/specs/16-action.md	rule 42	rule 42	entered	00ss3p	
 docs/specs/16-action.md	rule 43	rule 43	entered	33kt9c	
 docs/specs/16-action.md	rule 44	rule 44	entered	wh5t51	Action v0.2 (Bob-approved, 11 Oct) 'held back by default, sent only by a member's open act' superseded by Bob's ruling of 17 Dec (map §6 item 49): source row marked superseded.
@@ -202,7 +202,7 @@ docs/specs/16-action.md	rule 158	rule 158	entered	sp6zyd
 docs/specs/16-action.md	rule 159	rule 159	entered	nnqd0j	
 docs/specs/16-action.md	rule 159a	rule 159a	entered	62dj9f	Written by a build session (escalation requirement R30, R32): entered provisional.
 docs/specs/16-action.md	rule 160	rule 160	entered	jytemd	
-docs/specs/16-action.md	rule 160a	rule 160a	entered	q2r0v7	
+docs/specs/16-action.md	rule 160a	rule 160a	superseded		Superseded in part or whole by harvest map §6 item 995: the grounds for asserting a breach without a determination are retired.
 docs/specs/16-action.md	rule 160b	rule 160b	entered	8fq4m4	
 docs/specs/16-action.md	rule 161	rule 161	entered	e7erc9	
 docs/specs/16-action.md	rule 161a	rule 161a	entered	maxbp9	
@@ -271,7 +271,7 @@ docs/specs/16-action.md	Settled and open	Decided: Every outward act is a member'
 docs/specs/16-action.md	Settled and open	Decided: Norms leave this construct	same-as	0yyrwd,3kjdtt	Action's norm rules entered under The dimensions › Norms; the substrate packages are architecture (wave 5).
 docs/specs/16-action.md	Settled and open	Decided: Only conclusions and findings supported by evidence go into a work product	same-as	tz8j21,kd939c	The point this settles is carried by these entries.
 docs/specs/16-action.md	Settled and open	Decided: The opener has joined the determination's project, for now	same-as	7bv7sp,p61btm	The point this settles is carried by these entries.
-docs/specs/16-action.md	Settled and open	Decided: The override stays; send anyway is withdrawn	same-as	5b700g,wh5t51	The point this settles is carried by these entries.
+docs/specs/16-action.md	Settled and open	Decided: The override stays; send anyway is withdrawn	same-as	wh5t51	The point this settles is carried by these entries. Superseded in part or whole by harvest map §6 item 995: the grounds for asserting a breach without a determination are retired.
 docs/specs/16-action.md	Settled and open	Decided: The stewards	same-as	d1nbkb,yqnja2,9p2ce6,dm1dw0	The point this settles is carried by these entries.
 docs/specs/16-action.md	Settled and open	For Bob to see	same-as	zvg7vw,rtryvj,0r1tpf,vg80ra	Rules 123 and 124 raised as challenges; 149a and 97 settled (no contrary entry; Bob's later ruling).
 docs/specs/16-action.md	Settled and open	Not yet: certification and court-petition templates	entered	20c81h	
@@ -280,10 +280,10 @@ docs/specs/16-action.md	Settled and open	Not yet: joint approval across teams	en
 docs/specs/16-action.md	Settled and open	Not yet: the "if this finding holds" question	entered	ys5778	
 docs/specs/16-action.md	Settled and open	Open: regulator and agency judgments	entered	1tzka4	
 docs/specs/16-action.md	Settled and open	Open: risk tier words and vocabularies	entered	k785yd	Body brought back to the source's 'not in the sources read' (fix, verification finding 6).
-docs/specs/16-action.md	Settled and open	Questions for Bob 1, 2, 5 (answered)	same-as	5b700g,wh5t51,jehzrp,0qs7q8,414594	The point this settles is carried by these entries.
+docs/specs/16-action.md	Settled and open	Questions for Bob 1, 2, 5 (answered)	same-as	wh5t51,jehzrp,0qs7q8,414594	The point this settles is carried by these entries. Superseded in part or whole by harvest map §6 item 995: the grounds for asserting a breach without a determination are retired.
 docs/specs/16-action.md	Settled and open	Settled: where each rule comes from	process		The standing and origin of each rule are carried by each entry's standing and its source rows.
 docs/specs/16-action.md	Settled and open	Still open 1; Questions for Bob 3	entered	0yfne9	
-docs/specs/16-action.md	Settled and open	Still open 2, 3, 5, 7 (closed)	same-as	5b700g,wh5t51,jehzrp,0qs7q8,414594,d1nbkb	The point this settles is carried by these entries.
+docs/specs/16-action.md	Settled and open	Still open 2, 3, 5, 7 (closed)	same-as	wh5t51,jehzrp,0qs7q8,414594,d1nbkb	The point this settles is carried by these entries. Superseded in part or whole by harvest map §6 item 995: the grounds for asserting a breach without a determination are retired.
 docs/specs/16-action.md	Settled and open	Still open 4; Questions for Bob 4	entered	vgb53y	
 docs/specs/16-action.md	Settled and open	Still open 6	entered	p61btm	
 docs/specs/16-action.md	In the new architecture	In the new architecture	later-wave		Wave 5, architecture.

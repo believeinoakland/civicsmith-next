@@ -1,7 +1,7 @@
 // Anthropic's Messages form, which other providers take too. Read on 23 December 2026:
 // https://platform.claude.com/docs/en/api/messages/create, .../build-with-claude/structured-outputs,
 // .../build-with-claude/handling-stop-reasons, .../agents-and-tools/tool-use/server-tools and
-// .../agents-and-tools/tool-use/web-search-tool.
+// .../agents-and-tools/tool-use/web-search-tool; and on 29 December 2026 .../api/migration-2026-10-21.
 
 import type { JsonValue, Message } from "@civicsmith/found-ai-gate";
 import type { Adapter, Answered, Asking, OwnSearch, Turn } from "../../contract.ts";
@@ -9,24 +9,33 @@ import { base64, count, type Fields, fieldsIn, isFields, isText, json, list, par
 import { BROKEN, guarded, refusalOf } from "./refusals.ts";
 import { addedBy, isFlag, isOneOf, ownOf, readsSettings, searchIn, type Taken } from "./settings.ts";
 import {
+  bodyText,
+  type Call,
   costIn,
   eventsOf,
+  idsOf,
   isStream,
   isThere,
   known,
   metered,
   modelOf,
   mostWritten,
+  nameBack,
   resultOf,
   takesOf,
   toldWithForm,
   toolsAs,
+  untilSaid,
 } from "./shared.ts";
 
 /** Where the form's own provider takes it. */
 export const MESSAGES_HOME = "https://api.anthropic.com/v1";
 /** The version of the form that every provider of it takes. */
 const VERSION = "2023-06-01";
+/** The later one of the form's own provider. It refuses a request with any field of `SAMPLING`, whatever the model and
+ *  the value, with status 400. */
+const LATER = "2026-10-21";
+const SAMPLING = ["temperature", "top_p", "top_k"] as const;
 /** The one kind of search whose results come back in the answer as they were found: the later ones have the model filter
  *  them by a program first. */
 const SEARCH = "web_search_20250305";
@@ -37,10 +46,17 @@ const TAKEN: Taken = {
     /** Whether the form holds the AI to a tool's arguments, and to the form of its answer. */
     strict: isFlag,
     structured: isFlag,
-    api_version: isOneOf(VERSION, "2026-10-21"),
+    api_version: isOneOf(VERSION, LATER),
   },
-  fields: ["thinking", "output_config", "temperature", "top_p", "top_k", "stop_sequences"],
+  fields: ["thinking", "output_config", ...SAMPLING, "stop_sequences"],
 };
+const isRead = readsSettings(TAKEN);
+
+/** Whether an AI can be asked under them. Sampling beside the later version is refused here and not left out unsaid, since
+ *  the AI would then be asked otherwise than its list says. */
+const settingsOf: Adapter["settings"] = (settings) =>
+  isRead(settings) &&
+  (ownOf(settings).api_version !== LATER || !SAMPLING.some((field) => Object.hasOwn(ownOf(settings), field)));
 
 const said = (messages: readonly Message[]): JsonValue => ({
   role: "user",
@@ -162,9 +178,14 @@ function readMessage(given: Fields, turns: readonly Turn[]): Answered | null {
   const blocks = fieldsIn(given.content);
   const reason = text(given.stop_reason);
   const stopped = known(STOPPED, reason) ?? "length_unknown";
-  const calls = blocks
-    .filter(({ type }) => type === "tool_use")
-    .map((block) => ({ id: text(block.id), tool: text(block.name), takes: takesOf(block.input) }));
+  const called = blocks.filter(({ type }) => type === "tool_use");
+  const ids = idsOf(
+    called.map(({ id }) => text(id)),
+    turns,
+  );
+  const calls = called.map(
+    (block, at): Call => ({ id: ids[at] ?? "", tool: text(block.name), takes: takesOf(block.input) }),
+  );
   const usage = under(given, "usage");
   const written = under(usage, "cache_creation");
   const long = count(written.ephemeral_1h_input_tokens);
@@ -172,7 +193,21 @@ function readMessage(given: Fields, turns: readonly Turn[]): Answered | null {
   const isUnfit = reason === UNFIT;
   // Calls are acted on only where the answer stopped for them, and one with calls nobody answers can't be sent back.
   const isUsable = reason === "tool_use";
-  const isSendable = !isUnfit && blocks.length > 0 && (isUsable || calls.length === 0);
+  // The provider refuses a text of nothing, though it may answer with one, an answer that ends in its thinking, a call
+  // whose arguments are no object, as where they could not be read, and one whose name is not as it takes them.
+  const left = [...calls];
+  const callBack = (block: Fields): Fields => {
+    const call = left.shift();
+    return { ...block, id: call?.id, name: nameBack(text(block.name)), input: call?.takes ?? {} };
+  };
+  const sendable = untilSaid(
+    blocks
+      .filter((block) => block.type !== "text" || text(block.text).trim() !== "")
+      .map((block) => (block.type === "tool_use" ? callBack(block) : block)),
+    "thinking",
+    "redacted_thinking",
+  );
+  const isSendable = !isUnfit && sendable.length > 0 && (isUsable || calls.length === 0);
   return {
     text: isUnfit
       ? ""
@@ -193,7 +228,7 @@ function readMessage(given: Fields, turns: readonly Turn[]): Answered | null {
       search: count(under(usage, "server_tool_use").web_search_requests),
     }),
     cost: costIn(usage),
-    kept: isSendable ? [{ role: "assistant", content: blocks.map(json) }] : [],
+    kept: isSendable ? [{ role: "assistant", content: sendable.map(json) }] : [],
   };
 }
 
@@ -224,7 +259,13 @@ function wholeOf(body: string): unknown {
         if (delta.type === "input_json_delta") inputs.set(block, (inputs.get(block) ?? "") + text(delta.partial_json));
         break;
       case "message_delta":
-        Object.assign(message, delta, { usage: { ...under(message, "usage"), ...under(event, "usage") } });
+        // A count it leaves open is the one given at the start.
+        Object.assign(message, delta, {
+          usage: {
+            ...under(message, "usage"),
+            ...Object.fromEntries(Object.entries(under(event, "usage")).filter(([, value]) => value !== null)),
+          },
+        });
         break;
       case "message_stop":
         isEnded = true;
@@ -240,7 +281,7 @@ export const anthropicMessages: Adapter = {
   version: 1,
   by: "request",
   pictures: true,
-  settings: readsSettings(TAKEN),
+  settings: settingsOf,
   search: searchIn,
   engines: [],
   write: (asking) => ({
@@ -250,7 +291,7 @@ export const anthropicMessages: Adapter = {
       "content-type": "application/json",
       "anthropic-version": text(ownOf(asking.settings).api_version) || VERSION,
     },
-    body: JSON.stringify(bodyOf(asking)),
+    body: bodyText(bodyOf(asking)),
   }),
   read: (came, turns = []) => {
     if (came.by !== "request") return BROKEN;

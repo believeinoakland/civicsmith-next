@@ -35,6 +35,7 @@ import type * as AiUse from "@civicsmith/slice-ai-use";
 import type * as Aspirations from "@civicsmith/slice-aspirations";
 import type * as Assistant from "@civicsmith/slice-assistant";
 import type * as Bias from "@civicsmith/slice-bias";
+import type * as BreachEffects from "@civicsmith/slice-breach-effects";
 import type * as CaseChecks from "@civicsmith/slice-case-checks";
 import type * as CaseDrafts from "@civicsmith/slice-case-drafts";
 import type * as CaseEvidence from "@civicsmith/slice-case-evidence";
@@ -51,6 +52,7 @@ import type * as DocketInbox from "@civicsmith/slice-docket-inbox";
 import type * as DocketSigning from "@civicsmith/slice-docket-signing";
 import type * as Escalation from "@civicsmith/slice-escalation";
 import type * as Export from "@civicsmith/slice-export";
+import type * as FilingTemplates from "@civicsmith/slice-filing-templates";
 import type * as Filings from "@civicsmith/slice-filings";
 import type * as Find from "@civicsmith/slice-find";
 import type * as FollowReadings from "@civicsmith/slice-follow-readings";
@@ -64,6 +66,7 @@ import type * as Inquiry from "@civicsmith/slice-inquiry";
 import type * as LitigationHolds from "@civicsmith/slice-litigation-holds";
 import type * as Looks from "@civicsmith/slice-looks";
 import type * as Network from "@civicsmith/slice-network";
+import type * as NormAnswers from "@civicsmith/slice-norm-answers";
 import type * as Operations from "@civicsmith/slice-operations";
 import type * as PlanReplies from "@civicsmith/slice-plan-replies";
 import type * as Plans from "@civicsmith/slice-plans";
@@ -92,6 +95,7 @@ import type * as Watches from "@civicsmith/slice-watches";
 import type * as WebSearch from "@civicsmith/slice-web-search";
 import type * as WizardScripts from "@civicsmith/slice-wizard-scripts";
 import type * as Analysis from "@civicsmith/substrate-analysis";
+import type * as AnalysisProposals from "@civicsmith/substrate-analysis-proposals";
 import type * as Calendar from "@civicsmith/substrate-calendar";
 import type * as Contracts from "@civicsmith/substrate-contracts";
 import type * as Datasets from "@civicsmith/substrate-datasets";
@@ -99,11 +103,13 @@ import type * as Entities from "@civicsmith/substrate-entities";
 import type * as InterestChecks from "@civicsmith/substrate-interest-checks";
 import type * as Judgments from "@civicsmith/substrate-judgments";
 import type * as Law from "@civicsmith/substrate-law";
+import type * as LikeCases from "@civicsmith/substrate-like-cases";
 import type * as Money from "@civicsmith/substrate-money";
 import type * as MoneySums from "@civicsmith/substrate-money-sums";
 import type * as NormBinding from "@civicsmith/substrate-norm-binding";
 import type * as Norms from "@civicsmith/substrate-norms";
 import type * as Obligations from "@civicsmith/substrate-obligations";
+import type * as OfficeActs from "@civicsmith/substrate-office-acts";
 import type * as Organisations from "@civicsmith/substrate-organisations";
 import type * as Patterns from "@civicsmith/substrate-patterns";
 import type * as People from "@civicsmith/substrate-people";
@@ -159,11 +165,13 @@ type OfOps =
   | RefusedBy<typeof Contradiction>
   | RefusedBy<typeof ContradictionActs>
   | RefusedBy<typeof Packets>
+  | RefusedBy<typeof BreachEffects>
+  | RefusedBy<typeof NormAnswers>
   | RefusedBy<typeof Determinations>
   | RefusedBy<typeof Escalation>
   | RefusedBy<typeof PlanReplies>
-  | RefusedBy<typeof Assistant>
   | RefusedBy<typeof Plans>
+  | RefusedBy<typeof Assistant>
   | RefusedBy<typeof SuccessRecords>
   | RefusedBy<typeof Action>
   | RefusedBy<typeof ActionDates>
@@ -173,6 +181,7 @@ type OfOps =
   | RefusedBy<typeof DocketSigning>
   | RefusedBy<typeof Export>
   | RefusedBy<typeof Filings>
+  | RefusedBy<typeof FilingTemplates>
   | RefusedBy<typeof Find>
   | RefusedBy<typeof FollowReadings>
   | RefusedBy<typeof Following>
@@ -209,6 +218,7 @@ type OfOps =
   | RefusedBy<typeof WebSearch>
   | RefusedBy<typeof WizardScripts>
   | RefusedBy<typeof Analysis>
+  | RefusedBy<typeof AnalysisProposals>
   | RefusedBy<typeof Calendar>
   | RefusedBy<typeof Contracts>
   | RefusedBy<typeof Datasets>
@@ -216,11 +226,13 @@ type OfOps =
   | RefusedBy<typeof InterestChecks>
   | RefusedBy<typeof Judgments>
   | RefusedBy<typeof Law>
+  | RefusedBy<typeof LikeCases>
   | RefusedBy<typeof Money>
   | RefusedBy<typeof MoneySums>
   | RefusedBy<typeof NormBinding>
   | RefusedBy<typeof Norms>
   | RefusedBy<typeof Obligations>
+  | RefusedBy<typeof OfficeActs>
   | RefusedBy<typeof Organisations>
   | RefusedBy<typeof Patterns>
   | RefusedBy<typeof People>
@@ -256,6 +268,8 @@ type OfOthers = Codes<
   | PublicRead.OriginUnknown
   | Publication.FileDeleted
   | Publication.FileLost
+  // The member's route refuses a request with it, which the asking op passes on.
+  | Feed.AskedAlready
 >;
 
 export const REFUSALS = {
@@ -486,6 +500,7 @@ export const REFUSALS = {
     "Capture the copy at its public address first, then link the two.",
   ],
   not_the_capturer: ["You did not capture this document.", "Ask the member who did."],
+  shared_already: ["Members of these projects can see it already.", "Pick another project, or leave it as it is."],
   not_the_receiver: [
     "You are not the member who holds this in confidence.",
     "Ask the member who brought it in, or who has it now.",
@@ -820,7 +835,7 @@ export const REFUSALS = {
   ],
   source_unknown: ["There is no such source that you can see.", "Choose one of the sources offered."],
   administrator_needs_vote: [
-    "This member is an administrator. Administrators are removed by a vote of the others.",
+    "This member is an administrator. One is removed by a vote of all administrators.",
     "Start a vote.",
   ],
   already_administrator: ["This member is already an administrator.", "There is nothing more to do."],
@@ -857,6 +872,10 @@ export const REFUSALS = {
   ],
   expertise_confirmed: ["You already confirmed this expertise.", "There is nothing more to do."],
   expertise_declared: ["You already declared this expertise.", "There is nothing more to do."],
+  founder_not_removable: [
+    "This member founded the team, and no vote removes its founder as an administrator.",
+    "The founder can step down themself. Whatever else has to be done is for whoever holds your team's hosting account.",
+  ],
   id_supplied: [
     "A project's number is given by Civicsmith, not chosen.",
     "This is a fault of the page, not of what you did. Reload it, and tell an administrator of your team if it happens again.",
@@ -890,6 +909,10 @@ export const REFUSALS = {
     "Ask for it again first. If it is still missing, say why the case relies on it.",
   ],
   not_an_owner: ["Only an owner of the project can do this.", "Ask one of the project's owners."],
+  removal_vote_open: [
+    "A vote to remove this member is open, and until it is over nobody can remove the reasons given in it.",
+    "Wait until the vote is over. If one of them may not be held, remove it then.",
+  ],
   not_in_project: [
     "This member does not take part in the project, or is not one of its owners.",
     "Open the project to see who is in it.",
@@ -921,10 +944,6 @@ export const REFUSALS = {
     "Only the member themself can open it to others.",
   ],
   status_unchanged: ["The member already has that status.", "There is nothing more to do."],
-  target_cannot_vote: [
-    "The member being removed does not vote on their own removal.",
-    "The other administrators decide.",
-  ],
   term_malformed: [
     "The number of days is not a whole number within what is allowed.",
     "Enter a number of days within the range shown.",
@@ -938,7 +957,6 @@ export const REFUSALS = {
     "Go to your keys to see those that do, or make a new one.",
   ],
   ai_credential_used: ["This key has already been used for the one task it was made for.", "Make a new key."],
-  already_entered: ["An administrator already has a password here.", "Ask that administrator for a link to set yours."],
   context_absent: ["There is no such question or project that you can see.", "Choose one of those offered."],
   key_absent: ["That key is not registered.", "Go to the list of keys to see those that are."],
   key_held: [
@@ -1108,8 +1126,8 @@ export const REFUSALS = {
     "Open the entry named here.",
   ],
   breach_needs_office: [
-    "An action that says a rule was broken goes to an office.",
-    "Choose the office, or say that this action claims no such thing.",
+    "This action stays with an office: it says that a rule was broken, or something of it is withheld from you.",
+    "Choose an office, or take off what says so. Where something is withheld from you, somebody who sees all of it can choose somebody else.",
   ],
   law_cited: [
     "A date of this action rests on that law, or it can't be told yet whether one does, so the law stays on the list.",
@@ -1131,6 +1149,14 @@ export const REFUSALS = {
   promise_unknown: [
     "There is no such promise on an action you can see, or it was ended.",
     "Open the action to see what was promised.",
+  ],
+  statement_unknown: [
+    "The determination names no such rule that you can see.",
+    "Open the determination and choose one of its rules.",
+  ],
+  no_statement: [
+    "There is no statement of Civicsmith's to put here now.",
+    "Send the facts and what you ask for without it, or see on the determination's page what is missing.",
   ],
   breach_ungrounded: [
     "This action would say that a rule was broken, and rests on no finding that says so and no stated ground.",
@@ -1295,22 +1321,6 @@ export const REFUSALS = {
     "Something that cuts against the answer can't be one of the reasons for it.",
     "Leave it outside the sets of reasons; it is still shown.",
   ],
-  office_answer_malformed: [
-    "The answer about the office isn't complete, or a text in it is too long or on more than one line.",
-    "Name the office, a rule or a duty that applied, at least one thing that shows what the office did, and the action you recommend, each text on one line.",
-  ],
-  office_answer_missing: [
-    "It isn't said whether this is a finding against an office.",
-    "Say yes or no. If yes, name the office, a rule or a duty that applied, and what the office did.",
-  ],
-  office_duty_unnamed: [
-    "This finds fault with an office, and names no rule or duty that applied to what the office did.",
-    "Name one that applied, on a version that cites it. If there is none, conclude only what happened, as a fact against nobody, and say that this isn't a finding against an office.",
-  ],
-  office_duty_benchmark: [
-    "By what the record holds, this doesn't bind the office, so it can't be what the office had to do.",
-    "Take it out, and name a rule or a duty that applied. If there is none, conclude only what happened, as a fact against nobody, and say that this isn't a finding against an office. Or, if this does bind the office, first record what makes it so, such as that the office adopted it, and conclude again.",
-  ],
   falsifier_malformed: ["What would prove this wrong must fit on one line.", "Shorten it to one line."],
   falsifier_unaccounted: [
     "It isn't said what would prove this wrong.",
@@ -1433,9 +1443,13 @@ export const REFUSALS = {
     "One of the things you named was not found in this document, or is no place in it.",
     "Reload the page, and choose from what it shows.",
   ],
+  lists_unsaid: [
+    "It isn't said yet whether this document lists private persons with their race, sex, age or the like.",
+    "Answer that, or say where anybody can get it, and save again.",
+  ],
   detail_unplaced: [
     "Something found here can't be covered by itself, because a machine read it in a picture or it stands in a menu of the page.",
-    "Mark the area where it stands, say that it is no person's, or let the finding do without this document.",
+    "Mark the whole page, or each address and each number by an area of its own, as what it is; say that it is no person's, or let the finding do without this document.",
   ],
   cover_refused: [
     "No copy of this document can be made in which these places are covered.",
@@ -1480,6 +1494,10 @@ export const REFUSALS = {
   case_checks_failed: [
     "The text of the case fails a check that any reader can make of it.",
     "Settle what is named here, then prepare it again.",
+  ],
+  rule_files_outdated: [
+    "Civicsmith has corrected the questions or the calendar by which this case says what the evidence shows of a rule.",
+    "Prepare it again. It then goes by the corrected ones.",
   ],
   thinking_judged_since: [
     "This case opens the project's thinking to everybody, and what may be shown of that has changed since it was prepared.",
@@ -1566,8 +1584,8 @@ export const REFUSALS = {
     "Make it again, and choose the new one.",
   ],
   cause_of_no_breach: [
-    "A cause is given, and no rule is found broken for it to explain.",
-    "Leave the cause out, or look again at what you found.",
+    "A cause is given, and as far as you can see the evidence doesn't show of any rule that it was not followed.",
+    "Leave the cause out until it does.",
   ],
   already_carried: ["This waits for the case's next edition already.", "There is nothing more to do."],
   carried_unknown: [
@@ -1579,8 +1597,8 @@ export const REFUSALS = {
     "Cite what somebody else said, did or recorded. Without that, you may still tell the order of events.",
   ],
   nothing_to_carry: [
-    "This is nothing that a case may state now: a later record took its place, it isn't said to be put right, or the breach it is of is no longer found.",
-    "Look at it as it now stands. If the rule is kept now, record what changed for the better, and carry that.",
+    "This is nothing that a case may state now: a later record took its place, it isn't said to be put right, nothing held shows it any more, the evidence no longer shows that the rule wasn't followed, or it is an act that the office undid.",
+    "Look at it as it now stands. If something changed for the better, record that, and carry it.",
   ],
   own_acts_unreadable: [
     "Whether this is your team's own act can't be told right now.",
@@ -1598,12 +1616,12 @@ export const REFUSALS = {
   ],
   consequence_unknown: ["There is no such record of harm that you can see.", "Go back to the determination."],
   cure_stands: [
-    "This breach has a cure already, and it still stands.",
+    "Something is linked already as what put this right, and that still stands.",
     "End that link first, if it was made in error.",
   ],
   cure_unknown: [
     "There is no such cure that you can see, or its link was ended already.",
-    "Go back to the determination of the breach.",
+    "Go back to the determination it was linked to.",
   ],
   denominator_missing: [
     "This calculation doesn't say what it is out of, so it doesn't show how often a rule was kept.",
@@ -1626,10 +1644,14 @@ export const REFUSALS = {
     "This escalation has changed since you read it: its stage, how it stands, the judgment in force, a reply that waits, or what its ending asks.",
     "Read it again as it now stands, then decide.",
   ],
-  already_escalated: ["This breach is being escalated already.", "Open that escalation, and go on there."],
+  breach_withheld: [
+    "Something that this rests on is withheld from you, so you aren't told all of what the evidence shows here.",
+    "Ask somebody on the project who may see it to do this.",
+  ],
+  already_escalated: ["This is being escalated already.", "Open that escalation, and go on there."],
   breach_ended: [
-    "The escalation of this breach has ended for good.",
-    "If the office breaks the rule again, record a determination of that act, and escalate that one.",
+    "The escalation of this has ended for good.",
+    "If the office acts so again, record a determination of that act, and escalate that one. If the evidence on this act has changed, make a new determination in this one's place first.",
   ],
   escalation_over: [
     "This escalation has already ended or been stopped.",
@@ -1640,8 +1662,8 @@ export const REFUSALS = {
     "Actions are attached while you notify the office, use legal tools, or seek political accountability.",
   ],
   not_of_this_breach: [
-    "This action doesn't say that this rule was broken, or doesn't rest on the determination of this breach.",
-    "Have the action rest on that determination first, or choose another.",
+    "This action doesn't rest on the determination that is escalated here, or it only asks for records or comment, or thanks.",
+    "Have the action rest on that determination first, or choose another. It need not carry Civicsmith's statement.",
   ],
   already_attached: ["This action is attached already.", "Open the escalation that has it."],
   not_the_office: [
@@ -1690,51 +1712,68 @@ export const REFUSALS = {
     "Only an open one is suspended, only a suspended one resumed, and only a stopped one reopened.",
   ],
   compliance_not_restored: [
-    "Nothing shows yet that every rule this is about is kept again.",
-    "Judge the act anew if it is kept now, or link the later act that cured the breach.",
+    "Not all that this is about is shown to be put right, or none of it is: where the evidence shows no breach, nothing was put right.",
+    "Link what put each act right: a later act by which the office followed the rule, or its own document that shows the act undone. Where the evidence shows no breach at all, end it as no breach.",
   ],
   consequences_not_addressed: [
-    "What the breach did isn't all put right, or nothing is recorded of it.",
-    "Say of each part how it was put right. If the breach did no harm, record a part that says so.",
+    "What came of this isn't all put right, or nothing is recorded of it.",
+    "Say of each part how it was put right. If no harm came of it, record a part that says so.",
   ],
   breach_not_cleared: [
-    "No member has judged again that there was no breach: the latest determination doesn't stand, or doesn't find that every one of these rules was kept.",
-    "Judge the act anew first. A breach that was cured was one, and ends with the rules kept again.",
+    "The evidence doesn't show that there was no breach: one of these rules reads otherwise than followed, or than asking nothing of this act, or doesn't read so on every part of it that wasn't followed; or that changed so lately that its history doesn't tell it yet; or the latest determination doesn't stand.",
+    "Bring what is missing to the rule's questions, or look at the determination again. If a rule came to read otherwise just now, try again tomorrow. If its questions don't ask any more about a part that wasn't followed, you can stop pursuing it. What was put right since ends as put right, and not as no breach.",
   ],
   findings_missing: ["No finding is named for this to rest on.", "Choose at least one."],
-  norm_binding_undetermined: [
-    "Whether this rule binds the office can't be told, so nothing can be found to break it.",
-    "Settle with the rule whether it binds the office, or find the outcome unclear.",
-  ],
-  norm_not_binding: [
-    "This rule doesn't bind the office: the office can fall short of it, and can't break it.",
-    "Choose a rule that binds the office, or find another outcome.",
-  ],
   norm_not_in_force: [
     "This rule was not in force on the day of the act.",
     "Choose the version that was, or check the date of the act.",
   ],
   norms_malformed: ["No rule is named, or the same one twice.", "Name each rule once."],
   not_a_breach: [
-    "This determination doesn't find that rule broken, so nothing followed from a breach of it.",
-    "Choose a rule that it finds broken.",
+    "The evidence doesn't show here that this act didn't follow that rule, so nothing is recorded as done by it.",
+    "Choose a rule that wasn't followed. If harm was recorded before, and the evidence now shows that the rule was followed or asked nothing here, on all of it that had not been followed, say of that harm that it measured zero.",
   ],
   not_a_cure: [
-    "That determination doesn't show that this breach was cured.",
-    "Choose one of a later act of the same office that kept the same rule. If the dates don't say which act came first, say so between the two events.",
+    "What you chose doesn't show that this was put right.",
+    "Choose the determination of a later act by which the same office followed the same rule; if the dates don't say which act came first, say so between the two events. Or choose the passage of the office's own document that shows the act undone; first record from that document who wrote, sent or signed it, and on what day.",
   ],
   person_not_named: [
     "This passage doesn't name that person, as the document is read now.",
     "Choose the passage that names them, or say first whom the name in it means.",
   ],
+  not_for_this_project: [
+    "This document can't be used in this project: it is limited to others.",
+    "Have it opened to this project first, or use another.",
+  ],
+  laid_malformed: [
+    "This isn't what the question asks for: a kind of document it doesn't name, or a day, a count or a search that is missing or not wanted.",
+    "Check what the question takes.",
+  ],
+  laid_already: ["This was brought to the question already.", "There is nothing more to do."],
+  nothing_to_leave_out: [
+    "There is nothing there to leave out, or it was left out already.",
+    "Reload the page to see what counts.",
+  ],
+  reads_there: [
+    "It can't be left out for this reason: the document itself says otherwise.",
+    "Bring it to the question as what it is. If it records another event, split that off first.",
+  ],
+  no_such_sum: [
+    "No such other sum of money stands in that document before this question, or none was named.",
+    "Reload the page to see the sums that still need a word from you.",
+  ],
+  statement_not_current: [
+    "Civicsmith's own statement in this text doesn't stand as it is written there.",
+    "Prepare a new version, which takes what Civicsmith states now. If the action carries another statement than that, change the action first. If no case states that the rule was not followed, prepare the case, or take the statement off the action.",
+  ],
+  words_accuse: [
+    "Your words say whether somebody followed a rule. Only Civicsmith states that, from the evidence. A quotation may say it only where the passage you name as showing it has those words.",
+    "Say what happened, or place Civicsmith's own statement.",
+  ],
+  nothing_missing: ["Nothing of that is missing any more, as far as you can see.", "Reload the page to see what is."],
   question_not_open: [
     "This question is no longer open: it was answered, set aside or divided.",
     "Reopen it, or ask another.",
-  ],
-  questions_missing: ["The outcome is unclear, and no question is named that would settle it.", "Name or ask one."],
-  rows_missing: [
-    "Nothing sets what this rule requires beside what was done.",
-    "Add at least one comparison to each rule. One you find kept or broken needs a passage or a calculation that shows what was done.",
   ],
   unit_differs: [
     "This figure is in another unit or currency than the part, or says none.",
@@ -1942,7 +1981,10 @@ export const REFUSALS = {
   ],
   project_unknown: ["There is no such project that you can see.", "Choose one from your list of projects."],
   question_unknown: ["There is no such question that you can see.", "Go back to the list of questions."],
-  reading_gone: ["What this reader sent has been discarded or removed.", "There is nothing more to do."],
+  reading_gone: [
+    "What this reader sent has been discarded or removed, or is missing from your team's copy.",
+    "There is nothing more to do.",
+  ],
   reading_unknown: [
     "There is nothing from a reader by that name that you can see.",
     "Go back to the draft's comments.",
@@ -2196,10 +2238,6 @@ export const REFUSALS = {
   answer_day_missing: ["The letter names no day by which you ask for an answer.", "Choose a day."],
   blank_open: ["The letter still has blanks to fill.", "Fill in each one named here."],
   blank_unknown: ["The letter has a blank Civicsmith does not recognize.", "Choose blanks from the list."],
-  breach_not_claimed: [
-    "A sentence says that a rule was broken, and the action does not say so.",
-    "Say so in the action first, with what it rests on, or change the sentence.",
-  ],
   counsel_drafts: ["At this risk, your lawyer writes and files.", "Prepare a packet for them instead."],
   counsel_missing: ["This action carries the highest risk, and no lawyer is named for it.", "Name one first."],
   counsel_only: [
@@ -2324,6 +2362,95 @@ export const REFUSALS = {
     "Copy it from the register's page.",
   ],
   link_answered: ["You already answered whether to keep this.", "There is nothing more to do."],
+  // Plans.
+  aside_not_so: ["This scenario is set aside already, or isn't.", "Read the plan again to see how it stands."],
+  checkpoint_not_due: [
+    "This checkpoint can't be judged yet: its phase hasn't started, its day hasn't come, or neither can be told.",
+    "Read the scenario to see what the phase waits for.",
+  ],
+  checkpoint_unknown: ["The scenario has no such phase, or that phase has no checkpoint.", "Read the scenario again."],
+  date_on_clock: [
+    "This date stands among the dates of the action that the option started.",
+    "Ask to be reminded of it there.",
+  ],
+  documenting_not_begun: [
+    "Nobody has begun to document what this option is about.",
+    "Document it first, or say why this goes before it. Any reason is taken.",
+  ],
+  matter_not_live: [
+    "This is no longer something to plan for: the question was set aside or divided, or a later determination took its place.",
+    "Choose what stands in its place.",
+  ],
+  matter_planned: [
+    "Another plan of the same project is about this already.",
+    "Work on that plan, or close it before you take this up here.",
+  ],
+  matters_malformed: [
+    "No matter is named, or one is named twice.",
+    "Name at least one thing the plan is about, each once.",
+  ],
+  not_its_determination: [
+    "This matter can't become that determination, or was never suspected first.",
+    "Choose the determination that took the earlier one's place, or add this as a matter of its own.",
+  ],
+  offer_unknown: ["What this option serves has no such offer.", "Choose one of the offers shown beside the matter."],
+  option_date_unknown: ["The option has no such date.", "Read the option again, and choose one of its dates."],
+  option_not_chosen: ["Your team hasn't chosen this option.", "Choose it first."],
+  option_not_outward: [
+    "This option speaks to nobody outside the team, so it starts no action.",
+    "Prepare it here, and mark it done.",
+  ],
+  option_started: [
+    "This option was started, so what it says stays as it is.",
+    "Change the action it started, or write another option.",
+  ],
+  option_unknown: ["The plan has no such option.", "Read the plan again, and choose one of its options."],
+  outcome_unknown: [
+    "The determination judges no such rule that you can see.",
+    "Read the determination, and choose a rule it judges.",
+  ],
+  outcome_says: [
+    "This matter was determined, so the evidence says whether it may be a violation, and no member does.",
+    "If something is missing there, lay it before the rule's questions on the determination.",
+  ],
+  pause_not_so: [
+    "The plan is paused already, or isn't, or no day was set to look at it again.",
+    "Read the plan again to see how it stands.",
+  ],
+  phase_malformed: [
+    "This phase isn't described completely, has the key of another, or could only start after itself.",
+    "Check when it starts, and after which phase.",
+  ],
+  phase_option_not_chosen: [
+    "An option newly put in this phase isn't one your team has chosen.",
+    "Choose the option first, or leave it out of the phase.",
+  ],
+  plan_moved: ["The plan changed since you read it.", "Read it again, then make your change."],
+  reminder_refused: [
+    "A reminder can be asked for only of a date that a chosen option has and that is still owed, while its plan isn't closed.",
+    "Choose the option first, or take one of the dates it has.",
+  ],
+  requirement_missing: [
+    "An option that lobbies has to name the rule already there that it would restore or enforce.",
+    "Name that rule, or say that the option doesn't lobby.",
+  ],
+  support_unknown: [
+    "The proposal names nothing it was reasoned from, or something that isn't held or that you can't see.",
+    "Name a question, a determination, a rule, a consequence or an earlier plan of the same project.",
+  ],
+  support_is_hunch: [
+    "What the proposal rests on is a team's declared view, or a question with nothing but hunches under it, and neither can support an option.",
+    "Name what the record shows, or first find evidence for the question.",
+  ],
+  rhythm_malformed: [
+    "How often to review the plan can't be read.",
+    "Choose how often, by the week, the month or the year.",
+  ],
+  scenario_unknown: ["The plan has no such scenario.", "Read the plan again, and choose one of its scenarios."],
+  tier_not_for_this: [
+    "How much harm a wrong filing could do is said only of a legal option.",
+    "Leave it out, or make the option a legal one.",
+  ],
   // The assistant.
   account_off: [
     "The account that would pay for this is switched off.",
@@ -2357,7 +2484,7 @@ export const REFUSALS = {
   ],
   limit_reached: [
     "The account has reached its limit, and no other serves this.",
-    "Wait until the limit begins again, or ask the account's owner to raise it.",
+    "Wait until the limit begins again, or, where it is one that the account's owner set, ask them to raise it.",
   ],
   login_not_callers: [
     "You are not signed in at that place, or may not use that sign-in.",
@@ -2426,95 +2553,6 @@ export const REFUSALS = {
   use_switched_off: [
     "The account that would pay doesn't pay for this kind of work.",
     "Ask its owner to allow it, or use an account of your own.",
-  ],
-  // Plans.
-  aside_not_so: ["This scenario is set aside already, or isn't.", "Read the plan again to see how it stands."],
-  checkpoint_not_due: [
-    "This checkpoint can't be judged yet: its phase hasn't started, its day hasn't come, or neither can be told.",
-    "Read the scenario to see what the phase waits for.",
-  ],
-  checkpoint_unknown: ["The scenario has no such phase, or that phase has no checkpoint.", "Read the scenario again."],
-  date_on_clock: [
-    "This date stands among the dates of the action that the option started.",
-    "Ask to be reminded of it there.",
-  ],
-  documenting_not_begun: [
-    "Nobody has begun to document what this option is about.",
-    "Document it first, or say why this goes before it. Any reason is taken.",
-  ],
-  matter_not_live: [
-    "This is no longer something to plan for: the question was set aside or divided, or a later determination took its place.",
-    "Choose what stands in its place.",
-  ],
-  matter_planned: [
-    "Another plan of the same project is about this already.",
-    "Work on that plan, or close it before you take this up here.",
-  ],
-  matters_malformed: [
-    "No matter is named, or one is named twice.",
-    "Name at least one thing the plan is about, each once.",
-  ],
-  not_its_determination: [
-    "This matter can't become that determination, or was never suspected first.",
-    "Choose the determination that took the earlier one's place, or add this as a matter of its own.",
-  ],
-  offer_unknown: ["What this option serves has no such offer.", "Choose one of the offers shown beside the matter."],
-  option_date_unknown: ["The option has no such date.", "Read the option again, and choose one of its dates."],
-  option_not_chosen: ["Your team hasn't chosen this option.", "Choose it first."],
-  option_not_outward: [
-    "This option speaks to nobody outside the team, so it starts no action.",
-    "Prepare it here, and mark it done.",
-  ],
-  option_started: [
-    "This option was started, so what it says stays as it is.",
-    "Change the action it started, or write another option.",
-  ],
-  option_unknown: ["The plan has no such option.", "Read the plan again, and choose one of its options."],
-  outcome_unknown: [
-    "The determination judges no such rule that you can see.",
-    "Read the determination, and choose a rule it judges.",
-  ],
-  outcome_says: [
-    "This matter was determined, and the determination says whether a rule was broken.",
-    "Judge it anew if you see it otherwise.",
-  ],
-  pause_not_so: [
-    "The plan is paused already, or isn't, or no day was set to look at it again.",
-    "Read the plan again to see how it stands.",
-  ],
-  phase_malformed: [
-    "This phase isn't described completely, has the key of another, or could only start after itself.",
-    "Check when it starts, and after which phase.",
-  ],
-  phase_option_not_chosen: [
-    "An option newly put in this phase isn't one your team has chosen.",
-    "Choose the option first, or leave it out of the phase.",
-  ],
-  plan_moved: ["The plan changed since you read it.", "Read it again, then make your change."],
-  reminder_refused: [
-    "A reminder can be asked for only of a date that a chosen option has, while its plan isn't closed.",
-    "Choose the option first, or take one of the dates it has.",
-  ],
-  requirement_missing: [
-    "An option that lobbies has to name the rule already there that it would restore or enforce.",
-    "Name that rule, or say that the option doesn't lobby.",
-  ],
-  support_unknown: [
-    "The proposal names nothing it was reasoned from, or something that isn't held or that you can't see.",
-    "Name a question, a determination, a rule, a consequence or an earlier plan of the same project.",
-  ],
-  support_is_hunch: [
-    "What the proposal rests on is a team's declared view, or a question with nothing but hunches under it, and neither can support an option.",
-    "Name what the record shows, or first find evidence for the question.",
-  ],
-  rhythm_malformed: [
-    "How often to review the plan can't be read.",
-    "Choose how often, by the week, the month or the year.",
-  ],
-  scenario_unknown: ["The plan has no such scenario.", "Read the plan again, and choose one of its scenarios."],
-  tier_not_for_this: [
-    "How much harm a wrong filing could do is said only of a legal option.",
-    "Leave it out, or make the option a legal one.",
   ],
   matter_unknown: ["That is not one of this plan's matters.", "Choose one the plan has."],
   not_a_reading: ["You did not bring this document in yourself.", "The member who captured it can add it."],
@@ -2645,6 +2683,10 @@ export const REFUSALS = {
   ],
   circle_found: ["This question would end up resting on itself.", "Remove one of the steps named here."],
   claim_missing: ["This version makes no statement.", "Write what it says."],
+  reasons_withheld: [
+    "This reading rests on something you can't see, which keeps you from concluding on it.",
+    "On the question's own page, write another reading from it: yours leaves out what you can't see. Or ask a member who can see all of it.",
+  ],
   concluded_elsewhere: [
     "This question is answered by settling the contradiction or the matter it came from.",
     "Open that instead.",
@@ -2769,10 +2811,7 @@ export const REFUSALS = {
     "There is nothing by that name that you can see, or it is limited to other projects.",
     "Choose it again.",
   ],
-  suggestion_set_aside: [
-    "A member set this suggestion aside, and that is final.",
-    "The same thing can be suggested again if something new shows it.",
-  ],
+  suggestion_set_aside: ["A member set this suggestion aside.", "Take it up first, as you would any suggestion."],
   target_limited: [
     "What you cite is limited to certain projects, and this question is not.",
     "Decide whether the question should be limited too, or cite it all the same.",
@@ -3104,11 +3143,36 @@ export const REFUSALS = {
     "Look at what changed underneath, then work it out anew.",
   ],
   schema_refused: ["The columns named do not match the cells.", "Check the heading row and the kind of each column."],
+  nothing_chosen: [
+    "Nothing is chosen for this to be worked out from.",
+    "Choose a table, a document, a figure or a calculation. The assistant looks for nothing else.",
+  ],
+  out_of_reach: [
+    "Something you chose is limited to a project, and this isn't asked for in that project.",
+    "Name the project it is limited to, or leave it out.",
+  ],
   suggestions_off: [
     "You have not switched on the assistant's suggestions.",
     "You can switch them on in your settings.",
   ],
   table_over: ["This table is too large to read in.", "Use a smaller part of it."],
+  duty_without_acts: [
+    "No event sets this running, so it has no acts to put in a table.",
+    "Choose a duty that something sets off, or make a table of how a power was used.",
+  ],
+  occurrences_unread: [
+    "Not everything that sets this duty off, or meets it, could be read.",
+    "Try again in a few minutes. If it keeps happening, tell an administrator of your team.",
+  ],
+  measure_refused: ["This table can't be measured in this way.", "Change what you ask, or choose another table."],
+  not_a_measure: [
+    "This calculation is none of the measures Civicsmith makes of what an office did.",
+    "Open the calculation to see its own steps.",
+  ],
+  subject_class_refused: [
+    "Those concerned can't be grouped by this table.",
+    "Choose another table or column, or group them another way.",
+  ],
   testimony_refused: ["What a visitor saw has to be written by that visitor.", "Ask the visitor to write it."],
   threshold_refused: [
     "The limit compared against rests on a rule that isn't held here, or wasn't in force then.",
@@ -3291,6 +3355,14 @@ export const REFUSALS = {
     "That rule can't impose this, or its text is not held.",
     "Choose a law, an order or a contract whose text your team holds.",
   ],
+  outside_refused: [
+    "An office can't be recorded as outside this. What is wrong is named here.",
+    "Choose a policy, a law or a standard of the body that the office is part of, or that body.",
+  ],
+  reliance_refused: [
+    "This can't be recorded as something the office relied on. What is wrong is named here.",
+    "Choose a policy or a commitment and a decision of this office's, and mark the passage in a document that shows the decision.",
+  ],
   portion_held: ["This rule already has a part of that name.", "Open it."],
   portion_not_in_text: [
     "That passage is not in the text of this rule, or not in the part of it named.",
@@ -3298,10 +3370,7 @@ export const REFUSALS = {
   ],
   portion_unknown: ["This rule has no such part.", "Open the rule to see its parts."],
   proposal_adopted: ["This proposal has already been taken up.", "There is nothing more to do."],
-  proposal_set_aside: [
-    "A member set this proposal aside, and that is final.",
-    "Enter it yourself if you now think it is right.",
-  ],
+  proposal_set_aside: ["A member has already set this proposal aside.", "Take it up if you now think it is right."],
   relation_ends_refused: [
     "These two kinds of rule can't be related in that way.",
     "Choose another kind of relation. The end that does not fit is named.",
@@ -3352,7 +3421,7 @@ export const REFUSALS = {
   not_a_use: ["This event is not a use of a power.", "Choose a decision, a waiver or an assessment."],
   not_an_office: ["That is not an office.", "Choose the office itself."],
   not_set_against: ["This duty sets no limit that payments could be compared with.", "Choose one that does."],
-  obligation_unknown: ["There is no such duty that you can see.", "Go back to the list."],
+  obligation_unknown: ["There is no such duty or power that you can see.", "Go back to the list."],
   obligation_withdrawn: ["This duty has been withdrawn.", "Enter it anew if it was withdrawn by mistake."],
   obligor_refused: [
     "This duty can't be owed by the one named.",
@@ -3744,6 +3813,36 @@ export const REFUSALS = {
     "Choose two files of one part of the register and one period.",
   ],
   no_difference: ["This row doesn't differ between the two files.", "Cite the row itself, or choose other files."],
+
+  // What offices said and decided on their acts.
+  act_unread: [
+    "It can't be told whether this act is there, because not everything it rests on could be read.",
+    "Try again in a few minutes. If it keeps happening, tell an administrator of your team.",
+  ],
+  acts_over: ["There are too many acts in one request.", "Choose fewer, up to 200."],
+  already_said: [
+    "This is held already, from the same words or document.",
+    "Open it. If it is wrong, withdraw it first.",
+  ],
+  not_a_waiver: [
+    "This use of a power is not a waiver, so it has no scope, conditions or end.",
+    "State the reason or what the office decided.",
+  ],
+  not_of_the_act: [
+    "Nothing says that this document has to do with this act.",
+    "Say first that the document attests the event, if it does.",
+  ],
+  part_not_of_occurrence: [
+    "Of what a rule asked, only the reason the office gave is stated.",
+    "What an office decided is stated of a use of its power.",
+  ],
+  statement_withdrawn: ["This is withdrawn already.", "There is nothing more to do."],
+  stated_there: [
+    "This document is held to state something of this already.",
+    "Open that statement. If it is wrong, withdraw it first.",
+  ],
+  words_not_there: ["The document's text doesn't hold these words.", "Copy them exactly as the document has them."],
+
   // canon:2x4bv8 — Why the evidence is shared and the thinking is not
   difference_untold: [
     "This difference can't be cited yet: one of the two files was read only for a project that not everyone could see then.",
@@ -3973,6 +4072,33 @@ export const REFUSALS = {
   ],
   item_done: ["This was marked done already.", "What was lately done shows who marked it and when."],
   task_resolved: ["This was done already.", "Open it to see who did it and when."],
+  asked_already: [
+    "You asked for this already, and it isn't done yet.",
+    "It is in your queue, unless another member has taken it. Do it from there, or mark it done and ask again.",
+  ],
+  asked_over: ["This can't be done now, so the assistant isn't started on it.", "Your queue says why, beside it."],
+  not_for_assistant: [
+    "The assistant can't take this: it doesn't do this kind of work, or no AI account serves you for it.",
+    "Do it yourself. Everything can be done without the assistant.",
+  ],
+  asked_taken: ["Another member has this already.", "There is nothing more for you to do here."],
+  asked_untaken: ["You haven't taken this, so it isn't yours to give away.", "Take it first, if you want to do it."],
+  asked_not_shared: [
+    "This isn't shared: it stays with whoever asked for it, or is for a project that you haven't joined.",
+    "Ask for the same yourself, if you want to do it.",
+  ],
+  asked_with_assistant: [
+    "The assistant has this, so it stays with you for now.",
+    "Stop the assistant first, or wait until it has ended.",
+  ],
+  asked_recipient_unfit: [
+    "That member can't be given this: they are not active, may not see all of it, or haven't joined the project it is for.",
+    "Choose another member of the project.",
+  ],
+  asked_unknown: [
+    "This isn't yours to do now, what it is about is gone, or you can't see all of it.",
+    "Open the page again to see what is there now.",
+  ],
   task_unknown: ["There is no such thing to do that you can see.", "Go back to your list."],
   class_not_set_aside: [
     "Only what was noticed can be set aside for a project.",
@@ -3995,7 +4121,7 @@ export const REFUSALS = {
   until_malformed: ["That is not a day, or not a time.", "Choose a day from the calendar."],
   until_passed: ["That day has begun already, or that time has passed.", "Choose a later day."],
   cannot_hold: [
-    "That member can't be given this document: it is you, or they are not active, or have joined none of the projects that it, or something that goes with it, is limited to.",
+    "That member can't be given this document: it is you, or they are not active, or have joined no project that you can see into and that it, or something that goes with it, is limited to.",
     "Choose another member. What is limited to another project is handed on first, by itself.",
   ],
   no_ocr_worker: [
@@ -4035,6 +4161,12 @@ const REASON_TEXT_MALFORMED = [
 /** The codes by which a package means something else than the others do, by its folder's name. */
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
 export const OWNERS_REFUSALS = {
+  "counsel-packets": {
+    words_accuse: [
+      "These words say whether somebody followed a rule, or give themselves out as Civicsmith's. No member says that: the evidence decides it, and Civicsmith states it.",
+      "Say what happened and what shows it: not that the clerk failed to post a notice, but that none was posted. In a theory for a lawyer, write \"whether\". Words you quote must stand, in quotation marks, in a passage that a determination of this packet was made on. A document recorded as what your team sent, or a copy of it, can't be quoted: if it was recorded so by mistake, take that entry back and record the letter itself. Where a reply repeats your letter's words, quote more of the reply, with words of its own. If a quotation is still refused, leave it out, and name the document for the lawyer to read.",
+    ],
+  },
   action: {
     claim_unknown: [
       "This claim is not one of the questions that the action rests on or carries further.",
@@ -4049,6 +4181,12 @@ export const OWNERS_REFUSALS = {
     ],
     level_unknown: ["That is not a level at which laws are made.", "Choose one of those offered."],
   },
+  filings: {
+    words_accuse: [
+      "These words say whether somebody followed a rule, or give themselves out as Civicsmith's. No member says that: the evidence decides it, and Civicsmith states it.",
+      "Say what happened and what shows it: not that the clerk failed to post a notice, but that none was posted. In a letter you may quote a document that says it: in quotation marks, in a sentence that cites the reply, the finding or the determination it belongs to. A document recorded as what your team sent, or a copy of it, can't be quoted: if it was recorded so by mistake, take that entry back and record the letter itself. Where a reply repeats your letter's words, quote more of the reply, with words of its own.",
+    ],
+  },
   projects: {
     person_unacknowledged: [
       "What this writes names a person who holds no public role.",
@@ -4062,6 +4200,12 @@ export const OWNERS_REFUSALS = {
     ],
   },
   analysis: {
+    capture_unknown: ["There is no capture of that address that you can see.", "Capture the address first."],
+    table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
+    finding_unknown: ["The check of this workbook reported no such thing.", "Look at what the check lists."],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
+  "analysis-proposals": {
     capture_unknown: ["There is no capture of that address that you can see.", "Capture the address first."],
     table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
     finding_unknown: ["The check of this workbook reported no such thing.", "Look at what the check lists."],
@@ -4180,6 +4324,11 @@ export const OWNERS_REFUSALS = {
     ],
   },
   feed: {
+    // What the assistant refuses a request with that is given to it.
+    request_absent: [
+      "The assistant can't take this: it may not read all that this is about.",
+      "Do it yourself, or ask for less at once.",
+    ],
     case_unknown: ["There is no such question or project that you can see.", "Go back to your list."],
   },
   "file-safety": {
@@ -4228,12 +4377,22 @@ export const OWNERS_REFUSALS = {
     nothing_there: ["There is nothing at that place that you can see.", "Reload the page to see what is there."],
     text_malformed: REASON_TEXT_MALFORMED,
   },
-  determinations: {
+  "breach-effects": {
     day_malformed: [
       "That is not a day in the calendar, the last day comes before the first, or it lies ahead.",
       "Check both days. One that isn't known may be left open.",
     ],
     fact_withdrawn: ["This figure was withdrawn.", "Choose another figure, or say yourself how much it was."],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
+  "norm-answers": {
+    nothing_asked: [
+      "This rule has no list of questions here that could be answered now, or no such question.",
+      "Open the rule to see what is asked and why.",
+    ],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
+  determinations: {
     not_a_contradiction: [
       "This question wasn't opened from a contradiction, or you can't see both its sides.",
       "Name what is required and what was done yourself.",
@@ -4246,8 +4405,8 @@ export const OWNERS_REFUSALS = {
       "Read the escalation again, and choose among the replies that wait.",
     ],
     not_a_breach: [
-      "This determination finds no rule broken, so there is nothing to escalate.",
-      "Open the determination to see what it finds.",
+      "The evidence shows of no rule here that it wasn't followed, so there is nothing to escalate.",
+      "Open the determination to see what the evidence shows.",
     ],
   },
   plans: {
@@ -4256,6 +4415,10 @@ export const OWNERS_REFUSALS = {
       "The plan lists nothing of that name to prepare.",
       "Read the option again to see what it needs.",
     ],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
+  "plan-replies": {
+    plan_unknown: ["There is no such plan that you can see.", "Go back to the list of plans."],
     text_malformed: REASON_TEXT_MALFORMED,
   },
   assistant: {
@@ -4268,10 +4431,6 @@ export const OWNERS_REFUSALS = {
       "No such request waits for you, or it isn't work the assistant does.",
       "Go back to what is waiting, or do it yourself.",
     ],
-  },
-  "plan-replies": {
-    plan_unknown: ["There is no such plan that you can see.", "Go back to the list of plans."],
-    text_malformed: REASON_TEXT_MALFORMED,
   },
   "success-records": {
     case_unknown: [
@@ -4332,6 +4491,9 @@ export const OWNERS_REFUSALS = {
   law: {
     text_malformed: NORM_TEXT_MALFORMED,
   },
+  "like-cases": {
+    table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
+  },
   looks: {
     part_unknown: ["That is not a part of the list of places nobody has looked.", "Choose one of the parts offered."],
   },
@@ -4352,8 +4514,21 @@ export const OWNERS_REFUSALS = {
     text_malformed: NORM_TEXT_MALFORMED,
   },
   obligations: {
+    condition_refused: [
+      "Whether an amount lies within this limit can't be told.",
+      "Cite figures that a source states exactly, both in one currency and the lower first, and ask for an amount that can be held.",
+    ],
     matter_unknown: ["There is no such proceeding or document that you can see.", "Choose it again."],
     text_malformed: REASON_TEXT_MALFORMED,
+  },
+  "office-acts": {
+    act_unknown: ["There is no such act that you can see.", "Open the power or the duty to see its acts."],
+    statement_unknown: ["There is no such statement that you can see.", "Open the act to see what is held of it."],
+    text_malformed: REASON_TEXT_MALFORMED,
+    texts_unreadable: [
+      "Whether the document holds these words can't be told, because its text hasn't been read whole.",
+      "A member who has read the page may state them.",
+    ],
   },
   organisations: {
     line_unknown: [
@@ -4434,7 +4609,7 @@ export const OWNERS_REFUSALS = {
   ties: {
     not_the_author: ["Only the member who made this connection, or an administrator, can do that.", "Ask that member."],
     proposal_set_aside: [
-      "A member set this same proposal aside for this theme.",
+      "A member set this same proposal aside for this theme, and nothing shows that the text has changed since.",
       "Place it there yourself if you now think it belongs.",
     ],
     rule_unknown: ["There is no such rule for finding connections.", "Choose one from the list."],
@@ -4452,6 +4627,11 @@ export const OWNERS_REFUSALS = {
     not_asked: ["You are not being asked about that any more.", "There is nothing more to do."],
   },
   withholding: {
+    not_limited: ["The whole team can already see this document.", "There is nothing more to do."],
+    not_the_receiver: [
+      "You are not the member who holds this in confidence, or another member holds a file in it.",
+      "Ask the member who brought it in, or who has it now.",
+    ],
     words_malformed: [
       "The text is empty, longer than fits here, has more than one line where one line is kept, or is a reason that begins with a web address.",
       "Write something, shorten it, put it on a single line, or say why before you give the address.",
@@ -4467,6 +4647,7 @@ export const OWNERS_REFUSALS = {
   "project-journal": OwnRefusals<typeof ProjectJournal>;
   projects: OwnRefusals<typeof Projects>;
   analysis: OwnRefusals<typeof Analysis>;
+  "analysis-proposals": OwnRefusals<typeof AnalysisProposals>;
   authority: OwnRefusals<typeof Authority>;
   calendar: OwnRefusals<typeof Calendar>;
   capture: OwnRefusals<typeof Capture>;
@@ -4479,11 +4660,14 @@ export const OWNERS_REFUSALS = {
   content: OwnRefusals<typeof Content>;
   contracts: OwnRefusals<typeof Contracts>;
   "contradiction-acts": OwnRefusals<typeof ContradictionActs>;
+  "counsel-packets": OwnRefusals<typeof Packets>;
+  "breach-effects": OwnRefusals<typeof BreachEffects>;
   determinations: OwnRefusals<typeof Determinations>;
+  "norm-answers": OwnRefusals<typeof NormAnswers>;
   escalation: OwnRefusals<typeof Escalation>;
-  assistant: OwnRefusals<typeof Assistant>;
   "plan-replies": OwnRefusals<typeof PlanReplies>;
   plans: OwnRefusals<typeof Plans>;
+  assistant: OwnRefusals<typeof Assistant>;
   "success-records": OwnRefusals<typeof SuccessRecords>;
   datasets: OwnRefusals<typeof Datasets>;
   docket: OwnRefusals<typeof Docket>;
@@ -4492,6 +4676,7 @@ export const OWNERS_REFUSALS = {
   export: OwnRefusals<typeof Export>;
   feed: OwnRefusals<typeof Feed>;
   "file-safety": OwnRefusals<typeof FileSafety>;
+  filings: OwnRefusals<typeof Filings>;
   find: OwnRefusals<typeof Find>;
   "follow-readings": OwnRefusals<typeof FollowReadings>;
   following: OwnRefusals<typeof Following>;
@@ -4504,6 +4689,7 @@ export const OWNERS_REFUSALS = {
   interpretation: OwnRefusals<typeof Interpretation>;
   judgments: OwnRefusals<typeof Judgments>;
   law: OwnRefusals<typeof Law>;
+  "like-cases": OwnRefusals<typeof LikeCases>;
   "litigation-holds": OwnRefusals<typeof LitigationHolds>;
   looks: OwnRefusals<typeof Looks>;
   money: OwnRefusals<typeof Money>;
@@ -4511,6 +4697,7 @@ export const OWNERS_REFUSALS = {
   "norm-binding": OwnRefusals<typeof NormBinding>;
   norms: OwnRefusals<typeof Norms>;
   obligations: OwnRefusals<typeof Obligations>;
+  "office-acts": OwnRefusals<typeof OfficeActs>;
   organisations: OwnRefusals<typeof Organisations>;
   people: OwnRefusals<typeof People>;
   policies: OwnRefusals<typeof Policies>;

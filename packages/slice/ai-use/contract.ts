@@ -1,7 +1,7 @@
 // The contract of `slice/ai-use`: which account serves a piece of work, and what it took. The choice of an account and
 // the room held on it; what one call presents and carries; the calls counted, and a provider's trouble; the name a
-// member goes by with a provider; exploring put before an account's owners, and their answer; what was used and what it
-// cost; and what waits for an account's owners. It calls no AI: `slice/assistant`, through whose one seam every AI call
+// member goes by with a provider; exploring put before an account's owners, and their answer; the payer of an AI's own
+// looks through documents limited to some projects; what was used and what it cost; and what waits for an account's owners. It calls no AI: `slice/assistant`, through whose one seam every AI call
 // passes, asks here before each step and reports after each call. No key and no provider's token ever comes here.
 //
 // The accounts, how each is connected and set, their limits and their order are `slice/ai-accounts`'s, and which AIs
@@ -22,6 +22,7 @@ import type {
 } from "@civicsmith/kernel-authority";
 import type { ForTeam, SealKeyMissing, SecretUnreadable } from "@civicsmith/kernel-credentials";
 import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -84,6 +85,7 @@ import type {
   UseTotals,
 } from "@civicsmith/slice-ai-catalog";
 import { AI_USE_PACKAGE as AI_USE_PACKAGEImpl, OPS } from "./src/declare.ts";
+import { AI_USE_ITEMS as AI_USE_ITEMSImpl } from "./src/items.ts";
 import { AI_USE_READINGS as AI_USE_READINGSImpl } from "./src/readings.ts";
 import { accountsForWork as accountsForWorkImpl, startAiUse as startAiUseImpl } from "./src/start.ts";
 
@@ -101,27 +103,37 @@ export const AI_USE_READINGS: OwnerReadings = AI_USE_READINGSImpl;
 /** This package's hold for the composition root. Held by it alone. */
 export type AiUseRoot = Branded<object, "AiUseRoot">;
 
+/** Answers a question's words, or `null` where the call may not see it. The composition root makes it, since the
+ *  packages that keep questions stand above this one. */
+// canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
+export type QuestionWordsReader = (ctx: CallContext, question: Id<string>) => Promise<string | null>;
+
 /** What starting this package takes: the holds of `slice/ai-catalog` and of `slice/ai-accounts`, whose slot for the use
- *  it fills; its store handle, ops hold and scheduler hold; the clock and randomness; what sends Civicsmith the counts
- *  a team chose to share, `null` where this copy has none; and the readers of who has joined a project, of which are
- *  hidden and of a project's owners. */
+ *  it fills; its store handle, its holds on ops, the scheduler and items, bound with `AI_USE_ITEMS`; the clock and
+ *  randomness; what sends Civicsmith the counts a team chose to share, `null` where this copy has none; the readers of
+ *  who has joined a project, of which are hidden and of a project's owners; the reader of a question's words; and
+ *  `looksTested`, which says of an AI whether it was tested for looking by itself through documents limited to some
+ *  projects. Left out, it says so of none, and `chooseToLook` then chooses nothing. */
 export type AiUseStart = {
   readonly catalog: AiCatalogRoot;
   readonly accounts: AiAccountsRoot;
   readonly store: PackageStore;
   readonly ops: PackageOps;
   readonly scheduler: SchedulerHold;
+  readonly items: ItemHold;
   readonly clock: Clock;
   readonly randomness: Randomness;
   readonly send: SendToService | null;
   readonly joined: JoinedReader;
   readonly hidden: HiddenReader;
   readonly projects: ProjectReader;
+  readonly questionWords: QuestionWordsReader;
+  readonly looksTested?: (ai: AiId) => boolean;
 };
 
 /** Takes what the package is given; provides every op below; registers what is used of accounts
- *  (`registerUseOfAccounts` of `slice/ai-accounts`) and a consumer with `kernel/scheduler`; and returns the hold, or
- *  refuses.
+ *  (`registerUseOfAccounts` of `slice/ai-accounts`), a consumer with `kernel/scheduler` and the producer of its items
+ *  (`AI_USE_ITEMS`); and returns the hold, or refuses.
  *
  *  `ai-use-upkeep` sends, once a day, the counts a team chose to share, each UTC day's until the service received it
  *  and not after; and it does away with what names a project that was purged, but for the calls its members made, which
@@ -209,7 +221,8 @@ export const myAi: Op<
 // ---- what was used, and what it cost ----
 
 /** One line of use: a day (as `AccountLimit` of `slice/ai-accounts` places it), the account, the member whose act it
- *  was (`null` for exploring, and for the team's own runs), the type of use, the AI, and the totals. */
+ *  was (`null` for exploring, and for the team's own runs), the type of use, the AI, and the totals. A line of
+ *  `limited_look` is answered only to the member it was made for, as theirs. */
 // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
 export type UseLine = {
   readonly day: Day;
@@ -225,7 +238,9 @@ export type SpanMalformed = "span_malformed";
 
 /** Takes the caller's own use, or one account, and a first and last day, and answers its use by day, member, type and
  *  AI. An account's is for its owners alone, by member and by name, one removed included; a member's own account's is
- *  theirs alone; and a member's own use is theirs on whichever account. No line says what the work was or which project
+ *  theirs alone; and a member's own use is theirs on whichever account, with what an AI looked through by itself of the
+ *  documents they hold. An account's leaves those looks out, the member's own account's too, and says nothing of there
+ *  being any: they are `aiLooksCost`'s. No line says what the work was or which project
  *  it was in, so an administrator learns of no project they cannot see. A session's look. */
 // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
 // canon:m8v6tg — A refusal never names a project the caller cannot see
@@ -240,6 +255,31 @@ export const aiUse: Op<
   "look"
 > = OPS.aiUse.op;
 
+/** A calendar month, `YYYY-MM`. */
+export type Month = Branded<string, "Month">;
+
+/** What an account's looks through limited documents came to in a month: money, each currency apart, as far as the calls
+ *  told it; and, where some told none, the tokens they and the others took, else `null`. `whole` is `false` where
+ *  neither tells all of it. Nothing used is no money, `null` and `true`. */
+// canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
+// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+export type LooksCost = {
+  readonly month: Month;
+  readonly money: readonly Money[];
+  readonly tokens: number | null;
+  readonly whole: boolean;
+};
+
+/** Takes an account and how many months back, 0 for the one that runs and 600 at the most, and answers what an AI's
+ *  looking by itself through documents limited to some projects came to on it in that month, which is placed by the
+ *  team's days and named in the answer. It answers those who see the account's use by `aiUse`, one removed included.
+ *  The month that runs is answered as it stands now. It is one sum, and says neither for whom, how many calls, on which days nor by
+ *  which AI, since each would tell something of who holds such documents. A session's look. */
+// canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
+// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+export const aiLooksCost: Op<{ readonly account: AiAccountId; readonly back: number }, LooksCost, AccountCode, "look"> =
+  OPS.aiLooksCost.op;
+
 /** One thing a caller is told once, by an id that stays the same at every look. */
 export type AttentionItem = Branded<string, "AttentionItem">;
 
@@ -252,7 +292,8 @@ export type AttentionItem = Branded<string, "AttentionItem">;
  *  list at all; a team's own AI whose name at the gateway an administrator is to give; or re-testing switched off. What
  *  is told once has an `item` and is answered until the caller marks it seen: an alert reached; that an account's AI
  *  objected when told how the account is used, while use goes on, though the account was connected again or removed
- *  since; an AI or a plan that lapsed or ends on a day, among those an account of theirs serves; another model that
+ *  since; that an account which is on pays for looking through limited documents (`AccountUses.limited_look`), once an AI
+ *  it serves was tested for that; an AI or a plan that lapsed or ends on a day, among those an account of theirs serves; another model that
  *  answered than the one listed; a term that takes effect soon; an opened account that left a list of theirs; an
  *  account removed with the team's own AI it served; what Civicsmith made at the gateway for an AI since removed, and
  *  could not take away; or a team test finished. Of an account that left a list neither which it was nor why or when is
@@ -298,6 +339,7 @@ export type AiAttention =
       readonly account: AiAccountId;
       readonly opening: OpeningGiven;
     }
+  | { readonly about: "looks_on"; readonly item: AttentionItem; readonly account: AiAccountId }
   | {
       readonly about: "reconnect" | "warning_changed" | "no_credit";
       readonly account: AiAccountId;
@@ -368,6 +410,57 @@ export const markAttentionSeen: Op<
   ArgumentsMalformed | NotASession,
   "authored"
 > = OPS.markAttentionSeen.op;
+
+// ---- what of it is in the queue ----
+
+/** What an item of a question to explore says: that it waits for today's answer; and what it would take: money that can
+ *  be told whole, in one currency; else the calls; or that there is no estimate yet; and, of one asked before that was
+ *  kept, that it isn't known when. */
+export type ExploringItemCode =
+  "explore_today" | "estimate_money" | "estimate_calls" | "estimate_none" | "since_unknown";
+/** What an item of an account that stopped says: which it is, where it is the team's or the reader's own to know; or
+ *  only that it is another owner's. */
+export type StoppedItemCode = "account_stopped" | "another_owners_stopped";
+/** What an item of an AI with no name at the gateway says: that it needs one; and that since when isn't known. */
+export type GatewayNameItemCode = "name_needed" | "since_unknown";
+
+/** What of `aiAttention` is put in the queue: of all that waits, what the caller can settle by an act, and nothing else.
+ *  A limit reached, credit used up, an ending, a term or an old list is shown where the AI's settings are, and never
+ *  here. Each is a To-do under its caller's own sight, told to a member's session alone, and leaves
+ *  once an owner has settled it, or `aiAttention` says no more that it waits. The first three are of an account that is
+ *  on: one that its owner switched off asks nothing of them here. An item is addressed to the administrators for the
+ *  team's account, to a project's owners for the project's, and to the member for their own; and, but for a question to
+ *  explore, is filed under the team's Civicsmith, that project, or no case.
+ *
+ *  *A question to explore today,* one for each account asked, due by the day's end, after which it is gone. It is about
+ *  the question, by its words, and filed under it; whoever may not see the question is told nothing. It leaves by
+ *  `answerExploring`.
+ *
+ *  *An account to connect again.* It leaves once what the account presents is taken again, by `reconnectAccount`, or once
+ *  the account is removed.
+ *
+ *  *A warning to accept,* changed or new, of an account that was in use. It leaves by `acceptWarning`, or once the
+ *  account is removed.
+ *
+ *  *An account that was stopped,* to administrators alone, who alone let it go on (`clearStop`). Of another owner's it
+ *  says neither its name nor whether it is a member's or a project's; its own owner, who can do nothing about it, is told
+ *  by `aiAttention`.
+ *
+ *  *An AI of the team's own that has no name at the gateway,* to administrators. It leaves by `saveOwnAi`, or once the AI
+ *  is removed. */
+// canon:h6zan6 — Anything can reach a member through the one queue; a member does not learn three inboxes
+// canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
+// canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
+// canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
+// canon:m8v6tg — A refusal never names a project the caller cannot see
+// canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
+export const AI_USE_ITEMS: readonly [
+  exploring: ItemKind<ExploringItemCode>,
+  reconnect: ItemKind<"connect_again">,
+  warning: ItemKind<"warning_to_accept">,
+  stopped: ItemKind<StoppedItemCode>,
+  gatewayName: ItemKind<GatewayNameItemCode>,
+] = AI_USE_ITEMSImpl;
 
 // ---- counts sent to Civicsmith ----
 
@@ -726,8 +819,11 @@ export type AccountsForWork = {
   readonly choose: (ctx: CallContext, asked: UseAsked) => Promise<Outcome<Chosen, ChooseCode, ChooseDetail>>;
 
   /** Takes the same, and answers every other account the member may pick while the first is down, each with who pays,
-   *  what moving would add, and whether its recipient is still to be told of, in the order they are used. It holds
+   *  whether they may with nothing more asked of the member (`payerAgreed`: they paid for the act so far, or come first
+   *  where nothing of it was paid yet, or are among those agreed; else `choose` refuses `payer_not_agreed`), what
+   *  moving would add, and whether its recipient is still to be told of, in the order they are used. It holds
    *  nothing. */
+  // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
   // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
   // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
   readonly others: (
@@ -738,6 +834,7 @@ export type AccountsForWork = {
       readonly account: AccountLine;
       readonly ai: AiId;
       readonly adds: Estimate;
+      readonly payerAgreed: boolean;
       readonly recipientToTell: Recipient | null;
     }[]
   >;
@@ -753,7 +850,7 @@ export type AccountsForWork = {
   // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
   // canon:m8v6tg — A refusal never names a project the caller cannot see
   // canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
-  // canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
+  // canon:fxg4qc — Every AI run starts at a member's act, with four exceptions
   readonly chooseToExplore: (
     ctx: CallContext,
     asked: {
@@ -768,6 +865,42 @@ export type AccountsForWork = {
   ) => Promise<
     Outcome<Chosen, ChooseCode | AccountAbsent | NotAnswered | NotThisAccounts | QuestionHidden, ChooseDetail>
   >;
+
+  /** Takes the scheduler's call, and of a document limited to some projects its holder, every project it is limited to
+   *  and an act's id, and chooses the account for one asking of an AI that looks through it by itself for what bears on
+   *  other projects' questions, as `choose` does for the holder's own work on that document, but that:
+   *
+   *  - the work is taken as done in one project: of those the holder has joined, the first by id that has an account of
+   *    its own turned on, else the first; in none where they have joined none;
+   *  - no account of a project that the document isn't limited to pays, on whoever's list it stands, since that project
+   *    may be the one that asks; and none that a teammate lent;
+   *  - nobody is there to agree to another payer, so the work goes on only with another account of the first's owner, and
+   *    else waits, refused as `payer_not_agreed` where one of another owner's would have served;
+   *  - what the team or any of the projects keeps from AI refuses it, and the AI must meet the checks of each of them;
+   *  - it is unattended, the AI is judged as for the part `check`, and one that `looksTested` doesn't name isn't offered:
+   *    `no_ai_offered`, where `notOffered` may then give no reason for it;
+   *  - the account pays by its `limited_look` alone.
+   *
+   *  The call is counted as nobody's: to the account and each limit on everyone's use of it, but to no member's budget,
+   *  to no name but in the holder's own `aiUse`, and with no name given to the provider. The hold keeps the first project
+   *  alone, so whoever asks judges again right before sending that none of the others keeps from AI, and that the
+   *  document is still limited and still that member's to hold. The act's id must name no document. A session's and a
+   *  run's call is refused `member_not_served`. */
+  // canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+  // canon:fhxaxx — The paying account is the project's if it has one, else the member's own, else the team's
+  // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
+  // canon:x28xse — The team alone decides which privacy checks are required; Civicsmith only suggests them
+  // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
+  readonly chooseToLook: (
+    ctx: CallContext,
+    asked: {
+      readonly holder: Actor;
+      readonly projects: readonly ProjectId[];
+      readonly act: string;
+      readonly room: Omit<Room, "money">;
+      readonly reads: number;
+    },
+  ) => Promise<Outcome<Chosen, ChooseCode, ChooseDetail>>;
 
   /** Takes the call's context and an account its caller may set, on or off, and chooses it for one harmless call that
    *  tests its connection. What is kept from AI does not stop it, since it sends none of the team's material, and
@@ -814,7 +947,7 @@ export type AccountsForWork = {
    *  out, the member's being gone each refuse the very next call, save that a connection's test, which sends no
    *  material, is not refused for keeping away. A hold given for an unattended step stays one, and any presented in the
    *  scheduler's call is. A member's step answers `hold_absent` to a session or a run that does not act for that
-   *  member. What it allows has the hold lapse half an hour from then at the soonest, so the room of a call under way is
+   *  member; one of `chooseToLook` to any but the scheduler, and to it once the holder is deactivated. What it allows has the hold lapse half an hour from then at the soonest, so the room of a call under way is
    *  not given to others. Its holder passes it to the assistant's worker and to nothing else. */
   // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
   // canon:g9d4dd — A member's own subscription serves only that member
@@ -843,7 +976,8 @@ export type AccountsForWork = {
     >
   >;
 
-  /** Takes a call made, and counts it to its account, member, type of use and act, by its instant. A late one counts
+  /** Takes a call made, and counts it to its account, member, type of use and act, by its instant; one of
+   *  `chooseToLook` to no member. A late one counts
    *  though its hold lapsed or was ended, or its account removed. Reported again, a call counts once, and the later
    *  report fills in what the earlier left unsaid: its cost, what was metered, who was charged. Until it is said what one
    *  took, it counts for all that is left of its step's room; one of which each thing metered was stated as zero, as

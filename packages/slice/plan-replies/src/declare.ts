@@ -40,6 +40,7 @@ import {
   orNull,
   parser,
   readsAsProposal,
+  reasonsLeft,
   refuse,
   TIERS,
   text,
@@ -58,8 +59,8 @@ export const PLAN_REPLIES_PACKAGE: PackageDeclaration<MeaningScope> = Object.fre
   dependsOn: Object.freeze(
     [
       ...["kernel-store", "kernel-ops", "kernel-notice", "kernel-work", "substrate-norms"],
-      ...["slice-inquiry", "slice-question-reading", "slice-project-stances", "slice-determinations"],
-      ...["slice-action", "slice-action-dates", "slice-escalation", "slice-plans"],
+      ...["slice-inquiry", "slice-question-reading", "slice-project-stances", "slice-breach-effects"],
+      ...["slice-determinations", "slice-action", "slice-action-dates", "slice-escalation", "slice-plans"],
     ].map(nameOf),
   ),
 }) as PackageDeclaration<MeaningScope>;
@@ -122,11 +123,14 @@ export const PARSE = {
   },
   optionProposals: parser<ArgsOf<typeof C.optionProposals>>({ plan: text, run: orNull(text) }),
   adoptOption: (input: unknown): Outcome<ArgsOf<typeof C.adoptOption>, "arguments_malformed"> => {
-    const sent = parseAcceptance<OptionProposal>(input);
+    if (typeof input !== "object" || input === null) return refuse("arguments_malformed");
+    const { reasons, ...acceptance } = input as Readonly<Record<string, unknown>>;
+    const sent = parseAcceptance<OptionProposal>(acceptance);
     if (!sent.ok) return sent;
+    if (!reasonsLeft(reasons)) return refuse("arguments_malformed");
     const { taken } = sent.value;
     return taken.uptake === "as_proposed" || readsAsProposal(taken.content)
-      ? accept(sent.value)
+      ? accept({ ...sent.value, reasons: reasons as C.ReasonsLeft })
       : refuse("arguments_malformed");
   },
   setOptionProposalAside: parseSettingAside,
@@ -171,7 +175,6 @@ const PROPOSAL_SHAPE = record("One option for the plan, proposed to its members,
         }),
         record("Nobody that can be told yet.", {
           is: word("Undetermined.", ["undetermined"]),
-          why: written("Why it can't be told."),
         }),
       ]),
     ),
@@ -180,7 +183,7 @@ const PROPOSAL_SHAPE = record("One option for the plan, proposed to its members,
       record("One date.", {
         says: said("What is due, in words."),
         basis: json(
-          "Why it is due, never a day typed for a rule: a rule of the active profiles by its key with what it is counted from, a day that the body, a law, a report or a contract states with the passage that states it, the team's own window, or a lead before an event.",
+          "Why it is due, never a day typed for a rule: a rule of the active profiles by its key with what it is counted from, a day that the body, a law, a report or a contract states with the passage that states it, the team's own window, or a lead before an event, of which a member says why it matters: give no reason with it.",
         ),
       }),
     ),
@@ -235,8 +238,7 @@ export const adoptOption: typeof C.adoptOption = act("adopt_option", PARSE.adopt
 export const setOptionProposalAside: typeof C.setOptionProposalAside = act(
   "set_option_proposal_aside",
   PARSE.setOptionProposalAside,
-  "terminal",
-  { asksPassword: false },
+  "reversible",
 );
 export const legalBeside: typeof C.legalBeside = look("legal_beside", PARSE.legalBeside, {
   purpose:

@@ -54,7 +54,7 @@ export const Cases = casesObject({
       reason: "It says shall.",
     });
     assert.deepEqual([force.force, force.detail], ["mandatory", null]);
-    assert.equal(value(await discretionOf(w.policies, w.ctx.ann, p.id, path("3"))), null);
+    assert.equal(value(await discretionOf(w.policies, w.ctx.ann, p.id, path("3"))).discretion, null);
     refusedWith(judge(w, "mandatory", { holder: "x" }), "detail_malformed");
   },
 
@@ -73,12 +73,12 @@ export const Cases = casesObject({
     const criteria = { holder: master, criteria: [page(doc, 2)] };
     const force = await wrote(w, recordForce, { ...args, detail: criteria });
     assert.deepEqual(force.detail, criteria);
-    assert.deepEqual(value(await discretionOf(w.policies, w.ctx.ann, p.id, path("3"))), criteria);
+    assert.deepEqual(value(await discretionOf(w.policies, w.ctx.ann, p.id, path("3"))).discretion, criteria);
     const none = { holder: master, criteria: { stated: false } };
     await wrote(w, recordForce, { ...args, path: "4", detail: none });
-    assert.deepEqual(value(await discretionOf(w.policies, w.ctx.ann, p.id, path("4"))), none);
+    assert.deepEqual(value(await discretionOf(w.policies, w.ctx.ann, p.id, path("4"))).discretion, none);
     await wrote(w, withdrawFact, { fact: force.id, reason: "Read the wrong clause." });
-    assert.equal(value(await discretionOf(w.policies, w.ctx.ann, p.id, path("3"))), null, "withdrawn");
+    assert.equal(value(await discretionOf(w.policies, w.ctx.ann, p.id, path("3"))).discretion, null, "withdrawn");
   },
 
   "a provision's force is refused on each of policies' grounds": async (s) => {
@@ -176,7 +176,10 @@ export const Cases = casesObject({
     const args = { norm: p.id, path: "3", force: "discretionary", cites: page(doc, 1), reason: "It says may." };
     refusedWith(await act(w, recordForce, { ...args, detail: criteria(page(doc, 2)) }), "detail_refused");
     await wrote(w, recordForce, { ...args, detail: criteria(page(doc, 1)) });
-    assert.deepEqual(value(await discretionOf(w.policies, w.ctx.bo, p.id, path("3"))), criteria(page(doc, 1)));
+    assert.deepEqual(
+      value(await discretionOf(w.policies, w.ctx.bo, p.id, path("3"))).discretion,
+      criteria(page(doc, 1)),
+    );
   },
 
   "discretionOf answers null for another kind's provision, and refuses an unknown norm or portion": async (s) => {
@@ -192,14 +195,14 @@ export const Cases = casesObject({
       detail: null,
       reason: "Shall.",
     });
-    assert.equal(value(await discretionOf(w.policies, w.ctx.ann, law.id, path("1"))), null);
+    assert.equal(value(await discretionOf(w.policies, w.ctx.ann, law.id, path("1"))).discretion, null);
     refusedWith(await discretionOf(w.policies, w.ctx.ann, law.id, path("2")), "portion_unknown");
     refusedWith(await discretionOf(w.policies, w.ctx.ann, "STD-2026-9999" as never, path("1")), "norm_unknown");
     const hidden = captured(w, { restrictedTo: [PROJECT_A] });
     const restricted = await policy(w, { restrictedTo: [PROJECT_A] }, hidden);
     await portion(w, restricted, "1");
     refusedWith(await discretionOf(w.policies, w.ctx.bo, restricted.id, path("1")), "norm_unknown");
-    assert.equal(value(await discretionOf(w.policies, w.ctx.ann, restricted.id, path("1"))), null);
+    assert.equal(value(await discretionOf(w.policies, w.ctx.ann, restricted.id, path("1"))).discretion, null);
   },
 
   "a provision's discretion is answered whatever the call's class, to a member away as when signed in": async (s) => {
@@ -207,11 +210,11 @@ export const Cases = casesObject({
     const doc = captured(w);
     const p = await policy(w, {}, doc);
     await portion(w, p, "1");
-    assert.equal(value(await discretionOf(w.policies, w.ctx.sessionless, p.id, path("1"))), null);
+    assert.equal(value(await discretionOf(w.policies, w.ctx.sessionless, p.id, path("1"))).discretion, null);
     const detail = { holder: await entity(w, "office", "Harbour Master"), criteria: { stated: false } };
     const args = { norm: p.id, path: "1", force: "discretionary", cites: whole(doc), detail, reason: "It says may." };
     await wrote(w, recordForce, args);
     for (const ctx of [w.ctx.ann, w.ctx.away, w.ctx.scheduler])
-      assert.deepEqual(value(await discretionOf(w.policies, ctx, p.id, path("1"))), detail);
+      assert.deepEqual(value(await discretionOf(w.policies, ctx, p.id, path("1"))).discretion, detail);
   },
 });

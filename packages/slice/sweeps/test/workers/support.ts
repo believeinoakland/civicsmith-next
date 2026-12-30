@@ -426,12 +426,17 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   );
   const traverse = value(startTraverse(holdOf(TRAVERSE_PACKAGE), dimensionsReader(dimensions)));
   const work = createWork(randomness);
+  /** What each request that a route took concerns. */
+  const subjects: (Id<string> | null)[] = [];
   if (options.routeless !== true)
     value(
       registerRoute(work, {
         route: "member",
         registered: () => undefined,
-        take: async () => ({ ok: true, value: true }),
+        take: async (_, { subject }) => {
+          subjects.push(subject);
+          return { ok: true, value: true };
+        },
       }),
     );
   const meaning = (declaration: PackageDeclaration<"meaning">) =>
@@ -886,6 +891,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   }
 
   return {
+    subjects,
     fetched,
     pages,
     asked,
@@ -987,6 +993,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       const answer = await serve(ops, { op, args, credential: who, dryRun: undefined, target: undefined });
       return answer.ok ? "accepted" : answer.code;
     },
+    /** The tables in which a word stands anywhere. */
+    holding: (word: string): readonly string[] =>
+      state.storage.sql
+        .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\'")
+        .toArray()
+        .map(({ name }) => String(name))
+        .filter((name) => JSON.stringify(state.storage.sql.exec(`SELECT * FROM "${name}"`).toArray()).includes(word)),
     sha256: (text: string) => String(sha256(bytesOf(text))),
     /** The next firing is due when; or nothing is. */
     alarm: () => (alarm === null ? null : at(alarm)),

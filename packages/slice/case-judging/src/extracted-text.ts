@@ -27,7 +27,7 @@ export const writeExtractedText = (units: readonly ExtractedUnit[]): string =>
   canonicalJson(units.map(({ extent, text }) => ({ extent, text })) as unknown as JsonValue);
 
 /** The units of a text `writeExtractedText` wrote, or `null` for any other. */
-function readUnits(text: string): readonly ExtractedUnit[] | null {
+export function readUnits(text: string): readonly ExtractedUnit[] | null {
   if (pastNesting(text, CASE_LIMITS.nesting)) return null;
   const read = parseJson(text);
   if (!Array.isArray(read)) return null;
@@ -41,11 +41,15 @@ function readUnits(text: string): readonly ExtractedUnit[] | null {
 export const isOwnAddress = ({ capture, extent, chain, address }: CitedPassage): boolean =>
   contentAddress(capture, extent, chain, sha256) === address;
 
+/** The address of a document as a whole, by the fingerprint a case states it by: it tells no place and no word of it. */
+export const wholeAddress = (capture: CitedPassage["capture"]): CitedPassage["address"] =>
+  contentAddress(capture, { kind: "document", ref: "document" } as Extent, null, sha256);
+
 /** Whether an extent is cited as itself and not for its words, as an image is. */
 export const hasNoWords = (extent: Extent): boolean => citedAs(extent) === "bytes";
 
 // Readers break a text into units at places of their own, so white space alone is not held against a passage.
-const spaced = (text: string): string => text.replace(/\s+/g, " ").trim();
+export const spaced = (text: string): string => text.replace(/\s+/g, " ").trim();
 
 type PassageRead = Outcome<
   true,

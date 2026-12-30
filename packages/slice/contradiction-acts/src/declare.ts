@@ -13,7 +13,7 @@ import {
   type Weight,
 } from "@civicsmith/kernel-ops";
 import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
-import { declareWorkKind, parseOpenProposalsAsked, parseProposed, parseSettingAside } from "@civicsmith/kernel-work";
+import { declareWorkKind, parseProposalsAsked, parseProposed, parseSettingAside } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { modelUse } from "./model-uses.ts";
 import { PACKAGE_NAME } from "./names.ts";
@@ -23,9 +23,19 @@ import { parser } from "./shapes.ts";
 import { TABLES } from "./tables.ts";
 
 const DEPENDENCIES = [
-  ...["grammar", "store", "ops", "authority", "scheduler", "work", "notice", "dimension", "provenance"].map(
-    (name) => `kernel-${name}`,
-  ),
+  ...[
+    "grammar",
+    "store",
+    "ops",
+    "authority",
+    "scheduler",
+    "work",
+    "notice",
+    "dimension",
+    "passages",
+    "provenance",
+    "record",
+  ].map((name) => `kernel-${name}`),
   ...["file-safety", "review", "withholding"].map((name) => `intake-${name}`),
   ...["entities", "money", "money-sums"].map((name) => `substrate-${name}`),
   ...["basis", "citing", "content", "contradiction", "inquiry", "question-reading"].map((name) => `slice-${name}`),
@@ -48,8 +58,8 @@ type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never
 const LOOKERS: readonly CallerClass[] = ["interface", "assistant"];
 const SESSION: readonly CallerClass[] = ["interface"];
 
-/** What an op whose act a member makes weighs: its rung, whether nothing undoes it. */
-const rung = (one: Rung, neverUndone = false): Weight => ({ rung: one, neverUndone, effectOutside: false });
+/** What an op whose act a member makes weighs: its rung. None is one that nothing undoes. */
+const rung = (one: Rung): Weight => ({ rung: one, neverUndone: false, effectOutside: false });
 
 const base = (name: string) => ({ owner: PACKAGE_NAME, name, applies: "one", target: null, dryRun: false }) as const;
 
@@ -126,7 +136,7 @@ export const PARSE = {
   flagCandidate: parser<ArgsOf<typeof C.flagCandidate>>({ a: S.side, b: S.side, reason: text }),
   askForRespects: parser<ArgsOf<typeof C.askForRespects>>({ candidate }),
   recommendRespects: proposed(S.recommendation) as Parser<ArgsOf<typeof C.recommendRespects>>,
-  openRecommendations: parseOpenProposalsAsked,
+  openRecommendations: parseProposalsAsked,
   setAsideRecommendation: parseSettingAside,
   howJudgmentsFared: parser<ArgsOf<typeof C.howJudgmentsFared>>({ since: orNull(text) }),
   sayHowTheyDiffer: parser<ArgsOf<typeof C.sayHowTheyDiffer>>({
@@ -151,7 +161,7 @@ export const PARSE = {
     version: text,
     falsifier: S.falsifier,
     drafted: S.drafted,
-    againstOffice: S.json,
+    againstOffice: S.leftOut(S.json),
     acknowledged: S.leftOut(list(text)),
     limited: S.leftOut(flag),
     turnedOut: S.turnedOut,
@@ -181,7 +191,7 @@ export const openRecommendations: typeof C.openRecommendations = look(
 export const setAsideRecommendation: typeof C.setAsideRecommendation = authored(
   "set_aside_recommendation",
   PARSE.setAsideRecommendation,
-  rung("terminal", true),
+  rung("reversible"),
 );
 export const howJudgmentsFared: typeof C.howJudgmentsFared = look("how_judgments_fared", PARSE.howJudgmentsFared);
 export const sayHowTheyDiffer: typeof C.sayHowTheyDiffer = authored(

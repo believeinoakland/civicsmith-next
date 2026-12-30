@@ -25,6 +25,13 @@ import { ACT } from "./tables.ts";
 import { accept, limitOf, refuse } from "./values.ts";
 import { withdrawalOf, withdrawnOnce } from "./withdrawal.ts";
 
+/** What outlives an expunging of what came from outside; `null` for the team's own word, which keeps none of it. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+const keptOf = ({ who, received, goesOn, contests }: Held["stated"]): C.FilingKept | null =>
+  who === null || received === null || goesOn === null || contests === null
+    ? null
+    : { who, received: received as C.FilingKept["received"], goes: goesOn, contests };
+
 /** A filing as the call is shown it, waiting for nothing; `known` as `copiesFor` answered it. */
 // canon:cn9keg — The docket has three shelves
 // canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
@@ -35,13 +42,18 @@ function shown(state: State, ctx: CallContext, held: Held, known: Known): C.Fili
   const bars = barsOf(state, ctx, held, known);
   const document = documentTold(state, held);
   const states = statedShown(state, ctx, held);
+  const removed = states === null ? removedFrom(state, held) : null;
   const stands = standing(state, ctx, held);
   const withdrawal = withdrawalOf(state, ctx, held);
   return {
     filing,
     kind,
+    case: held.case,
+    edition: held.stated.edition,
     states: states as C.FilingShown["states"],
-    removed: (states === null ? removedFrom(state, held) : null) as C.FilingShown["removed"],
+    removed: removed as C.FilingShown["removed"],
+    // What was said on a copy that a purge took is told to nobody.
+    kept: removed === null || document !== held.stated.document ? null : keptOf(held.stated),
     document,
     item,
     grade: document === null ? null : gradeNow(state, ctx, document),

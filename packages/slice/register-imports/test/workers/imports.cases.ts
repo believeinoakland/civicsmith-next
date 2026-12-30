@@ -490,6 +490,8 @@ export const Cases = casesObject({
     const document = await brought(w, csv(ADA), null, "2024.csv");
     const held = await broughtIn(w, read, { document });
     assert.equal((await again(w, held, [], document)).last.doing, "done");
+    const [file] = (await importOf(w, held)).last.files;
+    assert.notEqual(file?.sha256, null);
     const passage = { in: "line", line: 1 } as const;
     const standing = { standing: "final", words: "certified by the clerk", passage } as const;
     await w.done("ann", readImportAgain, {
@@ -505,6 +507,31 @@ export const Cases = casesObject({
     assert.equal(ended.last.files.length, 0);
     await w.settle();
     assert.deepEqual(w.keeps(REGISTER_IMPORTS_PACKAGE, "2024.csv"), []);
+    // The readings that were done tell of the same file, and nothing here has its digest.
+    // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+    const { items } = await w.done("ann", importReadings, { import: held.import, after: null, limit: 5 });
+    const told = items.flatMap(({ files }) => files.map((one) => [one.file, one.sha256]));
+    assert.deepEqual(told, [
+      [file?.file, null],
+      [file?.file, null],
+    ]);
+    assert.deepEqual(w.keeps(REGISTER_IMPORTS_PACKAGE, String(file?.sha256)), []);
+  },
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  "a document is expunged while the first rows of a register still arrive from it": async (state, env) => {
+    const w = world(state, env);
+    const read = await named(w);
+    const document = await brought(w, csv(ADA), null, "2024.csv");
+    // Nothing of the register is kept yet, nor any secret drawn for it.
+    const { import: begun } = await begins(w, read, { document });
+    await stopsAfter(w, 2);
+    const ground = { ground: "unlawful_to_hold" } as const;
+    await w.done("ann", expungeDocument, { document, ground, reason: "It may not be held." });
+    assert.deepEqual((await importOf(w, begun)).last.cut?.why, "source");
+    const [got] = state.storage.sql.exec(`SELECT got FROM ${tableNamed(state, "reading_file")}`).toArray();
+    const { sha256, file } = JSON.parse(String(got?.got));
+    assert.equal(sha256, null);
+    assert.match(file, /^file_/);
   },
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   "older words said of a register go from what a reading keeps too, and a hold is told of": async (state, env) => {

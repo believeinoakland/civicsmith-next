@@ -37,6 +37,7 @@ import {
   pager,
   period,
   sortOf,
+  wentIn,
   wordFor,
 } from "./parts.ts";
 import { type Part, turning } from "./person-page.ts";
@@ -152,6 +153,7 @@ export function linesOn({ entity, more, view }: Part, beneath: ViewPart): View {
       section(
         title,
         together(
+          wentIn(more.lines, ({ given }) => given.removed, view.liking.language),
           state(more.lines, ({ given: { items, next }, names }) => {
             const mine = latestFirst(items.filter(has));
             const standing = mine.filter(({ withdrawn }) => withdrawn === null);

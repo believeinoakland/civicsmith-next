@@ -5,8 +5,8 @@
 import type * as Plans from "@civicsmith/slice-plans";
 import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
 
-/** What a refusal tells as a fact of its own: which part of what was given is at fault, and how a scenario or an
- *  option stands, one that nobody has decided being `undecided`. The contract has no type of it. */
+/** What a refusal tells as a fact of its own: which part of what was given is at fault, and how a scenario, an
+ *  option or its date stands, an option that nobody has decided being `undecided`. The contract has no type of it. */
 type Told =
   | "after_days"
   | "answers_hostile"
@@ -43,6 +43,7 @@ type Told =
   | "in_use"
   | "aside"
   | "undecided"
+  | "source_ended"
   | Exclude<Plans.Disposition, "open">;
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
@@ -51,6 +52,8 @@ type Met = Codes<
   | Plans.MatterStands
   | Plans.OptionSupport
   | At<Plans.StandingOffer, "offer">
+  | At<Plans.StandingOffer, "cured">
+  | At<Plans.MatterShown, "about.reads">
   | Plans.OptionCategory
   | Plans.OptionUptake
   | Plans.PlanNote["is"]
@@ -59,7 +62,10 @@ type Met = Codes<
   | At<Plans.Written, "gone">
 >;
 /** Codes of other packages among them, by the vocabulary that has their words. */
-const ELSEWHERE = { determinations: ["expunged", "source"] } as const satisfies Elsewhere<Met>;
+const ELSEWHERE = {
+  determinations: ["expunged", "source"],
+  "rule-questions": ["followed", "not_followed", "asked_nothing", "no_measure"],
+} as const satisfies Elsewhere<Met>;
 
 export const plans = vocabulary<Met | Told, Readonly<Record<never, never>>, typeof ELSEWHERE>()(
   {
@@ -76,14 +82,15 @@ export const plans = vocabulary<Met | Told, Readonly<Record<never, never>>, type
     fixed: "Fixed",
     ended: "Ended",
 
-    established: "Determined",
-    short: "Determined, on a finding below the project's bar",
+    established: "Shown by the evidence",
+    short: "Shown, on a finding below the project's bar",
     hypothetical: "Suspected, and not established",
     none_live: "None of what it serves is still to be planned for",
 
     document: "Describe and document it",
     chance_to_fix: "Offer them the chance to fix it",
     recognition: "Recognize that it was fixed",
+    undone: "The act was undone",
 
     mitigation: "Limiting the harm",
     legal: "Legal",
@@ -148,6 +155,7 @@ export const plans = vocabulary<Met | Told, Readonly<Record<never, never>>, type
     in_use: "In use",
     aside: "Set aside",
     undecided: "Undecided",
+    source_ended: "Nothing is owed any more: the law it rests on, or that part of it, ended first",
     chosen: "Chosen",
     declined: "Declined",
     done: "Done",

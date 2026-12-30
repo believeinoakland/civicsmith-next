@@ -68,9 +68,9 @@ import type {
 import type {
   Acceptance,
   OpenProposal,
-  OpenProposalsAsked,
   ProposalHeld,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   SettingAside,
   Uptake,
@@ -1122,22 +1122,27 @@ export const askForSteps: Op<
   "authored"
 > = askForStepsImpl;
 /** Takes a question, or `null` for any place, and what is asked of open proposals, and answers those that no member has
- *  decided on and that name nothing the call may not see: of a question, the steps to be taken on it, on others too it
- *  may be, and that it refer to a step there is. */
+ *  decided on, or with `aside` those set aside, and that name nothing the call may not see; by `about`, those alone on
+ *  questions or for projects named, a hidden one that a run was over among them. That one made in a run over a hidden
+ *  project was set aside is told in that project alone, once it is taken up too. Of a question, it answers the steps to
+ *  be taken on it, on others too it may be, and that it refer to a step there is. */
 // canon:3c03sk — Proposal
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 export const openStepProposals: Op<
-  OpenProposalsAsked & { readonly question: string | null },
+  ProposalsAsked & { readonly question: string | null },
   readonly OpenProposal<StepProposal>[],
   ArgumentsMalformed | QuestionUnknown,
   "look"
 > = openStepProposalsImpl;
-/** The proposal is not held, was decided on already, or names something the call may not see; all alike. */
+/** The proposal is not held, was taken up already, or set aside where the act is to set it aside, or names something
+ *  the call may not see; all alike. */
 export type ProposalUnknown = "proposal_unknown";
-/** Takes a proposal, how it is taken up, the steps like it the member found to be other work, and the project the
- *  member is working in, or `null`; and plans the step as `planStep` does, taken in that project, or has the question
- *  refer as `referStep` does, where the project is passed over. The project is the accepting member's to say, never the
- *  run's. The member planned the step, and its record keeps whether the machine proposed it and how it was taken up. It
- *  is started, or handed to a run, by another act. Rung: reversible. */
+/** Takes a proposal, set aside or not, how it is taken up, the steps like it the member found to be other work, and the
+ *  project the member is working in, or `null`; and plans the step as `planStep` does, taken in that project, or has
+ *  the question refer as `referStep` does, where the project is passed over. The project is the accepting member's to
+ *  say, never the run's. The member planned the step, and its record keeps whether the machine proposed it and how it
+ *  was taken up. It is started, or handed to a run, by another act. Rung: reversible. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:s51edd — Members pose questions, take steps, hold hunches, follow leads, decide what becomes evidence, conclude, publish, determine and act
 export const acceptStep: Op<
@@ -1153,7 +1158,8 @@ export const acceptStep: Op<
   | AlikeUnweighed,
   "authored"
 > = acceptStepImpl;
-/** Takes a proposal and why, or `null`, and sets it aside for good. Rung: terminal. */
+/** Takes a proposal and why, or `null`, and sets it aside: it is no longer open, and it is kept apart with who set it
+ *  aside, when and why, until a member takes it up. Rung: reversible, by `acceptStep`. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const declineStep: Op<
   SettingAside,
@@ -1488,7 +1494,7 @@ export const stepReader: (steps: Steps) => ActReader = stepReaderImpl;
  *  projects (`registerRestingReader`): the steps seen by somebody outside those projects to which a member tied one of
  *  the documents, or a piece of one, by hand, as what helped them, for as long as one such tie stands. A tie that an act
  *  made says where the document came from, and rests on nothing. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const restingReader: (steps: Steps) => RestingReader = restingReaderImpl;
 
 /** Takes the handle, and returns the steps lane of the timeline (`registerTimelineSource`, under the name `steps`): for

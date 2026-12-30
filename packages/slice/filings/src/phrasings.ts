@@ -3,9 +3,9 @@
 // clear. None names a place, an office or a person. The phrasings that ask
 // for the team's own benefit are few, so that none of them can be the remedy of a harm.
 
-/** What the phrasings of one language read as. */
+/** What the phrasings of one language read as. Words that a rule was broken are none of them: `accusing.ts` finds those,
+ *  and nothing resolves them. */
 export type Phrasings = {
-  readonly assertion: readonly string[];
   readonly position: readonly string[];
   readonly own_benefit_ask: readonly string[];
 };
@@ -16,23 +16,6 @@ export type Phrasings = {
 // canon:xnx12s — A notice or demand asks only for what the rule requires, the remedy and the legal routes, and the system drafts nothing for the team's benefit
 export const PHRASINGS: Readonly<Partial<Record<string, Phrasings>>> = {
   en: {
-    assertion: [
-      "illegal",
-      "illegally",
-      "unlawful",
-      "unlawfully",
-      "violated",
-      "violates",
-      "in violation of",
-      "broke the law",
-      "breaks the law",
-      "breaking the law",
-      "in breach of",
-      "breached",
-      "failed to comply with",
-      "fails to comply with",
-      "covered up",
-    ],
     position: [
       "we support",
       "we oppose",

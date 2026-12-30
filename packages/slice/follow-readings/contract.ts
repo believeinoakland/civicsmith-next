@@ -938,7 +938,7 @@ export type NotAReading = "not_a_reading";
 export type NotLater = "not_later";
 
 /** The document is limited to projects, and those who see the follow are others than those who see it. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type DocumentLimited = "document_limited";
 
 /** The subject is read at several addresses, so no one document is a reading of it: a body, or a policy portal. */
@@ -1305,7 +1305,7 @@ export const watchedReader: (readings: FollowReadings) => WatchedReader = watche
  *  that is open to the team from being limited to some projects: each follow and each policy's watch that met it or
  *  rests on it, and is seen by somebody who sees none of those projects. The composition root gives it to
  *  `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const followsResting: (readings: FollowReadings) => RestingReader = followsRestingImpl;
 
 /** Takes the view of the active profiles, and returns the reader of the other public addresses by which a publisher

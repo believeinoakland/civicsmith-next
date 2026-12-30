@@ -28,7 +28,7 @@ export async function question(w: World, words = "Was the lease put to a vote?")
 export async function resting(w: World, beneath: string, words = "Did the Board keep its own rules?") {
   const its = await opened(w, words);
   const leg = await cited(w, its, { target: { kind: "inquiry", inquiry: beneath } } as never);
-  await accepted(w, its, "The Board broke its own rules");
+  await accepted(w, its, "The Board let the pier with no vote");
   return { question: its as string, leg: leg as string };
 }
 const reason = "We go on with the lease first.";

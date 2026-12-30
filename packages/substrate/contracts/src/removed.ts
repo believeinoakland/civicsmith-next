@@ -1,4 +1,4 @@
-// What contracts tells of what it read in a letter whose file gave way since: that something read there went from a
+// What contracts tells of what it read in a letter whose file gave way since, or in a document that is gone: that something read there went from a
 // version of the terms, from a bound of the period or from the joins of a contract, and the day. `kernel/passages` judges
 // who is told and says it. Each passage keeps its document, and each row its instant, once the words are taken out, so
 // the rows themselves are handed over; and of a period's bound that a member sets anew a row is kept that says what had
@@ -6,7 +6,7 @@
 import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type NotedField, type ReadThen, type RemovedNote, removedNotes } from "@civicsmith/kernel-passages";
-import { bundlesGaveWay } from "@civicsmith/kernel-record";
+import { bundlesGaveWay, expungedAt, expungedSeen } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CitedPassage, DocumentId, EntityId } from "@civicsmith/substrate-entities";
 import type { Clause, ClauseRef, Period, PeriodBound, TermsVersion } from "../contract.ts";
@@ -73,9 +73,13 @@ function clauseStating(versions: readonly DatedClauses[], ref: ClauseRef) {
   return version === undefined || clause === undefined ? null : { passage: clause.passage, at: version.at };
 }
 
+/** Whether the call sees the document, or could as it went. */
+const couldSee = (state: ContractsState, ctx: CallContext, document: DocumentId): boolean =>
+  state.sees(ctx, document) || expungedSeen(state.record, ctx, document as Id<string>) !== null;
+
 /** What the call is told went from a bound of the period that it isn't given. The clause that stated it last is judged, of
- *  those the call may see: the one cited, and before it each that a period set anew replaced. Where that one went with
- *  its file, it is told; where a member set the period anew over it while it stood, nothing went that is missing now, and
+ *  those the call may see, or could: the one cited, and before it each that a period set anew replaced. Where that one went, with
+ *  its file or itself, it is told; where a member set the period anew over it while it stood, nothing went that is missing now, and
  *  what went earlier had been filled again. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function boundRemoved(
@@ -88,20 +92,20 @@ export function boundRemoved(
 ): readonly RemovedNote[] {
   if (bundlesGaveWay(state.record, ctx).size === 0) return [];
   const cited = ref === null ? null : clauseStating(versions, ref);
-  if (cited !== null && state.sees(ctx, cited.passage.document))
+  if (cited !== null && couldSee(state, ctx, cited.passage.document))
     return told(state, ctx, contract, name, { holds: "one", rests: [readIn(cited.at, cited.passage)] });
   const last = state
     .rows(
       sql`SELECT document, read_at, went FROM ${BOUND_REPLACED} WHERE contract = ${contract} AND bound = ${name} ORDER BY seq DESC`,
     )
-    .find((row) => state.sees(ctx, text(row.document) as DocumentId));
+    .find((row) => couldSee(state, ctx, text(row.document) as DocumentId));
   if (last === undefined || Number(last.went) === 0) return [];
   const read = { readIn: [text(last.document) as Id<string>], seenBy: [], at: text(last.read_at) as Instant };
   return told(state, ctx, contract, name, { holds: "one", rests: [read] });
 }
 
 /** Keeps, of each stated bound of a period that is set anew, the document that stated it, when it was read and whether it
- *  had gone with its file by then, and no word of it. Who may see that document isn't known here, so `boundRemoved` judges
+ *  had gone by then, with its file or itself, and no word of it. Who may see that document isn't known here, so `boundRemoved` judges
  *  by these what each call is told. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function keepReplacedBounds(
@@ -121,10 +125,10 @@ export function keepReplacedBounds(
     const stating = clauseStating([versionAt(bound.cites.version)], bound.cites);
     if (stating === null) continue;
     const { passage, at } = stating;
-    const went = state.stands(passage, at) ? 0 : 1;
+    const isStanding = state.stands(passage, at) && expungedAt(state.record, passage.document as Id<string>) === null;
     runIn(
       tx,
-      sql`INSERT INTO ${BOUND_REPLACED} (contract, bound, document, read_at, went) VALUES (${contract}, ${name}, ${passage.document}, ${at}, ${went})`,
+      sql`INSERT INTO ${BOUND_REPLACED} (contract, bound, document, read_at, went) VALUES (${contract}, ${name}, ${passage.document}, ${at}, ${isStanding ? 0 : 1})`,
     );
   }
 }

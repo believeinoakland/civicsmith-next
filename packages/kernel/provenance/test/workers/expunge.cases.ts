@@ -173,7 +173,7 @@ export const Cases = casesObject({
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-  "the files cut from an expunged container keep its hops and giver, are named to who may see them, and go themselves":
+  "the files cut from an expunged container keep its hops and giver, not its digest, are named to who may see them, and go themselves":
     async (s) => {
       const w = await world(s);
       const packet = capture(w, digest("packet"), uploaded("Dana Ortiz, city clerk"));
@@ -197,7 +197,12 @@ export const Cases = casesObject({
         [inner.document, letter.document].sort(),
         "the hidden one unsaid",
       );
-      assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, digest("letter")), [letter.receipt], "it stays as it was");
+      const [left] = receiptsOf(w.provenance, w.ctx.ann, digest("letter"));
+      assert.deepEqual(left?.source, letter.receipt.source);
+      assert.deepEqual(
+        left?.hops.map(({ who, asserts }) => [who, asserts.sha256]),
+        letter.receipt.hops.map(({ who, asserts: { sha256 } }) => [who, sha256 === digest("packet") ? null : sha256]),
+      );
       assert.ok(rowsHeld(w).includes("Dana Ortiz"));
       assert.deepEqual(await expunged(inner, w.ctx.ann), [letter.document]);
       assert.deepEqual(await expunged(letter, w.ctx.ann), []);

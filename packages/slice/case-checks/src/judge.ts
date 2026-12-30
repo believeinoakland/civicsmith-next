@@ -1,13 +1,22 @@
 // Judging a case, composed just now or prepared before: every check of the one table, what the published record would
 // refuse, and all an owner is shown. What must be waited for is asked first; whether each source may still be shown so
 // is asked last, in the turn that answers (rule: withheld first, consent last).
+
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { type CaseFault, type CaseWant, CHECKED, WANTED_AS } from "@civicsmith/slice-case-check-forms";
 import { CASE_FORMAT, type CaseDocument, CHECKS_VERSION, readCaseDocument } from "@civicsmith/slice-case-document";
-import { CHECKS, checkCaseDocument, type DocumentCheck, type RecordCheck } from "@civicsmith/slice-case-judging";
+import {
+  CHECKS,
+  checkCaseDocument,
+  checkStated,
+  type DocumentCheck,
+  type RecordCheck,
+  type StatedCheck,
+  type StatedFault,
+} from "@civicsmith/slice-case-judging";
 import type { EvidencePart, MissingToldTo } from "@civicsmith/slice-review-copies";
 import type * as C from "../contract.ts";
-import { CHECKED, WANTED_AS } from "./checked.ts";
 import { type Found, JUDGED, type Judging } from "./checks.ts";
 import { type Composition, composedAgain, compositionOf } from "./compose.ts";
 import { coveredTold } from "./covered.ts";
@@ -18,6 +27,7 @@ import { ownMatterStated } from "./own-matter.ts";
 import { type Pins, pinsOf } from "./pins.ts";
 import { concernsShown, documentsShown, findingsWeighed } from "./shown.ts";
 import { isSession, State } from "./state.ts";
+import { answerWordsRead, statedParts } from "./stated.ts";
 import { stillOf } from "./still.ts";
 import { NOWHERE } from "./texts.ts";
 import { accept, orElse, refuse } from "./values.ts";
@@ -56,7 +66,7 @@ export const faultOf = (
     name,
     hour: null,
     ...(check === "not_publishable" ? { why: why ?? null, by: by ?? null } : {}),
-  }) as C.CaseFault;
+  }) as CaseFault;
 
 // ---- the checks of the document ----
 
@@ -94,6 +104,7 @@ const GOES_BY: Readonly<Record<DocumentCheck, readonly EvidencePart[]>> = {
   original_carried: RESTS,
   original_fingerprint_told: ["materials", "calculations"],
   cover_unexplained: ["materials"],
+  private_list_told: [...RESTS, ...ENDS, "timeline", "contradictions"],
   extract_differs: ["chain", "materials"],
   standard_text_carried: ["chain", "materials"],
   standard_passage_unrelied: [...CHAIN, "materials", "contradictions"],
@@ -123,25 +134,75 @@ const GOES_BY: Readonly<Record<DocumentCheck, readonly EvidencePart[]>> = {
   sentence_fact_not_cited: EVERYTHING,
   sentence_contradicted: EVERYTHING,
 };
+/** The same of what a case states of its rules. Words in quotation marks are spared where a passage, or a rule's words,
+ *  has them. */
+const STATED_BY: Readonly<Record<StatedCheck, readonly EvidencePart[]>> = {
+  determination_overstated: ["determinations", "materials"],
+  rule_words_differ: ["determinations", "materials"],
+  answer_words_differ: ["determinations", "materials"],
+  list_not_ours: ["determinations"],
+  words_accuse: ["chain", "determinations"],
+};
+/** What a case states of its rules or in its members' own words that isn't so, by its own places. It is judged by the
+ *  document and by the lists and profiles this copy ships, so it is told though something is wanted yet or another check
+ *  fails; and `read`, what the texts of its documents were found to say otherwise, is told with it, `null` for a text
+ *  that couldn't be read. Words that accuse stand in what a reader of the draft reads, but for a comment, a tie and what
+ *  is opened of the thinking, of which a reader outside is told nothing; the rest tells of what was determined inside the
+ *  team. */
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function statedFaults(
+  document: CaseDocument,
+  undrawn: ReadonlySet<EvidencePart>,
+  read: readonly (StatedFault | null)[] = [],
+): readonly CaseFault[] {
+  const isAccusing = ({ check }: StatedFault): boolean => check === "words_accuse";
+  const all = [...checkStated(document, statedParts(document)), ...read.map((one) => one ?? UNREAD)];
+  return all.flatMap((one) =>
+    STATED_BY[one.check].some((part) => undrawn.has(part))
+      ? []
+      : [
+          {
+            ...NOWHERE,
+            check: one.check,
+            of: withoutCheck(one),
+            told: isAccusing(one) && !INSIDE.test(one.at ?? "") ? "readers" : "members",
+            unmade: one === UNREAD,
+            name: null,
+            hour: null,
+          } as CaseFault,
+        ],
+  );
+}
+/** A text that couldn't be read, so that what the rules give of it is held to nothing. */
+const UNREAD: StatedFault = {
+  check: "answer_words_differ",
+  ...{ determination: null, rule: null, question: null, material: null, at: null, words: null },
+};
+/** The parts of a case that a reader outside the team is not shown in a draft (`EvidencePart` of `slice/review-copies`). */
+// canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
+const INSIDE = /^(?:comments|thinking|ties)\[/;
+const withoutCheck = ({ check: _, ...of }: StatedFault): Omit<StatedFault, "check"> => of;
 /** Every fault of the document, but one that something wanted stands for already: that is told once. */
 export function documentFaults(
   document: CaseDocument,
   undrawn: ReadonlySet<EvidencePart>,
-  wants: readonly C.CaseWant[],
-): readonly C.CaseFault[] {
+  wants: readonly CaseWant[],
+): readonly CaseFault[] {
   const wanted = wants.flatMap((one) =>
     one.want === "readable"
       ? []
       : [{ check: WANTED_AS[one.want] as Check, document: "document" in one ? one.document : null, one }],
   );
   const digestOf = (id: string | null) => document.materials.find((one) => one.document === id)?.sha256 ?? null;
-  return checkCaseDocument(document).flatMap(({ check, ...at }): C.CaseFault[] => {
+  return checkCaseDocument(document).flatMap(({ check, ...at }): CaseFault[] => {
     if (GOES_BY[check].some((part) => undrawn.has(part))) return [];
     const isWanted = wanted.some(({ check: as, document: id, one }) => {
       const material = "material" in one ? one.material : id;
       return as === check && as !== "metadata_missing" && (material === null || digestOf(material) === at.material);
     });
-    return isWanted ? [] : [{ ...at, check, told: toldTo(check), unmade: false, name: null } as C.CaseFault];
+    return isWanted ? [] : [{ ...at, check, told: toldTo(check), unmade: false, name: null } as CaseFault];
   });
 }
 
@@ -228,6 +289,8 @@ export async function judgeCase(
   const { document, text, now, kept, draft, undrawn, isNew } = judged;
 
   const tells = await coveredTold(now, document).catch(() => null);
+  const isRuled = !STATED_BY.answer_words_differ.some((part) => undrawn.has(part));
+  const read = isRuled ? await answerWordsRead(now, document).catch(() => [null]) : [];
   const stances = await stancesOf(now);
   if (!isJoined()) return refuse("draft_unknown");
 
@@ -248,7 +311,7 @@ export async function judgeCase(
   // What an owner is shown beside the faults is as much of the answer: what can't be read of it is wanted too.
   const shown = noticesOf({ document, now, stances });
   const unshown = new Set<EvidencePart>(shown.unread);
-  const show = <T>(part: EvidencePart, of: () => readonly T[]): readonly T[] =>
+  const show = <T>(part: EvidencePart, of: () => readonly T[] | null): readonly T[] =>
     orElse<readonly T[] | null>(of, null) ?? (unshown.add(part), []);
   const documents = show("materials", () => documentsShown(now));
   const findings = show("findings", () => findingsWeighed(now, document));
@@ -260,14 +323,15 @@ export async function judgeCase(
   ];
   const { wants: made } = now.making;
   const isWanted = (part: EvidencePart) => made.some((one) => one.want === "readable" && one.part === part);
-  const wants: readonly C.CaseWant[] = [
+  const wants: readonly CaseWant[] = [
     ...made,
-    ...[...new Set(parts)].flatMap((part): C.CaseWant[] =>
+    ...[...new Set(parts)].flatMap((part): CaseWant[] =>
       isWanted(part) ? [] : [{ want: "readable", part, told: TOLD_WANT.readable }],
     ),
   ];
   const faults = [
     ...documentFaults(document, undrawn, wants),
+    ...statedFaults(document, undrawn, read),
     ...ORDER.flatMap((check) => recordFaults(check, judging)),
   ];
   return accept({
@@ -289,7 +353,7 @@ export async function judgeCase(
 /** What one check finds, each fault once. One that throws is that check's fault, never passed over; one that is judged
  *  of the moment a case is prepared alone has nothing to find in one prepared before. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-export function recordFaults(check: keyof typeof JUDGED, judging: Judging): readonly C.CaseFault[] {
+export function recordFaults(check: keyof typeof JUDGED, judging: Judging): readonly CaseFault[] {
   if (judging.kept !== null && CHECKED[check].voids.length === 0) return [];
   let found: readonly Found[];
   try {

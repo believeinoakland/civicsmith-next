@@ -47,13 +47,13 @@ const onlyWithin = (restrictedTo: readonly string[] | null, within: readonly str
 type Sighted = Pick<HeldEdge, "project" | "restrictedTo">;
 
 /** Whether somebody who sees none of the projects named sees a bundle so held: the one judge of it. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 const outsideSees = ({ project, restrictedTo }: Sighted, within: readonly string[]): boolean =>
   project === null ? !onlyWithin(restrictedTo, within) : !within.includes(project);
 
 /** What outside the projects named cites one of the ids, by an edge not severed: held by a bundle that is none of
  *  those to be restricted and that somebody sees who sees none of those projects. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 function citingFromOutside(
   kernel: Kernel,
   reaches: readonly Reach[],
@@ -66,18 +66,24 @@ function citingFromOutside(
   );
 }
 
-/** The holders of those edges that the caller sees, each once. */
+/** The holders of those edges that the caller sees, each once, and sees to be outside the projects named: one that they
+ *  are shown as limited to those alone would tell them that it is limited to a project they don't see. */
+// canon:m3nb22 — A count is a disclosure
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-const seenAmong = (sight: Sight, held: readonly HeldEdge[]): readonly Id<string>[] =>
+const seenAmong = (sight: Sight, held: readonly HeldEdge[], within: readonly string[]): readonly Id<string>[] =>
   [
     ...new Set(
       held
-        .filter(({ project, restrictedTo }) => visible(sight, project, restrictedTo))
+        .filter(
+          ({ project, restrictedTo }) =>
+            visible(sight, project, restrictedTo) &&
+            outsideSees({ project, restrictedTo: shownTo(sight, restrictedTo) }, within),
+        )
         .map(({ derived }) => derived.from),
     ),
   ].sort();
 
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function restrictBundles(
   given: RecordHold,
   tx: Transaction,
@@ -123,7 +129,7 @@ export function restrictBundles(
     restrictedTo: asked.value,
     projects,
   });
-  if (outside.length > 0) return refuse("restriction_cited", { citedBy: seenAmong(ctx.sight, outside) });
+  if (outside.length > 0) return refuse("restriction_cited", { citedBy: seenAmong(ctx.sight, outside, asked.value) });
 
   const at = instantAt(hold.kernel.clock.now(), "millisecond");
   const entries = live.map((one) => restrictOne(reach, ctx, one, asked.value, reason, at));
@@ -157,6 +163,7 @@ function restrictOne(
   );
   return Object.freeze({
     bundle: row.id,
+    widened: false,
     restrictedTo: shownTo(ctx.sight, restrictedTo) ?? [],
     by: ctx.caller,
     at,
@@ -166,7 +173,7 @@ function restrictOne(
 
 /** Where one of the reaches holds the bundle, or held it until a gated deletion, whose history is still seen as the
  *  bundle was; or `null`. */
-function sighted(reaches: readonly Reach[], bundle: Id<string>): Sighted | null {
+export function sighted(reaches: readonly Reach[], bundle: Id<string>): Sighted | null {
   for (const reach of reaches) {
     const restrictedTo = restrictionOf(reach, bundle);
     if (restrictedTo !== null || bundleRow(reach, bundle) !== null || deleted(reach, bundle)) {
@@ -176,14 +183,14 @@ function sighted(reaches: readonly Reach[], bundle: Id<string>): Sighted | null 
   return null;
 }
 
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function seenOutside(given: RecordHold, bundle: Id<string>, within: readonly Id<string>[]): boolean {
   const hold = Hold.of(given);
   const found = sighted([...readReaches(hold), ...projectReaches(hold.kernel, within)], bundle);
   return found === null || outsideSees(found, within);
 }
 
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function citedOutside(
   given: RecordHold,
   cited: readonly Id<string>[],

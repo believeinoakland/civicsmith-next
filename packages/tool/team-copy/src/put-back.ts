@@ -259,8 +259,9 @@ async function goOn(session: Session, giver: Giver, manifest: ExportManifest): P
 
 export type LetInAsked = { readonly address: string; readonly member: string; readonly reason: string };
 
-/** Names the administrator who gets in first in a copy put back, and prints their one-time password. */
+/** Lets an administrator in, in a copy put back or a team at work, and prints their one-time password. */
 // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
+// canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
 export async function letIn(session: Session, { address, member, reason }: LetInAsked): Promise<ProgramStatus> {
   const civicsmith = await session.connect(address);
   const shape = { member: "text", link: "text", lapses: "text" } as const;

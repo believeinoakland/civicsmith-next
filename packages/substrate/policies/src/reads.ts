@@ -192,17 +192,18 @@ export async function discretionOf(
   ctx: CallContext,
   norm: NormId,
   path: PortionPath,
-): Promise<Outcome<C.DiscretionDetail | null, NormUnknown | PortionUnknown>> {
+): Promise<Outcome<C.DiscretionRead, NormUnknown | PortionUnknown>> {
   const state = PoliciesState.of(policies).serve();
   const portion = portionOf(state.norms, ctx, norm, path);
   if (!portion.ok) return portion;
   const held = normOf(state.norms, ctx, norm);
   if (!held.ok) return held;
-  if (!isPolicyKind(held.value.kind)) return accept(null);
+  const { removed } = held.value;
+  if (!isPolicyKind(held.value.kind)) return accept({ discretion: null, removed });
   const forces = forcesOf(state.norms, ctx, norm);
   if (!forces.ok) return forces;
   const force = forces.value.find((one) => one.path === portion.value.path && one.withdrawn === null);
-  if (force === undefined || force.force !== "discretionary") return accept(null);
+  if (force === undefined || force.force !== "discretionary") return accept({ discretion: null, removed });
   // The core answers the detail with each criterion the context may not see left out, as policies named them.
-  return accept(force.detail as unknown as C.DiscretionDetail);
+  return accept({ discretion: force.detail as unknown as C.DiscretionDetail, removed });
 }

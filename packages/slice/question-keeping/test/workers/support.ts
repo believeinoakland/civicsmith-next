@@ -109,7 +109,6 @@ export const wrote = (...given: Parameters<typeof write>): HeldQuestion => value
 export const CONCLUSION = {
   claim: "It was not",
   falsifier: { stated: "Minutes that record a vote" },
-  againstOffice: null,
   drafted: null,
   applied: [],
   lens: { project: null, lens: { inForce: false } },

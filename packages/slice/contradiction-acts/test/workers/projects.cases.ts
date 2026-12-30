@@ -6,8 +6,8 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { DUES, sideTold, TIPS, type World, world } from "./support.ts";
 
-const LAWFUL = "The lease was lawful.";
-const UNLAWFUL = "The lease was unlawful.";
+const LAWFUL = "The lease was put to a vote.";
+const UNLAWFUL = "The lease was signed with no vote.";
 /** Two projects that conclude otherwise on one question, and a member who sees both saying that they conflict. */
 async function concluded(w: World) {
   const question = await w.open("Was the lease lawful?");
@@ -32,6 +32,10 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state, env);
     const { question, candidate } = await concluded(w);
+    // No one project sees both conclusions, so a member says how they differ, and no run is asked.
+    const ann = await w.as("ann");
+    const may = [null, TIPS, DUES].map((project) => C.mayHandOver(w.acts, ann, project, { candidate }));
+    assert.deepEqual(await Promise.all(may), [false, false, false]);
     for (const wrong of ["a", "b"] as const)
       assert.equal(await w.refused("ann", C.sayOneIsWrong, { candidate, wrong, reason: "It is." }), "no_wrong_side");
     const dismissing = { candidate, as: "real_not_pursued", words: null } as const;

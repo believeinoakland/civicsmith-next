@@ -4,7 +4,7 @@
 // or of the file, goes. Two documents of the same bytes, or a letter's old file and its copy, share one table's rows, so
 // these go with the last declaration that has a claim on them. The table's key, a digest of its cells, goes with its
 // rows, and the table's stand-in takes its place (`stand-in.ts`), by which whoever above keeps something said of the
-// table names it. A frozen table of uses was read of the documents that state what its rows tell, so it goes with one of
+// table names it. A frozen table of acts was read of the documents that state what its rows tell, so it goes with one of
 // them once nobody could be told it whole. Of a file, all that goes was read up to when it gave way; an adoption, an
 // ingest and its outcomes go by when the declaration was made that they are of.
 import { canonicalJson, type Id, type JsonValue, parseId } from "@civicsmith/kernel-grammar";
@@ -24,9 +24,11 @@ import { dutiesOutside, OBLIGATION_ID, obligationRests } from "@civicsmith/subst
 import type { BindingKey, Column, ColumnRole, Datasets, DatasetsUnderHold, TableKey } from "../contract.ts";
 import { declarationsOf, isRead, isReadSeen, usesOf } from "./datasets.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
+import { keepEditionMarks } from "./editions.ts";
 import { crosswalksOf, type Roles } from "./ingest.ts";
 import { heldList, holdList, listOf } from "./lists.ts";
 import { must } from "./outcome.ts";
+import { keepRosterNotes } from "./rosters.ts";
 import { emptied, saysOf } from "./said.ts";
 import { json, text } from "./shapes.ts";
 import { holdStandIn, standInOf } from "./stand-in.ts";
@@ -65,7 +67,7 @@ const readFrom = (state: DatasetsState, went: Went): readonly Row[] =>
     .rows(sql`SELECT * FROM ${DATA_TABLE} WHERE document = ${went.document} ORDER BY seq`)
     .filter((row) => goesWith(went, row.made_at));
 
-/** The frozen tables of uses found to have gone with what went, or with an earlier file of the document. */
+/** The frozen tables of acts found to have gone with what went, or with an earlier file of the document. */
 const wentUses = (state: DatasetsState, went: Went): readonly number[] => {
   const { document } = went;
   const files = originalsGone(state.record, document).filter(({ at }) => goesWith(went, at));
@@ -73,21 +75,24 @@ const wentUses = (state: DatasetsState, went: Went): readonly number[] => {
   return lists.flatMap((until) => heldList<number>(state, listOf.went(document, until)));
 };
 
-/** Whether any of the documents, as they were read when a frozen table of uses was made, states something of it: as what
- *  a value told rests on, or as what a power that is answered to nobody any more was adopted from. */
+/** Whether any of the documents, as they were read when a frozen table of acts was made, states something of it: as what
+ *  a value told rests on, or as what a power that is answered to nobody any more was adopted from. A calculation or a
+ *  money fact that is answered to nobody any more went with what it was read of, which only its own package knows: the
+ *  table is shown to nobody again, so it goes too. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function statedIn(state: DatasetsState, ctx: CallContext, row: Row, documents: readonly Id<string>[]): boolean {
   const ids = [...new Set(usesOf(state, row).rests.flat(2))];
   if (ids.some((id) => (documents as readonly string[]).includes(id))) return true;
   const stands = dutiesOutside(state.obligations, () => ctx)({ documents, within: [], projects: [] });
   return ids.some((id) => {
-    if (!parseId(OBLIGATION_ID, id).ok || obligationRests(state.obligations, ctx, id).ok) return false;
+    if (!parseId(OBLIGATION_ID, id).ok) return state.isRow(id) && !id.startsWith("EVT-") && !state.sees(ctx, id);
+    if (obligationRests(state.obligations, ctx, id).ok) return false;
     const now = stands(id as Id<string>);
     return now === "goes" || now === null;
   });
 }
 
-/** The declarations read of any of what went: from its file; or frozen from uses that it states something of, once a
+/** The declarations read of any of what went: from its file; or frozen from acts that it states something of, once a
  *  sight of everything is answered them no more. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function readOf(state: DatasetsState, ctx: CallContext, asked: readonly Went[]): readonly Row[] {
@@ -124,7 +129,7 @@ function standing(state: DatasetsState, ctx: CallContext, key: string, waiting: 
 }
 
 /** Of what went, what datasets holds anything of: what was read there in a declaration, or what a hold on the whole store
- *  kept when that had gone. Which frozen tables of uses go with each is kept as it is first found. */
+ *  kept when that had gone. Which frozen tables of acts go with each is kept as it is first found. */
 function heldOf(state: DatasetsState, tx: Transaction, ctx: CallContext, asked: readonly Went[]): readonly Went[] {
   return asked.filter((went) => {
     const read = readOf(state, ctx, [went]);
@@ -276,6 +281,10 @@ function takeKeys(state: DatasetsState, tx: Transaction, lost: readonly string[]
       tx,
       sql`UPDATE ${DATA_TABLE} SET columns = replace(columns, ${key}, ${standIn}) WHERE instr(columns, ${key}) > 0`,
     );
+    runIn(
+      tx,
+      sql`UPDATE ${DATA_TABLE} SET frozen = replace(frozen, ${key}, ${standIn}) WHERE instr(frozen, ${key}) > 0`,
+    );
     runIn(tx, sql`UPDATE ${DATA_TABLE} SET key = ${standIn} WHERE key = ${key}`);
   }
 }
@@ -299,6 +308,7 @@ function takePlaces(
     sql`UPDATE ${INGEST} SET done = 1 WHERE adopted IN (SELECT value FROM json_each(${canonicalJson(own)})) OR declaration IN (SELECT value FROM json_each(${canonicalJson(own)})) RETURNING key`,
   );
   for (const { key } of asks) tookList(tx, listOf.asked(text(key)), gone);
+  for (const declaration of own) tookList(tx, listOf.places(declaration), gone);
   const draws = runIn(
     tx,
     sql`SELECT * FROM ${DRAW} WHERE frame_hash <> '' AND frame IN (SELECT value FROM json_each(${canonicalJson(lost)})) ORDER BY write_order`,
@@ -353,6 +363,11 @@ function takeFacts(state: DatasetsState, tx: Transaction, ctx: CallContext, gone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 function takeApart(state: DatasetsState, tx: Transaction, ctx: CallContext, gone: ExpungedDocument): void {
   const { own, lost, said, matched } = apartOf(state, ctx, gone);
+  keepRosterNotes(
+    state,
+    tx,
+    matched.map(({ declaration }) => declaration),
+  );
   // Money knows a table's facts by the key, so they go before it does.
   takeFacts(state, tx, ctx, gone);
   takeRows(tx, lost, gone);
@@ -393,7 +408,8 @@ function takeApart(state: DatasetsState, tx: Transaction, ctx: CallContext, gone
 function takeWords(state: DatasetsState, tx: Transaction, ctx: CallContext, gone: ExpungedDocument): void {
   const { document } = gone;
   takeFacts(state, tx, ctx, gone);
-  const own = canonicalJson(readOf(state, ctx, [gone]).map((row) => Number(row.seq)) as JsonValue);
+  const declarations = readOf(state, ctx, [gone]).map((row) => Number(row.seq));
+  const own = canonicalJson(declarations as JsonValue);
   runIn(
     tx,
     sql`UPDATE ${INGEST} SET done = 1 WHERE adopted IN (SELECT value FROM json_each(${own})) OR declaration IN (SELECT value FROM json_each(${own}))`,
@@ -406,9 +422,11 @@ function takeWords(state: DatasetsState, tx: Transaction, ctx: CallContext, gone
     took(tx, MONEY_BINDING, { document, declaration }, gone);
   for (const { write_order: _, ...row } of adopted)
     must(append(tx, MONEY_BINDING, { ...row, roles: "{}" } as Row), "an adoption without its roles");
+  keepEditionMarks(state, tx, declarations);
+  keepRosterNotes(state, tx, declarations);
   runIn(
     tx,
-    sql`UPDATE ${DATA_TABLE} SET capture = '', extent = '{"whole":"file"}', columns = '[]', header = '[]', rows = 0, bytes = 0, undetermined_count = 0, undetermined = '[]', left_out = NULL, vintage_key = NULL, vintage = NULL WHERE seq IN (SELECT value FROM json_each(${own}))`,
+    sql`UPDATE ${DATA_TABLE} SET capture = '', extent = '{"whole":"file"}', columns = '[]', header = '[]', rows = 0, bytes = 0, undetermined_count = 0, undetermined = '[]', left_out = NULL, frozen = NULL, vintage_key = NULL, vintage = NULL WHERE seq IN (SELECT value FROM json_each(${own}))`,
   );
 }
 

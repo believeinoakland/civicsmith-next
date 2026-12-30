@@ -11,8 +11,10 @@ import {
   UPLOAD_PART_BYTES,
 } from "@civicsmith/intake-gathering";
 import { beginOwnBrowserFetch, OWN_BROWSER_COSTS } from "@civicsmith/intake-member-sign-ins";
+import { expungeDocument, removePassage } from "@civicsmith/intake-withholding";
 import { type GradeLetter, type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import { type Answer, call, type Nature, type Op } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { restrictBundles } from "@civicsmith/kernel-record";
 import { fire } from "@civicsmith/kernel-scheduler";
 import { askHold, transact } from "@civicsmith/kernel-store";
@@ -145,6 +147,20 @@ export function using(w: World) {
         }),
       ),
     );
+  }
+
+  /** Removes a passage from a letter the team sent, whose words were of a document that a member expunges. */
+  async function passageGone(letter: Id<string>): Promise<RemovedNote> {
+    w.letters.add(letter);
+    const of = await read("The words that were filled in.\n", "https://port.example.org/notes");
+    const ground = { ground: "unlawful_to_hold" } as const;
+    await done("ann", expungeDocument, { document: of, ground, reason: "It names a child." });
+    await settle();
+    // What is read in the very millisecond in which the copy takes the file's place counts as read in the copy.
+    clock.advance(1000);
+    const going = { document: letter as never, words: ["A letter, with ", { of }] };
+    value(await removePassage(w.withholding, await w.as("scheduler"), going));
+    return { went: "passage", document: letter, on: new Date(clock.now()).toISOString().slice(0, 10) };
   }
 
   const held = async (question: string, who: CallerName = "ann"): Promise<HeldQuestion> =>
@@ -403,6 +419,7 @@ export function using(w: World) {
     fetched,
     attested,
     limit,
+    passageGone,
     held,
     asked,
     surfaced,

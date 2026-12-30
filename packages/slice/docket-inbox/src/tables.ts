@@ -56,7 +56,7 @@ export const SUGGESTION = table(
   ],
   { mode: "mutable", key: ["suggestion"], bundleColumn: "document", exportClass: "never" },
 );
-/** What was decided of one: taken up, how and as which filing, or set aside. */
+/** What was first decided of one: taken up, how and as which filing, or set aside. */
 export const DECIDED = table(
   "suggestion_decided",
   (t) => [
@@ -66,7 +66,20 @@ export const DECIDED = table(
   ],
   { key: ["suggestion"], bundleColumn: "document" },
 );
-/** What it said in words, and why it was set aside. An expunging alone takes a row. */
+/** That one set aside was taken up later, how, as which filing, by whom and when; its row of `DECIDED` stays. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const TAKEN = table(
+  "suggestion_taken",
+  (t) => [
+    sql`CREATE TABLE ${t} (suggestion TEXT PRIMARY KEY, document TEXT NOT NULL, uptake TEXT NOT NULL, filing TEXT NOT NULL, taken_by TEXT NOT NULL, taken_at TEXT NOT NULL, write_order INTEGER NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_filing ON ${t} (filing)`,
+  ],
+  { key: ["suggestion"], bundleColumn: "document" },
+);
+/** What the name and the why of a suggestion are once they went and a member's reason stays; no suggestion has such. */
+export const WENT = "";
+/** What it said in words, and why it was set aside. An expunging alone takes a row; one that leaves the member's reason
+ *  adds it again without the rest (`WENT`). */
 export const DECIDED_WORDS = table(
   "suggestion_words",
   (t) => [
@@ -94,9 +107,11 @@ export const ACT_SESSION = table(
   ],
   { key: ["act", "done_on"], exportClass: "administrators_only" },
 );
+/** What stands after a suggestion's id where all of its words went but why a member set it aside. */
+export const BUT_REASON = " but the reason";
 /** That the words of a suggestion or of a claim set aside were expunged: on what ground, why, by whom and when; and what
  *  the hold's check answered of it, and of what it was asked (`over`, null for the whole store), or that they went with
- *  a filing, of whose expunging the docket tells. When a suggestion was made is kept, so that a reader who had read as
+ *  a filing, of whose expunging the docket tells. Where a member's reason stayed, the id has `BUT_REASON` after it. When a suggestion was made is kept, so that a reader who had read as
  *  far as it reads on from there. Nothing removes a row, a purge included. It is for administrators
  *  alone in a copy, since it names what was suggested over a hidden project, and what never travels while it is open. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -133,6 +148,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DECIDED,
   DECIDED_WORDS,
   DECIDED_OVER,
+  TAKEN,
   ACT_SESSION,
   EXPUNGED,
   TO_EXPUNGE,

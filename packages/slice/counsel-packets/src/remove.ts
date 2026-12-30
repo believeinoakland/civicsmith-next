@@ -18,15 +18,17 @@ import type { RemovedUnderHold } from "@civicsmith/slice-litigation-holds";
 import type * as C from "../contract.ts";
 import { Eyes } from "./eyes.ts";
 import { actsIn } from "./judge.ts";
-import { inSession, keep, runIn, State } from "./state.ts";
-import { PROPOSAL_WORDS, REMOVED, WORDS } from "./tables.ts";
+import { inSession, keep, type PacketRow, runIn, State } from "./state.ts";
+import { PROPOSAL_WORDS, REMOVED, THEORY, VERSION, WORDS } from "./tables.ts";
 import { proposalSeen } from "./theories.ts";
 import { accept, limitOf, refuse, refuseOf, spelled } from "./values.ts";
 
 type ExpungeRefused = typeof C.expungeFromPackets extends Op<infer _A, infer _T, infer K, infer _N> ? K : never;
 type Asked = { readonly act: string } | { readonly proposal: string };
-/** What one of the things named comes to: its rows, and what the hold is asked of. A proposal belongs to no bundle. */
+/** What one of the things named comes to: its rows, and what the hold is asked of. A proposal belongs to no bundle until
+ *  a packet takes it, and to that packet from then on. */
 type Target = {
+  readonly asked: Asked;
   readonly what: string;
   readonly packet: C.PacketId | null;
   readonly project: Id<string> | null;
@@ -36,14 +38,21 @@ type Target = {
 function targetOf(eyes: Eyes, asked: Asked): Target | null {
   if ("proposal" in asked) {
     const held = proposalSeen(eyes, asked.proposal);
-    return held === null ? null : { what: held.proposal, packet: null, project: held.project, over: { form: "whole" } };
+    if (held === null) return null;
+    const what = held.proposal;
+    if (held.packet === null) return { asked, what, packet: null, project: held.project, over: { form: "whole" } };
+    // To whoever may not know of the packet that took it, it is gone with it: a hold there would tell of it.
+    // canon:yw3b6b — A hidden project answers as an id that names nothing
+    const taker = eyes.packet(held.packet)?.packet ?? null;
+    return taker === null ? null : { asked, what, ...within(taker) };
   }
   const made = eyes.state.versionOfAct(asked.act);
   const known = made === null ? null : eyes.packet(made.packet);
   if (made === null || known === null) return null;
-  const { packet, project } = known.packet;
-  return { what: made.act, packet, project, over: { form: "bundle", bundle: packet } };
+  return { asked, what: made.act, ...within(known.packet) };
 }
+const within = ({ packet, project }: PacketRow) =>
+  ({ packet, project, over: { form: "bundle", bundle: packet } }) as const;
 /** Judges who removes what: the caller sees each, holds contribute, and may act in the project of each. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 function targetsOf(state: State, ctx: CallContext, what: readonly Asked[]) {
@@ -93,44 +102,69 @@ export async function expungeRun(
     const stands = stopped(ground, await askHold(store, over, (hold) => hold.stands));
     if (stands !== null) return refuse(stands);
   }
-  for (const target of targets.value) {
-    const removed = await askHold(store, target.over, (hold) =>
-      state.transact(ctx, (tx): Outcome<true, ExpungeRefused, OffendingItems> => {
-        const still = targetsOf(state, ctx, [
-          target.packet === null ? { proposal: target.what } : { act: target.what },
-        ]);
-        if (!still.ok) return still;
-        return removeWords(state, tx, target, ground, reason.value, ctx.caller, hold);
-      }),
-    );
+  for (const { asked: one } of targets.value) {
+    const removed = await removeOne(state, ctx, one, ground, reason.value);
     if (!removed.ok) return removed;
   }
   return accept({ expunged: true });
 }
+/** Removes one of the things named, asked of the hold that it stands under as it goes: where a packet took a proposal
+ *  while that was asked, it is asked again of the packet's, and that once at most, since it is taken once. */
+async function removeOne(
+  state: State,
+  ctx: CallContext,
+  asked: Asked,
+  ground: ExpungeGround,
+  reason: string,
+): Promise<Outcome<"done" | "taken", ExpungeRefused, OffendingItems>> {
+  const targets = targetsOf(state, ctx, [asked]);
+  if (!targets.ok) return targets;
+  const [target] = targets.value;
+  if (target === undefined) return accept("done");
+  const removed = await askHold(state.given.store, target.over, (hold) =>
+    state.transact(ctx, (tx): Outcome<"done" | "taken", ExpungeRefused, OffendingItems> => {
+      const still = targetsOf(state, ctx, [asked]);
+      if (!still.ok) return still;
+      if (still.value[0]?.packet !== target.packet) return accept("taken");
+      return removeWords(state, tx, target, ground, reason, ctx.caller, hold);
+    }),
+  );
+  return removed.ok && removed.value === "taken" ? removeOne(state, ctx, asked, ground, reason) : removed;
+}
 
-/** Removes all that one act or one proposal holds, a tombstone in its place, and keeps who did it, why, and what the
- *  hold's check answered. Where it is gone already nothing is done. */
+/** Removes all that one act or one proposal holds, and with an act what each proposal said that a theory of its version
+ *  was taken from, a tombstone in the place of each; and keeps who did it, why, and what the hold's check answered. Where
+ *  all of it is gone already nothing is done. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 function removeWords(
   state: State,
   tx: Transaction,
-  { what, packet, project }: Target,
+  { asked, what, packet, project }: Target,
   ground: ExpungeGround,
   reason: string,
   by: Actor,
   hold: HoldAnswer,
-): Outcome<true, ExpungeRefused, OffendingItems> {
-  const left =
-    packet === null
-      ? expunge(tx, PROPOSAL_WORDS, { proposal: what }, ground, by, hold)
-      : expunge(tx, WORDS, { act: what, packet }, ground, by, hold);
-  if (!left.ok) {
-    const { code } = left;
-    if (code === "nothing_to_expunge") return accept(true);
-    if (code === "hold_in_place" || code === "hold_unknown" || code === "ground_incomplete") return refuse(code);
-    throw new TypeError(`counsel-packets: an expunging was refused (${code})`);
+): Outcome<"done", ExpungeRefused, OffendingItems> {
+  const lefts =
+    "proposal" in asked
+      ? [expunge(tx, PROPOSAL_WORDS, { proposal: what, packet }, ground, by, hold)]
+      : [
+          expunge(tx, WORDS, { act: what, packet }, ground, by, hold),
+          ...proposalsOf(state, what).map((proposal) =>
+            expunge(tx, PROPOSAL_WORDS, { proposal, packet }, ground, by, hold),
+          ),
+        ];
+  let isLeft = false;
+  for (const left of lefts) {
+    if (left.ok) isLeft = true;
+    else if (left.code !== "nothing_to_expunge") {
+      const { code } = left;
+      if (code === "hold_in_place" || code === "hold_unknown" || code === "ground_incomplete") return refuse(code);
+      throw new TypeError(`counsel-packets: an expunging was refused (${code})`);
+    }
   }
+  if (!isLeft) return accept("done");
   const position = lastPosition(state) + 1;
   keep(tx, "position", position);
   const held = hold.stands === false ? "none" : hold.stands === null ? "unknown" : "in_place";
@@ -138,8 +172,15 @@ function removeWords(
     tx,
     sql`INSERT INTO ${REMOVED} (position, what, over, project, ground, reason, by_actor, at, hold) VALUES (${position}, ${what}, ${packet}, ${project}, ${ground.ground}, ${reason}, ${by}, ${state.instant()}, ${held})`,
   );
-  return accept(true);
+  return accept("done");
 }
+/** The proposals that the theories of an act's version were taken from. */
+const proposalsOf = (state: State, act: string): readonly string[] =>
+  state
+    .rows(
+      sql`SELECT DISTINCT t.proposal FROM ${THEORY} t JOIN ${VERSION} v ON v.packet = t.packet AND v.version = t.version WHERE v.act = ${act} AND t.proposal IS NOT NULL`,
+    )
+    .map(({ proposal }) => String(proposal));
 /** The last position given: as it is kept, or, in a copy put back, as the removals say. */
 export const lastPosition = (state: State): number => {
   const [row] = state.rows(sql`SELECT max(position) AS last FROM ${REMOVED}`);

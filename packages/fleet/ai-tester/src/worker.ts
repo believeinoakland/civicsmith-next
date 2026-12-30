@@ -46,6 +46,7 @@ export class AiTest extends Container<Env> {
     },
     keys: testCalls(this.env.KEYHOLDER),
     now: () => Date.now(),
+    limit: (ms) => AbortSignal.timeout(ms),
     tendIn: async (seconds) => {
       await this.schedule(seconds, "tend");
     },

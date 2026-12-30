@@ -189,6 +189,9 @@
       "path": "../../../../slice/network"
     },
     {
+      "path": "../../../../slice/norm-answers"
+    },
+    {
       "path": "../../../../slice/project-stances"
     },
     {

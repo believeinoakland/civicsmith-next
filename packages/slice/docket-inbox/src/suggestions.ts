@@ -1,8 +1,9 @@
-// What is suggested to be a response, and what a member makes of it. An open suggestion is held until a member decides;
-// how one stands is told by the table its row is in (`state.ts`).
+// What is suggested to be a response, and what a member makes of it. An open suggestion is held until a member decides,
+// and one set aside may be taken up later; how one stands is told by the table its row is in (`state.ts`).
 import { documentFacts } from "@civicsmith/intake-capture";
-import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import { readBefore } from "@civicsmith/kernel-passages";
 import { wholeRestriction } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
@@ -11,13 +12,14 @@ import {
   newDraftId,
   newProposalId,
   type OpenProposal,
+  type SetAside,
   type Uptake,
 } from "@civicsmith/kernel-work";
 import { DOCKET_TEXT_MAX, type FilingStated, fileFor, foreseeFiling, judgeOutline } from "@civicsmith/slice-docket";
 import type * as C from "../contract.ts";
 import { type ArgsOf, RESPONSE_WORK, type Result } from "./declare.ts";
-import { actRefused, add, caseOf, keepSession, runIn, type State } from "./state.ts";
-import { DECIDED, DECIDED_OVER, DECIDED_WORDS, EXPUNGED, SUGGESTION } from "./tables.ts";
+import { actRefused, add, caseOf, keepSession, projectOf, runIn, type State } from "./state.ts";
+import { DECIDED, DECIDED_OVER, DECIDED_WORDS, EXPUNGED, SUGGESTION, TAKEN, WENT } from "./tables.ts";
 import { accept, must, naming, refuse, textRefused, wrongField } from "./values.ts";
 
 // ---- who sees one ----
@@ -45,20 +47,25 @@ export function suggestionsSeen<S extends Seeable>(state: State, ctx: CallContex
   });
 }
 
-// ---- one that is open ----
+// ---- one that is open, or set aside ----
 
-type Open = Seeable & { readonly at: string; readonly id: string; readonly proposal: C.ResponseSuggestion } & Pick<
-    Row,
-    "request" | "machine" | "by_actor"
-  >;
-const readOpen = (row: Row): Open => ({
+/** One as it is held. `aside` is who set it aside, when and why, and `taken` who took it up since, each `null` where
+ *  nobody did. */
+type Held = Seeable & { readonly aside: SetAside | null; readonly taken: Omit<SetAside, "reason"> | null } & {
+  readonly at: Instant;
+  readonly id: string;
+  readonly proposal: C.ResponseSuggestion;
+} & Pick<Row, "request" | "machine" | "by_actor">;
+const readOpen = (row: Row): Held => ({
   id: String(row.suggestion),
-  at: String(row.at),
+  at: String(row.at) as Instant,
   document: String(row.document) as Id<string>,
   over: row.over === null ? null : String(row.over),
   request: row.request ?? null,
   machine: row.machine ?? null,
   by_actor: row.by_actor ?? null,
+  aside: null,
+  taken: null,
   proposal: {
     case: String(row.case_id),
     edition: Number(row.edition),
@@ -69,10 +76,45 @@ const readOpen = (row: Row): Open => ({
     summary: row.summary === null ? null : String(row.summary),
   },
 });
-/** An open suggestion the call may see; `null` for any other, all alike. */
-const openSeen = (state: State, ctx: CallContext, suggestion: string): Open | null => {
-  const rows = state.rows(sql`SELECT * FROM ${SUGGESTION} WHERE suggestion = ${suggestion}`).map(readOpen);
-  return suggestionsSeen(state, ctx, rows)[0] ?? null;
+/** One that a member set aside, from the tables of those decided. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+const readAside = (row: Row): Held => {
+  const [who, name] = [String(row.from_who), String(row.from_name)];
+  const from = who === "holder" ? { who, grant: Number(row.from_grant), name } : { who, name };
+  const by = (one: Row[string] | undefined) => String(one) as SetAside["by"];
+  return {
+    ...readOpen({ ...row, from_json: canonicalJson(from) }),
+    aside: {
+      by: by(row.decided_by),
+      at: String(row.decided_at) as Instant,
+      reason: row.reason === null ? null : String(row.reason),
+    },
+    taken: row.taken_by === null ? null : { by: by(row.taken_by), at: String(row.taken_at) as Instant },
+  };
+};
+type Asked = { readonly suggestion?: string | null; readonly request?: string | null; readonly from?: Place | null };
+type Place = { readonly id: string; readonly at: string };
+/** At most 200 of those set aside whose words are held, oldest first: the one named, or those that answer a request, or
+ *  all, after a place. */
+const asideAfter = (state: State, { suggestion = null, request = null, from = null }: Asked) =>
+  state
+    .rows(
+      sql`SELECT d.*, w.from_name, w.why, w.summary, w.reason, o.project AS over, t.taken_by, t.taken_at FROM ${DECIDED} d JOIN ${DECIDED_WORDS} w ON w.suggestion = d.suggestion AND w.why <> ${WENT} LEFT JOIN ${DECIDED_OVER} o ON o.suggestion = d.suggestion LEFT JOIN ${TAKEN} t ON t.suggestion = d.suggestion WHERE d.decided = 'set_aside' AND (${suggestion} IS NULL OR d.suggestion = ${suggestion}) AND (${request} IS NULL OR d.request = ${request}) AND (${from?.id ?? null} IS NULL OR (d.at, d.suggestion) > (${from?.at ?? null}, ${from?.id ?? null})) ORDER BY d.at, d.suggestion LIMIT ${FACTS}`,
+    )
+    .map(readAside);
+/** Those of at most 200 that the call may see. One that an AI made of a file of its document that gave way since,
+ *  as a letter's does once a passage is taken out of it, may quote what went: from that moment nobody sees it, and the
+ *  consumer removes it. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+const openOnes = (state: State, ctx: CallContext, all: readonly Held[]): readonly Held[] =>
+  suggestionsSeen(state, ctx, all).filter(
+    ({ machine, document, at }) => machine !== 1 || !readBefore(state.given.record, document, at),
+  );
+/** A suggestion that the call may see and take up, open or set aside; `null` for any other, all alike. */
+const untakenSeen = (state: State, ctx: CallContext, suggestion: string): Held | null => {
+  const open = state.rows(sql`SELECT * FROM ${SUGGESTION} WHERE suggestion = ${suggestion}`).map(readOpen);
+  const aside = asideAfter(state, { suggestion });
+  return openOnes(state, ctx, [...open, ...aside.filter(({ taken }) => taken === null)])[0] ?? null;
 };
 
 const unknown = (suggestion: string) => refuse("suggestion_unknown", naming(suggestion));
@@ -145,21 +187,33 @@ const hiddenRun = (state: State, ctx: CallContext): string | null => {
 export async function openRun(
   state: State,
   ctx: CallContext,
-  { request, after, limit }: ArgsOf<typeof C.openSuggestedResponses>,
+  { request, after, limit, aside = false, about = null }: ArgsOf<typeof C.openSuggestedResponses>,
 ): Promise<Result<typeof C.openSuggestedResponses>> {
   const found: OpenProposal<C.ResponseSuggestion>[] = [];
   let from = after === null ? null : timeOf(state, after);
   // Reading from the start instead would tell again what was read, and not say so.
   if (after !== null && from === null) return refuse("arguments_malformed");
+  const { projects } = ctx.sight;
+  const named = about?.filter((id) => projects === "all" || (projects as readonly string[]).includes(id)) ?? null;
+  const isAbout = ({ over, proposal }: Held): boolean => {
+    if (named === null) return true;
+    const of = named.length === 0 ? null : caseOf(state, proposal.case);
+    return [over, of === null ? null : projectOf(state, of.case)].some((one) => one !== null && named.includes(one));
+  };
   for (;;) {
-    const rows = state
-      .rows(
-        sql`SELECT * FROM ${SUGGESTION} WHERE (${request} IS NULL OR request = ${request}) AND (${from?.id ?? null} IS NULL OR (at, suggestion) > (${from?.at ?? null}, ${from?.id ?? null})) ORDER BY at, suggestion LIMIT ${FACTS}`,
-      )
-      .map(readOpen);
-    for (const one of suggestionsSeen(state, ctx, rows)) {
-      const { id, request: answers, proposal, by_actor: by, machine, at } = one;
-      const shown = { id, request: answers, proposal, by, machine: machine === 1, at };
+    const [id, at] = [from?.id ?? null, from?.at ?? null];
+    const rows = aside
+      ? asideAfter(state, { request, from })
+      : state
+          .rows(
+            sql`SELECT * FROM ${SUGGESTION} WHERE (${request} IS NULL OR request = ${request}) AND (${id} IS NULL OR (at, suggestion) > (${at}, ${id})) ORDER BY at, suggestion LIMIT ${FACTS}`,
+          )
+          .map(readOpen);
+    for (const one of openOnes(state, ctx, rows)) {
+      if (!isAbout(one)) continue;
+      const { id, request: answers, proposal, by_actor: by, machine, at, aside: set, taken } = one;
+      const became = { ...(set === null ? {} : { aside: set }), ...(taken === null ? {} : { taken }) };
+      const shown = { id, request: answers, proposal, by, machine: machine === 1, at, ...became };
       found.push(shown as unknown as OpenProposal<C.ResponseSuggestion>);
       if (found.length === limit) return accept(found);
     }
@@ -170,7 +224,7 @@ export async function openRun(
 }
 /** Where the suggestion that a reader names as the last it read stands in the order, decided or expunged meanwhile or
  *  not; `null` for one that nothing here knows. */
-const timeOf = (state: State, id: string): { readonly id: string; readonly at: string } | null => {
+const timeOf = (state: State, id: string): Place | null => {
   const [row] = state.rows(
     sql`SELECT at FROM ${SUGGESTION} WHERE suggestion = ${id} UNION ALL SELECT at FROM ${DECIDED} WHERE suggestion = ${id} UNION ALL SELECT suggested_at FROM ${EXPUNGED} WHERE thing = ${id} AND what = 'suggestion'`,
   );
@@ -185,8 +239,15 @@ type Decision = {
   readonly filing: string | null;
   readonly reason: string | null;
 };
-/** Moves an open suggestion to the tables of those decided, with what was decided, by whom and when. */
-const decide = (tx: Transaction, ctx: CallContext, one: Open, how: Decision, at: string): void => {
+/** Moves an open suggestion to the tables of those decided, with what was decided, by whom and when; or keeps of one
+ *  set aside that it is taken up. */
+const decide = (tx: Transaction, ctx: CallContext, one: Held, how: Decision, at: string): void => {
+  if (one.aside !== null) {
+    const { filing, uptake } = how;
+    add(tx, TAKEN, { suggestion: one.id, document: one.document, uptake, filing, taken_by: ctx.caller, taken_at: at });
+    keepSession(tx, ctx, "take_up_response", one.id);
+    return;
+  }
   const { id: suggestion, document, proposal, request, machine, by_actor, over } = one;
   const { from, why, summary, case: case_id, edition, kind } = proposal;
   const from_grant = from.who === "holder" ? from.grant : null;
@@ -203,7 +264,7 @@ const decide = (tx: Transaction, ctx: CallContext, one: Open, how: Decision, at:
 
 /** Which of what the member states is not of what was suggested. */
 const otherThan = (
-  { proposal }: Open,
+  { proposal }: Held,
   { taken, states }: ArgsOf<typeof C.takeUpResponse>,
 ): "case" | "edition" | "document" | null => {
   for (const field of ["case", "edition"] as const) if (states[field] !== proposal[field]) return field;
@@ -216,7 +277,7 @@ const otherThan = (
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 const marked = (
   state: State,
-  { proposal, machine }: Open,
+  { proposal, machine }: Held,
   states: FilingStated,
   uptake: Uptake<C.ResponseSuggestion>["uptake"],
 ): FilingStated => {
@@ -233,7 +294,7 @@ const marked = (
  *  was proposed was not taken up as proposed, whatever the call says. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 const uptakeOf = (
-  { proposal }: Open,
+  { proposal }: Held,
   states: FilingStated,
   { uptake }: Uptake<C.ResponseSuggestion>,
 ): Uptake<C.ResponseSuggestion>["uptake"] => {
@@ -253,7 +314,7 @@ export async function takeUpRun(
   const { docket } = state.given;
   const barred = actRefused(state, ctx);
   if (barred !== null) return refuse(barred);
-  const open = openSeen(state, ctx, args.proposal);
+  const open = untakenSeen(state, ctx, args.proposal);
   if (open === null) return unknown(args.proposal);
   const other = otherThan(open, args);
   if (other !== null) return refuse("suggestion_other", { ...naming(open.id), facts: [wrongField(other)] });
@@ -266,10 +327,10 @@ export async function takeUpRun(
     found: { by: open.machine === 1 ? "assistant" : "member" },
   });
   // Another member who took it up meanwhile may be all that this call is refused for.
-  if (!foreseen.ok) return openSeen(state, ctx, open.id) === null ? unknown(open.id) : foreseen;
+  if (!foreseen.ok) return untakenSeen(state, ctx, open.id) === null ? unknown(open.id) : foreseen;
   return state.transact(ctx, (tx): Result<typeof C.takeUpResponse> => {
     // Another member may have decided on it, or it may have gone out of sight, while this call waited.
-    const still = openSeen(state, ctx, open.id);
+    const still = untakenSeen(state, ctx, open.id);
     if (still === null) return unknown(open.id);
     const filed = fileFor(docket, tx, ctx, foreseen.value);
     if (!filed.ok) return filed;
@@ -287,8 +348,8 @@ export async function setSuggestionAsideRun(
   const barred = actRefused(state, ctx);
   if (barred !== null) return refuse(barred);
   return state.transact(ctx, (tx): Result<typeof C.setResponseAside> => {
-    const open = openSeen(state, ctx, proposal);
-    if (open === null) return unknown(proposal);
+    const open = untakenSeen(state, ctx, proposal);
+    if (open === null || open.aside !== null) return unknown(proposal);
     const malformed = reason === null ? null : textRefused("reason", reason, DOCKET_TEXT_MAX.reason, "prose");
     if (malformed !== null) return malformed;
     const at = state.instant();

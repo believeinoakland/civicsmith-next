@@ -11,6 +11,7 @@ import {
   state,
   strong,
   type View,
+  type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
@@ -26,6 +27,7 @@ import {
   note,
   period,
   today,
+  wentIn,
 } from "./parts.ts";
 
 export type HeldPosts = Named<Staffing>;
@@ -38,7 +40,8 @@ export const askHolders = (organisation: string, now: () => number): Ask<HeldPos
   });
 
 /** Lists them, each with their office and what says so, and apart those of whom the record can't tell. */
-export const holdersIn = (reading: Reading<HeldPosts>): View =>
+export const holdersIn = (reading: Reading<HeldPosts>, language: string): ViewPart => [
+  wentIn(reading, ({ given }) => given.removed, language),
   state(
     reading,
     ({ given: { staff, undetermined, truncated }, names }) => {
@@ -68,4 +71,5 @@ export const holdersIn = (reading: Reading<HeldPosts>): View =>
       none: ({ given: { staff, undetermined, truncated } }) => staff.length + undetermined.length === 0 && !truncated,
       empty: note("screen.people.holding-none"),
     },
-  );
+  ),
+];

@@ -32,7 +32,7 @@ import { identity } from "../src/identity.ts";
 import { openedKey } from "../src/keys.ts";
 import { members } from "../src/members.ts";
 import { notes } from "../src/notes.ts";
-import { OPS } from "../src/ops.ts";
+import { OPS, POLICY_KIND } from "../src/ops.ts";
 import { places } from "../src/places.ts";
 import { recoveryCodes } from "../src/recovery.ts";
 import { security } from "../src/security.ts";
@@ -125,6 +125,7 @@ test("each op is asked for by its own name", () => {
   // An op whose package has its contract and not yet its code has no name to be held to: it is held once it has.
   const coded = Object.fromEntries(Object.entries(OPS).filter(([name]) => ops[name] !== undefined));
   assert.deepEqual(misnamed(coded, ops as unknown as Parameters<typeof misnamed>[1]), []);
+  assert.equal(POLICY_KIND, biases.POLICY_STATEMENTS_WORK.name);
 });
 
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
@@ -405,6 +406,8 @@ const administered = (roster: readonly object[], more: Given = {}) =>
       roster: each(roster),
       keys: yes([]),
       invitations: yes([]),
+      ballots: yes([]),
+      linksUsed: yes([]),
       ...more.readings,
     },
   });
@@ -439,16 +442,97 @@ test("an administrator is voted out and not deactivated, and only the last can't
   const two = administered([FOUNDER, inTeam("ana", { administrator: true })], { memory: { leaving: "ana" } });
   assert.ok(has(two, OPS.voteAdministratorRemoval) && has(two, OPS.stepDown));
   assert.ok(!has(two, OPS.deactivateMember));
+  // canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
+  assert.equal(two.says("screen.members.reset-other"), 1, "of the other's link, and not of one's own");
+  // canon:6gpj97 — Removing an administrator takes a majority of all administrators
+  const founder = administered([FOUNDER, inTeam("ana", { administrator: true, founder: true })]);
+  assert.ok(!has(founder, OPS.voteAdministratorRemoval) && founder.says("screen.members.founder-stays"));
   const alone = administered([FOUNDER, inTeam("ben", { administrator: true, active: false })]);
   assert.ok(!has(alone, OPS.stepDown) && !has(alone, OPS.voteAdministratorRemoval));
   assert.equal(alone.says("screen.members.last-administrator"), 1);
 });
 
 // canon:6gpj97 — Removing an administrator takes a majority of all administrators
-test("the votes it takes are told for the number of administrators there are", () => {
-  const all = ["ana", "ben"].map((one) => inTeam(one, { administrator: true }));
-  assert.equal(administered([FOUNDER, ...all]).says("screen.members.votes-never"), 0);
-  assert.equal(administered([FOUNDER, ...all.slice(1)]).says("screen.members.votes"), 0);
+// canon:x2qz0s — With two administrators, removing one takes both
+test("the votes it takes are told for the number of administrators there are, and only the last can't be voted out", () => {
+  const two = administered([FOUNDER, inTeam("ana", { administrator: true })]);
+  assert.ok(two.says("screen.members.votes") > 0 && !two.says("screen.members.votes-never"));
+  assert.equal(administered([FOUNDER]).says("screen.members.votes-never"), 1);
+});
+
+const REMOVAL = {
+  kind: "administrator_removal",
+  member: "ana",
+  by: "ben",
+  at: AT,
+  reason: "Absent since May.",
+  tally: { acted: ["ben"], awaited: ["ana", "rosa"], needed: 2, eligible: 3 },
+};
+/** One administrator's own page, as rosa has it, with a vote open. */
+const votedOn = (subject: string, ballot: object) =>
+  administered(
+    ["rosa", "ana", "ben"].map((one) => inTeam(one, { administrator: true })),
+    { subject, readings: { ballots: yes([ballot]) } },
+  );
+
+// canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
+test("an open vote is told on Members and on the page of whom it is about, also to one who can vote no more", () => {
+  const voted = { ...REMOVAL, tally: { ...REMOVAL.tally, acted: ["rosa"], awaited: ["ana", "ben"] } };
+  for (const at of [administered([FOUNDER], { readings: { ballots: yes([voted]) } }), votedOn("ana", voted)]) {
+    assert.ok(at.says("screen.members.removal-open") && at.text.includes("Absent since May."));
+    assert.ok(at.says("screen.project.owner-voted") && at.says("screen.project.owner-awaits"));
+  }
+  assert.ok(!has(votedOn("ana", voted), OPS.voteAdministratorRemoval));
+  assert.ok(has(votedOn("ana", REMOVAL), OPS.voteAdministratorRemoval));
+  assert.ok(votedOn("ana", { ...REMOVAL, reason: null }).says("screen.shell.expunged"));
+});
+
+// canon:xr00fe — A later administrator needs the endorsement of every existing one
+test("one who isn't a member yet is agreed to on Members by whom it waits for, and the last one is handed the link", () => {
+  const proposed = (awaited: readonly string[]) => ({
+    kind: "administrator_proposed",
+    candidate: { cover: "The surveyor" },
+    by: "ben",
+    at: AT,
+    tally: { acted: ["ben"], awaited, needed: 2, eligible: 2 },
+  });
+  const inVotes = (awaited: readonly string[]) =>
+    administered([FOUNDER], { readings: { ballots: yes([proposed(awaited)]) } }).acts.filter(
+      (name) => name === OPS.endorseAdministrator.name,
+    ).length;
+  assert.equal(inVotes(["rosa"]) - inVotes(["ana"]), 1);
+  const agreed = { outstanding: [], added: null, invitation: { invitation: "i", secret: "s-1" } };
+  assert.equal(administered([FOUNDER], { memory: { agreed } }).says("screen.setup.link-made"), 1);
+});
+
+// canon:xr00fe — A later administrator needs the endorsement of every existing one
+test("whoever may agree to a new administrator is told first of each link by one that was used on that member's account", () => {
+  const used = [
+    { member: "ana", by: "ben", at: AT },
+    { member: "ana", by: "rosa", at: AT },
+    { member: "cy", by: "ben", at: AT },
+  ];
+  const seen = (member: string, linksUsed: Reading<never>, over: object = {}) =>
+    administered([FOUNDER, inTeam(member, over)], { readings: { linksUsed } });
+  const two = seen("ana", yes(used));
+  assert.deepEqual([two.says("screen.members.link-used"), two.says("screen.members.link-used-ask")], [2, 1]);
+  assert.ok(has(two, OPS.endorseAdministrator), "nothing is stopped");
+  // The act on somebody to be invited stands on Members whatever the member's row holds, so one act fewer is the row's.
+  const agreeing = ({ acts }: { readonly acts: readonly string[] }) =>
+    acts.filter((name) => name === OPS.endorseAdministrator.name).length;
+  const none = seen("dee", yes(used));
+  assert.deepEqual([none.says("screen.members.link-used-ask"), agreeing(none)], [0, agreeing(two)]);
+  for (const untold of [WAITING, UNREAD]) assert.equal(agreeing(seen("ana", untold)), agreeing(two) - 1);
+  assert.equal(seen("ana", yes(used), { administrator: true }).says("screen.members.link-used"), 0);
+});
+
+// canon:6gpj97 — Removing an administrator takes a majority of all administrators
+test("the one a vote is about may vote too, apart from stepping down, and begins none on themself", () => {
+  const own = votedOn("rosa", { ...REMOVAL, member: "rosa" });
+  assert.ok(has(own, OPS.voteAdministratorRemoval) && has(own, OPS.stepDown));
+  assert.ok(own.says("screen.members.stop-administering") && own.says("screen.members.stop-administering-says"));
+  const none = votedOn("rosa", REMOVAL);
+  assert.ok(!has(none, OPS.voteAdministratorRemoval) && has(none, OPS.stepDown));
 });
 
 // canon:a2zz5p — The roster of keys says whether each key's signature would be accepted now

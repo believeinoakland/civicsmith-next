@@ -34,7 +34,7 @@ export const standingBehind: typeof C.standingBehind = (importing) => {
 
 /** An import is seen by whoever sees its project, or by everybody; a plan by its maker alone, who may see one of the
  *  projects a document is limited to. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const registerImportsResting: typeof C.registerImportsResting = (importing): RestingReader => {
   const state = State.of(importing);
   return (documents, within, projects) => {

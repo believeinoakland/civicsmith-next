@@ -16,14 +16,20 @@ export type Change = {
   comment: Piece | null;
 };
 
-type Inserted = {
+/** The words of the changes that began among as many open comments, once for them all: a file may have any number of
+ * changes going on at once, and what each inserted is a stretch of these. */
+type Words = {
+  readonly remarks: number;
   text: string;
-  ended: boolean;
   /** Whether what comes next stands on a line of its own. */
   broken: boolean;
-  /** How many comments were open where it began: one opened since has its words for itself. */
-  readonly remarks: number;
+  /** How many of the changes go on, and those of them with no words yet. */
+  running: number;
+  waiting: Inserted[];
 };
+
+/** What a change inserted: from its first word, null where it has none, to its end mark, null where that is not met. */
+type Inserted = { readonly words: Words; from: number | null; to: number | null };
 
 const DECLARED: ReadonlySet<string> = new Set([
   "text:insertion",
@@ -56,7 +62,9 @@ export class Changes {
   private declared: Change | null = null;
   private region: string | null = null;
   private readonly inserted = new Map<string, Inserted>();
-  private readonly running = new Set<Inserted>();
+  // The words of the changes that go on, by how many comments were open where they began: a comment opened since has its
+  // words for itself.
+  private readonly running = new Map<number, Words>();
 
   /** `holders` is the walk's own stack, and `piece` makes a piece of the part where the walk stands. Without `asks`, every
    * change is asked for. */
@@ -75,8 +83,9 @@ export class Changes {
 
   /** The words inserted between a change's two marks, `null` where either is missing. */
   insertedText(id: string | null): string | null {
-    const words = id === null ? undefined : this.inserted.get(id);
-    return words?.ended === true ? words.text : null;
+    const its = id === null ? undefined : this.inserted.get(id);
+    if (its === undefined || its.to === null) return null;
+    return its.from === null ? "" : its.words.text.slice(its.from, its.to);
   }
 
   // ---- the declaration ----
@@ -129,10 +138,8 @@ export class Changes {
   mark(name: string, id: string | null, at: number | null): void {
     if (id === null || this.ids?.has(id) === false) return;
     if (name === "text:change-end") {
-      const words = this.inserted.get(id);
-      if (words === undefined) return;
-      words.ended = true;
-      this.running.delete(words);
+      const its = this.inserted.get(id);
+      if (its !== undefined && its.to === null) this.ends(its);
       return;
     }
     if (!this.marks.has(id)) {
@@ -141,30 +148,45 @@ export class Changes {
       this.marks.set(id, at);
     }
     if (name === "text:change-start" && this.holders.length > 0 && !this.inserted.has(id)) {
-      const words: Inserted = { text: "", ended: false, broken: false, remarks: this.remarks };
-      this.inserted.set(id, words);
-      this.running.add(words);
+      let words = this.running.get(this.remarks);
+      if (words === undefined) {
+        words = { remarks: this.remarks, text: "", broken: false, running: 0, waiting: [] };
+        this.running.set(this.remarks, words);
+      }
+      const its: Inserted = { words, from: null, to: null };
+      words.running++;
+      words.waiting.push(its);
+      this.inserted.set(id, its);
     }
   }
 
-  // A change's words are kept once more for it, so they are counted again; and one is counted for each change running,
-  // so no number of them makes the work grow past the limit.
+  private ends(its: Inserted): void {
+    const { words } = its;
+    its.to = words.text.length;
+    if (--words.running === 0) this.running.delete(words.remarks);
+  }
+
+  // A change's words are counted again for it, and one is counted for each change running, so no number of them makes what
+  // is told of them grow past the limit.
 
   /** Text a paragraph took. */
   took(text: string): void {
-    for (const words of this.running) {
+    for (const words of this.running.values()) {
       const its = this.remarks <= words.remarks;
-      this.gathered.text(its ? Math.max(1, text.length) : 1);
+      this.gathered.text(words.running * (its ? Math.max(1, text.length) : 1));
       if (!its) continue;
-      words.text += words.broken ? `\n${text}` : text;
+      if (words.broken) words.text += "\n";
       words.broken = false;
+      for (const one of words.waiting) one.from = one.to === null ? words.text.length : null;
+      words.waiting = [];
+      words.text += text;
     }
   }
 
   /** A paragraph opened: a line of its own. */
   opened(): void {
-    for (const words of this.running) {
-      this.gathered.text(1);
+    for (const words of this.running.values()) {
+      this.gathered.text(words.running);
       if (this.remarks > words.remarks) continue;
       if (words.text !== "") words.text += "\n";
       words.broken = false;
@@ -173,8 +195,8 @@ export class Changes {
 
   /** A paragraph closed within another, whose words go on after it. */
   closed(): void {
-    for (const words of this.running) {
-      this.gathered.text(1);
+    for (const words of this.running.values()) {
+      this.gathered.text(words.running);
       if (this.remarks <= words.remarks && words.text !== "") words.broken = true;
     }
   }

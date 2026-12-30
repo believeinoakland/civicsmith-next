@@ -12,6 +12,7 @@ import {
 import {
   ACTION_KEEPING_PACKAGE,
   ACTION_TYPES,
+  type CasesAccepted,
   ownActsReader,
   requestsSent,
   startActionKeeping,
@@ -31,18 +32,25 @@ import { registerOwnActs } from "@civicsmith/slice-success-records";
 import { registerTriggerSource } from "@civicsmith/substrate-obligations";
 import { actor, starter, value } from "@civicsmith/world";
 import { withholdingOf } from "@civicsmith/world/intake-capture";
+import { sourcesOf } from "@civicsmith/world/intake-sources";
 import { biasOf } from "@civicsmith/world/slice-bias";
 import { citingOf, inquiriesOf, openerOf } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
+import { casesOf } from "@civicsmith/world/stated-cases";
 import { calendarOf } from "@civicsmith/world/substrate-calendar";
 import { entitiesOf } from "@civicsmith/world/substrate-entities";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import { organisationsOf } from "@civicsmith/world/substrate-organisations";
 import { normsOf } from "@civicsmith/world/substrate-policies";
+import { timeOf } from "@civicsmith/world/substrate-time";
 import { determinationsOf, docketOf, stancesOf, stepsOf, successesOf } from "@civicsmith/world-actions";
+
+/** What the accepted cases of other teams state, which a test sets, since none is brought in here. */
+export const acceptedOf = starter("accepted-cases", (): { states: ReturnType<CasesAccepted> } => ({ states: [] }));
 
 /** The held actions, by whose writing a test states what an act of `slice/action` would. */
 export const keepingOf = starter("slice-action-keeping", (w) => {
+  const accepted = acceptedOf(w);
   const own = w.holds(ACTION_KEEPING_PACKAGE);
   const { authority } = w;
   const successes = successesOf(w);
@@ -66,6 +74,9 @@ export const keepingOf = starter("slice-action-keeping", (w) => {
         const came = asItCame(withholdingOf(w), ctx, document);
         return came.ok && came.value !== null ? { came: came.value.came, removedOn: came.value.removedOn } : null;
       },
+      sources: sourcesOf(w),
+      cases: casesOf(w),
+      accepted: () => accepted.states,
       profiles: () => w.jurisdiction(),
       whole: w.whole,
       clock: w.clock,
@@ -172,6 +183,7 @@ export const datesOf = starter("slice-action-dates", (w) => {
       ...{ work: own.work([ACTION_WORK]), items: own.items(ACTION_DATES_ITEMS) },
       ...{ actions: actionsOf(w), holds: holdsOf(w) },
       ...{ determinations: determinationsOf(w), steps: stepsOf(w), norms: normsOf(w), calendar: calendarOf(w) },
+      time: timeOf(w),
       ...{ entities: entitiesOf(w), obligations: obligationsOf(w), stances: stancesOf(w) },
       ...{ contribute: authority.contribute, joined: authority.joined, owners: authority.owners },
       ...{

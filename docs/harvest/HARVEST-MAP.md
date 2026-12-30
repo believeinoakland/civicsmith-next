@@ -1848,6 +1848,260 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **981** [Once a passage goes from a letter the team sent, all that was read from its old file goes too, and whoever may know is told](rulings/981.md). 27 December, a session, under Bob's delegation
 - **982** [How an open vote to remove an owner is shown and counted](rulings/982.md). 27 December, a session, under Bob's delegation
 - **983** [A cell that names a value's kind says that the next is a telephone number only where that one's heading names nothing of its own](rulings/983.md). 27 December, a session, under Bob's delegation
+- **984** [In the published copy of a document that lists private persons by race or the like, what tells who they are is covered, and the race stays](rulings/984.md). 27 December, Bob
+- **985** [An administrator whose removal is voted on votes like any other, and all administrators see the same](rulings/985.md). 27 December, Bob
+- **986** [A sent letter that is itself limited, brought in again as it was sent, is refused to whoever can see it and kept for whoever can't](rulings/986.md). 27 December, Bob
+- **987** [That a rule applied to what an office did is the member's word, asked by itself and stated in the case as the team's](rulings/987.md). 27 December, a session, under Bob's delegation
+- **988** [The digest of a removed document goes from the receipts of whatever was made from it](rulings/988.md). 27 December, a session, under Bob's delegation
+- **989** [Preparing, signing and answering for a case, on five screens](rulings/989.md). 27 December, a session, under Bob's delegation
+- **990** [A member never claims that anybody broke a rule; only Civicsmith states it](rulings/990.md). 27 December, Bob
+- **991** [Two cases on the same issue never contradict each other, so Civicsmith itself states whether a rule was followed](rulings/991.md). 27 December, Bob
+- **992** [No check is repeated without need](rulings/992.md). 27 December, Bob
+- **993** [Each thing is worked out once while Civicsmith answers a member](rulings/993.md). 27 December, a session, under Bob's delegation
+- **994** [Only a list that Civicsmith publishes, the same for everybody, gives a verdict on whether a rule was followed](rulings/994.md). 27 December, a session, under Bob's delegation
+- **995** [The evidence decides whether a rule was broken, never a member; and Civicsmith comes to state it right after filings](rulings/995.md). 27 December, Bob
+- **996** [A member's device keeps what was said with the assistant for 30 days, or until the project publishes, whichever comes first](rulings/996.md). 27 December, Bob
+- **997** [Once a register's file is expunged as a document, no fingerprint of it stays, and a case that cites its rows says so](rulings/997.md). 27 December, a session, under Bob's delegation
+- **998** [A payment, a table's edition or a duty's match that went with a letter is told where an answer rested on it](rulings/998.md). 27 December, a session, under Bob's delegation
+- **999** [What a place's records law asks of an office is told, and a watch says that other work relies on it](rulings/999.md). 27 December, a session, under Bob's delegation
+- **1000** [What readers sent on a draft and still waits is answered by one look, to everybody who has joined the project](rulings/1000.md). 27 December, a session, under Bob's delegation
+- **1001** [The founder of a team can be voted out as an administrator like any other](rulings/1001.md). 27 December, a session, while Bob is away; overturned by Bob, item 1083
+- **1002** [What waits on a case's docket is read by its case, and a filing whose words are gone can be stated anew](rulings/1002.md). 27 December, a session, under Bob's delegation
+- **1003** [`slice/filings` has its code: the texts a team sends, and what goes from them and from what was sent](rulings/1003.md). 27 December, a session, under Bob's delegation
+- **1004** [`found/rule-questions` has its entry in the canon, and three wordings on what the evidence shows of a rule are settled](rulings/1004.md). 27 December, a session, under Bob's delegation
+- **1005** [Before a pull request with code merges, whoever lands it looks whether code has come onto `main` since its `ci` ran](rulings/1005.md). 27 December, a session, under Bob's delegation
+- **1006** [The screens say that something read in a letter was removed](rulings/1006.md). 27 December, a session, under Bob's delegation
+- **1007** [Sixteen slices hand on that something read in a letter was removed](rulings/1007.md). 27 December, a session, under Bob's delegation
+- **1008** [Every open vote says who began it, why and who has voted, and whoever it is about votes too](rulings/1008.md). 27 December, a session, under Bob's delegation
+- **1009** [A PDF made to keep the reader at work, or to fill its memory, is read within bounds and says what it didn't come to](rulings/1009.md). 27 December, a session, under Bob's delegation
+- **1010** [An escalation ends as restored by a cure alone, and a new determination of the same act can only show that there was no breach; and `slice/norm-answers` has its entry in the canon](rulings/1010.md). 27 December, a session, under Bob's delegation
+- **1011** [A records law says what it rests on, and a kind of action what its place calls it](rulings/1011.md). 27 December, a session, under Bob's delegation
+- **1012** [An imported edition is read as its publisher laid it out, with what each finding rests on](rulings/1012.md). 27 December, a session, under Bob's delegation
+- **1013** [Whether a policy or a standard binds a body is undetermined where nothing is recorded](rulings/1013.md). 27 December, a session, under Bob's delegation
+- **1014** [An act that the office itself undid is a cure too, told as "undone" and never as "followed"](rulings/1014.md). 27 December, a session, while Bob is away; his answer is open
+- **1015** [What a letter carries of Civicsmith's statement, and to whom; and the templates are a package of their own](rulings/1015.md). 27 December, a session, under Bob's delegation
+- **1016** [The checks a case is held to are two packages: what they find is worded in `slice/case-check-forms`](rulings/1016.md). 27 December, a session, under Bob's delegation
+- **1017** [What a case carries for the outcomes it states, and what voids it while held](rulings/1017.md). 27 December, a session, under Bob's delegation
+- **1018** [A member's own words never say whether an office or an official followed a rule](rulings/1018.md). 27 December, a session, under Bob's delegation; his answer on "followed" is open
+- **1019** [What a breach did, and what cured it, are a package of their own: `slice/breach-effects`](rulings/1019.md). 27 December, a session, under Bob's delegation
+- **1020** [What the evidence shows of a rule is worked out by fixed steps, and is not known wherever a word of a passage isn't](rulings/1020.md). 27 December, a session, under Bob's delegation
+- **1021** [Every answer of the substrate says when something it rests on went with a letter's old file](rulings/1021.md). 27 December, a session, under Bob's delegation
+- **1022** [A PDF is redacted with its objects read as they are asked for, and what is held of it has a bound](rulings/1022.md). 27 December, a session, under Bob's delegation
+- **1023** [A case is silent about a rule only where something that counts for its own project, and can't be published, matters to the outcome](rulings/1023.md). 27 December, a session, under Bob's delegation; `qkm4h3vs8` and `qfyvrj1mv` are open
+- **1024** [The team's templates are kept by `slice/filing-templates`, and nobody is told or refused anything else than before](rulings/1024.md). 27 December, a session, under Bob's delegation
+- **1025** [A rule finds its list of questions by its exact words and its citation, and a list judges only the bodies it was made for](rulings/1025.md). 27 December, a session, under Bob's delegation; `qfa275cgc` is open
+- **1026** [Within one call each thing is worked out once, and any write empties what was kept](rulings/1026.md). 27 December, a session, under Bob's delegation
+- **1027** [A passage goes from a sent letter wherever it stands, changed or misread too, and a scan that can't tell gives way to the approved words](rulings/1027.md). 27 December, a session, under Bob's delegation; `qvd0sm1xw` is open
+- **1028** [A document limited to named projects never goes into a case uncited, and an outcome that needs it isn't stated](rulings/1028.md). 27 December, a session, under Bob's delegation; `q37s8m4vz`, `qfyvrj1mv` and `qkm4h3vs8` are open
+- **1029** [The docket offers, as the one responding, each office whose act a case states a determination of](rulings/1029.md). 27 December, a session, under Bob's delegation
+- **1030** [Whoever presses a breach is told what went of it, and whoever prepares a case, what went of an event](rulings/1030.md). 27 December, a session, under Bob's delegation
+- **1031** [A case states a rule's outcome in Civicsmith's own sentences with all it was worked out from, and of a missing outcome only that there is none](rulings/1031.md). 27 December, a session, under Bob's delegation; `qfyvrj1mv` and `qk0wcfwf2` are open
+- **1032** [Three of the templates' six entries leave `slice/filings`; the three it still carries out stay](rulings/1032.md). 27 December, a session, under Bob's delegation
+- **1033** [A small hostile PDF is cleaned or refused, and no longer ends the process](rulings/1033.md). 27 December, a session, under Bob's delegation
+- **1034** [A stranger works out again from the case file alone whether a rule was followed](rulings/1034.md). 27 December, a session, under Bob's delegation; `qfyvrj1mv` is open
+- **1035** [A passage tells how legible the page was of each part that a machine read](rulings/1035.md). 27 December, a session, under Bob's delegation
+- **1036** [Tests come to a determination by one place](rulings/1036.md). 27 December, a session, under Bob's delegation
+- **1037** [A case file carries the questions and the calendar each stated rule was worked out by](rulings/1037.md). 27 December, a session, under Bob's delegation; `qk0wcfwf2` is open
+- **1038** [An office file's parts are read when they are come to, and words that redaction left in a copy go](rulings/1038.md). 27 December, a session, under Bob's delegation; the like in PDFs, web pages and mailboxes is open (`njx2k57rv`)
+- **1039** [Words that a rule was followed are found as those that it was broken are, and a quotation passes only where its words are given](rulings/1039.md). 27 December, a session, under Bob's delegation; `qfa275cgc` is open
+- **1040** [What went with a document that is expunged is told to whoever could see it as it went](rulings/1040.md). 27 December, a session, under Bob's delegation
+- **1041** [What keeps an archive out of a case says whether it passes by itself](rulings/1041.md). 27 December, a session, under Bob's delegation
+- **1042** [The pages say what went, wherever an answer beneath them tells it](rulings/1042.md). 27 December, a session, under Bob's delegation; a question's strength in a project is still silent (`n676jnt0t`)
+- **1043** [No test above the determinations makes one by itself any more](rulings/1043.md). 27 December, a session, under Bob's delegation; a letter that can't be approved after a purge is open (`n3nhg41ev`)
+- **1044** [A case states no member's yes that an office broke a rule, and discloses a tie to the office whose act it judges](rulings/1044.md). 27 December, a session, under Bob's delegation
+- **1045** [A redacted copy of a web page or a text holds only what was read of it, and what can't be told is refused](rulings/1045.md). 27 December, a session, under Bob's delegation; mailboxes are refused
+- **1046** [A packet for the team's lawyer says no more than a letter does on whether a rule was followed](rulings/1046.md). 27 December, a session, under Bob's delegation; `qg10p41t7`, `qr4zaw5t4` and `qfa275cgc` are open
+- **1047** [A redacted PDF holds only what its pages lead to, and where it can't be told what something says, no copy is made](rulings/1047.md). 27 December, a session, under Bob's delegation
+- **1048** [What was recorded for an office counts for the one it was corrected to, and a correction can undo what rested on it](rulings/1048.md). 27 December, a session, under Bob's delegation; `nx7zavxde` is open
+- **1049** [California's eight rule lists stand in code as drafts, which no person has checked and nothing that runs reads](rulings/1049.md). 27 December, a session, under Bob's delegation; `qgd915vf8` is open
+- **1050** [The published page and the review copy show each rule, its questions, what answers each, and what Civicsmith states or that it states nothing](rulings/1050.md). 27 December, a session, under Bob's delegation; `qfyvrj1mv` and `qk0wcfwf2` are open
+- **1051** [A letter that cites a determination can be approved again once the act's paper was purged](rulings/1051.md). 27 December, a session, under Bob's delegation; `ny2tzx20h` is open
+- **1052** [A question's strength on a project says what went of all that it is read through, in a rerun too](rulings/1052.md). 27 December, a session, under Bob's delegation
+- **1053** [What organizations' acts and reads are asked and answer is a package of its own](rulings/1053.md). 27 December, a session, under Bob's delegation
+- **1054** [A packet for the team's lawyer says how each thing stands, and nowhere in a member's words that a rule was broken](rulings/1054.md). 27 December, a session, under Bob's delegation; `qg10p41t7` is open
+- **1055** [A search about an office finds what was recorded for each office read as the same one](rulings/1055.md). 27 December, a session, under Bob's delegation
+- **1056** [What the evidence shows of a rule is worked out from what members lay before its questions, and what is missing or removed leaves it not known](rulings/1056.md). 27 December, a session, under Bob's delegation; `qkm4h3vs8`, `qfyvrj1mv` and `qfa275cgc` are open
+- **1057** [How like cases are recorded, set side by side and counted](rulings/1057.md). 27 December, a session, under Bob's delegation
+- **1058** [What an office is held to, and how the uneven use of a policy is counted](rulings/1058.md). 27 December, a session, under Bob's delegation
+- **1059** [The forms of organizations stand in a contract of their own, and nobody who uses them changes a line](rulings/1059.md). 27 December, a session, under Bob's delegation
+- **1060** [Two cases of signing put a copy back step by step, no longer in one write](rulings/1060.md). 27 December, a session, under Bob's delegation
+- **1061** [What is proposed in analysis is a package of its own, and the assistant says of no rule whether it was followed](rulings/1061.md). 27 December, a session, under Bob's delegation
+- **1062** [A stray quote in a file hides no words, and a marked picture stays in a redacted copy in no other form](rulings/1062.md). 27 December, a session, under Bob's delegation
+- **1063** [Nobody who concludes is asked whether an office broke a rule, and a conclusion that says so in its own words is refused](rulings/1063.md). 27 December, a session, under Bob's delegation; `qfa275cgc` and `njh17h8dw` are open
+- **1064** [A duty arises only where its source was in force on the day that sets it off](rulings/1064.md). 27 December, a session, under Bob's delegation; `qs9wxebng` is open
+- **1065** [Each shape of an older office drawing is a drawing of its own](rulings/1065.md). 27 December, a session, under Bob's delegation
+- **1066** [What the assistant proposes in a run over a project belongs to that project, in ten packages](rulings/1066.md). 27 December, a session, under Bob's delegation; `nwd92j0qk` is open
+- **1067** [The answer whether an office broke a rule is no longer kept with a conclusion](rulings/1067.md). 27 December, a session, under Bob's delegation
+- **1068** [What the assistant proposes for an action or a letter belongs to its run's project](rulings/1068.md). 27 December, a session, under Bob's delegation
+- **1069** [The screen on one act beside its rules has its package, and the assistant's panel shows what Civicsmith states of a rule apart from the assistant's words](rulings/1069.md). 27 December, a session, under Bob's delegation
+- **1070** [What is proposed in analysis has its own package on main, and the assistant is told which open proposals are its own](rulings/1070.md). 27 December, a session, under Bob's delegation
+- **1071** [A suggestion that a member had taken up already says so, and no machine's draft justifies a statement in a bias set](rulings/1071.md). 27 December, a session, under Bob's delegation
+- **1072** [A determination takes no outcome any more: each rule reads as the evidence shows](rulings/1072.md). 27 December, a session, under Bob's delegation
+- **1073** [An action carries Civicsmith's own statement of what the evidence shows of a rule](rulings/1073.md). 27 December, a session, under Bob's delegation
+- **1074** [A file cut from an archive is told by what confirms that archive, and what the archive lacks is asked for again](rulings/1074.md). 27 December, a session, under Bob's delegation; merged by Bob's word
+- **1075** [In five more packages a member's reason takes no mark of a machine's draft](rulings/1075.md). 27 December, a session, under Bob's delegation
+- **1076** [The assistant is built: what it may use, say and propose](rulings/1076.md). 27 December, a session, under Bob's delegation
+- **1077** [How the assistant's panel shows, keeps and waits](rulings/1077.md). 27 December, a session, under Bob's delegation
+- **1078** [A cure is a later act that followed the rule, or the act itself undone; and harm goes by what the evidence shows now](rulings/1078.md). 27 December, a session, under Bob's delegation; `qxq2d4wdk` is open
+- **1079** [A case's record of actions, and what a member is told before starting one, go by Civicsmith's own statement](rulings/1079.md). 27 December, a session, under Bob's delegation
+- **1080** [Matter: one act of an office beside its rules, with what the evidence shows of each](rulings/1080.md). 27 December, a session, under Bob's delegation; `qea7gb1zf` is open
+- **1081** [On Matter a member brings evidence to a rule's question, leaves something out or asks for what is missing, and never gives the outcome](rulings/1081.md). 27 December, a session, under Bob's delegation
+- **1082** [No screen asks whether a rule was broken: a question, two documents in tension, a rule and the queue lead to Matter](rulings/1082.md). 27 December, a session, under Bob's delegation
+- **1083** [The founder of a team can never be voted out as an administrator](rulings/1083.md). 27 December, Bob
+- **1084** [While a vote on a removal is open, nobody may remove for good the reasons given in it](rulings/1084.md). 27 December, Bob
+- **1085** [The canon follows what was built on 27 December, and the system never offers the reason for opening an escalation](rulings/1085.md). 27 December, a session, under Bob's delegation
+- **1086** [Everything in a published case is supported by the evidence, and the member has the final say on what goes in](rulings/1086.md). 27 December, Bob
+- **1087** [A published case holds two kinds of content, clearly declared: what is based on facts, and opinion](rulings/1087.md). 28 December, Bob
+- **1088** [Civicsmith checks how a case marks its facts and opinions, and then the publisher confirms](rulings/1088.md). 28 December, Bob
+- **1089** [Evidence that points the other way may be left out only if the case says so, and no conclusion conflicts with it](rulings/1089.md). 28 December, Bob
+- **1090** [All owners of a project agree on what goes into its case, and one of them signs](rulings/1090.md). 28 December, Bob
+- **1091** [A person's part stays in a case, and the publication chooses between name and title](rulings/1091.md). 28 December, Bob
+- **1092** [Bias is declared and its impact shown in all publications](rulings/1092.md). 28 December, Bob
+- **1093** [A hidden project's internal thinking may be published along with its case if the publisher agrees](rulings/1093.md). 28 December, Bob
+- **1094** [Rule 14 that every AI is told is reworded, and a 24th is added on opinions](rulings/1094.md). 28 December, Bob
+- **1095** [A case may claim no broken rule; where it cites one and can state no outcome it gives the reason, and the owner is warned first](rulings/1095.md). 27 December, Bob
+- **1096** [Whoever holds material limited to some projects is told which other projects could use it, and can share it with those](rulings/1096.md). 27 December, Bob
+- **1097** [A reset link that an administrator makes for another reaches only the one who lost their password](rulings/1097.md). 27 December, Bob
+- **1098** [No outcome goes out of the team on a withheld source's document that nothing shows to be genuine](rulings/1098.md). 27 December, Bob
+- **1099** [An act that the office undid counts as putting the breach right](rulings/1099.md). 27 December, Bob
+- **1100** [Where a law asks that a letter name the breach, the letter keeps the law's heading, and no sentence says that a rule was broken](rulings/1100.md). 27 December, Bob
+- **1101** [A letter already sent shows that Civicsmith's statement has changed, and nobody has to write again](rulings/1101.md). 27 December, Bob
+- **1102** [Where a new edition states another outcome than an earlier one, Civicsmith says so beside the rule](rulings/1102.md). 27 December, Bob
+- **1103** [A member doesn't say in their own words that a rule was followed, either](rulings/1103.md). 27 December, Bob
+- **1104** [The sessions may read two more websites, so that two offices' deadlines can show one day](rulings/1104.md). 27 December, Bob
+- **1105** [A short passage goes from a sent letter only where Civicsmith filled it in, and the member is told](rulings/1105.md). 27 December, Bob
+- **1106** [A packet for the team's defense quotes word for word what the team said and is attacked for](rulings/1106.md). 28 December, Bob
+- **1107** [A case comes first: a letter says that a rule was broken only once a case states it](rulings/1107.md). 27 December, Bob
+- **1108** [A law that expired has expired, and what rests on it is worked out anew](rulings/1108.md). 28 December, Bob
+- **1109** [Other numbers by race or the like over the same acts are published only where nobody can be singled out](rulings/1109.md). 28 December, Bob
+- **1110** [A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before](rulings/1110.md). 28 December, Bob
+- **1111** [The owners may leave an event out of a case's timeline, and a statement of what was left out may say the same as the last edition's](rulings/1111.md). 28 December, a session, under Bob's delegation
+- **1112** [A published case is bound by its claims: it is complete about them, and about nothing else](rulings/1112.md). 28 December, Bob
+- **1113** [A fault in what Civicsmith ships is reported by a short standard description, dropped to civicsmith.dev; it is built just before the first general release](rulings/1113.md). 28 December, Bob
+- **1114** [An outcome names the part of the rule it speaks of, whichever way it comes out, and what wasn't looked at stands beside it](rulings/1114.md). 28 December, Bob
+- **1115** [Civicsmith learns by one process how to talk to each AI model, and grades what the model can do, or concludes that it isn't capable](rulings/1115.md). 28 December, Bob
+- **1116** [One map says which AI model is right for which of Civicsmith's jobs, for the team that builds it and for members](rulings/1116.md). 28 December, Bob
+- **1117** [The session directs the shape of the map of AI models, the process and the order of its steps, and the tests are kept cheap](rulings/1117.md). 28 December, Bob
+- **1118** [The session goes on with the tests of AI models without asking at each step, while the costs are watched; they are developed in stages](rulings/1118.md). 28 December, Bob
+- **1119** [Two standards: one by which an AI is offered for a kind of work, and a stricter one for what is published](rulings/1119.md). 28 December, Bob
+- **1120** [A page too poor for ordinary text recognition is read by two AIs of different makers where the team has both, and where they differ the member decides](rulings/1120.md). 28 December, Bob
+- **1121** [The groups in the map of AI models fold, and each carries its overall figures, since a model may come to be assigned to a group](rulings/1121.md). 28 December, Bob
+- **1122** [Scanned pages that seem to hold a table are read by the team's AIs too, by default, and an administrator can turn that off](rulings/1122.md). 28 December, Bob
+- **1123** [The AI tests' results are kept in the store, the tests of all 41 jobs are confirmed, and one workflow for each model runs what is missing, from several accounts at once](rulings/1123.md). 28 December, Bob
+- **1124** [The store for the AI tests is built into the canon's own system, and its code goes on `main`](rulings/1124.md). 28 December, Bob
+- **1125** [An AI may determine that a rule was broken, as a proposed interpretation with all the evidence for and against, which a member must explicitly agree to](rulings/1125.md). 28 December, Bob
+- **1126** [Rule 14 of those every AI is told has new words, so that an AI may propose that a rule was broken, and it is told while the AI looks too](rulings/1126.md). 29 December, Bob
+- **1127** [The evidence for and against a determination, proposed or agreed to by a member, is evidence of the project's own record, and an AI only helps with what Civicsmith does without one](rulings/1127.md). 29 December, Bob
+- **1128** [An AI counts no days itself: a function of the program does, and an AI may call it](rulings/1128.md). 29 December, Bob
+- **1129** [Eight answer keys of the AI tests are mended, although each mend lets some answers pass that failed](rulings/1129.md). 29 December, Bob
+- **1130** [Eight more places in the AI tests are mended, although each mend lets some answers pass that failed](rulings/1130.md). 29 December, Bob
+- **1131** [Five more places in the AI tests are mended, although each mend lets some answers pass that failed](rulings/1131.md). 29 December, Bob
+- **1132** [Seven more kinds of places in 22 AI tests are mended, although each mend lets some answers pass that failed](rulings/1132.md). 29 December, Bob
+- **1133** [The limits for the AI tests are raised, to $8 for Anthropic and $7 for OpenAI](rulings/1133.md). 29 December, Bob
+- **1134** [Arch #26 is the lead Arch, and gives out the numbers of items](rulings/1134.md). 29 December, Bob
+- **1135** [No AI model is tested until the AI tests have themselves been tested, debugged and corrected](rulings/1135.md). 29 December, Bob
+- **1136** [Four more places in six AI tests are mended, although each mend lets some answers pass that failed](rulings/1136.md). 29 December, Bob
+- **1137** [Port and Port B each refresh themselves at half their context](rulings/1137.md). 29 December, Bob
+- **1138** [While Bob is away no session stops to ask him: its questions wait in the viewer](rulings/1138.md). 29 December, Bob
+- **1139** [The day of an act is told in the place's own time](rulings/1139.md). 29 December, a session, under Bob's delegation
+- **1140** [The founder is never voted out, and the reasons in an open vote stay, as built](rulings/1140.md). 29 December, a session, under Bob's delegation
+- **1141** [A duty whose law has ended is owed no more, as built](rulings/1141.md). 29 December, a session, under Bob's delegation
+- **1142** [An administrator's reset link does nothing for whoever made it, as built](rulings/1142.md). 29 December, a session, under Bob's delegation
+- **1143** [Whoever concludes is told when nothing for the finding counts, and isn't refused](rulings/1143.md). 29 December, a session, under Bob's delegation
+- **1144** [The assistant can propose in analysis, from what a member hands over and nothing else](rulings/1144.md). 29 December, a session, under Bob's delegation
+- **1145** [A counsel packet reads as moved when the evidence shows something else of a rule](rulings/1145.md). 29 December, a session, under Bob's delegation
+- **1146** [An escalation begins, goes on and ends by what the evidence shows, as built](rulings/1146.md). 29 December, a session, under Bob's delegation
+- **1147** [Whoever holds limited material can share it with more projects that they pick](rulings/1147.md). 29 December, a session, under Bob's delegation
+- **1148** [Whoever holds limited material is told, once for each question, which projects it may bear on](rulings/1148.md). 29 December, a session, under Bob's delegation
+- **1149** [A member's reason for an act takes no mark of a machine's draft](rulings/1149.md). 29 December, a session, under Bob's delegation
+- **1150** [A passage goes from a sent letter for real, and with it what an AI had made of the letter's old file](rulings/1150.md). 29 December, a session, under Bob's delegation
+- **1152** [The reason of a voter who left stays while the vote on a removal is open](rulings/1152.md). 29 December, a session, under Bob's delegation
+- **1153** [A letter never says in the team's own words whether a rule was followed, and an act's day in it is the place's own](rulings/1153.md). 29 December, a session, under Bob's delegation
+- **1154** [An outcome names the part of the rule it speaks of, and what was not looked at: how it was built](rulings/1154.md). 29 December, a session, under Bob's delegation
+- **1155** [A letter or a filing carries Civicsmith's own statement whole or not at all, and "not followed" waits for a case that says so](rulings/1155.md). 29 December, a session, under Bob's delegation
+- **1156** [A case states the rules that its owners put there, each whole, and names one left out that points the other way](rulings/1156.md). 29 December, a session, under Bob's delegation
+- **1157** [A case says exactly which act it speaks of](rulings/1157.md). 29 December, Bob
+- **1158** [A case may describe a law's ambiguity, and suggest that an office isn't following the law's spirit](rulings/1158.md). 29 December, Bob
+- **1159** [Whoever is asked to agree to a new administrator is told where an administrator's link was used on that member's account in the last 90 days](rulings/1159.md). 29 December, Bob
+- **1160** [`slice/plans` never waited for Bob's word, and no session says that he said what he didn't](rulings/1160.md). 29 December, Bob
+- **1161** [An AI looks by itself through members' private documents for those that bear on another project's question; for everybody else it goes by names](rulings/1161.md). 29 December, Bob
+- **1162** [A duty whose law ended first has no due day in a case, and its own page says that the law ended, and when](rulings/1162.md). 29 December, a session, under Bob's delegation
+- **1163** [A letter can say that a rule was not followed once a case of the team states the same](rulings/1163.md). 29 December, a session, under Bob's delegation
+- **1164** [Whoever pays for the AI's own look through private documents sees only the total, without names](rulings/1164.md). 29 December, Bob
+- **1165** [A packet for the team's lawyer carries Civicsmith's own statement whole, or says why there is none](rulings/1165.md). 29 December, a session, under Bob's delegation
+- **1166** [An answer keeps what still stands when a document goes, and a change to a duty is told to who sees only a part by their own reading](rulings/1166.md). 29 December, a session, under Bob's delegation
+- **1167** [An administrator agrees to make a member one too on Members alone, where the links used on that account are told first](rulings/1167.md). 29 December, a session, under Bob's delegation
+- **1168** [When a law that an action goes under ends, its later dates go, and whoever answers for the action is told once](rulings/1168.md). 29 December, a session, under Bob's delegation
+- **1169** [The papers that Civicsmith's own statement was worked out from are exhibits of a packet for the team's lawyer](rulings/1169.md). 29 December, a session, under Bob's delegation
+- **1170** [The page on an act says which days an outcome goes by, and which papers of a search weren't read whole or checked](rulings/1170.md). 29 December, a session, under Bob's delegation
+- **1171** [What waits for the owner of an AI account, and an act of theirs can settle, is in their queue](rulings/1171.md). 29 December, a session, under Bob's delegation
+- **1172** [What finds the columns that tell who is on a list of private persons by race or the like is built, and nothing uses it yet](rulings/1172.md). 29 December, a session, under Bob's delegation
+- **1173** [Private material is matched to questions by every name but a government's](rulings/1173.md). 29 December, a session, under Bob's delegation
+- **1174** [A list of questions names words that the law gives no measure for as not looked at, beside what can be checked](rulings/1174.md). 29 December, a session, under Bob's delegation
+- **1175** [What a case covers of a home address, a telephone number or a member's mark is gone from the copy's file and from its text](rulings/1175.md). 29 December, a session, under Bob's delegation
+- **1176** [Which AI models Civicsmith learns and tests follows what teams come with](rulings/1176.md). 29 December, Bob
+- **1177** [A plan is built: its matters, options, scenarios and replies, and what it shows follows the evidence](rulings/1177.md). 29 December, a session, under Bob's delegation
+- **1178** [A member can ask for the assistant's work in analysis, and the assistant can ask the program for a due date](rulings/1178.md). 29 December, a session, under Bob's delegation
+- **1179** [Speech to text isn't planned, and what was learned of it stays on record](rulings/1179.md). 29 December, Bob
+- **1180** [A published case mentions a person's race, gender, ethnicity, age or the like where it is material to the case, and otherwise not](rulings/1180.md). 29 December, Bob
+- **1181** [Where an AI's provider marks its final answer, only that is the answer](rulings/1181.md). 29 December, Bob
+- **1182** [Rules 15 and 16 are told to an AI while it looks through the record too, and not only when it writes](rulings/1182.md). 29 December, Bob
+- **1183** [In the tests of AIs, an answer that the program failed and a reader has cleared counts as right](rulings/1183.md). 29 December, Bob
+- **1184** [An action's dates ask whether their law has ended only once their day is over](rulings/1184.md). 29 December, a session, under Bob's delegation
+- **1185** [Where a private person's race or the like is material to the case, the case may name that person beside it, where its owners say why](rulings/1185.md). 29 December, Bob
+- **1186** [The store judges a statement's text once, and not at every run](rulings/1186.md). 29 December, a session, under Bob's delegation
+- **1187** [Thanks name the rule that was followed, the part of it, and what wasn't looked at](rulings/1187.md). 29 December, a session, under Bob's delegation
+- **1188** [The page on an act shows what came of a breach, what put it right, and what the team does about it](rulings/1188.md). 29 December, a session, under Bob's delegation
+- **1189** [Work that a member asks for is kept, and stands in the queue of the member who asked](rulings/1189.md). 29 December, a session, under Bob's delegation
+- **1190** [The members of a project see a request for work, and the first who takes it has it](rulings/1190.md). 29 December, Bob
+- **1191** [No test is run unnecessarily, and that must be true whenever he asks](rulings/1191.md). 29 December, Bob
+- **1192** [What is proposed in analysis is decided on Calculation, and an AI is told once what an argument is](rulings/1192.md). 29 December, a session, under Bob's delegation
+- **1193** [The tests of `slice/success-records` ask as a case asks, and read their rules once a call](rulings/1193.md). 29 December, a session, under Bob's delegation
+- **1194** [A published list of questions is judged once for its place, and not at each reading of a norm](rulings/1194.md). 29 December, a session, under Bob's delegation
+- **1195** [Options are proposed for a plan, a recorded reply says what it will set going, and a plan has one line of time](rulings/1195.md). 29 December, a session, under Bob's delegation
+- **1196** [That a duty ended or came overdue is told to each member by the documents they may see, and to nobody else](rulings/1196.md). 29 December, a session, under Bob's delegation
+- **1197** [Work that a team's AI can't do is told with the AIs that can](rulings/1197.md). 29 December, a session, under Bob's delegation
+- **1198** [A plan says that the portion of a law it rests on has ended, and tells it to nobody who may not see that](rulings/1198.md). 29 December, a session, under Bob's delegation
+- **1199** [An AI's own look through limited documents is built, and is on for nobody](rulings/1199.md). 29 December, a session, under Bob's delegation
+- **1200** [A member starts the assistant on work that stands in their queue](rulings/1200.md). 29 December, a session, under Bob's delegation
+- **1201** [On a matter's page members record what changed for the better, and carry it into a case](rulings/1201.md). 29 December, a session, under Bob's delegation
+- **1202** [A letter quotes the team's own words as nobody else's, and lists only exhibits that stand](rulings/1202.md). 29 December, a session, under Bob's delegation
+- **1203** [Work asked for in a project is shared with its members, and the first who takes it has it](rulings/1203.md). 29 December, a session, under Bob's delegation
+- **1206** [A request whose run has ended can be given to the assistant again](rulings/1206.md). 29 December, a session, under Bob's delegation
+- **1204** [A published case and a review copy treat a document by whether it was public](rulings/1204.md). 29 December, a session, under Bob's delegation
+- **1207** [What a public document says of people isn't hidden in a published case](rulings/1207.md). 29 December, Bob
+- **1208** [The paid run of the AI tests may begin, with `gpt-6-luna` and `claude-haiku-5-5`, within $8 for OpenAI and $9 for Anthropic](rulings/1208.md). 29 December, Bob
+- **1209** [The three mended AI modules go to `main` now, before the paid run](rulings/1209.md). 29 December, Bob
+- **1210** [The three mended AI modules are on `main`](rulings/1210.md). 29 December, a session, under Bob's delegation
+- **1211** [How the use of a policy is counted, and how numbers by race or the like are told outside the team](rulings/1211.md). 29 December, a session, under Bob's delegation
+- **1212** [An office's reliance on a policy, and an office outside a rule, are recorded](rulings/1212.md). 29 December, a session, under Bob's delegation
+- **1213** [A duty can be kept to acts whose amount lies within limits](rulings/1213.md). 29 December, a session, under Bob's delegation
+- **1214** [What an office said and decided on one act is held in its documents' words](rulings/1214.md). 29 December, a session, under Bob's delegation
+- **1215** [A date whose duty rests on one provision of a law says that the provision ended, not the whole law](rulings/1215.md). 29 December, a session, under Bob's delegation
+- **1216** [A photo that was public is shown as it is, a list that wasn't public isn't published, and nobody has to confirm that a document was public](rulings/1216.md). 29 December, Bob
+- **1218** [A home address that a public document itself prints may stay in sight in the case's copy](rulings/1218.md). 29 December, Bob
+- **1219** [What was asked for stands on the page where it was asked, and the assistant can be started again from the queue](rulings/1219.md). 29 December, a session, under Bob's delegation
+- **1220** [What the parts of a table are is a package of its own](rulings/1220.md). 29 December, a session, under Bob's delegation
+- **1221** [A member freezes what an office did into a table, with the reason, the decision and whom it concerned](rulings/1221.md). 29 December, a session, under Bob's delegation
+- **1222** [What decides whether tests run again after a change of code is the package, and nothing finer](rulings/1222.md). 29 December, Bob
+- **1223** [A case's owners choose on its page which rules it states, and alone see what they are warned of; every member of the project reads what the case says of each](rulings/1223.md). 29 December, a session, under Bob's delegation
+- **1225** [The pages of a rule, an office and a duty show and take what items 1212 and 1213 record](rulings/1225.md). 29 December, a session, under Bob's delegation
+- **1227** [What only the AI has suggested speaks against a claim is shown to the owners before they sign, and the case doesn't mention it](rulings/1227.md). 29 December, Bob
+- **1228** [A suggestion that was set aside stays visible in the project, marked and in a place of its own, and counts for nothing there](rulings/1228.md). 29 December, Bob
+- **1229** [How a suggestion that was set aside is kept, shown and taken up later](rulings/1229.md). 29 December, a session, under Bob's delegation
+- **1230** [Whether an office was part of a body on a day is answered from the lines that the record holds](rulings/1230.md). 29 December, a session, under Bob's delegation
+- **1231** [What an office's acts are measured by, and which of these numbers may leave the team](rulings/1231.md). 29 December, a session, under Bob's delegation
+- **1232** [Every kind of suggestion that is set aside stays visible in the project, a member's as well as an AI's](rulings/1232.md). 29 December, Bob
+- **1233** [The published ratio of what the AI proposed to what members cited still counts a suggestion that was set aside](rulings/1233.md). 29 December, Bob
+- **1234** [Before signing, each owner is told how many suggestions against the case's claims were set aside, of those that they may see](rulings/1234.md). 29 December, Bob
+- **1235** [A published case names each suggestion against its claims that was set aside, with the reason where one was given](rulings/1235.md). 29 December, Bob
+- **1236** [When a suggestion that was set aside is taken up later, the record keeps both acts](rulings/1236.md). 29 December, Bob
+- **1237** [A placement in a theme that was set aside is proposed again only where the theme's test or the document has changed since](rulings/1237.md). 29 December, Bob
+- **1238** [Of what a member asks of the public registers for a project, only a search in their own words stays theirs alone](rulings/1238.md). 29 December, a session, under Bob's delegation
+- **1239** [Before a case is signed, an owner decides on each AI suggestion against a claim that nobody has taken up](rulings/1239.md). 29 December, Bob
+- **1241** [A power of an office has a page of its own, with the acts that used it and what documents say of each](rulings/1241.md). 29 December, a session, under Bob's delegation
+- **1244** [Before a case is signed, the owners also decide on each other answer that an AI suggested to the same question, and say whether it speaks against the claim](rulings/1244.md). 29 December, Bob
+- **1245** [In the tests of AIs, three marks that counted a right answer as wrong are put right, and two questions are made plainer](rulings/1245.md). 29 December, Bob
 
 ### Leaning, not yet firm
 

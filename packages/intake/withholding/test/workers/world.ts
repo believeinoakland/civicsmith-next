@@ -115,10 +115,17 @@ export * from "@civicsmith/clock";
 
 export const TIPS = "PROJ-2026-aaaaaaaaaaaaaaaa" as Id<string>;
 export const DUES = "PROJ-2026-bbbbbbbbbbbbbbbb" as Id<string>;
-/** Ann is in both projects, bo in `TIPS`, cy in `DUES`. Dee is in none, and holds no capability to contribute; the
+/** Hidden from whoever isn't in it; the other two are discoverable. */
+export const HIDDEN = "PROJ-2026-cccccccccccccccc" as Id<string>;
+/** Ann is in the two first projects, bo in `TIPS`, cy in `DUES`. Dee is in `HIDDEN`, and holds no capability to contribute; the
  *  assistant works for ann. */
 export type Who = "ann" | "bo" | "cy" | "dee" | "assistant" | "scheduler";
-const IN: Readonly<Record<string, readonly Id<string>[]>> = { ann: [TIPS, DUES], bo: [TIPS], cy: [DUES] };
+const IN: Readonly<Record<string, readonly Id<string>[]>> = {
+  ann: [TIPS, DUES],
+  bo: [TIPS],
+  cy: [DUES],
+  dee: [HIDDEN],
+};
 
 const packageName = (words: string) => value(parsePackageName(`@civicsmith/${words}`));
 const machine = { states: ["open"], legacyStates: [], transitions: [], retired: [], lowest: "open" };
@@ -225,7 +232,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
   value(registerTeamReader(record, () => "oakland-team" as TeamSlug));
   value(
     registerProjectReader(record, ((project: Id<string>) =>
-      project === TIPS || project === DUES ? { owners: [actor("ann")], active: [actor("ann")] } : null) as never),
+      project === TIPS || project === DUES || project === HIDDEN
+        ? { owners: [actor("ann")], active: [actor("ann")] }
+        : null) as never),
   );
   value(registerEveryProjectReader(record, () => [TIPS, DUES] as never));
   /** Why a document, or a file by its digest, is out of use; what is not named here is in use. */
@@ -423,6 +432,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
       reviewing,
       joined: (project, member) => (IN[member] ?? []).includes(project),
       everyProject: () => [TIPS, DUES] as never,
+      fence: (ctx, project) =>
+        project === TIPS || project === DUES || (IN[ctx.caller] ?? []).includes(project) ? "open" : "fenced",
       demandKnown: (kind) => kind === "records_statute",
       redactor: above.redactor ?? null,
       forgetters: above.forgetters ?? [],

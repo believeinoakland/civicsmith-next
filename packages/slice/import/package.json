@@ -13,6 +13,7 @@
   "dependencies": {
     "@civicsmith/intake-capture": "workspace:*",
     "@civicsmith/intake-fetch": "workspace:*",
+    "@civicsmith/intake-file-safety": "workspace:*",
     "@civicsmith/intake-withholding": "workspace:*",
     "@civicsmith/kernel-authority": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",

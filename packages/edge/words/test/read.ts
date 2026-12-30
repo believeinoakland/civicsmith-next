@@ -4,6 +4,14 @@
 
 import type { VocabularyName } from "../contract.ts";
 
+/** The packages whose codes are told as another's that stands above them: its vocabularies have their words, and its ops
+ *  and kinds of item are those that refuse with them and say them. */
+export const TOLD_AS: Readonly<Record<string, string>> = {
+  "slice/case-check-forms": "slice/case-checks",
+  "substrate/dataset-forms": "substrate/datasets",
+  "substrate/organisation-forms": "substrate/organisations",
+};
+
 /** The types that a vocabulary doesn't name (`src/words/codes`) though it has the words of their codes: parts of a type
  *  it names, or the same codes in another place. By the package, then by the vocabulary, or by `refusal` where an act
  *  of another package passes the code on. An op whose answer writes codes itself stands under its item's name. */
@@ -109,10 +117,10 @@ export const READ_AS: Readonly<
     refusal: ["ReadingUnderWay"],
   },
   "intake/withholding": {
-    refusal: ["AddressNotCut"],
+    refusal: ["AddressNotCut", "SharedAlready"],
   },
   "kernel/credentials": {
-    refusal: ["AdministratorAbsent", "AlreadyEntered", "SealKeyMissing", "SecretUnreadable"],
+    refusal: ["AdministratorAbsent", "SealKeyMissing", "SecretUnreadable"],
   },
   "kernel/dimension": {
     refusal: ["AnswerNonconforming"],
@@ -181,7 +189,6 @@ export const READ_AS: Readonly<
   "slice/action-keeping": {
     // What `slice/action` passes on is said under it.
     action: [
-      "ActionHeld",
       "ActionState",
       "BasisKept",
       "BasisShown",
@@ -192,10 +199,13 @@ export const READ_AS: Readonly<
       "PromiseKind",
       "Resolution",
       "SentStage",
+      "StatementStands",
+      "ThanksFor",
       "VenueForOffice",
       "WhoseMove",
     ],
     "action-dates": ["ActionDeed", "ActionField", "DisclosureHeld"],
+    determinations: ["BreachShown"],
     refusal: [
       "ActionMoved",
       "AddresseeFixed",
@@ -230,12 +240,10 @@ export const READ_AS: Readonly<
       "LegNever",
       "LetterNotOnAxis",
       "LetterWithoutReferent",
-      "OfficeAnswerMalformed",
-      "OfficeAnswerMissing",
       "VersionNameRefused",
     ],
   },
-  "slice/case-checks": {
+  "slice/case-check-forms": {
     "review-copies": ["CaseFault"],
   },
   "slice/case-drafts": {
@@ -254,6 +262,9 @@ export const READ_AS: Readonly<
   "slice/contradiction": {
     refusal: ["QuoteAbsent", "SideUnknown", "SidesOne"],
   },
+  "slice/determinations": {
+    determinations: ["ComparisonShown", "DeterminationsSought"],
+  },
   "slice/export": {
     refusal: [
       "FileAltered",
@@ -266,6 +277,10 @@ export const READ_AS: Readonly<
       "PageMisplaced",
       "PartFault",
     ],
+  },
+  // What `slice/filings` refuses a text with, of a version it is to begin from.
+  "slice/filing-templates": {
+    refusal: ["TemplateNotOffered"],
   },
   "slice/filings": {
     "action-dates": ["FaceDisclosure"],
@@ -288,7 +303,7 @@ export const READ_AS: Readonly<
     refusal: ["ActMovedOn", "AddressClosed", "ProjectUnknown"],
   },
   "slice/plans": {
-    plans: ["MatterShown", "PlanListed"],
+    plans: ["PlanListed"],
     "action-keeping": ["OptionTo", "PutByAct"],
   },
   "slice/project-journal": {
@@ -376,6 +391,7 @@ export const READ_AS: Readonly<
   },
   "slice/review-copies": {
     "case-drafts": ["Composed"],
+    "review-copies.reading-sent.is": ["ReadingWaiting"],
   },
   "slice/web-search": {
     refusal: ["SearchNoCredit", "SearchRefused", "SearchUnreached", "WordsTooLong"],
@@ -390,23 +406,19 @@ export const READ_AS: Readonly<
     "money-sums": ["MoneyLeftOut", "MoneyWaitsOn"],
     refusal: ["PositionMalformed"],
   },
-  "substrate/datasets": {
+  "substrate/dataset-forms": {
     // What a member reads of a table or a sample has its words beside those of what is worked out from it.
-    analysis: [
-      "CellWhy",
-      "Column",
-      "Estimate",
-      "FigureLocale",
-      "Finding",
-      "ResolutionWhy",
-      "SourceExtent",
-      "StandingWhy",
-      "ValidOn",
-    ],
+    analysis: ["CellWhy", "Column", "FigureLocale", "ResolutionWhy", "SourceExtent", "StandingWhy"],
     "calc.standing": ["TableSaid", "TableStanding"],
+  },
+  "substrate/datasets": {
+    analysis: ["Estimate", "Finding", "ValidOn"],
   },
   "substrate/entities": {
     refusal: ["PassageJudge"],
+  },
+  "substrate/like-cases": {
+    analysis: ["MeasureOf"],
   },
   "substrate/norms": {
     norms: ["DeclarationGiven"],
@@ -423,12 +435,15 @@ export const READ_AS: Readonly<
   "substrate/obligation-forms": {
     // `substrate/obligations` passes them on, and answers and refuses with them.
     obligations: [
+      "ConditionUndetermined",
+      "Derivation",
       "DueBasis",
       "InForceRead",
       "Modality",
       "ObligationSource",
       "OccurrenceState",
       "SourceKind",
+      "SourceUnread",
       "TransitionCause",
       "Trigger",
       "TriggerKind",
@@ -436,8 +451,10 @@ export const READ_AS: Readonly<
     ],
     refusal: ["ArgumentsMalformed", "DateMalformed", "TextMalformed", "VocabularyUnknown"],
   },
-  "substrate/organisations": {
+  "substrate/organisation-forms": {
     "civil-time": ["ValidityAsked"],
+  },
+  "substrate/organisations": {
     people: ["Binding"],
   },
   "substrate/time": {
@@ -445,9 +462,6 @@ export const READ_AS: Readonly<
     // Refused by `substrate/calendar`'s `rulesDue` alone.
     refusal: ["NotAnAdministrator"],
     time: ["AttestationGiven"],
-  },
-  "tool/case-checker": {
-    refusal: ["FileAltered"],
   },
   "tool/browser-capture": {
     provenance: ["CopyReceived"],
@@ -460,6 +474,7 @@ export const READ_AS: Readonly<
 export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   act_required: ["slice/follow-readings", "slice/register-list"],
   act_standing: ["slice/standing-acts", "substrate/money", "substrate/obligations"],
+  act_unknown: ["slice/standing-acts"],
   arguments_malformed: [
     "kernel/credentials",
     "kernel/instance",
@@ -473,8 +488,10 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/contracts",
     "substrate/datasets",
     "substrate/entities",
+    "substrate/like-cases",
     "substrate/money",
     "substrate/norms",
+    "substrate/office-acts",
     "substrate/organisations",
     "substrate/ties",
     "substrate/time",
@@ -486,9 +503,16 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   choice_unknown: ["substrate/analysis", "substrate/money-sums"],
   claim_unknown: ["substrate/people"],
   clause_unknown: ["substrate/contracts", "substrate/obligations"],
+  condition_refused: ["substrate/interest-checks"],
   counsel_matter: ["slice/docket-signing", "slice/review-copies"],
   cover_absent: ["slice/case-evidence", "slice/review-copies", "substrate/organisations"],
-  date_malformed: ["substrate/datasets", "substrate/norms", "substrate/organisations", "substrate/time"],
+  date_malformed: [
+    "substrate/datasets",
+    "substrate/norms",
+    "substrate/office-acts",
+    "substrate/organisations",
+    "substrate/time",
+  ],
   day_malformed: ["slice/action", "slice/inquiry", "slice/review-copies", "slice/steps"],
   demand_kind_unlisted: [
     "intake/withholding",
@@ -525,6 +549,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/docket",
     "substrate/datasets",
     "substrate/entities",
+    "substrate/office-acts",
   ],
   entity_unknown: [
     "slice/following",
@@ -579,8 +604,8 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   limits_not_told: ["slice/ai-catalog", "slice/web-search"],
   line_unknown: ["substrate/money"],
   link_unknown: ["substrate/judgments"],
-  mark_unknown: ["slice/renditions"],
   matter_unknown: ["slice/plans", "slice/watches"],
+  mark_unknown: ["slice/renditions"],
   moved: ["slice/project-stances", "slice/understanding"],
   norm_unknown: ["substrate/norms", "substrate/obligations"],
   not_a_contract: ["substrate/contracts", "substrate/money"],
@@ -592,6 +617,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/money",
     "substrate/norms",
     "substrate/obligations",
+    "substrate/office-acts",
     "substrate/organisations",
     "substrate/ties",
     "substrate/time",
@@ -607,12 +633,13 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/organisations",
     "substrate/patterns",
   ],
-  not_an_office: ["slice/citing", "slice/determinations", "substrate/obligations"],
+  not_an_office: ["slice/norm-answers", "substrate/obligations"],
   not_an_owner: ["kernel/authority"],
   not_asked: ["slice/contradiction"],
   not_held: ["slice/determinations"],
   not_the_author: ["slice/content", "slice/looks"],
   note_unknown: ["slice/project-journal", "slice/understanding"],
+  nothing_asked: ["slice/ai-use"],
   nothing_there: ["slice/case-evidence", "slice/contradiction", "slice/determinations", "slice/docket", "slice/steps"],
   nothing_to_expunge: ["slice/following", "slice/guides", "slice/looks", "slice/standing-acts"],
   other_project: ["slice/following", "slice/sweeps"],
@@ -625,6 +652,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/money",
     "substrate/norms",
     "substrate/obligations",
+    "substrate/office-acts",
     "substrate/organisations",
     "substrate/ties",
     "substrate/time",
@@ -678,6 +706,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/case-evidence",
     "slice/find",
     "slice/following",
+    "substrate/analysis-proposals",
     "substrate/organisations",
   ],
   proposal_set_aside: ["substrate/norm-binding"],
@@ -692,10 +721,11 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/sweeps",
     "slice/understanding",
     "slice/wizard-scripts",
-    "substrate/analysis",
+    "substrate/analysis-proposals",
     "substrate/money",
     "substrate/norm-binding",
     "substrate/obligations",
+    "substrate/office-acts",
     "substrate/organisations",
     "substrate/ties",
     "substrate/time",
@@ -714,6 +744,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   signature_refused: ["intake/review"],
   source_unknown: ["intake/sources", "substrate/people"],
   standing_unknown: ["slice/standing"],
+  statement_unknown: ["slice/action"],
   street_address_in_text: ["intake/interpretation", "substrate/entities", "substrate/money", "substrate/organisations"],
   suggestion_unknown: ["intake/review", "slice/citing", "slice/docket-inbox"],
   task_anothers: ["kernel/provenance", "ui/feed"],
@@ -729,10 +760,18 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/wizard-scripts",
     "ui/feed",
   ],
-  too_many: ["slice/action", "slice/case-drafts", "slice/determinations"],
+  texts_unreadable: ["substrate/ties"],
+  too_many: ["slice/action", "slice/case-drafts", "slice/determinations", "substrate/analysis-proposals"],
   version_unknown: ["slice/operations", "slice/wizard-scripts", "substrate/contracts"],
-  vocabulary_unknown: ["substrate/datasets", "substrate/money", "substrate/organisations", "substrate/time"],
+  vocabulary_unknown: [
+    "substrate/datasets",
+    "substrate/money",
+    "substrate/office-acts",
+    "substrate/organisations",
+    "substrate/time",
+  ],
   withdrawn_already: ["slice/content", "slice/project-journal"],
+  words_accuse: ["slice/citing", "slice/norm-answers"],
   words_malformed: ["slice/assistant"],
   words_missing: ["slice/ai-catalog"],
 };

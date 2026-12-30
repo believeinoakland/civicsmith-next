@@ -157,7 +157,7 @@ export const area = (page: number, ...box: [number, number, number, number]): C.
 
 // ---- a PDF ----
 
-type Body = string | { readonly dict: string; readonly data: string | Uint8Array };
+export type Body = string | { readonly dict: string; readonly data: string | Uint8Array };
 
 /** A PDF of the objects given by number, its catalog object 1. */
 export function pdf(objects: Record<number, Body>, trailer = ""): Uint8Array {

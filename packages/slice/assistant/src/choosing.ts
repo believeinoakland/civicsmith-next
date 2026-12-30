@@ -106,8 +106,7 @@ export async function choosesToExplore(
     reads,
   });
   if (answered.ok) return { ok: true, chosen: answered.value };
-  const { code, until } = answered;
-  return { ok: false, code, detail: until === undefined ? {} : { until } };
+  return { ok: false, code: answered.code, detail: detailOf(answered) };
 }
 
 /** What was chosen, or why nothing was. */
@@ -121,15 +120,32 @@ export async function tried(state: State, ctx: CallContext, asked: UseAsked): Pr
   state.given.accounts.end(answered.value.hold);
   return { ok: true, chosen: answered.value };
 }
-const refusedBy = (refusal: { readonly code: ChooseCode } & ChooseDetail): Choice => {
-  const { code, account, payer, limit, until, leaves, next, recipient, notOffered, ruledOut } = refusal;
+const refusedBy = (refusal: { readonly code: ChooseCode } & ChooseDetail): Choice => ({
+  ok: false,
+  code: refusal.code,
+  detail: detailOf(refusal),
+});
+/** What a refusal carries beside its code. */
+function detailOf(refusal: ChooseDetail): ChooseDetail {
+  const { account, payer, limit, until, leaves, next, recipient, notOffered, ruledOut } = refusal;
   const stated = { account, payer, limit, until, leaves, next, recipient, notOffered, ruledOut };
-  return {
-    ok: false,
-    code,
-    detail: Object.fromEntries(Object.entries(stated).filter(([, value]) => value !== undefined)) as ChooseDetail,
-  };
-};
+  return Object.fromEntries(Object.entries(stated).filter(([, value]) => value !== undefined)) as ChooseDetail;
+}
+/** Which account a refusal was about, as it is kept with the wait or the end that comes of it; `null` where it names
+ *  none. Whose it is a call is told as that stands then (`shown.ts`), and never how much a limit is. */
+// canon:7h7gk4 — When the AI can't go on
+export const stoppedBy = (code: C.StoppedBy["code"], { account, payer, limit }: ChooseDetail): C.StoppedBy | null =>
+  account === undefined
+    ? null
+    : {
+        code,
+        account,
+        payer: payer ?? null,
+        limit: limit === undefined ? null : { covers: limit.covers, counts: limit.counts, per: limit.per },
+      };
+/** An end by a code. */
+export const refusedEnd = (code: string, by: C.StoppedBy | null) =>
+  ({ end: { why: "refused", code: code as ForeignCode, by } }) as const;
 /** An estimate that says nothing, of what was never asked. */
 export const NOT_ESTIMATED: ActEstimate = Object.freeze({
   estimate: { known: false },
@@ -184,7 +200,8 @@ export async function becomes(
   asked: UseAsked | { readonly present: false },
   { code, detail }: Extract<Choice, { readonly ok: false }>,
 ): Promise<Held> {
-  const refused = { end: { why: "refused", code: code as string as ForeignCode } } as const;
+  const by = stoppedBy(code, detail);
+  const refused = refusedEnd(code, by);
   const as = BECOMES[code];
   // The team's own runs have no member to wait for.
   if (run.member === null && (as === "payer" || as === "recipient")) return refused;
@@ -203,9 +220,9 @@ export async function becomes(
     case "recipient":
       return { wait: { for: "recipient", recipient: said(detail.recipient, "a recipient to be told of") } };
     case "its_end":
-      return detail.until == null ? refused : { wait: { for: "until", until: detail.until } };
+      return detail.until == null ? refused : { wait: { for: "until", until: detail.until, by } };
     case "asks_again":
-      return { wait: { for: "until", until: null } };
+      return { wait: { for: "until", until: null, by } };
     case "member":
       return !mayBeAttended(run) ? refused : { wait: { for: "member", ruledOut: detail.ruledOut ?? [] } };
     case "fault":
@@ -237,16 +254,17 @@ export async function chooses(
     });
     if (chosen.ok) return { chosen: chosen.chosen };
     const { code, detail } = chosen;
-    if (!Object.hasOwn(BECOMES, code)) return { end: { why: "refused", code: code as string as ForeignCode } };
+    if (!Object.hasOwn(BECOMES, code)) return refusedEnd(code, null);
     return becomes(state, ctx, run, { present: false }, { ok: false, code: code as ChooseCode, detail });
   }
+  // Whose the account picked is, where they set the run to move to it, is agreed to while it is asked for, and no longer.
   const ask = (instead: Work["picked"]) =>
     useAsked(
       { ...run, replyIn: work.replyIn },
       {
         act: said(act, "the act an answer is charged under"),
         present,
-        agreed: work.agreed,
+        agreed: instead === null || work.pickedPayer === null ? work.agreed : [...work.agreed, work.pickedPayer],
         instead,
         room: { tokens: Math.max(left.tokens, 0), calls: Math.max(left.calls, 0) },
         reads: work.reads ?? 0,
@@ -255,7 +273,9 @@ export async function chooses(
   let asked = ask(work.picked);
   let answered = await state.given.accounts.choose(ctx, asked);
   if (!answered.ok && answered.code === "pick_not_open" && work.picked !== null) {
-    state.transact(null, (tx) => accept(void runIn(tx, sql`UPDATE ${WORK} SET picked = NULL WHERE n = ${run.n}`)));
+    state.transact(null, (tx) =>
+      accept(void runIn(tx, sql`UPDATE ${WORK} SET picked = NULL, picked_payer = NULL WHERE n = ${run.n}`)),
+    );
     asked = ask(null);
     answered = await state.given.accounts.choose(ctx, asked);
   }

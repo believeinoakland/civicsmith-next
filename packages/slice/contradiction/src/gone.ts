@@ -13,6 +13,7 @@ import {
   seesWhole,
   standingOf,
 } from "./candidate.ts";
+import { namesOf as passageNames } from "./given-way.ts";
 import { isPlural, isTeams } from "./sides.ts";
 import { Eyes } from "./sight.ts";
 import { ContradictionState, runIn } from "./state.ts";
@@ -21,7 +22,7 @@ import { bit, idOf, json, plain, textOrNull } from "./values.ts";
 import { WAYS } from "./ways.ts";
 
 type Kept = Pick<C.ConflictGone, "changes" | "wasOwed">;
-const nameText = (name: C.SideNamed): string => canonicalJson(plain(name));
+export const nameText = (name: C.SideNamed): string => canonicalJson(plain(name));
 /** What is kept of a name: nobody who tries what a passage may have said can tell by it. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 const digestOf = (secret: string, name: string): string => sha256(canonicalJson([secret, name]));
@@ -97,7 +98,13 @@ export function conflictsGone(
   named: readonly C.SideNamed[],
 ): readonly C.ConflictGone[] {
   const state = ContradictionState.of(contradictions);
-  const byText = new Map(named.map((name) => [nameText(name), name]));
+  // A passage that went with a letter's file before the letter did is kept by the name that stood for it.
+  const byText = new Map(
+    named.flatMap((name) => {
+      const all = "passage" in name ? passageNames(state, name.passage).map((passage) => ({ passage })) : [name];
+      return all.map((one) => [nameText(one), name] as const);
+    }),
+  );
   const secret = state.secretHeld();
   // With no secret nothing was ever kept of a conflict that went.
   const byDigest = new Map(secret === null ? [] : [...byText].map(([text, name]) => [digestOf(secret, text), name]));
@@ -146,5 +153,5 @@ function candidatesNamed(state: ContradictionState, named: readonly C.SideNamed[
     .rows(
       sql`SELECT * FROM ${CANDIDATE} WHERE gave_way = 0 AND candidate NOT IN (SELECT candidate FROM ${LOST} WHERE candidate IS NOT NULL) AND candidate IN (SELECT candidate FROM ${SIDE} WHERE question IN (SELECT value FROM json_each(${questions})) UNION SELECT candidate FROM ${SIDE} WHERE norm IN (SELECT value FROM json_each(${norms})) UNION SELECT candidate FROM ${SIDE} WHERE fact IN (SELECT value FROM json_each(${facts})) UNION SELECT value FROM json_each(${within})) ORDER BY n`,
     )
-    .map(candidateRead);
+    .map((row) => candidateRead(state, row));
 }

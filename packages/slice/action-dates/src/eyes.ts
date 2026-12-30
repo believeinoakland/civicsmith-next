@@ -2,15 +2,25 @@
 // for a call, so one is made for each call, and another within a transaction, which sees what that has written.
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import type { Row } from "@civicsmith/kernel-store";
 import { type ActionHeld, actionOf, type EntryShown, entriesOf, placeOf, sightOf } from "@civicsmith/slice-action";
 import { tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
+import type { NormId } from "@civicsmith/substrate-norms";
+import { dutiesEnded, normEnded } from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
+import { SENT } from "./ended.ts";
 import { type HeldClock, type Slot, wordsIn } from "./held.ts";
 import type { State } from "./state.ts";
 
 /** The action that something is of, and that one's project. */
 type On = Pick<HeldClock, "action" | "project">;
 type Written = C.ClockShown["says"];
+
+/** Whether the call may be told of a proposal, or that one was removed, by the project in whose run the assistant made
+ *  it: its words may tell of that project. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+export const isToldOf = ({ sight }: CallContext, { project }: Row): boolean =>
+  project === null || sight.projects === "all" || (sight.projects as readonly string[]).includes(String(project));
 
 export class Eyes {
   readonly state: State;
@@ -47,6 +57,23 @@ export class Eyes {
       const all = entriesOf(this.state.given.actions, this.ctx, action);
       return all.ok ? all.value : [];
     });
+  }
+
+  /** That a norm had ended before a day, and has by today, as the call sees the norm; `null` where it hadn't, or that can't
+   *  be told. One that hasn't ended by today is asked once, for whatever day. */
+  ended(norm: NormId, due: string): C.DateSourceEnded | null {
+    const today = this.state.today();
+    if (due !== today && this.ended(norm, today) === null) return null;
+    return this.#once(`ended ${norm} ${due}`, () => {
+      const { given } = this.state;
+      const ended = normEnded(given.obligations, this.ctx, norm, due, today);
+      return ended === null ? null : { norm, ...ended };
+    });
+  }
+  /** The adopted duties set running by what the team sent of which the source has ended. */
+  dutiesEnded(): readonly Id<string>[] {
+    const { state, ctx } = this;
+    return this.#once("duties ended", () => dutiesEnded(state.given.obligations, ctx, SENT, state.today()));
   }
 
   /** Whether the call may see a thing the record holds. */

@@ -1,7 +1,7 @@
 // The policies the team holds from public addresses: watched with no member's act, told to whoever sees the policy, and
 // the versions of their published copies.
 import assert from "node:assert/strict";
-import { expungeDocument } from "@civicsmith/intake-withholding";
+import { expungeDocument, registerSentLetters, removePassage } from "@civicsmith/intake-withholding";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   changeFollow,
@@ -16,6 +16,7 @@ import {
   takeOverFollow,
   watchStands,
 } from "../../contract.ts";
+import { value } from "./kernel.ts";
 import {
   captured,
   DAY,
@@ -249,6 +250,32 @@ export const Cases = casesObject({
     assert.equal((await versionsOf(w, old))[0]?.heldChange, null);
     await policy(w, now, { citation: "Policy 12B", supersedes: next, from: "2026-12-27" });
     assert.equal((await versionsOf(w, old))[0]?.heldChange, true);
+  },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  "where what a letter's old file said of a later version went, each version served says so": async (state, env) => {
+    const w = world(state, env);
+    const { withholding } = w.capture;
+    value(registerSentLetters(withholding, () => true));
+    const source = await given(w, "Policy 12A begins on the day after Christmas.");
+    const letter = await given(w, "To the chief: Policy 12A begins on the day after Christmas.");
+    const old = await policy(w, await captured(w, COPY, FIRST));
+    await watchFor(w, old);
+    serves(w, COPY, "Vehicles go home with the chief.");
+    await w.pass(8 * DAY);
+    await policy(w, letter, { citation: "Policy 12A", supersedes: old, from: "2026-12-27" });
+    const told = async () => (await versionsOf(w, old)).map(({ heldChange, removed }) => ({ heldChange, removed }));
+    assert.deepEqual(await told(), [{ heldChange: true, removed: [] }]);
+
+    const ground = { ground: "unlawful_to_hold" } as const;
+    await w.done("ann", expungeDocument, { document: source, ground, reason: "Nobody may hold it." });
+    const words = ["To the chief: ", { of: source as never }];
+    value(await removePassage(withholding, await w.as("ann"), { document: letter as never, words }));
+    const on = new Date(w.clock.now()).toISOString().slice(0, 10);
+    const left = [{ heldChange: null, removed: [{ went: "passage", document: letter, on }] }];
+    assert.deepEqual(await told(), left);
+    await w.settle();
+    assert.deepEqual(await told(), left);
   },
 });
 

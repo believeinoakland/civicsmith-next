@@ -2,7 +2,7 @@
 
 import type { AnswerSentence, ReadInRun, RunResult, SentenceRests } from "../contract.ts";
 import { addressesIn } from "./addresses.ts";
-import { judgeSentence, speaksOfLaw } from "./answer.ts";
+import { isDetermination, judgeSentence, speaksOfLaw } from "./answer.ts";
 import { numbersIn } from "./figures.ts";
 import { formed, wordsOf } from "./form.ts";
 import { judge } from "./judge.ts";
@@ -64,10 +64,10 @@ export function resultWithout(
   const sentences = (all: readonly AnswerSentence[], beside: string | null): AnswerSentence[] =>
     kept(
       all,
-      (one) => judgeSentence(one, beside, readings).failed === null && eachStands(one.words, one.rests, readings),
+      (one) => judgeSentence(one, beside, readings, null).failed === null && eachStands(one.words, one.rests, readings),
     );
   const text = (words: string, rests: readonly SentenceRests[]): boolean =>
-    judge(words, "text", rests, readings).failed.length === 0 && eachStands(words, rests, readings);
+    judge(words, "text", rests, readings, null).failed.length === 0 && eachStands(words, rests, readings);
   const words = (said: string | null): string | null => {
     if (said === null || wordsStand(said, readings)) return said;
     leftOut = true;
@@ -96,6 +96,7 @@ export function resultWithout(
         asksBack: words(result.asksBack),
         offers: kept(result.offers, ({ on }) => on !== null && readings.all.some((one) => one.names(on.id))),
         legal: result.legal && stay.some(speaksOfLaw),
+        determinations: kept(result.determinations, (one) => isDetermination(one, readings)),
       };
     }
     if (result.is === "draft") {

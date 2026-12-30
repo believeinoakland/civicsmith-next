@@ -15,7 +15,7 @@ import {
 import { type KeyAbsent, type KeyUnaccepted, keyStanding, type SigningKey } from "@civicsmith/kernel-credentials";
 import type { Accepted, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type ForeignCode } from "@civicsmith/kernel-ops";
-import type { Actor } from "@civicsmith/kernel-store";
+import { type Actor, sql } from "@civicsmith/kernel-store";
 import { CASE_LIMITS, type CaseDocument, readCaseDocument } from "@civicsmith/slice-case-document";
 import { type CheckFault, checkCaseDocument } from "@civicsmith/slice-case-judging";
 import type { KeyNotAccepted, SignatureWhy } from "@civicsmith/slice-public-docket";
@@ -25,7 +25,9 @@ import { evidenceFiles, findingText } from "./contents.ts";
 import { Crossing, type EditionAct, type SignedPart } from "./crossing.ts";
 import { Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
-import { written } from "./texts.ts";
+import { ruleFileCount, statedFaults } from "./rule-files.ts";
+import { EDITIONS } from "./tables.ts";
+import { type Written, written } from "./texts.ts";
 
 const WHY = {
   malformed: "malformed",
@@ -76,32 +78,54 @@ function unmatched(needed: readonly string[], given: readonly string[]): string 
 }
 
 type VerifyEdition = typeof Contract.verifyEdition;
+type EditionRead = Pick<EditionAct, "document" | "shipped">;
 type TextRefused = Exclude<ReturnType<typeof Contract.foreseeEdition>, { readonly ok: true }>;
 
-/** Reads a text as a case document of this team that passes every check it can be judged by alone, or refuses it. */
+/** Whether this very text is published already: what it states of rules was judged then, by what was shipped then. */
+// canon:4tm890 — Publication cannot be undone, and below it nothing is undone silently
+const isPublishedSo = (kernel: Kernel, { case: of, edition }: CaseDocument, digest: Sha256Hex): boolean =>
+  kernel.one(
+    sql`SELECT 1 AS held FROM ${EDITIONS} WHERE case_id = ${of} AND edition = ${edition} AND document = ${digest}`,
+  ) !== null;
+
+/** Reads a text as a case document of this team that passes every check it can be judged by alone, and those of what it
+ *  states of rules by the lists and profiles shipped now, or refuses it. */
 // canon:36t8tj — The checks before signing
-export function readEdition(kernel: Kernel, text: string): Accepted<CaseDocument> | TextRefused {
+export function readEdition(kernel: Kernel, { text, sha256: digest }: Written): Accepted<EditionRead> | TextRefused {
   const read = readCaseDocument(text);
   if (!read.ok) return read;
   const document = read.value;
   // The case file has three files of its own, two for each finding of the chain and one for each document's signature.
   // canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
-  const files = 3 + 2 * document.chain.length + document.materials.length + evidenceFiles(document).length;
+  const files =
+    3 +
+    2 * document.chain.length +
+    document.materials.length +
+    evidenceFiles(document).length +
+    ruleFileCount(document);
   if (files > CASE_LIMITS.manifestFiles) return refuse("case_too_large", { at: "manifestFiles" });
   // canon:km2fmf — The team's slug is public, written once, and its identity in everything signed
   if (kernel.start.team() !== document.team.slug) return refuse("team_differs");
   const faults: readonly CheckFault[] = checkCaseDocument(document);
-  return faults.length > 0 ? refuse("case_checks_failed", { faults }) : accept(document);
+  if (faults.length > 0) return refuse("case_checks_failed", { faults });
+  const shipped = kernel.ruleFiles(document);
+  if (isPublishedSo(kernel, document, digest)) return accept({ document, shipped: shipped.files });
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  if (shipped.outdated.length > 0) return refuse("rule_files_outdated", { outdated: shipped.outdated });
+  const stated = statedFaults(document, shipped);
+  return stated.length > 0
+    ? refuse("case_checks_failed", { faults: stated })
+    : accept({ document, shipped: shipped.files });
 }
 
 // canon:zy2tx8 — The case document is signed first; a finding is signed only at the version a signed case names
 // canon:g3tgmx — Publication takes two kinds of signature: the case document's, then each finding's
 export const verifyEdition: VerifyEdition = async (publication, ctx, signed: SignedEdition, signer) => {
   const kernel = Kernel.of(publication);
-  const read = readEdition(kernel, signed.text);
-  if (!read.ok) return read;
-  const document = read.value;
   const whole = written(signed.text);
+  const read = readEdition(kernel, whole);
+  if (!read.ok) return read;
+  const { document, shipped } = read.value;
   const by = keyOfSignature(signed.signature);
   if (!by.ok) return refuse("signature_refused", { why: "malformed" });
   const { key } = by;
@@ -165,6 +189,7 @@ export const verifyEdition: VerifyEdition = async (publication, ctx, signed: Sig
     document,
     parts,
     owed: evidenceFiles(document),
+    shipped,
   };
   return accept(new Crossing(kernel, "verified", act, null) as unknown as Contract.VerifiedEdition);
 };

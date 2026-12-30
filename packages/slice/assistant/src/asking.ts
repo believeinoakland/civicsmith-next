@@ -128,8 +128,10 @@ export function tellable(
     if (answers.length === 0) return false;
     const read = new Set<Id<string>>();
     for (const { answer } of answers)
-      for (const { documents } of restsOf(state, said, answer, "read").values())
+      for (const { documents, old } of restsOf(state, said, answer, "read").values()) {
+        if (old) return false;
         for (const document of documents) read.add(document);
+      }
     return aiMayHave(state, run, [...read]).size === read.size;
   };
   return before.filter(({ run: id }) => {
@@ -157,7 +159,7 @@ export function overWrong(state: State, ctx: CallContext, over: RunContext): Ref
 /** Whether a run over that could read a thing its member sees: a document by what may be told an AI; a question or a
  *  project's work by whose it is; and anything by the projects it, or what it is about, is limited to. */
 // canon:hjk254 — The assistant never reads material under a keep-away limit
-function runMayRead(state: State, ctx: CallContext, over: RunContext, thing: Id<string>): boolean {
+export function runMayRead(state: State, ctx: CallContext, over: RunContext, thing: Id<string>): boolean {
   if (over.kind !== "record" && thing === over.item) return true;
   const project = over.kind === "project" ? over.item : null;
   const { given } = state;

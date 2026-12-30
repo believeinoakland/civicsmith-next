@@ -12,29 +12,33 @@ import type {
   Entity,
   EntityKind,
   Page,
+  Removed,
   Resolution,
   Unresolved,
 } from "@civicsmith/substrate-entities";
+import type { NormRead, Outside } from "@civicsmith/substrate-norm-binding";
+import type { Norm } from "@civicsmith/substrate-norms";
+import type { Obligation } from "@civicsmith/substrate-obligations";
 import type { Line, RemovedForGood } from "@civicsmith/substrate-organisations";
 import type { Candidate, IdentityCluster, PersonFact } from "@civicsmith/substrate-people";
 import type { Derived } from "@civicsmith/substrate-ties";
 import type { Event } from "@civicsmith/substrate-time";
 import type { Walked } from "@civicsmith/substrate-traverse";
 import type { Reading, ScreenView } from "@civicsmith/ui-shell";
-import type { Looking, Source, Whom } from "./choosing.ts";
+import type { Law, Looking, Source, Whom } from "./choosing.ts";
 import type { OriginsRead } from "./office-origins.ts";
 import type { Bundle, Named, Turned } from "./parts.ts";
 import type { Who } from "./people-rows.ts";
 
 /** The places of the page where a passage is chosen, and those where somebody or something is. */
-export type SourceKey = "state" | "tie" | "claim-a" | "claim-b";
-export type WhomKey = "state" | "tie" | "claim";
+export type SourceKey = "state" | "tie" | "claim-a" | "claim-b" | "outside";
+export type WhomKey = "state" | "tie" | "claim" | "outside";
 /** The lists of the page that are read a page at a time. */
 export type ListKey =
-  "lines" | "offices" | "events" | "documents" | "naming" | "follows" | "removedLines" | "removedFacts";
+  "lines" | "offices" | "events" | "documents" | "naming" | "follows" | "powers" | "removedLines" | "removedFacts";
 
 /** The forms of the page. */
-export type FormKey = "state" | "tie" | "claim" | "alias" | "body" | "register" | "remove";
+export type FormKey = "state" | "tie" | "claim" | "alias" | "body" | "register" | "remove" | "outside";
 
 export type Memory = {
   /** What was the center of the graph, the center now last; empty while it is whom the page is about. */
@@ -42,6 +46,13 @@ export type Memory = {
   readonly turned: Readonly<Record<ListKey, Turned>>;
   readonly source: Readonly<Record<SourceKey, Looking<Source>>>;
   readonly whom: Readonly<Record<WhomKey, Looking<Whom>>>;
+  /** The rule that the office is recorded as outside of; whether it is a rule or a body; and whether every kind of rule of
+   *  that body is meant, or those that are named. */
+  readonly law: Looking<Law>;
+  /** The rule that gives a power being entered. */
+  readonly powerLaw: Looking<Law>;
+  readonly outsideOf: string;
+  readonly outsideKinds: string;
   /** What is being stated: its kind, and whether a document says it or the member does. */
   readonly stating: string;
   readonly statedBy: string;
@@ -67,32 +78,44 @@ export type Memory = {
   readonly following: { readonly register: string; readonly is: string; readonly value: string } | "incomplete" | null;
 };
 
+/** The lines at somebody or something, with what went from them. */
+export type LinesRead = Page<Line> & Removed;
+
 /** What is asked of one document that may name them: what the record holds of it, and what it names. */
 export type NamingAsked =
   { readonly held: HeldDocument } | { readonly references: readonly (Resolution | Unresolved)[] };
-export type Naming = Bundle<Page<DocumentId>, Readonly<Record<string, NamingAsked>>>;
+export type Naming = Bundle<Page<DocumentId> & Removed, Readonly<Record<string, NamingAsked>>>;
 /** The offices in an organization, and of each who holds it today and the records it keeps. */
 export type OfficeAsked =
-  { readonly origins: OriginsRead } | { readonly who: Named<Who> } | { readonly keeps: Named<Page<Line>> };
-export type Offices = Bundle<Page<Line>, Readonly<Record<string, OfficeAsked>>>;
+  { readonly origins: OriginsRead } | { readonly who: Named<Who> } | { readonly keeps: Named<LinesRead> };
+export type Offices = Bundle<LinesRead, Readonly<Record<string, OfficeAsked>>>;
+
+/** What an office is standing recorded as outside of, with what went of it. */
+export type OutsideRead = { readonly outside: readonly Outside[] } & Removed;
 
 /** What is asked about whom the page is about, once it is known what they are. */
 export type More = {
-  readonly lines: Named<Page<Line>>;
+  readonly lines: Named<LinesRead>;
   readonly relations: Named<readonly DeclaredRelation[]>;
-  readonly documents: Named<Page<ConcernedDocument>>;
+  readonly documents: Named<Page<ConcernedDocument> & Removed>;
   /** The first of the same documents, however the list is turned, for how many they are. */
-  readonly count: Page<ConcernedDocument>;
+  readonly count: Page<ConcernedDocument> & Removed;
   readonly naming: Naming;
-  readonly events: Named<Page<Event>>;
+  readonly events: Named<Page<Event> & Removed>;
   readonly graph: Named<Walked>;
   readonly who?: Named<Who>;
   readonly facts?: Named<readonly PersonFact[]>;
   readonly identity?: Named<IdentityCluster>;
+  /** That some of the facts went with a passage of a letter. */
+  readonly factsWent?: Removed["removed"];
   readonly candidates?: Named<readonly Candidate[]>;
   readonly offices?: Offices;
-  readonly officeNames?: Named<Page<Line>>;
+  readonly officeNames?: Named<LinesRead>;
   readonly follows?: Page<Follow>;
+  /** What it is recorded as outside of, with the rules, bodies and documents that this names. */
+  readonly outside?: Bundle<OutsideRead, Readonly<Record<string, unknown>>>;
+  /** What a law or a policy lets it decide, with the rules by their citations. */
+  readonly powers?: Bundle<Page<Obligation> & Removed, Readonly<Record<string, unknown>>>;
   /** Where an office came from, and the places by their names, for an office and for an organization's. */
   readonly origins?: OriginsRead;
   readonly places?: readonly HeldPlace[];
@@ -106,6 +129,10 @@ export type Reads = {
   /** The lines from each of the two records chosen to be claimed the same, to find what both hold. */
   readonly ownLines?: Named<Page<Line>>;
   readonly otherLines?: Named<Page<Line>>;
+  readonly law?: Page<Norm>;
+  readonly powerLaw?: Page<Norm>;
+  /** The rule chosen for a power, with the places in it that the record holds by themselves. */
+  readonly powerRule?: NormRead;
   /** Whom names were matched to that were matched elsewhere. */
   readonly elsewhere?: readonly {
     readonly id: string;

@@ -65,7 +65,7 @@ export const Cases = casesObject({
       return [stands, products.page(null, 10).products.length, (await items(w)).length];
     };
     const was = () => last(w, its);
-    const claim = "The Board broke its own rules";
+    const claim = "The Board let the pier with no vote";
 
     await w.done("ann", drawOn, on(its));
     assert.deepEqual(await told(), [[null, null], 0, 0]);

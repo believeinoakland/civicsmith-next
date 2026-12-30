@@ -103,6 +103,7 @@ import {
   registerHypothesisTest as registerHypothesisTestImpl,
   registerKeptReader as registerKeptReaderImpl,
   registerOverlapKinds as registerOverlapKindsImpl,
+  registerTextMarkReader as registerTextMarkReaderImpl,
   registerTextReader as registerTextReaderImpl,
   stepSourcesOf as stepSourcesOfImpl,
 } from "./src/handle.ts";
@@ -364,6 +365,18 @@ export type KeptReader = (ctx: CallContext) => (document: string) => ((place: Ex
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const registerKeptReader: (ties: Ties, kept: KeptReader) => Outcome<true, SlotClosed> = registerKeptReaderImpl;
 
+/** Answers a digest of a document's whole text as it is read now, the same for two documents of the same text and
+ *  another once its text was read anew and differs; or `null` where it has none to tell. Asked only of a document that
+ *  the call may see. A throw is a defect. */
+export type TextMarkReader = (ctx: CallContext, document: DocumentId) => Promise<string | null>;
+
+/** Takes the handle and the reader, and registers it; there is one. Filled once at startup by the composition root from
+ *  the text that `intake/text` keeps, which ties does not import. By it a placement that a member set aside is proposed
+ *  again only where the document has changed (`proposeForTheme`); until it is filled, none is in its document. */
+// canon:y3drm9 — `kernel/work`: how a package asks for work that returns a proposal
+export const registerTextMarkReader: (ties: Ties, reader: TextMarkReader) => Outcome<true, SlotClosed> =
+  registerTextMarkReaderImpl;
+
 // ---- what ties answers to a search ----
 
 /** The types of record ties answers a search with, a closed list. `connection`: a standing connection ties holds, of
@@ -392,10 +405,10 @@ export type TiesField = "kind" | "nature" | "grade" | "asserted_by" | "end" | "t
  *  a grade.
  *
  *  A record is answered only where the call may see everything it rests on: both ends and every passage it cites, or
- *  the document placed; any other is left out whole. Ties dates nothing in the world, so a search over days answers
- *  every record that otherwise matches as undetermined in them. One look reads at most 2,000 of the records the call
- *  may see, and says so where that cut it; in the owner's own order the next page takes up where it stopped, and in an
- *  order asked for, only the records looked at are ordered. */
+ *  the document placed, and of a proposal where it stands for the call (`Placement`); any other is left out whole. Ties
+ *  dates nothing in the world, so a search over days answers every record that otherwise matches as undetermined in
+ *  them. One look reads at most 2,000 of the records the call may see, and says so where that cut it; in the owner's own
+ *  order the next page takes up where it stopped, and in an order asked for, only the records looked at are ordered. */
 // canon:dszjns — A search hit is an address, never content, and a candidate list withholds the whole row across the fence
 // canon:13fwm1 — The tally is bounded and publishes its bound
 // canon:m3nb22 — A count is a disclosure
@@ -598,7 +611,7 @@ export type MentionUnknown = "mention_unknown";
  *  connection's own pair is never rewritten, and its grade on that end becomes the chosen mention's as it stands at each
  *  read. Once a later reading of the document no longer gives the mention there, the choice has lapsed: the machine's
  *  mention counts again, no other is taken for the one chosen, and `connectionFrom` says so. Given there again by a
- *  reading after, the choice answers again; but one read in a file of the letter that gave way is gone for good, as
+ *  reading after, the choice answers again; but one read in a file of the letter that gave way, or in a document since gone, is gone for good, as
  *  `removed` of `EndMentions` tells. Rung: reversible, by choosing again. */
 // canon:9rb81p — A connection keeps the reference that determined it on each side
 // canon:jxdmhc — A choice whose place a later reading no longer finds lapses, and never slides to another occurrence
@@ -806,7 +819,11 @@ export type Theme = {
 /** A placement in a theme: its target (a document, or a passage of one), whether it is membership (a member's act,
  *  graded as any connection is, walked as `theme_member`) or a hunch (a machine's proposal, ungraded, shown apart and
  *  never membership, never walked), the handle of whoever placed or proposed it, its note, when, and
- *  the proposal it was held as a hunch under (`null` where a member placed it with no hunch standing there). */
+ *  the proposal it was held as a hunch under (`null` where a member placed it with no hunch standing there for them). At
+ *  one target one placement stands for a call: the membership; or where there is none the first hunch it may be told of,
+ *  since one that the assistant proposed in a run over a project is told only to a call that sees that project, until a
+ *  member takes it up. To any other call it is as one never made. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export type Placement = {
@@ -821,9 +838,12 @@ export type Placement = {
 } & Unchecked;
 
 /** A placement that was taken out of a theme, and stands in it no more: the placement as it stood; whether it was
- *  `withdrawn`, a membership its placer took out, or `rejected`, a hunch that a member rejected or set aside; the handle
- *  of whoever did it, when, and why, `null` where a hunch was set aside with no reason given. A hunch that a member took
- *  up and placed elsewhere was not taken out, and is none. */
+ *  `withdrawn`, a membership its placer took out, or `rejected`, a hunch that a member rejected or set aside; the
+ *  handle of whoever did it, when, and why, `null` where a hunch was set aside with no reason given. A hunch that a
+ *  member took up and placed elsewhere was not taken out, and is none. One rejected or set aside may be taken up later,
+ *  by the proposal it names: it is then still told as it was, with `taken`, by whom and when, and counts as taken out
+ *  no more. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export type TakenOut = {
@@ -832,6 +852,7 @@ export type TakenOut = {
   readonly endedByHandle: string;
   readonly endedAt: Instant;
   readonly reason: string | null;
+  readonly taken?: { readonly byHandle: string; readonly at: Instant };
 };
 
 /** No theme has that id. */
@@ -874,9 +895,16 @@ export type ThemeAsk = { readonly theme: string };
 export const THEME_PLACEMENT_WORK: WorkKind<ThemeAsk, ThemeProposal> = THEME_PLACEMENT_WORKImpl;
 
 /** Receives a proposal from the work route that did the asking's work, and holds it as a hunch at its target under its
- *  own new id, apart from membership, which a proposal never changes. One placement stands at a target: where one does
- *  already, it is answered as it is and nothing more is held. One a member set aside or rejected at that target is not
- *  proposed in the theme again, or each run would bring it back; a member may still place it. */
+ *  own new id, apart from membership, which a proposal never changes. Where a placement stands at the target for the
+ *  call, it is answered as it is and nothing more is held. Where a member set aside or rejected one of the same place
+ *  in the same text (`TextMarkReader`, read as it was set aside), in this document or in another that the call may see,
+ *  it is refused, or each run would bring it back: it is proposed again only once the text differs, or in this document
+ *  never where nothing tells. For one in a document out of the call's sight nothing is refused, which would tell of it.
+ *  A theme's test is never changed, so another test is another theme. A member may still place it, or take up the one
+ *  set aside. The assistant's is of the project its run is over, or of none, and one of a project, set aside, bars that
+ *  project's runs alone. */
+// canon:y3drm9 — `kernel/work`: how a package asks for work that returns a proposal
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export const proposeForTheme: Op<
   Proposed<ThemeProposal>,
@@ -885,16 +913,19 @@ export const proposeForTheme: Op<
   "propose"
 > = proposeForThemeImpl;
 
-/** A member set aside or rejected a proposal of this very target in the theme. */
+/** A member set aside or rejected a proposal of this place in the theme, and the text hasn't changed since, or nothing
+ *  tells whether it has. */
 export type ProposalAside = "proposal_set_aside";
 
-/** No proposal of that id stands as a hunch, whether none was held, it was taken up, or it was set aside or rejected;
- *  or it is of something the caller may not see. */
+/** No proposal of that id is held, or it was taken up; or it was set aside or rejected, where the act is to set it
+ *  aside; or a membership stands at its target, or another hunch, which is taken up in its stead; or it is of something
+ *  the caller may not see, or be told of. */
 export type ProposalUnknown = "proposal_unknown";
 
-/** Takes the acceptance of a proposed placement and places its content as the member's act, the uptake kept: the hunch
- *  becomes the membership or, where the member's content names another target, ends, taken up. A membership standing at
- *  that target already is answered as it is. Rung: reversible, by `withdrawFromTheme`. */
+/** Takes the acceptance of a proposed placement, set aside or rejected or not, and places its content as the member's
+ *  act, the uptake kept: the hunch becomes the membership or, where the member's content names another target, ends,
+ *  taken up. A membership standing at that target already is answered as it is. Rung: reversible, by
+ *  `withdrawFromTheme`. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export const acceptThemeProposal: Op<
@@ -912,7 +943,8 @@ export const acceptThemeProposal: Op<
 > = acceptThemeProposalImpl;
 
 /** Takes a proposed placement and why, or `null` for no reason given, and sets it aside as the member's own act: the
- *  hunch no longer stands and is never taken up, and it is kept with who set it aside, when and why. */
+ *  hunch no longer stands, and it is kept with who set it aside, when and why (`readTheme`), until a member takes it
+ *  up. */
 // canon:3c03sk — Proposal
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
@@ -947,8 +979,8 @@ export const themes: Op<
 /** Takes a theme and a limit (at most 2,000), and answers it with its memberships, its hunches and what was taken out,
  *  each apart and never mixed. The first two are in the order placed; what was taken out is the newest first, and has
  *  each time that one target was. Each list is bounded by the limit: `truncated` says whether memberships or hunches were
- *  cut, and `takenOut.truncated` whether what was taken out was. A placement in a document the call cannot see is left
- *  out uncounted, and no part of the answer tells of it. `removed`
+ *  cut, and `takenOut.truncated` whether what was taken out was. A placement in a document the call cannot see, or a
+ *  hunch it may not be told of, is left out uncounted, and no part of the answer tells of it. `removed`
  *  tells of the memberships and of what was taken out, whatever the limit (`Removed` of `substrate/entities`); a hunch that
  *  nobody took up or rejected goes untold. */
 // canon:tnxf4b — The removal of cited material is never silent
@@ -1079,8 +1111,8 @@ export type Overlap = {
 };
 
 /** Takes two people and a moment, walks one hop from each over the registered overlap kinds through traverse, and
- *  answers every overlap, with every hub met named by its measured size and not walked. Derived on read; never
- *  stored. */
+ *  answers every overlap, with every hub met named by its measured size and not walked; and `removed`, what the walks tell went, by
+ *  which an overlap may be missing. Derived on read; never stored. */
 // canon:np6r98 — An overlap is derived on read, as of a date, as a preset of the one exploration, and never stored
 // canon:n3kccs — A hub is named "too common to walk" by its measured size
 export const overlaps: Op<
@@ -1092,7 +1124,7 @@ export const overlaps: Op<
       readonly kind: RelationshipKindName;
       readonly setSize: number;
     }[];
-  },
+  } & Removed,
   ArgumentsMalformed | EndUnknown | ForeignCode,
   "look"
 > = overlapsImpl;
@@ -1110,6 +1142,6 @@ export const overlaps: Op<
  *  itself. It answers `null` where how an end of an asserted connection stands can't be told. The composition root gives
  *  it `kernel/passages`' `standsOutside` over the packages whose rows an end may be, gives the reader to
  *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const connectionsResting: (ties: Ties, stands: OutsideReader) => RestingReader = connectionsRestingImpl;

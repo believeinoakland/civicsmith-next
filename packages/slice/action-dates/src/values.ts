@@ -43,13 +43,14 @@ export const listOf =
     Array.isArray(value) && value.every(check);
 export const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
-/** An object that holds exactly the fields named. */
+/** An object that holds exactly the fields named, and any of those that may be left out. */
 export const holding =
-  (fields: Readonly<Record<string, Check>>): Check =>
+  (fields: Readonly<Record<string, Check>>, leaves: Readonly<Record<string, Check>> = {}): Check =>
   (value) =>
     isObject(value) &&
-    Object.keys(value).every((key) => Object.hasOwn(fields, key)) &&
-    Object.entries(fields).every(([key, check]) => Object.hasOwn(value, key) && check(value[key]));
+    Object.keys(value).every((key) => Object.hasOwn(fields, key) || Object.hasOwn(leaves, key)) &&
+    Object.entries(fields).every(([key, check]) => Object.hasOwn(value, key) && check(value[key])) &&
+    Object.entries(leaves).every(([key, check]) => !Object.hasOwn(value, key) || check(value[key]));
 /** A parser of arguments that hold exactly the fields named. It checks what each is; the op judges what it holds. */
 export const parser = <A>(fields: Readonly<Record<string, Check>>) => {
   const holds = holding(fields);

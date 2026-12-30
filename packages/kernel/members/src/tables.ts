@@ -173,7 +173,10 @@ export const ENDORSEMENTS = table({
   ]),
 });
 
-/** Votes to remove an administrator; a carried removal closes its votes, which stay as the deciders' record. */
+/** Votes to remove an administrator; a carried removal closes its votes, which stay as the deciders' record. `open` is 1
+ *  while a vote is open, 2 once its voter administers no more while another's vote on the same administrator is still
+ *  open, and 0 once the vote on that administrator is over. One at 2 never counts again, but its reason can't go yet. */
+// canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
 // canon:xnd1m9 — A removal is recorded with the deciders and a reason
 export const REMOVAL_VOTES = table({
   name: "removal_votes",
@@ -185,7 +188,17 @@ export const REMOVAL_VOTES = table({
   migrations: numbered((t) => [
     sql`CREATE TABLE ${t} (vote TEXT PRIMARY KEY, target TEXT NOT NULL, voter TEXT NOT NULL, reason TEXT NOT NULL,
       at TEXT NOT NULL, open INTEGER NOT NULL)`,
-  ]),
+  ]).concat({
+    // Before this step a vote was 0 as soon as its voter administered no more. One cast on whoever faces an open vote, and
+    // since they last ceased to administer by the events (migrated first), is taken as cast in that vote.
+    // canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
+    step: 3,
+    statements: (t) => [
+      sql`UPDATE ${t} SET open = 2 WHERE open = 0 AND target IN (SELECT o.target FROM ${t} AS o WHERE o.open = 1)
+        AND at > coalesce((SELECT MAX(e.at) FROM ${MEMBER_EVENTS} AS e WHERE e.member = ${t}.target
+          AND e.event IN ('administrator_removed', 'stepped_down')), '')`,
+    ],
+  }),
 });
 
 /** How each member likes the interface: a row once they have chosen anything, `language` `NULL` while they chose none.
@@ -251,7 +264,7 @@ export const UNDER_HOLD = table({
 export const MEMBERS_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "head",
-  // The events before the members, whose migration reads them.
+  // The events before the members and the votes, whose migrations read them.
   tables: [
     MEMBER_EVENTS,
     MEMBERS,
@@ -270,13 +283,13 @@ export const MEMBERS_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
   dependsOn: [],
 });
 
-export const MEMBERS_EXPOSURE: Exposure<"member" | "active" | "deactivated_at"> = must(
+export const MEMBERS_EXPOSURE: Exposure<"member" | "active" | "administrator" | "deactivated_at"> = must(
   declareExposure(
     PACKAGE_NAME,
     "head",
     MEMBERS,
-    ["member", "active", "deactivated_at"],
-    "credentials checks inside its own ops that a member exists and is active, without a call that would tell the caller, and refuses what it issued before their latest deactivation",
+    ["member", "active", "administrator", "deactivated_at"],
+    "credentials checks inside its own ops that a member exists and is active, and whether they administer the team, without a call that would tell the caller, and refuses what it issued before their latest deactivation",
   ),
   "the members' exposure",
 );

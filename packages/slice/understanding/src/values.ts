@@ -68,6 +68,9 @@ export const parser =
 const drafted: Check = (value) => parseDraftMark(value).ok;
 /** A text with its own mark of a machine's draft, which is never left out. */
 export const wording: Check = record({ words: text, drafted });
+/** A member's reason, which no machine drafts. */
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+export const reasonGiven: Check = record({ words: text, drafted: (value) => value === null });
 export const matter: Check = either(
   record({ record: text }),
   record({ piece: record({ document: text, address: text }) }),

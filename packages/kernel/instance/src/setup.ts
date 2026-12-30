@@ -1,6 +1,6 @@
 // The handlers of what a team settles as it is set up. Every value is read from the store at the moment asked.
 
-import { get } from "@civicsmith/found-jurisdictions";
+import { get, type Profile } from "@civicsmith/found-jurisdictions";
 import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import {
   type DryRunMismatch,
@@ -15,6 +15,7 @@ import { checkLanguages, checkPlaceName } from "./checks.ts";
 import { COURT_NOTICES_TABLE, COURT_TOLD_TABLE, LANGUAGES_TABLE, settled, WANTED_PLACES_TABLE } from "./declaration.ts";
 import { kindsOf, rulesOf, statusesOf } from "./place-lists.ts";
 import { chosenPlaces, placesHeld, turnToOf, wantedIn } from "./places.ts";
+import { recordsHelpOf } from "./records-help.ts";
 import {
   courtNotice,
   deadlineRules,
@@ -22,6 +23,7 @@ import {
   nameWantedPlace,
   placesToTurnTo,
   proceedingKinds,
+  recordsHelp,
   responseStatuses,
   setCourtNotice,
   setTeamLanguages,
@@ -36,6 +38,10 @@ function isTold(store: PackageStore): boolean | null {
   const [row] = rowsOf(store, sql`SELECT tell FROM ${COURT_NOTICES_TABLE} ORDER BY write_order DESC LIMIT 1`);
   return row === undefined ? null : Number(row.tell) === 1;
 }
+
+/** The places that a view combines, as each stands alone. */
+const profilesOf = ({ view }: NonNullable<ReturnType<typeof chosenPlaces>["given"]>): readonly Profile[] =>
+  view.profiles.flatMap((id) => get(id) ?? []);
 
 const tellingsOf = (store: PackageStore, member: Actor): readonly CourtTold[] =>
   rowsOf(store, sql`SELECT occasion, at FROM ${COURT_TOLD_TABLE} WHERE member = ${member} ORDER BY write_order`).map(
@@ -97,13 +103,7 @@ export function provideSetup(
             ok: true,
             value: {
               places,
-              rules:
-                given === null
-                  ? []
-                  : rulesOf(
-                      given,
-                      given.view.profiles.flatMap((id) => get(id) ?? []),
-                    ),
+              rules: given === null ? [] : rulesOf(given, profilesOf(given)),
             },
           };
         },
@@ -128,6 +128,17 @@ export function provideSetup(
         async () => {
           const { places, given } = chosenPlaces(recordedChoice(store) ?? []);
           return { ok: true, value: { places, statuses: given === null ? [] : statusesOf(given) } };
+        },
+        null,
+        null,
+      ),
+    () =>
+      provideOp(
+        ops,
+        recordsHelp,
+        async () => {
+          const { places, given } = chosenPlaces(recordedChoice(store) ?? []);
+          return { ok: true, value: { places, help: given === null ? null : recordsHelpOf(profilesOf(given)) } };
         },
         null,
         null,

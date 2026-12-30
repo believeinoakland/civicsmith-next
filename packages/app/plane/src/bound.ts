@@ -4,7 +4,7 @@
 import { bindDimensionPackage, createDimensions } from "@civicsmith/kernel-dimension";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import { bindItemPackage, createItemCatalog, type ItemKind } from "@civicsmith/kernel-notice";
-import { bindOpsPackage, createOps } from "@civicsmith/kernel-ops";
+import { bindOpsPackage, createOps, registerWriteCount } from "@civicsmith/kernel-ops";
 import { type BundleType, bindRecordPackage, createRecord, RECORD_PACKAGE } from "@civicsmith/kernel-record";
 import { bindSchedulerPackage, createScheduler, SCHEDULER_PACKAGE } from "@civicsmith/kernel-scheduler";
 import {
@@ -21,6 +21,7 @@ import {
   type Randomness,
   type Scope,
   type Store,
+  writesSoFar,
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, type WorkKind } from "@civicsmith/kernel-work";
 import type { Installed } from "../contract.ts";
@@ -71,9 +72,12 @@ export async function bindKernel(
   const scopes = kept(bindEveryScope(store, RECORD_PACKAGE));
   const record = createRecord(clock, randomness);
   const ops = createOps<string, string>(clock);
+  // canon:jc5qp7 — What a call has worked out is kept for that call, and worked out anew only after a write
+  kept(registerWriteCount(ops, () => writesSoFar(store)));
   const dimensions = createDimensions();
   const catalog = createItemCatalog();
   const work = createWork(randomness);
+  const asked: string[] = [];
 
   const opsOf = (declaration: PackageDeclaration) => kept(bindOpsPackage(ops, declaration));
   const stores = new Map<string, unknown>();
@@ -145,9 +149,14 @@ export async function bindKernel(
     itemsOf: (declaration: PackageDeclaration, kinds: Kinds) =>
       // biome-ignore lint/plugin: a list of several kinds of item can't keep the codes each was declared with
       kept(bindItemPackage(catalog, declaration.name, kinds as readonly ItemKind<string>[])),
-    workOf: (declaration: PackageDeclaration, kinds: Kinds) =>
+    workOf: (declaration: PackageDeclaration, kinds: Kinds) => {
+      // biome-ignore lint/plugin: of a list of several kinds of work, each typed by its own, the name alone is read
+      asked.push(...(kinds as readonly WorkKind<never, never>[]).map(({ name: kind }) => kind));
       // biome-ignore lint/plugin: a list of several kinds of work can't keep the types each was declared with
-      kept(bindWorkPackage(work, declaration.name, kinds as readonly WorkKind<never, never>[] as never)),
+      return kept(bindWorkPackage(work, declaration.name, kinds as readonly WorkKind<never, never>[] as never));
+    },
+    /** The name of every kind of work bound so far. */
+    asked: (): readonly string[] => asked,
     /** A file store of the team's: what was published in a bucket of its own, all else in the other. */
     // canon:ddhejm — Three storage roles: the record, blobs and bulk
     filesOf: (kind: Exclude<FileKind, "derived">): FileStore =>

@@ -7,7 +7,7 @@ import type * as Accounts from "@civicsmith/slice-ai-accounts";
 import type * as C from "../contract.ts";
 import { named, PACKAGE_NAME } from "./names.ts";
 import { type ArgsOf, act, look, OWN_SETTINGS, SENT_OUTSIDE } from "./ops.ts";
-import { day, either, flag, list, oneOf, orNull, type Read, record, text } from "./shapes.ts";
+import { day, either, flag, list, monthsBack, oneOf, orNull, type Read, record, text } from "./shapes.ts";
 import { TABLES } from "./tables.ts";
 import { account } from "./words.ts";
 
@@ -19,7 +19,7 @@ export const AI_USE_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze(
     [
-      ...["grammar", "store", "ops", "members", "authority", "credentials", "scheduler", "instance"].map(
+      ...["grammar", "store", "ops", "members", "authority", "credentials", "scheduler", "instance", "notice"].map(
         (name) => `kernel-${name}`,
       ),
       "slice-ai-catalog",
@@ -57,5 +57,6 @@ export const OPS = {
       to: day,
     }),
   ),
+  aiLooksCost: look<typeof C.aiLooksCost>("ai_looks_cost", record({ account, back: monthsBack })),
   aiAttention: look<typeof C.aiAttention>("ai_attention", record({})),
 };

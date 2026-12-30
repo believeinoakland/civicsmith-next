@@ -19,7 +19,18 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { exploreFrom, type Ids, kindWord, type Named, type Names, named, note, UNTOLD, wordFor } from "./parts.ts";
+import {
+  exploreFrom,
+  type Ids,
+  kindWord,
+  type Named,
+  type Names,
+  named,
+  note,
+  UNTOLD,
+  wentIn,
+  wordFor,
+} from "./parts.ts";
 import { whenIt } from "./person-events.ts";
 import type { Memory, Part } from "./person-page.ts";
 
@@ -223,11 +234,12 @@ function connection(hop: Hop): Connection {
 // canon:27322k — Person
 // canon:y0f0b8 — Follow from here: every connection within bounds, and the most direct path by a fact-based order
 // canon:mvv67h — No measure of how connected a person is, and no network measure across mixed kinds of link
-export function connectionsOn({ entity, more, view: { memory, remember } }: Part): View {
+export function connectionsOn({ entity, more, view: { memory, remember, liking } }: Part): View {
   const center = centerOf(memory, entity.id);
   return section(
     "screen.person.connections",
     together(
+      wentIn(more.graph, ({ given }) => given.removed, liking.language),
       state(more.graph, ({ given, names }) => {
         const { steps, cut } = stepsShown(center, given);
         // A center too common to walk, or a look that was cut, says nothing of what is there.

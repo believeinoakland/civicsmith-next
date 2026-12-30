@@ -21,7 +21,8 @@ test("the packages are looked at when a package changes, or a file that one decl
     ["docs/read/deep/a.md", null, { canon: "false", packages: "false" }],
     ["docs/other.md", declares, { canon: "false", packages: "false" }],
     ["packages/x/low/contract.ts", null, { canon: "false", packages: "true" }],
-    [".npmrc", null, { canon: "false", packages: "true" }],
+    [".npmrc", null, { canon: "true", packages: "true" }],
+    [".node-version", null, { canon: "true", packages: "true" }],
     ["tools/canon/a.mjs", null, { canon: "true", packages: "false" }],
   ] as const) {
     const root = checkout(t, turbo === null ? {} : { "packages/x/low/turbo.json": turbo });

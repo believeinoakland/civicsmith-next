@@ -14,11 +14,19 @@ export const sourceIn = ({ memory, remember, readings }: CalculationView, key: S
     found: atTimes(readings[`source-${key}`]),
   });
 export const at = ({ memory }: CalculationView, name: string): string => `${name}-${memory.made}`;
-export const line = (view: CalculationView, name: string, label: Phrase, help?: Phrase, ownWords = false): View =>
+export const line = (
+  view: CalculationView,
+  name: string,
+  label: Phrase,
+  help?: Phrase,
+  ownWords = false,
+  starts?: string,
+): View =>
   field({
     name: at(view, name),
     label,
     takes: "line",
     ...(help !== undefined && { help }),
     ...(ownWords && { ownWords }),
+    ...(starts !== undefined && { starts }),
   });

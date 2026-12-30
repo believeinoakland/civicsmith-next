@@ -43,9 +43,9 @@ function scopeOf(shelf: Shelf, facts: CaseDocument, { case: of, edition }: Editi
 }
 
 // canon:krb8v7 — A published case is revised only as a new edition
-// canon:23zjx3 — A case cannot be signed before its statement of what was left out is authored, fresh for each edition
-// canon:r61a2m — The acknowledgment is fresh for each edition
-// canon:qpfzb5 — Why the acknowledgment is checked for freshness and the manifest is not
+// canon:23zjx3 — A case cannot be signed before its statement of what was left out is authored, and confirmed anew for each edition
+// canon:r61a2m — The acknowledgment is given anew for each edition, and may say the same as the last
+// canon:qpfzb5 — Why the acknowledgment is given anew for each edition and the manifest is not
 export function carriedFrom(
   shelf: Shelf,
   of: EditionRef,

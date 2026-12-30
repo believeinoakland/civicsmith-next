@@ -7,6 +7,7 @@ import {
   openProposalsShape,
   parseAcceptance,
   parseOpenProposalsAsked,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
   proposedShape,
@@ -128,6 +129,25 @@ test("a read of open proposals states a request or none, where to read after, an
   ];
   for (const given of malformed)
     refusedWith(parseOpenProposalsAsked(given), "arguments_malformed", JSON.stringify(given));
+});
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+test("a read of proposals may ask for those set aside, and of some projects and questions; the older parser refuses it", () => {
+  const all = { request: null, after: null, limit: 1 };
+  assert.deepEqual(value(parseProposalsAsked(all)), { ...all, aside: false, about: null });
+  const asked = { ...all, aside: true, about: ["one", "two"] };
+  assert.deepEqual(value(parseProposalsAsked(asked)), asked);
+  const malformed: unknown[] = [
+    { ...all, aside: null },
+    { ...all, about: [] },
+    { ...all, about: [1] },
+    { ...all, about: Array.from({ length: 201 }, () => "one") },
+    { ...all, limit: 0, aside: true },
+    { ...all, more: true },
+  ];
+  for (const given of malformed) refusedWith(parseProposalsAsked(given), "arguments_malformed", JSON.stringify(given));
+  for (const word of [{ aside: true }, { about: ["one"] }])
+    refusedWith(parseOpenProposalsAsked({ ...all, ...word }), "arguments_malformed", JSON.stringify(word));
 });
 
 // canon:4j877t — Every capability is an op, and the interface and the assistant are two clients of the same ops

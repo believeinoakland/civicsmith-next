@@ -10,7 +10,7 @@ import { type EntityId, entityByIdentifier } from "@civicsmith/substrate-entitie
 import type * as C from "../contract.ts";
 import { ROWS_ANSWER_MAX } from "./bounds.ts";
 import { cellShown } from "./cells.ts";
-import { type FileRow, fileAt, nameFile, sourceOf, tellFile, worldOf } from "./files.ts";
+import { type FileRow, fileAt, idOf, nameFile, sourceOf, tellFile, worldOf } from "./files.ts";
 import type { CellOf } from "./filter.ts";
 import { type History, historyOf, type Run, type World } from "./history.ts";
 import { rowsKept } from "./kept.ts";
@@ -345,5 +345,7 @@ export const rowsOfReading: typeof C.rowsOfReading = async (registers, ctx, read
   return accept({ items, next: isCut || found.length > most ? positionAt(state, list, last) : null });
 };
 
+export const sourceFileIdOf: typeof C.sourceFileIdOf = (registers, register, part, from) =>
+  idOf(State.of(registers), register, part, from);
 export const sourceFileOf: typeof C.sourceFileOf = (registers, ctx, register, file) =>
   sourceOf(State.of(registers), ctx, register, file);

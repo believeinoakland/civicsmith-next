@@ -109,13 +109,15 @@ export const Cases = casesObject({
       projectReader: false,
       positionReader: false,
       before: (organisations) => {
-        value(registerRosterSource(organisations, "payroll", () => ({ ok: true, value: [] })));
+        value(
+          registerRosterSource(organisations, "payroll", () => ({ ok: true, value: { rosters: [], removed: [] } })),
+        );
         refusedWith(
-          registerRosterSource(organisations, "payroll", () => ({ ok: true, value: [] })),
+          registerRosterSource(organisations, "payroll", () => ({ ok: true, value: { rosters: [], removed: [] } })),
           "source_name_taken",
         );
         refusedWith(
-          registerRosterSource(organisations, "Pay Roll", () => ({ ok: true, value: [] })),
+          registerRosterSource(organisations, "Pay Roll", () => ({ ok: true, value: { rosters: [], removed: [] } })),
           "source_name_taken",
         );
       },
@@ -134,7 +136,7 @@ export const Cases = casesObject({
       "slot_closed",
     );
     refusedWith(
-      registerRosterSource(fresh.organisations, "other", () => ({ ok: true, value: [] })),
+      registerRosterSource(fresh.organisations, "other", () => ({ ok: true, value: { rosters: [], removed: [] } })),
       "slot_closed",
     );
   },

@@ -20,7 +20,7 @@ import type {
   TableDeclaration,
   Transaction,
 } from "../contract.ts";
-import type { Engine, EngineValue } from "./engine.ts";
+import type { CountedEngine, EngineValue } from "./engine.ts";
 
 /** Every scope, in the order the store keeps them. */
 export const SCOPES: readonly Scope[] = Object.freeze(["head", "corpus", "meaning", "project", "published"]);
@@ -37,7 +37,7 @@ export type PackageEntry = {
 /** The store over one storage object. */
 export class StoreState {
   readonly #brand = true;
-  readonly engine: Engine;
+  readonly engine: CountedEngine;
   readonly name: StoreName;
   readonly clock: Clock;
   readonly randomness: Randomness;
@@ -55,8 +55,10 @@ export class StoreState {
   restorer: PackageName | null = null;
   /** The transaction open on this object, or `null`. */
   open: RootTransaction | null = null;
+  /** What each statement's literal text was judged to be, by its use and the text (`write`). */
+  readonly judged = new Map<string, "table_unreachable" | "statement_refused" | null>();
 
-  constructor(engine: Engine, name: StoreName, clock: Clock, randomness: Randomness) {
+  constructor(engine: CountedEngine, name: StoreName, clock: Clock, randomness: Randomness) {
     this.engine = engine;
     this.name = name;
     this.clock = clock;

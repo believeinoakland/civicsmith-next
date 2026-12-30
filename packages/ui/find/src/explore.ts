@@ -42,7 +42,7 @@ import {
   trailOf,
   WALKED_ANEW,
 } from "./explore-seen.ts";
-import { AT, asked, asText, orNull, sentences, space } from "./parts.ts";
+import { AT, asked, asText, orNull, sentences, space, wentFrom } from "./parts.ts";
 
 /** The presets: each ticks the kinds of one well-trodden way. */
 // canon:qyacpe — Following a flow is a preset of the one exploration, each hop cited and graded
@@ -183,6 +183,15 @@ function drawn(view: ExploreView, { paths, hubs, truncated }: Walked): View | nu
   });
 }
 
+/** That something read in a letter went at what any of the walks here went by: once for them all, since they pass the
+ *  same things, and above them, since each may have found nothing. */
+function wentOn({ readings: { around: near, between: far, shorter }, liking }: ExploreView): View | null {
+  return wentFrom(
+    { liking },
+    [near, far, shorter].flatMap((walk) => (walk?.is === "read" ? walk.value.given.removed : [])),
+  );
+}
+
 /** What is joined to the center: the picture, and with no other end chosen, every chain. */
 function around(view: ExploreView): View {
   const { address, memory, readings, remember } = view;
@@ -293,6 +302,7 @@ export const explore: Screen<Reads, Memory> = {
               : view.go(screenAddress(AT.explore)),
         }),
       ),
+      wentOn(view),
       around(view),
       memory.to === null ? null : between(view),
       built(view, builtOf(address, memory)),

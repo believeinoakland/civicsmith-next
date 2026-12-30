@@ -555,7 +555,7 @@ export const Cases = casesObject({
 
   // canon:hc236e — A chance find needs no step, and a document that came without one shows who brought it and from where
   // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "two members and an act tie one product, each tie goes by itself, and it rests on a member's while one stands":
     async (state, env) => {
       const w = await world(state, env);
@@ -740,7 +740,7 @@ export const Cases = casesObject({
     assert.equal(await w.refused("dee", C.stepFinds, { step: "STEP-none", ...PAGE }), "step_unknown");
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a document a member tied to a step others see is not limited afterward; one that an act brought is": async (
     state,
     env,

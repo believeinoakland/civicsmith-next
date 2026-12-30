@@ -32,7 +32,7 @@ export const Cases = casesObject({
   // canon:9bkqg6 — The machine may propose obligations and powers from charters, codes, contracts, orders and budgets, and a proposal is never an obligation until a member adopts it
   // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
   // canon:3c03sk — Proposal
-  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
   "a proposal is held apart until a member adopts it, as proposed, edited or in their own words, labeled the machine's":
     async (s) => {
       const w = await world(s);
@@ -319,15 +319,26 @@ export const Cases = casesObject({
       refusedWith(await aside(third, "https://paid.example/search?q=clerk"), "text_malformed", "nothing could cut it");
       const kept = value(await aside(second, " Read wrong. ")).written;
       assert.deepEqual(kept, { proposal: second, by: "ann", at: kept.at, reason: "Read wrong." });
-      refusedWith(
-        await act(w, acceptObligationsProposal, { proposal: second, taken: { uptake: "as_proposed" } }),
-        "proposal_unknown",
-      );
       for (const decided of [first, second]) refusedWith(await aside(decided, null), "proposal_unknown");
       assert.deepEqual(await ids(null), [[again, third], null], "one set aside is no longer open");
       assert.equal(value(await aside(third, null)).written.reason, null);
       const long = "\u{1F4DC}".repeat(1500);
       assert.equal(value(await aside(again, long)).written.reason, long, "counted by its code points");
+      // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+      const taking = { proposal: second, taken: { uptake: "as_proposed" } };
+      value(await act(w, acceptObligationsProposal, taking));
+      refusedWith(await act(w, acceptObligationsProposal, taking), "proposal_unknown");
+      const apart = async (ctx = w.ctx.ann, about: readonly string[] | null = null) =>
+        (
+          await looked(w, openObligationsProposals, { request: null, after: null, limit: 10, aside: true, about }, ctx)
+        ).items.map((one) => [one.id, one.aside?.by, one.aside?.reason, one.taken?.by]);
+      const [ofSecond, ofAgain] = [
+        [second, "ann", "Read wrong.", "ann"],
+        [again, "ann", long, undefined],
+      ];
+      assert.deepEqual(await apart(), [ofSecond, ofAgain, [third, "ann", null, undefined]]);
+      assert.deepEqual(await apart(w.ctx.bo), [ofSecond, ofAgain], "nothing of a hidden document");
+      assert.deepEqual(await apart(w.ctx.ann, ["PRJ-2026-1"]), [], "made in no run over a project");
     },
 
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer

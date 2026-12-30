@@ -14,6 +14,7 @@
     "@civicsmith/kernel-authority": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
     "@civicsmith/kernel-ops": "workspace:*",
+    "@civicsmith/kernel-passages": "workspace:*",
     "@civicsmith/kernel-provenance": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/slice-basis": "workspace:*",

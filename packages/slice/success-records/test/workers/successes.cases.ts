@@ -124,7 +124,7 @@ export const Cases = casesObject({
     assert.deepEqual(await told(first), [["flagged"], [], false]);
     // Another of his in its place settles nothing of that, and one of hers does.
     const inPlaceOf = async (success: string, who: Who) =>
-      (await recorded(w, { ...asked, replaces: { success, why: says("Anew.") } }, who)).success;
+      (await recorded(w, { ...asked, replaces: { success, why: "Anew." } }, who)).success;
     const his = await inPlaceOf(first, "bo");
     assert.deepEqual(await told(his), [["flagged"], [], false]);
     // Nor does one that he makes once the event was found to be one with another, whose id it then goes by.
@@ -233,7 +233,10 @@ export const Cases = casesObject({
     assert.deepEqual(await why({ figures: Array.from({ length: 21 }, () => figure) }), ["too_many", "figures", 21, 20]);
     assert.deepEqual(await why({ figures: [figure] }), ["fact_unknown"]);
     assert.deepEqual(await why({ cause }), ["cause_own_act_only"]);
-    assert.deepEqual(await why({ replaces: { success: "GAIN-nothing", why: says("Anew.") } }), ["success_unknown"]);
+    assert.deepEqual(await why({ replaces: { success: "GAIN-nothing", why: "Anew." } }), ["success_unknown"]);
+    // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+    const drafted = { success: "GAIN-nothing", why: says("Anew.") } as unknown as SuccessAsked["replaces"];
+    assert.deepEqual(await why({ replaces: drafted }), ["arguments_malformed"], "a reason takes no draft's mark");
     assert.deepEqual(await why({}, "cy"), ["not_a_participant"]);
     assert.deepEqual(await why({ project: MINE }, "bo"), ["project_absent"]);
     assert.equal(await why({}), "accepted");
@@ -246,7 +249,7 @@ export const Cases = casesObject({
     const act = await event(w, day("2024-06-03"));
     const asked = stating({ event: act }, [shown.given]);
     const first = await recorded(w, asked);
-    const replaces = { success: first.success, why: says("The day was wrong.") };
+    const replaces = { success: first.success, why: "The day was wrong." };
     assert.equal(await w.refused("ann", recordSuccess, { ...asked, project: MINE, replaces }), "success_unknown");
     const second = await recorded(w, { ...asked, on: "2026-04-02", replaces }, "bo");
     assert.deepEqual([second.replaces?.success, second.replaces?.why.words], [first.success, "The day was wrong."]);
@@ -276,7 +279,7 @@ export const Cases = casesObject({
     assert.deepEqual((await read(w, first.success)).stirred, ["finding_reopened", "figure_moved"]);
     await placedAt(w, act, "2024-06-05");
     assert.deepEqual((await read(w, first.success)).stirred, ["finding_reopened", "figure_moved", "flagged"]);
-    const replaces = { success: first.success, why: says("Shown by the project's answer.") };
+    const replaces = { success: first.success, why: "Shown by the project's answer." };
     const second = await recorded(w, { ...asked, figures: [], replaces });
     assert.deepEqual([second.stirred, (await read(w, first.success)).stirred], [[], []]);
   },

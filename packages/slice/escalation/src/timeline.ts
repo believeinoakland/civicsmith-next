@@ -5,6 +5,7 @@ import { eventOf, type TimelineItem } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { teamDay, zoneOf } from "./days.ts";
 import { EFFECTS } from "./effects.ts";
+import { endingTold } from "./exit.ts";
 import { actionSeen, type Seen, seenIn } from "./eyes.ts";
 import { actsDone, escalationRows } from "./listing.ts";
 import { State } from "./state.ts";
@@ -27,8 +28,9 @@ const within = (day: string | null, from: string | null, to: string | null): boo
 // canon:xcmqr9 — The team's own acts and the record's own acts are not events, and are read beside world events in the "what we did" lane
 // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
 export const escalationTimeline: typeof C.escalationTimeline = (handle) => {
-  const state = State.of(handle);
+  const whole = State.of(handle);
   return (ctx, { over, from, to }) => {
+    const state = whole.during(ctx);
     // An office or an event is asked for by any id that is read as it.
     const asked = new Set<string>(
       over.flatMap((id) => {
@@ -47,7 +49,8 @@ export const escalationTimeline: typeof C.escalationTimeline = (handle) => {
         const day = teamDay(state, at as Instant);
         if (!within(day, from, to)) return [];
         const when = day === null || zone === null ? null : ({ value: day, precision: "day", zone } as const);
-        const kind = ending ?? did;
+        // An end by its ending, where the call is told that.
+        const kind = ending === null ? did : (endingTold(state, one) ?? did);
         return [
           { id: one.escalation, lane: "what_we_did", kind, when, cites: [], concerns, source: "escalations" } as const,
         ];

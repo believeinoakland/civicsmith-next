@@ -238,7 +238,7 @@ export type ReadingLimit = "not_in_force_answered" | "no_definition_linked" | "r
  *  from the version read, part of its words), and the limits on the reading. The
  *  record's words only: never "the law is", a member's rights, a likely outcome, or what to file.
  *
- *  `relatedRemoved` tells whoever may see a letter that something read there was removed, and the day, that bore on
+ *  `relatedRemoved` tells whoever may see a letter, or could see a document since gone, that something read there was removed, and the day, that bore on
  *  whether an exception or a definition was in force on the date (`InForceAnswer.removed`), as its repeal: so one may
  *  be read here, or left out, by what is left. Of the provision itself `inForce` tells it. It is this call's alone, and
  *  empty wherever nothing went. */

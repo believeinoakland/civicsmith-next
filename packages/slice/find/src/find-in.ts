@@ -26,7 +26,7 @@ import { Call } from "./call.ts";
 import { Given } from "./given.ts";
 import { keyOf, placeKey } from "./keys.ts";
 import { accept, refuse } from "./outcome.ts";
-import { PeopleNames } from "./people.ts";
+import { EntityNames, isPerson } from "./people.ts";
 import { type Made, opened, sealed } from "./positions.ts";
 import { scopeOf } from "./scope.ts";
 import { documentsTold, mostFor } from "./search.ts";
@@ -111,7 +111,7 @@ type Finder = {
   readonly kinds: readonly FindKind[];
   readonly term: string | null;
   readonly matchers: Matchers | null;
-  readonly people: PeopleNames | null;
+  readonly people: EntityNames | null;
 };
 
 /** Things found at a place by the document's own readings, and not by its words. */
@@ -658,7 +658,7 @@ function located(
     kinds,
     term: ask.term,
     matchers: matchers.ok ? matchers.matchers : null,
-    people: kinds.includes("people") ? new PeopleNames(call) : null,
+    people: kinds.includes("people") ? new EntityNames(call, isPerson) : null,
   };
   const documents = named?.documents ?? [];
   const limit = limitOf(given, mostFor(ctx));

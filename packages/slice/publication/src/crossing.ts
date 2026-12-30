@@ -4,7 +4,7 @@ import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { Actor } from "@civicsmith/kernel-store";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
-import type { OwedFile, SignedAct } from "../contract.ts";
+import type { OwedFile, RuleFiles, SignedAct } from "../contract.ts";
 import type { Kernel } from "./kernel.ts";
 import type { Written } from "./texts.ts";
 
@@ -28,6 +28,8 @@ export type EditionAct = {
   /** The findings of the chain, then the documents and observations, in the document's order. */
   readonly parts: readonly SignedPart[];
   readonly owed: readonly OwedFile[];
+  /** The lists and profiles its rules are worked out by, as they were shipped when it was verified. */
+  readonly shipped: RuleFiles["files"];
 };
 
 /** What each step adds: clearing, what it was given; finding ready, the size the store gave for each file and how many

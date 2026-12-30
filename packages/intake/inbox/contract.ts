@@ -156,6 +156,7 @@ import {
   DISCARDS_KEPT_DAYS as DISCARDS_KEPT_DAYSImpl,
   fileItem as fileItemImpl,
   itemRecorded as itemRecordedImpl,
+  itemsWaiting as itemsWaitingImpl,
   waitingFile as waitingFileImpl,
 } from "./src/inbox.ts";
 import {
@@ -523,9 +524,24 @@ export const receiveItem: (
   >
 > = receiveItemImpl;
 
+/** Takes the owner's hold, the context of a member's own session, how what an item is about begins, in the owner's own
+ *  terms, a position (or `null`) and a limit, and returns the items of the owner's kind about such a thing that wait,
+ *  the oldest first, as the call may see them: none that was handled, discarded or expunged. An owner whose terms begin
+ *  with the thing its items are for, such as a draft, so finds those of one of them, and no item about another is read.
+ *  Nothing says that an item the call may not see was left out. A position is of the list it was given for alone. */
+// canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
+// canon:m3nb22 — A count is a disclosure
+export const itemsWaiting: (
+  hold: InboxHold,
+  ctx: CallContext,
+  begins: string,
+  after: string | null,
+  limit: number,
+) => Outcome<CapturePage<InboxItem>, NotASession | PositionMalformed> = itemsWaitingImpl;
+
 /** How a member states and weighs what an item's file is, what it is for, and the projects it is limited to (`null` for
  *  the whole team). */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type PullStated = Pick<FileStated, "evidence" | "letter" | "weighing" | "purpose" | "limitedTo">;
 
 /** Why the file of an item can't be made a document: a code of the inbox's, or of `admitPulled` of
@@ -648,7 +664,7 @@ export type Removed = { readonly ground: ExpungeGround; readonly by: Actor; read
 // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
 // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:m3nb22 — A count is a disclosure
 export type InboxItem = {
   readonly item: InboxId;
@@ -748,7 +764,7 @@ export const knocksTurnedAway: Op<
 // canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
 // canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
 // canon:5jebps — The member reads the inbox and moves the material into the record, or discards it, with a reason
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const pullItem: Op<
   {
     readonly item: string;
@@ -910,7 +926,7 @@ export type FileHeldCode = "removed_elsewhere" | ExpungeGround["ground"];
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:ta4bwf — The doorbell's inbox and the task inbox share the word and nothing else
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export const SOURCES_ITEMS: readonly [ItemKind<FileHeldCode>] = SOURCES_ITEMSImpl;

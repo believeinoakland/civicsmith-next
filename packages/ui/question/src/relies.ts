@@ -27,7 +27,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { courtOver, isWorked, mayDo, told, typedIn } from "./acting.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { asked, byWhom, documentName, line, projectNamed, space, untold, valueIn, valueOf } from "./parts.ts";
+import { asked, byWhom, documentName, line, projectNamed, space, untold, valueIn, valueOf, wentFrom } from "./parts.ts";
 import {
   conclusionSides,
   DOCUMENTS,
@@ -188,7 +188,13 @@ function themes(view: QuestionView, question: Naming<Question>): View | null {
               themesAt(one.value.given, documents[at] ?? "").length > DOCUMENTS),
         ) ||
         [...all.values()].some(({ truncated }) => truncated);
+      // Of what went, only what was placed of the documents it cites is missing here.
+      const went = [
+        ...byDocument.flatMap((one) => (one.is === "read" ? one.value.given.removed : [])),
+        ...[...all.values()].flatMap(({ removed }) => removed),
+      ].filter(({ document }) => documents.includes(document));
       return [
+        wentFrom(view, question.given.question, went),
         all.size > 0
           ? layout("sheet", ...[...all.values()].map((one) => themeRow(one, view, question)))
           : isUnread || isCut || read.some(({ is }) => is === "waiting")
@@ -244,6 +250,7 @@ function relying(view: QuestionView, question: Naming<Question>): View {
               "stack",
               own.claim === null ? said("screen.question.claim-removed") : written(`“${own.claim}”`),
               marksBeside(
+                { view, question: id },
                 sides,
                 marks?.each[0],
                 sidesOfConclusion(id, project, drawing?.stands?.version ?? null),

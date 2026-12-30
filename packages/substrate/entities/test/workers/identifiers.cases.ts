@@ -159,6 +159,7 @@ export const Cases = casesObject({
     assert.deepEqual(value(await act(w, readEntity, { entity: e })).identifiers, []);
     assert.deepEqual(value(await act(w, entityByIdentifier, { space: "fund", value: "2310", at: "2026-06-01" })), {
       found: "none",
+      removed: [],
     });
     refusedWith(await act(w, withdrawIdentifier, base), "identifier_absent");
   },
@@ -171,7 +172,7 @@ export const Cases = casesObject({
     value(await act(w, addIdentifier, { entity: e, space: "fund", value: "2310", valid: null, basis: null }));
     assert.deepEqual(
       value(await act(w, entityByIdentifier, { space: "fund", value: "2310", at: "2026-06-01" }, w.ctx.scheduler)),
-      { found: "entity", entity: e },
+      { found: "entity", entity: e, removed: [] },
     );
   },
 
@@ -203,14 +204,18 @@ export const Cases = casesObject({
       value(await act(w, addIdentifier, { entity: open, space: "fund", value: "4000", valid: null, basis: null }));
       const read = async (space: string, v: string, at: string) =>
         value(await act(w, entityByIdentifier, { space, value: v, at }));
-      assert.deepEqual(await read("project", "C11111", "2020-06-01"), { found: "entity", entity: old });
-      assert.deepEqual(await read("project", "c 11111", "2022-06-01T12:00:00Z"), { found: "entity", entity: now });
-      assert.deepEqual(await read("project", "C11111", "2018-06-01"), { found: "none" });
-      assert.deepEqual(await read("project", "C99999", "2022-06-01"), { found: "none" });
-      assert.deepEqual(await read("project", "not one", "2022-06-01"), { found: "none" });
+      assert.deepEqual(await read("project", "C11111", "2020-06-01"), { found: "entity", entity: old, removed: [] });
+      assert.deepEqual(await read("project", "c 11111", "2022-06-01T12:00:00Z"), {
+        found: "entity",
+        entity: now,
+        removed: [],
+      });
+      assert.deepEqual(await read("project", "C11111", "2018-06-01"), { found: "none", removed: [] });
+      assert.deepEqual(await read("project", "C99999", "2022-06-01"), { found: "none", removed: [] });
+      assert.deepEqual(await read("project", "not one", "2022-06-01"), { found: "none", removed: [] });
       assert.deepEqual(
         await read("fund", "4000", "1990-01-01"),
-        { found: "entity", entity: open },
+        { found: "entity", entity: open, removed: [] },
         "a period not stated holds",
       );
       const undated = await entity(w, "person", "Undated");
@@ -223,7 +228,7 @@ export const Cases = casesObject({
           basis: null,
         }),
       );
-      assert.deepEqual(await read("vendor", "V-1", "2022-06-01"), { found: "undetermined" });
+      assert.deepEqual(await read("vendor", "V-1", "2022-06-01"), { found: "undetermined", removed: [] });
       refusedWith(
         await act(w, entityByIdentifier, { space: "project", value: "C11111", at: "June 2022" }),
         "arguments_malformed",
@@ -241,6 +246,7 @@ export const Cases = casesObject({
       const w = await world(s);
       assert.deepEqual(value(await act(w, entityByIdentifier, { space: "body", value: "B-7", at: "2022-06-01" })), {
         found: "unpublished_at_source",
+        removed: [],
       });
       const marked = {
         ...HARBOR,
@@ -262,15 +268,18 @@ export const Cases = casesObject({
       );
       assert.deepEqual(value(await act(w, entityByIdentifier, { space: "vendor", value: "V-9", at: "2022-06-01" })), {
         found: "unpublished_at_source",
+        removed: [],
       });
       assert.deepEqual(value(await act(w, entityByIdentifier, { space: "vendor", value: "V-1", at: "2022-06-01" })), {
         found: "unpublished_at_source",
+        removed: [],
       });
       const held = await entity(w, "person", "Holder");
       value(await act(w, addIdentifier, { entity: held, space: "vendor", value: "V-2", valid: null, basis: null }));
       assert.deepEqual(value(await act(w, entityByIdentifier, { space: "vendor", value: "V-2", at: "2022-06-01" })), {
         found: "entity",
         entity: held,
+        removed: [],
       });
     },
 
@@ -290,10 +299,11 @@ export const Cases = casesObject({
     );
     assert.deepEqual(value(await act(w, entityByIdentifier, { space: "project", value: "C22222", at: "2020-06-01" })), {
       found: "undetermined",
+      removed: [],
     });
     assert.deepEqual(
       value(await act(w, entityByIdentifier, { space: "project", value: "C22222", at: "2020-06-01T00:00:00Z" })),
-      { found: "entity", entity: e },
+      { found: "entity", entity: e, removed: [] },
     );
   },
 });

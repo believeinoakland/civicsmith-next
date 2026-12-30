@@ -3,19 +3,26 @@
 // out from the layouts, the judgments and the decisions held and from what matters and duties read, by the door's sight.
 // What has to be waited for is asked first (`waitFor`), so that an act judges a phase again inside its transaction.
 import { compareInstants, type Instant } from "@civicsmith/kernel-grammar";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import {
+  CONDITION_UNDETERMINED,
+  dutyEnded,
+  type ObligationFields,
   type Occurrence,
+  obligationOf,
   occurrenceAt,
   occurrencesFor,
+  type SourceEnded,
   type Transition,
   transitionsFor,
 } from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
 import type { PhaseStood, PhasesOf } from "./answers.ts";
-import { doneFor, firstReached } from "./done.ts";
+import { doneFor, firstReached, isUntold } from "./done.ts";
 import { daysOfDue } from "./option-dates.ts";
 import type { ActHeld, JudgmentHeld, LayoutHeld, Named, PhaseHeld, PlanRows, ScenarioHeld, WordsAt } from "./rows.ts";
 import type { Door, Eyes } from "./sight.ts";
+import type { State } from "./state.ts";
 import { conditionSpelled, daysAfter, everyItem, laterDay, PLANS_PAGE_MAX } from "./values.ts";
 import { heldAt } from "./words.ts";
 
@@ -54,23 +61,28 @@ export function laidOf(rows: PlanRows, scenario: string, { key, starts }: PhaseH
 // ---- what has to be waited for ----
 
 /** An occurrence of a duty as its changes of state are read: the day of what set it running and of the first day it may
- *  be due, each `null` where none is known; when it was first recorded; how it stands now; what set it running, as
+ *  be due, each `null` where none is known, and the second where nothing is owed; when it was first recorded; how it
+ *  stands now; that its source ended before it was due, else `null`; what set it running, as
  *  things a call must see to be told of it; and which it is, by its duty and its key. */
 type OccurrenceKnown = {
   readonly triggered: string | null;
   readonly due: string | null;
   readonly known: Instant | null;
-  readonly changes: readonly Pick<Transition, "state" | "at" | "asOf">[];
+  readonly changes: readonly Pick<Transition, "state" | "at" | "asOf" | "derivation">[];
   readonly state: string | null;
+  readonly ended: SourceEnded | null;
   readonly setBy: readonly Named[];
   readonly which: readonly [obligation: string, occurrence: string];
 };
-/** The occurrences that a start may go by, the first set running first; whether another may be missing; and whether the
- *  one named is held and the call may not see it. */
+/** The occurrences that a start may go by, the first set running first; whether another may be missing; whether the
+ *  one named is held and the call may not see it; what the call is told went of what these were read by; and the duty of
+ *  one named, of which that read doesn't tell all of it. */
 type DutyRead = {
   readonly occurrences: readonly OccurrenceKnown[];
   readonly whole: boolean;
   readonly unseen: boolean;
+  readonly removed: readonly RemovedNote[];
+  readonly named: string | null;
 };
 export type Waited = {
   readonly duties: ReadonlyMap<string, DutyRead>;
@@ -78,26 +90,41 @@ export type Waited = {
 /** A start to be told, with the day since which it is laid out so. */
 export type Wanted = { readonly starts: C.PhaseStart; readonly from: string | null };
 
+/** A duty of which nothing could be read. */
+const UNREAD: DutyRead = { occurrences: [], whole: false, unseen: false, removed: [], named: null };
 /** What set an occurrence running: an event, or a request sent, as the one source that sets duties running gives them. */
 function setBy({ kind, ref }: Occurrence["trigger"]): readonly Named[] {
   if (kind === "event") return [{ kind, id: ref }];
   return kind === "source" ? [{ kind: "reply", id: ref }] : [];
 }
-const known = (obligation: string, occurrence: Occurrence): OccurrenceKnown => ({
+const known = (state: State, obligation: string, occurrence: Occurrence): OccurrenceKnown => ({
   triggered: occurrence.trigger.when?.value ?? null,
-  due: daysOfDue(occurrence.due)?.first ?? null,
+  due: occurrence.state === "discharged" ? null : (daysOfDue((at) => state.today(at), occurrence.due)?.first ?? null),
   known: occurrence.transitions[0]?.at ?? null,
   changes: occurrence.transitions,
   state: occurrence.state,
+  ended: occurrence.derivation.sourceEnded ?? null,
   setBy: setBy(occurrence.trigger),
   which: [obligation, occurrence.key],
 });
+/** What the call is told went of what set an occurrence running, and of what met it. */
+const goneOf = ({ triggerRemoved, matchRemoved }: Occurrence): readonly RemovedNote[] => [
+  ...triggerRemoved,
+  ...matchRemoved,
+];
 /** One occurrence, named. Where the duty's present terms give it no more, what was recorded of it stands. */
-async function readNamed({ state, ctx }: Eyes, obligation: string, occurrence: string, asOf: string) {
+async function readNamed(
+  { state, ctx }: Eyes,
+  obligation: string,
+  occurrence: string,
+  asOf: string,
+): Promise<DutyRead> {
   const { obligations } = state.given;
   const ask = { obligation, occurrence, asOf };
   const read = await occurrenceAt(obligations, ctx, ask);
-  if (read.ok) return { occurrences: [known(obligation, read.value.occurrence)], whole: true, unseen: false };
+  const its = { removed: read.ok ? goneOf(read.value.occurrence) : [], named: obligation };
+  if (read.ok)
+    return { occurrences: [known(state, obligation, read.value.occurrence)], whole: true, unseen: false, ...its };
   const recorded = (by: typeof ctx) =>
     everyItem((after) =>
       transitionsFor(obligations, by, { obligation, occurrence, knownOn: null, after, limit: PLANS_PAGE_MAX }),
@@ -105,12 +132,15 @@ async function readNamed({ state, ctx }: Eyes, obligation: string, occurrence: s
   const kept = await recorded(ctx);
   if (kept !== null && kept.length > 0) {
     const which = [obligation, occurrence] as const;
-    const one = { triggered: null, due: null, known: null, changes: kept, state: null, setBy: [], which };
-    return { occurrences: [one], whole: true, unseen: false };
+    const one = { triggered: null, due: null, known: null, changes: kept, state: null, ended: null, setBy: [], which };
+    return { occurrences: [one], whole: true, unseen: false, ...its };
   }
   const whole = state.given.whole();
-  const unseen = (await occurrenceAt(obligations, whole, ask)).ok || ((await recorded(whole)) ?? []).length > 0;
-  return { occurrences: [], whole: false, unseen };
+  // One told why its event sets nothing running sees it, however others read its amount.
+  const isTold = "outside" in read && read.outside !== undefined;
+  const unseen =
+    !isTold && ((await occurrenceAt(obligations, whole, ask)).ok || ((await recorded(whole)) ?? []).length > 0);
+  return { occurrences: [], whole: false, unseen, ...its };
 }
 /** Every occurrence set running from a day on, and those of a year ahead, by which it is told how early one may fall due.
  *  One set running by what gives no day may be the first of them, unless nothing is owed for it. */
@@ -120,14 +150,20 @@ async function readFrom({ state, ctx }: Eyes, obligation: string, from: string, 
   const ahead = await untilYearAfter(state.today() ?? from);
   // What recurs is read for some years back from the last day alone, so a day long past is asked for by itself.
   const near = ahead.ok && ahead.value.from <= from ? ahead : await untilYearAfter(from);
-  if (!near.ok || near.value.from > from) return { occurrences: [], whole: false, unseen: false };
-  const { occurrences, undated, unread } = near.value;
+  if (!near.ok || near.value.from > from) return { ...UNREAD, removed: near.ok ? near.value.removed : [] };
+  const { occurrences, undated, unread, removed } = near.value;
+  // One of which it isn't known whether its event lies within the duty's limits may be none, so it is no first one.
+  const isTold = ({ reason }: (typeof occurrences)[number]): boolean =>
+    !(CONDITION_UNDETERMINED as readonly (string | null)[]).includes(reason);
   return {
     occurrences: occurrences
-      .map((one) => known(obligation, one))
+      .filter(isTold)
+      .map((one) => known(state, obligation, one))
       .toSorted((one, other) => (one.triggered ?? "").localeCompare(other.triggered ?? "")),
-    whole: unread.length === 0 && undated.every(({ state: is }) => is === "discharged"),
+    whole: unread.length === 0 && undated.every(({ state: is }) => is === "discharged") && occurrences.every(isTold),
     unseen: false,
+    removed: [...removed, ...[...occurrences, ...undated].flatMap(goneOf)],
+    named: null,
   };
 }
 const dutyKey = ({ obligation, occurrence }: Start<"occurrence">, from: string | null): string =>
@@ -143,7 +179,7 @@ export async function waitFor({ rows, eyes }: Door, wanted: readonly Wanted[]): 
     const { obligation, occurrence } = starts;
     const key = dutyKey(starts, from);
     if (duties.has(key) || !seesDuty(rows, eyes, obligation)) return;
-    duties.set(key, { occurrences: [], whole: false, unseen: false });
+    duties.set(key, UNREAD);
     if (occurrence !== null) duties.set(key, await readNamed(eyes, obligation, occurrence, asOf));
     else if (from !== null) duties.set(key, await readFrom(eyes, obligation, from, asOf));
   });
@@ -179,6 +215,10 @@ export const wantedOf = (rows: PlanRows, { scenario, phases }: ScenarioHeld): re
     from: rows.state.today(laidOf(rows, scenario, phase).so.at),
   }));
 
+/** All that was waited for of a scenario as it is laid out, asked once in a call. */
+export const waitedOf = (door: Door, scenario: ScenarioHeld): Promise<Waited> =>
+  door.eyes.once(`waited ${scenario.scenario}`, () => waitFor(door, wantedOf(door.rows, scenario)));
+
 // ---- when it starts ----
 
 /** What a start comes to: when what it waits for came, `null` where it hasn't, and `undetermined`; with what that turned
@@ -189,6 +229,8 @@ type Came = {
   readonly opens?: string | null;
   readonly unseen?: boolean;
   readonly untold?: boolean;
+  readonly ended?: SourceEnded | null;
+  readonly endedBy?: Named | null;
 };
 type Asking = {
   readonly door: Door;
@@ -244,19 +286,50 @@ function changedTo({ occurrences, whole }: DutyRead, state: string): Pick<Came, 
   const came = occurrences.flatMap((one, n) => {
     const its = one.changes.find((change) => change.state === state);
     if (its === undefined) return [];
-    const { at, asOf } = its;
+    const { at } = its;
     // One set running earlier and recorded only later wasn't the first yet.
     const before = occurrences
       .slice(0, n)
       .some((other) => other.known !== null && compareInstants(other.known, at) <= 0);
     // What the change rests on beside, as what met it, those who recorded it say.
-    const change: Named = { kind: "change", id: JSON.stringify([...one.which, state, asOf]) };
-    return before ? [] : [{ at, by: [...one.setBy, change] }];
+    return before ? [] : [{ at, by: [...one.setBy, changeId(one, its)] }];
   });
   const [first] = came.toSorted((one, other) => compareInstants(one.at, other.at));
   if (first !== undefined) return first;
   // It stands so, and no change is recorded that the call may see: nobody can say since when.
   return { at: whole && occurrences[0]?.state !== state ? null : "undetermined", by: [] };
+}
+
+const changeId = (one: OccurrenceKnown, { state, asOf }: OccurrenceKnown["changes"][number]): Named => ({
+  ...{ kind: "change", id: JSON.stringify([...one.which, state, asOf]) },
+});
+/** The norm or order that a duty which stands rests on, with the portion it names, `null` where it rests on none or the call
+ *  sees none. */
+export function normBehind(
+  { state, ctx }: Eyes,
+  obligation: string,
+): Extract<ObligationFields["source"], { readonly norm: unknown }> | null {
+  const duty = obligationOf(state.given.obligations, ctx, obligation, state.today() ?? "");
+  if (!duty.ok || duty.value.withdrawn !== null || !("norm" in duty.value.fields.source)) return null;
+  return duty.value.fields.source;
+}
+/** That the source of the duty waited on ended: before the occurrence was due; or, where one waits for the first and there
+ *  is none, before anything set one running, so that none comes. */
+// canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+function endOf(
+  eyes: Eyes,
+  { occurrences: [one], whole }: DutyRead,
+  { obligation, occurrence }: Start<"occurrence">,
+): Pick<Came, "ended" | "endedBy"> {
+  if (one !== undefined) {
+    const { ended, changes } = one;
+    // One recorded by an end on another day, corrected since, may have been told to others.
+    const change = changes.findLast(({ derivation: { sourceEnded: by } }) => by && by.lastDay === ended?.lastDay);
+    return { ended, endedBy: change === undefined ? null : changeId(one, change) };
+  }
+  const today = eyes.state.today();
+  if (today === null || !whole || occurrence !== null) return {};
+  return { ended: dutyEnded(eyes.state.given.obligations, eyes.ctx, obligation, today) };
 }
 
 /** The contract's table: by what each kind of start comes. */
@@ -272,7 +345,7 @@ const STARTS: { readonly [K in C.PhaseStart["on"]]: (asking: Asking, starts: Sta
     const about = doneFor(door, matter);
     const reached = firstReached(about, reaches);
     const by: readonly Named[] = [{ kind: "matter", id }];
-    if (reached === "undetermined") return { at: reached, by, untold: about.untold.action || about.untold.escalation };
+    if (reached === "undetermined") return { at: reached, by, untold: isUntold(about.untold) };
     return reached === null ? { at: null, by } : { at: reached.at, by: [...by, ...reached.by] };
   },
   // canon:y3fgrd — The recorded changes let a plan step wait on what was known on a day
@@ -288,7 +361,8 @@ const STARTS: { readonly [K in C.PhaseStart["on"]]: (asking: Asking, starts: Sta
     // Neither can be so before a day that is due has passed.
     const late = starts.state === "overdue" || starts.state === "met_late";
     const opens = late && due !== null ? laterDay(today, daysAfter(due, 1)) : today;
-    return { at: came.at, by: [{ kind: "duty", id: starts.obligation }, ...came.by], opens };
+    const by: readonly Named[] = [{ kind: "duty", id: starts.obligation }, ...came.by];
+    return { at: came.at, by, opens, ...endOf(door.eyes, read, starts) };
   },
 };
 
@@ -329,13 +403,17 @@ export function standing(door: Door, scenario: ScenarioHeld, waited: Waited): re
     const laid = laidOf(rows, scenario.scenario, phase);
     const asking: Asking = { door, waited, laid, today, other: (key) => find(key) };
     const by = STARTS[phase.starts.on] as (asking: Asking, starts: C.PhaseStart) => Came;
-    const { at: came, by: turnedOn, opens, unseen = false, untold = false } = by(asking, phase.starts);
+    const { at: came, by: turnedOn, opens, unseen = false, untold = false, ...end } = by(asking, phase.starts);
     const started: PhaseStood["started"] = came === "undetermined" ? "undetermined" : came !== null;
     const at = came === null || came === "undetermined" ? null : laterInstant(came, laid.so.at);
     const on = at === null ? null : state.today(at);
     const { checkpoint } = phase;
     return {
       ...{ phase, started, at, on, turnedOn, unseen, untold },
+      // One that came to its state before that stays as it was.
+      // canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+      ended: started === false ? (end.ended ?? null) : null,
+      endedBy: started === false ? (end.endedBy ?? null) : null,
       due: on === null || checkpoint === null || scenario.aside !== null ? null : daysAfter(on, checkpoint.afterDays),
       judged: started === true ? judgmentOf(door, scenario, phase, laid) : null,
       opens: started === false ? laterDay(today, opens === undefined ? today : opens) : null,
@@ -353,9 +431,13 @@ export function standing(door: Door, scenario: ScenarioHeld, waited: Waited): re
   };
   return scenario.phases.map(({ key }) => find(key));
 }
+/** Whether a phase waits for what a source's end took away, itself or by a phase before it: of all of its scenario. */
+export function isOver(all: readonly PhaseStood[], { ended, phase: { starts } }: PhaseStood): boolean {
+  if (ended !== null) return true;
+  const before = "phase" in starts ? all.find(({ phase }) => phase.key === starts.phase) : undefined;
+  return before !== undefined && isOver(all, before);
+}
 // canon:ztvdcy — Scenario
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const phasesOf: PhasesOf = (door, scenario) =>
-  door.eyes.once(`phases ${scenario.scenario}`, async () =>
-    standing(door, scenario, await waitFor(door, wantedOf(door.rows, scenario))),
-  );
+  door.eyes.once(`phases ${scenario.scenario}`, async () => standing(door, scenario, await waitedOf(door, scenario)));

@@ -30,9 +30,11 @@ import {
   readProgressionRun,
 } from "./progressions.ts";
 import { expectedMeetingsRun, holdRecurrenceRun, withdrawRecurrenceRun } from "./recurrences.ts";
+import { placedRemoved } from "./removed.ts";
 import { overdueScan } from "./scan.ts";
 import { RECORD_TYPES, searchOf } from "./searched.ts";
 import { CalendarState } from "./state.ts";
+import { workOutDeadlineRun } from "./told.ts";
 
 type Run<T extends JsonValue, C extends string> = (
   state: CalendarState,
@@ -58,6 +60,7 @@ export function startCalendar(
     recordTypes: RECORD_TYPES,
     relationshipKinds: [{ name: "placed_in_stage", graded: true, hubBound: HUB_BOUND, class: "evidenced" }],
     neighbours: (ctx, ask) => neighboursOf(state.serve(), ctx, ask),
+    removed: (ctx, { node }) => placedRemoved(state.serve(), ctx, { entity: node }),
     find: searchOf(state),
   });
   if (!registered.ok) return refuse("registration_refused", { kernel: "dimension", kernelCode: registered.code });
@@ -82,6 +85,7 @@ export function startCalendar(
     provide(D.readInstance, readInstanceRun),
     provide(D.instancesFor, instancesForRun),
     provide(D.proposeDeadline, proposeDeadlineRun),
+    provide(D.workOutDeadline, workOutDeadlineRun),
     provide(D.actOnLocalFact, actOnLocalFactRun),
     provide(D.localFact, localFactRun),
     provide(D.factsDue, factsDueRun),

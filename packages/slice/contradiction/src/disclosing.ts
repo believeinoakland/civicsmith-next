@@ -3,6 +3,7 @@
 import type { ContestedReader } from "@civicsmith/intake-review";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import { readVersion, versionStanding } from "@civicsmith/slice-citing";
 import { type LegKey } from "@civicsmith/slice-inquiry";
@@ -13,12 +14,15 @@ import {
   candidateHeld,
   candidatesIn,
   isMembersOnly,
+  removedSeen,
   type Standing,
   seesWhole,
   standingOf,
 } from "./candidate.ts";
+import { isGone, togetherOf } from "./given-way.ts";
 import { DISCLOSED_MOST } from "./limits.ts";
-import { amountsOn, type Met, portionsOf, sidedBy } from "./marks.ts";
+import type { Met } from "./marking.ts";
+import { amountsOn, lostOn, portionsOf, sidedBy } from "./marks.ts";
 import { accept, refuse } from "./outcome.ts";
 import { orderAfter, positionAt } from "./positions.ts";
 import { differenceOf } from "./reading.ts";
@@ -105,7 +109,7 @@ const isOwed = (standing: Standing): boolean =>
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 async function toDisclose(stated: Stated, { one, name, side, leg }: HeldIn): Promise<C.ToDisclose> {
   const { eyes } = stated;
-  const held = { side: await stated.side(side), leg };
+  const held = { side: await stated.sideDisclosed(side), leg };
   if (!seesWhole(eyes, one)) return { candidate: one.id, held, standing: "unseen" };
   const standing = standingOf(eyes, one);
   const other = one[otherName(name)];
@@ -118,11 +122,22 @@ async function toDisclose(stated: Stated, { one, name, side, leg }: HeldIn): Pro
       : standing.state === "explained"
         ? "explained"
         : "in_tension",
-    other: await stated.side(other),
+    other: await stated.sideDisclosed(other),
     otherLimited: eyes.whole.limitedTo(other) !== null,
     difference: said === null ? null : differenceOf(eyes, said, standing.shown),
     question: standing.taken?.question ?? null,
   };
+}
+
+/** What went of a conflict that the call sees whole, and of the standing of its sides, for whoever prepares the case. No
+ *  item says it, since a case keeps a digest of each. */
+// canon:tnxf4b — The removal of cited material is never silent
+function removedFrom(eyes: Eyes, { one }: Pick<HeldIn, "one">): readonly RemovedNote[] {
+  if (!seesWhole(eyes, one)) return [];
+  return togetherOf([
+    removedSeen(eyes, one.id),
+    ...[one.a, one.b].map((side) => ("amount" in side ? (eyes.fact(side.amount)?.standingRemoved ?? []) : [])),
+  ]);
 }
 
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
@@ -166,7 +181,17 @@ export async function conflictsToDisclose(
   }
   const last = page.at(-1);
   const next = last === undefined || page.length === all.length ? null : positionAt(state, list, last.one.n);
-  return accept({ items, next, whole });
+  // Of what a leg cites and that went, a conflict that it is found by no more is told by the note alone, once.
+  const met = [...found.values()];
+  const lost = (after === null ? pinned.value.legs : []).flatMap(({ target }) =>
+    target.kind === "content"
+      ? lostOn(eyes, passageSide(target.document, target.address), met, true).filter(
+          ({ one }) => !one.hides && isOwed(standingOf(eyes, one)),
+        )
+      : [],
+  );
+  const removed = togetherOf([...page, ...lost].map((one) => removedFrom(eyes, one)));
+  return accept({ items, next, whole, ...(removed.length > 0 && { removed }) });
 }
 
 // canon:g4rm4t — Crucial or contested material is never released in a batch, and is shown as not eligible with the reason
@@ -181,7 +206,11 @@ export const contestedReader = (contradictions: C.Contradictions): ContestedRead
       if (eyes.keptIn(document) !== null) return null;
       return candidatesIn(state, [document]).some((id) => {
         const one = candidateHeld(state, id);
-        const isIn = (side: C.Side): boolean => !("rule" in side) && eyes.whole.documentsOf(side).includes(document);
+        // Nothing in the letter is in a conflict by what stood in the file it has no more.
+        const hasGone = (side: C.Side): boolean =>
+          one !== null && !eyes.whole.isHeld(side) && isGone(state, document, one.at);
+        const isIn = (side: C.Side): boolean =>
+          !("rule" in side) && eyes.whole.documentsOf(side).includes(document) && !hasGone(side);
         return one !== null && (isIn(one.a) || isIn(one.b)) && isContested(eyes, one);
       });
     } catch {

@@ -24,6 +24,7 @@ import { opRef, type RefOf } from "@civicsmith/ui-shell";
 
 type Owned = Pick<
   typeof authority,
+  | "administratorBallots"
   | "confirmExpertise"
   | "createWebsiteKey"
   | "deactivateMember"
@@ -51,6 +52,7 @@ type Owned = Pick<
   Pick<typeof kernelMembers, "membership"> &
   Pick<
     typeof credentials,
+    | "administratorLinksUsed"
     | "changePassword"
     | "endSignIn"
     | "issueRecoveryCodes"
@@ -155,6 +157,8 @@ type Owned = Pick<
 export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   acceptStatements: opRef("accept_statements"),
   addSecurityTool: opRef("add_security_tool"),
+  administratorBallots: opRef("administrator_ballots"),
+  administratorLinksUsed: opRef("administrator_links_used"),
   adoptBiasSet: opRef("adopt_bias_set"),
   askForCompleteCopy: opRef("ask_for_complete_copy"),
   askForPolicyReading: opRef("ask_for_policy_reading"),
@@ -281,6 +285,9 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   withdrawWebsiteKey: opRef("withdraw_website_key"),
   writeNote: opRef("write_note"),
 };
+
+/** The kind of the work of reading a policy (`POLICY_STATEMENTS_WORK` of `slice/bias`). */
+export const POLICY_KIND = "policy_statements";
 
 /** What an op answers, by its name here. */
 export type Answer<K extends keyof Owned> = Owned[K] extends Op<infer _A, infer T, infer _C, infer _N> ? T : never;

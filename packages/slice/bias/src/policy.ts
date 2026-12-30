@@ -1,5 +1,6 @@
 // Reading an outside policy into statements a member may take up: sentence by sentence by the language's own phrases,
-// or as work a member does or hands to the assistant, whose proposal is held apart until a member decides it.
+// or as work a member does or hands to the assistant, whose proposal is held apart until a member decides it;
+// one set aside may be taken up later.
 import { canonicalJson, type Id, type Instant, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -9,9 +10,10 @@ import {
   judgeUptake,
   newProposalId,
   type OpenProposal,
-  type OpenProposalsAsked,
   type ProposalSetAside,
+  type ProposalsAsked,
   type Proposed,
+  type SetAside,
   type SettingAside,
   type WorkProposalId,
   type WorkRequestId,
@@ -214,14 +216,23 @@ function mayBeOffered(state: BiasState, proposal: StatementsProposed): boolean {
   });
 }
 
+/** Whose a proposal is: of the project that the assistant's run is over, by the run and never by what it says, since its
+ *  words may tell of that project; a member's own as the member says. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+function projectFor(ctx: CallContext, said: Id<string> | null): Id<string> | null {
+  if (ctx.class !== "assistant") return said;
+  return ctx.run?.context.kind === "project" ? ctx.run.context.item : null;
+}
+
 // canon:r3byxf — Reading an outside organization's policy produces a proposal only
 export async function proposeRun(
   state: BiasState,
   ctx: CallContext,
   args: Proposed<StatementsProposed>,
 ): Answer<{ readonly proposal: WorkProposalId }, ArgumentsMalformed | StatementsRefused | PositionRefused> {
-  const proposal = proposedOf(args.proposal);
-  if (proposal === null || !mayBeOffered(state, proposal)) return refuse("statements_refused");
+  const sent = proposedOf(args.proposal);
+  if (sent === null || !mayBeOffered(state, sent)) return refuse("statements_refused");
+  const proposal: StatementsProposed = { ...sent, project: projectFor(ctx, sent.project) };
   const position = proposal.project === null ? null : positionRefused(state, ctx, proposal.project, "joined");
   if (position !== null) return refuse(position);
   const id = newProposalId(state.work);
@@ -261,28 +272,42 @@ const proposedIn = (state: BiasState, id: string): StatementsProposed =>
       .join(""),
   );
 
-/** A proposal still to be decided that the call sees, or `null`: one not held, one decided and one for a project out
- *  of sight are not told apart. */
-function openProposal(state: BiasState, ctx: CallContext, id: string): Row | null {
-  const row = state.row(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id} AND uptake IS NULL AND aside_by IS NULL`);
+/** A proposal that the call sees and may take up, set aside or not, or `null`: one not held, one taken up and one for a
+ *  project out of sight are not told apart. */
+function untaken(state: BiasState, ctx: CallContext, id: string): Row | null {
+  const row = state.row(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id} AND uptake IS NULL`);
   return row !== null && sees(ctx, projectOf(row.project)) ? row : null;
 }
 
+/** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody
+ *  did. */
+const asideOf = (row: Row): Pick<OpenProposal<StatementsProposed>, "aside" | "taken"> => ({
+  aside: {
+    by: text(row.aside_by) as SetAside["by"],
+    at: text(row.aside_at) as Instant,
+    reason: textOrNull(row.aside_reason),
+  },
+  ...(row.uptake === null
+    ? {}
+    : { taken: { by: text(row.taken_by) as SetAside["by"], at: text(row.taken_at) as Instant } }),
+});
+
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export async function openProposalsRun(
   state: BiasState,
   ctx: CallContext,
-  args: OpenProposalsAsked,
+  args: ProposalsAsked,
 ): Answer<Page<OpenProposal<StatementsProposed>>, ArgumentsMalformed | "position_malformed"> {
-  const { request, after, limit } = args;
+  const { request, after, limit, aside = false, about = null } = args;
   // A proposal decided since is a position still.
   const read = after === null ? null : state.row(sql`SELECT seq, project FROM ${PROPOSAL} WHERE id = ${after}`);
   if (after !== null && (read === null || !sees(ctx, projectOf(read.project)))) return refuse("position_malformed");
   const rows = state
     .rows(
-      sql`SELECT * FROM ${PROPOSAL} WHERE uptake IS NULL AND aside_by IS NULL AND seq > ${read === null ? 0 : Number(read.seq)} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
+      sql`SELECT * FROM ${PROPOSAL} WHERE iif(${aside ? 1 : 0}, aside_by IS NOT NULL, uptake IS NULL AND aside_by IS NULL) AND seq > ${read === null ? 0 : Number(read.seq)} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
     )
-    .filter((row) => sees(ctx, projectOf(row.project)));
+    .filter((row) => (about === null || about.includes(String(row.project))) && sees(ctx, projectOf(row.project)));
   const items = rows.slice(0, limit).map(
     (row): OpenProposal<StatementsProposed> => ({
       id: text(row.id) as WorkProposalId,
@@ -291,6 +316,7 @@ export async function openProposalsRun(
       by: text(row.proposer) as OpenProposal<StatementsProposed>["by"],
       machine: Number(row.machine) === 1,
       at: text(row.made_at) as Instant,
+      ...(aside ? asideOf(row) : {}),
     }),
   );
   return accept({ items, next: rows.length > items.length ? (items.at(-1)?.id ?? null) : null });
@@ -348,7 +374,7 @@ export async function acceptRun(
   if (!isMember(ctx)) return refuse("not_a_member");
   const { proposal: id } = args;
   return state.transact(ctx, (tx) => {
-    const row = openProposal(state, ctx, id);
+    const row = untaken(state, ctx, id);
     if (row === null) return refuse("proposal_unknown");
     const may = mayWrite(state, ctx, projectOf(row.project));
     if (may !== null) return refuse(may);
@@ -398,8 +424,8 @@ export async function setAsideRun(
   if (!isMember(ctx)) return refuse("not_a_member");
   const { proposal, reason } = args;
   return state.transact(ctx, (tx) => {
-    const row = openProposal(state, ctx, proposal);
-    if (row === null) return refuse("proposal_unknown");
+    const row = untaken(state, ctx, proposal);
+    if (row === null || row.aside_by !== null) return refuse("proposal_unknown");
     const may = mayWrite(state, ctx, projectOf(row.project));
     if (may !== null) return refuse(may);
     const at = state.now();

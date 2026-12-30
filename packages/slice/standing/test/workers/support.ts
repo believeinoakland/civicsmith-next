@@ -785,6 +785,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     scheduler: schedulerOf(FIND_PACKAGE),
     jurisdiction,
     view: () => view,
+    readAlike: (entity) => [entity],
     clock,
     randomness,
   };

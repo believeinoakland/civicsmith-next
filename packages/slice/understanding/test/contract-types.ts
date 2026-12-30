@@ -14,6 +14,7 @@ import type {
   NoticedInstance,
   noticedDecisions,
   proposeHypothesis,
+  Reason,
   readHypothesisProposal,
   readNoticed,
   reviseHypothesis,
@@ -39,7 +40,7 @@ type Same<A, B> = [A, B] extends [B, A] ? true : false;
 export type Sight = [
   // canon:wtjztg — The evidence stays shared, with named exceptions
   Yes<Takes<Refused<typeof takeUpHypothesis>, "proposal_kept">>,
-  Yes<Same<Asked<typeof takeUpHypothesisForTeam>["reason"], Wording>>,
+  Yes<Same<Asked<typeof takeUpHypothesisForTeam>["reason"], Reason>>,
   Yes<Has<Asked<typeof proposeHypothesis>["proposal"], "project">>,
   // canon:cfwc8v — One project's deferral or dismissal of a question never affects another project
   Yes<Takes<Refused<typeof askOfNoticed>, "for_another_project">>,
@@ -78,11 +79,15 @@ export type Kept = [
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 export type Drafted = [
   Yes<Same<Asked<typeof holdHypothesis>["statement"], Wording>>,
-  Yes<Same<Asked<typeof reviseHypothesis>["statement" | "reason"], Wording>>,
-  Yes<Same<Asked<typeof withdrawHypothesis>["reason"], Wording>>,
-  Yes<Same<Asked<typeof sayBearing>["why"], Wording | null>>,
-  Yes<Same<Asked<typeof decideNoticed>["reason"], Wording | null>>,
+  Yes<Same<Asked<typeof reviseHypothesis>["statement"], Wording>>,
   Yes<Same<Asked<typeof askOfNoticed>["words"], Wording>>,
+];
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+export type Reasons = [
+  Yes<Same<Asked<typeof reviseHypothesis>["reason"], Reason>>,
+  Yes<Same<Asked<typeof withdrawHypothesis>["reason"], Reason>>,
+  Yes<Same<Asked<typeof sayBearing>["why"], Reason | null>>,
+  Yes<Same<Asked<typeof decideNoticed>["reason"], Reason | null>>,
 ];
 
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up

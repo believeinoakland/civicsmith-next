@@ -24,7 +24,7 @@ Four rules a change must keep.
 1. An aspiration orders work. No read here or elsewhere is narrowed or reordered for a member by one, but their own list by their own; and no answer says that a finding cuts against a goal.
 2. What is a project's thinking (an aspiration of its own, a departure, a dead end, what it adopted) is answered only to a call that may read that project's thinking, and no answer or refusal turns on it.
 3. An aspiration has no progress, no rank and no end date, and none overrides another.
-4. Every text a member gives an act is a `Wording`, with its own mark of a machine's draft, and every text kept is reached by its act's id through some read.
+4. Every text a member gives an act is a `Wording`, with its own mark of a machine's draft, but for a reason (`Reason`), which takes none; and every text kept is reached by its act's id through some read.
 
 Export classes: aspirations, departures, judgments of contacts, goals, what serves them and dead ends are exported; the feeds and the consumer's position, never.
 

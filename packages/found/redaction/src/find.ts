@@ -26,7 +26,7 @@ import { unreadPictures } from "./office.ts";
 import { findInPdf } from "./pdf/find.ts";
 import { type Piece, readWhole } from "./reading.ts";
 import { bytesOf, formatOf } from "./redact.ts";
-import { Refused, unreadable } from "./refusal.ts";
+import { HELD_MOST, Refused, Room, unreadable } from "./refusal.ts";
 import { type CellIn, readValue, rowsIn, valuesIn } from "./values.ts";
 import { besideInWeb, webCellsOf } from "./web.ts";
 import { fold } from "./words.ts";
@@ -68,7 +68,8 @@ async function findInText<T extends Stretch>(
   look: Look<T>,
   { yieldNow }: Options,
 ): Promise<Omit<PlacesFound<T>, "ok">> {
-  const { pieces, images } = await readWhole(bytes, format, charset, yieldNow);
+  const room = new Room(HELD_MOST);
+  const { pieces, images } = await readWhole(bytes, format, charset, yieldNow, room);
   const found: FoundPlace<T>[] = [];
   const sheets = new Set<string>();
   // Menus, headers and footers of a page are no passage of it, and are shown all the same.
@@ -79,7 +80,7 @@ async function findInText<T extends Stretch>(
   const told = besideIn(pieces);
   const inWeb = await besideInWeb(pieces, web, yieldNow);
   const values = format === "json" || format === "xml" ? valuesIn(pieces, format) : null;
-  const parted = format === "text" ? await rowsIn(pieces) : null;
+  const parted = format === "text" ? await rowsIn(pieces, room) : null;
   for (const [i, piece] of pieces.entries()) {
     if (piece.place.kind === "sheet-range" && piece.kind === "sheet-rows") sheets.add(piece.place.sheet);
     else if (piece.kind === "table-row") found.push(...inWebRow(look, piece, inWeb.get(i) ?? []));
@@ -122,7 +123,8 @@ async function findInText<T extends Stretch>(
   return { found, unread: /<(?:img|svg|canvas|object|embed|picture)\b|data:image\//i.test(shown) ? [WHOLE] : [] };
 }
 
-const HIDDEN = /<!--[\s\S]*?-->|<(script|style|template|noscript)\b[\s\S]*?<\/\1\s*>/gi;
+// One that never ends goes on to the page's end, as browsers have it, and so is sought once.
+const HIDDEN = /<!--[\s\S]*?(?:-->|$)|<(script|style|template|noscript)\b[\s\S]*?(?:<\/\1\s*>|$)/gi;
 /** Every text a page's markup holds, but for its scripts and styles, a line for each of its blocks. */
 const linesOf = (html: string): readonly string[] =>
   html

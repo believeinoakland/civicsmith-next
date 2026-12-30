@@ -213,7 +213,7 @@ const anchorPostponed = (basis: "rule" | "dependency"): DueAnswer =>
  *  where it was canceled or put off, or its having no date; or a refusal. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-function eventWhen(
+export function eventWhen(
   state: CalendarState,
   ctx: CallContext,
   event: EventId,
@@ -366,7 +366,7 @@ export function dueAskOf(
 
 /** What the call is told went from the event that a due date is counted from, or that a lead comes before. */
 // canon:tnxf4b — The removal of cited material is never silent
-function eventGone(state: CalendarState, ctx: CallContext, ask: DueAsk): readonly RemovedNote[] {
+export function eventGone(state: CalendarState, ctx: CallContext, ask: DueAsk): readonly RemovedNote[] {
   if (bundlesGaveWay(state.record, ctx).size === 0) return [];
   const event = "precedes" in ask ? ask.precedes : "anchor" in ask && "event" in ask.anchor ? ask.anchor.event : null;
   const read = event === null ? null : eventOf(state.time, ctx, event);

@@ -5,7 +5,7 @@ import { bundleHeld, citedOutside, seenOutside } from "@civicsmith/kernel-record
 import { type RecordHold, rowKinds } from "@civicsmith/kernel-record-declared";
 import type { KeptOnDocuments, LimitAsked, OutsideReader, StandsOutside } from "../contract.ts";
 
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const documentOutside =
   (given: RecordHold, { documents, within }: LimitAsked) =>
   (bundle: Id<string>): StandsOutside => {
@@ -23,7 +23,7 @@ export const goneOutside =
     return isUnrestricted && documents.length > 0 ? "apart" : "hidden";
   };
 
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const standsOutside =
   (given: RecordHold, rows: Readonly<Record<string, OutsideReader>>): OutsideReader =>
   (asked) => {
@@ -54,7 +54,7 @@ export function outsideTogether(on: readonly StandsOutside[]): StandsOutside {
   return on.some(rests) ? "goes" : "hidden";
 }
 
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function restingOutside(
   given: RecordHold,
   asked: LimitAsked,

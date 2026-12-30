@@ -235,7 +235,7 @@ export const Cases = casesObject({
       const [content] = contentNamed(w.contents, await w.as("ann"), [named]);
       assert.deepEqual(content?.text, { words: null, why: "held" });
     },
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "the same bytes in two homes are two pieces of one address, and a limited one answers as one not held": async (
     state,
     env,

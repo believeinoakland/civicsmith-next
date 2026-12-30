@@ -4,7 +4,7 @@ import { world as begin, starter, value } from "@civicsmith/world";
 import { entitiesOf } from "@civicsmith/world/substrate-entities";
 import { organisationsOf } from "@civicsmith/world/substrate-organisations";
 import { timeOf } from "@civicsmith/world/substrate-time";
-import { determinationsOf, stancesOf } from "@civicsmith/world-actions";
+import { breachEffectsOf, determinationsOf, stancesOf } from "@civicsmith/world-actions";
 import { ESCALATION_ITEMS, ESCALATION_PACKAGE, ESCALATION_TYPES, startEscalation } from "../../contract.ts";
 import { actionsOf, datesOf } from "./family.ts";
 
@@ -21,6 +21,7 @@ export const escalationsOf = starter("slice-escalation", (w) => {
       actions: actionsOf(w),
       dates: datesOf(w),
       determinations: determinationsOf(w),
+      effects: breachEffectsOf(w),
       organisations: organisationsOf(w),
       entities: entitiesOf(w),
       time: timeOf(w),

@@ -2,6 +2,7 @@
 // acted; by a line the record holds, or by the profile's word.
 import { validAt } from "@civicsmith/found-civil-time";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { Addressee } from "@civicsmith/slice-action";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import {
@@ -31,18 +32,30 @@ export const PURPOSES: Readonly<Record<C.AccountabilityPurpose, "elected" | "ove
 
 /** A line by which an office oversees the one that acted, on the team's day: held for certain, or not to be told. */
 type Overseeing = { readonly office: EntityId; readonly line: LineId; readonly holds: boolean };
-/** The lines of oversight to an office that a context sees, but for those that didn't hold on the day. One recorded of
- *  an office that was corrected since is of the one read in its place. */
-function overseeing(state: State, ctx: CallContext, actor: EntityId): readonly Overseeing[] {
+/** Each letter once, with the last day told of it. */
+export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
+  const last = new Map<string, RemovedNote>();
+  for (const note of notes) if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
+  return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
+}
+/** The lines of oversight to an office that a context sees, but for those that didn't hold on the day, and what it is told
+ *  went of the lines at that office. One recorded of an office that was corrected since is of the one read in its place. */
+function overseeing(
+  state: State,
+  ctx: CallContext,
+  actor: EntityId,
+): { readonly lines: readonly Overseeing[]; readonly removed: readonly RemovedNote[] } {
   const { organisations, jurisdiction } = state.given;
   const [value, zone] = [teamDay(state, state.instant()), zoneOf(state)];
   const found: Overseeing[] = [];
+  const told: RemovedNote[] = [];
   for (const to of new Set([actor, officeReadAs(organisations, actor)]))
     for (let after: string | null = null; ; ) {
       const page: LinesConcerning = must(
         linesConcerning(organisations, ctx, to, ["oversees"], "to", after, 1000),
         "the lines of an office",
       );
+      told.push(...page.removed);
       for (const { id, from, valid } of page.lines) {
         if (!("entity" in from)) continue;
         const stands =
@@ -55,7 +68,7 @@ function overseeing(state: State, ctx: CallContext, actor: EntityId): readonly O
       after = page.lines.at(-1)?.id ?? null;
       if (!page.more || after === null) break;
     }
-  return found;
+  return { lines: found, removed: oneEach(told) };
 }
 
 /** What the profile that an office was seeded from says of it, and never what another place's says of an office with the
@@ -84,9 +97,12 @@ export type OfficesRead = {
   readonly standing: C.OfficeStanding | null;
   readonly overseers: readonly { readonly office: EntityId; readonly line: LineId }[];
   readonly withheld: boolean;
+  readonly removed: readonly RemovedNote[];
 };
 /** How the office addressed stands to a purpose, as the record has it, and who oversees the one that acted. A line that
- *  the call may not see decides all the same, and reads `null`; `kept` is the standing with every line in it. */
+ *  the call may not see decides all the same, and reads `null`; `kept` is the standing with every line in it, and has
+ *  nothing of what the call is told went. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function officesFor(
   state: State,
@@ -97,15 +113,15 @@ export function officesFor(
     purpose,
   }: { readonly actor: EntityId; readonly to: Addressee; readonly purpose: C.AttachAsked["purpose"] },
 ): OfficesRead & { readonly kept: C.OfficeStanding | null } {
-  const all = overseeing(state, state.given.whole(), actor);
-  const visible = new Set(
-    overseeing(state, reader.ctx, actor).flatMap(({ line }) => (tells(state, reader, line) ? [] : [line])),
-  );
+  const { lines: all } = overseeing(state, state.given.whole(), actor);
+  const own = overseeing(state, reader.ctx, actor);
+  const visible = new Set(own.lines.flatMap(({ line }) => (tells(state, reader, line) ? [] : [line])));
+  const removed = own.removed.filter(({ document }) => !tells(state, reader, document));
   const kept = purpose === null ? null : standingOf(state, all, to, PURPOSES[purpose]);
   const line = kept !== null && kept.by !== "profile" ? kept.by : null;
   const standing = line === null || visible.has(line) ? kept : ({ ...kept, by: null } as C.OfficeStanding);
   const overseers = all.flatMap(({ office, line }) => (visible.has(line) ? [{ office, line }] : []));
-  return { kept, standing, overseers, withheld: overseers.length < all.length };
+  return { kept, standing, overseers, withheld: overseers.length < all.length, removed };
 }
 function standingOf(
   state: State,

@@ -5,19 +5,12 @@ import type * as Filings from "@civicsmith/slice-filings";
 import { type AnswerOf, type At, type Codes, type UnmetWhy, type Unworded, vocabulary } from "../../bind.ts";
 
 /** What the contract has no code of: which part of what was given a refusal is about, told as a fact; and the label of a
- *  template that isn't Civicsmith's own and began as one of its starter templates, and of a text begun from such a one,
- *  which their answers tell as `needsReview`. */
+ *  text begun from a template that began as one of Civicsmith's starter templates, which its answer tells as
+ *  `needsReview`. */
 type Told =
   | "words"
-  | "title"
-  | "notes"
   | "reason"
   | "why"
-  | "named"
-  | "of"
-  | "credential"
-  | "looked"
-  | "says"
   | "stands"
   | "cites"
   | "fills"
@@ -29,11 +22,6 @@ type Told =
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
   | Told
-  | Filings.TemplateUse
-  | Filings.TemplateOrigin
-  | At<Filings.TemplateReview, "found">
-  | At<Filings.TextPurpose, "for">
-  | At<Filings.TextPurpose, "audience">
   | At<Filings.BlankFilled, "why">
   | Filings.PassageRemoved["why"]
   | At<Filings.AccountPoint, "point">
@@ -48,6 +36,8 @@ type Met = Codes<
   | At<Filings.PointedOut, "for">
   | At<Filings.PointedOut, "by">
   | At<Filings.OutgoingFile, "format">
+  | At<Filings.OutgoingFile, "statements.as">
+  | At<Filings.Approval, "gone">
   | At<AnswerOf<typeof Filings.compareCopy>, "same">
 >;
 
@@ -57,25 +47,8 @@ const UNMET = {
 } as const satisfies Unworded<Met>;
 
 export const filings = vocabulary<Met, typeof UNMET>()({
-  send: "Words to send or file",
-  brief: "A briefing for a lawyer",
-  starter:
-    "One of Civicsmith's starter templates. It needs competent review before filing, until a lawyer has reviewed it.",
-  team: "Your team's own",
   needs_review:
     "It began as one of Civicsmith's starter templates. It needs competent review before filing, until a lawyer has reviewed it.",
-  no_concerns: "No concerns",
-  concerns: "Concerns",
-  changes_asked: "Asks for changes",
-  comment: "A comment",
-  action: "For an action",
-  account: "An account of what was found",
-  chance_to_fix: "A chance to put it right",
-  the_office: "The office",
-  members: "Members",
-  oversight: "An oversight body",
-  public: "The public",
-  anyone: "Anyone",
   not_recorded: "It isn't recorded.",
   undetermined: "Undetermined",
   withheld: "It is withheld.",
@@ -85,6 +58,7 @@ export const filings = vocabulary<Met, typeof UNMET>()({
   yours_to_fill: "This is yours to fill in.",
   act: "What was done",
   norm: "The rule",
+  statement: "What Civicsmith states",
   finding: "What was found",
   consequence: "What came of it",
   uncertain: "What is uncertain",
@@ -93,6 +67,8 @@ export const filings = vocabulary<Met, typeof UNMET>()({
   contestable: "The other side may contest it.",
   legal_fact: "What the law says about this",
   campaign_rule: "A rule about campaigns may apply.",
+  source_unnamed:
+    "Civicsmith's statement here rests on a document whose giver may not be named. Whoever reads it learns that your team has such a document.",
   thanks_name_staff: "Thanks that name members of staff name them in public.",
   packet_offered: "You can prepare a packet for a lawyer.",
   stake_asked: "Say whether anybody on the team has a stake in this.",
@@ -114,23 +90,27 @@ export const filings = vocabulary<Met, typeof UNMET>()({
   names_staff: "It names staff.",
   list: "by a list of phrases",
   record: "by the record",
+  civicsmith_states: "Stated by Civicsmith, from the evidence",
+  statement_moved: "Civicsmith's statement in this file doesn't stand as it was approved, so the file isn't given out.",
 
   words: "Words",
-  title: "Title",
-  notes: "Notes",
   reason: "Reason",
   why: "Why it reads so",
-  named: "Who made the review",
-  of: "Their organization",
-  credential: "Their credential",
-  looked: "What was looked at",
-  says: "What the review says",
   stands: "Why the sentence stands",
   cites: "What a sentence cites",
   fills: "What fills a blank",
   sentences: "Sentences",
   signatories: "Signatures of partners",
   signed_account: "Your account of how they signed",
+});
+
+/** How one of Civicsmith's statements in a text stands, and why none can be given. */
+export const filingsStatementPlacedStands = vocabulary<Codes<At<Filings.StatementPlaced, "stands">>>()({
+  stands: "Civicsmith still states this.",
+  moved: "Civicsmith would say this otherwise now, or the action carries other statements.",
+  gone: "Civicsmith can state nothing here now.",
+  no_case:
+    "No case of your team's states that this rule was not followed, and none that your team accepted from another does so of what is certain to be the same act. A letter says so only once a case does.",
 });
 
 export const filingsBlankFilledFrom = vocabulary<Codes<At<Filings.BlankFilled, "from">>>()({

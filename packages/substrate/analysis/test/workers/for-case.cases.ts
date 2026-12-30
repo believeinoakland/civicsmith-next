@@ -73,7 +73,7 @@ function again({ calculation, inputs }: CalculationForCase) {
 
 export const Cases = casesObject({
   // canon:fp4kz9 — What the case file holds
-  // canon:v9cwcd — Publication refuses only a load-bearing calculation that differs or is unbound and is not disclosed as such
+  // canon:v9cwcd — A calculation that differs or is tied to no source isn't published, disclosed or not
   // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
   "a total is carried with the money rows it was computed over, though a fact has been withdrawn since, and said to be stale":
     async (s) => {

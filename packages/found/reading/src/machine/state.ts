@@ -370,7 +370,7 @@ export function classifiableOf(
 
 // The form of the state. It changes with any change to what a reading keeps or to how a document is cut into pieces,
 // so a state stored under an earlier form is refused, never read as this one.
-const FORM = "reading-state/8";
+const FORM = "reading-state/9";
 
 /** The state as it is stored: the reading in one text, behind a checksum over it and the capture it is of. The checksum
  *  finds a mistake, so that nothing read back need be checked field by field; it is no signature. */

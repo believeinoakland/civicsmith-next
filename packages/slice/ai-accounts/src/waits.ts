@@ -7,7 +7,7 @@ import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import type { AccountsHeld, AccountWaits } from "../contract.ts";
 import { shown } from "./access.ts";
-import { type Account, accountsBeyondTeam, isWarningAccepted, liveAccounts, ownersList } from "./account.ts";
+import { type Account, accountsBeyondTeam, isWarningAccepted, lineOf, liveAccounts, ownersList } from "./account.ts";
 import { catalogNow } from "./catalog.ts";
 import { objectionsTo } from "./openings.ts";
 import { keyOf, ownerOf, ownersNow, TEAM } from "./owners.ts";
@@ -43,8 +43,8 @@ function* ofAccount(catalog: Catalog.CatalogNow, held: Account): Generator<Accou
 /** What an owner's list, removed accounts and AIs' objections leave to tell. */
 function* ofOwner(state: AiState, owner: C.AccountOwner): Generator<AccountWaits> {
   // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
-  for (const { account, generation, opening } of objectionsTo(state, owner))
-    yield { about: "objection", account, connecting: generation, opening };
+  for (const { account, generation, opening, toldOfLooks } of objectionsTo(state, owner))
+    yield { about: "objection", account, connecting: generation, opening, toldOfLooks };
   // Neither which account left, why nor when is said, and its name here is a digest.
   // canon:m8v6tg — A refusal never names a project the caller cannot see
   for (const left of ownersList(state, owner).left) yield { about: "left_list", left, list: owner };
@@ -63,15 +63,13 @@ function* ofOwner(state: AiState, owner: C.AccountOwner): Generator<AccountWaits
     };
 }
 
-export async function ofCaller(state: AiState, ctx: CallContext): ReturnType<AccountsHeld["ofCaller"]> {
-  const used = await state.use.used(ctx);
-  const catalog = await catalogNow(state);
+function waitsOf(state: AiState, ctx: CallContext, catalog: Catalog.CatalogNow) {
   const waits: AccountWaits[] = [];
   const owned = ownersFor(state, ctx).map((owner) => {
     const accounts = liveAccounts(state, owner);
     for (const held of accounts) waits.push(...ofAccount(catalog, held));
     waits.push(...ofOwner(state, owner));
-    return { owner, accounts: accounts.map((held) => shown(state, catalog, used, held)) };
+    return { owner, accounts };
   });
   // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
   if (ctx.sight.administers)
@@ -79,4 +77,24 @@ export async function ofCaller(state: AiState, ctx: CallContext): ReturnType<Acc
       if (held.stop !== null)
         waits.push({ about: "stopped", account: held.account, whose: "another_owner", stop: held.stop });
   return { owned, waits };
+}
+
+export async function ofCaller(state: AiState, ctx: CallContext): ReturnType<AccountsHeld["ofCaller"]> {
+  const used = await state.use.used(ctx);
+  const catalog = await catalogNow(state);
+  const { owned, waits } = waitsOf(state, ctx, catalog);
+  return {
+    owned: owned.map(({ owner, accounts }) => ({
+      owner,
+      accounts: accounts.map((held) => shown(state, catalog, used, held)),
+    })),
+    waits,
+  };
+}
+
+export async function waitingOf(state: AiState, ctx: CallContext): ReturnType<AccountsHeld["waitingOf"]> {
+  const catalog = await catalogNow(state);
+  const { owned, waits } = waitsOf(state, ctx, catalog);
+  const accounts = owned.flatMap((one) => one.accounts);
+  return { accounts: accounts.map((held) => ({ ...lineOf(catalog, held), exploring: held.exploring })), waits };
 }

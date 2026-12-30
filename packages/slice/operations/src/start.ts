@@ -19,7 +19,7 @@ import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { registerAuthority } from "@civicsmith/slice-looks";
 import { projectJoined, type SlotFilled } from "@civicsmith/slice-standing-acts";
-import type { MeetingClock, Operating, OperationsStart, RegistrationRefused } from "../contract.ts";
+import type { MeetingClock, Operating, OperationsStart, RegistrationRefused, WatchReliers } from "../contract.ts";
 import { consumersOf } from "./consuming.ts";
 import * as D from "./declare.ts";
 import { forgetterOf } from "./forget.ts";
@@ -75,6 +75,10 @@ function register(state: OperationsState): Detail | null {
 
 export const registerMeetingClock = (operating: Operating, clock: MeetingClock): Outcome<true, SlotFilled> =>
   fill(operating, "meetings", clock);
+
+// canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
+export const registerWatchReliers = (operating: Operating, reliers: WatchReliers): Outcome<true, SlotFilled> =>
+  fill(operating, "reliers", reliers);
 
 // canon:n3n7eb — Ask for a document to be monitored
 export function meetingsChanged(operating: Operating, open: Transaction, document: Id<string>): void {

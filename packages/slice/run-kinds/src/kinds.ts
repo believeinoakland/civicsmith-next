@@ -23,7 +23,7 @@ export const PART_USES: typeof PartUses = {
   // canon:px4gjz — In a planning run the assistant drafts no letter
   // canon:0gw5ah — A plan of where to look is a proposal, never a fetch
   // canon:edrpre — Who does what in Action: the member, the assistant and the system
-  // canon:n6hchy — Reaching a determination: a machine comparison, a member's outcome per norm
+  // canon:n6hchy — Reaching a determination: the evidence answers the norm's questions, and the outcome follows, norm by norm
   // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
   // It judges no pair: it reads all that the run is over, and a judgment may see the two sides alone.
   // canon:qtt0qv — The judgment sees only the two sides and their immediate context

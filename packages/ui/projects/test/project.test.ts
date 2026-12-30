@@ -105,6 +105,7 @@ const question = (more: object, reading: object) => ({
     idle: [],
     withheld: false,
     whole: true,
+    removed: [],
     ...reading,
   },
 });
@@ -117,6 +118,14 @@ test("a question shows its two badges, testimony beside only where there is some
   const strength = { capture: graded("B"), connection: { state: "undetermined" }, testimony: graded("D") };
   const { says } = shown({ evidence: yes(page([question({}, { strength })])) });
   assert.ok(says("screen.project.testimony-beside") && says(codeWord("basis", "inherited")));
+});
+
+// canon:tnxf4b — The removal of cited material is never silent
+test("a question's strength says what went of what it is read through, and nothing where nothing did", () => {
+  const removed = [{ went: "document", document: "INFO-9", on: "2026-12-20" }];
+  const says = (more: object) =>
+    shown({ evidence: yes(page([question({}, more)])) }).says("screen.subject.removed-with-document");
+  assert.deepEqual([says({ removed }), says({})], [true, false]);
 });
 
 test("a question the project concluded on says so, and that what it rests on moved", () => {

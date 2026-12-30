@@ -68,19 +68,24 @@ const text: Kind<TextBody> = {
 
     const pieces: readonly Piece[] = [...own, ...remarks, ...deletions, ...running];
     const hiding = new Hiding([body.styles, ...(masters === null ? [] : [masters.styles])]);
-    // What is drawn is hidden with the words it stands among and with the box around it, which is asked before it.
+    // What is drawn is hidden with the words it stands among and with the box around it. Boxes stand in one another as
+    // deep as a file makes them, so what is found is kept for each gone past.
     const unseen = new Map<Piece, boolean>();
+    const isHidden = ({ gone, standing, stretch }: Cover): boolean =>
+      gone || standing?.hidden === true || (stretch !== null && hiding.hides(stretch));
     const isUnseen = (piece: Piece): boolean => {
-      const known = unseen.get(piece) ?? (piece.cover !== null && covered(piece.cover));
-      unseen.set(piece, known);
-      return known;
+      const passed: Piece[] = [];
+      let hidden: boolean | undefined;
+      for (let at: Piece | null = piece; at !== null && hidden === undefined; at = at.cover?.piece ?? null) {
+        hidden = unseen.get(at);
+        if (hidden !== undefined) break;
+        passed.push(at);
+        if (at.cover !== null && isHidden(at.cover)) hidden = true;
+      }
+      for (const one of passed) unseen.set(one, hidden ?? false);
+      return hidden ?? false;
     };
-    const covered = ({ gone, standing, stretch, piece }: Cover): boolean =>
-      gone ||
-      standing?.hidden === true ||
-      (stretch !== null && hiding.hides(stretch)) ||
-      (piece !== null && isUnseen(piece));
-    for (const piece of pieces) isUnseen(piece);
+    const covered = (cover: Cover): boolean => isHidden(cover) || (cover.piece !== null && isUnseen(cover.piece));
     const parted: Element["place"][] = [];
     const of = (kind: Element["kind"]): readonly Element[] =>
       pieces

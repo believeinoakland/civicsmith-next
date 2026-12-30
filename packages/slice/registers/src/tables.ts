@@ -35,7 +35,8 @@ const data = (t: Creating): readonly Statement[] => [
   sql`CREATE TABLE ${t} (data INTEGER PRIMARY KEY, register TEXT NOT NULL, part TEXT NOT NULL, span TEXT NOT NULL, covers TEXT NOT NULL, keyed TEXT, UNIQUE (register, part, span))`,
 ];
 export const DATA = table("data", data);
-/** Every file by which something goes. `same` tells it among those of its part. What was read of it and what a member
+/** Every file by which something goes. `same` tells it among those of its part; it and `sha256` give way to marks
+ *  (`goneAs`) as the last document goes that had the file. What was read of it and what a member
  *  said of it stand apart, so that what they said can be taken back; `why` is a reason given for a lesser file.
  *  `document` goes with it, and `cut` says that something was left out of it as it arrived. Its number `n`, as that of its data, is drawn, since numbers given in turn would tell by
  *  their gaps of files that only a hidden project read. */
@@ -151,7 +152,7 @@ export const MOVED = table("moved", (t) => [
 /** Every file kept, once it was filed: by which reading, and which of its files it is; the file its rows were read from;
  *  its document; where it stands; its columns, and the headings left out as it arrived; how many lines it has, its
  *  headings and the lines of rows removed since among them; and what it brought. `searched` names its index among the
- *  derived files. `redacted` is the ground its document went on where a member's own copy stands in its place, until
+ *  derived files. Both digests are `NULL` once it is expunged. `redacted` is the ground its document went on where a member's own copy stands in its place, until
  *  that is read for the rows it still has. */
 export const KEPT_FILE = table(
   "kept_file",
@@ -207,7 +208,7 @@ export const LET_GO = table(
 
 // ---- what may not come in again ----
 
-/** The random number that a register's marks are keyed by. */
+/** The random number that a register's marks are keyed by, those of rows and of files. */
 export const BAR_KEY = table(
   "bar_key",
   (t) => [sql`CREATE TABLE ${t} (register TEXT PRIMARY KEY, secret TEXT NOT NULL)`],

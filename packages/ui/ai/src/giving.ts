@@ -71,14 +71,16 @@ export const limitsFor = (way: ConnectWay) => (WAYS[way].limits ? KEYHOLDER_LIMI
 
 /** What the page keeps of a connecting under way: the way chosen; the form a key is given by, answered once, with the account that
  *  waits for it; the sign-in
- *  begun; and what became, with the provider, of what an account connected again presented before. */
+ *  begun; what became, with the provider, of what an account connected again presented before; and what came of the last
+ *  test of the connection. */
 export type Giving = {
   readonly way: string;
   readonly key: { readonly form: SecretForm; readonly account: AiAccount } | null;
   readonly signIn: SignInShown | null;
   readonly before: Answer<"finishSignIn">["before"] | null;
+  readonly tested: Answer<"testConnection"> | null;
 };
-export const NOT_BEGUN: Giving = { way: "", key: null, signIn: null, before: null };
+export const NOT_BEGUN: Giving = { way: "", key: null, signIn: null, before: null, tested: null };
 
 /** What is connected: a plan for an owner, or an account again; and what the page does once something came of it. */
 export type Connected = {

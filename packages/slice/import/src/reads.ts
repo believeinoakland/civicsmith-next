@@ -4,7 +4,8 @@ import type { DocumentUnknown, InformationId } from "@civicsmith/intake-capture"
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
-import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
+import { type Actor, type FilesUnavailable, type Row, sql } from "@civicsmith/kernel-store";
+import { capturesOf, listsOf } from "@civicsmith/slice-case-document";
 import {
   armImportsHeld,
   documentInHand,
@@ -14,6 +15,7 @@ import {
   type FindingInHand,
   fileDocuments,
   type MoveNumber,
+  materialsInHand,
   moveNumbered,
 } from "@civicsmith/slice-import-keeping";
 import type * as C from "../contract.ts";
@@ -33,9 +35,10 @@ import {
   refOf,
 } from "./held.ts";
 import { drawn } from "./ids.ts";
+import { MATERIALS_SHOWN } from "./limits.ts";
 import { type Answer, accept, refuse } from "./outcome.ts";
 import { batches, orderAfter, pageOf, placed } from "./positions.ts";
-import { actRefused, ImportState } from "./state.ts";
+import { actRefused, ImportState, isSession } from "./state.ts";
 import { ACCEPTED, DONE } from "./tables.ts";
 import { keepDone, ofEdition } from "./telling.ts";
 import { keepWords, wordsOfAct } from "./texts.ts";
@@ -195,8 +198,23 @@ export async function editionsOfDocumentRun(
 }
 
 // canon:hps4gm — No case file is "import-only": it always carries the complete edition
-export const importedDocument: typeof C.importedDocument = (importing, ctx, at) =>
-  documentInHand(ImportState.of(importing).given.held, ctx, at);
+export const importedDocument: typeof C.importedDocument = async (importing, ctx, at) => {
+  if (!isSession(ctx)) return refuse("not_a_session");
+  const read = await textRead(ImportState.of(importing), ctx, at);
+  if (!read.ok) return read;
+  const { edition, document, manifest } = read.value;
+  return accept({ document, sha256: edition.document, manifest });
+};
+/** An edition's signed text as it is read again, and which edition that is. */
+async function textRead(state: ImportState, ctx: CallContext, at: C.ImportedAsked) {
+  const first = editionAsked(state, at);
+  if (!first.ok) return first;
+  const read = await documentInHand(state.given.held, ctx, refOf(first.value));
+  if (!read.ok) return read;
+  // It may have been expunged meanwhile.
+  const asked = editionAsked(state, at);
+  return asked.ok ? accept({ ...read.value, edition: asked.value }) : asked;
+}
 
 // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
 export async function fileRun(
@@ -261,6 +279,48 @@ export async function findingsRun(
   const flags = flagsNow(state, ctx, edition.id, isCiting);
   const rows = placed(findingsHeld(state, edition), from.value);
   return accept(await pageOf(state, list, rows, limitOf(limit), ({ is }) => findingShown(state, edition, is, flags)));
+}
+
+// canon:cz5tcg — Leg
+// canon:tnxf4b — The removal of cited material is never silent
+export async function reasonsRun(
+  state: ImportState,
+  ctx: CallContext,
+  { at, finding, after, limit }: OfEdition & { readonly finding: string },
+): Answer<
+  C.ImportPage<C.ImportedReason>,
+  C.EditionRefused | C.ImportedFindingUnknown | C.PositionMalformed | C.TextLost | FilesUnavailable
+> {
+  const read = await textRead(state, ctx, at);
+  if (!read.ok) return read;
+  const { document, edition } = read.value;
+  const lists = listsOf(document);
+  const [held, stated] = [findingHeld(state, edition, finding), lists.answering.get(finding as Id<"INQ">)];
+  if (held === null || stated === undefined)
+    return refuse("imported_finding_unknown", { items: [finding as Id<string>] });
+  const list = ["reasons", edition.id, finding];
+  const from = orderAfter(state, list, after, 0);
+  if (!from.ok) return from;
+  return accept(
+    await pageOf(state, list, placed(stated.legs, from.value), limitOf(limit), ({ n, is }): C.ImportedReason => {
+      const { target } = is;
+      const on = target.kind === "inquiry" ? lists.answering.get(target.inquiry) : undefined;
+      const captures = capturesOf(lists, is);
+      const ours = on === undefined ? null : findingHeld(state, edition, on.inquiry);
+      return {
+        leg: n - 1,
+        states: is as C.ImportedReason["states"],
+        finding: on === undefined || ours === null ? null : { ref: ours.ref, key: on.key, claim: on.claim },
+        calculates:
+          target.kind === "calculation" ? (lists.calculations.get(target.calculation)?.question ?? null) : null,
+        materials: {
+          all: captures.length,
+          first: materialsInHand(state.given.held, edition.id, captures.slice(0, MATERIALS_SHOWN)),
+        },
+        taken: held.taken.filter(({ material }) => captures.includes(material)),
+      };
+    }),
+  );
 }
 
 // canon:t5sg25 — A citation names an edition, and is never silently redirected

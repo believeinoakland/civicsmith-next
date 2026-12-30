@@ -95,6 +95,12 @@ export class Credentials {
     return row !== null && Number(row.active) === 1;
   }
 
+  /** Whether the member administers the team now, read as `active` is. */
+  administers(member: string): boolean {
+    const row = this.one(sql`SELECT administrator FROM ${MEMBERS_EXPOSURE} WHERE member = ${member}`);
+    return row !== null && Number(row.administrator) === 1;
+  }
+
   /** Whether the member is active. Where a member holds the handle and is not, it first ends what their credentials
    *  still hold open: their sessions, the AI credentials minted to act for them, their open reset links, and the
    *  outside secrets sealed as their own, credentials the writer and none of them named for an actor's act.

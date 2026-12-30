@@ -3,9 +3,17 @@
 import { openOriginal, safeCopyBytes } from "@civicsmith/intake-file-safety";
 import { joinSourceSignIn } from "@civicsmith/intake-member-sign-ins";
 import { safeViewBytes, waitingViewBytes } from "@civicsmith/intake-safe-views";
-import { type CredentialUnknown, type ResolveCode, signIn, signOut } from "@civicsmith/kernel-credentials";
+import {
+  type CredentialUnknown,
+  type ResolveCode,
+  resetPassword,
+  signIn,
+  signOut,
+} from "@civicsmith/kernel-credentials";
 import { canonicalJson, type Id, type JsonValue, type Outcome, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { admitCaller, type BrowserHint, type CallContext, describeOp, offered, serve } from "@civicsmith/kernel-ops";
+import { writeCompleteEdition } from "@civicsmith/slice-case-document";
+import { importedDocument } from "@civicsmith/slice-import";
 import {
   openPublic,
   type PublicFile,
@@ -56,6 +64,9 @@ const PIECE = 4 * 1024 * 1024;
 
 const nameOf = (op: Parameters<typeof describeOp>[0]): string => describeOp(op).name;
 const [SIGN_IN, SIGN_OUT] = [nameOf(signIn), nameOf(signOut)];
+/** The calls that a browser's mark goes with, whatever the page says of one. */
+// canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
+const TAKES_MARK: ReadonlySet<unknown> = new Set([SIGN_IN, nameOf(resetPassword)]);
 
 /** The calls of the package that puts a copy back, the only ones answered meanwhile. */
 const PUTTING_BACK: ReadonlySet<unknown> = new Set(
@@ -90,6 +101,12 @@ const GUARDS = {
   "content-security-policy": "default-src 'none'; sandbox",
   "cross-origin-resource-policy": "same-origin",
 } as const;
+
+/** What a page that Civicsmith wrote itself carries in their place: its own style stands in it, and nothing else may. */
+const WRITTEN_HERE = {
+  "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+} as const;
+const HTML = "text/html; charset=utf-8";
 
 const STATUS: Readonly<Partial<Record<PlaneCode | PublicRefusal, number>>> = {
   request_malformed: 400,
@@ -133,6 +150,8 @@ function streamOf(bytes: AsyncIterable<Uint8Array>): ReadableStream<Uint8Array> 
 declare const FixedLengthStream: new (size: number) => TransformStream<Uint8Array, Uint8Array>;
 
 type Opened = {
+  /** Whether it is a page that Civicsmith wrote itself. */
+  readonly writtenHere?: true;
   readonly bytes: AsyncIterable<Uint8Array>;
   readonly size: number | null;
   readonly mediaType: string;
@@ -169,7 +188,8 @@ async function* rest(
 
 const COOKIE = "__Host-civicsmith";
 /** What the browser holds to be known by at a later sign-in (`kernel/credentials`' `BrowserMark`), for as long as a
- *  browser keeps a cookie. Kept from the page as the session is, and sent on with a sign-in alone. */
+ *  browser keeps a cookie. Kept from the page as the session is, and sent on with a sign-in and a reset link
+ *  alone. */
 const BROWSER_COOKIE = "__Host-civicsmith-browser";
 const DAY = 86_400;
 const cookieOf = (session: string, more = "", name = COOKIE): string =>
@@ -375,10 +395,10 @@ async function ask(instance: Instance, request: Request, asked: Loose): Promise<
   const { headers } = request;
   const from = (name: string) => headers.get(name) ?? undefined;
   const { credential } = presented(headers);
-  const isSigningIn = asked.op === SIGN_IN && isObject(asked.args);
+  const takesMark = TAKES_MARK.has(asked.op) && isObject(asked.args);
   const said = await serve(instance.ops, {
     op: asked.op,
-    args: isSigningIn ? { ...(asked.args as Loose), browser: cookieIn(headers, BROWSER_COOKIE) } : asked.args,
+    args: takesMark ? { ...(asked.args as Loose), browser: cookieIn(headers, BROWSER_COOKIE) } : asked.args,
     dryRun: asked.dryRun,
     target: asked.target,
     password: asked.password,
@@ -473,6 +493,15 @@ const FILES: Files = {
       value: { bytes: rest(bytes, size, more), size, mediaType: "application/octet-stream", saveAs: copy },
     };
   },
+  // canon:hps4gm — No case file is "import-only": it always carries the complete edition
+  imported_edition: async ({ importing }, ctx, at) => {
+    const read = await importedDocument(importing, ctx, at);
+    if (!read.ok) return read;
+    const { document, sha256, manifest } = read.value;
+    const page = new TextEncoder().encode(writeCompleteEdition(document, sha256, manifest.keys, manifest.displayName));
+    const bytes = rest(page, page.length, async () => null);
+    return { ok: true, value: { bytes, size: page.length, mediaType: HTML, saveAs: null, writtenHere: true } };
+  },
 };
 
 const isText = (value: unknown): boolean => typeof value === "string";
@@ -493,6 +522,7 @@ const FIELDS: {
   waiting_view: { item: isText },
   picture: { document: isText, place: (value) => value !== undefined },
   copy: { document: isText, copy: isText },
+  imported_edition: { imported: isText, edition: (value) => Number.isSafeInteger(value) && Number(value) >= 1 },
 };
 
 const isAsked = (kind: keyof FileAskedOf, asked: unknown): boolean =>
@@ -503,10 +533,14 @@ async function file(instance: Instance, request: Request, url: URL): Promise<Res
   const asked = parsed(url.searchParams.get("asked") ?? "");
   if (!Object.hasOwn(FILES, kind)) return refused("path_unknown");
   if (request.method !== "GET" || !isAsked(kind as keyof FileAskedOf, asked)) return refused("request_malformed");
+  // canon:e7763z — Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
+  // A browser that doesn't say where it will show the page is not given it.
+  if (kind === "imported_edition" && request.headers.get("sec-fetch-dest") !== "iframe")
+    return refused("request_malformed");
   const open = FILES[kind as keyof FileAskedOf] as Files["original"];
   return admitted(instance, request, async (ctx) => {
     const opened = await open(instance, ctx, asked as never);
-    return opened.ok ? fileAnswer(opened.value, {}) : told(opened as Told);
+    return opened.ok ? fileAnswer(opened.value, opened.value.writtenHere ? WRITTEN_HERE : {}) : told(opened as Told);
   });
 }
 
@@ -531,7 +565,7 @@ export async function publicFile(file: PublicFile, headers: Readonly<Record<stri
   const mediaType = inPage ? file.media : "application/octet-stream";
   return fileAnswer(
     { bytes: rest(first.value, size, more), size, mediaType, saveAs: inPage ? null : file.name },
-    { ...headers, ...lacking(file) },
+    { ...headers, ...(inPage && file.media === HTML && WRITTEN_HERE), ...lacking(file) },
   );
 }
 

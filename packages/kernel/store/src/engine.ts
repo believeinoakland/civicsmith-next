@@ -34,6 +34,53 @@ export function asEngine(binding: unknown): Engine | null {
   return usable ? (binding as Engine) : null;
 }
 
+/** An engine that tells how much was done through it: `writes` has grown wherever a statement changed anything, or what
+ *  one had changed was undone. */
+export type CountedEngine = Engine & { readonly writes: number };
+
+// Dropping a table takes its rows, and the engine counts none as written.
+const DROPS = /\bDROP\s+TABLE\b/i;
+// A view holds no row, and the store makes one where an exposure is first read.
+const MAKES_VIEW = /^\s*CREATE\s+VIEW\b/i;
+// A statement of these that fails may leave what it had changed before (`OR FAIL`), or undo all that was open
+// (`OR ROLLBACK`).
+const CHANGES = /\b(?:INSERT|UPDATE|DELETE|REPLACE\s+INTO)\b/i;
+
+/** Takes an engine and returns it with its writes counted, whichever way each is made, so that no writer of the store's
+ *  has to say that it wrote. The engine has changed all that a statement changes once it gave the cursor. */
+// canon:jc5qp7 — What a call has worked out is kept for that call, and worked out anew only after a write
+export function counted(engine: Engine): CountedEngine {
+  let writes = 0;
+  return {
+    get writes() {
+      return writes;
+    },
+    sql: {
+      exec(query, ...bindings) {
+        try {
+          const cursor = engine.sql.exec(query, ...bindings);
+          if (cursor.rowsWritten > 0 ? !MAKES_VIEW.test(query) : DROPS.test(query)) writes++;
+          return cursor;
+        } catch (error) {
+          if (CHANGES.test(query)) writes++;
+          throw error;
+        }
+      },
+    },
+    transactionSync(work) {
+      const before = writes;
+      try {
+        return engine.transactionSync(work);
+      } catch (error) {
+        if (writes !== before) writes++;
+        throw error;
+      }
+    },
+    get: (key) => engine.get(key),
+    put: (key, value) => engine.put(key, value),
+  };
+}
+
 /** Whether a value is one a statement may bind or a row may hold. */
 export function isSqlValue(value: unknown): value is SqlValue {
   return (

@@ -2,6 +2,7 @@
 // instance's placings and of the stages one item stands in.
 import { canonicalJson, type Id, type Instant, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { type Actor, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { EntityId, Page } from "@civicsmith/substrate-entities";
@@ -12,6 +13,7 @@ import { parsePlacingsIn, parsePlacingsOf, parseTakeOut } from "./declare.ts";
 import { tell } from "./feed.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { definition, eventByAct, instanceOf, standsAs } from "./progressions.ts";
+import { placedRemoved } from "./removed.ts";
 import { endCounted } from "./scan.ts";
 import { idText, json, memberReason, text, textOrNull } from "./shapes.ts";
 import { type CalendarState, runIn } from "./state.ts";
@@ -99,7 +101,10 @@ export async function placingsInRun(
   state: CalendarState,
   ctx: CallContext,
   given: unknown,
-): Answer<Page<StagePlacing>, "arguments_malformed" | "progression_unknown" | "entity_unknown" | "position_malformed"> {
+): Answer<
+  Page<StagePlacing> & { readonly removed: readonly RemovedNote[] },
+  "arguments_malformed" | "progression_unknown" | "entity_unknown" | "position_malformed"
+> {
   const args = parsePlacingsIn(given);
   if (!args.ok) return args;
   const { after, limit } = args.value;
@@ -122,14 +127,15 @@ export async function placingsInRun(
   const seen = ({ row }: { readonly row: Row }) => standsAs(state, ctx, text(row.item)) !== null;
   const last = after === null ? -1 : made.findIndex((one) => one.position === after && seen(one));
   if (after !== null && last < 0) return refuse("position_malformed");
+  const removed = after === null ? placedRemoved(state, ctx, { entity, progression: def.key }) : [];
   const page: typeof made = [];
   for (const one of made.slice(last + 1)) {
     if (!seen(one)) continue;
     if (page.length === limit)
-      return accept({ items: page.map(({ row }) => placingOf(row)), next: page.at(-1)?.position ?? null });
+      return accept({ items: page.map(({ row }) => placingOf(row)), next: page.at(-1)?.position ?? null, removed });
     page.push(one);
   }
-  return accept({ items: page.map(({ row }) => placingOf(row)), next: null });
+  return accept({ items: page.map(({ row }) => placingOf(row)), next: null, removed });
 }
 
 /** The entity, progression and stage a position of `placingsOf` names, `null` for the start, or `undefined` where the

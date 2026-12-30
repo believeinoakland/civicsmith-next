@@ -498,6 +498,14 @@ export function begin(state: DurableObjectState, env: CasesEnv) {
     return all;
   }
 
+  /** A page of what one producer puts before a member, after a position it gave. */
+  async function itemsAfter(who: Who, name: string, after: string | null, limit: number) {
+    const read = value(
+      await readItemsAfter(itemReader(catalog), await as(who), name, after, limit, new Promise(() => {})),
+    );
+    return read.answered ? read : assert.fail(`the items of ${name} were not answered: ${read.failure}`);
+  }
+
   /** The tables of a package in which a text stands anywhere: none, once it was expunged. */
   function keeps(of: PackageDeclaration, text: string): readonly string[] {
     const words = of.name.replace("@civicsmith/", "").replaceAll("-", "_");
@@ -560,6 +568,7 @@ export function begin(state: DurableObjectState, env: CasesEnv) {
     settle,
     pass,
     items,
+    itemsAfter,
     keeps,
     /** Purges the whole store, or the rows of one bundle. */
     purge: async (bundle: string | null): Promise<void> => {

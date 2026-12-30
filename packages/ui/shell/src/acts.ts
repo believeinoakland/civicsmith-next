@@ -153,6 +153,7 @@ const MODES: Readonly<Record<Exclude<OpDescription["applies"], "one">, Phrase>> 
 const asksOf = (op: OpDescription, options: AnyActOptions, at: Standing) => ({
   reason: asksReason(op, options.reason),
   password: options.password === true || op.asksPassword === "always" || at.wantsPassword,
+  warns: options.warns !== undefined,
 });
 
 const sameWords = (one: readonly Phrase[], other: readonly Phrase[]): boolean =>
@@ -239,7 +240,7 @@ export class Acts {
 
     const does = several(
       words === null ? nothing : sayIt(words.does),
-      ...opens.flatMap((one) => [{ is: "text", text: " " } as const, sayIt(one)]),
+      ...[...opens, ...(options.warns ?? [])].flatMap((one) => [{ is: "text", text: " " } as const, sayIt(one)]),
     );
     const at = this.#standing.get(key);
     const needs = this.#needsOf(op, options);
@@ -312,7 +313,10 @@ export class Acts {
     // canon:4fd37n — Every act's button says what the act does and how it fits first, with its weight after
     // canon:zwsd4k — The scale is explained once, the first time a member opens a marked button's explanation
     const says = guidance(
-      several(element("b", {}, [sayIt(label)]), { is: "text", text: ": " }, does),
+      // An op that only reads has no words of its own for what it does.
+      actWords(op) === null
+        ? element("b", {}, [sayIt(label)])
+        : several(element("b", {}, [sayIt(label)]), { is: "text", text: ": " }, does),
       ...(weight === "reversible" ? [] : [weightMeans(weight)]),
       ...(op.weight?.neverUndone === true ? [sayIt("mark.never-undone.means")] : []),
       ...(outside ? [sayIt("mark.outward.means")] : []),

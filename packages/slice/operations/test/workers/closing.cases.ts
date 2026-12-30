@@ -87,7 +87,7 @@ export const Cases = casesObject({
       const stands = await w.done("ann", watchDocument, { document: again, project: null, ...asked });
       assert.deepEqual([stands.watch.watch, stands.watch.against, stands.stood], [team.watch, again, false]);
     },
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "expunging a limited document stops only what is judged against it, and closes nothing": async (state, env) => {
     const w = await world(state, env);
     const open = await w.fetched("ann", MINUTES, TEXT);
@@ -101,7 +101,7 @@ export const Cases = casesObject({
     assert.deepEqual([standing(id(team.watch))?.ended, standing(id(own.watch.watch))?.ended], [false, true]);
     assert.equal(standing(id("NREQ-1")), null);
   },
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "what rests on a document outside its projects is named, a stopped act not among it, which is then shown to who sees the document alone":
     async (state, env) => {
       const w = await world(state, env);

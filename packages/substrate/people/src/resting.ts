@@ -87,7 +87,7 @@ class Outside {
   }
 }
 
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function peopleOutside(people: People): OutsideReader {
   const state = PeopleState.of(people);
   return (asked) => {
@@ -101,7 +101,7 @@ export function peopleOutside(people: People): OutsideReader {
   };
 }
 
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function peopleResting(people: People): RestingReader {
   const state = PeopleState.of(people);

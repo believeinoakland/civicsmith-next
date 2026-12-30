@@ -10,6 +10,9 @@
       "path": "../../found/jurisdictions"
     },
     {
+      "path": "../../found/passages"
+    },
+    {
       "path": "../../intake/file-safety"
     },
     {
@@ -23,6 +26,9 @@
     },
     {
       "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/passages"
     },
     {
       "path": "../../kernel/provenance"
@@ -65,6 +71,9 @@
     },
     {
       "path": "../determinations"
+    },
+    {
+      "path": "../filing-templates"
     },
     {
       "path": "../filings"

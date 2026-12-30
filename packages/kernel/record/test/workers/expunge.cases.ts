@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { type Id, type ObjectTypeName, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import * as kernelStore from "@civicsmith/kernel-store";
 import {
   askHold,
   bindPackage,
@@ -14,15 +15,19 @@ import {
   tombstones,
 } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { putBack, takeCopy } from "@civicsmith/workers-test/copies";
 import {
   addressAnnotation,
   agedFlags,
   annotate,
   bindRecordPackage,
   bundleHistory,
+  bundlesGaveWay,
   classifyDivergence,
   declareMechanicalOperation,
   deleteBundle,
+  expungedAt,
+  expungedSeen,
   expungeHistory,
   focusOf,
   type HistoryExpunging,
@@ -31,16 +36,20 @@ import {
   type Promoted,
   type Promotion,
   promote,
+  RECORD_PACKAGE,
   readBundle,
   readFile,
   registerFileReferences,
   registerFocusReader,
+  registerProjectReader,
   registerUseReader,
+  releaseRestriction,
   replaceOriginal,
   type VersionKey,
   wholeExpunging,
 } from "../../contract.ts";
 import {
+  actor,
   bindTerms,
   cites,
   documentOf,
@@ -51,6 +60,7 @@ import {
   MEMO,
   MEMO_TYPE,
   PROJECT_A,
+  PROJECT_B,
   pkg,
   refusedWith,
   value,
@@ -668,5 +678,71 @@ export const Cases = casesObject({
         ["court_order", "confidential"],
       );
       assert.ok(Date.parse(String(gone[0]?.at)) < Date.parse(String(gone[1]?.at)));
+    },
+
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+  "when a bundle expunged whole went is told to whoever could see it then, and to nobody once it is purged, in a copy put back too":
+    async (s) => {
+      const start = async () => {
+        const w = await world(s);
+        value(registerHoldCheck(w.store, async () => false));
+        value(registerProjectReader(w.record, () => ({ owners: [actor("ann")] })));
+        return w;
+      };
+      const old = await start();
+      const note = (restrictedTo?: readonly Id<string>[]) =>
+        value(writeNote(old, { ...(restrictedTo && { restrictedTo }), ctx: old.ctx.scheduler })) as Promoted;
+      const both = [PROJECT_A, PROJECT_B];
+      const [open, limited, keptAway, released, purged] = [note(), note([PROJECT_A]), note(both), note(both), note()];
+      const [deleted, inPart, standing] = [note(), note(), note()];
+      const giving = { bundle: released.bundle, base: released.version, reason: "It is public." };
+      value(inTx(old.notesStore, (tx) => releaseRestriction(old.notes, tx, old.ctx.ann, giving)));
+      revise(old, inPart, "later words");
+      value(await expunging(old, { bundle: inPart.bundle, versions: [inPart.version] }));
+
+      const all = [open, limited, keptAway, released, purged, deleted, inPart, standing].map(({ bundle }) => bundle);
+      const told = (w: World, ctx: CallContext) => all.map((one) => expungedSeen(w.notes, ctx, one));
+      const whole = (w: World, ctx: CallContext) => all.map((one) => bundlesGaveWay(w.notes, ctx).has(one));
+      assert.deepEqual(whole(old, old.ctx.ann), Array(8).fill(false));
+      old.clock.advance(1000);
+      const at = "2026-12-21T09:30:01.250Z";
+      for (const { bundle, version } of [open, limited, keptAway, released, purged, deleted])
+        value(
+          inTx(old.notesStore, (tx) =>
+            deleteBundle(old.notes, tx, old.ctx.scheduler, { bundle, base: version, reason: "It may not be held." }),
+          ),
+        );
+      old.clock.advance(1000);
+      for (const { bundle } of [open, limited, keptAway, released, purged])
+        value(
+          await askHold(old.notesStore, { form: "bundle", bundle }, (hold) =>
+            inTx(old.notesStore, (tx) =>
+              expungeHistory(old.notes, tx, old.ctx.ann, { bundle, versions: "every", ground, hold }),
+            ),
+          ),
+        );
+      assert.deepEqual(whole(old, old.ctx.ann), [true, true, true, true, true, false, false, false], "in one call");
+      assert.deepEqual(told(old, old.ctx.ann), [at, at, at, at, at, null, null, null], "by its deletion's instant");
+      const store = value(parseStoreName("oakland-team"));
+      value(await purge(old.store, store, { form: "bundle", bundle: purged.bundle }));
+      const judged = (w: World) => {
+        assert.deepEqual(
+          all.map((one) => expungedAt(w.notes, one)),
+          [at, at, at, at, null, null, null, null],
+        );
+        assert.deepEqual(told(w, w.ctx.ann), [at, at, at, at, null, null, null, null]);
+        assert.deepEqual(told(w, w.ctx.bo), [at, null, at, at, null, null, null, null]);
+        // It sees project A, and what is of project B is kept from it.
+        assert.deepEqual(told(w, w.ctx.run), [at, at, null, at, null, null, null, null]);
+      };
+      judged(old);
+      const copy = takeCopy(kernelStore, s, old.store, RECORD_PACKAGE.name);
+      await s.storage.deleteAll();
+      const w = await start();
+      putBack(kernelStore, w.store, RECORD_PACKAGE.name, copy);
+      judged(w);
+      assert.deepEqual(whole(w, w.ctx.ann), [true, true, true, true, false, false, false, false]);
     },
 });

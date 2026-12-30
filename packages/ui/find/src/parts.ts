@@ -9,6 +9,7 @@ import {
   gap,
   grade,
   identifier,
+  type Liking,
   layout,
   link,
   type Missing,
@@ -17,6 +18,8 @@ import {
   paragraph,
   press,
   type Reading,
+  type RemovedFrom,
+  removedSaid,
   said,
   screenAddress,
   tag,
@@ -56,6 +59,17 @@ export const asText = (given: { readonly charAt: unknown }): string => given as 
 
 /** What is asked only at times, as it stands: still awaited where it was asked just now. */
 export const asked = <T>(reading: Reading<T> | undefined): Reading<T> => reading ?? { is: "waiting" };
+
+/** That something read in a letter was removed, beside what may lack it. */
+export const wentFrom = (
+  { liking }: { readonly liking: Pick<Liking, "language"> },
+  removed: readonly RemovedFrom[],
+): View | null =>
+  removedSaid(
+    removed,
+    (letter) => screenAddress(["app", "document", ":subject"], { subject: letter }),
+    liking.language,
+  );
 
 export const space = called(" ");
 /** Several said one after another, a separator between each two. */

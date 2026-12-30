@@ -121,11 +121,12 @@ function cellsNamed(place: unknown, { lines, columns }: KeptRow) {
   return at === Number(end) && at >= 2 && at <= lines && upTo <= columns.length ? { line: at, from, upTo } : null;
 }
 
-/** A register's file as it is told outside the team; `isCut` where something was left out of it as it arrived. */
+/** A register's file as it is told outside the team; `isCut` where something was left out of it as it arrived. Of one that
+ *  has no fingerprint any more the size, by which its content could be tested too, isn't told either. */
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
 function traveling(told: C.SourceFile, isCut: boolean): C.FileTraveling {
   const { data, origin, inside, of, confirmed, dated, standing, ...file } = told;
-  const isTold = of !== "answer" || !isCut;
+  const isTold = file.sha256 !== null && (of !== "answer" || !isCut);
   return {
     data,
     origin,
@@ -352,7 +353,7 @@ export const rowPlaces: typeof C.rowPlaces = (registers) => {
 
 /** What rests on a document that is to be limited to projects: the kept files with rows taken from it, which are the
  *  whole team's, and what is being kept of it, named by the document it comes from. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const registersResting: typeof C.registersResting = (registers) => {
   const state = State.of(registers);
   return (documents) => {

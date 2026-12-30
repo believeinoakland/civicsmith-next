@@ -6,14 +6,14 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { askHold, sql } from "@civicsmith/kernel-store";
 import { addressesTried } from "@civicsmith/slice-run-web";
 import type * as C from "../contract.ts";
-import { type Counted, counted, countsWhatWasSeen } from "./read.ts";
+import { type Counted, counted, countsWhatWasSeen, webIsOld } from "./read.ts";
 import { type Answer, answersOf, overSeen, type Run, type WaitKept } from "./runs.ts";
 import { spentBy } from "./spent.ts";
 import type { State } from "./state.ts";
 import { MOVED } from "./tables.ts";
 import { accept, asText, must, refuse } from "./values.ts";
-import { askedTold } from "./without.ts";
-import { KEPT_FOR, wordsOf } from "./words.ts";
+import { addressTold, askedTold } from "./without.ts";
+import { KEPT_FOR } from "./words.ts";
 
 /** Whether a litigation hold covers the project a run is over, or can't be asked; a run over none belongs to none. */
 export const isHeld = async (state: State, run: Pick<Run, "project">): Promise<boolean> =>
@@ -25,17 +25,30 @@ export const isHeld = async (state: State, run: Pick<Run, "project">): Promise<b
 const endTold = (end: C.RunEnd, { hidden }: Counted): C.RunEnd =>
   end.why === "bound" && end.bound !== null && hidden && countsWhatWasSeen(end.bound) ? { ...end, bound: null } : end;
 
-const waitTold = (state: State, run: Run, answer: number, wait: WaitKept): C.RunWait =>
-  wait.for === "login" ? { ...wait, address: wordsOf(state, run, answer, "address") ?? "" } : wait;
+/** An account that stopped a run, as its member is told it: whose it is only where they see that project now. */
+// canon:m8v6tg — A refusal never names a project the caller cannot see
+const stoppedTold = (state: State, ctx: CallContext, by: C.StoppedBy | null): C.StoppedBy | null =>
+  by?.payer?.kind === "project" && overSeen(state, ctx, { kind: "project", item: by.payer.project }) === null
+    ? { ...by, payer: null }
+    : by;
+
+function waitTold(state: State, ctx: CallContext, run: Run, answer: number, wait: WaitKept, seen: Counted): C.RunWait {
+  if (wait.for === "login") return { ...wait, address: addressTold(state, ctx, run, answer, seen) };
+  return wait.for === "until" ? { ...wait, by: stoppedTold(state, ctx, wait.by) } : wait;
+}
 
 /** Where a run stands, in full, as its own member is told. */
-export function stateOf(state: State, run: Run, seen: Counted): C.AssistantRunState {
+export function stateOf(state: State, ctx: CallContext, run: Run, seen: Counted): C.AssistantRunState {
   const { end, work } = run;
-  if (end !== null) return { state: "ended", at: end.at, end: endTold(end.end, seen) };
+  if (end !== null) {
+    const told = endTold(end.end, seen);
+    const by = told.why === "refused" ? { by: stoppedTold(state, ctx, told.by) } : {};
+    return { state: "ended", at: end.at, end: { ...told, ...by } as C.RunEnd };
+  }
   const at = must(work === null ? refuse("absent") : accept(work), "a run that has not ended");
   if (at.state === "between") return { state: "between_readings", since: at.since };
   if (at.state === "waiting" && at.wait !== null)
-    return { state: "waiting", wait: waitTold(state, run, at.answer, at.wait), since: at.since };
+    return { state: "waiting", wait: waitTold(state, ctx, run, at.answer, at.wait, seen), since: at.since };
   const step = must(at.stepName === null ? refuse("absent") : accept(at.stepName), "the step of a run at work");
   return { state: "working", step, pass: at.pass };
 }
@@ -63,7 +76,7 @@ export async function shownRun(
   const seen = counted(state, ctx, run, last?.answer ?? 1);
   const spent = spentBy(state, run, last?.answer ?? 1);
   const amount = (bound: Bound) => (countsWhatWasSeen(bound) ? seen.did[bound] : spent[bound]);
-  const full = stateOf(state, run, seen);
+  const full = stateOf(state, ctx, run, seen);
   const own = async (): Promise<C.RunOwn> => {
     const goes = last === undefined ? null : goesAt(last);
     return {
@@ -81,7 +94,8 @@ export async function shownRun(
           to: asText(row.to_account),
           why: asText(row.why),
         })) as readonly unknown[] as C.RunOwn["moves"],
-      tried: addressesTried(state.given.web, ctx, id),
+      // Which of them the old file of a letter showed can't be told, so none is until what it showed is gone.
+      tried: webIsOld(state, run) ? [] : addressesTried(state.given.web, ctx, id),
       forgottenAt: goes === null || (await isHeld(state, run)) ? null : goes,
     };
   };

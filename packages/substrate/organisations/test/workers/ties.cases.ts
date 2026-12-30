@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   attestTies,
+  correctOffice,
   type DisclosedTie,
   declareTie,
   disclosedTies,
@@ -113,6 +114,31 @@ export const Cases = casesObject({
       assert.deepEqual(tiesConcerning(w.organisations, w.ctx.away, actor("bo"), [office]), []);
       assert.deepEqual(tiesConcerning(w.organisations, w.ctx.sessionless, actor("ann"), [office]), []);
     },
+
+  // canon:1ttscf — A case concerning the tied entity discloses the tie at the attribution level the member chooses
+  // canon:g8h2z0 — A member may disclose a declared tie to a project that concerns the tied entity, before publication, at the attribution level they choose
+  // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+  "a tie declared to an office that was corrected since is one to the office it really is, and to no other": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const [clerk, right, other] = [
+      await entity(w, "office", "Town Clerk"),
+      await entity(w, "office", "City Clerk"),
+      await entity(w, "office", "Harbor Office"),
+    ];
+    const { line } = await wrote(w, declareTie, tie(clerk));
+    const told = (office: typeof clerk) =>
+      tiesConcerning(w.organisations, w.ctx.ann, actor("ann"), [office]).map(({ id }) => id);
+    assert.deepEqual([told(clerk), told(right)], [[line], []]);
+    await wrote(w, correctOffice, { office: clerk, to: right }, w.ctx.admin);
+    assert.deepEqual([told(clerk), told(right), told(other)], [[line], [line], []]);
+    w.projects.set(PROJECT_A, { entities: [right], moneyFacts: [], published: false });
+    assert.equal(
+      (await wrote(w, discloseTie, { tie: line, project: PROJECT_A, attribution: "project" })).project,
+      PROJECT_A,
+    );
+  },
 
   // canon:ttfbje — A member's ties are seen by that member and by administrators
   "a member's ties are read for an administrator who is away, as they would read them": async (s) => {

@@ -18,7 +18,7 @@ const OTHER = "DOC-2026-0002";
 const resting = (w: World, ...documents: string[]) => entitiesResting(w.entities)(documents.map(doc));
 
 export const Cases = casesObject({
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a declared relation and an identifier rest on the document they cite, until they are withdrawn": async (s) => {
     const w = await world(s);
     const [person, body] = [await entity(w, "person", "Pat Lee"), await entity(w, "body", "Port Commission")];

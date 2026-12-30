@@ -274,7 +274,7 @@ async function makeClaimed(state: RenditionsState, ctx: CallContext, usable: Usa
         : { is: null, made: null, due: isUsed(state, document) ? state.now() : null },
     );
   const bytes = held.bytes ?? 0;
-  const is = await lookAt(state, ctx, document, { bytes, mediaType: held.mediaType });
+  const { is } = await lookAt(state, ctx, document, { bytes, mediaType: held.mediaType });
   if (is === null || !isUsable()) return leave(null, again);
   const of = madeOf(state, document, is);
   if (of === null) {

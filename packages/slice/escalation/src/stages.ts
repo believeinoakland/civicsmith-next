@@ -4,9 +4,9 @@ import { sql } from "@civicsmith/kernel-store";
 import { type ActionId, actionOf, type EntryId, kindNow } from "@civicsmith/slice-action";
 import type * as C from "../contract.ts";
 import { type AttachedSeen, attachedTo, waitingOf } from "./attached.ts";
+import { toldOf } from "./breach.ts";
 import { actionsResting } from "./courses.ts";
 import { edgesOf } from "./edges.ts";
-import { normsShown } from "./exit.ts";
 import { actionSeen, reasonShown, type Seen } from "./eyes.ts";
 import { keyOf, wholeLine } from "./line.ts";
 import type { State } from "./state.ts";
@@ -29,8 +29,9 @@ export function stagesOf(state: State, one: Seen): StagesShown {
   const { attached, withheld } = attachedTo(state, one);
   const waiting = waitingOf(state, one, attached);
   const evaluations = evaluationsOf(state, one);
-  const visible = normsShown(one.shown);
-  const shown = attached.map((of) => attachedShown(state, one, of, visible));
+  const { norms: told } = toldOf(state, one);
+  const line = new Set<string>(wholeLine(state, one).map(({ determination }) => determination));
+  const shown = attached.map((of) => attachedShown(state, one, of, { told, line }));
   return {
     edges: edgesOf({ state, one, attached, waiting }).map((edge) => edge.shown),
     attached: shown,
@@ -45,12 +46,18 @@ export function stagesOf(state: State, one: Seen): StagesShown {
 }
 
 // canon:vgb53y — A stage's timeline is the clock entries on its attached actions, each with its basis; a stage with none says so
-function attachedShown(state: State, one: Seen, of: AttachedSeen, visible: ReadonlySet<string>): C.Attached {
+function attachedShown(
+  state: State,
+  one: Seen,
+  of: AttachedSeen,
+  { told, line }: { readonly told: ReadonlyMap<string, unknown>; readonly line: ReadonlySet<string> },
+): C.Attached {
   const { act, action, stage, by, at, purpose, norms, office, held, dates } = of;
   return {
     ...{ action, stage, by, at, why: reasonShown(state, one.reader, act), purpose },
-    norms: norms.filter((norm) => visible.has(keyOf(norm))),
-    ...{ office, override: held.override },
+    norms: norms.filter((norm) => told.has(keyOf(norm))),
+    office,
+    states: held.states.filter(({ determination }) => line.has(determination)),
     dates: dates.map(({ action: _action, reminder: _reminder, ...date }) => date),
   };
 }

@@ -5,13 +5,14 @@
 // and inserts one space past a measured gap, and where the pen's advance cannot be established no gap is judged.
 
 import type { DocumentText, Marker, MarkerReason, PageText, PdfDictMap } from "../contract.ts";
-import { getBound } from "./bounds.ts";
+import { getBound, SAVED_WEIGHT } from "./bounds.ts";
 import { bytesToHex } from "./bytes.ts";
-import { type Token, textShowBytes, tokenize } from "./content.ts";
+import { TOKENIZE_COST, type Token, tokenize, unreadIn } from "./content.ts";
 import type { PdfDoc } from "./document.ts";
 import { bytesToCodes, type Font, FontCache, loadFont, nameOfIn } from "./fonts.ts";
 import { FORM_DEPTH_LIMIT, matrixOf, type PageContent, pageContent, pageResources, showsText } from "./pages.ts";
 import { readProducer } from "./producer.ts";
+import { Scope } from "./scope.ts";
 import { isRef, isStream } from "./values.ts";
 
 /** The most work a region's compute does before it gives the thread back, in units: a content token is one, a font's
@@ -40,6 +41,17 @@ export function slicerOf(tick: () => Promise<void>): Slicer {
   };
   return sl;
 }
+
+/** How many ranges of codes are compared at the cost of one byte read. */
+const RANGES_A_BYTE = 8;
+
+/** What a page's reading holds beside its content, in bytes: a marker, the same said again, and each character after the
+ *  first that one code stands for; a code itself is one. */
+const MARK_WEIGHT = 512;
+const MARK_AGAIN_WEIGHT = 8;
+const CHAR_WEIGHT = 4;
+/** The most glyphs whose places are kept, at some 100 bytes each: far more than an ordinary page shows. */
+const PLACED_MAX = 250_000;
 
 type Matrix = readonly number[];
 const IDENTITY: Matrix = Object.freeze([1, 0, 0, 1, 0, 0]);
@@ -192,16 +204,32 @@ export async function extractPageText(
       placed: null,
     };
   }
-  const pieceArray = wantPlaced ? new PieceArray() : null;
-  const pieces: PieceList | PieceArray = pieceArray ?? new PieceList();
+  let pieceArray = wantPlaced ? new PieceArray() : null;
+  let pieces: PieceList | PieceArray = pieceArray ?? new PieceList();
   const boxes: (Box | null)[] = [];
+  const undecodedCenters: (readonly [number, number])[] = [];
+  // A page of more glyphs than are placed keeps its text, and the words under its links are said not to be read.
+  const placeNoMore = (): void => {
+    if (pieceArray === null || boxes.length + undecodedCenters.length <= PLACED_MAX) return;
+    const list = new PieceList();
+    for (const piece of pieceArray.items) list.push(piece);
+    [pieces, pieceArray] = [list, null];
+    boxes.length = 0;
+    undecodedCenters.length = 0;
+  };
   const pushBox = (b: Box | null): void => {
-    if (wantPlaced) boxes.push(b);
+    if (pieceArray === null) return;
+    boxes.push(b);
+    placeNoMore();
   };
   const popBox = (): void => {
-    if (wantPlaced) boxes.pop();
+    if (pieceArray !== null) boxes.pop();
   };
-  const undecodedCenters: (readonly [number, number])[] = [];
+  const pushUndecoded = ({ c }: Box): void => {
+    if (pieceArray === null) return;
+    undecodedCenters.push(c);
+    placeNoMore();
+  };
   let unpositioned = 0;
   const undetermined: Marker[] = content.unread.map((reason) => marker(pageIdx, reason));
   // Identical markers are one frozen object: a page that shows ten thousand unmapped codes of one font holds one
@@ -210,6 +238,7 @@ export async function extractPageText(
   const mark = (reason: MarkerReason, font: string | null, codes: string, count: number): void => {
     const key = `${font ?? "\u0001"}\u0000${reason}\u0000${codes}\u0000${count}`;
     let m = markers.get(key);
+    grow(m ? MARK_AGAIN_WEIGHT : MARK_WEIGHT);
     if (!m) {
       m = Object.freeze(marker(pageIdx, reason, font, codes, count));
       markers.set(key, m);
@@ -222,14 +251,15 @@ export async function extractPageText(
 
   // The resources in scope move into a Form XObject's own and back; `scopeTag` keeps a form's direct font from sharing
   // a cache slot with a same-named direct font on the page.
-  let curResources = resources;
   let curFontDict = fontDict;
+  let curXObjects = resources ? doc.dictOf(resources.XObject) : null;
   let scopeTag = "";
   const getFont = async (name: string): Promise<Font | null> => {
     if (!curFontDict || !(name in curFontDict)) return null;
     const ref = curFontDict[name];
     const key = isRef(ref) ? `r${ref.n}` : `n${scopeTag}${name}`;
-    if (fontCache.has(key)) return fontCache.get(key) ?? null;
+    const had = fontCache.get(key);
+    if (had !== undefined) return had;
     const f = await loadFont(doc, ref);
     fontCache.set(key, f);
     if (slice && f?.toUni) await slice.add(Math.ceil(f.toUni.size / 8));
@@ -328,15 +358,24 @@ export async function extractPageText(
     const spacing = tc + (curFont?.width === 1 && code === 32 ? tw : 0);
     tmat = matMul([1, 0, 0, 1, (w0 * tfs + spacing) * th, 0], tmat);
   };
+  // Each code is looked for in every range that its font states for codes of several widths.
+  const spendCodes = (bytes: Uint8Array): void => {
+    const ranges = curFont?.spaces?.list.length ?? 0;
+    doc.objs.spend((bytes.length * ranges) / RANGES_A_BYTE);
+  };
   const advanceOver = (bytes: Uint8Array): void => {
     if (!penKnown) return;
     if (!curFont?.widths) {
       penKnown = false;
       return;
     }
-    const { codes, leftover } = bytesToCodes(bytes, curFont.width, curFont.spaces);
-    for (const code of codes) advanceOne(code);
-    if (leftover) penKnown = false;
+    spendCodes(bytes);
+    for (let from: number | null = 0; from !== null; ) {
+      const { codes, leftover, next } = bytesToCodes(bytes, curFont.width, curFont.spaces, from);
+      for (const code of codes) advanceOne(code);
+      if (leftover) penKnown = false;
+      from = next;
+    }
   };
   const advanceBy = (adj: number): void => {
     if (!penKnown) return;
@@ -361,9 +400,9 @@ export async function extractPageText(
     const fontName = font.baseFont ?? curFontName;
     if (!font.toUni) {
       // The text is undecodable and the advance is not: a width is looked up by code, so the run is still placed.
-      const before = wantPlaced && penKnown ? tmat.slice() : null;
+      const before = pieceArray !== null && penKnown ? tmat.slice() : null;
       advanceOver(bytes);
-      if (before && penKnown) undecodedCenters.push(glyphBox(before, tmat).c);
+      if (before && penKnown) pushUndecoded(glyphBox(before, tmat));
       else unpositioned += Math.ceil(bytes.length / (font.width || 1));
       endRun();
       mark(
@@ -374,16 +413,32 @@ export async function extractPageText(
       );
       return;
     }
-    const { codes, lens, leftover } = bytesToCodes(bytes, font.width, font.spaces);
+    spendCodes(bytes);
+    let left = 0;
+    for (let from: number | null = 0; from !== null; ) {
+      const { codes, lens, leftover, next } = bytesToCodes(bytes, font.width, font.spaces, from);
+      showCodes(font, fontName, codes, lens);
+      left = leftover;
+      from = next;
+    }
+    endRun();
+    if (left) {
+      penKnown = false;
+      inkValid = false;
+      mark("code-width-misaligned", fontName, bytesToHex(bytes.slice(bytes.length - left)), left);
+    }
+  };
+  const showCodes = (font: Font, fontName: string | null, codes: number[], lens: number[]): void => {
+    grow(codes.length);
     for (let ci = 0; ci < codes.length; ci++) {
       const code = codes[ci]!;
-      const before = wantPlaced && penKnown ? tmat.slice() : null;
+      const before = pieceArray !== null && penKnown ? tmat.slice() : null;
       advanceOne(code);
       const box = before && penKnown ? glyphBox(before, tmat) : null;
       if (!box) unpositioned++;
-      const u = font.toUni.get(code);
+      const u = font.toUni?.get(code);
       if (u === undefined) {
-        if (box) undecodedCenters.push(box.c);
+        if (box) pushUndecoded(box);
         mark("unmapped-code", fontName, code.toString(16).padStart(lens[ci]! * 2, "0"), 1);
       } else {
         // A separator this reader added is withdrawn when the document supplies its own.
@@ -392,15 +447,10 @@ export async function extractPageText(
           popBox();
           softAt = -1;
         }
+        if (u.length > 1) grow(CHAR_WEIGHT * (u.length - 1));
         pieces.push(u);
         pushBox(box);
       }
-    }
-    endRun();
-    if (leftover) {
-      penKnown = false;
-      inkValid = false;
-      mark("code-width-misaligned", fontName, bytesToHex(bytes.slice(bytes.length - leftover)), leftover);
     }
   };
 
@@ -419,10 +469,16 @@ export async function extractPageText(
   };
   const operandsMax = getBound("operands");
 
-  // What the page's content expands to as it is run, each form counted every time it is painted, is held to the page
-  // ceiling; a form is decoded once a page while the decoded forms held stay within it.
+  // What the page's content expands to as it is run, each form counted every time it is painted and what is told beside
+  // the text by its weight, is held to the page ceiling; a form is decoded once a page while the decoded forms held stay
+  // within it.
   const pageBound = getBound("page_content");
   let expanded = content.data.length;
+  const grow = (size: number): void => {
+    expanded += size;
+    if (expanded > pageBound) throw new PageOverBound(expanded, pageBound);
+  };
+  const scope = new Scope(doc, pageMap, resources, ["Font", "XObject"]);
   let formBytesHeld = 0;
   const formData = new Map<number, Uint8Array | null>();
   let paintsImage = false;
@@ -495,9 +551,11 @@ export async function extractPageText(
           break;
         }
         case "q":
+          grow(SAVED_WEIGHT);
           ctmStack.push(ctm);
           break;
         case "Q":
+          if (ctmStack.length > 0) expanded -= SAVED_WEIGHT;
           ctm = ctmStack.pop() ?? ctm;
           break;
         case "cm": {
@@ -576,8 +634,7 @@ export async function extractPageText(
   // device space and are not restored. A form past the depth or in a cycle is not entered: the bytes its text
   // operators carry are counted; an undecodable form is stated with no count, since whether it held text is unknown.
   const paintForm = async (name: string | null, depth: number, chain: readonly number[]): Promise<void> => {
-    const xobjects = curResources ? doc.dictOf(curResources.XObject) : null;
-    const ref = name !== null && xobjects ? xobjects[name] : undefined;
+    const ref = name !== null && curXObjects ? curXObjects[name] : undefined;
     const st = ref !== undefined ? doc.resolve(ref) : null;
     if (!isStream(st)) return;
     const sub = nameOfIn(doc, st.dict.Subtype);
@@ -587,29 +644,33 @@ export async function extractPageText(
     let data = key !== null ? formData.get(key) : undefined;
     if (data === undefined) {
       data = await doc.streamDecoded(st);
-      if (key !== null && data && formBytesHeld + data.length <= pageBound) {
+      // One that doesn't decode doesn't the next time either.
+      const size = data?.length ?? 0;
+      if (key !== null && formBytesHeld + size <= pageBound) {
         formData.set(key, data);
-        formBytesHeld += data.length;
+        formBytesHeld += size;
       }
     }
-    if (data) {
-      expanded += data.length;
-      if (expanded > pageBound) throw new PageOverBound(expanded, pageBound);
-    }
+    if (data) grow(data.length);
     if (!data) {
-      doc.note("form-stream-undecodable", false);
-      undetermined.push(marker(pageIdx, "form-stream-undecodable"));
+      doc.noteOnce("form-stream-undecodable", false);
+      mark("form-stream-undecodable", null, "", 0);
       return;
     }
-    if (depth >= FORM_DEPTH_LIMIT || (key !== null && chain.includes(key))) {
-      const unread = textShowBytes(tokenize(data));
-      if (unread > 0) undetermined.push(marker(pageIdx, "form-text-unread", null, "", unread));
+    doc.objs.spendStream(data.length * TOKENIZE_COST);
+    // A form in a cycle paints what is painted already; what one past the depth, or too heavy, paints isn't known.
+    const isAgain = key !== null && chain.includes(key);
+    const entered = isAgain || depth >= FORM_DEPTH_LIMIT ? null : scope.enter(st);
+    if (entered === null) {
+      const { shown, paints } = unreadIn(tokenize(data));
+      if (shown > 0 || (paints && !isAgain)) mark("form-text-unread", null, "", shown);
+      if (!isAgain && depth < FORM_DEPTH_LIMIT) doc.noteHeavy();
       return;
     }
     const saved = {
       ctm,
-      curResources,
       curFontDict,
+      curXObjects,
       scopeTag,
       curFont,
       curFontName,
@@ -623,10 +684,10 @@ export async function extractPageText(
       penKnown,
     };
     ctm = matMul(matrixOf(doc, st.dict.Matrix) ?? IDENTITY, ctm);
-    const formRes = doc.dictOf(st.dict.Resources);
+    const formRes = entered.resources;
     if (formRes) {
-      curResources = formRes;
       curFontDict = doc.dictOf(formRes.Font);
+      curXObjects = doc.dictOf(formRes.XObject);
       scopeTag = `f${key ?? `?${depth}`}:`;
     }
     try {
@@ -634,8 +695,8 @@ export async function extractPageText(
     } finally {
       ({
         ctm,
-        curResources,
         curFontDict,
+        curXObjects,
         scopeTag,
         curFont,
         curFontName,
@@ -648,9 +709,11 @@ export async function extractPageText(
         tmat,
         penKnown,
       } = saved);
+      scope.leave(entered.held);
     }
   };
 
+  doc.objs.spendStream(content.data.length * TOKENIZE_COST);
   try {
     await run(tokenize(content.data), 0, []);
   } catch (e) {
@@ -734,19 +797,16 @@ export async function extractText(
   const pages: PageText[] = [];
   const all: Marker[] = [];
   for (let idx = 0; idx < doc.pageCount; idx++) {
-    const pageMap = doc.pageDict(idx);
     let res: PageReading;
-    if (!pageMap) res = unreadablePage(idx);
-    else {
-      try {
-        res = await extractPageText(doc, idx, pageMap, fontCache, linkPages.has(idx));
-      } catch {
-        res = failedPage(doc, idx);
-      }
+    try {
+      const pageMap = doc.pageDict(idx);
+      res = pageMap ? await extractPageText(doc, idx, pageMap, fontCache, linkPages.has(idx)) : unreadablePage(idx);
+    } catch {
+      res = failedPage(doc, idx);
     }
     pages.push({ page: idx, text: res.text, undetermined: res.undetermined });
     if (res.placed && linkPages.has(idx)) onPlaced(idx, res.placed);
-    all.push(...res.undetermined);
+    for (const one of res.undetermined) all.push(one);
   }
   let document = "";
   for (const p of pages) if (p.text.length) document = document.length ? `${document}\n${p.text}` : p.text;

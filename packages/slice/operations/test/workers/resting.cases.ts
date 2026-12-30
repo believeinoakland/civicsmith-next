@@ -14,7 +14,7 @@ import {
   watchDocument,
   watchInvestigation,
 } from "../../contract.ts";
-import { askWatch, list, looks, plant, watchOf } from "./acts.ts";
+import { askWatch, holding, list, looks, plant, watchOf } from "./acts.ts";
 import { type CallerName, DAY, DUES, from, HUSH, id, MINUTE, SITE, TIPS, WEEK, type World, world } from "./support.ts";
 
 const TEXT = "The council met on 4 May.\n";
@@ -79,7 +79,7 @@ export const Cases = casesObject({
     assert.equal((await proposed(w, "ann")).items.length, 2);
     const { watch } = await askWatch(w, "ann", { document: a, project: TIPS, ...asked });
     assert.equal(watch.basis, "proposed");
-    const decline = { document: b, project: TIPS, reason: "It never changes." };
+    const decline = { document: b, project: TIPS, reason: "Whistlejack says it never changes." };
     assert.equal(await w.refused("bo", declineWatch, decline), "not_an_owner");
     assert.equal(await w.refused("ann", declineWatch, { ...decline, reason: " " }), "reason_malformed");
     assert.equal(await w.refused("ann", declineWatch, { ...decline, project: HUSH }), "project_unknown");
@@ -87,7 +87,25 @@ export const Cases = casesObject({
     await w.done("ann", declineWatch, decline);
     assert.deepEqual((await proposed(w, "ann")).items, []);
     assert.deepEqual(await unwatched(w, "ann"), []);
-    assert.equal(await w.refused("bo", watchDocument, { document: b, project: TIPS, ...asked }), "accepted");
+    // It stands apart, for whoever sees the project, and may still be watched, both acts told.
+    // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+    const apart = async (who: CallerName, project: string | null = null) =>
+      (await w.done(who, proposedWatches, { project, aside: true, after: null, limit: 50 })).items.map((one) => [
+        one.document,
+        [...one.rests],
+        one.declined?.by,
+        one.declined?.reason,
+        one.taken?.by,
+      ]);
+    const kept = [b, ["objective"], "ann", decline.reason];
+    assert.deepEqual([await apart("ann", TIPS), await apart("cy")], [[[...kept, undefined]], []]);
+    const again = await askWatch(w, "bo", { document: b, project: TIPS, ...asked });
+    assert.deepEqual(await apart("ann"), [[...kept, "bo"]]);
+    await w.done("bo", stopAct, { act: String(again.watch.watch), reason: null });
+    assert.deepEqual(await apart("ann"), [[...kept, undefined]], "stopped, it is as declined as before");
+    await w.expunge(b);
+    assert.deepEqual(await apart("ann"), []);
+    assert.deepEqual(holding(w, decline.reason), []);
     w.here.also.add(c);
     assert.deepEqual((await proposed(w, "sam")).items, []);
   },
@@ -220,7 +238,7 @@ export const Cases = casesObject({
     assert.deepEqual(await running("ann"), []);
   },
   // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "of a watch judged against a document the member may not see, they are told that the address is watched and no more, and it goes on":
     async (state, env) => {
       const w = await world(state, env);

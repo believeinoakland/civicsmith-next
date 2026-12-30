@@ -22,8 +22,6 @@ export const says = (text: string, more: Partial<TextAsked> = {}): TextAsked => 
   given: null,
   ...more,
 });
-/** Ends what the platform counts as one storage operation, which it stops at 30 seconds, as requests are apart. */
-const pause = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 /** How the passages that the record gives read to a member, which goes with what they state in place of one. */
 export const givenTo = async (w: World, action: ActionId, purpose: TextPurpose = OWN, who: Who = "ann") =>
   (await w.done(who, beforePreparing, { action, purpose })).seen;
@@ -35,7 +33,6 @@ export async function prepare(
   text: string,
   { purpose = OWN, who = "ann", ...more }: Given = {},
 ) {
-  await pause();
   const given = more.fills?.act === undefined ? null : await givenTo(w, action, purpose, who);
   return (await w.done(who, prepareText, { action, purpose, states: says(text, { given, ...more }) })).text;
 }
@@ -51,15 +48,12 @@ export async function revise(w: World, text: string, now: string, { who = "ann",
   return (await w.done(who, reviseText, { text, seen, states: says(now, { given, ...more }) })).text;
 }
 export async function approve(w: World, text: string, who: Who = "ann") {
-  await pause();
   const { seen } = await readAs(w, text, who);
   return w.done(who, approveText, { text, seen, credit: { level: "team" } });
 }
 /** What a member is told would refuse their approval, checked against what the act itself answers: the first of it. */
 export async function refusals(w: World, text: string, who: Who = "ann") {
-  await pause();
   const { refusedFor } = await w.done(who, beforeApproving, { text });
-  await pause();
   const { seen } = await readAs(w, text, who);
   const answer = await w.ask(who, approveText, { text, seen, credit: { level: "team" } });
   const [first] = refusedFor;

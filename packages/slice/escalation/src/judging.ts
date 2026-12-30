@@ -12,7 +12,7 @@ import { actionSeen, type Seen } from "./eyes.ts";
 import type { FactKept } from "./facts.ts";
 import { runIn, type State } from "./state.ts";
 import { ANSWERED, EVALUATED } from "./tables.ts";
-import { accept, listOf, naming, oneOf, parser, refuse, text, wording, written } from "./values.ts";
+import { accept, listOf, naming, oneOf, parser, reason, refuse, text, written } from "./values.ts";
 
 export const PARSE = {
   evaluate: parser<ArgsOf<typeof C.evaluateResponse>>({
@@ -20,14 +20,14 @@ export const PARSE = {
     seen: text,
     found: oneOf(["complied", "partial", "denied", "none"] satisfies C.Evaluation[]),
     responses: listOf(text),
-    reason: wording,
+    reason,
   }),
   answer: parser<ArgsOf<typeof C.answerStage>>({
     escalation: text,
     seen: text,
     answer: oneOf(["advance", "decline"]),
     to: text,
-    reason: wording,
+    reason,
   }),
 };
 

@@ -47,7 +47,7 @@ import {
   visible,
 } from "./rows.ts";
 import { ADDRESSINGS, ANNOTATIONS, TEXTS, VERSIONS } from "./tables.ts";
-import { followedIn, wholeExpungingIn } from "./tombstones.ts";
+import { expungedIn, followedIn, wholeExpungingIn } from "./tombstones.ts";
 import { readReaches, writeReach, writerReader } from "./write.ts";
 
 const digestsOf = (versions: readonly VersionRow[], held: HeldFile["held"]): Set<Sha256Hex> =>
@@ -201,6 +201,8 @@ export function expungeHistory(
     const removed = expungeRows(reach, table, key, admitted.value, answer);
     if (!removed.ok) return removed;
   }
+  // What a call was told before of which bundles went holds no more.
+  hold.kernel.gaveWay = new WeakMap();
   const kept = digestsOf(staying, "large");
   const largeFiles = [...digestsOf(going, "large")].filter((sha256) => !kept.has(sha256)).sort();
   return accept(Object.freeze({ landed: "history_expunged", bundle, largeFiles: Object.freeze(largeFiles) }));
@@ -224,3 +226,14 @@ export function expungeRows(
 
 export const wholeExpunging = (given: RecordHold, bundle: Id<string>): ExpungedEntry | null =>
   wholeExpungingIn(readReaches(Hold.of(given)), bundle);
+
+export const expungedAt = (given: RecordHold, bundle: Id<string>): Instant | null =>
+  expungedIn(readReaches(Hold.of(given)), bundle)?.at ?? null;
+
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function expungedSeen(given: RecordHold, ctx: CallContext, bundle: Id<string>): Instant | null {
+  const gone = expungedIn(readReaches(Hold.of(given)), bundle);
+  if (gone === null || !visible(ctx.sight, gone.reach.project, restrictionOf(gone.reach, bundle))) return null;
+  return gone.at;
+}

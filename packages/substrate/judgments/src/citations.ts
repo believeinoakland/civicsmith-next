@@ -5,6 +5,7 @@
 import { type CourtCitation, recognizeCourtCitations } from "@civicsmith/found-court-citations";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import type * as N from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
@@ -37,6 +38,7 @@ function judged(state: JudgmentsState, ctx: CallContext, text: string): C.Citati
       : judgmentsWhere(state, ctx, (_norm, detail) =>
           detail.reporters.some((one) => reading.citations.some((c) => same(one, c))),
         );
+  const removed = new Map<string, RemovedNote>();
   const verdicts = reading.citations.map((citation): C.CitationVerdict => {
     const asJson = { ...citation } as unknown as AsJson<CourtCitation>;
     const held = holding.filter((norm) => detailOf(norm.detail).reporters.some((one) => same(one, citation)));
@@ -44,6 +46,9 @@ function judged(state: JudgmentsState, ctx: CallContext, text: string): C.Citati
       const stated = detailOf(norm.detail).reporters.find((one) => same(one, citation) && one.statedBy !== null);
       if (stated?.statedBy) return { citation: asJson, verified: true, judgment: norm.id, by: stated.statedBy };
     }
+    // canon:tnxf4b — The removal of cited material is never silent
+    for (const note of held.flatMap((norm) => norm.removed))
+      if ((removed.get(note.document)?.on ?? "") < note.on) removed.set(note.document, note);
     return { citation: asJson, verified: false, held: held.map((norm) => norm.id) };
   });
   const undetermined = reading.undetermined;
@@ -53,7 +58,7 @@ function judged(state: JudgmentsState, ctx: CallContext, text: string): C.Citati
       : [...undetermined.unrecognized, ...undetermined.ambiguous.map(({ start, end }) => ({ start, end }))].sort(
           (a, b) => a.start - b.start,
         );
-  return { verdicts, unread };
+  return { verdicts, unread, removed: [...removed.values()] };
 }
 
 /** Whether a text holds more characters (code points) than the limit; a text of more than twice the limit in UTF-16

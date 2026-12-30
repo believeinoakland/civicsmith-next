@@ -28,6 +28,7 @@
     "@civicsmith/slice-following": "workspace:*",
     "@civicsmith/slice-looks": "workspace:*",
     "@civicsmith/slice-operations": "workspace:*",
+    "@civicsmith/slice-question-reading": "workspace:*",
     "@civicsmith/slice-standing-acts": "workspace:*",
     "@civicsmith/substrate-calendar": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*",

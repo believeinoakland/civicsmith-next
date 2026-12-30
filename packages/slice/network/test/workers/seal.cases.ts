@@ -39,6 +39,7 @@ import {
   retire,
   revise,
   run,
+  share,
   value,
   WEEK,
   weeksOf,
@@ -343,7 +344,7 @@ export const Cases = casesObject({
   },
 
   // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
-  "a record made openly and limited to a project after the week ended gives it no line for that week": async (
+  "a record limited to a project, or shared with more, after the week ended gives no line for that week": async (
     state,
     env,
   ) => {
@@ -351,6 +352,7 @@ export const Cases = casesObject({
     const cited = create(w, "paper", { by: "scheduler" });
     const first = create(w, "paper", { cites: [cited.id] });
     const kept = create(w, "paper", { restrictedTo: [LEASE], focus: LEASE });
+    const shared = create(w, "paper", { restrictedTo: [LEASE], focus: LEASE });
     // While the first week waits for this one, the feed is read past the limiting before the second week is asked of.
     const slow = create(w, "question", { focus: "unknown" });
     w.now.at += WEEK;
@@ -358,6 +360,7 @@ export const Cases = casesObject({
     w.now.at += WEEK;
     limit(w, first);
     limit(w, second);
+    share(w, shared);
     await mondayAfter(w, 3);
     await run(w);
     w.now.focus.set(slow.id, LEASE);
@@ -367,6 +370,7 @@ export const Cases = casesObject({
     assert.deepEqual(weeksOf(w, kept.id), [W50], "limited as it was made, it was the project's then");
     assert.deepEqual(weeksOf(w, first.id), ["2026-W52"], "the limiting is work of its own week");
     assert.deepEqual(weeksOf(w, second.id), ["2026-W52"]);
+    assert.deepEqual(weeksOf(w, shared.id), [], "nor is the sharing told as work");
     assert.deepEqual(weeksOf(w, cited.id), []);
   },
 

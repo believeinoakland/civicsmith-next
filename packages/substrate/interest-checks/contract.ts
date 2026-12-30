@@ -188,7 +188,7 @@ export type InterestCheck = {
  *  never a fact, and never a "conflict".
  *
  *  What was read in a file of a letter that has given way since to a copy without a passage counts no more from that
- *  moment, the act that set a sector among it. `removed` names the letter, and the day, where something read there went
+ *  moment, the act that set a sector among it. `removed` names the letter, or a document since gone, and the day, where something read there went
  *  from what the result rests on: from the lines at whom its records join, from a sector later than the one that
  *  governs now, or from an event it was matched by. So it may be noticed by what is left. It is told as
  *  `substrate/organisations` and `substrate/time` tell it of these: on a line and a sector, of what went as

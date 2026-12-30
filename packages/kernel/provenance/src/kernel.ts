@@ -124,7 +124,7 @@ function restrictionOf(row: Row): readonly string[] | null {
 /** Every project the document a row names is limited to now, in order, whoever may see them, one removed since included;
  *  or `null` where the record limits it to none, as it does one never limited, one opened since and one it does not
  *  hold. A row says how its document stood as it was written, and the document may have been limited or opened since. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function limitedNow(kernel: Kernel, document: unknown): readonly string[] | null {
   if (typeof document !== "string" || document === "") return null;
   const projects = wholeRestriction(kernel.hold, document as Id<string>);
@@ -133,7 +133,7 @@ export function limitedNow(kernel: Kernel, document: unknown): readonly string[]
 
 /** Whether the document a row names is open to the team now: never limited, or limited and opened since. What was
  *  opened is seen by every caller, after its deletion too, so one the caller may not see is not. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function openNow(kernel: Kernel, ctx: CallContext, row: Row): boolean {
   if (row.project !== null || limitedNow(kernel, row.document) !== null) return false;
   if (row.restricted_to === null) return true;

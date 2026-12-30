@@ -62,7 +62,6 @@ const TOLD: ReadonlySet<string> = new Set<Exclude<ToldRefusal, "other">>([
   "migration_failed",
   "row_malformed",
   "administrator_absent",
-  "already_entered",
 ]);
 
 const isPlain = (code: unknown): code is string => typeof code === "string" && /^[a-z0-9_]{1,64}$/.test(code);

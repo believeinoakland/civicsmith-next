@@ -1,19 +1,25 @@
-// The words of `slice/case-checks`'s codes.
+// The words of the codes of `slice/case-checks`, and of `slice/case-check-forms`, in which what its checks find is told.
 
+import type * as CheckForms from "@civicsmith/slice-case-check-forms";
 import type * as CaseChecks from "@civicsmith/slice-case-checks";
 import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
 
-/** The codes a person meets in this package's answers, but for the three lists that have vocabularies of their own. */
+/** The codes a person meets in this package's answers, but for the three lists that have vocabularies of their own, and
+ *  the outcomes of a rule that an edition gave (`rule_reads_otherwise`), whose words are `rule-questions`', and the
+ *  reasons a case gives for stating none (`rule_not_stated`), whose words are `case-facts`'. */
 type Met = Codes<
   | CaseChecks.LateDisclosureCode
   | At<CaseChecks.CaseJudged, "foreseen">
-  | At<CaseChecks.CaseWant, "for">
-  | At<CaseChecks.CaseWant, "stated">
-  | At<CaseChecks.CaseNotice, "stated">
-  | At<CaseChecks.CaseNotice, "stands">
-  | At<CaseChecks.CaseNotice, "why">
-  | At<Extract<CaseChecks.CaseWant, { readonly want: "calculation_stated" }>, "why">
-  | CaseChecks.OnlyAReader["in"]
+  | At<CheckForms.CaseWant, "for">
+  | At<CheckForms.CaseWant, "stated">
+  | At<CheckForms.CaseNotice, "stated">
+  | At<CheckForms.CaseNotice, "stands">
+  | At<CheckForms.CaseNotice, "why">
+  | At<CheckForms.CaseNotice, "of.what">
+  | At<CheckForms.RuleUnstated, "is">
+  | At<CheckForms.RuleUnstated, "cannotGo.why">
+  | At<Extract<CheckForms.CaseWant, { readonly want: "calculation_stated" }>, "why">
+  | CheckForms.OnlyAReader["in"]
 >;
 
 /** Codes of other packages among them, by the vocabulary that has their words. */
@@ -36,6 +42,27 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     copy_unmade: "because no copy of it can be made",
     copy_waiting: "because its copy is still being made",
     not_whole: "because it can't be shown whole",
+    over: "because it doesn't hold any more",
+    breach_not_stated:
+      "because the case doesn't state that the rule was not followed, or that the later act followed it on every part that was broken",
+    replaced:
+      "because another determination took the place of this one. Choose that one instead if the case is to say it.",
+    not_of_case: "because it rests on no finding of the case, or the act isn't set beside this rule any more",
+    act: "The act",
+    cause: "Why the act fell short",
+    words_unread: "because the rule's own words can't be read",
+    words_not_given: "because the rule's own words may not be published",
+    reason_gone:
+      "because the words that said why something was left out were removed. Lay it again, and leave it out again with a reason.",
+    not_publishable: "because what is stated inside the team can't be published as it stands",
+    limited_to_projects: "A member limited it to some projects, and no finding of the case cites it.",
+    not_in_use: "It is out of use.",
+    no_copy: "No copy of it can be made.",
+    source_unconfirmed: "The case doesn't say who gave it, and nothing shows it to be genuine.",
+    source_unnamed: "Whoever gave it isn't named, and the case can say so only of a document that it carries.",
+    not_included: "Only passages of it may be published.",
+    deleted_for_cause: "It was deleted for cause from the public record.",
+    covered: "Something in it is covered, and what is left doesn't give, or show, the same.",
     not_recomputed: "because nobody has had its workbook recomputed, or its file couldn't be read then",
     no_result: "because no cell of its workbook gives a result",
     kept_in_part: "because it comes to something else now, and only part of what it came to is kept. Make it again.",
@@ -55,14 +82,15 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
 );
 
 /** Why a case that was prepared doesn't stand as it did. */
-export const caseChecksCause = vocabulary<Codes<CaseChecks.MovedCause>>()({
+export const caseChecksCause = vocabulary<Codes<CheckForms.MovedCause>>()({
   preparer_changed: "Whoever prepared it is no owner of the project any more, or can't see all that it rests on.",
   counsel_matter: "The project, or a finding, has become a counsel matter.",
   finding_moved: "A finding has changed, or the project doesn't conclude it any more.",
   source_lapsed: "What may be told of a source has changed.",
   acceptance_lapsed: "Another team's work is no longer accepted as it was, or its open problems have changed.",
   copy_lapsed: "What is covered or left out of a document has changed, or its copy has.",
-  material_removed: "A document, a question or a comment was removed, or a document is being held back.",
+  material_removed:
+    "A document, a question or a comment was removed, or a document is being held back or was limited to some projects.",
   credit_changed: "A member chose to be named otherwise.",
   bar_changed: "The project declared another bar.",
   lens_changed: "The declared bias has changed.",
@@ -72,14 +100,15 @@ export const caseChecksCause = vocabulary<Codes<CaseChecks.MovedCause>>()({
   standard_changed: "A standard is held otherwise now, or one was found in a document of the case.",
   register_changed: "A row of a register has changed, gone or come back.",
   actions_changed: "The team's actions, or how much harm a wrong filing could do, have changed.",
-  determination_changed: "A determination or an outcome has changed.",
+  determination_changed:
+    "Something that Civicsmith's statement of a rule was worked out from has changed, or an outcome carried to the case has, or a release corrected its list of questions or its calendar. Prepare the case again.",
   edition_overtaken: "Another edition was published that this one doesn't take account of.",
   material_deleted: "A document was deleted for cause from the public record.",
   check_fails: "A check the case passed doesn't hold any more. Its owners can see which.",
 });
 
 /** What a case needs before it can be prepared. */
-export const caseChecksWant = vocabulary<Codes<At<CaseChecks.CaseWant, "want">>>()({
+export const caseChecksWant = vocabulary<Codes<At<CheckForms.CaseWant, "want">>>()({
   credit: "Somebody hasn't chosen yet how the case names them.",
   credit_asked: "Somebody has to be asked again how the case names them.",
   photo_check: "A member has to look at this photo and mark what is to be covered.",
@@ -87,7 +116,7 @@ export const caseChecksWant = vocabulary<Codes<At<CaseChecks.CaseWant, "want">>>
   sold_text_check:
     "Civicsmith can't read all that is in this file. A member has to open it, and what is attached to it, and say whether a standard that is sold is in it.",
   cover: "What is to be covered in this document can't be.",
-  copy: "The copy of this document is still being made.",
+  copy: "The copy of this document isn't ready yet, or what keeps its file back hasn't passed.",
   other_material: "No copy of this can be made, so another has to be found, or the finding has to do without it.",
   conflict_acknowledged:
     "A contradiction in the record bears on this finding, and no owner has said that they know of it.",
@@ -102,8 +131,6 @@ export const caseChecksWant = vocabulary<Codes<At<CaseChecks.CaseWant, "want">>>
     "Something the case rests on is outside what you can see. Another owner who can see it can prepare it.",
   falsifier_stated:
     "The record doesn't hold what would show this finding to be wrong, nor that anyone accepted that nothing was named. It has to be said, or said again.",
-  office_answered:
-    "Whether this finding is against a public office has to be answered, or answered again: it hasn't been, or words of the answer were removed for good, or it doesn't say that a rule or a duty applied, or by what the record holds now, the office it names is no public office or body, or what it names as the duty doesn't bind it. Conclude it again, and answer.",
   cited_again:
     "The case can't give this as it is cited. If it quotes a document in which something is covered, cite the whole paragraph, or another passage. If it is a connection or a duty that the record doesn't derive any more, cite it as it stands now, or do without it.",
   calculation_stated: "The case can't give this calculation yet.",
@@ -114,9 +141,10 @@ export const caseChecksWant = vocabulary<Codes<At<CaseChecks.CaseWant, "want">>>
 });
 
 /** What an owner is shown before they prepare a case, and before they sign it. */
-export const caseChecksNotice = vocabulary<Codes<At<CaseChecks.CaseNotice, "notice">>>()({
+export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "notice">>>()({
   republishes: "The case publishes these documents in full. Whether it may, copyright included, is yours to judge.",
   covered: "Something about a person is covered in this document.",
+  public_by_word: "This document goes with nothing covered, because a member said that anybody can get it.",
   source_shown: "The case tells this of a source, for good.",
   shown_genuine_by:
     "A member said that this shows the document to be genuine. Whether it is independent of the source and of the team is yours to judge.",
@@ -137,10 +165,6 @@ export const caseChecksNotice = vocabulary<Codes<At<CaseChecks.CaseNotice, "noti
     "This document holds, or may hold, a text that isn't known to be free to publish. The case gives the passages relied on, how the text is cited and how it may be had, and not the document. If a file that this case published before is the reason, a member who can open it may say what is in it, or, for an archive, what is in all of it; or an owner may delete the published copy.",
   search_left_out:
     "A sentence cites this search, and the case leaves it out: it would give words of a text that isn't known to be free to publish, or tell whom that text names.",
-  cause_not_established:
-    "The case says of this finding that its cause is not established, since no cause was given with evidence that shows it.",
-  effect_left_out:
-    "The case leaves out the effect written for this finding, since no evidence was named that shows it.",
   conflict_stated: "The case states this contradiction in the record.",
   conflicts_not_looked_for:
     "Contradictions were looked for in what the case's own findings rest on, and not in what these findings beneath them rest on.",
@@ -149,8 +173,26 @@ export const caseChecksNotice = vocabulary<Codes<At<CaseChecks.CaseNotice, "noti
   bias_debt: "The case doesn't say that this finding was concluded under the declared bias now in force.",
   rests_on_another_team: "This finding rests on another team's work.",
   determination_left_out: "This determination reads undetermined, so the case leaves it out.",
-  outcome_left_out: "This outcome doesn't hold any more, so the case leaves it out.",
+  outcome_left_out:
+    "This outcome doesn't hold any more, or the case doesn't state what it is an outcome of, so the case leaves it out.",
+  rule_not_stated:
+    "The case states no outcome of this rule, and says why, or that the rule's words aren't given. This sentence could point to a source. You can publish with it, or take the rule out and publish the facts alone.",
+  rule_held_by: "This is behind what the case says of this rule. The case tells no more than its own sentence.",
+  rule_not_given: "The draft sets this rule beside the act, and the case leaves it out.",
+  left_out_others:
+    "The case says that something that points the other way was left out, and not what. This sentence could point to a source. It stays while what it speaks of is left out.",
+  left_out_against:
+    "The case leaves out what Civicsmith states of this act by this rule, though it points the other way than what the case does state. The case says so while it stays out.",
+  rule_reads_otherwise: "An earlier edition said otherwise of this rule.",
+  left_out_unmentioned: "These were left out of a question of this rule, and the case doesn't mention them.",
+  brought_by_rules:
+    "These documents go into the case because an outcome is worked out from them. No finding cites them.",
+  shown_no_more: "The document that showed this was removed for good. Bring in another that shows it.",
+  cause_not_shown:
+    "The case says that the cause isn't established, since nothing it carries shows the cause that the team states.",
   waits_for_publication: "This rests on a finding that isn't published yet, so the case leaves it out.",
+  rests_on_what_is_left:
+    "Something that this rests on was read in a document that was removed since, or in a letter the team sent from which a passage was removed. What the case says here, or leaves out, may go by an older answer that counts again. The case doesn't say so.",
   method_note: "The method note of this calculation is published word for word.",
   calculation_inputs_moved:
     "Something this calculation was given reads otherwise now. The case states what it came to then.",

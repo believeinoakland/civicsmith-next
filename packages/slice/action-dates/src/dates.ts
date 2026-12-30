@@ -1,7 +1,7 @@
 // The acts and the reads of dates.
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
-import { ACTION_TEXT_MAX, sightOf } from "@civicsmith/slice-action";
+import { ACTION_TEXT_MAX, type Reason, sightOf } from "@civicsmith/slice-action";
 import { gate } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import { dayIn, isDay } from "./days.ts";
@@ -72,7 +72,7 @@ export async function settleClockRun(state: State, ctx: CallContext, { clock, as
 type Settling = {
   readonly clock: string;
   readonly as: { readonly met: string } | { readonly waived: true } | { readonly open: true };
-  readonly why: C.ClockAsked["says"] | null;
+  readonly why: Reason | null;
 };
 
 /** `null` is taken of any date the call may see, so that a reminder that came can always be answered. */

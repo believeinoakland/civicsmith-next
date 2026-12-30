@@ -1,4 +1,4 @@
-// What restore puts before members: to every administrator, each naming of who gets in first once a copy is put back.
+// What restore puts before members: to every administrator, each letting in of one by whoever holds the hosting account.
 import {
   declareItemKind,
   type Item,
@@ -32,11 +32,11 @@ export const FIRST_IN_NAMED: ItemKind<FirstInNamedCode> = must(
 export const RESTORE_ITEMS = Object.freeze([FIRST_IN_NAMED] as const);
 
 function namedItem(n: number, { export: id, member, at, by, reason, entered }: LetInNotice): Item {
-  const on: ItemRef = { kind: "restoration", id };
+  const on: ItemRef = id === null ? { kind: "letting_in", id: String(n) } : { kind: "restoration", id };
   const values = { member, by, at, reason, entered };
   return {
     kind: FIRST_IN_NAMED,
-    key: `${id}:${n}`,
+    key: `${id ?? "at_work"}:${n}`,
     subject: { ...on, title: null },
     instances: [],
     // canon:zxe8k8 — An item about the team's own installation sits under "Your team's Civicsmith", never under "no case"

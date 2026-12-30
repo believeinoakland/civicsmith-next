@@ -5,6 +5,7 @@ import { localDay } from "@civicsmith/found-civil-time";
 import { ownerOf, type Relationship, type RelationshipKindName, rederive } from "@civicsmith/kernel-dimension";
 import { type Id, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { Actor } from "@civicsmith/kernel-store";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import { factOf, MONEY_FACT_ID } from "@civicsmith/substrate-money";
@@ -39,6 +40,9 @@ function ofNaming({ given }: State, ctx: CallContext, target: Target): Answer {
   const { kind, references, cites, through, assertedBy } = read.value.connection;
   if (kind !== "mentioned_together" || through === null || assertedBy.by !== "system")
     return refuse("connection_unread");
+  // What a member chose at the other end bears on what joins the two as much.
+  const across = connectionFrom(given.ties, ctx, target.id, target.to);
+  const removed = [read, across].flatMap((one) => (one.ok ? (one.value.mentions?.removed ?? []) : []));
   const passages = [references.from?.passage, references.to?.passage, ...cites];
   return accept({
     is: "named_alike",
@@ -47,7 +51,14 @@ function ofNaming({ given }: State, ctx: CallContext, target: Target): Answer {
     rule: assertedBy.version,
     documents: unique(passages.flatMap((one) => (one == null ? [] : [one.document as Id<string>]))),
     withheld: false,
+    removed: oneEach(removed),
   });
+}
+/** One note for each letter, by its id, with the last day. */
+function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
+  const last = new Map<string, RemovedNote>();
+  for (const note of notes) if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
+  return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
 }
 
 // ---- an event that met a duty, or used a power ----

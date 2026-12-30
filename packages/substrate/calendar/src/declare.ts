@@ -239,6 +239,14 @@ export const instancesFor: typeof C.instancesFor = lookOp("instances_for", parse
 export const parseProposeDeadline = parser<Args<typeof C.proposeDeadline>>({ ask: "any" });
 export const proposeDeadline: typeof C.proposeDeadline = lookOp("propose_deadline", parseProposeDeadline);
 
+export const parseWorkOutDeadline = parser<Args<typeof C.workOutDeadline>>({
+  from: "text",
+  rule: "text?",
+  office: "text?",
+  on: "text?",
+});
+export const workOutDeadline: typeof C.workOutDeadline = lookOp("work_out_deadline", parseWorkOutDeadline);
+
 // ---- local facts ----
 
 export const parseActOnLocalFact = parser<Args<typeof C.actOnLocalFact>>({

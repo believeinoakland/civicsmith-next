@@ -65,6 +65,9 @@
       "path": "../../found/part-locks"
     },
     {
+      "path": "../../found/rule-questions"
+    },
+    {
       "path": "../../intake/acquisition"
     },
     {
@@ -209,7 +212,13 @@
       "path": "../../slice/contradiction-acts"
     },
     {
+      "path": "../../slice/breach-effects"
+    },
+    {
       "path": "../../slice/determinations"
+    },
+    {
+      "path": "../../slice/norm-answers"
     },
     {
       "path": "../../slice/escalation"
@@ -347,6 +356,9 @@
       "path": "../../substrate/analysis"
     },
     {
+      "path": "../../substrate/analysis-proposals"
+    },
+    {
       "path": "../../substrate/calendar"
     },
     {
@@ -365,6 +377,9 @@
       "path": "../../substrate/law"
     },
     {
+      "path": "../../substrate/like-cases"
+    },
+    {
       "path": "../../substrate/money"
     },
     {
@@ -378,6 +393,9 @@
     },
     {
       "path": "../../substrate/obligations"
+    },
+    {
+      "path": "../../substrate/office-acts"
     },
     {
       "path": "../../substrate/interest-checks"
@@ -417,6 +435,9 @@
     },
     {
       "path": "../../slice/counsel-packets"
+    },
+    {
+      "path": "../../slice/filing-templates"
     },
     {
       "path": "../../slice/filings"

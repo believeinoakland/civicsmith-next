@@ -1,15 +1,18 @@
 // The calculations a case rests on, as it states each: everything a stranger needs to make it again, but for an input
 // that would publish what the case does not. Each is made again here, from what the case states and by the same
 // functions a stranger uses, so that what it says of that is what they find.
+
 import { type Evaluation, evaluate, type Figure, type TableInput } from "@civicsmith/found-calc";
 import { ADDRESS_LEFT_OUT, PHONE_LEFT_OUT } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
+import type { Wanted } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import {
   type CalculationInput,
   type CalculationResults,
   type CalculationSettings,
+  COVERED_MARK,
   calculationKey,
   calculationResults,
   evaluationOptions,
@@ -21,21 +24,20 @@ import { coveredText } from "@civicsmith/slice-renditions";
 import {
   type CalculationForCase,
   type ComputedOver,
-  calculationForCase,
+  calculationRemoved,
   type EvaluationSettings,
   type GradeFacts,
-  gradeFactsOf,
   type Recompute,
   readWorkbook,
   standingMark,
 } from "@civicsmith/substrate-analysis";
-import type * as C from "../contract.ts";
 import { citeKey, type Making } from "./making.ts";
+import { calculationGraded, calculationIn } from "./once.ts";
 import { asJson } from "./values.ts";
 
 type Calculation = Id<"CALC">;
 type Held = CalculationForCase["calculation"];
-type Unstated = Extract<C.Wanted, { readonly want: "calculation_stated" }>["why"];
+type Unstated = Extract<Wanted, { readonly want: "calculation_stated" }>["why"];
 type Over = TableInput | Figure;
 
 /** Every calculation of the case, or `null` where one can't be stated. */
@@ -56,20 +58,22 @@ async function calculationStated(
   id: Calculation,
 ): Promise<CaseDocument["calculations"][number] | null> {
   const { analysis } = making.state.given;
-  const read = calculationForCase(analysis, making.ctx, id);
-  const facts = gradeFactsOf(analysis, making.ctx, id);
-  if (!read.ok || !facts.ok) return null;
+  const read = calculationIn(making.state, { of: making.ctx }, id);
+  const graded = calculationGraded(making.state, { of: making.ctx }, id);
+  if (!read.ok || graded === null) return null;
   const { calculation, inputs: given, settings: under } = read.value;
+  // What a case is given has nothing of what went, so its owner is told of it apart.
+  making.restsOnLeft({ calculation: id }, calculationRemoved(analysis, making.ctx, id));
   const recipe = calculation.recipe as RecipeCalculation["recipe"] | null;
   const over = new Map(given.map((input) => [input.name, overOf(input)]));
-  const documents = new Map(facts.value.restsOn().map((one) => [one.name, one.documents]));
+  const documents = new Map(graded.rests.map((one) => [one.name, one.documents]));
   const inputs: CalculationInput[] = [];
   for (const [name, value] of over) {
     const from = (documents.get(name) ?? []) as readonly Id<string>[];
     if (from.some((document) => making.stated(document) === null)) return null;
     inputs.push(inputStated(making, name, value, from, under.people.includes(name)));
   }
-  if (recipe === null) return workbookStated(making, read.value, inputs, facts.value.grade.inputs);
+  if (recipe === null) return workbookStated(making, read.value, inputs, graded.inputs);
   const isCarried = inputs.every(({ carried }) => carried === true);
   const readings = new Map(under.spaces.map((space) => [space.space, readingsTable(space.readings)]));
   const settings = settingsStated(under, readings);
@@ -141,7 +145,7 @@ const disclosedOf = (making: Making, id: Calculation): string | null =>
 // canon:1mzf2x — A total across funds that includes interfund transfers is answered with a flag saying so
 function isOverMoney(making: Making, id: Calculation, seen: readonly string[] = []): boolean {
   if (seen.includes(id)) return false;
-  const read = calculationForCase(making.state.given.analysis, making.ctx, id);
+  const read = calculationIn(making.state, { of: making.ctx }, id);
   return (
     read.ok &&
     read.value.calculation.inputs.some(
@@ -264,9 +268,13 @@ function inputStated(
     ? { ...alike, is: "table", figure: null, sha256: digest, carried: true }
     : { ...alike, is: "table", figure: null, sha256: null, carried: { notCarried: digestOf(keeps) } };
 }
-/** Whether the case shows, of a document a table was read from, all that the table tells. Of a copy in which something
- *  is covered it does where the cells of each row stand together in one line of the copy's own text, but for what the
- *  table left out itself; of one that still waits for something, how it will travel isn't known, and it does not. */
+/** Whether the case shows, of a document a table was read from, all that the table tells. Of a copy in which
+ *  something is covered it does where the cells of each row stand together in a line of its own of the copy's text,
+ *  but for what the table left out itself: of two rows alike of which one is covered, the other's line tells but
+ *  one; and where more of a line is covered than that, which may be the row's, a short word or number of the row
+ *  isn't told by the same in that line or another, which may be another cell's: a house number that is somebody's
+ *  age too. Of one that still waits for something, how it will travel isn't known, and it does not. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
 function showsRows(making: Making, document: Id<string>, table: TableInput): boolean {
   const travels = making.travelling.get(document);
@@ -277,13 +285,40 @@ function showsRows(making: Making, document: Id<string>, table: TableInput): boo
   const read = coveredText(making.state.given.renditions, making.ctx, document, travels.copy);
   if (!read.ok) return false;
   const lines = read.value.units.flatMap(({ text }) => text.split("\n"));
-  const rows = table.rows as readonly Readonly<Record<string, unknown>>[];
-  return rows.every((row) => {
-    const told = Object.values(row).flatMap((cell): readonly unknown[] =>
-      typeof cell === "string" ? piecesOf(cell) : [cell],
-    );
-    return lines.some((line) => told.every((piece) => piece === null || line.includes(String(piece))));
+  const rows = (table.rows as readonly Readonly<Record<string, unknown>>[]).map((row) => {
+    const cells = Object.values(row);
+    const told = cells.flatMap((cell): readonly unknown[] => (typeof cell === "string" ? piecesOf(cell) : [cell]));
+    return { told: told.filter((piece) => piece !== null).map(String), leftOut: told.length - cells.length };
   });
+  const most = rows.reduce((n, { leftOut }) => Math.max(n, leftOut), 0);
+  const marksIn = (line: string): number => line.split(COVERED_MARK).length - 1;
+  const covered = lines.filter((line) => marksIn(line) > most);
+  const taken = new Set<number>();
+  return rows.every(({ told, leftOut }) => {
+    if (told.every((piece) => piece.trim() === "")) return true;
+    const long = told.filter((piece) => !isShort(piece));
+    const hasShort = long.length < told.length;
+    if (hasShort && covered.some((line) => long.every((piece) => line.includes(piece)))) return false;
+    const its = told.map(saidIn);
+    const at = lines.findIndex(
+      (line, n) => !taken.has(n) && its.every((isIn) => isIn(line)) && !(hasShort && marksIn(line) > leftOut),
+    );
+    taken.add(at);
+    return at >= 0;
+  });
+}
+/** Tells whether a line says a piece of a row, whole: 12 isn't told by 312, nor Smith by Smithson. */
+function saidIn(piece: string): (line: string) => boolean {
+  const before = /^[\p{L}\p{N}]/u.test(piece) ? "(?<![\\p{L}\\p{N}])" : "";
+  const after = /[\p{L}\p{N}]$/u.test(piece) ? "(?![\\p{L}\\p{N}])" : "";
+  const whole = new RegExp(`${before}${piece.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&")}${after}`, "u");
+  return (line) => line.includes(piece) && whole.test(line);
+}
+/** Whether it is so short that others may be the same: a house number, a unit or an extension. No copy is held back
+ *  because fewer than four letters that it covers stand elsewhere in it too. */
+function isShort(piece: string): boolean {
+  const { length } = piece.replace(/[^\p{L}\p{N}]/gu, "");
+  return length > 0 && (length <= 3 || (length <= 6 && /\d/.test(piece)));
 }
 /** What a cell says around a number or an address that was left out of it. */
 const piecesOf = (cell: string): readonly string[] =>

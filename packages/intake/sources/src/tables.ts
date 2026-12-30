@@ -65,7 +65,7 @@ export const READER = table("reader", "append-only", LOCKED, ["entry", "member"]
 
 /** What a source had given that an entry's recorder could see as they recorded it, each an item or a document: whoever
  *  sees all of it now sees the entry. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const LEARNED_FROM = table("learned_from", "append-only", LOCKED, ["entry", "given"], (t) => [
   sql`CREATE TABLE ${t} (entry TEXT NOT NULL, given TEXT NOT NULL, UNIQUE (entry, given))`,
 ]);

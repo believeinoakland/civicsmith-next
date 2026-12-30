@@ -1163,6 +1163,17 @@ function restrictionAsked(
   return asked === undefined ? accept(null) : projectsAsked(kernel, reach, ctx, asked);
 }
 
+/** The projects named, where they are a list of at least one, each a trimmed text and named once; or `null`. */
+export function listedProjects(asked: unknown): readonly Id<string>[] | null {
+  if (!Array.isArray(asked) || asked.length === 0) return null;
+  const projects = asked as readonly unknown[];
+  const named = (project: unknown): boolean =>
+    typeof project === "string" && project.trim() === project && project !== "";
+  return projects.every(named) && new Set(projects).size === projects.length
+    ? (projects as readonly Id<string>[])
+    : null;
+}
+
 /** The projects a team-wide bundle's sight is asked to be restricted to: a list of at least one, each named once and
  *  each one its caller sees; or why it can't be. */
 export function projectsAsked(
@@ -1175,12 +1186,8 @@ export function projectsAsked(
   RestrictionMalformed | RestrictionMisplaced | RestrictionUnseen | RestrictionNotProject | ProjectsUnreadable
 > {
   if (reach.project !== null) return refuse("restriction_misplaced");
-  if (!Array.isArray(asked) || asked.length === 0) return refuse("restriction_malformed");
-  const projects = asked as readonly unknown[];
-  const named = (project: unknown): boolean =>
-    typeof project === "string" && project.trim() === project && project !== "";
-  if (!projects.every(named) || new Set(projects).size !== projects.length) return refuse("restriction_malformed");
-  const ids = projects as readonly Id<string>[];
+  const ids = listedProjects(asked);
+  if (ids === null) return refuse("restriction_malformed");
   const seen = ctx.sight.projects;
   if (seen !== "all") {
     if (!ids.every((project) => seen.includes(project))) return refuse("restriction_unseen");

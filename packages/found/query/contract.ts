@@ -131,11 +131,13 @@ export type Comparison = ">" | ">=" | "<" | "<=";
 /** What is asked of one field: that it holds any value; that its text matches; that it is a value; that it compares to
  *  one; or that it lies between two, both included. A value is a number for a number field and a text for every other:
  *  a day (`YYYY-MM-DD`) or an instant (`YYYY-MM-DDTHH:MM:SSZ`) for a date, `A` to `D` or `undetermined` for a grade, one
- *  of its words as listed for a closed field. */
+ *  of its words as listed for a closed field. `or` gives further ids that count as the value, for a field that holds
+ *  ids and is held to equal one: the grammar gives none, and a caller that knows of some adds them. */
 export type FieldCondition =
   | { readonly field: string; readonly is: "present" }
   | { readonly field: string; readonly is: "matching"; readonly match: Match }
-  | { readonly field: string; readonly is: "=" | Comparison; readonly value: string | number }
+  | { readonly field: string; readonly is: "="; readonly value: string | number; readonly or?: readonly string[] }
+  | { readonly field: string; readonly is: Comparison; readonly value: string | number }
   | {
       readonly field: string;
       readonly is: "between";
@@ -144,7 +146,7 @@ export type FieldCondition =
     };
 
 /** Takes a field and a condition, and returns whether the condition asks of that field, by its name, something it can
- *  answer, with a value in the form `FieldCondition` states and a range that does not end before it starts. Every
+ *  answer, with values in the form `FieldCondition` states and a range that does not end before it starts. Every
  *  condition the grammar makes fits its field. A range from a day to an instant, or from an instant to a day, is not
  *  judged for its order, which needs a time zone. */
 export const conditionFits: (field: QueryField, condition: FieldCondition) => boolean = conditionFitsImpl;

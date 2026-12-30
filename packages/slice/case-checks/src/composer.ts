@@ -1,8 +1,8 @@
 // The composer that `slice/review-copies` is given: what a draft's case would state, and what is missing.
+import { UNREAD_AS, WANTED_AS } from "@civicsmith/slice-case-check-forms";
 import type { Composed, DraftComposer } from "@civicsmith/slice-review-copies";
 import type * as C from "../contract.ts";
 import { findingKey } from "./chain.ts";
-import { UNREAD_AS, WANTED_AS } from "./checked.ts";
 import { composeCase, compositionOf, editionOf } from "./compose.ts";
 import { coveredByForm, mayShowCited, restsMade, seesCited, standsStill } from "./copied.ts";
 import { judgeCase } from "./judge.ts";
@@ -48,6 +48,15 @@ function missingOf(composed: C.CaseComposed, { faults, wants }: C.CaseJudged): C
     const calculation = "calculation" in one ? one.calculation : null;
     return { ...NOWHERE, material, finding, leg, calculation, hour: null, check, told: one.told };
   });
-  // A copy says that something is missing, and not whether its check could be made.
-  return [...faults.map(({ unmade: _, ...one }) => one), ...wanted];
+  // A copy says that something is missing, and not whether its check could be made; and once, where nothing tells it
+  // from another, as of several words that accuse.
+  const found = [
+    ...faults.map(({ unmade: _, ...one }) => {
+      if (!("of" in one)) return one;
+      const { of: __, ...its } = one;
+      return its;
+    }),
+    ...wanted,
+  ];
+  return [...new Map(found.map((one) => [JSON.stringify(one), one])).values()];
 }

@@ -12,7 +12,7 @@ import {
   type ReadInRun,
   type SentenceWithheld,
 } from "../contract.ts";
-import { against, answered, document, finder, held, look, looked, says, why, words } from "./support.ts";
+import { accuses, against, answered, document, finder, held, look, looked, says, why, words } from "./support.ts";
 
 const MINUTES = [
   "The Council did not approve the paving contract on March 3, 2019. The Council approved the lease with Acme on April 1, 2019. " +
@@ -344,7 +344,7 @@ test("what the lists name is known in its other forms, and what is near it isn't
 });
 
 test("words that rest on nothing named state nothing by speaking to the member or by asking", () => {
-  const of = (text: string, asked: string[] = []) => checkJoiningWords(text, { read: READ, asked });
+  const of = (text: string, asked: string[] = []) => checkJoiningWords(text, { read: READ, asked, accuses });
   assert.equal(of("Which office did you ask, and when?"), null);
   assert.equal(
     of("You asked whether the mayor stole it.", ["Did the mayor say who stole it, or whether the mayor stole it?"]),
@@ -363,6 +363,7 @@ test("words that rest on nothing named state nothing by speaking to the member o
     checkJoiningWords("The city paid the vendor.", {
       read: [document("ONE", "The city paid the vendor, and the check bounced.")],
       asked: [],
+      accuses,
     }),
     "rests_on_nothing",
   );
@@ -408,7 +409,7 @@ test("words that rest on nothing named state nothing by speaking to the member o
     assert.equal(of(text), null, text);
   assert.equal(of("Here is what the documents say of the lease."), null);
   assert.equal(of("Do you want to see the lease?"), null);
-  const proposed = (text: string) => checkProposed([text], { read: READ, contacts: finder });
+  const proposed = (text: string) => checkProposed([text], { read: READ, contacts: finder, accuses });
   assert.deepEqual(proposed("The mayor stole the money in secret."), ["rests_on_nothing"]);
   for (const text of [
     "Perhaps the strike caused the delay.",

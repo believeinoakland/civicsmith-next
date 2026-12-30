@@ -18,7 +18,7 @@ import {
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { KEPT } from "./tables.ts";
-import { accept, must, refuse, textOfUtf8, utf8 } from "./values.ts";
+import { accept, must, refuse } from "./values.ts";
 
 /** Who a write is attributed to that no call makes. */
 const ITSELF = must(parseActor("filings"), "the package's own name as an actor");
@@ -108,10 +108,6 @@ export const keep = (tx: Transaction, name: string, value: string | number): voi
  *  a text asks the sight of it between the two (`actOn`), so that a hidden one is told of by neither. */
 export const sessionRefused = (ctx: CallContext): "not_a_session" | null =>
   ctx.class !== "interface" || ctx.session === null || ctx.away ? "not_a_session" : null;
-/** Why a member may not make an act on a template, which asks contribute alone. */
-export const templateActRefused = (state: State, ctx: CallContext) =>
-  sessionRefused(ctx) ?? (state.given.contribute(ctx) ? null : "capability_missing");
-
 // ---- positions of a page ----
 
 /** An opaque position: the order of the last thing answered, sealed, so that it tells no count of what was passed over. */
@@ -132,31 +128,6 @@ export function orderAfter(
   if (!/^[0-9a-f]{28}$/.test(position)) return refuse("position_malformed");
   const n = crossed(state.secret(), position.slice(0, 16), Number.parseInt(position.slice(16), 16));
   return positionAt(state, list, n) === position ? accept(n) : refuse("position_malformed");
-}
-
-/** The position after a place of the library, whose parts it holds under the secret, so that a page goes on from it
- *  whether or not what stood there still does, and nobody reads there what it was. */
-const covered = (state: State, mark: string, bytes: Uint8Array): Uint8Array =>
-  bytes.map((byte, at) => {
-    const key = sha256(`${state.secret()}\nlibrary\n${mark}\n${Math.floor(at / 32)}`);
-    return byte ^ Number.parseInt(key.slice((at % 32) * 2, (at % 32) * 2 + 2), 16);
-  });
-const markOf = (state: State, said: string): string => sha256(`${state.secret()}\nlibrary\n${said}`).slice(0, 16);
-export function positionOf(state: State, place: readonly string[]): string {
-  const said = JSON.stringify(place);
-  const mark = markOf(state, said);
-  return `${mark}${[...covered(state, mark, utf8(said))].map((byte) => byte.toString(16).padStart(2, "0")).join("")}`;
-}
-export function placeAfter(
-  state: State,
-  position: string | null,
-): Outcome<readonly string[] | null, "position_malformed"> {
-  if (position === null) return accept(null);
-  if (!/^[0-9a-f]{16}([0-9a-f]{2})+$/.test(position)) return refuse("position_malformed");
-  const mark = position.slice(0, 16);
-  const bytes = Uint8Array.from(position.slice(16).match(/../g) ?? [], (one) => Number.parseInt(one, 16));
-  const said = textOfUtf8(covered(state, mark, bytes));
-  return markOf(state, said) === mark ? accept(JSON.parse(said) as readonly string[]) : refuse("position_malformed");
 }
 
 export type AnyId = Id<string>;

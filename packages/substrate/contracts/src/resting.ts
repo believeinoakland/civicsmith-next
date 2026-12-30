@@ -18,7 +18,7 @@ const namedIn = (state: ContractsState, version: HeldVersion, made: Instant | nu
   ...(version.amendedBy === null ? [] : [version.amendedBy]),
 ];
 
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const contractsResting =
   (contracts: Contracts, whole: () => CallContext): RestingReader =>
   (documents, within, projects) => {

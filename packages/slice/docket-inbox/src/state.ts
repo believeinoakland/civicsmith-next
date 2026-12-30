@@ -7,17 +7,18 @@
 //    which of them each act here moves one, are data in `sent.ts`.
 //
 // 2. A suggestion. How one stands is told by where its row is: `suggestion` for an open one, `suggestion_decided` for
-//    any other.
+//    any other; and one set aside that was taken up since has a row of `suggestion_taken` too.
 //
 //    | It stands | By | Who may | It leaves by |
 //    |---|---|---|---|
 //    | open | `suggestResponse` | the assistant in a run, or a member's session | being taken up or set aside |
 //    | taken up, how, and as which filing | `takeUpResponse`, in the filing's own commit | a member who holds contribute and sees its document | nothing |
-//    | set aside, with or without a reason | `setResponseAside` | the same | nothing |
-//    | gone, being expunged while it was open | `expungeFromDocketInbox` by whoever sees it, or the consumer with its document | the same | nothing |
+//    | set aside, with or without a reason | `setResponseAside` | the same | being taken up, as an open one is, that it was set aside staying kept |
+//    | gone, being expunged while it was open | `expungeFromDocketInbox` by whoever sees it, or the consumer with its document, or with the file of it that an AI had read, once that gave way | the same | nothing |
 //
 //    That the words of a decided one were expunged is no state: it stands as it stood. An open one is nothing but what
-//    it says, so nothing is left of it to take up.
+//    it says, so nothing is left of it to take up. From the moment the file gave way that an AI had read, its suggestion
+//    is answered to nobody and nobody may decide on it.
 //
 // Which one place answers each fact:
 //
@@ -30,8 +31,9 @@
 // | whom an edition names | `subjectsNamed` of `slice/docket` |
 // | who was given standing, and until when | `docketOf` and `endOfGrant` of `slice/public-docket` |
 // | how many were sent, and whether a bound is reached | `boundOfKind` of `intake/inbox` |
+// | whether a suggestion was made of a file that gave way since | `readBefore` of `kernel/passages`, by when it was made |
 // | what a suggestion says | `suggestion` while it is open, `suggestion_words` after |
-// | which filing a suggestion was taken up as | `suggestion_decided` |
+// | which filing a suggestion was taken up as | `suggestion_taken` for one that had been set aside, else `suggestion_decided` |
 // | that words were expunged, on what ground, why, and whether a hold stood | `expunged` |
 // | what an expunging named and that hasn't gone yet | `to_expunge` |
 // | who may see a suggestion whose document is gone | `wholeRestriction` of `kernel/record` |

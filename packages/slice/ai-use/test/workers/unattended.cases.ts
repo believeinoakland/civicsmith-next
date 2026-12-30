@@ -38,6 +38,7 @@ const BARRED = saying(barredBy(WAYS));
 const NO_CHANGE = {
   ...{ ask: null, draft: null, transcribe: null, check: null, interview: null, case_account: null },
   ...{ explain_rule: null, investigate: null, extract: null, standing: null, suggestion: null, reply: null },
+  limited_look: null,
 };
 const switchOn = (w: World, session: string, { account }: AiAccount) =>
   w.done(session, setAccountUses, { account, uses: { ...NO_CHANGE, standing: true } });

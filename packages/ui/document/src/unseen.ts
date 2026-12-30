@@ -225,7 +225,7 @@ export function unseenConflict(view: TensionView, candidate: string, project: st
             turning("unseen", memory.unseen, next, (to) => remember({ unseen: to })),
           )
         : together(
-            sideShown("screen.contradiction.your-side", found.side, true),
+            sideShown(view, "screen.contradiction.your-side", found.side, true),
             section("screen.contradiction.where-it-lies", lies(found)),
             found.standing === "stands"
               ? null

@@ -45,6 +45,12 @@ export function factRow(state: MoneyState, id: unknown, tx: Transaction | null =
   return row ?? null;
 }
 
+/** The rows of the facts naming an entity as a party: its entity, fund or account on either side. */
+export const factsNamingParty = (state: MoneyState, entity: string): readonly Row[] =>
+  state.rows(
+    sql`SELECT * FROM ${FACT} WHERE payer_entity = ${entity} OR payer_fund = ${entity} OR payer_account = ${entity} OR payee_entity = ${entity} OR payee_fund = ${entity} OR payee_account = ${entity}`,
+  );
+
 /** The binding a member adopted for the table a fact rests on, as `substrate/datasets` answers it to the call; `null` where
  *  the fact rests on no table, the call may not see it, or no resolver is registered. */
 export function boundOf(state: MoneyState, ctx: CallContext, row: Row): AdoptedBinding | null {

@@ -57,6 +57,20 @@ const textOf = async (w: World, act: string) => {
 };
 
 export const Cases = casesObject({
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  "what the assistant proposes in a run over a project is for that project, though it says otherwise": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const id = await propose(w, "run", asking({ project: null }));
+    assert.deepEqual(
+      (await open(w, "bo")).map((one) => [one.id, one.proposal.project]),
+      [[id, TIPS]],
+    );
+    assert.deepEqual(await open(w, "cy"), []);
+  },
+
   // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
   // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
   // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -118,7 +132,7 @@ export const Cases = casesObject({
         (await textOf(w, act))?.parts.map((one) => one.machineWritten),
         [false, true],
       );
-      // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
       await w.done("bo", stopAct, { act, reason: null });
       assert.equal(await textOf(w, act), null);
     },
@@ -177,7 +191,7 @@ export const Cases = casesObject({
     assert.ok(entry?.did === "changed" && entry.from?.proposal === second);
   },
   // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "taken up where the project's watch is judged against a document the member may not see, no act is told, and the watch keeps the uptake":
     async (state, env) => {
       const w = await world(state, env);
@@ -196,7 +210,7 @@ export const Cases = casesObject({
   "a proposal made to the whole team is taken up for the whole team alone": async (state, env) => {
     const w = await world(state, env);
     const team = asking({ project: null });
-    const proposal = await propose(w, "run", team);
+    const proposal = await propose(w, "bo", team);
     for (const project of [TIPS, HUSH]) {
       const taken = { uptake: "edited", content: { ...team, project } } as const;
       assert.equal(await w.refused("ann", acceptStanding, { proposal, taken }), "other_project");
@@ -222,7 +236,7 @@ export const Cases = casesObject({
       why,
     } as const;
     assert.equal(await refused("run", asking({ fields: request({ title: "" }) })), "fields_refused");
-    assert.equal(await refused("run", asking({ project: HUSH })), "project_unknown");
+    assert.equal(await refused("bo", asking({ project: HUSH })), "project_unknown");
     assert.equal(await refused("run", asking({ why: "  " })), "reason_malformed");
     assert.equal(await refused("run", { ...watch, document: given }), "no_public_address");
     assert.equal(await refused("run", { ...watch, document: "INFO-2026-aaaaaaaaaaaaaaaa" }), "document_unknown");
@@ -238,7 +252,10 @@ export const Cases = casesObject({
     );
   },
   // canon:3c03sk — Proposal
-  "a proposal set aside is so for good, by who has joined its project": async (state, env) => {
+  "a proposal is set aside by who has joined its project, stands apart, and may be taken up, both acts kept": async (
+    state,
+    env,
+  ) => {
     const w = await world(state, env);
     const proposal = await propose(w, "run", asking());
     assert.equal(await w.refused("ada", declineStanding, { proposal, reason: null }), "not_joined");
@@ -246,13 +263,39 @@ export const Cases = casesObject({
     const aside = await w.done("bo", declineStanding, { proposal, reason: "We have it." });
     assert.deepEqual([aside.by, aside.reason], ["bo", "We have it."]);
     assert.deepEqual(await open(w, "ann"), []);
-    assert.equal(
-      await w.refused("ann", acceptStanding, { proposal, taken: { uptake: "as_proposed" } }),
-      "proposal_unknown",
-    );
+    const apart = async (who: CallerName, about: readonly string[] | null = null) =>
+      (
+        await w.done(who, openStandingProposals, { request: null, after: null, limit: 9, aside: true, about })
+      ).items.map((one) => [one.id, one.aside?.by, one.aside?.at, one.aside?.reason, one.taken?.by]);
+    const kept = [proposal, "bo", aside.at, "We have it."];
+    assert.deepEqual([await apart("ann", [TIPS]), await apart("ann", [HUSH])], [[[...kept, undefined]], []]);
+    assert.deepEqual([await apart("cy"), await apart("cy", [TIPS])], [[], []], "nor whoever doesn't see its project");
+    assert.equal(await w.refused("ann", declineStanding, { proposal, reason: null }), "proposal_unknown");
+    const taken = { proposal, taken: { uptake: "as_proposed" } } as const;
+    await takeUp(w, "ann", taken);
+    assert.equal(await w.refused("bo", acceptStanding, taken), "proposal_unknown");
+    assert.deepEqual([await open(w, "bo"), await apart("bo")], [[], [[...kept, "ann"]]]);
+    // One whose document is gone is in neither, isn't taken up, and its reason is kept no more.
+    const document = await w.fetched("ann", MINUTES, TEXT);
+    const gone = {
+      of: "watch",
+      document,
+      project: TIPS,
+      page: "as_seen",
+      archiveSave: "ask",
+      until: null,
+      why,
+    } as const;
+    const second = await propose(w, "run", gone);
+    await w.done("bo", declineStanding, { proposal: second, reason: "It names Whistlejack." });
+    assert.equal((await apart("bo")).length, 2);
+    await w.expunge(document);
+    assert.deepEqual([await open(w, "bo"), await apart("bo")], [[], [[...kept, "ann"]]]);
+    assert.equal(await w.refused("ann", acceptStanding, { ...taken, proposal: second }), "proposal_unknown");
+    assert.deepEqual(w.holding("Whistlejack"), []);
   },
   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-  "asking for a draft goes to the members' list, and what answers it is found by it": async (state, env) => {
+  "asking for a draft asks the members' work for it, and what answers it is found by it": async (state, env) => {
     const w = await world(state, env);
     const ask = { of: "request", gather: "Next year's budget.", project: TIPS } as const;
     assert.equal(await w.refused("ada", askForStanding, ask), "not_joined");
@@ -263,6 +306,7 @@ export const Cases = casesObject({
       "arguments_malformed",
     );
     const { request: work } = await w.done("ann", askForStanding, ask);
+    assert.deepEqual(w.subjects, [TIPS], "it concerns its project, which the run that takes it on then reads");
     await propose(w, "run", asking());
     const proposal = await propose(w, "run", asking(), work);
     assert.deepEqual(

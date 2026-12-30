@@ -8,7 +8,14 @@ import { passageStands } from "@civicsmith/kernel-passages";
 import { bundleHeld, heldAndVisible, originalsGone, purgedBundle, wholeExpunging } from "@civicsmith/kernel-record";
 import { append, type Row, read, run, type Statement, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import { type AsJson, type CitedPassage, type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import { type BesideHold, BODY_KINDS, type Norm, type NormId, normOf } from "@civicsmith/substrate-norms";
+import {
+  type BesideHold,
+  BODY_KINDS,
+  type Norm,
+  type NormId,
+  type NormKind,
+  normOf,
+} from "@civicsmith/substrate-norms";
 import { dateGiven, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
@@ -140,11 +147,28 @@ export class BindingState {
     const entity = entityOf(this.given.entities, ctx, value);
     return entity.ok && BODY_KINDS.includes(entity.value.kind) ? entity.value.id : null;
   }
+
+  /** What tells whether a body is the one named: an office that was corrected and the one read in its place are one. It
+   *  asks once of each body, so one answer over many norms makes it once. */
+  // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+  isBody(named: string): (body: string) => boolean {
+    const read = new Map<string, EntityId>();
+    const readAs = (body: string): EntityId => {
+      const now = read.get(body) ?? this.given.readAs(body as EntityId);
+      read.set(body, now);
+      return now;
+    };
+    return (body) => body === named || readAs(body) === readAs(named);
+  }
 }
 
 /** Whether the caller is a member acting in their own session: the only caller that adopts, records or decides. */
-// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 export const isMember = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null;
+
+/** Whether a norm of the kind binds whom it names alone, so that no office is outside it: a court's or an agency's
+ *  decision. */
+export const isDecision = (kind: NormKind): boolean => kind === "court" || kind === "agency";
 
 /** Whether the call may fully see the project: it participates in it, or sees every project. */
 export function fullySees(ctx: CallContext, project: string): boolean {

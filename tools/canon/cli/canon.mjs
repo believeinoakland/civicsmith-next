@@ -70,6 +70,7 @@ const USAGE = `canon <command> [args] [--as architect|builder] [--by <session>] 
   coverage <package|tier>  of the entries a package owes, those neither its code nor a test cites, and those only
                            one of them cites. Computed from this checkout, on request
   coverage --unclaimed     the entries that ask something of code and that no package implements, on request
+  ai-tests <command>       the store for the tests of AI models; canon ai-tests help lists its commands
 A <package> is given by its key, its name (kernel/record) or its folder; one the canon does not have is refused.
 Exits 1 for a refusal, an option the command doesn't have or a failed check, 2 for a command it doesn't know, and ${UNREACHED} where the canon can't be reached.`;
 
@@ -416,6 +417,8 @@ function usageOf(cmd) {
 
 async function main() {
   const given = process.argv.slice(2);
+  // The store for the tests of AI models has commands and options of its own.
+  if (given.find((a) => !a.startsWith("-")) === "ai-tests") return (await import("./ai-tests.mjs")).run(given);
   // Asked for help, a command does nothing else, wherever the word stands.
   if (given.includes("--help") || given.includes("-h")) { console.log(usageOf(given.find((a) => !a.startsWith("-")))); return; }
   const args = parseArgs(given);

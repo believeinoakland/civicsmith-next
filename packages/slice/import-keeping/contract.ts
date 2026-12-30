@@ -19,6 +19,7 @@
 // or its transaction is refused, nothing it did was done. A refusal that names something with no id tells it as a fact
 // (`RefusalFact`).
 
+import type { ActNamed, OutcomeKind } from "@civicsmith/found-rule-questions";
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { Capturing, InformationId } from "@civicsmith/intake-capture";
 import type { FetchRefusal } from "@civicsmith/intake-fetch";
@@ -57,8 +58,8 @@ import type {
   Transaction,
 } from "@civicsmith/kernel-store";
 import type { FrozenStrength, LegTarget } from "@civicsmith/slice-basis";
-import type { CaseDocument, FindingRole, PreviousEdition } from "@civicsmith/slice-case-document";
-import type { CaseCalculation } from "@civicsmith/slice-case-facts";
+import type { CaseDocument, FindingRole, JudgedRef, PreviousEdition } from "@civicsmith/slice-case-document";
+import type { CaseCalculation, OutcomeTold } from "@civicsmith/slice-case-facts";
 import type { Manifest } from "@civicsmith/slice-case-judging";
 import type { DeletionGround, EntryRef } from "@civicsmith/slice-public-docket";
 import type { LaterMissing, MatterStake, PulledPage, TeamIdentity, TeamKey } from "@civicsmith/slice-public-read";
@@ -102,8 +103,10 @@ import {
   keepSaid as keepSaidImpl,
   keyStands as keyStandsImpl,
   letGoCaseFiles as letGoCaseFilesImpl,
+  materialsInHand as materialsInHandImpl,
   moveNumbered as moveNumberedImpl,
   movesInHand as movesInHandImpl,
+  outcomesInHand as outcomesInHandImpl,
   placeOfEdition as placeOfEditionImpl,
   putCaseFile as putCaseFileImpl,
   readCaseFile as readCaseFileImpl,
@@ -485,6 +488,26 @@ export const gapsInHand: (
   edition: ImportedEditionId,
   finding: ImportedFindingId,
 ) => readonly (Gap & { readonly since: Instant })[] = gapsInHandImpl;
+/** What the signed text of an edition states of one act by one rule, for those packages: where in the text; the act, as
+ *  `isSameAct` of `found/rule-questions` compares it, which never settles while no case carries an act so; the published
+ *  list by which the outcome was worked out, with its digest, which names the rule for every team; the part of the rule that
+ *  the outcome speaks of, `null` for all of it; the outcome; the findings of this edition that it rests on; and whether it
+ *  rests on another edition's too, which no acceptance of this one covers. */
+// canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+export type OutcomeInHand = Pick<OutcomeTold, "list" | "part"> & {
+  readonly at: JudgedRef;
+  readonly act: ActNamed;
+  readonly reads: OutcomeKind;
+  readonly findings: readonly ImportedFindingId[];
+  readonly restsElsewhere: boolean;
+};
+/** Takes the reading handle and an edition held, and returns each outcome that its signed text states, in the text's
+ *  order; none of a rule of which it states none. It says nothing of whether the outcome was recreated here, nor of
+ *  whether the team accepted what it rests on. It may be asked within an open transaction. */
+// canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
+export const outcomesInHand: (held: ImportsHeld, edition: ImportedEditionId) => readonly OutcomeInHand[] =
+  outcomesInHandImpl;
 /** How the last check of an edition was run: by which checker, when, against keys read when, at what address and
  *  whether a member gave that or the case itself, with those of which it could not be told whether they were revoked,
  *  or why none were; and how long each list of the case as a whole is, which `importedCheck` reads. */
@@ -1233,6 +1256,14 @@ export const importedMaterials: Op<
   ArgumentsMalformed | EditionRefused | PositionMalformed,
   "look"
 > = importedMaterialsImpl;
+/** Takes the reading handle, an edition held and fingerprints it states of what its case rests on, and returns what
+ *  `importedMaterials` answers of each, in the case's order; one it doesn't state is left out. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const materialsInHand: (
+  held: ImportsHeld,
+  edition: ImportedEditionId,
+  of: readonly Sha256Hex[],
+) => readonly ImportedMaterial[] = materialsInHandImpl;
 /** The edition's documents are filed, or being filed, already. */
 export type FiledAlready = "filed_already";
 /** Takes the writing handle, an open transaction, an edition held and a member, and has its documents filed in that
@@ -1280,7 +1311,7 @@ export const documentInHand: (
 /** Takes the reading handle, and returns the reader `intake/withholding` asks what rests on documents about to be
  *  limited to some projects (`registerRestingReader`): the imported editions that have one of them among what their
  *  case rests on, which every member sees. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const importsResting: (held: ImportsHeld) => RestingReader = importsRestingImpl;
 
 // ---- removing what may not be held ----

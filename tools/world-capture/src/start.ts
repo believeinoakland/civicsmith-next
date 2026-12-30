@@ -59,6 +59,7 @@ import type {
   ContributeReader,
   EveryProjectReader,
   JoinedReader,
+  ProjectFence,
 } from "@civicsmith/kernel-authority";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
@@ -113,6 +114,8 @@ export type CaptureFamilyGiven = {
   readonly joined: JoinedReader;
   readonly owners: ProjectReader;
   readonly everyProject: EveryProjectReader;
+  /** Which projects a caller may learn of; those of the call's sight alone, in a world that doesn't say. */
+  readonly fence?: ProjectFence;
   readonly systemOf: SystemOfAddress;
   readonly systemKnown: KnownSystem;
   readonly demandKnown: KnownDemand;
@@ -149,6 +152,9 @@ function made<T>(started: { readonly ok: true; readonly value: T } | { readonly 
   return started.value;
 }
 
+const bySight: ProjectFence = ({ sight: { projects } }, project) =>
+  projects === "all" || projects.includes(project) ? "open" : "fenced";
+
 /** Starts the family over what a world gives, in the order the composition root starts it. */
 export function startCaptureFamily(given: CaptureFamilyGiven): CaptureFamily {
   const { holds, recordOf, itemsOf, derivedOf, captured, ...rest } = given;
@@ -184,6 +190,7 @@ export function startCaptureFamily(given: CaptureFamilyGiven): CaptureFamily {
     startWithholding({
       ...beneath,
       ...holds(WITHHOLDING_PACKAGE),
+      fence: rest.fence ?? bySight,
       record: recordOf(WITHHOLDING_PACKAGE, []),
       items: itemsOf(WITHHOLDING_PACKAGE, WITHHOLDING_ITEMS),
       gathering,

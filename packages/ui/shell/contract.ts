@@ -10,9 +10,12 @@
 import type { Said, WordKey } from "@civicsmith/edge-words";
 import type { MemberFacts } from "@civicsmith/kernel-authority";
 import type { Branded, GradeLetter, JsonValue } from "@civicsmith/kernel-grammar";
+import type { MembersPage } from "@civicsmith/kernel-members";
 import type { ItemClass } from "@civicsmith/kernel-notice";
 import type { ActNeeds, Answer, Nature, Op, OpDescription, OutsideBound, RefusalFact } from "@civicsmith/kernel-ops";
+import type { ExpungeGround } from "@civicsmith/kernel-store";
 import type { IconName } from "@civicsmith/ui-assets";
+import type { AskedSays, AskedShown } from "@civicsmith/ui-feed";
 import {
   HANDED as HANDEDImpl,
   handedAddress as handedAddressImpl,
@@ -21,6 +24,12 @@ import {
   reviewSecret as reviewSecretImpl,
   screenAddress as screenAddressImpl,
 } from "./src/address.ts";
+import {
+  askAsked as askAskedImpl,
+  askedHere as askedHereImpl,
+  NOTHING_ASKED as NOTHING_ASKEDImpl,
+  openAssistant as openAssistantImpl,
+} from "./src/asked-work.ts";
 import { placeRows as placeRowsImpl } from "./src/frame.ts";
 import {
   act as actImpl,
@@ -41,6 +50,7 @@ import {
   days as daysImpl,
   hourGrid as hourGridImpl,
   machineWork as machineWorkImpl,
+  message as messageImpl,
   meter as meterImpl,
   nextSteps as nextStepsImpl,
   people as peopleImpl,
@@ -68,6 +78,7 @@ import {
   picture as pictureImpl,
   quiet as quietImpl,
   row as rowImpl,
+  sealedPage as sealedPageImpl,
   section as sectionImpl,
   strong as strongImpl,
   subsection as subsectionImpl,
@@ -91,6 +102,7 @@ import {
   origin as originImpl,
   outward as outwardImpl,
   recreated as recreatedImpl,
+  removedSaid as removedSaidImpl,
   strength as strengthImpl,
   tag as tagImpl,
   tension as tensionImpl,
@@ -317,9 +329,12 @@ export type RowParts = {
 /** A row of a list. */
 export const row: (given: RowParts) => View = rowImpl;
 /** Lights a row up among its neighbors, as the one the member asked to be shown, and brings it into view as it is lit. At
- *  most one row of a screen is lit at a time. */
+ *  most one row of a screen is lit at a time. With `brings`, the keyboard's place goes to the row as well, for a press
+ *  that leads there and isn't pressed again to put the light out: whoever goes by keyboard, or hears the page, goes on
+ *  from the row and not from the button. */
 // canon:vcecev — Question
-export const lit: (given: View) => View = litImpl;
+// canon:n7xh77 — Every member screen, and the published case as page, print and file, meets WCAG 2.2 at level AA
+export const lit: (given: View, options?: { readonly brings?: "keyboard" }) => View = litImpl;
 
 /** Whether a part of a long task has to be done first, is done, or may be left; or comes `later`, once another is done:
  *  it is then only named, and doesn't open. */
@@ -391,6 +406,12 @@ export const placeRows: (places: readonly { readonly place: Place; readonly to: 
  *  is, or `small`, at the head of a row. */
 export const picture: (address: string, says: Phrase, options?: { readonly small?: true }) => View = pictureImpl;
 
+/** Shows, in a frame of its own, a page the program gives (`fileAddress`) that isn't this team's, such as another team's
+ *  published edition, with what it is in words. Nothing in it runs, loads or leads anywhere. The screen says around it whose
+ *  it is, since the page says it only in its own words. */
+// canon:e7763z — Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
+export const sealedPage: (address: string, says: Phrase) => View = sealedPageImpl;
+
 /** Stands an icon beside its word. */
 // canon:p3tjv1 — One icon set, drawn for Civicsmith, each icon with one meaning and always beside its word
 export const withIcon: (name: IconName, ...given: readonly ViewPart[]) => View = withIconImpl;
@@ -448,6 +469,9 @@ export const origin: (given: Origin) => View = originImpl;
 // canon:4y3mhy — Machine work has a dotted edge and another team's work a double rule, and the words always say it too
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export const madeBy: (given: Origin, ...body: readonly ViewPart[]) => View = madeByImpl;
+/** Something the member said in a conversation, at its right, so that it is told from what they were answered, which is a
+ *  tray of machine work. */
+export const message: (...given: readonly ViewPart[]) => View = messageImpl;
 /** A tray of machine work: whose request it was made at and how, which stands beneath the rest; then what it made. */
 export const machineWork: (by: ViewPart, ...body: readonly ViewPart[]) => View = machineWorkImpl;
 
@@ -510,6 +534,26 @@ export const outward: View = outwardImpl;
 /** Says, in place of words that were expunged, that they were removed for good (`words` of `kernel/authority`, where it
  *  is `"expunged"`). */
 export const expunged: View = expungedImpl;
+
+/** What an answer tells of something read in a document that went: with a passage removed from a letter that stays, or
+ *  with the document itself, which is gone; which document; and the day, `YYYY-MM-DD` (`RemovedNote` of
+ *  `kernel/passages`). */
+export type RemovedFrom = {
+  readonly went: "passage" | "document";
+  readonly document: string;
+  readonly on: string;
+};
+/** Says beside whatever may lack it that something read in a letter was removed, never what: a line for each letter,
+ *  with the last of its days in the member's language, leading to `letterAt` of it, or nowhere where that is `null`,
+ *  which is on the letter's own page; and of documents that are gone one line, however many went, with the last of
+ *  their days, leading nowhere, since no page is left of one. Notes of several answers may be given together. It is `null` where there is none,
+ *  and an answer that gives notes is never drawn without them. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const removedSaid: (
+  removed: readonly RemovedFrom[],
+  letterAt: (letter: string) => string | null,
+  language: string,
+) => View | null = removedSaidImpl;
 
 /** A ladder of progress: a project's stage, a case's readiness, or how far a source is known. */
 export type LadderName = "stage" | "readiness" | "identity";
@@ -811,8 +855,8 @@ export const taken: <T, U>(ask: Ask<T>, through: (answer: T) => U) => Ask<U> = t
 /** Takes an ask, and what to ask of its answer, and answers both: `given`, the answer; and `each`, the reading of every ask
  *  made of it, in their order, each one waiting, refused or read by itself. It is for an answer that names things by their
  *  ids alone, such as the questions that rest on a document. The asks that `then` makes may themselves be made by `each`;
- *  the ask it is given may not, and throws as the screen opens. It is for what a screen `asks`, and not for its desk
- *  (`ScreenDesk`), where it throws. */
+ *  the ask it is given may not, and throws as the screen opens. It is for what a screen `asks` and for a panel's `serves`,
+ *  and not for a screen's desk (`ScreenDesk`), where it throws. */
 export const each: <T, U>(
   ask: Ask<T>,
   then: (answer: T) => readonly Ask<U>[],
@@ -1095,6 +1139,9 @@ export type SignsIn = "own_device" | "shared_device";
  *    is one, the act weighs as one that can never be undone does: by its mark, its dialog, which gives the sentences, and
  *    on a phone. It is asked anew at each drawing and as the member gives something. Once answered the button is ready
  *    again, unless the op itself is done for good.
+ *  - `warns`, for an act that can be done again until something else makes what stands then permanent, such as a
+ *    publication: the sentences that say so. The act opens the full dialog, which gives them, and keeps its own weight, so
+ *    it is done on a phone too.
  *  - `phone`: `larger` for an act that signs, publishes or sends; one that can never be undone is held so by itself.
  *  - `label` and `icon`, where the act's own name does not fit here; `tone`, `primary` for the screen's one main act.
  *  - `names`, how to name an item in a refusal, for those the screen shows.
@@ -1121,6 +1168,7 @@ export type ActOptions<A, T extends JsonValue, _C extends string, N extends Natu
   readonly reason?: "own" | "asked" | "none";
   readonly password?: true;
   readonly forGood?: (given: Given) => readonly Phrase[];
+  readonly warns?: readonly Phrase[];
   readonly phone?: "larger";
   readonly label?: Phrase;
   readonly icon?: IconName;
@@ -1216,6 +1264,45 @@ export type RowsOptions = {
 /** Such a list, on its `sheet`, with the strip of what is held beneath it. What has columns is a `table`. */
 // canon:q1egev — The hold strip: how many, until when, and what changed since they were picked
 export const rows: (options: RowsOptions) => View = rowsImpl;
+
+// ---- what was asked, beside the button that asks ----
+
+/** The requests for work about a thing (`askedOfThing` of `ui/feed`), and the handles that begin as was typed. */
+export type AskedRead = {
+  readonly given: { readonly asked: readonly AskedShown[] };
+  readonly each: readonly Reading<MembersPage>[];
+};
+/** What a screen that draws them remembers for them: how the handle being typed begins; the ground chosen, and for what;
+ *  and what the member just removed for good, with whose work holds a copy of it yet. */
+export type AskedMemory = {
+  readonly handle: string | null;
+  readonly ground: { readonly of: string; readonly is: ExpungeGround["ground"] } | null;
+  readonly gone: { readonly says: AskedSays; readonly run: string | null; readonly others: readonly string[] } | null;
+};
+/** That memory, to begin with. */
+export const NOTHING_ASKED: AskedMemory = NOTHING_ASKEDImpl;
+/** Asks for the requests about a thing, kept fresh. */
+export const askAsked: (of: { readonly kind: string; readonly id: string }, memory: AskedMemory) => Ask<AskedRead> =
+  askAskedImpl;
+/** A screen that draws them, which reads and remembers them as `askedWork`. */
+export type AskedView = Pick<ScreenView<object, object>, "me"> & {
+  readonly readings: { readonly askedWork?: Reading<AskedRead | undefined> | undefined };
+  readonly memory: { readonly askedWork: AskedMemory };
+  readonly remember: (some: { readonly askedWork: AskedMemory }) => void;
+};
+/** Draws those that a button beside it asks for or, where no button stands, all `but` those shown elsewhere on the screen;
+ *  `null` where there is none: what is open, who has it as far as the member may know, how the assistant's work on it
+ *  stands, and each act that is theirs. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export const askedHere: (
+  view: AskedView,
+  shows: readonly AskedSays[] | { readonly but: readonly AskedSays[] },
+) => View | null = askedHereImpl;
+/** A button that opens the assistant's panel beside the screen it stands on, or beside the page of a question or project
+ *  whose work the panel is to show. Nothing is drawn where the assistant isn't there for the member. */
+// canon:78xxc3 — Where no account reaches a member, the assistant is absent, and settings say "not connected"
+export const openAssistant: (beside?: { readonly kind: string; readonly id: string } | null) => View =
+  openAssistantImpl;
 
 // ---- a screen ----
 
@@ -1323,14 +1410,42 @@ export type Landmark = "account" | "team" | "more" | "about";
 /** One step of the path to a screen: its words, and the address it leads back to. */
 export type PathStep = { readonly words: View; readonly to: string };
 
-/** What a screen is given to work with the browser beyond being drawn, for the one that hears another window: the
- *  browser's window; the member, `null` where nobody is signed in; what changes its memory and draws it again; what asks
- *  the program something, once; and the clock, in milliseconds. */
+/** What a member's own device keeps for them on one screen's behalf: what is no part of the record, such as what they and
+ *  the assistant said. It is kept by its member and that screen, so nobody else who signs in on the device is shown it,
+ *  and stays once they sign out, in the browser's own store, which is as safe as the rest of the device is. Every tab of
+ *  the browser shares it. `all` answers everything kept, `null` where it can't be read. `keep` puts under a key what
+ *  `made` gives for what stands there, `null` where nothing does: both in one transaction, so that no other tab's write
+ *  comes between, and nothing is written where `made` gives back what stood. It answers what stands there then, only
+ *  once it truly does, and `null` where the device hasn't done it. `drop` takes something away, and answers whether the
+ *  device has done it. `heard` calls back each time another tab has written or taken away something here, until what it
+ *  returns is called; a tab that the browser put to sleep may miss one. How long anything is kept is the screen's to say. */
+// canon:7z23py — Transcripts are internal notes, never in the record
+export type DeviceKept = {
+  readonly all: () => Promise<readonly JsonValue[] | null>;
+  readonly keep: (key: string, made: (stood: JsonValue | null) => JsonValue) => Promise<JsonValue | null>;
+  readonly drop: (key: string) => Promise<boolean>;
+  readonly heard: (does: () => void) => () => void;
+};
+
+/** What a screen is given to work with the browser beyond being drawn, for one that hears another window, or that
+ *  watches something as it goes on: the browser's window; the member, `null` where nobody is signed in; what changes its
+ *  memory and draws it again; what asks the program something, once; and the clock, in milliseconds.
+ *
+ *  `tell` sends what a page says by itself and no member presses, such as that its member is there, and answers what came
+ *  of it: only an op that could be a step of an act (`SendStep`), and any other throws. `isBefore` says whether it stands
+ *  before the member now: the page is shown and not locked, and of a panel, the dock is open at it. `kept` is what the
+ *  device keeps for them, `null` on a shared one, and with nobody signed in. */
 export type ScreenDesk<M> = {
   readonly window: Window & typeof globalThis;
   readonly me: MemberFacts | null;
   readonly remember: (some: Partial<M>) => void;
   readonly ask: <T>(ask: Ask<T>) => Promise<Reading<T>>;
+  readonly tell: <A, T extends JsonValue, C extends string, N extends Nature>(
+    op: OpRef<A, T, C, N>,
+    args: Arguments<A>,
+  ) => Promise<Reading<Answer<T, N>>>;
+  readonly isBefore: () => boolean;
+  readonly kept: DeviceKept | null;
   readonly now: () => number;
 };
 
@@ -1400,9 +1515,16 @@ export const screenAddress: (at: readonly string[], about?: Partial<Address>) =>
 
 /** What the dock holds beside the work: the assistant's panel, or a wizard's guide. `asks` and `draw` are a screen's, and
  *  are told which screen it stands beside and what that is about. The frame gives it its name and what widens, moves and
- *  closes it; `docked` gives it the rest. */
+ *  closes it; `docked` gives it the rest. `serves` asks whether it is there for the member, by `each` where one answer
+ *  isn't enough; and it is there for nobody who isn't offered every op in `uses`. Where it isn't there, nothing on the
+ *  page says that it could be. */
 // canon:5em39g — The assistant is docked beside the screen it serves, and some of the work always stays visible
-export type Panel = { readonly screen: AnyScreen; readonly serves: Ask<boolean> };
+// canon:78xxc3 — Where no account reaches a member, the assistant is absent, and settings say "not connected"
+export type Panel = {
+  readonly screen: AnyScreen;
+  readonly serves: Ask<boolean>;
+  readonly uses?: readonly { readonly name: string }[];
+};
 /** What a panel of the dock draws: beside its name, a few words or one button, such as what is left of the day's limit;
  *  what it holds, which scrolls; and what always stays in view at its foot, such as the field to ask by. It is the whole
  *  of what the panel's `draw` returns, and stands inside nothing. */
@@ -1502,7 +1624,7 @@ export type Interface = { readonly go: (address: string) => void; readonly end: 
  *
  *  **What is kept on the device,** and nothing of the record: the rail's and the dock's width and side, light or dark,
  *  the language, how soon explanations open, sounds, when something was last done, and, while a member's own device is
- *  locked, for whom. */
+ *  locked, for whom; and on a member's own, what a screen keeps there for them (`DeviceKept`). */
 // canon:weh7q9 — Every working screen has the same anatomy: masthead, band, rail, the work and the dock
 // canon:p6kewz — You are who you signed in as: no screen asks who you are, and no one acts as anyone else
 // canon:cagrsg — Your team's page

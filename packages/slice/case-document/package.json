@@ -13,6 +13,7 @@
     "@civicsmith/found-calc": "workspace:*",
     "@civicsmith/found-civil-time": "workspace:*",
     "@civicsmith/found-passages": "workspace:*",
+    "@civicsmith/found-rule-questions": "workspace:*",
     "@civicsmith/found-signatures": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
     "@civicsmith/slice-basis": "workspace:*",

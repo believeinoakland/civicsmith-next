@@ -17,10 +17,12 @@
     "@civicsmith/kernel-members": "workspace:*",
     "@civicsmith/kernel-notice": "workspace:*",
     "@civicsmith/kernel-ops": "workspace:*",
+    "@civicsmith/kernel-passages": "workspace:*",
     "@civicsmith/kernel-provenance": "workspace:*",
     "@civicsmith/kernel-record": "workspace:*",
     "@civicsmith/kernel-scheduler": "workspace:*",
-    "@civicsmith/kernel-store": "workspace:*"
+    "@civicsmith/kernel-store": "workspace:*",
+    "@civicsmith/kernel-work": "workspace:*"
   },
   "devDependencies": {
     "@civicsmith/fleet-file-scanner": "workspace:*",
@@ -34,8 +36,6 @@
     "@civicsmith/intake-sources": "workspace:*",
     "@civicsmith/intake-withholding": "workspace:*",
     "@civicsmith/kernel-dimension": "workspace:*",
-    "@civicsmith/kernel-passages": "workspace:*",
-    "@civicsmith/kernel-work": "workspace:*",
     "@civicsmith/slice-basis": "workspace:*",
     "@civicsmith/slice-bias": "workspace:*",
     "@civicsmith/slice-case-document": "workspace:*",

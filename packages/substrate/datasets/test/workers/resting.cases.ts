@@ -2,11 +2,12 @@
 // here of one that was expunged.
 import assert from "node:assert/strict";
 import type { HiddenReader } from "@civicsmith/kernel-authority";
-import type { Id } from "@civicsmith/kernel-grammar";
+import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type OutsideReader, outsideTogether, standsOutside } from "@civicsmith/kernel-passages";
 import { factsOutside, moneyMoved } from "@civicsmith/substrate-money";
 import { dutiesOutside } from "@civicsmith/substrate-obligations";
+import { staffingAt } from "@civicsmith/substrate-organisations";
 import { addParticipant, eventsOutside } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -28,6 +29,7 @@ import {
   tableSources,
   tableStandIn,
   tablesRemoved,
+  tableValidOn,
   writeMoneyFromTable,
 } from "../../contract.ts";
 import {
@@ -98,7 +100,7 @@ async function held(w: World, n: number, over: Record<string, unknown> = {}) {
 }
 
 export const Cases = casesObject({
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a table goes with its document alone, and stays where another document shows it whole": async (s) => {
     const w = await world(s);
     const one = await held(w, 1);
@@ -110,7 +112,7 @@ export const Cases = casesObject({
     assert.equal(standing(w, one.document, { table: "0".repeat(64) as TableKey }), "hidden", "one not held");
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
   "what a project not named made rests on the document, and what a hidden one that is named made does not": async (
     s,
@@ -125,7 +127,7 @@ export const Cases = casesObject({
     assert.equal(standing(w, one.document, { draw: drawn.key }), "goes", "a project anybody may learn of shows it");
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:77a2gt — A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent
   "a set rests on each document it holds, and a draw on its set's and on a visit's testimony and exhibits": async (
     s,
@@ -161,12 +163,19 @@ export const Cases = casesObject({
     assert.deepEqual([resting(w, testimony), how(testimony, drawn.key)], [[], "hidden"], "nobody outside sees it now");
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:8ghvb1 — Undetermined is a first-class answer
   "a frozen table of uses rests on each event, and nothing is told where how one stands can't be": async (s) => {
     const w = await world(s);
     const { events } = await heldUses(w, ["waiver", "discretion"]);
-    const uses = await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
+    const uses = await wrote(w, freezeUses, {
+      powers: null,
+      classBy: null,
+      office: null,
+      from: null,
+      to: null,
+      focus: null,
+    });
     const doc = captured(w);
     const saying =
       (said: "goes" | "apart" | null): OutsideReader =>
@@ -182,12 +191,19 @@ export const Cases = casesObject({
     const only = await attested(w, events[0]?.id ?? "", "2026-02-10");
     const subject = { event: events[0]?.id, entity: await entity(w), role: "subject", vote: null };
     await wrote(w, addParticipant, { ...subject, attestation: only.attestation });
-    const told = await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
+    const told = await wrote(w, freezeUses, {
+      powers: null,
+      classBy: null,
+      office: null,
+      from: null,
+      to: null,
+      focus: null,
+    });
     const over = (key: TableKey) => standing(w, only.document, { table: key });
     assert.deepEqual([over(uses.table.key), over(told.table.key)], ["loses", "goes"]);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
   "a table resolved through a crosswalk rests on the crosswalk's document": async (s) => {
     const w = await world(s);
@@ -217,7 +233,7 @@ export const Cases = casesObject({
     assert.deepEqual(resting(w, walk.document), [], "another document shows the crosswalk whole");
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   "a table rests on the document by which whoever sees it is told how settled it is, and not on an earlier one": async (
     s,
@@ -239,7 +255,7 @@ export const Cases = casesObject({
     assert.deepEqual([resting(w, first), resting(w, last)], [[], [key]]);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "an ingest goes with the table it writes from, and rests with it where another project made it": async (s) => {
     const w = await world(s);
     for (const number of ["V-100", "V-999"])
@@ -420,7 +436,14 @@ export const Cases = casesObject({
       const only = await attested(w, events[0]?.id ?? "", "2026-02-10");
       const subject = { event: events[0]?.id, entity: await entity(w), role: "subject", vote: null };
       await wrote(w, addParticipant, { ...subject, attestation: only.attestation });
-      const uses = await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
+      const uses = await wrote(w, freezeUses, {
+        powers: null,
+        classBy: null,
+        office: null,
+        from: null,
+        to: null,
+        focus: null,
+      });
       assert.ok(says(subject.entity).includes("table_row"));
       await expunged(only.document);
       assert.ok(!says(subject.entity).includes("table_row") && !says(uses.table.key).includes("data_table"));
@@ -429,7 +452,14 @@ export const Cases = casesObject({
       const report = captured(w);
       const from = { kind: "recommendation", cites: page(report), by: null };
       const kept = await heldUses(w, ["waiver"], false, undefined, from);
-      const offices = await wrote(w, freezeUses, { office: kept.clerk, from: null, to: null, focus: null });
+      const offices = await wrote(w, freezeUses, {
+        powers: null,
+        classBy: null,
+        office: kept.clerk,
+        from: null,
+        to: null,
+        focus: null,
+      });
       const heldRows = () => rows("table_row").filter((row) => row.data_table === offices.table.key).length;
       assert.equal(heldRows(), 1);
       await expunged(report);
@@ -498,7 +528,14 @@ export const Cases = casesObject({
       const report = await attested(w, events[0]?.id ?? "", "2026-02-10");
       const subject = { event: events[0]?.id, entity: await entity(w), role: "subject", vote: null };
       await wrote(w, addParticipant, { ...subject, attestation: report.attestation });
-      const uses = await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
+      const uses = await wrote(w, freezeUses, {
+        powers: null,
+        classBy: null,
+        office: null,
+        from: null,
+        to: null,
+        focus: null,
+      });
 
       const seen = async (table: TableKey) => {
         const read = await act(w, readTable, { table, after: null, limit: 10 });
@@ -651,7 +688,14 @@ export const Cases = casesObject({
       const { clerk } = await heldUses(w, ["waiver"], false, undefined, {
         ...{ kind: "recommendation", cites: page(report), by: null },
       });
-      const uses = await wrote(w, freezeUses, { office: clerk, from: null, to: null, focus: null });
+      const uses = await wrote(w, freezeUses, {
+        powers: null,
+        classBy: null,
+        office: clerk,
+        from: null,
+        to: null,
+        focus: null,
+      });
       const noted = async () => (await looked(w, tablesRemoved, { document: report })).removed.length;
       assert.deepEqual([await seen(w.ctx.assistant), await noted()], ["shown", 0]);
 
@@ -731,5 +775,127 @@ export const Cases = casesObject({
         [of({ table: one.key }), of({ draw: drawn.key }), of({ table: two.key })],
         [...["goes", "goes", "apart"]],
       );
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
+  "an office's staffing says that a roster read in a letter's old file or in a document went, or a crosswalk that matched one":
+    async (s) => {
+      const w = await world(s);
+      const follows = captured(w);
+      await expungeDocument(w, follows, { ground: "unlawful_to_hold" });
+      const town = await entity(w, "body", "Town of Harbor");
+      await identifier(w, town, "vendor", "V-500");
+      const declared = async (
+        text: string,
+        columns: readonly ReturnType<typeof column>[],
+        more: Record<string, unknown> = {},
+      ) => {
+        const address = capture(w, text, false);
+        const { key } = value(await table(w, text, columns, { capture: address, ...more })).written;
+        return { key, document: w.fakes.captures.get(address)?.document ?? "" };
+      };
+      const vintage = {
+        key: "staff",
+        valid: { valid: { from: "2025-01-01", to: "2025-12-31", precision: "day", zone: "America/Halifax" } },
+      };
+      const roster = (resolves: unknown) => [
+        column("unit", "string", { role: "roster_organisation", resolves }),
+        column("staff", "string", { role: "roster_person", resolves: { space: "vendor" } }),
+      ];
+      const letter = await declared("unit,staff\r\nV-500,V-501\r\n", roster({ space: "vendor" }), { vintage });
+      const hidden = await declared("unit,staff\r\nV-500,V-502\r\n", roster({ space: "vendor" }), {
+        vintage,
+        focus: PROJECT_A,
+      });
+      const whole = await declared("unit,staff\r\nV-500,V-504\r\n", roster({ space: "vendor" }), { vintage });
+      const crossing = await declared("from,to\r\nU-1,V-500\r\n", [
+        column("from", "string", { role: "crosswalk_from" }),
+        column("to", "string", { role: "crosswalk_to", resolves: { space: "vendor" } }),
+      ]);
+      const stays = await declared("unit,staff\r\nU-1,V-503\r\n", roster({ crosswalk: crossing.key }), { vintage });
+      const told = async (ctx: CallContext) => {
+        const read = await looked(w, staffingAt, { organisation: town, at: "2025-06-01" }, ctx);
+        const tables = read.rosters.flatMap((one) => ("table" in one ? [one.table as string] : []));
+        return [tables.sort(), read.removed.map(({ document }) => document as string).sort()];
+      };
+      assert.deepEqual(await told(w.ctx.ann), [[letter.key, hidden.key, whole.key, stays.key].sort(), []]);
+      w.fakes.unawareOf.add(crossing.document);
+      later(w, 1);
+      for (const [i, { document }] of [letter, hidden, crossing].entries())
+        await givesWay(w, document, follows, `a copy ${i}`);
+      await expungeDocument(w, whole.document, { ground: "unlawful_to_hold" });
+      const gone = [
+        [[], [letter.document, hidden.document, whole.document, crossing.document].sort()],
+        [[], [letter.document, whole.document].sort()],
+      ];
+      assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], gone);
+      later(w, 1);
+      await fireOnce(w);
+      assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], gone, "told alike once it is taken");
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:b1yzkc — Asked for the table valid on a date, the answer is that vintage or undetermined, never the latest by default
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  "an older edition that answers for one read in a letter's old file, or in a document, says that it went, and no key of that edition stays":
+    async (s) => {
+      const w = await world(s);
+      const follows = captured(w);
+      await expungeDocument(w, follows, { ground: "unlawful_to_hold" });
+      const vintage = (key: string, year: string) => ({
+        key,
+        valid: { valid: { from: `${year}-01-01`, to: `${year}-12-31`, precision: "day", zone: "America/Halifax" } },
+      });
+      const declared = async (n: number, of: Record<string, unknown>, restricted = false) => {
+        const address = capture(w, csv(n), restricted);
+        const { key } = value(await table(w, csv(n), COLUMNS, { capture: address, ...of })).written;
+        return { key, document: w.fakes.captures.get(address)?.document ?? "" };
+      };
+      const old = await declared(1, { vintage: vintage("roster", "2024") });
+      const letter = await declared(2, { vintage: vintage("roster", "2025") });
+      const sealed = await declared(3, { vintage: vintage("told in the letter", "2025") }, true);
+      const fenced = await declared(4, { vintage: vintage("of a project", "2025"), focus: PROJECT_A });
+      const whole = await declared(5, { vintage: vintage("roster", "2026") });
+      const told = async (ctx: CallContext) => {
+        const all = [];
+        for (const key of ["roster", "told in the letter", "of a project"]) {
+          const { removed, ...read } = await looked(w, tableValidOn, { vintage: key, at: "2025-06-01" }, ctx);
+          all.push(["table" in read ? read.table : read.undetermined, removed.map(({ document }) => document)]);
+        }
+        const { table: read } = await looked(w, readTable, { table: old.key, after: null, limit: 1 }, ctx);
+        return [...all, read.editionsRemoved.map(({ document }) => document)];
+      };
+      assert.deepEqual(await told(w.ctx.ann), [[letter.key, []], [sealed.key, []], [fenced.key, []], []]);
+      later(w, 1);
+      for (const [i, { document }] of [letter, sealed, fenced].entries())
+        await givesWay(w, document, follows, `a copy ${i}`);
+      await expungeDocument(w, whole.document, { ground: "unlawful_to_hold" });
+      const none = "none_settles";
+      const both = [letter.document, whole.document].sort();
+      const gone = [
+        [[none, both], [none, [sealed.document]], [none, [fenced.document]], both],
+        [[none, both], [none, []], [none, []], both],
+      ];
+      assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], gone);
+      later(w, 1);
+      await fireOnce(w);
+      assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], gone, "told alike once it is taken");
+      const every = () =>
+        s.storage.sql
+          .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'meaning__substrate_datasets__%'")
+          .toArray()
+          .map(({ name }) => [String(name), s.storage.sql.exec(`SELECT * FROM "${name}"`).toArray()] as const);
+      const kept = JSON.stringify(every());
+      for (const key of ["told in the letter", "of a project"])
+        for (const one of [key, sha256(new TextEncoder().encode(key))]) assert.ok(!kept.includes(one), one);
+      const marks = () => every().find(([name]) => name.endsWith("__edition_mark"))?.[1].length;
+      assert.equal(marks(), 4);
+      // Its mark stays though the letter itself is expunged later, and tells the same.
+      await expungeDocument(w, letter.document, { ground: "unlawful_to_hold" });
+      later(w, 1);
+      await fireOnce(w);
+      assert.deepEqual([marks(), await told(w.ctx.ann)], [4, gone[0]]);
     },
 });

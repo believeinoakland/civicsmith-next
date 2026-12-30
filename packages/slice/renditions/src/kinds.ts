@@ -51,21 +51,24 @@ export function isUsed(state: RenditionsState, document: Id<string>): boolean {
   return capture !== null && useReader(state.given.safety)(document, [capture]).use === "released";
 }
 
-/** Tells what a document's file is from its bytes, or `null` where they are not to be had now. */
+/** What a document's file is, `null` where its bytes are not to be had now, and whether they never will be, since the
+ *  storage holds no such file. */
+export type LookedAt = { readonly is: FileIs | null; readonly isLost: boolean };
+/** Tells what a document's file is from its bytes. */
 export async function lookAt(
   state: RenditionsState,
   ctx: CallContext,
   document: Id<string>,
   file: { readonly bytes: number; readonly mediaType: string | null },
-): Promise<FileIs | null> {
+): Promise<LookedAt> {
   const known = fileIs(state, document);
-  if (known !== null) return known;
+  if (known !== null) return { is: known, isLost: false };
   const source = new FileSource(state, ctx, document, file.bytes);
   const found = await detectFormat(source, file.mediaType);
-  if (source.refused !== null) return null;
-  if (!found.ok) return found.code === "source-unreadable" ? null : "file";
+  if (source.refused !== null) return { is: null, isLost: source.isLost };
+  if (!found.ok) return { is: found.code === "source-unreadable" ? null : "file", isLost: false };
   const format = found.format ?? found.unread;
-  return PHOTOS.includes(format) ? "photo" : ARCHIVES.includes(format) ? "archive" : "file";
+  return { is: PHOTOS.includes(format) ? "photo" : ARCHIVES.includes(format) ? "archive" : "file", isLost: false };
 }
 
 const MADE_FROM: readonly Arrived["came"][] = ["with_page", "unpacked", "redacted", "register_part"];
@@ -106,3 +109,45 @@ export const archivesOf = (state: RenditionsState, document: Id<string>): readon
     ),
   ),
 ];
+
+/** What an address names that lets in only whoever was given it: a key or a signature, or a link by which somebody shares
+ *  a file of theirs. */
+const KEYED =
+  /[?&;#](?:[\w.~-]*(?:token|signature|secret|passw(?:or)?d|credential)[\w.~-]*|sig|pwd|authkey|rlkey|resourcekey|api_?key|access_?key)=/i;
+const SHARED =
+  /^https?:\/\/(?:(?:drive|docs|photos)\.google\.com|(?:[\w-]+\.)*(?:dropbox(?:usercontent)?\.com|(?:sharepoint|sharefile|onedrive|egnyte|hightail|mediafire|wetransfer)\.com|box(?:cloud)?\.com|icloud(?:-content)?\.com|googleusercontent\.com|drive\.usercontent\.google\.com|1drv\.com)|1drv\.ms|onedrive\.live\.com|photos\.app\.goo\.gl|we\.tl|drive\.proton\.me|mega\.nz)(?=[:/?#]|$)/i;
+const isPrivateLink = (address: string): boolean => KEYED.test(address) || SHARED.test(address);
+/** The site of a private link, `null` for an address that is none. */
+export const privateSite = (address: string): string | null =>
+  isPrivateLink(address) ? (/^https?:\/\/[^/?#]+/i.exec(address)?.[0].replace(/\/\/[^/]*@/, "//") ?? "") : null;
+/** Whether an arrival's address is one that anybody may come to: whole, since what was cut off one may be what let it in,
+ *  and none that lets in by itself whoever was given it. */
+const isOpenAddress = ({ address, addressCut, signedIn }: Arrived): boolean =>
+  address !== null && !addressCut && signedIn === false && !isPrivateLink(address);
+/** Whether anybody could get a document: this team's copy itself fetched it, or an archive file that it was cut from,
+ *  without signing in, of its publisher or of a web archive, from such an address; or it came so as a part of a page that
+ *  anybody could get. */
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+export function isPublic(state: RenditionsState, document: Id<string>, seen: readonly string[] = []): boolean {
+  if (seen.includes(document)) return false;
+  return (
+    arrivalsOf(state.given.capturing, document).some(
+      (one) =>
+        isOpenAddress(one) &&
+        (one.came === "fetched" ||
+          (one.came === "with_page" && one.from !== null && isPublic(state, one.from, [...seen, document]))),
+    ) || archivesOf(state, document).some((archive) => isPublic(state, archive, [...seen, document]))
+  );
+}
+/** Whether a register's kept file is of a public register: kept from the publisher as the register was read, or from a
+ *  document that anybody could get, or that whoever gave it, not signed in, says was published at such an address. */
+// canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+export function isRegisterPublic(state: RenditionsState, document: Id<string>): boolean {
+  const { capturing } = state.given;
+  const isPublished = (one: Id<string>): boolean =>
+    isPublic(state, one) || arrivalsOf(capturing, one).some(isOpenAddress);
+  return (
+    arrivalsOf(capturing, document).some(({ came, from }) => came === "register_part" && from === null) ||
+    [document, ...originsOf(state, document)].some(isPublished)
+  );
+}

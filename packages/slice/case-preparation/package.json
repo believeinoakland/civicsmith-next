@@ -10,6 +10,7 @@
     "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {
+    "@civicsmith/found-rule-questions": "workspace:*",
     "@civicsmith/intake-file-safety": "workspace:*",
     "@civicsmith/intake-withholding": "workspace:*",
     "@civicsmith/kernel-authority": "workspace:*",
@@ -19,6 +20,7 @@
     "@civicsmith/kernel-provenance": "workspace:*",
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
+    "@civicsmith/slice-case-check-forms": "workspace:*",
     "@civicsmith/slice-case-checks": "workspace:*",
     "@civicsmith/slice-case-document": "workspace:*",
     "@civicsmith/slice-case-drafts": "workspace:*",

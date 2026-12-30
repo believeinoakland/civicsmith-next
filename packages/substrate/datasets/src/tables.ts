@@ -41,10 +41,11 @@ const READ_IN: readonly Migration[] = [
 
 /** Every declaration of a table, numbered in the order declared: its key; the capture and extent it was read from
  *  (a sheet's place in it where something is left out of the sheet's name), the document whose sight it follows (`null`
- *  for a frozen table of uses, which follows its events) and the capture's grade (as JSON); its columns, declared header, row and byte counts and undetermined cells (as JSON); its vintage's
+ *  for a frozen table of acts, which follows its events) and the capture's grade (as JSON); its columns, declared header, row and byte counts and undetermined cells (as JSON); its vintage's
  *  key and vintage (as JSON); its focus; who declared it and when; and what was left out of its cells (as JSON; `null`
- *  for a frozen table of uses, and for one declared before step 2). What a frozen table of uses is seen by is in
- *  `HELD_LIST`. One key may be declared more than once, from captures of the same bytes, so a table is seen through any
+ *  for a frozen table of acts, and for one declared before step 2); and, of a frozen table of acts, what it was asked
+ *  for with what is told beside its rows (`FrozenOf`, as JSON; `null` for any other, and for one frozen before step 4).
+ *  What a frozen table of acts is seen by, and where its quotations stand, is in `HELD_LIST`. One key may be declared more than once, from captures of the same bytes, so a table is seen through any
  *  declaration the call may see; its rows are held once. Which declaration supersedes which is read from their vintages
  *  and the dates their documents state, or a member said, under the call's sight, never stored: one the call may not see
  *  supersedes nothing for it, and a date may be drawn or marked stale later. The order declared says it only of two
@@ -71,6 +72,7 @@ export const DATA_TABLE = table(
         sql`CREATE INDEX ${t}_by_stand_in ON ${t} (stand_in, seq)`,
       ],
     },
+    { step: 4, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN frozen TEXT`] },
   ],
 );
 
@@ -88,6 +90,42 @@ export const STAND_IN_KEY = table(
   [],
   null,
   "never",
+);
+
+/** Of each declaration read in a letter's file that gave way, or in a document that is gone, a mark of the key that its
+ *  vintage had, by which whoever asks for the editions of that key is told that one went: a digest under a secret
+ *  (`MARK_KEY`), since the key was read of the document. It is left as the declaration's own key is taken, stays, and
+ *  tells of no table and no day. It leaves for administrators alone, in the team's own copy, since beside the secret it
+ *  tells whoever has a key whether the team had held an edition of it. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const EDITION_MARK = table(
+  "edition_mark",
+  "mutable",
+  [],
+  (t) => [
+    sql`CREATE TABLE ${t} (declaration INTEGER PRIMARY KEY, mark TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_mark ON ${t} (mark)`,
+  ],
+  [],
+  null,
+  "administrators_only",
+);
+
+/** The secret that those marks are keyed by, drawn at the first of them, never as datasets starts. It goes wherever they
+ *  go, in the team's own copy, or they would tell nothing there, and so it isn't that of the stand-ins, which goes
+ *  nowhere; and no read, no log and no refusal gives it. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+export const MARK_KEY = table(
+  "mark_key",
+  "mutable",
+  [],
+  (t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), secret TEXT NOT NULL)`],
+  [],
+  null,
+  "administrators_only",
 );
 
 /** Every row of every table in canonical form: its table, its order in the table, the row number its sheet gave it,
@@ -215,6 +253,8 @@ export const EXPUNGED = declareExpungedTables();
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DATA_TABLE,
   STAND_IN_KEY,
+  EDITION_MARK,
+  MARK_KEY,
   TABLE_ROW,
   ROSTER_MATCH,
   TABLE_SAID,

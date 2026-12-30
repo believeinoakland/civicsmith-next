@@ -40,6 +40,10 @@ type Met = Codes<
   | At<CaseFacts.WorkbookCheck, "outcome">
   | At<CaseFacts.TimelineItem, "source">
   | At<CaseFacts.OutwardAct, "is">
+  | CaseFacts.WhyNoneStated
+  | At<CaseFacts.RuleStated, "none">
+  | At<CaseFacts.RuleNamed, "inForce.answer">
+  | At<CaseFacts.LeftOutTold, "why">
 >;
 
 /** Codes of other packages among them, by the vocabulary that has their words. */
@@ -70,6 +74,19 @@ export const caseFacts = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>
     benchmark: "Benchmark · not binding on {body}",
     not_stated: "not stated",
     in_force: "In force",
+    not_in_force: "Not in force",
+    no_list: "Civicsmith has published no list of questions for this rule.",
+    other_wording: "The list of questions is for another wording of this rule.",
+    other_body: "The list of questions for this rule isn't known to be for this office.",
+    other_citation: "The citation given doesn't lead to the list of questions for these words.",
+    overridden: "Another rule took the place of this one that day.",
+    words_unread: "The rule's words couldn't be read.",
+    unread: "A document tied to the act hasn't been read yet.",
+    removed: "Something was permanently removed.",
+    held_back: "The team holds something it can't publish.",
+    another_act: "About another act",
+    other_kind: "Of no kind that the question takes",
+    says_nothing: "Says nothing of what is asked",
     another: "Another version than the one in force now",
     not_published: "not published",
     document: "Document",
@@ -83,6 +100,7 @@ export const caseFacts = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>
     home_address: "Where a person lives",
     phone_number: "A person's telephone number",
     fingerprint: "Its fingerprint alone",
+    private_list: "A list of private persons that wasn't public: named only",
     passages_only: "The passages relied on alone",
     register_extract: "The rows relied on alone",
     stands: "Still in the register",

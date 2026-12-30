@@ -333,8 +333,8 @@ export type CiteUnknown = "cite_unknown";
 
 /** How a draft's author states a sentence: as a case may, or as commentary or narrative, which only a draft may hold
  *  and no case carries. */
-// canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
-// canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+// canon:j08amc — A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
+// canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
 export type DraftStatedAs = Sentence["as"] | "commentary" | "narrative";
 
 /** A sentence is framed under a bias statement that is not in force for the project, or this cannot be told. */
@@ -344,7 +344,7 @@ export type FramingUndeclared = "framing_undeclared";
 /** One sentence of a draft: its words; what it cites; how it is stated; and the bias statement whose framing it
  *  carries, or `null`. Commentary, narrative and framing are shown as such to whoever reads the draft, and each is
  *  among what is missing until it is taken out. */
-// canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
+// canon:j08amc — A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
 // canon:vkwbhb — Framing under a bias statement stays in drafts and working products
 export type DraftSentence = {
   readonly text: string;
@@ -392,13 +392,27 @@ export type DraftFinding = {
   readonly role: FindingRole;
 };
 
+/** A rule beside an act that the owners put into the case: a determination, and one norm of it with its portion, `null` for
+ *  the whole. The case states of it what the evidence shows, whole, and of none that isn't here. It chooses no outcome,
+ *  and names none. Whether the determination has that norm isn't judged here: whoever composes the case passes over one it
+ *  hasn't, and tells the owners. */
+// canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+export type RuleChosen = {
+  readonly determination: Id<string>;
+  readonly norm: Id<string>;
+  readonly portion: string | null;
+};
+/** The same as an entry of the draft; one whose determination the caller may not see is told as unseen. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export type DraftRule = { readonly key: EntryKey; readonly rule: RuleChosen | Unseen };
+
 /** No question has the id, or the caller may not see it (rule: what a refusal tells). */
 export type QuestionUnknown = "question_unknown";
 
 /** The statement of what was left out: its sentences, and each thing left out, by name and with why. The two are one
  *  part, with one writer, since a reader acknowledges both. An empty list says that nothing is named. */
 // canon:e8rc8v — Completeness statement
-// canon:23zjx3 — A case cannot be signed before its statement of what was left out is authored, fresh for each edition
+// canon:23zjx3 — A case cannot be signed before its statement of what was left out is authored, and confirmed anew for each edition
 export type LeftOut = {
   readonly sentences: readonly DraftSentence[];
   readonly exclusions: readonly { readonly key: EntryKey; readonly what: string; readonly why: string }[];
@@ -433,6 +447,8 @@ export type CommentUnknown = "comment_unknown";
 /** The words and choices of a draft, part by part; `null` for a part that holds none, which is never read as an empty
  *  one, and of which `PartShown` says whether nobody wrote it or it was expunged. The six statements are the case's
  *  about itself, `left_out` with what it names.
+ *  - `rules` are the rules that the case sets beside an act. One that holds none, or an empty one, gives a case that
+ *    states no rule, which it may.
  *  - `comments` are the reviewers' comments the case is to carry, by id. A comment not here does not travel.
  *  - `offices` are telephone numbers and street addresses in the draft's words that are an office's, an organization's
  *    or a place's, and nobody's own or their home's, by the word of whoever writes this part; each as it is written
@@ -441,7 +457,7 @@ export type CommentUnknown = "comment_unknown";
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 // canon:586dnd — A case is addressed to someone, for something; a finding to no one
 // canon:2cw2bn — Every published work product carries the standard metadata
-// canon:nw5e3w — The publisher decides which evidence to cite and states what was left out; a reviewer's objection does not travel with the case automatically
+// canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 // canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
 export type DraftWords = {
@@ -449,6 +465,7 @@ export type DraftWords = {
   readonly addressed: CaseDocument["addressed"] | null;
   readonly area: string | null;
   readonly findings: readonly DraftFinding[] | null;
+  readonly rules: readonly DraftRule[] | null;
   readonly account: readonly DraftSentence[] | null;
   readonly left_out: LeftOut | null;
   readonly disclosures: readonly DraftDisclosure[] | null;
@@ -462,7 +479,8 @@ export type DraftWords = {
 export type DraftPart = keyof DraftWords;
 
 /** A part as an op is given it. An entry's key is `null` for a new one. Where the caller cannot see what an entry
- *  holds, it is given back by its key alone, with its role for a finding, and stays what it was. */
+ *  holds, it is given back by its key alone, with its role for a finding, and stays what it was. A rule is judged as a cite
+ *  of its determination is (`CiteUnknown`), and the same one twice is `TooMany`. */
 export type DraftWordsAsked = {
   readonly title: string | null;
   readonly addressed: CaseDocument["addressed"] | null;
@@ -470,6 +488,7 @@ export type DraftWordsAsked = {
   readonly findings:
     | readonly ({ readonly role: FindingRole } & ({ readonly question: string } | { readonly key: string }))[]
     | null;
+  readonly rules: readonly (AsData<RuleChosen> | { readonly key: string })[] | null;
   readonly account: readonly DraftSentenceAsked[] | null;
   readonly left_out: {
     readonly sentences: readonly DraftSentenceAsked[];
@@ -598,16 +617,18 @@ type WordsRefused =
  *  related work and its scope. The scope comes with what it cites from the draft that edition was published from;
  *  where none was named, or its scope was expunged, it is not begun for the member. A part begun so is by the
  *  member who starts the draft, and keeps the mark of a machine's draft where the edition says that it had one
- *  (`Began`). The account and the other statements are written afresh and never begun for the member. A case of
+ *  (`Began`). The account and the other statements are written afresh and never begun for the member, nor are the rules
+ *  it sets beside an act, which are chosen anew for each edition. A case of
  *  another project is refused as one not held. Several drafts of one case may stand at once. Nothing of the case
  *  changes. The evidence is drawn as `writeDraft` draws it. Rung: reversible. */
 // canon:mhq2kj — Draft a review copy
 // canon:w2wh7f — Anyone with edit permission writes a draft; only the project's owner issues or revokes a grant
 // canon:krb8v7 — A published case is revised only as a new edition
-// canon:23zjx3 — A case cannot be signed before its statement of what was left out is authored, fresh for each edition
-// canon:r61a2m — The acknowledgment is fresh for each edition
-// canon:qpfzb5 — Why the acknowledgment is checked for freshness and the manifest is not
+// canon:23zjx3 — A case cannot be signed before its statement of what was left out is authored, and confirmed anew for each edition
+// canon:r61a2m — The acknowledgment is given anew for each edition, and may say the same as the last
+// canon:qpfzb5 — Why the acknowledgment is given anew for each edition and the manifest is not
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+// canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
 export const startDraft: Op<
   { readonly project: string; readonly case: string | null; readonly title: string | null },
   DraftWritten,
@@ -861,7 +882,7 @@ export type Drafting = { readonly project: string; readonly draft: string } & (
 
 /** A sentence proposed is stated as something a machine never drafts. */
 // canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
-// canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
+// canon:j08amc — A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
 export type StatedAsRefused = "stated_as_refused";
 
 /** The draft would be a case's first edition, which has nothing before it to have changed. */
@@ -1030,7 +1051,7 @@ export const draftWasPublished: (
  *  whose grounds for naming a person, cite it. A draft's words count as they stand and in every version still kept of
  *  them, and so does every proposal still held for it, decided on or not. What the evidence in a draft's copy states,
  *  `copiesResting` of `slice/review-copies` tells. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const draftsResting: (drafts: CaseDrafts) => RestingReader = draftsRestingImpl;
 
 /** A position in one of a project's feeds: of expungings (`slice/review-copies`), or of work on its drafts. */

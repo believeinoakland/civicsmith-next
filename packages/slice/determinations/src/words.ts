@@ -53,7 +53,7 @@ export function lastingReason(
 // ---- as it is kept ----
 
 /** Which text of its act a text is. A row's note says which row of which norm, both by place. */
-export type Slot = "cause" | "reason" | "affected" | "each" | "how" | "undetermined" | `note:${number}:${number}`;
+export type Slot = "cause" | "reason" | `note:${number}:${number}`;
 export const noteSlot = (norm: number, row: number): Slot => `note:${norm}:${row}`;
 export type Texts = ReadonlyMap<Slot, Text>;
 

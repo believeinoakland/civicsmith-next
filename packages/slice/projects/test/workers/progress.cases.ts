@@ -1,13 +1,18 @@
 import assert from "node:assert/strict";
 import { drawOn } from "@civicsmith/slice-project-stances";
 import { dischargeStage } from "@civicsmith/substrate-calendar";
-import { declareRelation } from "@civicsmith/substrate-entities";
+import { declareRelation, testify } from "@civicsmith/substrate-entities";
+import { deriveThrough } from "@civicsmith/substrate-ties";
+import { holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { MINE, TIPS, type Who, type World } from "@civicsmith/world";
-import { bring, capture } from "@civicsmith/world/intake-capture";
+import { DUES, MINE, TIPS, type Who, type World } from "@civicsmith/world";
+import { bring, capture, limit } from "@civicsmith/world/intake-capture";
+import { lettersOf, passageGone } from "@civicsmith/world/letters";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { cited, opened } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
+import { tiesOf } from "@civicsmith/world/substrate-ties";
+import { aboveOf } from "@civicsmith/world-stances";
 import * as C from "../../contract.ts";
 import { condition, evidence, FIRST, flow, paid, placed, purchase, stated } from "./support.ts";
 import { projectsOf, world } from "./world.ts";
@@ -26,6 +31,7 @@ async function instances(w: World, who: Who = "ann", state: C.InstanceRead["stat
   return (await w.done(who, C.instancesOf, { project: TIPS, need: need.key, state, ...FIRST })).items;
 }
 
+const MET = { value: "2026-02-01", precision: "day", zone: "America/Los_Angeles" };
 export const Cases = casesObject({
   // canon:f4mp44 — An objective with no condition shows that its progress cannot be computed, never that it is met
   // canon:erj0js — Gap
@@ -39,6 +45,7 @@ export const Cases = casesObject({
       progress: "cannot_be_computed",
       gaps: { items: [], next: null, withheld: false, sourceWithheld: false },
       adopted: { findings: [], more: false },
+      removed: [],
     });
     await purchase(w);
     const board = await entity(w, "body", "The harbor board");
@@ -220,6 +227,105 @@ export const Cases = casesObject({
       await set({ from: "9500-01-01" }, early);
       assert.deepEqual(await comesTo(), [["undetermined", { total: null, why: "not_addable", apart: nothing }]]);
     },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  "whoever sees a letter is told that an amount is judged without what was read in what went from it": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    lettersOf(w);
+    await purchase(w);
+    await stated(w, "What was spent on tips.");
+    const board = await entity(w, "body", "The harbor board");
+    const [open, letter] = [await paper(w, "Paid 60 dollars."), await paper(w, "Paid 50 dollars.", DUES)];
+    await placed(w, board, "award", open);
+    await paid(w, board, open, "$60", "2026-03-01");
+    await paid(w, board, letter, "$50", "2026-04-01");
+    // One names the item placed alone, and not whose instance it is.
+    const bill = await paper(w, "Paid 7 dollars.", DUES);
+    const passage = { document: open, extent: paragraph(0) };
+    const event = await w.done("ann", holdEventFound, {
+      ...{ kind: "meeting", status: "scheduled", passage, directness: "direct", where: null, within: null },
+      date: { passage, kind: "meeting", value: MET, method: "read" },
+      concerns: [board],
+    } as never);
+    await placed(w, board, "invoice", event.id);
+    await paid(w, event.id, bill, "$7", "2026-05-01");
+    const year = { currency: "USD", kind: "payment", phase: null, from: "2026-01-01", to: "2026-12-31" };
+    const set = async (min: string, was: string | null) => {
+      const needs = [flow(board, { stages: ["award"], amount: { ...year, min, max: null } })];
+      return (await w.done("ann", C.setCondition, condition(needs, { was }))).act;
+    };
+    const told = async (who: Who) => {
+      const [need] = (await progress(w, who)).needs;
+      const ofNeed = need?.needs === "flow" ? need.removed : null;
+      return [ofNeed, (await instances(w, who)).map(({ amount, removed }) => [amount?.total, removed])];
+    };
+    const act = await set("40", null);
+    assert.deepEqual(await told("ann"), [[], [["117", []]]]);
+    const ofItem = await passageGone(w, bill);
+    assert.deepEqual(await told("ann"), [[ofItem], [["110", [ofItem]]]]);
+    const note = await passageGone(w, letter);
+    const both = [ofItem, note].sort((a, b) => (a.document < b.document ? -1 : 1));
+    assert.deepEqual(await told("ann"), [both, [["60", both]]]);
+    assert.deepEqual(await told("bo"), [[], [["60", []]]]);
+    // By what is left it is none of the need's, which the need alone can say then.
+    await set("100", act);
+    assert.deepEqual(
+      [await told("ann"), await told("bo")],
+      [
+        [both, []],
+        [[], []],
+      ],
+    );
+    // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+    const { opened, tells } = aboveOf(w);
+    opened.set(TIPS, "team");
+    const other = await passageGone(w, open);
+    const ofNeed = async () => {
+      const [need] = (await w.done("dee", C.progressOf, { project: TIPS })).needs;
+      const { removed } = await w.done("dee", C.gapsOf, { project: TIPS, after: null, limit: 50 });
+      return [need?.needs === "flow" ? need.removed : null, removed];
+    };
+    assert.deepEqual(await ofNeed(), [[other], [other]]);
+    tells.add(open);
+    assert.deepEqual(await ofNeed(), [[], []]);
+  },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  "whoever sees a letter is told that what a finding's letters were read through went from it": async (state, env) => {
+    const w = world(state, env);
+    tiesOf(w);
+    lettersOf(w);
+    await stated(w, "Who took the tips.");
+    const [notes, letter] = [await paper(w, "The office took them."), await paper(w, "As the office wrote.")];
+    const question = await opened(w, "Who took them?", { about: [{ document: letter }] });
+    await cited(w, question, { document: notes, place: null } as never);
+    const office = await entity(w, "office", "The harbor office");
+    for (const document of [notes, letter]) {
+      const reference = { passage: { document, extent: paragraph(0) }, text: "office", key: null, name: null };
+      await w.done("ann", testify, { document, entity: office, basis: "I know it.", reference } as never);
+    }
+    await w.settle();
+    await w.done("ann", deriveThrough, { entity: office, bound: null } as never);
+    await limit(w, letter, [DUES]);
+    await w.done("ann", drawOn, { project: TIPS, question });
+    await w.done("ann", C.setCondition, condition([evidence(question, { capture: null, connection: "D" })]));
+    const told = async (who: Who) => {
+      const [need] = (await progress(w, who)).needs;
+      return [need?.state, need?.removed, (await gaps(w, who)).removed];
+    };
+    assert.deepEqual(await told("ann"), ["met", [], []]);
+    const note = await passageGone(w, letter);
+    assert.deepEqual(
+      [await told("ann"), await told("bo")],
+      [
+        ["not_met", [note], [note]],
+        ["not_met", [], []],
+      ],
+    );
+  },
 
   // canon:07h1b2 — The objective is the measure throughout, and the evidence decides it
   // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness

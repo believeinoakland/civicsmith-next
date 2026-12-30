@@ -37,12 +37,12 @@ const about = orNull(
 const USES: Readonly<Record<string, ModelUse>> = {
   read_candidate: {
     purpose:
-      "Reads one candidate contradiction: both sides, where it stands, and what the record holds that bears on it.",
+      "Reads one candidate contradiction: both sides, where it stands, and what the record holds that bears on it. removed says that something this conflict was judged or explained by was read in a document that was removed since, or that a passage was removed from, and the day; say so with any answer that rests on it.",
     args: record("Which.", { candidate }),
   },
   candidates: {
     purpose:
-      "Lists candidate contradictions with both sides, and says why where there are none. It never lists or counts one over a document that holds text only members may read, and membersOnly says that what was asked about is in such a document.",
+      "Lists candidate contradictions with both sides, and says why where there are none. It never lists or counts one over a document that holds text only members may read, and membersOnly says that what was asked about is in such a document. removed on one says what read_candidate says by it.",
     args: record("Which candidates.", {
       about,
       weights: orNull(
@@ -69,7 +69,7 @@ const USES: Readonly<Record<string, ModelUse>> = {
   },
   marks_on: {
     purpose:
-      "Reads what stands beside each of several things said: that it is in tension, was found wrong, or is qualified. membersOnly says that it is in a document that holds text only members may read, so what stands beside it isn't told.",
+      "Reads what stands beside each of several things said: that it is in tension, was found wrong, or is qualified. membersOnly says that it is in a document that holds text only members may read, so what stands beside it isn't told. removed says that something these marks rested on was read in a document that was removed since, or that a passage was removed from, and the day; say so.",
     args: record("Of what.", { sides: list("The things said, in order.", side, { least: 0, most: 200 }) }),
   },
 };

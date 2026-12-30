@@ -1,6 +1,8 @@
 // What an owner is shown before they prepare and before they sign, one function for each. None of it refuses the case.
+
 import type { Id } from "@civicsmith/kernel-grammar";
 import { debtOf } from "@civicsmith/slice-bias";
+import type { CaseNotice, OnlyAReader, RuleOf } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import { type CaseDay, dayOf, type Travels } from "@civicsmith/slice-case-facts";
 import { recordsNamed } from "@civicsmith/slice-case-judging";
@@ -10,15 +12,15 @@ import { weeksToOpen } from "@civicsmith/slice-network";
 import { type LookAgain, stanceOf } from "@civicsmith/slice-project-stances";
 import { editionAsSigned, removedFrom, whereStands } from "@civicsmith/slice-publication";
 import type { EvidencePart } from "@civicsmith/slice-review-copies";
-import type * as C from "../contract.ts";
 import type { Composition } from "./compose.ts";
-import type { Making, Stated } from "./making.ts";
+import type { Stated } from "./making.ts";
 import { smallNames } from "./persons.ts";
 import { acknowledgedAct } from "./standing.ts";
 import { NOWHERE } from "./texts.ts";
 import { orElse } from "./values.ts";
 
-type Of<N extends C.CaseNotice["notice"]> = Extract<C.CaseNotice, { readonly notice: N }>;
+type Of<N extends CaseNotice["notice"]> = Extract<CaseNotice, { readonly notice: N }>;
+type Unmentioned = Of<"left_out_unmentioned">["documents"][number];
 type StanceRead = Extract<Awaited<ReturnType<typeof stanceOf>>, { readonly ok: true }>["value"];
 /** What the notices of a case are made from: the case as it is judged; what it was made of, or the record gives of it
  *  now; and the project's stance on each finding it puts forward, `null` where that can't be read. */
@@ -38,6 +40,8 @@ export async function stancesOf({ making, pins }: Composition): Promise<Noticing
   return stances;
 }
 
+/** A rule beside an act, and nothing that a slot gives with it. */
+const ruleOf = ({ determination, norm, portion }: RuleOf): RuleOf => ({ determination, norm, portion });
 const stated = ({ now: { making } }: Noticing): readonly Stated[] =>
   making.reach.materials.flatMap(({ material }) => making.stated(material) ?? []);
 const unnamed = (noticing: Noticing): readonly Stated[] => stated(noticing).filter(({ source }) => source.withheld);
@@ -51,7 +55,7 @@ const seenOf = ({ now: { making, pins } }: Noticing) =>
 
 /** What of a case with an unnamed source only a reader can judge, each once. */
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
-function onlyAReader(noticing: Noticing): readonly C.OnlyAReader[] {
+function onlyAReader(noticing: Noticing): readonly OnlyAReader[] {
   const materials = unnamed(noticing);
   if (materials.length === 0) return [];
   const { document } = noticing;
@@ -60,9 +64,9 @@ function onlyAReader(noticing: Noticing): readonly C.OnlyAReader[] {
       legs.flatMap((leg) => ("passages" in leg ? leg.passages.map(({ capture }) => capture) : [])),
     ),
   );
-  const of = materials.flatMap((one): C.OnlyAReader[] => {
+  const of = materials.flatMap((one): OnlyAReader[] => {
     const listed = document.materials.find(({ document: id }) => id === one.material);
-    const told: Readonly<Partial<Record<C.OnlyAReader["in"], boolean>>> = {
+    const told: Readonly<Partial<Record<OnlyAReader["in"], boolean>>> = {
       signed_account: one.confirmed.accounts.some(({ inTheCase }) => inTheCase),
       observation: one.is === "observation",
       document_words: one.is !== "observation" && quoted.has(one.stated),
@@ -71,7 +75,7 @@ function onlyAReader(noticing: Noticing): readonly C.OnlyAReader[] {
       shown_genuine: one.source.genuine !== null,
     };
     return Object.entries(told).flatMap(([where, is]) =>
-      is ? [{ in: where, document: one.material } as C.OnlyAReader] : [],
+      is ? [{ in: where, document: one.material } as OnlyAReader] : [],
     );
   });
   return [
@@ -149,12 +153,14 @@ function foundWrong({ now: { making, pins }, stances }: Noticing): readonly Of<"
 const movedAgain = ({ causes, unread, withheld }: LookAgain): boolean =>
   causes.length > 0 || unread.length > 0 || withheld;
 
-const unshownOf = ({ now: { making } }: Noticing, which: Making["unshown"][number]["notice"]) =>
-  making.unshown.flatMap(({ finding, notice }) => (notice === which ? [{ finding: asQuestion(finding) }] : []));
-
 /** Of what no word of the document is copied whole: named by its fingerprint, quoted, or cut to the rows cited. */
-const NOT_WHOLE: ReadonlySet<Travels["as"]> = new Set(["fingerprint", "passages_only", "register_extract"]);
-const NOTICES: { readonly [N in C.CaseNotice["notice"]]: (noticing: Noticing) => readonly Omit<Of<N>, "notice">[] } = {
+const NOT_WHOLE: ReadonlySet<Travels["as"]> = new Set([
+  "fingerprint",
+  "private_list",
+  "passages_only",
+  "register_extract",
+]);
+const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => readonly Omit<Of<N>, "notice">[] } = {
   // canon:yrg26k — The publishing warning says the case republishes these documents in full, and that judging whether it may is the team's
   republishes: ({ now: { making } }) => {
     const documents = [...making.travelling].flatMap(([id, { as }]) =>
@@ -170,6 +176,13 @@ const NOTICES: { readonly [N in C.CaseNotice["notice"]]: (noticing: Noticing) =>
       const { publicElsewhere, fingerprintPublic } = covers;
       return [{ document: material, covered, leftOut, unread: unread.length > 0, publicElsewhere, fingerprintPublic }];
     }),
+  // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+  public_by_word: (noticing) =>
+    stated(noticing).flatMap(({ material, travels, covers: { publicBy } }) =>
+      publicBy === null || !("where" in publicBy) || travels.as === "private_list"
+        ? []
+        : [{ document: material, by: publicBy.by, where: publicBy.where }],
+    ),
   // canon:877fx6 — Consent is obtained for any source identity a case would reveal
   source_shown: (noticing) =>
     stated(noticing).flatMap(({ material, source }) => {
@@ -245,9 +258,6 @@ const NOTICES: { readonly [N in C.CaseNotice["notice"]]: (noticing: Noticing) =>
   search_left_out: ({ now: { making, pins } }) =>
     // What was searched is judged of the moment a case was prepared alone.
     (making.prepared ?? pins).leftOut.looks.map((look) => ({ look })),
-  // canon:nh6ewp — The published form of an obligation-against-act finding
-  cause_not_established: (noticing) => unshownOf(noticing, "cause_not_established"),
-  effect_left_out: (noticing) => unshownOf(noticing, "effect_left_out"),
   // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
   // canon:kz6rn4 — The disclosure is stated and attributed
   conflict_stated: ({ now: { making, pins } }) =>
@@ -294,12 +304,63 @@ const NOTICES: { readonly [N in C.CaseNotice["notice"]]: (noticing: Noticing) =>
       openIssues: work.openIssues.length,
       publisherRemoved,
     })),
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   determination_left_out: ({ now: { pins } }) =>
     pins.leftOut.undetermined.map((determination) => ({ determination: determination as Id<string> })),
-  outcome_left_out: ({ now: { pins } }) => pins.leftOut.ended.map((carried) => ({ carried })),
+  outcome_left_out: ({ now: { pins, ofRules } }) => [
+    ...pins.leftOut.ended.map((carried) => ({ carried, why: "over" }) as const),
+    ...(ofRules?.unbroken ?? []).map((carried) => ({ carried, why: "breach_not_stated" }) as const),
+  ],
+  // What a slot couldn't read is wanted already (`readable`), so nothing of the rules is told then.
+  // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+  rule_not_stated: ({ now: { ofRules } }) =>
+    (ofRules?.unstated ?? []).map(({ none, ...rule }) => ({ ...ruleOf(rule), none })),
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  rule_held_by: ({ now: { ofRules } }) =>
+    (ofRules?.unstated ?? []).flatMap(({ why, ...rule }) => (why === null ? [] : [{ ...ruleOf(rule), why }])),
+  // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+  rule_not_given: ({ now: { ofRules } }) =>
+    (ofRules?.notGiven ?? []).map(({ why, ...rule }) => ({ ...ruleOf(rule), why })),
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  left_out_others: ({ now: { ofRules } }) => (ofRules?.leftOut?.others === true ? [{}] : []),
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  left_out_against: ({ now: { ofRules } }) =>
+    (ofRules?.against ?? []).map(({ named, part, ...rule }) => ({ ...ruleOf(rule), named, part })),
+  // canon:kjhgd2 — Every edition after the first states what changed in it, and why
+  rule_reads_otherwise: ({ now: { ofRules } }) =>
+    (ofRules?.otherwise ?? []).map(({ last, part, read, reads, ...rule }) => ({
+      ...ruleOf(rule),
+      last,
+      part,
+      read,
+      reads,
+    })),
+  left_out_unmentioned: ({ now: { ofRules } }) => {
+    const told = new Map<string, RuleOf & { readonly documents: Unmentioned[] }>();
+    for (const { determination, norm, portion, question, document } of ofRules?.unmentioned ?? []) {
+      const key = JSON.stringify([determination, norm, portion]);
+      const one = told.get(key) ?? { determination, norm, portion, documents: [] };
+      told.set(key, one);
+      one.documents.push({ question, document });
+    }
+    return [...told.values()];
+  },
+  // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+  brought_by_rules: ({ now: { making } }) => {
+    const documents = making.reach.materials.flatMap(({ material, by }) =>
+      by.every((one) => one === "determination") ? [material] : [],
+    );
+    return documents.length === 0 ? [] : [{ documents }];
+  },
+  // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+  // canon:tnxf4b — The removal of cited material is never silent
+  shown_no_more: ({ now: { ofRules } }) => (ofRules?.shownNoMore ?? []).map((of) => ({ of })),
+  // canon:nh6ewp — The published form of an obligation-against-act finding
+  cause_not_shown: ({ now: { ofRules } }) => (ofRules?.causeless ?? []).map((determination) => ({ determination })),
   // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
   waits_for_publication: ({ now: { pins } }) => pins.leftOut.waiting.map((what) => ({ what })),
+  // canon:tnxf4b — The removal of cited material is never silent
+  rests_on_what_is_left: ({ now: { making } }) => [...making.left.values()],
   // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
   method_note: ({ now: { making } }) => making.notes.map(({ calculation }) => ({ calculation })),
   calculation_inputs_moved: ({ now: { pins } }) =>
@@ -327,11 +388,9 @@ const NOTICES: { readonly [N in C.CaseNotice["notice"]]: (noticing: Noticing) =>
 };
 
 /** The part of a case that a notice is of, where that isn't its documents. */
-const NOTICE_OF: Readonly<Partial<Record<C.CaseNotice["notice"], EvidencePart>>> = {
+const NOTICE_OF: Readonly<Partial<Record<CaseNotice["notice"], EvidencePart>>> = {
   taken_from_the_last: "previous",
   search_left_out: "searched",
-  cause_not_established: "chain",
-  effect_left_out: "chain",
   conflict_stated: "contradictions",
   conflicts_not_looked_for: "contradictions",
   own_side_found_wrong: "contradictions",
@@ -341,6 +400,15 @@ const NOTICE_OF: Readonly<Partial<Record<C.CaseNotice["notice"], EvidencePart>>>
   determination_left_out: "determinations",
   waits_for_publication: "determinations",
   outcome_left_out: "outcomes",
+  rule_not_stated: "determinations",
+  rule_held_by: "determinations",
+  rule_not_given: "determinations",
+  left_out_others: "determinations",
+  left_out_against: "determinations",
+  rule_reads_otherwise: "determinations",
+  left_out_unmentioned: "determinations",
+  shown_no_more: "determinations",
+  cause_not_shown: "determinations",
   method_note: "calculations",
   calculation_inputs_moved: "calculations",
   name_in_small_letters: "people",
@@ -354,10 +422,10 @@ const NOTICE_OF: Readonly<Partial<Record<C.CaseNotice["notice"], EvidencePart>>>
  *  shown couldn't be read. It answers at once. */
 export function noticesOf(noticing: Noticing) {
   const unread = new Set<EvidencePart>();
-  const notices = (Object.keys(NOTICES) as C.CaseNotice["notice"][]).flatMap((notice) => {
+  const notices = (Object.keys(NOTICES) as CaseNotice["notice"][]).flatMap((notice) => {
     const found = orElse<readonly object[] | null>(() => NOTICES[notice](noticing), null);
     if (found === null) unread.add(NOTICE_OF[notice] ?? "materials");
-    return (found ?? []).map((one) => ({ notice, ...one }) as C.CaseNotice);
+    return (found ?? []).map((one) => ({ notice, ...one }) as CaseNotice);
   });
   return { notices, unread };
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { follows, policyWatches, setFollowEnd, stopFollow } from "@civicsmith/slice-following";
-import { readWatch, setWatchEnd } from "@civicsmith/slice-operations";
+import { readWatch, setWatchEnd, watches } from "@civicsmith/slice-operations";
 import { declareNorm } from "@civicsmith/substrate-norms";
 import { withdrawObligation } from "@civicsmith/substrate-obligations";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -205,6 +205,35 @@ export const Cases = casesObject({
     assert.equal(await w.refused("bo", unlinkWatch, { link: served.link }), "link_unknown");
     assert.equal(await w.refused("bo", planWatches, { plan: OTHER, after: null, limit: 5 }), "plan_unknown");
     assert.equal((await w.done("bo", answerWatchQuestion, stop(mine))).ended, true);
+  },
+
+  // canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
+  // canon:m3nb22 — A count is a disclosure
+  "a watched address says that a plan relies on it, and only to whoever may see that plan": async (state, env) => {
+    const w = world(state, env);
+    const of = plan(w, PLAN, { project: MINE });
+    const watch = await addressWatched(w);
+    const every = { which: "all", project: null, address: null, document: null, after: null, limit: 10 } as const;
+    const told = async (who: Who) => [
+      (await w.done(who, readWatch, { watch: watch.id })).reliedOn,
+      ...(await w.done(who, watches, every)).items.map(({ reliedOn }) => reliedOn),
+    ];
+    assert.deepEqual(await told("ann"), [false, false]);
+    const made = await link(w, "ann", watch);
+    assert.deepEqual(
+      [await told("ann"), await told("bo")],
+      [
+        [true, true],
+        [false, false],
+      ],
+    );
+    // Once its plan is closed it is relied on for as long as it was kept for.
+    of.closed = at(START);
+    assert.deepEqual(await told("ann"), [false, false]);
+    await w.done("ann", answerWatchQuestion, keep(made));
+    assert.deepEqual(await told("ann"), [true, true]);
+    w.clock.advance(120 * DAY);
+    assert.deepEqual(await told("ann"), [false, false]);
   },
 
   // canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it

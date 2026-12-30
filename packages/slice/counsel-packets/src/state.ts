@@ -11,6 +11,9 @@
 // | how it stands, and whether it moved for the call | `standingOf` and `hasMoved` (`stood.ts`), by `Eyes.moved` |
 // | how a template stands that a version is briefed by | `Eyes.briefing` |
 // | whose a thing was when it was pinned | the pin's `was` |
+// | whether a member's words accuse, or give themselves out as Civicsmith's | `accusing.ts`, by `wordsAccusing` of `slice/filings` |
+// | what Civicsmith states of a norm, or why nothing | `statesOf` (`stated.ts`), by `statementOutside` of `slice/filings` |
+// | whose a proposal is to remove: its project's, or the packet's that took it | `targetOf` (`remove.ts`) |
 // | what a member wrote, and whether it is gone | `WORDS`, by the act; read as `writtenAt` (`show.ts`) has it |
 // | how a packet read when a member looked, for an act over it (`seen`) | `State.readAs` |
 // | who proposed a theory first, and whether the machine did | the proposal while it is open; then `THEORY` |
@@ -39,12 +42,12 @@ import { KEPT, MARK_KEY, PACKET, PIN, PROPOSAL, PROPOSAL_WORDS, THEORY, VERSION,
 import { accept, keyOf, must, refuse } from "./values.ts";
 
 /** How a proposed theory stands, and what moves it on. Taken, it may be named again by the packet that took it, and
- *  by no other; set aside, nothing moves it. */
+ *  by no other; set aside, a packet may still take it. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const THEORY_MOVES = {
   open: { take: "taken", set_aside: "aside" },
   taken: {},
-  aside: {},
+  aside: { take: "taken" },
 } as const satisfies Readonly<Record<string, Readonly<Partial<Record<"take" | "set_aside", string>>>>>;
 export type TheoryState = keyof typeof THEORY_MOVES;
 /** The state a move leads to, or `null` where a theory that stands so isn't moved by it. */
@@ -130,7 +133,7 @@ export class State {
     this.transact(null, (tx) => accept(keep(tx, "secret", made)));
     return made;
   }
-  /** The secret that how a pinned thing stood is kept under, drawn at the first need. */
+  /** The secret that how a pinned thing stood is kept under, and a piece's address sealed, drawn at the first need. */
   // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
   markSecret(): string {
     const held = () => this.rows(sql`SELECT secret FROM ${MARK_KEY}`)[0]?.secret;

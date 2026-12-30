@@ -1,5 +1,9 @@
 // The world of this package's tests: what it rests on, started by the shared starters, and itself over it. The prepared
 // cases, whose package has no code yet, are stood in for here by what a test sets.
+import { combine, get } from "@civicsmith/found-jurisdictions";
+import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
+import { writesSoFar } from "@civicsmith/kernel-store";
+import { NORM_ANSWERS_PACKAGE, type PlaceGiven, startNormAnswers } from "@civicsmith/slice-norm-answers";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { world as begin, starter, value } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
@@ -25,6 +29,56 @@ import {
   startDeterminations,
 } from "../../contract.ts";
 
+/** A place's own profile, as shipped, made once for all the cases. */
+const places = new Map<string, ReturnType<PlaceGiven["shipped"]>>();
+const shipped: PlaceGiven["shipped"] = (place) => {
+  if (!places.has(place)) places.set(place, made(place));
+  return places.get(place) ?? null;
+};
+const made: PlaceGiven["shipped"] = (place) => {
+  const profile = get(place as never);
+  const combined = profile === null ? null : combine([profile]);
+  return combined?.ok === true
+    ? { place: combined as never, sha256: sha256(canonicalJson(profile as unknown as JsonValue)) }
+    : null;
+};
+/** What the evidence shows of the team's norms. */
+export const answersOf = starter("slice-norm-answers", (w) => {
+  const own = w.holds(NORM_ANSWERS_PACKAGE);
+  const { authority } = w;
+  return value(
+    startNormAnswers({
+      store: own.store,
+      ops: own.ops,
+      record: own.record(),
+      scheduler: own.scheduler,
+      opener: openerOf(w, NORM_ANSWERS_PACKAGE.name),
+      inquiries: inquiriesOf(w),
+      stances: stancesOf(w),
+      importing: importingOf(w),
+      contents: contentsOf(w),
+      text: textKeepingOf(w),
+      capturing: capturingOf(w),
+      norms: normsOf(w),
+      bindings: bindingsOf(w),
+      time: timeOf(w),
+      entities: entitiesOf(w),
+      organisations: organisationsOf(w),
+      contribute: authority.contribute,
+      joined: authority.joined,
+      jurisdiction: () => w.jurisdiction(),
+      view: () => {
+        return w.jurisdiction().view;
+      },
+      place: { shipped, corrected: () => [] },
+      whole: w.whole,
+      writes: () => writesSoFar(w.store),
+      clock: w.clock,
+      randomness: w.randomness,
+    }),
+  );
+});
+
 /** The prepared cases, which a test changes at any moment. */
 export const preparedOf = starter("the prepared cases", (): { held: HeldCases } => ({
   held: {
@@ -46,7 +100,7 @@ export const determinationsOf = starter("slice-determinations", (w) => {
       scheduler: own.scheduler,
       work: own.work([COMPARISON_WORK]),
       items: own.items(DETERMINATIONS_ITEMS),
-      opener: openerOf(w, DETERMINATIONS_PACKAGE.name),
+      answers: answersOf(w),
       inquiries: inquiriesOf(w),
       contradictions: contradictionActsOf(w),
       publication: publicationOf(w),
@@ -82,8 +136,17 @@ export const determinationsOf = starter("slice-determinations", (w) => {
   );
 });
 
+/** A call that first has what was written before it stored. The platform allows one storage operation thirty seconds, and
+ *  the calls of a case would otherwise be one, where in production each request is apart. */
+const apart = <Call extends (...given: never[]) => Promise<unknown>>(state: DurableObjectState, call: Call): Call =>
+  (async (...given: Parameters<Call>) => {
+    await state.storage.sync();
+    return call(...given);
+  }) as unknown as Call;
+
 export function world(state: DurableObjectState, env: CasesEnv, given: Parameters<typeof begin>[2] = {}) {
   const w = begin(state, env, given);
   determinationsOf(w);
-  return w;
+  const [ask, done, refused] = [apart(state, w.ask), apart(state, w.done), apart(state, w.refused)];
+  return Object.assign(w, { ask, done, refused, settle: apart(state, w.settle), pass: apart(state, w.pass) });
 }

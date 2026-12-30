@@ -20,9 +20,19 @@ import * as S from "./shapes.ts";
 import { TABLES } from "./tables.ts";
 
 const DEPENDENCIES = [
-  ...["grammar", "store", "ops", "record", "members", "authority", "scheduler", "work", "notice", "dimension"].map(
-    (name) => `kernel-${name}`,
-  ),
+  ...[
+    "grammar",
+    "store",
+    "ops",
+    "record",
+    "members",
+    "authority",
+    "scheduler",
+    "work",
+    "notice",
+    "dimension",
+    "passages",
+  ].map((name) => `kernel-${name}`),
   ...["file-safety", "interpretation", "review", "text", "withholding"].map((name) => `intake-${name}`),
   ...["datasets", "entities", "money", "money-sums", "norms", "time"].map((name) => `substrate-${name}`),
   ...["basis", "citing", "content", "inquiry", "question-reading"].map((name) => `slice-${name}`),

@@ -62,7 +62,7 @@ import {
   type WithProjects,
   withProjects,
 } from "./parts.ts";
-import { often, op, requestShown, sweepShown, watchShown } from "./standing-act.ts";
+import { often, op, requestShown, stoppedOr, sweepShown, watchShown } from "./standing-act.ts";
 
 type Reads = {
   readonly watches: WithProjects<OperationsPage<Watch>>;
@@ -228,7 +228,10 @@ const watchRow = (one: Watch, standings: Standings): View =>
       one.last?.flagged ? withIcon("changed", said("screen.watched.flagged")) : null,
       one.project === null ? null : projectNamed(one.project, standings),
     ],
-    says: unread(one.failing, unreadWhy(one.last)),
+    says: [
+      unread(one.failing, unreadWhy(one.last)),
+      one.reliedOn && !stoppedOr(one, "stopped") ? said("screen.watched.relied-on") : null,
+    ],
   });
 
 // canon:8z4wzz — See every watched address, including unscheduled ones

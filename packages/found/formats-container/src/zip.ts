@@ -425,6 +425,9 @@ async function locatePart(
   }
 }
 
+/** No byte of deflate comes to more than this many. */
+const DEFLATE_MOST = 1032;
+
 // Inflates at most `limit + 1` bytes: output past the declared size is already a mismatch, so a compression bomb is
 // stopped there rather than run to its end. Null when the deflate stream did not complete.
 async function inflateRaw(u8: Uint8Array, limit: number): Promise<{ bytes: Uint8Array } | { over: number } | null> {
@@ -437,25 +440,21 @@ async function inflateRaw(u8: Uint8Array, limit: number): Promise<{ bytes: Uint8
     })
       .pipeThrough(inflater())
       .getReader();
-    const chunks: Uint8Array[] = [];
+    // Written where it stays, so that a large part isn't held twice.
+    // What it declares is the file's word: no more is made than its bytes can come to.
+    const bytes = new Uint8Array(Math.min(limit, u8.length * DEFLATE_MOST));
     let total = 0;
     for (;;) {
       const r = await reader.read();
       if (r.done) break;
-      total += r.value.length;
-      if (total > limit) {
+      if (total + r.value.length > limit) {
         reader.cancel().catch(() => {});
-        return { over: total };
+        return { over: total + r.value.length };
       }
-      chunks.push(r.value);
+      bytes.set(r.value, total);
+      total += r.value.length;
     }
-    const bytes = new Uint8Array(total);
-    let at = 0;
-    for (const c of chunks) {
-      bytes.set(c, at);
-      at += c.length;
-    }
-    return { bytes };
+    return { bytes: bytes.subarray(0, total) };
   } catch {
     return null;
   }

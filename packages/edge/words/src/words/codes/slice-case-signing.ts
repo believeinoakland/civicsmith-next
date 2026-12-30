@@ -26,6 +26,8 @@ export const caseSigningStoppedBy = vocabulary<Codes<CaseSigning.StoppedBy>>()({
   case_page_differs: "What its page would show is not what its text says.",
   team_differs: "It names another team than yours, or your team's name has not been recorded.",
   case_checks_failed: "Its text no longer passes the checks a stranger can make of it.",
+  rule_files_outdated:
+    "Civicsmith has corrected the questions or the calendar by which it says what the evidence shows of a rule.",
   thinking_judged_since:
     "It opens the project's thinking to everybody, and what may be shown of that has changed since it was prepared.",
   finding_unsigned: "One of its findings has no signature.",

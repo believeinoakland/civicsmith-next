@@ -224,7 +224,7 @@ export const Cases = casesObject({
     },
 
   // canon:gkan9r — A resolution records its kind, in three families: dissolved, corrected, genuine
-  // canon:n8e337 — Figures that differ in standing or in date are stated as they are, and are never a contradiction for that alone
+  // canon:n8e337 — Two readings that disagree are answered with why
   "that one figure is preliminary and the other final is shown by the very passages, and neither side is wrong": async (
     state,
     env,
@@ -264,6 +264,9 @@ export const Cases = casesObject({
     assert.equal(await refused(differ), "respect_unknown");
     const corrected = { kind: "corrected", wrong: "a", reason: " ", error: "misread" } as const;
     assert.equal(await refused(corrected), "text_malformed");
+    // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+    const accusing = "The board broke the law.";
+    assert.match(await refused({ ...corrected, reason: accusing }), /^words_accuse/);
     const good = { ...args, turnedOut: { kind: "obligation_against_act", obligation: ofRule } } as const;
     assert.equal(await w.refused("ann", C.concludeCandidate, { ...good, seen: "earlier" }), "question_moved");
     assert.equal(await w.refused("ann", C.concludeCandidate, { ...good, version: "none" }), "version_unknown");
@@ -510,6 +513,14 @@ export const Cases = casesObject({
     assert.equal(await w.refused("ann", C.setAsideRecommendation, twoLines), "text_malformed");
     assert.equal((await w.done("ann", C.setAsideRecommendation, setting)).by, "ann");
     assert.equal(await w.refused("ann", C.setAsideRecommendation, setting), "recommendation_unknown");
+    // Set aside, it stands apart, whether or not its candidate is decided, and a respect may still be taken from it.
+    // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+    const apart = async (about: readonly string[] | null = null) =>
+      (await w.done("dee", C.openRecommendations, { request, after: null, limit: 50, aside: true, about })).map(
+        (held) => [held.id, held.aside?.by, held.aside?.reason, held.taken?.by],
+      );
+    const kept = [aside.proposal, "ann", setting.reason];
+    assert.deepEqual([await apart(), await apart(["PROJ-1"])], [[[...kept, undefined]], []]);
     const taking = { respect: "time_or_occasion", accepted: proposal, shownBy: [] } as const;
     assert.equal(
       await w.refused("ann", C.sayHowTheyDiffer, {
@@ -534,6 +545,12 @@ export const Cases = casesObject({
       C.PAIRING_KEYS.map((key) => [key, 0]),
     );
     assert.equal(await w.refused("ann", C.howJudgmentsFared, { since: "yesterday" }), "arguments_malformed");
+    await w.done("ann", C.reopenCandidate, { candidate, reason: "It was the words." });
+    const meaning = { respect: "meaning", accepted: aside.proposal, shownBy: [] } as const;
+    await w.done("ann", C.sayHowTheyDiffer, { ...DIFFERS, candidate, words: null, respects: [meaning] });
+    assert.deepEqual([await open(), await apart()], [[], [[...kept, "ann"]]]);
+    const again = await w.done("dee", C.howJudgmentsFared, { since: null });
+    assert.deepEqual(again.recommendations[0], { ...count, respect: "meaning", taken: 1 });
     const later = await w.done("ann", C.howJudgmentsFared, { since: "2027-01-01T00:00:00Z" });
     assert.deepEqual(later.recommendations, []);
   },

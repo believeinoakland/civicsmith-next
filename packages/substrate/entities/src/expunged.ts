@@ -22,6 +22,7 @@ import type {
   EntityId,
 } from "../contract.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
+import { keepNumberMark } from "./numbers.ts";
 import { must } from "./outcome.ts";
 import { keepNamingNotes, keepNote } from "./removed.ts";
 import { changed } from "./resolve.ts";
@@ -75,10 +76,13 @@ function tell(state: EntitiesState, tx: Transaction, asked: readonly Went[]): vo
 // canon:2fvj3r — Expunging
 function takeStated(state: EntitiesState, tx: Transaction, went: ExpungedDocument): void {
   const { document } = went;
-  const stating = sql`SELECT seq, entity, made_at, withdrawn_at FROM ${IDENTIFIER} WHERE document = ${document}`;
-  for (const { seq, entity, made_at, withdrawn_at } of runIn(tx, stating)) {
+  for (const row of runIn(tx, sql`SELECT * FROM ${IDENTIFIER} WHERE document = ${document}`)) {
+    const { seq, entity, made_at, withdrawn_at } = row;
     if (!goesWith(went, text(made_at))) continue;
-    if (withdrawn_at === null) keepNote(state, tx, text(entity), "identifiers", [{ document, at: text(made_at) }]);
+    if (withdrawn_at === null) {
+      keepNote(state, tx, text(entity), "identifiers", [{ document, at: text(made_at) }]);
+      keepNumberMark(state, tx, row);
+    }
     runIn(tx, sql`DELETE FROM ${IDENTIFIER} WHERE seq = ${Number(seq)}`);
   }
   const citing = sql`SELECT id, made_at FROM ${RELATION} WHERE json_extract(cites, '$.document') = ${document}`;

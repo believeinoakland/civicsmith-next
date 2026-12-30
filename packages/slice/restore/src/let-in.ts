@@ -1,11 +1,6 @@
-// Who gets in first once a copy is put back: the naming of one of its administrators, and what every administrator is
-// told of it.
-import type {
-  AdministratorAbsent,
-  AlreadyEntered,
-  FirstEntryChoices,
-  ResetIssued,
-} from "@civicsmith/kernel-credentials";
+// Letting an administrator in by whoever holds the hosting account, once a copy is put back or in a team at work, and what
+// every administrator is told of it.
+import type { AdministratorAbsent, FirstEntryChoices, ResetIssued } from "@civicsmith/kernel-credentials";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, append, parseActor, sql } from "@civicsmith/kernel-store";
@@ -14,13 +9,17 @@ import type { LetInNotice, RestorationUnbegun, StepOther } from "../contract.ts"
 import { LOG_LISTED, REASON_MAX } from "./constants.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { runAt, stepOf } from "./run.ts";
-import type { RestoreState } from "./state.ts";
+import type { Query, RestoreState } from "./state.ts";
 import { LET_IN, LOG } from "./tables.ts";
 
-type Refusal = ReasonMalformed | RestorationUnbegun | StepOther | AdministratorAbsent | AlreadyEntered;
+type Refusal = ReasonMalformed | StepOther | AdministratorAbsent;
+
+/** What the rows of namings made here stand under where no copy was put back. */
+const NO_COPY = "";
 
 // The link and the row that tells of it land in one commit, so that no one is let in untold.
 // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
+// canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
 export function letFirstInRun(
   state: RestoreState,
   ctx: CallContext,
@@ -30,11 +29,11 @@ export function letFirstInRun(
   const named = parseActor(member);
   if (!named.ok) return refuse("administrator_absent");
   return state.write<{ readonly member: Actor } & ResetIssued, Refusal>(ctx, (tx, query) => {
-    const run = runAt(query, "completed");
-    if (!run.ok) return run;
+    const step = stepOf(query);
+    if (step !== null && step !== "completed") return refuse("step_other");
     const issued = state.start.firstEntry.letIn(tx, ctx, named.value);
     if (!issued.ok) return issued;
-    const { export: id } = run.value.manifest;
+    const id = putBackFrom(query) ?? NO_COPY;
     const [last] = query(sql`SELECT count(*) AS n FROM ${LET_IN} WHERE export = ${id}`);
     const row = {
       export: id,
@@ -60,12 +59,12 @@ type Naming = { readonly place: number; readonly n: number; readonly notice: Let
 /** The place that every naming comes before. */
 export const FIRST = Number.MAX_SAFE_INTEGER;
 
-/** The export this copy was put back from, `null` until that is completed. A purge of the whole store clears the
+/** The export this copy was put back from, `null` for none, or until that is completed. A purge of the whole store clears the
  *  restoration's row and never the log, whose newest row is then the one written here: none begins after a purge. */
-function putBackFrom(state: RestoreState): string | null {
-  const step = stepOf(state.query);
+function putBackFrom(query: Query): string | null {
+  const step = stepOf(query);
   if (step !== null && step !== "completed") return null;
-  const [last] = state.query(sql`SELECT export FROM ${LOG} ORDER BY write_order DESC LIMIT 1`);
+  const [last] = query(sql`SELECT export FROM ${LOG} ORDER BY write_order DESC LIMIT 1`);
   return last === undefined ? null : String(last.export);
 }
 
@@ -73,23 +72,25 @@ function putBackFrom(state: RestoreState): string | null {
  *  and the queue. */
 // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
 export function namingsBefore(state: RestoreState, before: number, limit: number): readonly Naming[] {
-  const completed = putBackFrom(state);
+  const here = putBackFrom(state.query) ?? NO_COPY;
   const rows = state.query(
-    sql`SELECT l.*, (SELECT n.at FROM ${LET_IN} AS n WHERE n.write_order > l.write_order ORDER BY n.write_order LIMIT 1) AS next_at FROM ${LET_IN} AS l WHERE l.write_order < ${before} ORDER BY l.write_order DESC LIMIT ${limit}`,
+    sql`SELECT l.*, (SELECT n.at FROM ${LET_IN} AS n WHERE n.member = l.member AND n.write_order > l.write_order ORDER BY n.write_order LIMIT 1) AS next_at FROM ${LET_IN} AS l WHERE l.write_order < ${before} ORDER BY l.write_order DESC LIMIT ${limit}`,
   );
   return rows.map((row) => {
     const member = row.member as Actor;
-    // A link ends with the next naming, so whoever chose a password after it did so by another link.
-    const entered = completed === row.export ? state.start.firstEntry.entered(member) : null;
-    const isByThis =
-      entered !== null && (row.next_at === null || Date.parse(entered) < Date.parse(String(row.next_at)));
+    // A link ends with the next naming of its member, so whoever chose a password after that did so by another link.
+    const [from, until] = [
+      Date.parse(String(row.at)),
+      row.next_at === null ? Number.POSITIVE_INFINITY : Date.parse(String(row.next_at)),
+    ];
+    const entered = here === row.export ? state.start.firstEntry.entered(member) : [];
     const notice = {
-      export: row.export as ExportId,
+      export: row.export === NO_COPY ? null : (row.export as ExportId),
       member,
       at: String(row.at) as LetInNotice["at"],
       by: row.by_actor as Actor,
       reason: String(row.reason),
-      entered: isByThis ? entered : null,
+      entered: entered.find((at) => Date.parse(at) >= from && Date.parse(at) < until) ?? null,
     };
     return { place: Number(row.write_order), n: Number(row.n), notice };
   });

@@ -9,6 +9,7 @@ import type { TargetLimited } from "@civicsmith/slice-question-reading";
 import {
   type Arguments,
   act,
+  askedHere,
   type Choice,
   called,
   type FieldOptions,
@@ -35,7 +36,6 @@ import {
 } from "@civicsmith/ui-shell";
 import { passageField, passageIn, quoteOf } from "./citing.ts";
 import { type Candidate, standingsIn, type TensionView } from "./contradiction.ts";
-import { askingOfOffice, officeAnswered } from "./office.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { asText, isProject, line, projectNamed, sentences, space, statedBy, turning } from "./parts.ts";
 import { asDocuments, chosenFor, finder } from "./picking.ts";
@@ -292,6 +292,7 @@ function sayDiffer(view: TensionView, one: Candidate): View {
         }),
       ),
       one.recommended.length === 0 ? act(OPS.askForRespects, { tone: "quiet", args: () => ({ candidate }) }) : null,
+      askedHere(view, ["respects"]),
     ),
     { means: "screen.contradiction.differ-means" },
   );
@@ -574,11 +575,41 @@ type Kind = (typeof KINDS)[number];
 const kindWord = (kind: Kind): Phrase =>
   kind === "wrong_otherwise" ? "screen.contradiction.wrong-otherwise" : codeWord("contradiction-acts", kind);
 
-/** The accepted versions on the page of them that is shown. */
+/** The accepted versions on the page of them that is shown, those that nobody can conclude on for their words too. */
 const acceptedOn = ({ readings: { versions } }: TensionView) => {
   const read = versions.is === "read" ? versions.value.each[0] : undefined;
   return read?.is === "read" ? read.value.items.filter(({ state: stands }) => stands === "accepted") : [];
 };
+
+type Accepted = ReturnType<typeof acceptedOn>;
+/** The versions that nobody can conclude on as they are worded, each with those words, and the way to its question, where
+ *  another is written from it. */
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+const accusing = (versions: Accepted, question: string): View | null =>
+  versions.length === 0
+    ? null
+    : layout(
+        "note",
+        ...versions.map(({ name, accuses }) =>
+          layout(
+            "small",
+            strong(called(name)),
+            space,
+            said({
+              key: "screen.contradiction.accuses",
+              values: { words: [...new Set(accuses.map(({ words }) => `“${words}”`))].join(", ") },
+            }),
+          ),
+        ),
+        said("screen.contradiction.reword"),
+        space,
+        thing({
+          kind: "question",
+          id: question,
+          name: said("screen.contradiction.its-question"),
+          card: [said("screen.document.question-card")],
+        }),
+      );
 
 const legField = (leg: string): string => `leg-${leg}`;
 /** The respects that a side's own passage may show, since a source may say in that very place of when it speaks, or that
@@ -662,6 +693,7 @@ function forKind(view: TensionView, one: Candidate): View | null {
       return field({
         name: "obligation",
         label: "screen.contradiction.which-obligation",
+        help: "screen.contradiction.which-obligation-help",
         takes: { one: WHICH },
         choices: "plain",
       });
@@ -759,7 +791,8 @@ function concluding(view: TensionView, one: Candidate): View {
                 versions === undefined
                   ? null
                   : state(versions, ({ next }) => {
-                      const accepted = acceptedOn(view);
+                      const all = acceptedOn(view);
+                      const accepted = all.filter(({ accuses }) => accuses.length === 0);
                       const first = memory.versions.length === 0;
                       return together(
                         accepted.length > 0
@@ -776,17 +809,23 @@ function concluding(view: TensionView, one: Candidate): View {
                               choices: "plain",
                               atOnce: {
                                 stands: memory.version ?? "",
-                                choose: (version) => remember({ version, against: null }),
+                                choose: (version) => remember({ version }),
                               },
                             })
-                          : layout(
-                              "note",
-                              said(
-                                next === null && first
-                                  ? "screen.contradiction.no-version"
-                                  : "screen.contradiction.no-version-on-page",
+                          : all.length > 0
+                            ? null
+                            : layout(
+                                "note",
+                                said(
+                                  next === null && first
+                                    ? "screen.contradiction.no-version"
+                                    : "screen.contradiction.no-version-on-page",
+                                ),
                               ),
-                            ),
+                        accusing(
+                          all.filter(({ accuses }) => accuses.length > 0),
+                          asText(question),
+                        ),
                         turning("versions", memory.versions, next, (to) => remember({ versions: to })),
                       );
                     }),
@@ -799,7 +838,6 @@ function concluding(view: TensionView, one: Candidate): View {
                 takes: { any: [{ value: "none", words: said("screen.contradiction.no-falsifier") }] },
                 choices: "plain",
               }),
-              askingOfOffice(view),
               meantField("concluded", personsInIt(view)),
               memory.version === null
                 ? null
@@ -814,19 +852,18 @@ function concluding(view: TensionView, one: Candidate): View {
                   const what = turnedOut(view, KINDS.find((kind) => kind === memory.kind) ?? null, one, given);
                   if ("missing" in what) return what;
                   const stated = given.typed("falsifier").trim();
-                  const version = acceptedOn(view).find(({ name }) => name === memory.version)?.name;
+                  const version = acceptedOn(view).find(
+                    ({ name, accuses }) => name === memory.version && accuses.length === 0,
+                  )?.name;
                   if (version === undefined) return { missing: "screen.contradiction.version-needed" };
                   if (stated === "" && !given.ticked("no-falsifier").includes("none"))
                     return { missing: "screen.contradiction.falsifier-needed" };
-                  const office = officeAnswered(view, given);
-                  if ("missing" in office) return office;
                   return {
                     question,
                     seen,
                     version,
                     falsifier: stated === "" ? { none: true as const } : { stated },
                     drafted: null,
-                    againstOffice: office.answer,
                     acknowledged: meantOf("concluded", personsInIt(view), given),
                     limited: citesLimited(version, given),
                     turnedOut: what,
@@ -859,13 +896,17 @@ function mayReopen({ state: stands, resolved, saidToConflict, weight, a, b }: Ca
   return stands === "open" && (saidToConflict !== null || (weight === "duty" && oneQuestion));
 }
 
+const isUndecided = ({ state: stands }: Candidate): boolean => stands === "open" || stands === "explained";
+/** Whether the page asks how the two differ, and so has the button that asks for help with it. */
+export const asksToDiffer = (one: Candidate): boolean => isUndecided(one) && one.weight !== "lead";
+
 /** The acts that belong where the matter stands, for a member who sees both sides. */
 // canon:m71rfn — A candidate a member takes up becomes an inquiry, with every obligation of a conclusion
 export function acts(view: TensionView, one: Candidate): View {
   const { candidate, weight, state: stands, takenUp, asking: projects } = one;
-  const undecided = stands === "open" || stands === "explained";
+  const undecided = isUndecided(one);
   return together(
-    undecided && weight !== "lead" ? sayDiffer(view, one) : null,
+    asksToDiffer(one) ? sayDiffer(view, one) : null,
     undecided && weight === "duty" ? sayWrong(one) : null,
     undecided && weight === "plurality" ? nothingExplains(one) : null,
     undecided && weight === "lead" ? dismissing(one) : null,

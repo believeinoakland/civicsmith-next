@@ -28,7 +28,7 @@ const assertion = async (w: World, from: string, to: string) =>
   value(await act(w, assertConnection, { from, to, nature: "referential", basis: "I know both." })).written.id;
 
 export const Cases = casesObject({
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
   "a member's connection rests on the document at either end, unless nobody outside sees the other, until withdrawn":
     async (s) => {
@@ -43,7 +43,7 @@ export const Cases = casesObject({
       assert.deepEqual([resting(w, doc), resting(w, capture(w))], [[ofPerson], []]);
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:8ghvb1 — Undetermined is a first-class answer
   "how an end that is no document stands is the given reader's to say, and nothing is told where it can't": async (
     s,
@@ -64,7 +64,7 @@ export const Cases = casesObject({
     );
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
   // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
   "what the system joined goes with either document, and a membership a member confirmed rests on it": async (s) => {
@@ -86,7 +86,7 @@ export const Cases = casesObject({
     assert.deepEqual(resting(w, doc), []);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
   // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
   // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership

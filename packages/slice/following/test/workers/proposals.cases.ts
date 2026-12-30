@@ -35,6 +35,20 @@ const idsOf = async (...asked: Parameters<typeof open>) => (await open(...asked)
 const asProposed = (proposal: WorkProposalId) => ({ proposal, taken: { uptake: "as_proposed" } }) as const;
 
 export const Cases = casesObject({
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  "what the assistant proposes in a run over a project is for that project, though it says otherwise": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const id = await held(w, { ai: "bo", over: TIPS }, proposal(null));
+    assert.deepEqual(
+      (await open(w, "bo")).items.map((one) => [one.id, one.proposal]),
+      [[id, proposal(TIPS)]],
+    );
+    assert.deepEqual((await open(w, "cy")).items, []);
+  },
+
   // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
   // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
   // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -60,35 +74,48 @@ export const Cases = casesObject({
   },
 
   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-  "a proposal is decided once, taken up or set aside, and what was followed already keeps how it was taken up": async (
-    state,
-    env,
-  ) => {
-    const w = world(state, env);
-    const edited = proposal(null, { settings: { ...OPEN_DAILY, every: "monthly" } });
-    const [first, second, third] = [
-      await held(w, "bo", proposal()),
-      await held(w, "bo", proposal()),
-      await held(w, "cy", proposal()),
-    ];
-    const made = await w.done("ann", acceptFollow, { proposal: first, taken: { uptake: "edited", content: edited } });
-    assert.equal(await w.refused("ann", acceptFollow, asProposed(first)), "proposal_unknown");
-    assert.equal(await w.refused("ann", declineFollow, { proposal: first, reason: null }), "proposal_unknown");
-    const again = await w.done("bo", acceptFollow, asProposed(second));
-    assert.deepEqual(again, { follow: made.follow, stood: true });
-    const { items } = await w.done("ann", followHistory, { followed: made.follow, after: null, limit: 9 });
-    assert.deepEqual(
-      items.map((one) => [one.did, one.by, "from" in one ? (one.from as { uptake: string }).uptake : null]),
-      [
-        ["taken_up", "bo", "as_proposed"],
-        ["made", "ann", "edited"],
-      ],
-    );
-    const aside = await w.done("ann", declineFollow, { proposal: third, reason: " We follow it already. " });
-    assert.deepEqual([aside.proposal, aside.by, aside.reason], [third, "ann", "We follow it already."]);
-    assert.equal(await w.refused("ann", acceptFollow, asProposed(third)), "proposal_unknown");
-    assert.deepEqual(await idsOf(w, "ann"), []);
-  },
+  "a proposal is taken up once, one set aside too, which stands apart with both acts, and what was followed already keeps how it was taken up":
+    async (state, env) => {
+      const w = world(state, env);
+      const edited = proposal(null, { settings: { ...OPEN_DAILY, every: "monthly" } });
+      const [first, second, third] = [
+        await held(w, "bo", proposal()),
+        await held(w, "bo", proposal()),
+        await held(w, "cy", proposal()),
+      ];
+      const made = await w.done("ann", acceptFollow, { proposal: first, taken: { uptake: "edited", content: edited } });
+      assert.equal(await w.refused("ann", acceptFollow, asProposed(first)), "proposal_unknown");
+      assert.equal(await w.refused("ann", declineFollow, { proposal: first, reason: null }), "proposal_unknown");
+      const again = await w.done("bo", acceptFollow, asProposed(second));
+      assert.deepEqual(again, { follow: made.follow, stood: true });
+      const { items } = await w.done("ann", followHistory, { followed: made.follow, after: null, limit: 9 });
+      assert.deepEqual(
+        items.map((one) => [one.did, one.by, "from" in one ? (one.from as { uptake: string }).uptake : null]),
+        [
+          ["taken_up", "bo", "as_proposed"],
+          ["made", "ann", "edited"],
+        ],
+      );
+      const aside = await w.done("ann", declineFollow, { proposal: third, reason: " We follow it already. " });
+      assert.deepEqual([aside.proposal, aside.by, aside.reason], [third, "ann", "We follow it already."]);
+      assert.equal(await w.refused("bo", declineFollow, { proposal: third, reason: null }), "proposal_unknown");
+      const hidden = await held(w, "ann", proposal(MINE));
+      await w.done("ann", declineFollow, { proposal: hidden, reason: null });
+      const apart = async (who: Who, about: readonly string[] | null = null) =>
+        (
+          await w.done(who, openFollowProposals, { request: null, after: null, limit: 9, aside: true, about })
+        ).items.map((one) => [one.id, one.aside?.by, one.aside?.reason, one.taken?.by]);
+      const [ofMine, ofThird] = [
+        [hidden, "ann", null, undefined],
+        [third, "ann", "We follow it already."],
+      ];
+      assert.deepEqual([await idsOf(w, "ann"), await apart("ann")], [[], [ofMine, [...ofThird, undefined]]]);
+      assert.deepEqual([await apart("bo"), await apart("bo", [MINE])], [[[...ofThird, undefined]], []]);
+      assert.deepEqual(await apart("ann", [MINE]), [ofMine]);
+      await w.done("bo", acceptFollow, asProposed(third));
+      assert.equal(await w.refused("ann", acceptFollow, asProposed(third)), "proposal_unknown");
+      assert.deepEqual([await idsOf(w, "bo"), await apart("bo")], [[], [[...ofThird, "bo"]]]);
+    },
 
   "what is proposed and what is taken up are judged as the follow would be, and for the project proposed alone": async (
     state,
@@ -162,7 +189,7 @@ export const Cases = casesObject({
   },
 
   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-  "asking for a follow puts it on the members' list, for a project the member has joined": async (state, env) => {
+  "asking for a follow asks the members' work for it, for a project the member has joined": async (state, env) => {
     const w = world(state, env);
     const want = "New filings of the mayor";
     const { request } = await w.done("bo", askForFollow, { want, project: TIPS });

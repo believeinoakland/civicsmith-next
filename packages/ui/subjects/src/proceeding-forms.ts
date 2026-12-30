@@ -480,7 +480,7 @@ export function anOrder(view: ProceedingView, proceeding: string): View {
             },
           };
         },
-        then: () => remember(recorded(memory)),
+        then: ({ written }) => remember({ ...recorded(memory), went: written.removed }),
       }),
     ),
   );

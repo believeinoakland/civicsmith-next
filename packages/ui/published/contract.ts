@@ -11,12 +11,15 @@ import { publicDocket as publicDocketImpl } from "./src/docket.ts";
 import { reviewCopy as reviewCopyImpl } from "./src/review.ts";
 
 /** A published case as it stands now, at `/public/cases/<case>`: its newest edition, and that it is the newest. Its
- *  findings, each with its role, the project's bar and its grades side by side; what the case leaves out, discloses and
+ *  findings, each with its role, the project's bar and its grades side by side; the acts set beside rules, and of each
+ *  rule what Civicsmith states, its questions and what answers each, or that it states nothing; whether a list of
+ *  questions was corrected since, which the page tells and the case doesn't; what the case leaves out, discloses and
  *  declares; its evidence, layer by layer; its other editions, named and never followed; its docket; the check of its
  *  signature, and of a file somebody holds, in the reader's own browser; the findings that reach a strength the reader
  *  names; and the case to print, whole. Where a document was destroyed for cause, that and why stand in its place. With
  *  no case named, at `/public/cases`, it is the list of every published case, the most recently published first. */
 // canon:bas156 — Published case
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 // canon:5c6yd3 — Published cases
 export const publishedCase: AnyScreen = defineScreen(publishedCaseImpl);
 

@@ -32,6 +32,7 @@ import type {
   ManifestMalformed,
 } from "../contract.ts";
 import { parseJson } from "./json.ts";
+import { outcomesOf } from "./of-rules.ts";
 import { accept, refuse } from "./outcome.ts";
 import { count, digest, id, isRow, list, matching, object, ordinal, orNull, type Shape, text } from "./shape.ts";
 import { withheldDigests } from "./withheld.ts";
@@ -56,6 +57,8 @@ const OF_MATERIAL = {
 } as const;
 const BESIDE_MATERIAL = { attestation: "attestations", container: "containers" } as const;
 const OF_CALCULATIONS = { calculation_input: "inputs", workbook: "workbooks" } as const;
+const OF_RULES = { rule_list: "lists", place_profile: "places" } as const;
+const JSON_FILE = ".json";
 
 const isDigest = (value: string | undefined): value is Sha256Hex => parseSha256(value).ok;
 const keyOf = <T extends Readonly<Record<string, string>>>(table: T, value: string | undefined): keyof T | null =>
@@ -89,6 +92,9 @@ export function caseFilePath(entry: CaseFileEntry): string {
     case "calculation_input":
     case "workbook":
       return `calculations/${OF_CALCULATIONS[entry.is]}/${segment(entry.sha256, isDigest(entry.sha256))}`;
+    case "rule_list":
+    case "place_profile":
+      return `${OF_RULES[entry.is]}/${segment(entry.sha256, isDigest(entry.sha256))}${JSON_FILE}`;
   }
 }
 
@@ -108,6 +114,11 @@ export function readCaseFilePath(path: string): CaseFileEntry | null {
     }
     const is = keyOf(BESIDE_MATERIAL, leaf);
     return is === null || !isDigest(last) ? null : { is, material: name, sha256: last };
+  }
+  const ofRule = keyOf(OF_RULES, folder);
+  if (ofRule !== null) {
+    const sha = name.endsWith(JSON_FILE) ? name.slice(0, -JSON_FILE.length) : undefined;
+    return leaf === undefined && isDigest(sha) ? { is: ofRule, sha256: sha } : null;
   }
   const is = keyOf(OF_CALCULATIONS, name);
   return folder === "calculations" && is !== null && last === undefined && isDigest(leaf) ? { is, sha256: leaf } : null;
@@ -208,6 +219,11 @@ function neededBy(document: CaseDocument, sha: Sha256Hex): ReadonlyMap<string, S
     else if (inputs.every(({ carried }) => carried === true))
       for (const { sha256: readings } of calculation.settings.identifiers)
         if (readings !== null) need({ is: "calculation_input", sha256: readings }, readings);
+  }
+  // canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
+  for (const { list, by } of outcomesOf(document)) {
+    need({ is: "rule_list", sha256: list.sha256 }, list.sha256);
+    need({ is: "place_profile", sha256: by.place.sha256 }, by.place.sha256);
   }
   return needed;
 }

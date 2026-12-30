@@ -11,7 +11,7 @@ import {
   type Sha256Hex,
 } from "@civicsmith/kernel-grammar";
 import { recordId, sql } from "@civicsmith/kernel-store";
-import type { CaseDocument, PreviousEdition } from "@civicsmith/slice-case-document";
+import { type CaseDocument, type PreviousEdition, readBefore } from "@civicsmith/slice-case-document";
 import { type CaseMoment, dayOf } from "@civicsmith/slice-case-facts";
 import { type ActBrings, barsOver, numbersOf, type RefusalDetail } from "@civicsmith/slice-public-docket";
 import type * as Contract from "../contract.ts";
@@ -104,6 +104,13 @@ const broughtBy = ({ document, owed }: Judging): ActBrings => ({
 
 type Refusal = Refused<EditionRefusal, RefusalDetail>;
 
+/** Whether a rule's own words on what an earlier edition read of it aren't what that one gives, or are left out. */
+// canon:kjhgd2 — Every edition after the first states what changed in it, and why
+function isReadOtherwise(kernel: Kernel, document: CaseDocument): boolean {
+  const { wrong, untold } = readBefore(document, (edition) => documentAt(kernel, { case: document.case, edition }));
+  return wrong.length > 0 || untold;
+}
+
 /** Each thing that refuses an edition now, in the order it is judged; and `held`, first and alone, for one that is
  *  published already as it is. */
 function* against(
@@ -133,7 +140,9 @@ function* against(
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
   const next = nextEditionOf(kernel, of);
   const alike = (a: unknown, b: unknown): boolean => canonicalJson(a as JsonValue) === canonicalJson(b as JsonValue);
-  if (document.edition !== next.edition || !alike(document.previous, next.previous)) yield no("edition_stale");
+  const isNext = document.edition === next.edition && alike(document.previous, next.previous);
+  // What it says that an earlier edition read of a rule is asked of those editions themselves.
+  if (!isNext || isReadOtherwise(kernel, document)) yield no("edition_stale");
   const last = rows.at(-1);
   if (last === undefined && !caseDrawn(of)) yield no("case_not_drawn");
   if (last !== undefined && last["project"] !== document.project) yield no("case_other_project");
@@ -181,12 +190,13 @@ export const askDrawn =
 // canon:36t8tj — The checks before signing
 export const foreseeEdition: typeof Contract.foreseeEdition = (publication, given, signer) => {
   const kernel = Kernel.of(publication);
-  const read = readEdition(kernel, given);
+  const whole = written(given);
+  const read = readEdition(kernel, whole);
   if (!read.ok) return read;
-  const document = read.value;
+  const { document } = read.value;
   // Nobody but an owner is told what a deletion has against a case.
   if (!kernel.owns(signer, document.project)) return accept([{ refused: "signer_not_owner", detail: {} }]);
-  const act: Judging = { document, signer, owed: evidenceFiles(document), text: written(given), key: null };
+  const act: Judging = { document, signer, owed: evidenceFiles(document), text: whole, key: null };
   const foreseen: EditionForeseen[number][] = [];
   // The ledger of ids is asked in a commit alone, and none can be opened within another's.
   for (const one of against(kernel, act, kernel.now(), () => true)) {

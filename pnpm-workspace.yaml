@@ -12,6 +12,7 @@ packages:
   - "tools/world-analysis"
   - "tools/world-capture"
   - "tools/world-contradiction"
+  - "tools/world-determinations"
   - "tools/world-docket"
   - "tools/world-drafts"
   - "tools/world-following"

@@ -34,7 +34,7 @@ export function seesDocument(state: OperationsState, ctx: CallContext, document:
 }
 
 /** Whether a document is limited to projects of which the one given is none. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function isLimitedFrom(state: OperationsState, document: string, project: string | null): boolean {
   const limits = wholeRestriction(state.given.record, document as Id<string>);
   return limits !== null && (project === null || !limits.includes(project as Id<string>));

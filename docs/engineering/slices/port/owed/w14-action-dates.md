@@ -20,7 +20,7 @@
 
 ## Owed by others
 
-- `app/plane`: `openRequestsFor` to `registerOpenRequests` once `slice/case-signing` is started, and `registerReplyFollower` with `slice/plan-replies`.
+- `app/plane`: `registerReplyFollower` with `slice/plan-replies`.
 
 ## Decided
 

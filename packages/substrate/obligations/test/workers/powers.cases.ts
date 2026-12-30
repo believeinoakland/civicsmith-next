@@ -8,11 +8,18 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   heldUses,
   linkUse,
+  liveDeadlines,
   OBLIGATIONS_PACKAGE,
+  type ObligationId,
   obligationKinds,
+  occurrencesOf,
+  overdueNoticed,
+  overdueNow,
   powersOf,
   readObligation,
+  reviseObligation,
   setAgainst,
+  transitionsOf,
   usesOfPower,
   withdrawObligation,
 } from "../../contract.ts";
@@ -25,6 +32,7 @@ import {
   entity,
   event,
   fields,
+  fireOnce,
   inForceNorm,
   looked,
   norm,
@@ -100,6 +108,50 @@ export const Cases = casesObject({
     );
     refusedWith(await act(w, powersOf, { office: p.clerk }), "arguments_malformed");
   },
+
+  // canon:a1s848 — Power
+  // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
+  "a power falls due by no event and on no day, and once a duty is made one, what was recorded of it is no live deadline":
+    async (s) => {
+      const w = await world(s);
+      const clerk = await entity(w);
+      const law = await inForceNorm(w);
+      const window = { due: { basis: "window", date: null } };
+      const byEvent = { trigger: { kind: "event", eventKind: "discretion", entity: clerk }, ...window };
+      const asked = async (id: ObligationId) => {
+        const read = await looked(w, occurrencesOf, {
+          obligation: id,
+          asOf: "2026-03-09T16:00:00Z",
+          from: null,
+          to: null,
+        });
+        const recorded = await looked(w, transitionsOf, {
+          ...{ obligation: id, occurrence: null, knownOn: null, after: null, limit: 10 },
+        });
+        const overdue = value(await overdueNow(w.obligations, w.ctx.ann, { obligation: id, after: null, limit: 10 }));
+        return [
+          read.occurrences.length + read.undated.length,
+          recorded.items.length,
+          overdue.items.length,
+          value(overdueNoticed(w.obligations, w.ctx.ann, null, 10)).items.length,
+          value(liveDeadlines(w.obligations)(w.ctx.ann)).length,
+        ];
+      };
+      await event(w, "discretion", "2026-02-02", [clerk]);
+      const ids = [
+        await declared(w, fields(clerk, law, { modality: "power", ...byEvent })),
+        await declared(w, fields(clerk, law, { modality: "power", ...window })),
+      ];
+      await fireOnce(w);
+      for (const id of ids) assert.deepEqual(await asked(id), [0, 0, 0, 0, 0]);
+      const duty = await declared(w, fields(clerk, law, byEvent));
+      await fireOnce(w);
+      assert.deepEqual(await asked(duty), [1, 1, 1, 1, 1], "the same of a duty is overdue");
+      await wrote(w, reviseObligation, { obligation: duty, changes: { modality: "power" }, reason: "It only may." });
+      await fireOnce(w);
+      const [now, , overdue, noticed, live] = await asked(duty);
+      assert.deepEqual([now, overdue, noticed, live], [0, 0, 0, 0]);
+    },
 
   // canon:ka8qc0 — Each exercise of discretion and each waiver a team can see is an event of the power used
   // canon:s45pxs — Discretion is followed through the powers an office holds and the events that use them, and patterns across those events are calculations
@@ -178,7 +230,7 @@ export const Cases = casesObject({
     refusedWith(await ask({ limit: 0 }), "arguments_malformed");
   },
 
-  // canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+  // canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
   "the held uses of powers are read for a table, an office's or every one, oldest first, with whether more were held":
     async (s) => {
       const w = await world(s);
@@ -202,6 +254,9 @@ export const Cases = casesObject({
         value(heldUses(w.obligations, w.ctx.ann, { office: null, from: null, to: null, limit: 1 })).more,
         true,
       );
+      // By a power alone, one that the limit would else leave out is found.
+      const its = { office: null, powers: [p.held], from: null, to: null, limit: 1 };
+      assert.deepEqual(value(heldUses(w.obligations, w.ctx.ann, its)), { uses: read.uses.slice(1), more: false });
       refusedWith(
         heldUses(w.obligations, w.ctx.ann, { office: null, from: "Feb", to: null, limit: 1 }),
         "date_malformed",
@@ -220,7 +275,7 @@ export const Cases = casesObject({
       assert.deepEqual([merged.uses.map((u) => u.event), merged.more], [[b.id, a.id], false]);
     },
 
-  // canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+  // canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
   // canon:ka8qc0 — Each exercise of discretion and each waiver a team can see is an event of the power used
   "two events linked to a power and merged since are one use of it, wherever its uses are read, and unlinked as one":
     async (s) => {
@@ -246,7 +301,7 @@ export const Cases = casesObject({
     },
 
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-  // canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+  // canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
   "a use put off or canceled is placed nowhere: read whatever the days asked, after every dated one": async (s) => {
     const w = await world(s);
     const p = await powers(w);
@@ -297,6 +352,14 @@ export const Cases = casesObject({
       assert.deepEqual(read.unread, []);
       const text = JSON.stringify(read).toLowerCase();
       for (const word of ["overpaid", "violation", "breach"]) assert.ok(!text.includes(word), word);
+      // A cap that ended before either was paid was no rule for them.
+      const ended = await norm(w, {
+        citation: "P.E.B.L. § 16",
+        period: period("2010-01-01", "2026-02-28", captured(w)),
+      });
+      const performance = { act: "pay no vendor more than the cap", moneyFacts: [cap], reaches: [vendor] };
+      const old = await declared(w, fields(clerk, ended, { modality: "prohibition", performance }));
+      assert.deepEqual((await looked(w, setAgainst, { obligation: old, period: null })).items, []);
       const inPeriod = await looked(w, setAgainst, {
         obligation: id,
         period: { period: day("2026-03-01"), fiscal: null },

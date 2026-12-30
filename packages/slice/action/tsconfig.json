@@ -16,6 +16,9 @@
       "path": "../../found/jurisdictions"
     },
     {
+      "path": "../../found/passages"
+    },
+    {
       "path": "../../intake/capture"
     },
     {
@@ -32,6 +35,9 @@
     },
     {
       "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/passages"
     },
     {
       "path": "../../kernel/record"

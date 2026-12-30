@@ -1,5 +1,5 @@
-// What a member is told where something read in a letter's old file went: who is told, of which letter and which day, and
-// that a thing which a hold still keeps is told as one that was removed.
+// What a member is told where something read in a letter's old file went, or in a document gone itself: who is told, of
+// which one and which day, and that a thing which a hold still keeps is told as one that was removed.
 import assert from "node:assert/strict";
 import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import {
@@ -13,7 +13,16 @@ import {
   readBundle,
   replaceOriginal,
 } from "@civicsmith/kernel-record";
-import { askHold, bindPackage, type PackageDeclaration, read, registerHoldCheck, sql } from "@civicsmith/kernel-store";
+import {
+  askHold,
+  bindPackage,
+  type PackageDeclaration,
+  parseStoreName,
+  purge,
+  read,
+  registerHoldCheck,
+  sql,
+} from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   declareExpungedTables,
@@ -23,6 +32,7 @@ import {
   type ReadThen,
   registerWentReader,
   removedNotes,
+  wentAt,
 } from "../../contract.ts";
 import { inTx, large, PROJECT_A, pkg, value, world, writeNote } from "./support.ts";
 
@@ -71,6 +81,7 @@ export const Cases = casesObject({
         return bundle;
       };
       const follows = await removing(value(writeNote(w)) as Promoted);
+      const page = (value(writeNote(w)) as Promoted).bundle;
       let files = 0;
       const letter = (restrictedTo?: readonly Id<string>[]) => {
         const sent = { files: [large("letter.pdf", `letter ${++files}`)], capture: "letter.pdf" };
@@ -105,14 +116,14 @@ export const Cases = casesObject({
         who = w.ctx.ann,
         about: NotedField["about"] = "other",
       ) =>
-        removedNotes(keeps, who, { of: follows, field }, { holds, rests, about }).map((one) => {
+        removedNotes(keeps, who, { of: page, field }, { holds, rests, about }).map((one) => {
           assert.deepEqual(Object.keys(one), ["went", "document", "on"]);
-          return [one.document, one.on];
+          return one.went === "document" ? [one.document, one.on, "itself"] : [one.document, one.on];
         });
       const remove = (field: string, ...rests: readonly ReadThen[]) =>
         value(
           inTx(store, (tx) => {
-            keepRemovedNote(tx, keeps, { of: follows, field }, rests);
+            keepRemovedNote(tx, keeps, { of: page, field }, rests);
             return { ok: true, value: true } as const;
           }),
         );
@@ -197,13 +208,52 @@ export const Cases = casesObject({
         }
       const alone = { store, record, tables: FOLLOWED };
       assert.deepEqual(
-        removedNotes(alone, w.ctx.ann, { of: follows, field: "joined" }, { holds: "one", rests: [], about: "other" }),
+        removedNotes(alone, w.ctx.ann, { of: page, field: "joined" }, { holds: "one", rests: [], about: "other" }),
         [],
       );
 
-      // Once the letter is expunged itself, nobody is told anything here.
-      await removing({ bundle: free, version: value(readBundle(w.notes, w.ctx.ann, free)).version });
-      assert.deepEqual(told("list", "several", []), [[kept, later]]);
-      assert.deepEqual(told("one", "one", []), []);
+      // Once a letter is expunged itself, whoever could see it is told that, and of nothing before; by a row that is still
+      // held and by a mark alike, of a thing dated a moment ahead of its going too.
+      const expunging = async (bundle: Id<string>) => {
+        now += DAY;
+        await removing({ bundle, version: value(readBundle(w.notes, w.ctx.ann, bundle)).version });
+        return [bundle, new Date(now).toISOString().slice(0, 10), "itself"];
+      };
+      const ahead = { ...ofFree, at: instantAt(now + DAY + 1, "millisecond") as Instant };
+      const freeGone = await expunging(free);
+      assert.deepEqual(wentAt(record, free).length, 3);
+      remove("ahead", ahead);
+      for (const rests of [[], everything]) {
+        assert.deepEqual(told("list", "several", rests), [freeGone, [kept, later]].sort());
+        assert.deepEqual(told("list", "several", rests, w.ctx.bo), [freeGone]);
+      }
+      assert.deepEqual([told("ahead", "one", [ahead]), told("ahead", "one", [])], [[freeGone], [freeGone]]);
+      assert.deepEqual(told("one", "one", [readNow(kept)]), [], "read again elsewhere, a single value's note goes");
+      // On a person, what had gone with a file on a confidence is no better told for the letter's going, and what was
+      // read in the letter's last file is told by the letter's sight alone.
+      mayTell = () => false;
+      for (const rests of [[], everything]) assert.deepEqual(told("list", "several", rests, w.ctx.ann, "party"), []);
+      for (const rests of [[], [ahead]])
+        assert.deepEqual(told("ahead", "several", rests, w.ctx.bo, "party"), [freeGone]);
+      // A thing that stands and is shown to nobody, what decided its sight being gone, fills no field.
+      assert.deepEqual(told("one", "one", [taking(readNow(page), free)]), [freeGone]);
+
+      // Who couldn't see it is told nothing; nor is anything left on a place that is gone, or told of one purged.
+      const keptGone = await expunging(kept);
+      for (const rests of [[], everything]) {
+        assert.deepEqual(told("list", "several", rests), [freeGone, keptGone].sort());
+        assert.deepEqual(told("list", "several", rests, w.ctx.bo), [freeGone]);
+      }
+      assert.deepEqual([told("kept", "several", []), told("kept", "several", [], w.ctx.bo)], [[[source, went]], []]);
+      value(
+        inTx(store, (tx) => {
+          keepRemovedNote(tx, keeps, { of: kept, field: "list" }, everything);
+          return { ok: true, value: true } as const;
+        }),
+      );
+      assert.deepEqual(value(read(store, sql`SELECT of FROM ${FOLLOWED.notes} WHERE of = ${kept}`)), []);
+      value(await purge(w.store, value(parseStoreName("oakland-team")), { form: "bundle", bundle: free }));
+      for (const rests of [[], everything]) assert.deepEqual(told("list", "several", rests), [keptGone]);
+      assert.deepEqual(told("ahead", "one", [ahead]), []);
     },
 });

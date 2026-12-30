@@ -1,5 +1,6 @@
 // What a member did on a candidate, kept in the transaction of `slice/contradiction-acts`. Whether the act may be made
 // was judged there; which act before it gives way is read here from the rows, by `WAYS`, and never given.
+import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
@@ -12,9 +13,10 @@ import {
   type Standing,
   standingOf,
 } from "./candidate.ts";
+import { isOld } from "./given-way.ts";
 import { TEXT_MAX } from "./limits.ts";
 import { accept, type Judged, refuse, textOrLeft, textRead } from "./outcome.ts";
-import { recommendedOn } from "./recommendations.ts";
+import { asideOn, recommendedOn } from "./recommendations.ts";
 import { isPlural, isTeams } from "./sides.ts";
 import { Eyes } from "./sight.ts";
 import { ContradictionState, runIn } from "./state.ts";
@@ -48,6 +50,7 @@ type Keeping = {
   readonly said?: Said;
   readonly wrote: Wrote | null;
   readonly shownBy?: ReadonlyMap<C.Respect, readonly C.Evidence[]>;
+  readonly asOf?: Instant | undefined;
   readonly question?: C.TakenUpAs["question"];
   readonly recommendation?: string;
 };
@@ -62,28 +65,34 @@ function besideRead(said: C.Difference["said"]): Judged<C.Difference["said"], C.
   return b.ok ? accept({ a: a.value, b: b.value }) : b;
 }
 
-/** A difference, with what was recommended when it was said and what shows each respect. */
+/** A difference, with what was recommended when it was said, what a respect was taken from though it had been set aside
+ *  among it, and what shows each respect. */
 // canon:k5fkfs — Accepting a recommendation is an attributed act that names the proposal accepted
 function differRead(
   { eyes, one }: ActedOn,
-  { respects, said }: C.DifferenceToKeep,
+  { respects, said, asOf }: C.DifferenceToKeep,
   words: string | null,
 ): Judged<Omit<Keeping, "did">, C.TextMalformed> {
   const beside = besideRead(said);
   if (!beside.ok) return beside;
   const open = recommendedOn(eyes, one);
+  const aside = asideOn(eyes, one).filter(({ proposal, taken }) => {
+    return taken === undefined && respects.some(({ accepted }) => accepted === proposal);
+  });
+  const offered: readonly C.RecommendationShown[] = [...open, ...aside];
   for (const { respect, accepted } of respects)
     if (
       accepted !== null &&
-      !open.some((held) => held.proposal === accepted && held.respects.some((each) => each.respect === respect))
+      !offered.some((held) => held.proposal === accepted && held.respects.some((each) => each.respect === respect))
     )
-      defect("a respect was taken from a recommendation that is not open on the candidate");
+      defect("a respect was taken from a recommendation that is neither open nor set aside on the candidate");
   return accept({
     said: {
       respects: respects.map(({ respect, accepted }) => ({ respect, accepted })),
-      recommended: open.map(({ proposal }) => proposal),
+      recommended: offered.map(({ proposal }) => proposal),
     },
     wrote: { words, ...beside.value },
+    asOf,
     shownBy: new Map(respects.map(({ respect, shownBy }) => [respect, shownBy])),
   });
 }
@@ -190,6 +199,10 @@ export function keepAct(
   const undoes = givesWay(on.value, act.did);
   const keeping = keepingOf(on.value, act);
   if (!keeping.ok) return keeping;
+  const { shownBy = new Map(), asOf } = keeping.value;
+  const { whole } = on.value.eyes;
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  if ([...shownBy.values()].flat().some((one) => isOld(whole, candidate, one, asOf))) return refuse("evidence_gone");
   const kept = writeAct(state, tx, ctx, on.value.one.id, { ...keeping.value, undoes });
   openToAll(tx, on.value.one);
   return accept(kept);

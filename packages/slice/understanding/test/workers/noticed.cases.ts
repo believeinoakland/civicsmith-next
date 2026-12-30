@@ -4,10 +4,12 @@ import { instantAt } from "@civicsmith/kernel-grammar";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { recordFact } from "@civicsmith/substrate-money";
 import { defineDetector, recordDetectorGate } from "@civicsmith/substrate-money-sums";
-import { declareObligation } from "@civicsmith/substrate-obligations";
+import { declareObligation, matchOccurrence, occurrencesOf } from "@civicsmith/substrate-obligations";
+import { holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { type ArgsOf, aiIn, at, DAY, DUES, MINE, START, TIPS, type Who, type World } from "@civicsmith/world";
-import { bring } from "@civicsmith/world/intake-capture";
+import { bring, limit } from "@civicsmith/world/intake-capture";
+import { lettersOf, passageGone } from "@civicsmith/world/letters";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { opened } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
@@ -57,6 +59,34 @@ const ask = (finding: string, project: string | null = null): ArgsOf<typeof askO
   about: [],
   acknowledged: [],
 });
+
+const DUE = { value: "2026-01-05", precision: "day", zone: "America/Los_Angeles" } as const;
+/** A duty of an office's, due since the fifth of January. */
+const owed = async (w: World, obligor: string) =>
+  (
+    await w.done("ann", declareObligation, {
+      clause: "the audit's deadline",
+      fields: {
+        modality: "duty",
+        obligor,
+        obligee: null,
+        actingFor: null,
+        performance: { act: "Hand over the ledger.", moneyFacts: [], reaches: [] },
+        source: { kind: "dependency", why: "The audit needs it." },
+        commitsTo: null,
+        trigger: { kind: "date", date: DUE },
+        due: { basis: "window", date: null },
+        exceptions: [],
+        enforcer: null,
+        observers: [],
+        matter: null,
+        reported: [],
+        delegation: null,
+        reviews: null,
+        focus: null,
+      },
+    } as never)
+  ).obligation;
 
 export const Cases = casesObject({
   // canon:xby15b — Only a member adopts, defers or sets aside a proposed finding; a machine may open a question from it
@@ -365,29 +395,7 @@ export const Cases = casesObject({
   ) => {
     const w = world(state, env);
     const clerk = await entity(w, "office", "Office of the Port Clerk");
-    const when = { value: "2026-01-05", precision: "day", zone: "America/Los_Angeles" };
-    const { obligation } = await w.done("ann", declareObligation, {
-      clause: "the audit's deadline",
-      fields: {
-        modality: "duty",
-        obligor: clerk,
-        obligee: null,
-        actingFor: null,
-        performance: { act: "Hand over the ledger.", moneyFacts: [], reaches: [] },
-        source: { kind: "dependency", why: "The audit needs it." },
-        commitsTo: null,
-        trigger: { kind: "date", date: when },
-        due: { basis: "window", date: null },
-        exceptions: [],
-        enforcer: null,
-        observers: [],
-        matter: null,
-        reported: [],
-        delegation: null,
-        reviews: null,
-        focus: null,
-      },
-    });
+    const obligation = await owed(w, clerk);
     const overdue = await only(w, "dee", null);
     assert.deepEqual(
       [overdue.source, overdue.check, overdue.version, overdue.falseAlarms, overdue.instances.length],
@@ -403,7 +411,7 @@ export const Cases = casesObject({
       stage: "paid",
       adjusts: null,
       basis: "cash",
-      period: { period: when },
+      period: { period: DUE },
       standing: null,
       debtPart: null,
       payer: { stated: true, entity: clerk },
@@ -459,4 +467,50 @@ export const Cases = casesObject({
     const [other] = (await decided(w, "bo", null)).items;
     assert.deepEqual([other?.said === null, other?.decision.why?.words], [false, "After the audit."]);
   },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  "a duty overdue since what met it went with a letter's old file says so to whoever sees the letter, and no decision keeps it":
+    async (state, env) => {
+      const w = world(state, env);
+      lettersOf(w);
+      const clerk = await entity(w, "office", "Office of the Port Clerk");
+      const obligation = await owed(w, clerk);
+      const { document: letter } = await bring(w, "The ledger was handed over on January 4, 2026.\n");
+      const passage = { document: letter, extent: paragraph(0) };
+      const event = await w.done("ann", holdEventFound, {
+        ...{ kind: "meeting", status: "scheduled", passage, directness: "direct", where: null, within: null },
+        date: { passage, kind: "meeting", value: { ...DUE, value: "2026-01-04" }, method: "read" },
+        concerns: [clerk],
+      } as never);
+      const asOf = `${new Date(w.clock.now()).toISOString().slice(0, 19)}Z`;
+      const { occurrences } = await w.done("ann", occurrencesOf, { obligation, asOf, from: null, to: null });
+      const met = {
+        obligation,
+        occurrence: occurrences[0]?.key ?? "",
+        event: event.id,
+        exception: null,
+        payment: null,
+      };
+      await w.done("ann", matchOccurrence, { ...met, reason: "It is the hand-over." });
+      assert.deepEqual((await listed(w, "bo", null)).items, []);
+
+      const note = await passageGone(w, letter);
+      await limit(w, letter, [DUES]);
+      const told = async (who: Who) => {
+        const { finding } = await only(w, who, null);
+        const read = await w.done(who, readNoticed, { finding, project: null, ...PAGE });
+        return [read.finding.instances[0]?.removed, read.instances.items[0]?.removed];
+      };
+      const all = [await told("cy"), await told("bo")];
+      assert.deepEqual(all, [
+        [[note], [note]],
+        [[], []],
+      ]);
+      const { finding } = await only(w, "cy", null);
+      assert.equal(await decide(w, "cy", finding, null, "deferred", "After the audit."), "accepted");
+      const [kept] = (await decided(w, "cy", null)).items;
+      assert.deepEqual(kept?.said?.instances.map(Object.keys), [["subject", "rests", "at"]]);
+      assert.equal(kept?.decision.foundSince, false);
+    },
 });

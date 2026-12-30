@@ -1,7 +1,7 @@
 // A run's searches, by an engine and by its AI: what is kept of each, the look it leaves, and which search the run makes
 // next.
 import assert from "node:assert/strict";
-import { chooseSearch } from "@civicsmith/slice-web-search";
+import { chooseSearch, ownBrowserSearch } from "@civicsmith/slice-web-search";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { SECOND } from "@civicsmith/world";
 import {
@@ -50,11 +50,11 @@ export const Cases = casesObject({
 
     const kept = searchesOf(w.web, FIRST);
     assert.deepEqual(
-      kept.map(({ words, came, by, captures, cut }) => [words, came, by.engine, captures, cut]),
+      kept.map(({ words, came, by, captures, cut, ownBrowser }) => [words, came, by.engine, captures, cut, ownBrowser]),
       [
-        ["planted", "no_credit", "exa", true, false],
-        ["planted https://city.example.org/unseen", "nothing_found", "exa", true, false],
-        ["planted towing contract", "found", "exa", true, false],
+        ["planted", "no_credit", "exa", true, false, ownBrowserSearch("planted")],
+        ["planted https://city.example.org/unseen", "nothing_found", "exa", true, false, null],
+        ["planted towing contract", "found", "exa", true, false, null],
       ],
     );
     const ctx = await w.as(AI);

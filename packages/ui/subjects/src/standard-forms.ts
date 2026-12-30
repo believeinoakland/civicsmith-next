@@ -35,7 +35,7 @@ import {
 } from "./standard-page.ts";
 import { eventSaid } from "./timeline-page.ts";
 
-const sourceIn = ({ memory, remember, readings }: StandardView, key: SourceKey, label: Phrase): View =>
+export const sourceIn = ({ memory, remember, readings }: StandardView, key: SourceKey, label: Phrase): View =>
   chooseSource({
     key: `source-${key}`,
     label,
@@ -45,7 +45,7 @@ const sourceIn = ({ memory, remember, readings }: StandardView, key: SourceKey, 
   });
 /** What may be looked for in each place. */
 export const kindsOf = (key: WhomKey) => (key === "proceeding" ? (["proceeding"] as const) : BODIES);
-const whomIn = ({ memory, remember, readings }: StandardView, key: WhomKey, label: Phrase, help: Phrase): View =>
+export const whomIn = ({ memory, remember, readings }: StandardView, key: WhomKey, label: Phrase, help: Phrase): View =>
   chooseWhom({
     key: `whom-${key}`,
     label,
@@ -74,7 +74,7 @@ const lawIn = (
     kinds,
     but,
   });
-const dayField = (name: string, label: Phrase, help?: Phrase): View =>
+export const dayField = (name: string, label: Phrase, help?: Phrase): View =>
   field({ name, label, ...(help !== undefined && { help }), takes: "day" });
 
 // ---- until when, and whom ----
@@ -539,7 +539,7 @@ function declared(
   };
 }
 
-// canon:vq682y — The member records the requirement the office had to meet and the team's determination
+// canon:vq682y — The member records the requirement the office had to meet, and Civicsmith states what the evidence shows
 export function entering(view: StandardView): View {
   const { memory, remember, go } = view;
   const { fields, taken } = declared(view);

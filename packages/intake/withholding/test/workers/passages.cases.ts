@@ -171,8 +171,7 @@ export const Cases = casesObject({
       });
       for (const days of [9, 9, 9]) await w.pass(days * DAY);
       assert.equal(w.finds(came), 0);
-      await expunge(w, entry, UNLAWFUL);
-      assert.equal(w.finds(boxed), 0, "a file cut from it says what it came of until it goes itself");
+      assert.equal(w.finds(boxed), 0, "nor does a file cut from it say it any more");
       assert.deepEqual(arrivalsOf(w.capturing, letter), before, "how it came is told as before");
 
       assert.equal(await w.bring("ann", LETTER), letter);
@@ -471,7 +470,7 @@ export const Cases = casesObject({
     },
 
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   "a letter as it was sent, brought in again for whatever readers, isn't kept by whoever may see it, and to anyone else it is any new file":
     async (state, env) => {

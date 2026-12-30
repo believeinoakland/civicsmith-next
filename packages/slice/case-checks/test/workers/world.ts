@@ -31,7 +31,7 @@ import { provenanceOf } from "@civicsmith/world/kernel-provenance";
 import { biasOf } from "@civicsmith/world/slice-bias";
 import { contentsOf } from "@civicsmith/world/slice-content";
 import { contradictionsOf } from "@civicsmith/world/slice-contradiction";
-import { citingOf, inquiriesOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
+import { inquiriesOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
 import { looksOf } from "@civicsmith/world/slice-looks";
 import { publicationOf, publicDocketOf } from "@civicsmith/world/slice-publication";
 import { analysisOf, datasetsOf } from "@civicsmith/world/substrate-analysis";
@@ -181,6 +181,7 @@ export const registersOf = starter("slice-registers", (w) => {
   return registers;
 });
 
+type Could = ReturnType<C.DeterminationsForCases["couldBring"]>;
 /** What the two slots answer of a case, and the project's stake as it stands, which a test may change at any moment. */
 export type Slots = {
   stake: ReturnType<C.CaseChecksStart["stake"]>;
@@ -188,6 +189,15 @@ export type Slots = {
   concerns: readonly string[];
   outward: ReturnType<C.OutwardActsReader>;
   determined: Awaited<ReturnType<C.DeterminationsForCases["read"]>>;
+  /** What is stated of a determination by how the case carries what it rests on; `null` for `determined` as it is. */
+  stating: ((stated: C.StatedInCase) => Slots["determined"]) | null;
+  /** What the rules could bring, and what they need of it as it is carried: nothing, unless a test says otherwise. */
+  could: Could | ((rules: C.RulesAsked["rules"]) => Could);
+  /** By which rules each of what the second slot answers was asked, the last of each. */
+  asked: Partial<Record<Exclude<keyof C.DeterminationsForCases, "published">, object | null>>;
+  settles: (can: C.CarriedInCase) => ReturnType<C.DeterminationsForCases["settles"]>;
+  /** Whose acts these are, given how the case states its findings. */
+  offices: (states: C.FindingStatedAs) => ReturnType<C.DeterminationsForCases["offices"]>;
   /** How often what each slot gives moved. */
   moved: { outward: number; determined: number };
   /** Whether what a slot gave was removed for good. */
@@ -196,6 +206,8 @@ export type Slots = {
   words: readonly object[];
   /** What each determination and outcome rests on. */
   restsOn: ReturnType<C.DeterminationsForCases["restsOn"]>[number];
+  /** What is told went of each determination and outcome. */
+  removed: ReturnType<C.DeterminationsForCases["removed"]>[number];
   /** Whether nobody may be told of what the slots give. */
   hides: boolean;
   /** What the package that keeps outcomes was told is published, and whether it can be told at all. */
@@ -211,6 +223,15 @@ export const NOTHING_DETERMINED: NonNullable<Slots["determined"]> = {
   carried: [],
   drafted: [],
   unseen: false,
+  otherwise: [],
+  unstated: [],
+  notGiven: [],
+  leftOut: null,
+  against: [],
+  unmentioned: [],
+  unbroken: [],
+  causeless: [],
+  shownNoMore: [],
 };
 export const slotsOf = starter(
   "the slots",
@@ -219,10 +240,16 @@ export const slotsOf = starter(
     concerns: [],
     outward: { acts: [], risk: "undetermined" },
     determined: NOTHING_DETERMINED,
+    stating: null,
+    could: [],
+    asked: {},
+    settles: () => ({ brings: [], holdBack: [] }),
+    offices: () => [],
     moved: { outward: 0, determined: 0 },
     gone: false,
     words: [],
     restsOn: [],
+    removed: [],
     hides: false,
     published: [],
     isAway: false,
@@ -255,7 +282,6 @@ export const checksOf = starter("slice-case-checks", (w) => {
       publicRead: publicReadOf(w),
       stances: stancesOf(w),
       inquiries: inquiriesOf(w),
-      citing: citingOf(w),
       reading: questionReadingOf(w),
       contradictions: contradictionsOf(w),
       importing: importingOf(w),
@@ -308,15 +334,41 @@ export const checksOf = starter("slice-case-checks", (w) => {
   value(C.registerOutwardActs(checking, { read: () => slots.outward, sees: seen, movedAfter: movedAfter("outward") }));
   value(
     C.registerDeterminations(checking, {
-      read: async () => slots.determined,
-      sees: seen,
-      restsOn: (_project, named) => named.map(() => slots.restsOn),
+      couldBring: (_ctx, _project, { rules }) => {
+        slots.asked.couldBring = rules;
+        return typeof slots.could === "function" ? slots.could(rules) : slots.could;
+      },
+      settles: (_project, { rules }, _states, can) => {
+        slots.asked.settles = rules;
+        return slots.settles(can);
+      },
+      read: async (_ctx, _project, { rules }, stated) => {
+        slots.asked.read = rules;
+        return slots.stating?.(stated) ?? slots.determined;
+      },
+      offices: (_ctx, _project, { rules }, states) => {
+        slots.asked.offices = rules;
+        return slots.offices(states);
+      },
+      sees: (ctx, project, named, had) => {
+        slots.asked.sees = had;
+        return seen(ctx, project, named);
+      },
+      restsOn: (_project, named, rules) => {
+        slots.asked.restsOn = rules;
+        return named.map(() => slots.restsOn);
+      },
+      removed: (_ctx, _project, named, rules) => {
+        slots.asked.removed = rules;
+        return named.map(() => slots.removed);
+      },
       published: (project, carried, as) => {
         if (slots.isAway) throw new Error("it can't be told");
         slots.published.push([project, carried, as]);
       },
       movedAfter: (project, of, after) => {
         slots.words = of.words;
+        slots.asked.movedAfter = of.rules;
         return movedAfter("determined")(project, of, after);
       },
     }),
@@ -327,10 +379,19 @@ export const checksOf = starter("slice-case-checks", (w) => {
 /** The team's own address, by which a case says where it is asked about. */
 export const HOME = "https://oakland.example.org";
 
+/** A call that first has what was written before it stored. The platform allows one storage operation thirty seconds, and
+ *  the calls of a case would otherwise be one, where in production each request is apart. */
+const apart = <Call extends (...given: never[]) => Promise<unknown>>(state: DurableObjectState, call: Call): Call =>
+  (async (...given: Parameters<Call>) => {
+    await state.storage.sync();
+    return call(...given);
+  }) as unknown as Call;
+
 export function world(state: DurableObjectState, env: CasesEnv, given: Parameters<typeof begin>[2] = {}): World {
   const forgetters = [...DRAFTS_FORGETTERS, REGISTERS_PACKAGE.name, REGISTER_IMPORTS_PACKAGE.name];
   const w = begin(state, env, { forgetters, ...given });
   DOORS.set(w, HOME);
   checksOf(w);
-  return w;
+  const [ask, done, refused] = [apart(state, w.ask), apart(state, w.done), apart(state, w.refused)];
+  return Object.assign(w, { ask, done, refused, settle: apart(state, w.settle), pass: apart(state, w.pass) });
 }

@@ -287,7 +287,7 @@ export type ActStanding = "act_standing";
  *  then of that document. The address is kept for this as a digest alone. Where the document removed was limited to
  *  projects, only the acts judged against it are stopped and no address is closed, since either would tell of it. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type AddressClosed = "address_closed";
 
 /** The position given is not one this read made. */
@@ -1255,7 +1255,7 @@ export const standingBehind: (acts: StandingActs, kind: PauseKind) => PauseReade
  *  of `slice/operations`), which every read answers them as not held (`ActUnknown`). Stopping one and setting it going
  *  are writes to it, so it is read again at each. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:r8sy7g — The team's notes and what the documents say are searched by two arms, labeled apart
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export const OPERATIONS_TEAM_TEXTS: readonly {

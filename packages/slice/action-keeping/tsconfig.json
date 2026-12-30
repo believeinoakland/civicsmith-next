@@ -13,7 +13,16 @@
       "path": "../../found/jurisdictions"
     },
     {
+      "path": "../../found/passages"
+    },
+    {
+      "path": "../../found/rule-questions"
+    },
+    {
       "path": "../../intake/capture"
+    },
+    {
+      "path": "../../intake/sources"
     },
     {
       "path": "../../intake/withholding"
@@ -25,7 +34,13 @@
       "path": "../../kernel/grammar"
     },
     {
+      "path": "../../kernel/instance"
+    },
+    {
       "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/passages"
     },
     {
       "path": "../../kernel/record"

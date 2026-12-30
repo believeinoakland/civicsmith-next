@@ -1,5 +1,7 @@
 // Trails and attributions, a fund's type, and what the assistant proposes.
+
 import assert from "node:assert/strict";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptMoneyProposal,
@@ -34,6 +36,39 @@ import {
 } from "./support.ts";
 
 export const Cases = casesObject({
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  "what the assistant proposes in a run over a project is told to those who see that project alone": async (s) => {
+    const w = await world(s);
+    const a = await fact(w, document(w));
+    const trail = { purpose: "trail", label: "Paving", concerns: null, focus: null, reason: "To follow it." };
+    const { set } = await wrote(w, createSet, trail);
+    const sent = { request: null, proposal: { inclusion: { set, fact: a, reason: "What we look into names it." } } };
+    const { proposal } = await looked(w, proposeToMoney, sent, w.ctx.inRun);
+    const told = async (ctx: CallContext) => [
+      (await looked(w, readSet, { set, at: null }, ctx)).proposed.length,
+      (await looked(w, openMoneyProposals, { request: null, after: null, limit: 9 }, ctx)).items.length,
+    ];
+    assert.deepEqual(
+      [await told(w.ctx.ann), await told(w.ctx.bo)],
+      [
+        [1, 1],
+        [0, 0],
+      ],
+    );
+    const taken = { proposal, taken: { uptake: "as_proposed" }, reason: "It names the same work." };
+    refusedWith(await act(w, acceptMoneyProposal, taken, w.ctx.bo), "proposal_unknown");
+    refusedWith(await act(w, setAsideMoneyProposal, { proposal, reason: null }, w.ctx.bo), "proposal_unknown");
+    // canon:yw3b6b — A hidden project answers as an id that names nothing
+    value(await act(w, setAsideMoneyProposal, { proposal, reason: null }));
+    const over = w.ctx.inRun.run?.context;
+    const about = over?.kind === "project" ? [over.item] : [];
+    const apart = async (ctx: CallContext) =>
+      (await looked(w, openMoneyProposals, { request: null, after: null, limit: 9, aside: true, about }, ctx)).items;
+    assert.deepEqual([(await apart(w.ctx.ann)).map(({ id }) => id), await apart(w.ctx.bo)], [[proposal], []]);
+    refusedWith(await act(w, acceptMoneyProposal, taken, w.ctx.bo), "proposal_unknown");
+    value(await act(w, acceptMoneyProposal, taken));
+  },
+
   // canon:frem8t — A money trail is declared by a member, each inclusion and exclusion with a reason
   // canon:te25x3 — An attribution concerns exactly one contract
   // canon:7gkfw3 — A trail is a record of the team that may name a project as its focus
@@ -290,7 +325,7 @@ export const Cases = casesObject({
 
   // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
   // canon:g27nkw — The machine may propose trail inclusions, labeled
-  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
   "the assistant's proposals are held apart, labeled, and a member's acceptance makes the fact or the inclusion":
     async (s) => {
       const w = await world(s);
@@ -653,12 +688,21 @@ export const Cases = casesObject({
       refusedWith(await aside(second, "https://paid.example/?q=paving"), "text_malformed");
       const kept = value(await aside(second, " Read wrong. ")).written;
       assert.deepEqual(kept, { proposal: second, by: "ann", at: kept.at, reason: "Read wrong." });
-      refusedWith(
-        await act(w, acceptMoneyProposal, { proposal: second, taken: { uptake: "as_proposed" }, reason: "It is so." }),
-        "proposal_unknown",
-      );
       for (const decided of [first, second]) refusedWith(await aside(decided, null), "proposal_unknown");
       assert.deepEqual(await ids(null), [[again, third], null], "one set aside is no longer open");
+      // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+      value(await aside(third, "Of another job."));
+      const apart = async (ctx = w.ctx.ann, about: readonly string[] | null = null) =>
+        (
+          await looked(w, openMoneyProposals, { request: null, after: null, limit: 10, aside: true, about }, ctx)
+        ).items.map((one) => [one.id, one.aside?.by, one.aside?.reason, one.taken?.by]);
+      const taking = { proposal: second, taken: { uptake: "as_proposed" }, reason: "It is so." };
+      value(await act(w, acceptMoneyProposal, taking));
+      refusedWith(await act(w, acceptMoneyProposal, taking), "proposal_unknown");
+      const ofSecond = [second, "ann", "Read wrong.", "ann"];
+      assert.deepEqual(await apart(), [ofSecond, [third, "ann", "Of another job.", undefined]]);
+      assert.deepEqual(await apart(w.ctx.bo), [ofSecond], "nothing of a hidden document");
+      assert.deepEqual(await apart(w.ctx.ann, ["PRJ-2026-1"]), [], "made in no run over a project");
       const { set } = await wrote(w, createSet, {
         purpose: "trail",
         label: "Paving",

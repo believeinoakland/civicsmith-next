@@ -106,9 +106,9 @@ import type {
 import type {
   Acceptance,
   OpenProposal,
-  OpenProposalsAsked,
   ProposalHeld,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   RouteAbsent,
   SettingAside,
@@ -840,8 +840,8 @@ export const cellsIn: Op<
 
 // ---- readings a machine proposes, and readings members state ----
 //
-// A proposal is open until a member decides it: `acceptReading` takes it up and `declineReading` sets it aside, each for
-// good. A reading of the document again, or its going out of use, decides nothing: it is refused, or not listed,
+// A proposal is open until a member takes it up, for good (`acceptReading`), or sets it aside (`declineReading`), and may
+// take it up later. A reading of the document again, or its going out of use, decides nothing: it is refused, or not listed,
 // meanwhile, and open still. It goes when the document is expunged, and leaves no copy. A stated reading stands from the
 // member's act until `withdrawStated`, for good; a document read again changes only what `still` says of it.
 
@@ -944,10 +944,11 @@ export type ReadingWork = {
 export const READING_WORK: WorkKind<ReadingWork, ReadingProposal> = READING_WORKImpl;
 
 /** Takes what is sought of a document, and asks for that work, answering the request's id, by which what it brings is
- *  found (`openReadingProposals`). It goes to the members' list of work, where a member does it or hands it to the
- *  assistant by starting a run; nothing here starts one. Where the program ends before it answers, the request may stand
- *  in that list all the same, and what answers it is told as answering it (`ReadingProposed`). Admitted to a session of a
- *  member who holds contribute. Rung: reversible. */
+ *  found (`openReadingProposals`). It concerns the project `for` names; else one of the caller's to which its question
+ *  and the document are both limited; else its question, unless the document is limited; else the document. It goes to
+ *  the members' route (`kernel/work`): it stands with whoever asked until another takes it, who does it or hands it to
+ *  the assistant by a run; nothing here starts one. If the program ends first, that route may hold it yet, and its
+ *  answer is told as one (`ReadingProposed`). Admitted to a session of a member who holds contribute. Rung: reversible. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:0z3x76 — What the assistant may propose in extraction
 export const askForReading: Op<
@@ -1073,10 +1074,11 @@ export const proposeReading: Op<
   "propose"
 > = proposeReadingImpl;
 
-/** A proposed reading not yet decided: as the work kernel shapes one, with what each name earns, and the cap its chain
- *  computes, `null` for parts to interpret. Who proposed it is given for a member's alone: that a machine did is always
- *  said, and which run never, whoever asks. The request it answers is given to who made that request (`askForReading`),
- *  and is `null` to any other. */
+/** A proposed reading: as the work kernel shapes one, with what each name earns, and the cap its chain
+ *  computes, `null` for parts to interpret. Who proposed it is given for a member's; of a machine's it is given to the
+ *  very run that proposed it, by which that knows its own again after a stop, and is `null` to anybody else: that a
+ *  machine did is always said. The request it answers is given to who made that request (`askForReading`)
+ *  and to a call that asks by it, as whoever took the work has it from the feed; it is `null` to any other. */
 // canon:hptb16 — A machine-proposed reading is labeled as machine work and never counted as extraction coverage
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 export type ReadingProposed = Omit<OpenProposal<ReadingProposal>, "by"> & {
@@ -1086,13 +1088,14 @@ export type ReadingProposed = Omit<OpenProposal<ReadingProposal>, "by"> & {
 };
 
 /** Takes a request and a document, each `null` for any, a position and a limit, and answers the proposals not yet
- *  decided whose document the call may see and use, newest first. Parts proposed for a question or project are left
- *  out, unsaid, for a call that does not see all they are for. What the call's own run proposed is given to it, wherever it
- *  stands (rule: what is kept inside the team). Admitted to a member's session and to the assistant. */
+ *  decided, or with `aside` those set aside, whose document the call may see and use, newest first; by `about`, those
+ *  of parts for a question or project named alone. Parts proposed for one are left out, unsaid, for a call that does
+ *  not see all they are for. What the call's own run proposed is given to it, wherever it stands (rule: what is kept
+ *  inside the team). Admitted to a member's session and to the assistant. */
 // canon:hptb16 — A machine-proposed reading is labeled as machine work and never counted as extraction coverage
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export const openReadingProposals: Op<
-  OpenProposalsAsked & { readonly document: string | null },
+  ProposalsAsked & { readonly document: string | null },
   AcquisitionPage<ReadingProposed> & { readonly membersOnly?: true },
   ArgumentsMalformed | DocumentUnknown | PositionMalformed | NotASession,
   "look"
@@ -1162,17 +1165,17 @@ export type ReadingTaken =
   | { readonly taken: "stated"; readonly reading: StatedReading }
   | { readonly taken: "parts"; readonly parts: readonly InterpretedPart[] };
 
-/** No proposal of that id waits to be decided, or it is of a document, or for a question or project, the call may not
- *  see; they answer alike. */
+/** No proposal of that id is held, it is taken up, or set aside where the act would set it aside, or it is of a
+ *  document, or for a question or project, the call may not see; they answer alike. */
 export type ProposalUnknown = "proposal_unknown";
 
-/** Takes the acceptance of a proposal and does what it proposes, the uptake kept: names, data, a table or a cleaned text
- *  become the member's stated reading, names being then resolved as an interpreted part's are; and parts are
- *  interpreted as though the member had asked (`interpretPart`). It answers what it made. What a proposal is refused
- *  for is judged anew, the live calibration of the program that proposed a table included; one refused waits still. A
- *  document read again since keeps the proposal only where its words stand where they stood; while its text cannot be
- *  judged it is refused with why (`NoText` of `intake/text`), and the proposal waits. Admitted to a session of a member
- *  who holds contribute, at the reversible rung. */
+/** Takes the acceptance of a proposal, set aside or not, and does what it proposes, the uptake kept: names, data, a
+ *  table or a cleaned text become the member's stated reading, names being then resolved as an interpreted part's are;
+ *  and parts are interpreted as though the member had asked (`interpretPart`). It answers what it made. What a proposal
+ *  is refused for is judged anew, the live calibration of the program that proposed a table included; one refused
+ *  stands as it did. A document read again since keeps the proposal only where its words stand where they stood; while
+ *  its text cannot be judged it is refused with why (`NoText` of `intake/text`). Admitted to a session of a member who
+ *  holds contribute, at the reversible rung. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:ex1kd2 — A machine-proposed reading carries an AI step, and its grade is computed: B or C, never A
 // canon:ekk9ac — What is interpreted in a document is what a member opens, cites or asks for, never everything up to a size
@@ -1192,10 +1195,10 @@ export const acceptReading: Op<
 > = acceptReadingImpl;
 
 /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: nothing it
- *  proposes is done, it is no longer among those open and is never taken up, and it is kept with who set it aside, when
- *  and why. Refused, as its acceptance is, where it is not held, is already taken up or set aside, or is of what the
- *  caller may not see. A reason that begins with a web address is refused, since no cut of an address reaches it. Admitted
- *  to a session of a member who holds contribute, at the reasoned rung. */
+ *  proposes is done, it is no longer open, and it is kept apart with who set it aside, when and why, until a member
+ *  takes it up. Refused, as its acceptance is, where it is not held, is already taken up or set aside, or is of what
+ *  the caller may not see. A reason that begins with a web address is refused, since no cut of an address reaches it.
+ *  Admitted to a session of a member who holds contribute, at the reasoned rung. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const declineReading: Op<

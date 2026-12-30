@@ -16,13 +16,7 @@ import type {
   proposeForFilings,
   readOutgoing,
   recordTextSent,
-  retireTemplate,
-  reviewTemplate,
   StatedAs,
-  TemplateUse,
-  TemplateVersion,
-  useTemplate,
-  writeTemplate,
 } from "../contract.ts";
 
 /** What an op takes. */
@@ -60,11 +54,9 @@ export const unseen: Refuses<typeof approveText> = "text_withheld";
 // canon:ens6rx — Claims about a body rest on published, held or accepted findings, or on the team's own dated correspondence
 export const ownDoing: StatedAs = "own_doing";
 
-/** At the highest risk no text is prepared, and a template is a briefing. */
+/** At the highest risk no text is prepared. */
 // canon:w37m75 — At tier 3 counsel drafts and files, and tier 3 filing templates are excluded from evidence packages
 export const counsel: Refuses<typeof prepareText> = "counsel_drafts";
-// canon:w37m75 — At tier 3 counsel drafts and files, and tier 3 filing templates are excluded from evidence packages
-export const briefing: [TemplateUse, Refuses<typeof writeTemplate>] = ["brief", "counsel_only"];
 /** Nothing is refused for its grade: a venue whose standard nobody states reads so. */
 // canon:q23br9 — The venue sets the standard of evidence, and no action is refused for its evidence grade
 export const unstated: Exhibit["atVenue"] = "undetermined";
@@ -107,19 +99,8 @@ export const keptWhole: OwnSentence = {} as Answers<typeof checkOwnWords>["sente
 // canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act
 export const wording: "pointed" extends keyof Answers<typeof checkOwnWords>["sentences"][number] ? false : true = true;
 
-/** A starter template is refused by a code of its own, since the library lists it. */
-// canon:7j4qch — The starter set of templates is Civicsmith's own, not a member's work
-export const starter: Refuses<typeof useTemplate> & Refuses<typeof retireTemplate> & Refuses<typeof writeTemplate> =
-  "template_starter";
-
 /** A starter version nobody has reviewed is offered with its label, told wherever a template is, and the label is no
  *  reason to refuse a text. */
-// canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
-export const unreviewed: Pick<TemplateVersion, "reviews" | "approvedBy" | "needsReview"> = {
-  reviews: [],
-  approvedBy: null,
-  needsReview: true,
-};
 // canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
 export const offered: Answers<typeof beforePreparing>["templates"][number]["versions"] = [
   { version: 1, needsReview: true },
@@ -127,12 +108,6 @@ export const offered: Answers<typeof beforePreparing>["templates"][number]["vers
 // canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
 // @ts-expect-error a text prepared from a template says whether that version still needs a lawyer's review
 export const untoldLabel: NonNullable<OutgoingShown["template"]> = { template: "", version: 1, since: "current" };
-// canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
-// @ts-expect-error whoever records a review says whether it was made as a lawyer
-export const unsaidLawyer: Takes<typeof reviewTemplate> = {} as Omit<Takes<typeof reviewTemplate>, "asLawyer">;
-// canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
-// @ts-expect-error whoever records a review says whether it was of the whole version
-export const unsaidWhole: Takes<typeof reviewTemplate> = {} as Omit<Takes<typeof reviewTemplate>, "whole">;
 // canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
 // @ts-expect-error the label stops nothing
 export const held: Refuses<typeof prepareText> | Refuses<typeof approveText> = "template_not_reviewed";

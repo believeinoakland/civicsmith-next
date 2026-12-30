@@ -2,7 +2,17 @@
 // done here, and with which fields, or on the page of what it is about, stands in one table by the op's name.
 
 import { codeWord } from "@civicsmith/edge-words";
-import { act, layout, link, said, together, type View, type ViewPart, withIcon } from "@civicsmith/ui-shell";
+import {
+  act,
+  layout,
+  link,
+  openAssistant,
+  said,
+  together,
+  type View,
+  type ViewPart,
+  withIcon,
+} from "@civicsmith/ui-shell";
 import { type ActsView, leadsTo, nameOf, projectOf, toldOf } from "./acting.ts";
 import {
   answering,
@@ -15,10 +25,12 @@ import {
   forwarding,
   issuing,
   keeping,
+  passingOn,
   recording,
   reminding,
   settingAside,
   settling,
+  stopping,
   takingUp,
   waiting,
   writing,
@@ -94,6 +106,15 @@ const PRESSED: readonly Row[] = [
         ...toldOf(view, OPS.putTaskAside),
       }),
   },
+  {
+    op: OPS.startAssistantOn,
+    draw: (_, item) => act(OPS.startAssistantOn, { on: item.id, tone: "quiet", args: () => ({ item: item.id }) }),
+  },
+  { op: OPS.takeAsked, draw: (_, item) => act(OPS.takeAsked, { on: item.id, args: () => ({ item: item.id }) }) },
+  {
+    op: OPS.letGoAsked,
+    draw: (_, item) => act(OPS.letGoAsked, { on: item.id, tone: "quiet", args: () => ({ item: item.id }) }),
+  },
   { op: OPS.answerRequest, draw: answeringRequest },
   {
     op: OPS.joinProject,
@@ -128,14 +149,6 @@ const PRESSED: readonly Row[] = [
     ),
   },
   {
-    op: OPS.endorseAdministrator,
-    draw: (view, { subject: { kind, id } }) =>
-      act(OPS.endorseAdministrator, {
-        args: () => ({ candidate: kind === "invitee" ? { cover: id } : { member: id } }),
-        ...toldOf(view, OPS.endorseAdministrator),
-      }),
-  },
-  {
     op: OPS.voteAdministratorRemoval,
     draw: (view, _, member) =>
       act(OPS.voteAdministratorRemoval, {
@@ -163,10 +176,6 @@ const PRESSED: readonly Row[] = [
   },
   { op: OPS.checkNow, draw: (_, __, on) => act(OPS.checkNow, { on, args: () => ({ act: on }) }) },
   { op: OPS.takeOverAct, draw: (_, __, on) => act(OPS.takeOverAct, { on, args: () => ({ act: on }) }) },
-  {
-    op: OPS.stopAct,
-    draw: (_, __, on) => act(OPS.stopAct, { on, tone: "quiet", args: () => ({ act: on, reason: null }) }),
-  },
   {
     op: OPS.takeOverFollow,
     draw: (_, __, followed) => act(OPS.takeOverFollow, { args: () => ({ followed }) }),
@@ -232,6 +241,7 @@ const ASKED: readonly Row[] = [
   { op: OPS.recordCheck, draw: recording },
   { op: OPS.determineAuthority, draw: issuing },
   { op: OPS.forwardTask, draw: forwarding },
+  { op: OPS.forwardAsked, draw: passingOn },
   // Keeping the version cited stands with taking the newer one, and alone where that is not offered.
   { op: OPS.keepCited, draw: comparing },
   { op: OPS.takeUpQuestion, draw: takingUp },
@@ -256,6 +266,7 @@ const ASKED: readonly Row[] = [
   { op: OPS.writeToSharers, draw: writing },
   { op: OPS.answerStage, draw: answering },
   { op: OPS.stopFollow, draw: ending },
+  { op: OPS.stopAct, draw: stopping },
   { op: OPS.decideNoticed, draw: deciding },
   { op: OPS.askOfNoticed, draw: asking },
   { op: OPS.dismissLead, draw: dismissing },
@@ -303,6 +314,27 @@ const onQuestion =
         : `${page("question", question.id)}/${encodeURIComponent(project)}`;
   };
 
+/** The page of `ui/case` about the draft that an act is on, which names its project too. */
+const onDraft =
+  (screen: "case" | "publish") =>
+  (item: Item, draft: string): string | null => {
+    const project = projectOf(item);
+    return project === null ? null : `${page(screen, project)}/${encodeURIComponent(draft)}`;
+  };
+/** The docket of the case that something was sent to. */
+const onDocketOf = ({ basis }: Item): string | null => {
+  const of = basis.rests.find((one) => one?.kind === "case")?.id;
+  return of === undefined ? null : page("docket", of);
+};
+
+/** Where what waits of AI accounts is met: the team's page for its administrators, a member's own for everybody else. */
+const onAi = ({ addressed }: Item): string => page(whoseAccount(addressed) === "team" ? "ai-providers" : "your-ai");
+/** Whose an account is that an item is of, as the steps of connecting it say it: by whom the item is addressed to. */
+const whoseAccount = (addressed: Item["addressed"]): string => {
+  const [first] = typeof addressed === "string" ? [] : addressed;
+  return first?.to === "administrators" ? "team" : first?.to === "owners" ? first.project : "mine";
+};
+
 /** The page of the action an item is about or rests on; or of what that action sends, where `screen` says so. */
 const onAction =
   (screen: "action" | "start-and-send" = "action") =>
@@ -321,68 +353,100 @@ const onHold = (item: Item): string =>
  *  address its contract gives. An op in neither table is taken on the page of what the item is about, which the item
  *  leads to by its name once a screen opens it. */
 const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | null>> = {
+  accept_ai_warning: onAi,
+  answer_ai_exploring: onAi,
   ask_for_check: onQuestion(),
   ask_from_action: onAction(),
   ask_to_resolve: onIt("contradiction"),
+  before_deletion: onIt("docket"),
   capture_address: at("add"),
   change_action: onAction(),
   change_password: at("account"),
+  // An escalation is paused, resumed, stopped and reopened on Matter, where it stands with all it is about.
+  change_pursuit: onIt("matter"),
   change_standing: onIt("ask"),
+  check_case: onDraft("case"),
   change_with_reason: onAction(),
   check_domain: at("team"),
   choose_profiles: at("places"),
   claim_domain: at("team"),
+  clear_ai_account_stop: onAi,
   close_project: onProject("project"),
   compare_captures: onDocument("document"),
   conclude_candidate: onIt("contradiction"),
   conclude_for_project: onQuestion("project"),
   connect_register_alerts: at("registers"),
   deactivate_member: onMember,
+  decline_filing: onIt("docket"),
+  delete_for_cause: onIt("docket"),
   discard_items: onIt("inbox"),
   disclose_tie: at("ties"),
+  docket_seen: onIt("imported-case"),
   end_sign_in: at("account"),
+  // Members tells first which links by an administrator were used on the member's account. Of somebody not yet a member it
+  // shows the link that the last one's word makes, once.
+  // canon:xr00fe — A later administrator needs the endorsement of every existing one
+  endorse_administrator: ({ subject }, on) => page("members", subject.kind === "invitee" ? null : on),
   export_log: at("team"),
   expunge_document: onDocument("document"),
   expunge_item: onIt("inbox"),
   file_safety_of: onDocument("file"),
+  file_submission: onDocketOf,
   hold_hypothesis: onQuestion("project"),
+  import_from_address: onIt("imported-case"),
   import_register: at("registers"),
+  imported_edition: onIt("imported-case"),
   judge_step_outcome: onQuestion(),
+  keep_acceptance: onIt("imported-case"),
   litigation_holds: onHold,
   lock_my_part: at("team"),
   looked_again: onQuestion("project"),
   looks_for: onIt("watched"),
   move_action: onAction(),
   open_question: onProject("project"),
+  place_entry: onIt("docket"),
+  prepare_case: onDraft("publish"),
   place_hold: onHold,
   read_again: onDocument("document"),
   read_calculation: onIt("calculation"),
+  read_prepared: onIt("publish"),
   read_register_import_again: at("registers"),
   read_standing: onIt("ask"),
+  reconnect_ai_account: ({ addressed }, on) =>
+    `${page("connect-ai", on)}/${encodeURIComponent(whoseAccount(addressed))}`,
   record_no_response: onAction(),
   record_received: onAction(),
   record_reevaluation: onQuestion("project"),
   record_text_sent: onAction("start-and-send"),
+  reevaluate_determination: onIt("matter"),
   release_hold: onDocument("file"),
   remove_security_tool: at("security"),
   rescue_project: onProject("project"),
   respond_to_conflict: onIt("contradiction"),
   // A capture that waits for the member's login goes on where that is typed.
   retry_capture_request: ({ summary }) => (summary.code === "needs_login" ? page("add") : null),
+  save_own_ai: onIt("test-ai"),
   say_how_they_differ: onIt("contradiction"),
   say_no_hold_needed: onHold,
   say_one_is_wrong: onIt("contradiction"),
   search_registers: at("registers"),
   set_capabilities: onMember,
+  set_claim_aside: onDocketOf,
   set_condition: onProject("objective"),
   set_join_link: at("members"),
   set_key_status: onMember,
   set_milestone: onProject("project"),
   set_question_aside: onQuestion(),
+  settle_case_numbers: onIt("docket"),
   settle_consent: onIt("source"),
+  // Of several pieces each is led to by its name.
+  share_with_projects: ({ instances }, on) => (instances.length === 1 ? page("document", on) : null),
+  sign_case: onIt("publish"),
   standing_news: onIt("ask"),
+  start_case_draft: onProject("case"),
   state_objective: onProject("objective"),
   stop_standing: onIt("ask"),
+  supersede_determination: onIt("matter"),
   sweep_runs: onIt("watched"),
   take_back_approval: onAction("start-and-send"),
   take_off_milestone: onProject("project"),
@@ -391,9 +455,20 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   test_security_tool: at("security"),
   watch_document: onDocument("document"),
   watch_work: onProject("project"),
+  withdraw_acceptance: onIt("imported-case"),
+  withdraw_editions: onIt("docket"),
   withdraw_invitation: at("members"),
   withdraw_project_conclusion: onQuestion("project"),
   withdraw_website_key: at("members"),
+};
+
+/** The acts by which a run of the assistant is answered or read, which its panel alone holds. */
+const IN_PANEL = ["answer_run_wait", "attend_run", "direct_run_login", "open_run_login", "run_progress"];
+/** Opening the panel where a run is to be answered or read: beside the page of the question or project that it is over,
+ *  where the panel shows it, or beside this one for a run over neither. */
+const inPanel = ({ kind, detail, homes }: Item, names: readonly string[]): View | null => {
+  const isWith = kind === "work_asked" && ["run_estimate", "run_waits"].includes(detail.code);
+  return isWith || names.some((name) => IN_PANEL.includes(name)) ? openAssistant(homes.cases[0] ?? null) : null;
 };
 
 /** The same for a kind of item that names no act, though one is waited for: a text somebody approved and did not send. */
@@ -443,12 +518,15 @@ export function actsOf(view: ActsView, reader: Reader, item: Item): ViewPart {
   }
   end();
   // Several acts may be taken on one page, which is led to once.
+  const names = all.map(({ name }) => name);
+  const panel = inPanel(item, names);
   const pages = new Set([
     ...all.flatMap(({ name, on }) => ELSEWHERE[name]?.(item, on) ?? []),
     ...[NAMELESS[item.kind]?.(item) ?? []].flat(),
   ]);
   return [
     ...drawn,
+    panel === null ? null : layout("acts", panel),
     DUTIES.includes(item.kind) ? layout("small", said("screen.queue.duty-leaves")) : null,
     pages.size === 0
       ? null
@@ -494,7 +572,6 @@ const WORDED = [
   OPS.declineWatch,
   OPS.determineAuthority,
   OPS.dismissLead,
-  OPS.endorseAdministrator,
   OPS.forwardTask,
   OPS.joinProject,
   OPS.putTaskAside,

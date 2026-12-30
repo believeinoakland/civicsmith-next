@@ -1,33 +1,19 @@
 // What the packages above are answered of a finding, a figure and a breach. Each names a record or a pin of theirs, and
 // what applies no sight is shown to nobody by this package.
-import type { Id } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
+import type { ActAndNorm } from "@civicsmith/slice-norm-answers";
 import type * as C from "../contract.ts";
-import { cureShown, cureStands, cureStandsSeen, readUnder } from "./cures.ts";
-import { consequenceSeen, cureSeen, eyesOn, wholeEyes } from "./eyes.ts";
+import { determinationSeen, eyesOn, wholeEyes } from "./eyes.ts";
 import { figureNow as figureOf, figurePin } from "./figures.ts";
 import { findingNow, judgeFinding as judge } from "./findings.ts";
-import { allAddressed, consequenceShown, partReadUnder } from "./harm.ts";
-import {
-  type ConsequenceKept,
-  type CureKept,
-  consequenceKept,
-  cureKept,
-  determinationKept,
-  latestLook,
-  lineOf,
-  partsRecordedOn,
-  replacedBy,
-  restsAt,
-  statementsOn,
-  supersededBy,
-} from "./kept.ts";
-import { markOf } from "./reading.ts";
-import { isOurs, sameNorm } from "./spelling.ts";
-import { breachStandsOf, isBreach, standingOf, standingShown } from "./standing.ts";
+import { type DeterminationKept, determinationKept, latestLook, restsAt, supersededBy } from "./kept.ts";
+import { heldShown, markOf } from "./reading.ts";
+import { eventNow, isOurs, normAsked, normKey, officeNow } from "./spelling.ts";
+import { breachStandsOf, standingShown } from "./standing.ts";
 import { State } from "./state.ts";
-import { DETERMINATION, RESTS } from "./tables.ts";
-import { accept, refuse } from "./values.ts";
+import { DETERMINATION, JUDGED, RESTS } from "./tables.ts";
+import { accept, orNullText, refuse } from "./values.ts";
 
 export const judgeFinding: typeof C.judgeFinding = async (handle, ctx, project, asked) => {
   const judged = await judge(State.of(handle), ctx, project, asked);
@@ -43,54 +29,27 @@ export const figureNow: typeof C.figureNow = (handle, ctx, project, from, stood)
   const eyes = eyesOn(state, ctx, project);
   if (eyes !== null) return figureOf(eyes, from, stood);
   if (stood === null) return refuse("calculation" in from ? "calculation_unknown" : "fact_unknown");
-  return accept({ figure: { from: null, value: null, grade: null }, moved: false, pin: figurePin(state, from) });
+  return accept({
+    figure: { from: null, value: null, grade: null, removed: [] },
+    moved: false,
+    pin: figurePin(state, from),
+  });
 };
-export const breachStands: typeof C.breachStands = (handle, determination: Id<string>) => {
+export const breachStands: typeof C.breachStands = (handle, determination: Id<string>, within) => {
   const state = State.of(handle);
   const kept = determinationKept(state, determination);
-  return kept === null ? null : breachStandsOf(state, kept);
+  return kept === null ? null : breachStandsOf(state, kept, within ?? null);
 };
-
-/** What shows each norm restored that a determination, or one after it in its line, found broken; and whether all that
- *  those breaches did was put right, by the sight of the whole record, wherever in the line a part is read. */
-// canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
-// canon:gvzb94 — An action uses five kinds of link, from a closed list
-export const breachEnded: typeof C.breachEnded = (handle, ctx, determination) => {
+export const determinationsSeen: typeof C.determinationsSeen = (handle, ctx, ids) => {
   const state = State.of(handle);
-  const kept = determinationKept(state, determination);
-  if (kept === null) return null;
-  const line = lineOf(state, kept.line);
-  const newest = line.at(-1) ?? kept;
-  const found = line.filter(({ n }) => n >= kept.n).flatMap(({ norms }) => norms.filter(isBreach));
-  const broken = found.filter((one, at) => found.findIndex((other) => sameNorm(one, other)) === at);
-  const complies =
-    standingOf(state, newest).is === "live" ? newest.norms.filter((one) => one.outcome === "compliant") : [];
-  const restored = broken.map((one) => ({
-    norm: one.norm,
-    portion: one.portion,
-    by: complies.some((other) => sameNorm(one, other))
-      ? ("determination" as const)
-      : cureStandsSeen(state, ctx, line, one)
-        ? ("cure" as const)
-        : null,
-  }));
-  const eyes = wholeEyes(state, kept.project);
-  const parts = line
-    .flatMap((one) => partsRecordedOn(state, one.determination))
-    .filter((part) => broken.some((one) => sameNorm(one, part)))
-    .map((part) => consequenceShown(eyes, part));
-  return { restored, addressed: allAddressed(parts) };
+  return ids.map((id) => determinationSeen(state, ctx, id) !== null);
 };
-
-// ---- one part, one cure ----
-
-export const consequenceOf: typeof C.consequenceOf = (handle, ctx, id) => {
-  const seen = consequenceSeen(State.of(handle), ctx, id);
-  return seen === null ? refuse("consequence_unknown") : accept(consequenceShown(seen.eyes, seen.kept));
-};
-export const cureOf: typeof C.cureOf = (handle, ctx, id) => {
-  const seen = cureSeen(State.of(handle), ctx, id);
-  return seen === null ? refuse("cure_unknown") : accept(cureShown(seen.eyes.showing(), seen.kept));
+export const determinationsHeld: typeof C.determinationsHeld = (handle, ctx, ids) => {
+  const state = State.of(handle);
+  return ids.map((id) => {
+    const seen = determinationSeen(state, ctx, id);
+    return seen === null ? null : heldShown(seen.eyes, seen.kept);
+  });
 };
 
 // ---- for a case, which may ask in turn ----
@@ -98,11 +57,15 @@ export const cureOf: typeof C.cureOf = (handle, ctx, id) => {
 /** Whether one rests on a held finding not yet known to be published: known from the consumer's round on, which has the
  *  finding rest on the edition from then on. The prepared case isn't asked, since it may be what is asking. */
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
-const isPending = (state: State, determination: string): boolean =>
+export const isPending = (state: State, determination: string): boolean =>
   restsAt(state, latestLook(state, determination).act).some(({ arm }) => arm === "held");
 
-export const determinationsOnFindings: typeof C.determinationsOnFindings = (handle, project, findings) => {
-  const state = State.of(handle);
+/** How one stands to the whole record; `null` for one that is pending, which is never worked out here. */
+const standingNow = (state: State, kept: DeterminationKept): C.Standing | null =>
+  isPending(state, kept.determination) ? null : standingShown(wholeEyes(state, kept.project).showing(), kept);
+
+export const determinationsOnFindings: typeof C.determinationsOnFindings = (handle, project, findings, within) => {
+  const state = State.of(handle).during(within);
   const found = new Set<string>();
   for (const finding of new Set(findings))
     for (const row of state.rows(
@@ -116,48 +79,47 @@ export const determinationsOnFindings: typeof C.determinationsOnFindings = (hand
     const rests = restsAt(state, latestLook(state, id).act);
     if (!rests.some((one) => isOurs(one) && asked.has(one.finding))) return [];
     const { determination } = kept;
-    if (isPending(state, id)) return [{ determination, standing: null, mark: null }];
-    const standing = standingShown(wholeEyes(state, kept.project).showing(), kept);
-    return [{ determination, standing, mark: markOf(state, [kept]) }];
+    const [event, office] = [eventNow(state, kept.event), officeNow(state, kept.office)];
+    const standing = standingNow(state, kept);
+    if (standing === null) return [{ determination, event, office, standing, mark: null }];
+    return [
+      {
+        ...{ determination, event, office, standing },
+        // It takes all that its norms rest on, so it is made only for who asks it: a round of a case asks which these are.
+        get mark() {
+          return markOf(state, [kept]);
+        },
+      },
+    ];
   });
 };
 
-type Outcome = NonNullable<ReturnType<typeof C.outcomeStands>>;
-const isLive = (state: State, determination: string): boolean => {
-  const kept = determinationKept(state, determination);
-  return kept !== null && standingOf(state, kept).is === "live";
-};
-/** An outcome of these determinations, marked while a case may state it, and them with it. */
-function outcomeOf(
-  state: State,
-  of: Outcome["of"],
-  statement: Outcome["statement"],
-  stands: Outcome["stands"],
-): Outcome {
-  const read = of.flatMap((id) => determinationKept(state, id) ?? []);
-  return { of, statement, stands, mark: stands === true ? markOf(state, read) : null };
+/** The determinations made in a project against a norm, whose place none took, by the act and the norm that each names as
+ *  they read today; in the order they were made. */
+function byAct(state: State, project: string, norm: string): ReadonlyMap<string, readonly string[]> {
+  const found = new Map<string, string[]>();
+  for (const row of state.rows(
+    sql`SELECT d.determination, d.event, d.office, j.portion FROM ${JUDGED} j JOIN ${DETERMINATION} d ON d.determination = j.determination WHERE j.norm = ${norm} AND d.project = ${project} AND NOT EXISTS (SELECT 1 FROM ${DETERMINATION} s WHERE s.supersedes = d.determination) ORDER BY d.n`,
+  )) {
+    const its = actKey(state, String(row.event), String(row.office), normKey(norm, orNullText(row.portion)));
+    found.set(its, [...(found.get(its) ?? []), String(row.determination)]);
+  }
+  return found;
 }
-/** A part: nobody replaced it, its latest statement says that it is addressed, and its determination is live. */
-function partOutcome(state: State, part: ConsequenceKept): Outcome {
-  const of = partReadUnder(state, part);
-  const [latest] = statementsOn(state, part.consequence);
-  const holds = replacedBy(state, part.consequence) === null && latest?.addressed === true;
-  const stands = isPending(state, of) ? null : holds && isLive(state, of);
-  return outcomeOf(state, [of], latest?.act ?? null, stands);
-}
-/** A cure: it stands, and the determination of its breach is live. Where a later determination of the curing act finds
- *  otherwise it doesn't, whatever that one rests on. */
-function cureOutcome(state: State, cure: CureKept): Outcome {
-  const { breach, by } = readUnder(state, cure);
-  const pending = [breach, by].some((one) => isPending(state, one));
-  const holds = () => supersededBy(state, by) === null && cureStands(state, cure) && isLive(state, breach);
-  return outcomeOf(state, [breach, by], null, pending ? null : holds());
-}
-// canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
-export const outcomeStands: typeof C.outcomeStands = (handle, outcome) => {
-  const state = State.of(handle);
-  const part = consequenceKept(state, outcome);
-  if (part !== null) return partOutcome(state, part);
-  const cure = cureKept(state, outcome);
-  return cure === null ? null : cureOutcome(state, cure);
+const actKey = (state: State, event: string, office: string, norm: string): string =>
+  canonicalJson([eventNow(state, event), officeNow(state, office), norm]);
+// canon:xq8p37 — A finding may rest on the uneven use of a policy alone
+export const determinationsOfActs: typeof C.determinationsOfActs = (handle, of, within) => {
+  const state = State.of(handle).during(within);
+  // Many acts are asked of one norm at once, so what names it is read once.
+  const held = new Map<string, ReturnType<typeof byAct>>();
+  return of.map(({ project, event, office, norm, portion }: ActAndNorm) => {
+    const under = canonicalJson([project, norm]);
+    const all = held.get(under) ?? byAct(state, project, norm);
+    held.set(under, all);
+    return (all.get(actKey(state, event, office, normAsked(norm, portion))) ?? []).flatMap((id) => {
+      const kept = determinationKept(state, id);
+      return kept === null ? [] : [{ determination: kept.determination, standing: standingNow(state, kept) }];
+    });
+  });
 };

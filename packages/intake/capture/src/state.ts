@@ -14,7 +14,7 @@
 // | its use, as told here | `out_since` an instant   | `null` as `useJudged` finds it in use                          | set as it is filed            |
 // |                       | `out_since` `null`       | an instant as `useJudged` finds it out of use                  | another `useJudged` out of use changes nothing, nor does one by which it can't be told |
 // | its sight             | open                     | limited by `limitDocuments`                                    | the record's; and a row of `holding` |
-// |                       | limited                  | open by `openDocuments`                                        | the record's                  |
+// |                       | limited                  | limited to more projects, or open, by `openDocuments`          | the record's                  |
 // | its holder            | whoever brought it in    | another by `passDocuments`, or as it is limited                | a row of `holding`            |
 // | its source            | not looked at            | one of four by `recordSourceStatus`, and from each to any      | over the one before; since when, anew as it moves, or as a change names another version or none, or a call says it is anew; and who told which change (`SOURCE_TOLD`) |
 // | a letter              | the first                | another, by a second sighting, its own or of an archive it was cut from (`below.ts`), or by `markUnprotected`; and by a mark of a paid result or its taking back | a row of `course` for the first two alone |

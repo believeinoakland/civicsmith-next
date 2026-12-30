@@ -170,6 +170,7 @@ test("a declaration with a field the query language does not take, or with no re
     declare([], {
       recordTypes: [],
       relationshipKinds: [{ name: "paid", graded: true, hubBound: 1 }],
+      removed: () => [],
       neighbours: () => 0 as never,
     }),
     { code: "read_mismatch" },

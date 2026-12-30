@@ -235,10 +235,12 @@ export type Standings = readonly Reading<Answer<"projectStanding">>[];
 /** A project by its name, which leads to its page; one whose name the member isn't given is "a project". */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export function projectNamed(id: string, standings: Standings): View {
+  const name = projectWords(id, standings);
+  return name === null ? said("screen.ties.a-project") : thing({ kind: "project", id, name, card: [name] });
+}
+function projectWords(id: string, standings: Standings): View | null {
   const held = standings.find((one) => one.is === "read" && String(one.value.project) === id);
-  if (held?.is !== "read") return said("screen.ties.a-project");
-  const name = called(held.value.name);
-  return thing({ kind: "project", id, name, card: [name] });
+  return held?.is === "read" ? called(held.value.name) : null;
 }
 /** Whose an account is. */
 export const ownerNamed = ({ projects }: Known, owner: AccountOwner): View =>
@@ -246,6 +248,13 @@ export const ownerNamed = ({ projects }: Known, owner: AccountOwner): View =>
     ? projectNamed(owner.project, projects)
     : owner.kind === "member"
       ? memberNamed(owner.member)
+      : said(codeWord("ai-accounts.account-owner.kind", "team"));
+/** The same in words alone, for a choice of a menu, which leads nowhere. */
+export const ownerWords = ({ projects }: Known, owner: AccountOwner): View =>
+  owner.kind === "project"
+    ? (projectWords(owner.project, projects) ?? said("screen.ties.a-project"))
+    : owner.kind === "member"
+      ? called(owner.member)
       : said(codeWord("ai-accounts.account-owner.kind", "team"));
 
 /** That something was done, by whom and when. */

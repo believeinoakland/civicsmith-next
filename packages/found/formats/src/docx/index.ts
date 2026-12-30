@@ -998,11 +998,20 @@ function isNumbered({ text, of: told }: Paragraph, styles: Styles, numbering: Nu
   return of !== null && numbering?.numbers(of) !== false;
 }
 
-/** Whether what stands under a cover is hidden: by itself, by its run, or with the text box it is in. */
+/** Whether what stands under a cover is hidden: by itself, by its run, or with the text box it is in. Text boxes stand in
+ * one another as deep as a file makes them, so what is found is kept with each cover gone past. */
 // canon:vkfdk1 — What the envelope adds
 function isCovered(cover: Cover, styles: Styles): boolean {
-  for (let c: Cover | null = cover; c !== null; c = c.within) if (c.gone || styles.hidden(c.run) === "all") return true;
-  return false;
+  const passed: Cover[] = [];
+  let hides: boolean | null = null;
+  for (let c: Cover | null = cover; c !== null && hides === null; c = c.within) {
+    hides = c.hides;
+    if (hides !== null) break;
+    passed.push(c);
+    if (c.gone || styles.hidden(c.run) === "all") hides = true;
+  }
+  for (const one of passed) one.hides = hides ?? false;
+  return hides ?? false;
 }
 
 /** Whether a part's markup never closes. A body that breaks off is counted no further than it was read, which is no

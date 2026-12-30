@@ -244,7 +244,7 @@ const putReader: Put = ({ tx, touched }, row) => {
  *  see, as one that was cleared here was. So where one is neither held nor cleared, none of what the entry was learned
  *  from is put back, and its recorder and readers alone see it; it counts as unread with the item, and is read once that
  *  is. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 const putLearnedFrom: Put = ({ tx, unheld, touched }, row) => {
   const entry = entryHere(tx, row.entry);
   if (entry === undefined) return false;

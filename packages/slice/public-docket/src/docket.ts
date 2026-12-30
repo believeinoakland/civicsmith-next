@@ -138,7 +138,7 @@ export const documentBroughtBy: typeof Contract.documentBroughtBy = (docket, { c
   return row === null ? null : (textOrNull(row, "captured_document") as Id<string> | null);
 };
 
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const casesBringing: typeof Contract.casesBringing = (docket, documents) => {
   const kernel = Kernel.of(docket);
   if (documents.length === 0) return [];

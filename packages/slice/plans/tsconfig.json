@@ -13,6 +13,9 @@
       "path": "../../found/passages"
     },
     {
+      "path": "../../found/rule-questions"
+    },
+    {
       "path": "../../intake/file-safety"
     },
     {
@@ -74,6 +77,9 @@
     },
     {
       "path": "../action-dates"
+    },
+    {
+      "path": "../breach-effects"
     },
     {
       "path": "../case-facts"

@@ -4,10 +4,9 @@ import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { newRequestId, type WorkRequest } from "@civicsmith/kernel-work";
-import type { AiAccountId } from "@civicsmith/slice-ai-accounts";
+import type { AccountOwner, AiAccountId } from "@civicsmith/slice-ai-accounts";
 import type { ChooseCode, ChooseDetail, UseAsked } from "@civicsmith/slice-ai-use";
-import { PLAN_WORK } from "@civicsmith/slice-plan-replies";
-import type { AskedFor, SaidBefore } from "@civicsmith/slice-run-kinds";
+import { type AskedFor, PART_USES, type SaidBefore } from "@civicsmith/slice-run-kinds";
 import { planStep, readStep } from "@civicsmith/slice-steps";
 import { type CasesEnv, casesObject } from "@civicsmith/workers-test/cases";
 import { actor, at, DAY, HOUR, id, MINE, MINUTE, TIPS, type Who } from "@civicsmith/world";
@@ -18,11 +17,14 @@ import {
   type AssistantAsked,
   answerRunWait,
   assistantRoute,
+  expungeFromAssistant,
   quoteRun,
   type RunQuoted,
-  type RunWait,
+  readRun,
   replyRuns,
+  requestJudge,
   runOfRequest,
+  type StoppedBy,
   startRun,
   stopRun,
   type WaitAnswered,
@@ -31,12 +33,12 @@ import { BECOMES, chooses } from "../../src/choosing.ts";
 import { move } from "../../src/moves.ts";
 import { carryOn } from "../../src/owed.ts";
 import { rest } from "../../src/read.ts";
-import { type Run, runKept } from "../../src/runs.ts";
+import { type Run, runKept, type WaitKept } from "../../src/runs.ts";
 import { State } from "../../src/state.ts";
 import { RUN, WORK } from "../../src/tables.ts";
 import { accept } from "../../src/values.ts";
 import { putWords, wordsOf } from "../../src/words.ts";
-import { world } from "./world.ts";
+import { GUIDE_WORK, REPLY_WORK, world } from "./world.ts";
 
 const RECORD = { kind: "record", item: null } as const;
 const TIPS_ITSELF = { kind: "project", item: TIPS } as const;
@@ -68,7 +70,7 @@ function driver(state: DurableObjectState, env: CasesEnv) {
   };
   const kept = (run: string): Run => runKept(own, run) ?? assert.fail("the run is gone");
   /** Has a run wait, as its desk does. */
-  const waits = async (run: string, wait: Exclude<RunWait, { for: "login" }>) => {
+  const waits = async (run: string, wait: Exclude<WaitKept, { for: "login" }>) => {
     own.transact(null, (tx) => move(own, tx, kept(run).n, { event: "waits", wait }));
     await carryOn(own, kept(run).n);
   };
@@ -78,8 +80,8 @@ function driver(state: DurableObjectState, env: CasesEnv) {
   const request = (over: Partial<WorkRequest> = {}): WorkRequest => {
     return {
       id: newRequestId(work),
-      kind: PLAN_WORK.name,
-      receiver: PLAN_WORK.receiver.name,
+      kind: REPLY_WORK.name,
+      receiver: REPLY_WORK.receiver.name,
       ask: { plan: "PLAN-1", reply: null },
       subject: id(TIPS),
       ...over,
@@ -223,6 +225,8 @@ export const Cases = casesObject({
     assert.deepEqual((await quote({ asked: draft("question") })).uses, []);
     w.now.suggestions.add("ann");
     assert.deepEqual((await quote({ asked: draft("question") })).uses.includes("read"), true);
+    // Of what its part may do, a run is said to do only what some tool here serves.
+    assert.deepEqual((await quote()).uses, ["read", "web", "capture", "propose_guide"]);
     // A document whose project is kept from AI is not there for one.
     w.now.keptAway = { project: TIPS };
     assert.equal(
@@ -257,7 +261,16 @@ export const Cases = casesObject({
         const run = kept(await running(over, who));
         if (what !== null)
           own.transact(null, (tx) =>
-            accept(rest(tx, run, 1, { role: "read", id: "use-1" }, { documents: [id(what)], things: [], work: [] })),
+            accept(
+              rest(
+                tx,
+                run,
+                1,
+                { role: "read", id: "use-1" },
+                { documents: [id(what)], things: [], work: [] },
+                own.instant(),
+              ),
+            ),
           );
         return String(run.run);
       };
@@ -388,25 +401,59 @@ export const Cases = casesObject({
       const came = await chooses(own, ctx, { ...run, openedBy: by } as Parameters<typeof chooses>[2], present);
       return "wait" in came ? came.wait : "end" in came ? came.end : "chosen";
     };
-    assert.deepEqual(await comes("provider_down", {}, true), { for: "provider_down", others: [], movesAt: null });
-    assert.deepEqual(await comes("pick_not_open", {}, true), { for: "provider_down", others: [], movesAt: null });
+    const down = { for: "provider_down", others: [], movesAt: null };
+    assert.deepEqual(await comes("provider_down", {}, true), down);
+    assert.deepEqual(await comes("pick_not_open", {}, true), down);
     assert.deepEqual(await comes("provider_down", {}, false), { for: "paused" });
     assert.deepEqual(await comes("payer_not_agreed", { next }, true), { for: "payer", next });
     assert.deepEqual(await comes("recipient_not_told", { recipient }, true), { for: "recipient", recipient });
+    // It is kept of which account, and whose, and by which limit, and never how much that is.
+    const account = "AIACCT-tips" as AiAccountId;
+    const payer = { kind: "project", project: id(TIPS) as never } as const;
+    const limit = { covers: "all", counts: "calls", per: "day", most: 5 } as unknown as NonNullable<
+      ChooseDetail["limit"]
+    >;
     for (const code of ["limit_reached", "free_amount_used"] as const) {
-      assert.deepEqual(await comes(code, { until }, true), { for: "until", until });
-      assert.deepEqual(await comes(code, { until: null }, true), { why: "refused", code });
+      const by = { code, account, payer, limit: { covers: "all", counts: "calls", per: "day" } };
+      assert.deepEqual(await comes(code, { until, account, payer, limit }, true), { for: "until", until, by });
+      assert.deepEqual(await comes(code, { until: null, account, payer, limit }, true), { why: "refused", code, by });
     }
-    for (const code of ["room_taken", "keep_away_unreadable"] as const)
-      assert.deepEqual(await comes(code, {}, true), { for: "until", until: null });
+    const room = { code: "room_taken", account, payer: null, limit: null };
+    assert.deepEqual(await comes("room_taken", { account }, true), { for: "until", until: null, by: room });
+    assert.deepEqual(await comes("keep_away_unreadable", {}, true), { for: "until", until: null, by: null });
     assert.deepEqual(await comes("unattended_ruled_out", { ruledOut: [] }, false), { for: "member", ruledOut: [] });
     assert.deepEqual(await comes("unattended_ruled_out", { ruledOut: [] }, false, "standing"), {
       why: "refused",
       code: "unattended_ruled_out",
+      by: null,
     });
     await assert.rejects(comes("arguments_malformed", {}, true));
     for (const [code, becomes] of Object.entries(BECOMES) as [ChooseCode, string][])
-      if (becomes === "ends") assert.deepEqual(await comes(code, {}, true), { why: "refused", code });
+      if (becomes === "ends") assert.deepEqual(await comes(code, {}, true), { why: "refused", code, by: null });
+  },
+
+  // canon:m8v6tg — A refusal never names a project the caller cannot see
+  "a run's own member is told which account stopped it, and whose while they see that project": async (state, env) => {
+    const { w, running, kept, waits, own } = driver(state, env);
+    const run = await running({ over: { kind: "record", item: null } }, "bo");
+    const stopped = (project: string): StoppedBy => ({
+      ...{ code: "limit_reached", account: "AIACCT-of-it" as AiAccountId, limit: null },
+      payer: { kind: "project", project: id(project) as never },
+    });
+    const until = at(w.clock.now() + DAY);
+    const told = async (who: Who = "bo") => (await w.done(who, readRun, { run })).own?.state;
+    for (const project of [MINE, TIPS]) {
+      await waits(run, { for: "until", until, by: stopped(project) });
+      const by = { ...stopped(project), ...(project === MINE ? { payer: null } : {}) };
+      const state = await told();
+      assert.deepEqual(state?.state === "waiting" && state.wait, { for: "until", until, by });
+      own.transact(null, (tx) => move(own, tx, kept(run).n, { event: "resumed" }));
+    }
+    const end = { why: "refused", code: "limit_reached" as never, by: stopped(MINE) } as const;
+    own.transact(null, (tx) => move(own, tx, kept(run).n, { event: "over", end }));
+    assert.deepEqual(kept(run).end?.end, end);
+    const over = await told();
+    assert.deepEqual(over?.state === "ended" && over.end, { ...end, by: { ...end.by, payer: null } });
   },
 
   "a run whose provider is down as it is asked for starts all the same, and its member is told so in the quote": async (
@@ -426,6 +473,7 @@ export const Cases = casesObject({
     const { w, running, waits, answers, kept } = driver(state, env);
     await w.ready();
     const bo = { kind: "member", member: actor("bo") } as const;
+    const ann = { kind: "member", member: actor("ann") } as const;
     const next = { account: "AIACCT-bo" as AiAccountId, payer: bo, adds: { known: false } } as const;
     const run = await running({ over: TIPS_ITSELF });
     assert.equal(codeOf(await answers(run, { agree: bo })), "not_waited");
@@ -444,30 +492,32 @@ export const Cases = casesObject({
     assert.equal(codeOf(await answers(run, { told: true })), "accepted");
     assert.deepEqual(w.paying.told, [recipient]);
 
-    const other = (
-      account: string,
-      owner: typeof bo | { kind: "team" } | { kind: "member"; member: ReturnType<typeof actor> },
-    ) => ({
+    const other = (account: string, owner: AccountOwner, payerAgreed = false) => ({
       account: w.paying.line(account, owner),
       ai: "ai-1" as never,
       adds: { known: false } as const,
+      payerAgreed,
       recipientToTell: null,
     });
     const others = [
-      other("AIACCT-ann", { kind: "member", member: actor("ann") }),
-      other("AIACCT-team", { kind: "team" }),
+      other("AIACCT-ann", ann),
+      other("AIACCT-team", { kind: "team" }, true),
+      other("AIACCT-cy", { kind: "member", member: actor("cy") }),
     ];
     const down = { for: "provider_down", others, movesAt: null } as const;
     await waits(run, down);
     assert.equal(codeOf(await answers(run, { pick: "AIACCT-nobody" })), "pick_not_open");
     // What moves by itself asks nobody, so it goes to no payer the member didn't agree to, and to no time that is past.
     const later = at(w.clock.now() + HOUR) as Instant;
-    assert.equal(codeOf(await answers(run, { moveAt: later, to: "AIACCT-team" })), "payer_not_agreed");
+    assert.equal(codeOf(await answers(run, { moveAt: later, to: "AIACCT-cy" })), "payer_not_agreed");
     assert.equal(codeOf(await answers(run, { moveAt: at(w.clock.now()), to: "AIACCT-ann" })), "arguments_malformed");
+    // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
+    const within = await answers(run, { moveAt: later, to: "AIACCT-team" });
+    assert.ok(within.ok, "the owner who pays already is no other payer");
     const set = await answers(run, { moveAt: later, to: "AIACCT-ann" });
     assert.ok(set.ok && set.value.own?.state.state === "waiting");
     assert.deepEqual(set.value.own.state.wait, { ...down, movesAt: later });
-    assert.deepEqual(kept(run).work?.moves, { at: later, to: "AIACCT-ann" });
+    assert.deepEqual(kept(run).work?.moves, { at: later, to: "AIACCT-ann", payer: ann });
     const picked = await answers(run, { pick: "AIACCT-team" });
     assert.ok(picked.ok && picked.value.state.state === "working");
     assert.deepEqual([kept(run).work?.picked, kept(run).work?.moves], ["AIACCT-team", null]);
@@ -506,11 +556,11 @@ export const Cases = casesObject({
     assert.equal(await w.refused("bo", stopRun, { run }), "run_closed");
 
     const left = await running({ over: TIPS_ITSELF }, "bo");
-    await waits(left, { for: "until", until: null });
+    await waits(left, { for: "until", until: null, by: null });
     own.transact(null, (tx) => accept(putWords(tx, kept(left), 1, "understood", "What the board paid")));
     w.here.projects.get(TIPS)?.joined.delete("bo");
     assert.equal(codeOf(await answers(left, { told: true }, "bo")), "run_closed");
-    assert.deepEqual(kept(left).end?.end, { why: "refused", code: "not_joined_participant" });
+    assert.deepEqual(kept(left).end?.end, { why: "refused", code: "not_joined_participant", by: null });
     assert.equal(w.credentials.runs.get(left)?.closed, true);
     assert.equal(wordsOf(own, kept(left), 1, "understood"), "What the board paid");
   },
@@ -522,7 +572,36 @@ export const Cases = casesObject({
       const { w, quote, answers, kept, request } = driver(state, env);
       const route = assistantRoute(w.assistant);
       const given = request();
-      const take = async (what: WorkRequest, who: Who = "ann") => codeOf(await route.take(await w.as(who), what));
+      const take = async (what: WorkRequest) => {
+        const ctx = await w.as("ann");
+        const { refused } = await requestJudge(w.assistant)(ctx)(what);
+        const runs = w.credentials.runs.size;
+        const code = codeOf(await route.take(ctx, what));
+        assert.equal(refused ?? "accepted", code, "it is judged beforehand as it is taken");
+        if (refused !== null) assert.equal(w.credentials.runs.size, runs);
+        return code;
+      };
+      // By its kind and what it concerns alone, too; and who has not joined its project is refused.
+      const { kind } = given;
+      w.now.concerns.set("PLAN-2", { project: id(TIPS) as never, limitedTo: [] });
+      for (const [who, refused] of [
+        ["ann", null],
+        ["cy", "not_joined_participant"],
+      ] as const)
+        assert.deepEqual(await requestJudge(w.assistant)(await w.as(who))({ kind, subject: "PLAN-2" as Id<string> }), {
+          ...{ part: "investigate", project: TIPS, refused },
+        });
+      // Of a project its member can't see, not even that it is kept away.
+      const hidden = id("PROJ-HIDDEN");
+      w.now.concerns.set("PLAN-4", { project: hidden as never, limitedTo: [] });
+      w.now.keptAway = { project: hidden };
+      const ofHidden = request({ subject: "PLAN-4" as Id<string> });
+      assert.deepEqual(await requestJudge(w.assistant)(await w.as("ann"))(ofHidden), {
+        ...{ part: "investigate", project: null, refused: "subject_absent" },
+      });
+      assert.equal(await take(ofHidden), "subject_absent");
+      w.now.keptAway = null;
+      assert.equal(w.credentials.minted.size, 0);
       await Promise.all([take(given), take(given)]);
       assert.equal(await take(given), "accepted");
       assert.equal(w.credentials.runs.size, 1);
@@ -553,7 +632,6 @@ export const Cases = casesObject({
 
       // What it is over is what it concerns: the project whose work that is, else the record.
       await w.ready();
-      w.now.concerns.set("PLAN-2", { project: id(TIPS) as never, limitedTo: [] });
       const question = await opened(w, "Was the audit paid for?");
       const inMine = await opened(w, "Who signed for it?", { project: MINE });
       for (const [subject, item] of [
@@ -568,14 +646,60 @@ export const Cases = casesObject({
         const opens = await w.done("ann", runOfRequest, { request: next.id });
         const { over: is } = kept(String(opens.run));
         assert.equal(is.kind === "record" ? null : is.item, item);
+        assert.equal(w.now.handedFor.at(-1), is.kind === "project" ? item : null, "whoever asks is told its project");
       }
       assert.equal(await take(request({ kind: "another_kind" as WorkRequest["kind"] })), "request_absent");
+      // The op that receives the work asked for is none of its part's, and is told among what the run may do.
+      const guide = request({ kind: GUIDE_WORK.name });
+      assert.equal(await take(guide), "accepted");
+      const { uses } = await quote({ ...over, asked: { is: "request", request: guide.id } });
+      assert.deepEqual(
+        [PART_USES.investigate, uses].map((all) => all.includes("propose_guide")),
+        [false, true],
+      );
+      // Nor is one taken over the record that no run there could read.
+      w.now.concerns.set("LINE-1", { project: null, limitedTo: [TIPS] });
+      assert.equal(await take(request({ subject: "LINE-1" as Id<string> })), "request_absent");
       const back = request();
       w.now.keptBack.add(back.id);
       assert.equal(await take(back), "request_absent");
       assert.equal((await w.done("ann", runOfRequest, { request: back.id })).run, null);
       w.now.keptAway = "team_kept_away";
       assert.equal(await take(request()), "team_kept_away");
+    },
+
+  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "a request given again has another run once the one it had has ended, and only then, and all go as one is removed":
+    async (state, env) => {
+      const { w, kept, request } = driver(state, env);
+      const ctx = await w.as("ann");
+      const given = request({ ask: { plan: "PLAN-1", reply: "the harbor ledger" } });
+      const take = async () => codeOf(await assistantRoute(w.assistant).take(ctx, given));
+      const has = async () => String((await w.done("ann", runOfRequest, { request: given.id })).run);
+      assert.equal(await take(), "accepted");
+      const first = await has();
+      await w.done("ann", stopRun, { run: first });
+      await w.settle();
+      assert.deepEqual([w.credentials.runs.size, await has()], [1, first], "none starts by itself");
+      // A stop as another was being opened: the ended one is still what is told, and the next press opens one.
+      w.credentials.now.fails = "open";
+      await assert.rejects(take());
+      w.credentials.now.fails = null;
+      assert.equal(await has(), first);
+      assert.deepEqual(await Promise.all([take(), take()]), ["accepted", "accepted"]);
+      assert.equal(await take(), "accepted");
+      const second = await has();
+      assert.notEqual(second, first);
+      assert.deepEqual([kept(first).end?.end, kept(second).work?.wait], [{ why: "stopped" }, { for: "estimate" }]);
+      assert.equal(w.credentials.runs.size, 2);
+      assert.equal(w.worker.took.length, 0);
+
+      assert.notEqual(w.keeps(ASSISTANT_PACKAGE, "harbor ledger").length, 0);
+      const ground = { ground: "unlawful_to_hold" } as const;
+      await w.done("ann", expungeFromAssistant, { what: { run: second }, ground, reason: "It names a source." });
+      assert.deepEqual(w.keeps(ASSISTANT_PACKAGE, "harbor ledger"), []);
+      assert.deepEqual(kept(second).end?.end, { why: "stopped" });
     },
 
   // canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
@@ -627,5 +751,12 @@ export const Cases = casesObject({
     );
     await w.done("ann", stopRun, { run: String(began) });
     assert.equal(await runs.stands(ctx, plan), "ready");
+    // The act done over starts none anew; its member does, by giving the request.
+    const own = { ...request(), id: run.request as WorkRequest["id"] };
+    assert.deepEqual(await runs.start(ctx, id(MINE), { id: own.id, ask }), { ok: true, value: began });
+    assert.ok((await assistantRoute(w.assistant).take(ctx, own)).ok);
+    const { run: anew } = await w.done("ann", runOfRequest, { request: own.id });
+    assert.notEqual(anew, began);
+    assert.deepEqual(kept(String(anew)).work?.wait, { for: "estimate" });
   },
 });

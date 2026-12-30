@@ -9,8 +9,10 @@ import type { Match, OccurrenceKey } from "../contract.ts";
 import { markDue } from "./acts.ts";
 import { parseMatch } from "./declare.ts";
 import { hypothesisFence } from "./fields.ts";
+import { forceReader } from "./force.ts";
 import { fieldsOf, seenHeld } from "./held.ts";
 import { triggerNamed } from "./named.ts";
+import { isNotOwed } from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { idText, memberReason, text } from "./shapes.ts";
 import { inTransaction, isMember, type ObligationsState, runIn } from "./state.ts";
@@ -63,6 +65,8 @@ export async function matchRun(
   const found = await triggerNamed(state, ctx, held, a.occurrence as OccurrenceKey, state.now());
   // canon:8ghvb1 — Undetermined is a first-class answer
   if (found.trigger === null) return refuse(found.unread.length > 0 ? "occurrence_unread" : "occurrence_unknown");
+  if (isNotOwed(state, ctx, fields, found.trigger, found.resting, forceReader(state, ctx, fields)))
+    return refuse("occurrence_unknown");
   // What the occurrence's key was made of may have gone while it was looked for.
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   if (seenHeld(state, ctx, id) === null) return refuse("obligation_unknown");

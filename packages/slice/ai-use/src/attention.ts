@@ -17,22 +17,29 @@ import { isSession } from "./owners.ts";
 import type { Running } from "./running.ts";
 import type { UseState } from "./state.ts";
 import { AI_CALL, SEEN } from "./tables.ts";
-import { hasEnded } from "./words.ts";
+import { hasEnded, LOOK } from "./words.ts";
 
 /** How long before a term takes effect it is told. */
 const SOON = 30 * DAY_MS;
+
+type Waiting = Awaited<ReturnType<Accounts.AccountsHeld["waitingOf"]>>;
 
 /** The name of one thing told once, by what it is. */
 const itemOf = (what: JsonValue): C.AttentionItem =>
   sha256(canonicalJson(what)).slice(0, 32) as string as C.AttentionItem;
 
-/** What the use of an account leaves to tell. */
-function* ofAccount(state: UseState, days: Days, held: Accounts.AiAccount): Generator<C.AiAttention> {
-  const { account } = held;
-  // canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
+/** The question of today that waits for an account's owners. */
+// canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
+function* toExplore(state: UseState, days: Days, held: Waiting["accounts"][number]): Generator<C.AiAttention> {
   const asked = askedToday(state, held, days.of(state.nowMs()));
-  if (asked !== null && asked.answer === null && asked.isTold && held.exploring === "ask_every_day")
-    yield { about: "exploring", account, question: asked.question, day: asked.day, estimate: asked.estimate };
+  if (asked === null || asked.answer !== null || !asked.isTold || held.exploring !== "ask_every_day") return;
+  const { question, day, estimate } = asked;
+  yield { about: "exploring", account: held.account, question, day, estimate };
+}
+
+/** What the use of an account leaves to tell. */
+function* ofUse(held: Accounts.AiAccount): Generator<C.AiAttention> {
+  const { account } = held;
   // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
   for (const limit of held.limits) {
     if (!limit.measurable) {
@@ -65,6 +72,14 @@ function* ofAccount(state: UseState, days: Days, held: Accounts.AiAccount): Gene
 
 const mostText = (limit: Accounts.AccountLimit): string =>
   limit.amount.in === "money" ? limit.amount.most.amount : String(limit.amount.most);
+
+/** That an account pays for the looks through limited documents, told once there is an AI on it that may do them: until
+ *  then nothing is read, and the switch says so where it stands. */
+// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+function* ofLooks(state: UseState, { account, on, uses, ais }: Accounts.AiAccount): Generator<C.AiAttention> {
+  if (on && uses.limited_look && ais.some((ai) => state.given.looksTested?.(ai) === true))
+    yield { about: "looks_on", item: itemOf(["looks_on", account]), account };
+}
 
 /** What the list says of the AIs and plans an owner's accounts are on. */
 // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
@@ -110,8 +125,10 @@ function asTold(one: Accounts.AccountWaits): C.AiAttention {
   switch (one.about) {
     // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
     case "objection": {
-      const { about, account, connecting, opening } = one;
-      return { about, item: itemOf([about, account, connecting, opening.for]), account, opening };
+      const { about, account, connecting, opening, toldOfLooks } = one;
+      // An objection to what was told before has the name it always had.
+      const what = [about, account, connecting, opening.for, ...(toldOfLooks ? [LOOK] : [])];
+      return { about, item: itemOf(what), account, opening };
     }
     // canon:m8v6tg — A refusal never names a project the caller cannot see
     case "left_list":
@@ -122,6 +139,10 @@ function asTold(one: Accounts.AccountWaits): C.AiAttention {
       return one;
   }
 }
+
+/** An AI of the team's own that needs a name at the gateway. */
+const gatewayName = (one: Catalog.CatalogNow["atGateway"][number]): readonly C.AiAttention[] =>
+  one.needs === "name" ? [{ about: "gateway_name", ai: one.ai }] : [];
 
 /** What administrators are told of the whole copy. */
 function* ofTeam(state: Running, catalog: Catalog.CatalogNow): Generator<C.AiAttention> {
@@ -146,7 +167,7 @@ function* ofTeam(state: Running, catalog: Catalog.CatalogNow): Generator<C.AiAtt
   for (const test of catalog.testsOver) yield { about: "test_done", item: itemOf(["test_done", test]), test };
   // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
   for (const one of catalog.atGateway)
-    if (one.needs === "name") yield { about: "gateway_name", ai: one.ai };
+    if (one.needs === "name") yield* gatewayName(one);
     else {
       const { gateway, aiName } = one;
       yield { about: "left_at_gateway", item: itemOf(["left_at_gateway", gateway]), gateway, aiName };
@@ -155,7 +176,31 @@ function* ofTeam(state: Running, catalog: Catalog.CatalogNow): Generator<C.AiAtt
   if (catalog.retestsOffSince !== null) yield { about: "retests_off", since: catalog.retestsOffSince };
 }
 
-/** Everything for the caller, the same thing said once though it concerns several of their accounts. */
+/** The same thing said once, though it concerns several of the caller's accounts. */
+function once(all: readonly C.AiAttention[]): readonly C.AiAttention[] {
+  const seen = new Set<string>();
+  return all.filter((one) => {
+    const key = "item" in one ? one.item : canonicalJson(one as unknown as JsonValue);
+    return !seen.has(key) && seen.add(key);
+  });
+}
+
+/** What of all this an act may settle, with the caller's accounts and the list. It adds up no use, since the queue reads
+ *  it at every page. */
+export async function toSettle(state: UseState, ctx: CallContext) {
+  const days = await daysFor(state, ctx);
+  const { accounts, waits } = await state.accounts.waitingOf(ctx);
+  await state.catalog.ready();
+  const catalog = state.catalog.now();
+  const all = [
+    ...accounts.flatMap((held) => [...toExplore(state, days, held)]),
+    ...waits.map(asTold),
+    ...(ctx.sight.administers ? catalog.atGateway.flatMap(gatewayName) : []),
+  ];
+  return { waits: once(all), accounts, catalog };
+}
+
+/** Everything for the caller. */
 async function allFor(state: UseState, ctx: CallContext): Promise<readonly C.AiAttention[]> {
   const days = await daysFor(state, ctx);
   const { owned, waits } = await state.accounts.ofCaller(ctx);
@@ -163,16 +208,12 @@ async function allFor(state: UseState, ctx: CallContext): Promise<readonly C.AiA
   const catalog = state.catalog.now();
   const accounts = owned.flatMap((one) => one.accounts);
   const all: C.AiAttention[] = [
-    ...accounts.flatMap((held) => [...ofAccount(state, days, held)]),
+    ...accounts.flatMap((held) => [...toExplore(state, days, held), ...ofUse(held), ...ofLooks(state, held)]),
     ...waits.map(asTold),
     ...ofList(state, catalog, accounts),
   ];
   if (ctx.sight.administers) all.push(...ofTeam(state, catalog));
-  const seen = new Set<string>();
-  return all.filter((one) => {
-    const key = "item" in one ? one.item : canonicalJson(one as unknown as JsonValue);
-    return !seen.has(key) && seen.add(key);
-  });
+  return once(all);
 }
 
 // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for

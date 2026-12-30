@@ -21,6 +21,7 @@ import { readObservation } from "@civicsmith/slice-content";
 import { extractOf } from "@civicsmith/slice-registers";
 import type { CopyMaterial } from "@civicsmith/slice-review-copies";
 import { type Making, type Stated, thingKey } from "./making.ts";
+import { addressGiven, withoutLink } from "./quoted.ts";
 import {
   AUTHOR_UNTOLD,
   authorSupplied,
@@ -49,15 +50,17 @@ export const shownLacking = (making: Making, one: Stated) =>
 export async function materialsStated(making: Making): Promise<readonly CopyMaterial[] | null> {
   const stated: CopyMaterial[] = [];
   const unfree = await UnfreeTexts.of(making);
-  let isWhole = true;
-  for (const { material, reliedOn } of making.reach.materials) {
+  let isAll = true;
+  for (const { material, reliedOn, by } of making.reach.materials) {
     const one = making.stated(material);
+    // What a rule's outcome is worked out from is stated whole or waited for, whatever finding it serves.
+    const isWhole = reliedOn || by.includes("determination");
     // Each is asked, whatever the one before it lacks, so that all that is wanted is told at once.
-    const made = one === null ? null : await materialStated(making, one, reliedOn, unfree);
-    if (made === null) isWhole = false;
+    const made = one === null ? null : await materialStated(making, one, { reliedOn, isWhole }, unfree);
+    if (made === null) isAll = false;
     else stated.push(made);
   }
-  if (!isWhole) return null;
+  if (!isAll) return null;
   const isUnnamed = making.reach.materials.some(({ material }) => making.stated(material)?.source.withheld);
   // The order in which things came in would tell when an unnamed source's did.
   return isUnnamed ? stated.sort((a, b) => (a.sha256 < b.sha256 ? -1 : 1)) : stated;
@@ -66,14 +69,15 @@ export async function materialsStated(making: Making): Promise<readonly CopyMate
 async function materialStated(
   making: Making,
   one: Stated,
-  isRelied: boolean,
+  /** Whether a relied-on finding rests on it; and whether it may not go as its fingerprint alone. */
+  { reliedOn: isRelied, isWhole }: { readonly reliedOn: boolean; readonly isWhole: boolean },
   unfree: UnfreeTexts,
 ): Promise<CopyMaterial | null> {
-  const travels = await travelsStated(making, one, isRelied, unfree);
+  const travels = await travelsStated(making, one, isWhole, unfree);
   if (travels === null) return null;
   making.travelling.set(one.material, travels);
   // Of one that travels as its fingerprint, or by its passages, no file of its own goes along.
-  const isCarried = travels.as !== "fingerprint" && travels.as !== "passages_only";
+  const isCarried = travels.as !== "fingerprint" && travels.as !== "private_list" && travels.as !== "passages_only";
   const isInArchive = travels.as === "whole" && travels.container !== null;
   making.files.push(
     ...one.files.filter(({ is }) => is === "attestation" || (isCarried && (is !== "container" || isInArchive))),
@@ -92,7 +96,7 @@ type Alike = Pick<Material, "sha256" | "document" | "text" | "travels">;
 
 // ---- how each travels ----
 
-/** How a document or observation travels in the case. What a relied-on finding rests on, and any photo, is wanted until
+/** How a document or observation travels in the case. What a relied-on finding or a rule rests on, and any photo, is wanted until
  *  it can; anything else goes as its fingerprint alone, which its owner is told. */
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
 // canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
@@ -105,6 +109,9 @@ async function travelsStated(
   unfree: UnfreeTexts,
 ): Promise<Travels | null> {
   const { travels, material: document } = one;
+  // Before the passages of a standard that it may hold: nothing of it is quoted.
+  // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+  if (travels.as === "private_list") return { as: "private_list" };
   const cited = making.standards.get(document) ?? (await unfree.heldTo(one));
   // Where nobody can tell what stands in a file, a member opens it first, whatever finding rests on it.
   const toOpen = cited === null ? unfree.toOpen(one) : [];
@@ -130,6 +137,9 @@ async function uncitedStated(
   };
   switch (travels.as) {
     case "whole":
+      // What keeps its archive back passes, so it is waited for; an archive that stays is gone without.
+      if (isRelied && travels.is === "document" && waitsFor(travels.container))
+        return wantsOr({ want: "copy", document });
       // An archive with such a text in another of its files stays, and the document goes without it.
       return { as: "whole", container: unfree.archiveWith(one) };
     case "photo_copy":
@@ -156,17 +166,29 @@ async function uncitedStated(
       return null;
     case "cannot":
       if (travels.is === "covered") return wantsOr({ want: "cover", document, why: travels.why as never });
-      if (travels.is === "archive") return { as: "fingerprint" };
+      if (travels.is === "archive") {
+        if (isRelied && travels.why === "holds_unlooked_through") {
+          making.want({ want: "home_details_check", document });
+          return null;
+        }
+        return isRelied && travels.passes ? wantsOr({ want: "copy", document }) : { as: "fingerprint" };
+      }
       return wantsOr({ want: "other_material", document, why: travels.why });
+    case "private_list":
+      return { as: "private_list" };
     case "register_extract":
       return extractsStated(making, one);
     case "held":
-      // That it is out of use is a fault of its own (`material_not_in_use`).
-      return { as: "fingerprint" };
+      // That it is out of use is a fault of its own (`material_not_in_use`); a scan that is under way is waited for.
+      return isRelied && travels.passes ? wantsOr({ want: "copy", document }) : { as: "fingerprint" };
   }
 }
 
-/** The rows of a register's kept file that legs cite, each once. */
+const waitsFor = (
+  archive: Extract<Stated["travels"], { readonly is: "document"; readonly as: "whole" }>["container"],
+) => archive !== null && !archive.travels && archive.passes;
+
+/** The rows of a register's kept file that legs cite or rules read, each once. */
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
 async function extractsStated(making: Making, { material }: Stated): Promise<Travels | null> {
   const { moment } = making;
@@ -291,8 +313,8 @@ async function documentStated(
   const taking = { who: { member: making.creditOf(receipt.by) }, at: receipt.at };
   const giver = "named" in source ? { named: source.named } : { withheld: true as const, reason: NOT_NAMED };
   const isUnheld = rests === "no_source";
-  const origin = withheld || !isUnheld ? null : held.address;
-  making.held.set(one.material, { own: one.own, address: held.addressCut ? null : origin, entered: held.entered });
+  const address = withheld || !isUnheld ? null : held.address;
+  making.held.set(one.material, { own: one.own, address: held.addressCut ? null : address, entered: held.entered });
   const custody = !isUnheld
     ? [{ who: giver, did: GAVE, ...(withheld ? { day: null } : { at: null }) }, on({ ...taking, did: TOOK_IN })]
     : hopsStated(making, receipt);
@@ -318,8 +340,11 @@ async function documentStated(
           ? { ...undetermined, day: dayOf(authority.at) }
           : { ...undetermined, asOf: making.moment(authority.at) },
     source,
-    origin,
-    archivedCopy: archive !== undefined && "locator" in archive ? archive.locator : null,
+    origin: address === null ? null : addressGiven(one, address),
+    // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+    ...(withheld ? {} : { cutFromServed: confirmed.cutFromServed }),
+    // A copy of the archive file that a document was cut from is attested, and is no copy of the document's own.
+    archivedCopy: !confirmed.cutFromServed && archive !== undefined && "locator" in archive ? archive.locator : null,
     attestations: [...vouched, ...confirmed.shown, on({ by: "project", at: held.entered }), { by: "team" }],
     captureGrade: one.grade,
     selfAttested: isRelied ? selfAttestedOf(making, one) : null,
@@ -385,9 +410,11 @@ async function namedStated(making: Making, one: Stated, receipt: Receipt) {
   const { where } = name;
   if ("address" in where) return { named: name.value, basis: "already_public", citation: where.address } as const;
   const cited = await call(making.state.given.ops, making.ctx, heldDocument, { document: where.document });
-  return cited.ok && cited.value.address !== null
-    ? ({ named: name.value, basis: "already_public", citation: cited.value.address } as const)
-    : null;
+  if (!cited.ok || cited.value.address === null) return null;
+  const { address } = cited.value;
+  const its = making.stated(where.document);
+  const citation = its === null ? withoutLink(address) : addressGiven(its, address);
+  return { named: name.value, basis: "already_public", citation } as const;
 }
 
 /** An unnamed source of a document: withheld, how they know, what shows it genuine, and their receipts. */

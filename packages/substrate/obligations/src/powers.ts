@@ -3,6 +3,7 @@
 import { bounds, type DateTime } from "@civicsmith/found-civil-time";
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { type Actor, append, sql } from "@civicsmith/kernel-store";
 import { type AsJson, type EntityId, entityOf, type Page } from "@civicsmith/substrate-entities";
 import { type Event, eventOf } from "@civicsmith/substrate-time";
@@ -10,6 +11,7 @@ import type { HeldUse, ObligationId, PowerRead, PowerUse } from "../contract.ts"
 import { parseLink, parsePowers, parseUses } from "./declare.ts";
 import { hypothesisFence } from "./fields.ts";
 import { fieldsOf, inForceOn, periodOf, seenHeld, useCount, usesSeen } from "./held.ts";
+import { usesRemoved } from "./matched.ts";
 import { dayOf, placeOf } from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { dayBand, isCalendarDateText, memberReason, pageLimit, text } from "./shapes.ts";
@@ -64,6 +66,7 @@ export async function powersRun(
       delegation: fields.delegation,
       inForce,
       uses: useCount(state, ctx, text(held.row.id)),
+      usesRemoved: usesRemoved(state, ctx, text(held.row.id)),
     };
     // A granting portion another norm overrides on the date is displaced then, as one not in force is: neither held
     // nor undetermined.
@@ -135,7 +138,7 @@ export async function usesRun(
   ctx: CallContext,
   given: unknown,
 ): Answer<
-  Page<PowerUse>,
+  Page<PowerUse> & { readonly removed: readonly RemovedNote[] },
   "arguments_malformed" | "date_malformed" | "obligation_unknown" | "not_a_power" | "position_malformed"
 > {
   const args = parseUses(given);
@@ -156,7 +159,8 @@ export async function usesRun(
   }
   const page = uses.slice(start, start + limit);
   const last = page.at(-1);
-  return accept({ items: page, next: start + limit < uses.length && last !== undefined ? last.event : null });
+  const next = start + limit < uses.length && last !== undefined ? last.event : null;
+  return accept({ items: page, next, removed: usesRemoved(state, ctx, text(held.row.id)) });
 }
 
 /** Takes a power, an event, whether it is linked or unlinked, and a reason, and records the member's act; an unlink
@@ -217,14 +221,16 @@ export async function linkRun(
   return accept({ event: event.value.id, linked: a.linked, by: ctx.caller as Actor, at: at as Instant, reason });
 }
 
-/** The held uses of powers the call may see, of an office or of every one, oldest first, with whether more were
+/** The held uses of powers the call may see, of an office or of every one, and of the powers named where any are (one that
+ *  is none it sees has none, and isn't told of), oldest first, with whether more were
  *  held: what a member freezes into a table. Events merged into one are one use of the power, though each was linked. */
-// canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+// canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
 export function heldUsesRead(
   state: ObligationsState,
   ctx: CallContext,
   ask: {
     readonly office: EntityId | null;
+    readonly powers?: readonly ObligationId[];
     readonly from: string | null;
     readonly to: string | null;
     readonly limit: number;
@@ -238,7 +244,9 @@ export function heldUsesRead(
       ? state.rows(sql`SELECT id FROM ${OBLIGATION} WHERE modality = 'power' ORDER BY id`)
       : state.rows(sql`SELECT id FROM ${OBLIGATION} WHERE modality = 'power' AND obligor = ${ask.office} ORDER BY id`);
   const found: { readonly use: HeldUse; readonly start: number | null }[] = [];
+  const named = ask.powers === undefined ? null : new Set<string>(ask.powers);
   for (const row of rows) {
+    if (named !== null && !named.has(text(row.id))) continue;
     const held = seenHeld(state, ctx, row.id);
     if (held === null) continue;
     const office = fieldsOf(held).obligor;

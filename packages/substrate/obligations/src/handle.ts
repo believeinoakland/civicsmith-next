@@ -25,15 +25,19 @@ import type {
 } from "../contract.ts";
 import { clauseKey } from "./behind.ts";
 import { obligorBinding } from "./fields.ts";
+import { forceReader } from "./force.ts";
 import { fieldsOf, goneNow, type Held, inForceOn, seenHeld } from "./held.ts";
-import { occurrenceAtRun, startedByRun } from "./occurrence-at.ts";
+import { oneEach } from "./matched.ts";
+import { dutiesEndedRead, dutyEndedRead, occurrenceAtRun, startedByRun } from "./occurrence-at.ts";
 import { allMet, occurrencesRun } from "./occurrence-reads.ts";
 import { dayOf } from "./occurrences.ts";
 import { accept, refuse } from "./outcome.ts";
 import { overdueNowRead } from "./overdue-now.ts";
 import { heldUsesRead } from "./powers.ts";
 import { obligationOfRead, obligationRestsRead } from "./reads.ts";
+import { listRemoved, passagesRemoved } from "./removed.ts";
 import { dayBand, isWords, text, whole } from "./shapes.ts";
+import { standsOnRead } from "./stands-on.ts";
 import { ObligationsState } from "./state.ts";
 import { OBLIGATION } from "./tables.ts";
 import {
@@ -134,22 +138,28 @@ export function bindingReader(obligations: Obligations): BindingReader {
 
 /** The reader `substrate/norm-binding`'s `registerCommitmentsReader` is filled with: each standing obligation under
  *  a contract's clause that commits its obligor to the norm, as a commitment under the contract, as the call may see it,
- *  read by the norm it commits to, its clause's instrument a key or the instrument unpublished at source. */
+ *  read by the norm it commits to, its clause's instrument a key or the instrument unpublished at source; with what the call is told went of
+ *  them. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:dmshf0 — An obligation under a contract's clause binds the parties as a commitment under the contract, and a failure is never presented as unlawful unless a law or order makes it so
 export function commitmentsReader(obligations: Obligations): CommitmentsReader {
   const state = ObligationsState.of(obligations);
   return (ctx, norm: NormId) => {
     const served = state.serve();
     const out: Commitment[] = [];
-    for (const row of served.rows(
-      sql`SELECT id FROM ${OBLIGATION} WHERE commits_to = ${norm} AND withdrawn_at IS NULL ORDER BY id`,
-    )) {
+    const rows = served.rows(
+      sql`SELECT * FROM ${OBLIGATION} WHERE commits_to = ${norm} AND withdrawn_at IS NULL ORDER BY id`,
+    );
+    const removed = [...listRemoved(served, ctx, "commits_to", norm, rows)];
+    for (const row of rows) {
       const held = seenHeld(served, ctx, row.id);
       if (held === null) continue;
       const one = commitmentOf(served, ctx, held, norm);
-      if (one !== null) out.push(one);
+      if (one === null) continue;
+      out.push(one);
+      removed.push(...passagesRemoved(served, ctx, held));
     }
-    return accept(out);
+    return accept({ commitments: out, removed: oneEach(removed) });
   };
 }
 
@@ -183,6 +193,9 @@ export function obligationOf(obligations: Obligations, ctx: CallContext, id: unk
 export const obligationRests: typeof C.obligationRests = (obligations, ctx, id) =>
   obligationRestsRead(ObligationsState.of(obligations).serve(), ctx, id);
 
+export const standsOn: typeof C.standsOn = (obligations, ctx, ask) =>
+  standsOnRead(ObligationsState.of(obligations).serve(), ctx, ask);
+
 export function obligationKinds(obligations: Obligations) {
   return ObligationsState.of(obligations).names();
 }
@@ -215,6 +228,18 @@ export const changeLimits: typeof C.changeLimits = (obligations, whole, change) 
 export const startedBy: typeof C.startedBy = (obligations, ctx, source, item, asOf) =>
   startedByRun(ObligationsState.of(obligations).serve(), ctx, source, item, asOf);
 
+export const normEnded: typeof C.normEnded = (obligations, ctx, norm, due, today) =>
+  forceReader(ObligationsState.of(obligations).serve(), ctx, { source: { kind: "norm", norm, path: null } }).ended(
+    due,
+    today,
+  );
+
+export const dutyEnded: typeof C.dutyEnded = (obligations, ctx, obligation, today) =>
+  dutyEndedRead(ObligationsState.of(obligations).serve(), ctx, obligation, today);
+
+export const dutiesEnded: typeof C.dutiesEnded = (obligations, ctx, source, today) =>
+  dutiesEndedRead(ObligationsState.of(obligations).serve(), ctx, source, today);
+
 export function overdueNoticed(
   obligations: Obligations,
   ctx: CallContext,
@@ -231,15 +256,6 @@ export const overdueNow: typeof C.overdueNow = (obligations, ctx, ask) =>
 export const everyDutyMet: typeof C.everyDutyMet = (obligations, ctx, ask) =>
   allMet(ObligationsState.of(obligations).serve(), ctx, ask);
 
-export function heldUses(
-  obligations: Obligations,
-  ctx: CallContext,
-  ask: {
-    readonly office: EntityId | null;
-    readonly from: string | null;
-    readonly to: string | null;
-    readonly limit: number;
-  },
-) {
+export function heldUses(obligations: Obligations, ctx: CallContext, ask: Parameters<typeof heldUsesRead>[2]) {
   return heldUsesRead(ObligationsState.of(obligations).serve(), ctx, ask);
 }

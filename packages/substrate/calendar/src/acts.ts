@@ -14,7 +14,7 @@ export const PAGE_MAX = 500;
 export const limitOk = (limit: number): boolean => Number.isInteger(limit) && limit >= 1 && limit <= PAGE_MAX;
 
 /** Whether the caller is a member acting in their own session: a machine never holds, confirms or decides. */
-// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 export const isMember = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null;
 
 /** The entity named, where entities holds it. */

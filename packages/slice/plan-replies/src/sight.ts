@@ -2,8 +2,10 @@
 // fewer may see.
 import type { CallContext, RunId } from "@civicsmith/kernel-ops";
 import type { WorkProposalId } from "@civicsmith/kernel-work";
+import type { Reason } from "@civicsmith/slice-action";
 import { BIAS_SET_ID } from "@civicsmith/slice-bias";
-import { consequenceOf, determinationOf } from "@civicsmith/slice-determinations";
+import { consequenceOf } from "@civicsmith/slice-breach-effects";
+import { determinationOf } from "@civicsmith/slice-determinations";
 import { INQUIRY_ID, questionOf } from "@civicsmith/slice-inquiry";
 import {
   adoptedProposal,
@@ -22,13 +24,19 @@ import type * as C from "../contract.ts";
 import { type Held, planSeen, type State } from "./state.ts";
 import { isOf } from "./values.ts";
 
+/** In the place of each reason that whoever takes the proposal up writes, until they do. Nothing keeps it. */
+const NOT_WRITTEN_YET: Reason = { words: "undetermined", drafted: null };
 /** What a proposal states, as `slice/plans` takes an option that is written: every date is a new one, and the words
- *  began as no draft, since the option's origin tells whose they were. */
-export const asAsked = ({ states }: OptionProposal): OptionAsked => ({
+ *  began as no draft, since the option's origin tells whose they were. `reasons` are those a proposal leaves out. */
+export const asAsked = ({ states }: OptionProposal, reasons?: C.ReasonsLeft): OptionAsked => ({
   ...states,
+  to: states.to?.is === "undetermined" ? { is: "undetermined", why: reasons?.nobodyYet ?? NOT_WRITTEN_YET } : states.to,
   summary: { words: states.summary, drafted: null },
   detail: states.detail === null ? null : { words: states.detail, drafted: null },
-  dates: states.dates.map(({ says, basis }) => ({ date: null, says: { words: says, drafted: null }, basis })),
+  dates: states.dates.map(({ says, basis }, n) => ({
+    ...{ date: null, says: { words: says, drafted: null } },
+    basis: basis.basis === "dependency" ? { ...basis, why: (reasons?.dates[n] ?? NOT_WRITTEN_YET).words } : basis,
+  })),
 });
 
 /** In the place of a day, which names nothing. */
@@ -38,7 +46,7 @@ type Basis = OptionProposal["states"]["dates"][number]["basis"];
 function basisNames(basis: Basis): Basis | null {
   if (basis.basis === "window") return null;
   if (basis.basis === "other_side") return { ...basis, date: NO_DAY };
-  if (basis.basis === "dependency") return { ...basis, lead: 0, why: "" };
+  if (basis.basis === "dependency") return { ...basis, lead: 0 };
   if ("cites" in basis) {
     const { document } = basis.cites;
     return {
@@ -75,9 +83,9 @@ export const namesOf = ({ plan, states, from }: OptionProposal): OptionProposal 
 /** Whether a thing that a proposal was reasoned from is held and seen: a question, a determination, a norm, a
  *  consequence, or another plan of the same project. A plan of no project is none's. */
 function supportSeen(state: State, ctx: CallContext, at: PlanAt, id: string): boolean {
-  const { inquiries, determinations, norms } = state.given;
+  const { inquiries, determinations, effects, norms } = state.given;
   if (isOf(INQUIRY_ID, id)) return questionOf(inquiries, ctx, id).ok;
-  if (determinationOf(determinations, ctx, id).ok || consequenceOf(determinations, ctx, id).ok) return true;
+  if (determinationOf(determinations, ctx, id).ok || consequenceOf(effects, ctx, id).ok) return true;
   const other = planSeen(state, ctx, id);
   if (other !== null) return other.plan !== at.plan && other.project !== null && other.project === at.project;
   return normOf(norms, ctx, id as NormId).ok;
@@ -172,6 +180,11 @@ export function shown(state: State, ctx: CallContext, at: PlanAt, held: Held): C
     at: held.at as C.OptionProposed["at"],
     became:
       held.option !== null ? { option: held.option as OptionId } : held.stands === "set_aside" ? "set_aside" : null,
+    // Why may quote what the words said, and goes with them. No machine is told of it, or it would draw on it.
+    ...(held.aside === null || ctx.class === "assistant"
+      ? {}
+      : { aside: states === null ? { ...held.aside, reason: null } : held.aside }),
+    ...(held.taken === null || ctx.class === "assistant" ? {} : { taken: held.taken }),
   });
   if (held.option !== null) {
     const now = adoptedProposal(state.given.plans, ctx, held.option as OptionId);

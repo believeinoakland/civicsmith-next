@@ -35,12 +35,14 @@ import {
   type Reach,
   restrictionIn,
   restrictionOf,
+  STANDS,
   shownTo,
   statement,
   textOf,
   versionRows,
   visible,
   type WriterReader,
+  widenedInSight,
 } from "./rows.ts";
 import { ADDRESSINGS, ANNOTATIONS, DELETIONS, FEED, RELEASES, RESTRICTIONS } from "./tables.ts";
 import { cutsOf, expungedOf, replacedOf } from "./tombstones.ts";
@@ -225,28 +227,39 @@ const releasesOf = (reach: Reach, bundle: string, sight: Sight | null): readonly
     Object.freeze({
       bundle: bundle as Id<string>,
       restrictedTo: shownTo(sight, restrictionIn(row.projects)) ?? [],
-      ownerOf: row.owner_of === "" ? null : (String(row.owner_of) as Id<string>),
+      ownerOf: row.owner_of === "" ? null : (shownTo(sight, [String(row.owner_of) as Id<string>])?.[0] ?? null),
       by: String(row.by_actor) as Actor,
       at: String(row.at) as Instant,
       reason: String(row.reason),
     }),
   );
 
-/** Each time the bundle was restricted after its creation, the last first, naming only the projects the sight sees. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-const restrictionsOf = (reach: Reach, bundle: string, sight: Sight | null): readonly RestrictionEntry[] =>
-  query(
+/** Each time the bundle was restricted after its creation, or its restriction widened, the last first, naming only the
+ *  projects the sight sees: of a widening those it added. One that would name none is left out, since it would tell that
+ *  there is a project the reader doesn't see; but a restriction of a bundle released since is told as it was. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+// canon:m3nb22 — A count is a disclosure
+function restrictionsOf(reach: Reach, bundle: string, sight: Sight | null): readonly RestrictionEntry[] {
+  const released = restrictionOf(reach, bundle) === null;
+  return query(
     reach,
     sql`SELECT * FROM ${RESTRICTIONS} WHERE bundle = ${bundle} AND project IS ${reach.project} AND by_actor IS NOT NULL ORDER BY turn DESC`,
-  ).map((row) =>
-    Object.freeze({
-      bundle: bundle as Id<string>,
-      restrictedTo: shownTo(sight, restrictionIn(row.projects)) ?? [],
-      by: String(row.by_actor) as Actor,
-      at: String(row.at) as Instant,
-      reason: String(row.reason),
-    }),
-  );
+  ).flatMap((row) => {
+    const added = restrictionIn(row.added);
+    const restrictedTo = shownTo(sight, added ?? restrictionIn(row.projects)) ?? [];
+    if (restrictedTo.length === 0 && !(released && added === null)) return [];
+    return [
+      Object.freeze({
+        bundle: bundle as Id<string>,
+        widened: added !== null,
+        restrictedTo,
+        by: String(row.by_actor) as Actor,
+        at: String(row.at) as Instant,
+        reason: String(row.reason),
+      }),
+    ];
+  });
+}
 
 // canon:qa6me6 — An edge is written on the object that depends on its target
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
@@ -353,7 +366,7 @@ export function changesAfter(
   const from = after === null ? 0 : (readPosition(key, after) ?? 0);
   const rows = query(
     reach,
-    statement`SELECT f.*, r.projects AS restricted FROM ${FEED} AS f LEFT JOIN ${RESTRICTIONS} AS r ON r.bundle = f.bundle AND NOT EXISTS (SELECT 1 FROM ${RELEASES} AS l WHERE l.bundle = r.bundle AND l.turn = r.turn) WHERE f.position > ${from} AND f.project IS ${reach.project} AND ${inSight(ctx.sight, "f.bundle")} ORDER BY f.position LIMIT ${size}`,
+    statement`SELECT f.*, r.projects AS restricted FROM ${FEED} AS f LEFT JOIN ${RESTRICTIONS} AS r ON r.bundle = f.bundle AND ${STANDS} WHERE f.position > ${from} AND f.project IS ${reach.project} AND ${inSight(ctx.sight, "f.bundle")} AND ${widenedInSight(ctx.sight)} ORDER BY f.position LIMIT ${size}`,
   );
   const writerOf = writerReader(hold.kernel);
   const changes = rows.map((row) =>
@@ -372,6 +385,6 @@ export function changesHeld(kernel: Kernel, reach: Reach, from: number, size: nu
   const writerOf = writerReader(kernel);
   return query(
     reach,
-    sql`SELECT f.*, r.projects AS restricted FROM ${FEED} AS f LEFT JOIN ${RESTRICTIONS} AS r ON r.bundle = f.bundle AND NOT EXISTS (SELECT 1 FROM ${RELEASES} AS l WHERE l.bundle = r.bundle AND l.turn = r.turn) WHERE f.position > ${from} AND f.project IS ${reach.project} ORDER BY f.position LIMIT ${size}`,
+    statement`SELECT f.*, r.projects AS restricted FROM ${FEED} AS f LEFT JOIN ${RESTRICTIONS} AS r ON r.bundle = f.bundle AND ${STANDS} WHERE f.position > ${from} AND f.project IS ${reach.project} ORDER BY f.position LIMIT ${size}`,
   ).map((row) => changeOf(row, Number(row.position), restrictionIn(row.restricted), writerOf));
 }

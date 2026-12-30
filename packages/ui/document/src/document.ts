@@ -3,6 +3,8 @@
 import { foreignCodeWord } from "@civicsmith/edge-words";
 import {
   type Ask,
+  askAsked,
+  askedHere,
   called,
   each,
   heading,
@@ -16,6 +18,7 @@ import {
   type Screen,
   said,
   screenAddress,
+  section,
   state,
   taken,
   together,
@@ -27,11 +30,12 @@ import { whyHere } from "./brought.ts";
 import { passagesMarked, questionsIn, whatCitesIt } from "./cited.ts";
 import { cameFrom, matchedWith, removedForGood, thisCopy } from "./keeping.ts";
 import { carriedLinks } from "./links.ts";
+import { lookedThrough } from "./looked.ts";
 import { rereadAsked } from "./mending.ts";
 import { isMatch, itNames, namedIds, namedIn } from "./naming.ts";
 import { citations, legsAsked } from "./newer.ts";
 import { OPS } from "./ops.ts";
-import { AT, FIND, isProject, namedAs, pageAt, space, standingOf, withProjects } from "./parts.ts";
+import { AT, FIND, isProject, namedAs, pageAt, space, standingOf, wentFrom, withProjects } from "./parts.ts";
 import { documentsFound, subjectsFound, themesFound } from "./picking.ts";
 import { isBeside, readFrom, readIt, UNITS } from "./reading.ts";
 import { fingerprint, recordOfCopy } from "./record.ts";
@@ -89,6 +93,28 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
         : [look(OPS.heldAt, { at: { address }, after: pageAt(turnedIn(memory, "versions")), limit: PAGE })],
     ),
     limits: each(look(OPS.heldDocument, { document }), ({ limitedTo }) => (limitedTo ?? []).map(standingOf)),
+    confided: each(look(OPS.heldDocument, { document }), ({ limitedTo }) =>
+      limitedTo === null
+        ? []
+        : [
+            withProjects(look(OPS.limitedDocuments, { document, mine: false, after: null, limit: 1 }), ({ items }) =>
+              items.flatMap((one) => one.limitedTo),
+            ),
+          ],
+    ),
+    looked: lookedThrough(document),
+    askedWork: askAsked({ kind: "document", id: document }, memory.askedWork),
+    ...(memory.confiding === "share" && {
+      ownProjects: look(OPS.ownProjects, {}),
+      bearings: look(OPS.limitedBearings, { document }),
+      listed: each(look(OPS.directory, { after: null, limit: PAGE }), () =>
+        memory.listedOn.map((after) => look(OPS.directory, { after, limit: PAGE })),
+      ),
+    }),
+    ...(memory.confiding === "hand" &&
+      memory.handle !== null && {
+        members: look(OPS.membersByHandle, { beginning: memory.handle || null, after: null, limit: PAGE }),
+      }),
     // A member learns that a later state is held as soon as somebody says what the figures here are.
     // canon:y353p0 — Alive means live: what changes shows promptly, unless the update would disrupt the member
     brought: each(refreshed(look(OPS.whyBroughtIn, { documents: [document] })), ([why]) =>
@@ -154,6 +180,10 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
     names: each(look(OPS.resolutionsFor, { document }), (names) =>
       names.some(isMatch) ? [look(OPS.labelsOf, { ids: namedIds(names).slice(0, LABELS) })] : [],
     ),
+    namesWent: look(OPS.referencesRemoved, { document }),
+    figuresWent: taken(look(OPS.factsRemoved, { document }), ({ removed }) => removed),
+    tablesWent: taken(look(OPS.tablesRemoved, { document }), ({ removed }) => removed),
+    datesWent: look(OPS.datesRemoved, { document }),
     drawn: each(
       look(OPS.connectionsOf, { of: document, after: pageAt(turnedIn(memory, "drawn")), limit: ASKED_ABOUT }),
       ({ items }) => others(documentsAt(drawnHere(items), document)),
@@ -222,6 +252,20 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
   };
 }
 
+/** That a figure, a table or a date read from it went. This page lists none of these, so it is told once, at its head. */
+function readingsWent(view: DocumentView): View {
+  const { figuresWent, tablesWent, datesWent } = view.readings;
+  const all = [figuresWent, tablesWent, datesWent];
+  const untold = all.find(({ is }) => is === "refused" || is === "unreached");
+  return together(
+    wentFrom(
+      view,
+      all.flatMap((one) => (one.is === "read" ? one.value : [])),
+    ),
+    untold === undefined ? null : state(untold, () => null),
+  );
+}
+
 /** The document's name, with what it is, when it came in and from where. */
 // canon:7nyfjr — A heading that names a thing explains that thing first; one element carries one explanation
 function headed({ readings: { document, text } }: DocumentView): View {
@@ -242,6 +286,13 @@ function headed({ readings: { document, text } }: DocumentView): View {
     name === "" ? "screen.intake.no-name" : { thing: written(name), card: [said("screen.intake.document-card")] },
     says,
   );
+}
+
+/** What was asked for about it, which nothing on this page asks for. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+function askedAbout(view: DocumentView): View | null {
+  const asked = askedHere(view, { but: [] });
+  return asked === null ? null : section("screen.shell.asked-besides", asked);
 }
 
 /** The ways to looking through it, for whatever the member came from, and to the public registers, for the project they
@@ -299,6 +350,7 @@ export const document: Screen<Reads, Memory> = {
           atItsHead(view, held),
           whyHere(view, held),
           howItStands(view, held),
+          readingsWent(view),
           senderWrote(held),
           waysFrom(view),
           readIt(view, held),
@@ -314,6 +366,7 @@ export const document: Screen<Reads, Memory> = {
           inThemes(view, held.document),
           thisCopy(view, held),
           cameFrom(view, held),
+          askedAbout(view),
         ),
       ),
     );

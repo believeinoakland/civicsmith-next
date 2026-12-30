@@ -2,12 +2,14 @@
 // judged again, says what moved since and nothing else.
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
+import type { CaseFault } from "@civicsmith/slice-case-check-forms";
 import { nameDraft } from "@civicsmith/slice-case-drafts";
 import { readyEvidence } from "@civicsmith/slice-case-evidence";
+import { sayHowTheyDiffer } from "@civicsmith/slice-contradiction-acts";
 import { declareBar } from "@civicsmith/slice-project-stances";
 import { declareStake } from "@civicsmith/slice-public-read";
 import { drawCaseId } from "@civicsmith/slice-publication";
-import { acknowledgeStatement, draftFor } from "@civicsmith/slice-review-copies";
+import { acknowledgeStatement, commentOnDraft, draftFor } from "@civicsmith/slice-review-copies";
 import { createEntity } from "@civicsmith/substrate-entities";
 import { holdPortion } from "@civicsmith/substrate-norms";
 import { declareTie, discloseTie } from "@civicsmith/substrate-organisations";
@@ -16,11 +18,13 @@ import { SECOND, TIPS, value, type World } from "@civicsmith/world";
 import { placed, published } from "@civicsmith/world/editions";
 import { bring, capture } from "@civicsmith/world/intake-capture";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
+import { lettersOf, passageGone } from "@civicsmith/world/letters";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { conflict } from "@civicsmith/world/slice-contradiction";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import { caseDraftsOf, reviewCopiesOf } from "@civicsmith/world-drafts";
 import * as C from "../../contract.ts";
+import { composerOf } from "../../src/composer.ts";
 import type { State } from "../../src/state.ts";
 import { composed, drafted, finding, judged, kept, normOf, wants, worded, written } from "./support.ts";
 import { checksOf, slotsOf, world } from "./world.ts";
@@ -115,6 +119,42 @@ export const Cases = casesObject({
       );
     },
 
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "that what resolved a conflict went with a letter's old file is told beside the finding, and is no part of what is acknowledged":
+    async (state, env) => {
+      const w = world(state, env);
+      lettersOf(w);
+      const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      const { document: letter } = await capture(w, "https://port.example.gov/letter", "One was of pier two.");
+      const [one, other] = [await finding(w, [document]), await finding(w, [document], {}, "It was put to a vote")];
+      const claim = (question: string) => ({ claim: { question, version: "first" } });
+      const candidate = await conflict(w, claim(one), claim(other));
+      const shownBy = [{ passage: { document: letter, place: paragraph(0) } }] as const;
+      const respects = [{ respect: "scope", accepted: null, shownBy }] as const;
+      const said = { a: "Of pier one.", b: "Of pier two." };
+      await w.done("ann", sayHowTheyDiffer, { candidate, respects, words: "One was of pier two.", said });
+      await w.pass(SECOND);
+      const draft = await drafted(w, [one], [document]);
+      assert.deepEqual(wants(await composed(w, draft)), []);
+
+      const note = await passageGone(w, letter);
+      const read = async () => {
+        const made = await composed(w, draft);
+        const [want] = made.wants;
+        if (want?.want !== "conflict_acknowledged") assert.fail("it is not wanted");
+        const left = (await judged(w, made)).notices.filter(({ notice }) => notice === "rests_on_what_is_left");
+        return { left, shown: want.shown as string };
+      };
+      const { left, shown } = await read();
+      assert.deepEqual(left, [{ notice: "rests_on_what_is_left", what: { conflictsOn: one }, removed: [note] }]);
+      const act = { project: TIPS, draft, shown, of: { conflict: candidate, finding: one } };
+      await w.done("ann", C.acknowledgeForCase, act);
+      await w.settle();
+      await w.pass(SECOND);
+      assert.deepEqual(wants(await composed(w, draft)), []);
+    },
+
   // canon:10edsg — A member's own matter with a public body is helped in a hidden project of their own, and nothing about the private person is ever published
   "a member's word on their own matter stands for the case as it read, and nobody is named there as a private party":
     async (state, env) => {
@@ -175,14 +215,20 @@ export const Cases = casesObject({
     },
 
   // canon:0pq0q9 — The check covers every place a case names someone
-  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   "a person the case names without a basis is told to its owners by name, and so is where it tells what a copy covers":
     async (state, env) => {
       const w = world(state, env);
       await w.done("ann", createEntity, { kind: "person", label: "Dana Ruiz", aliases: [] });
       const text = `${MINUTES}\n\nMr. Ruiz, 123 Elm Street, Oakland, CA 94607, spoke against it.`;
-      const { document } = await capture(w, "https://port.example.gov/minutes", text);
-      const question = await finding(w, [{ document, place: paragraph(0) }]);
+      const { document } = await bring(w, text);
+      // The same address in a page that anybody could open is told by that page, which stays as it is.
+      const notice = "Meetings are held at 123 Elm Street, Oakland, CA 94607.";
+      const { document: page } = await capture(w, "https://port.example.gov/notice", notice);
+      const question = await finding(w, [
+        { document, place: paragraph(0) },
+        { document: page, place: paragraph(0) },
+      ]);
       const draft = await drafted(w, [question], [document], { covers: true });
       const says = { ...worded(question), title: "Dana Ruiz of 123 Elm Street, Oakland, CA 94607, and the lease" };
       const found = async (words: Readonly<Record<string, unknown>>) =>
@@ -305,6 +351,65 @@ export const Cases = casesObject({
     assert.deepEqual(await named("The lease of the berth"), ["Jane Doe"]);
   },
 
+  // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+  "a member's own words that accuse are told with the words, to whoever reads the draft, and by the last look too":
+    async (state, env) => {
+      const w = world(state, env);
+      const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      const question = await finding(w, [{ document, place: paragraph(0) }]);
+      const draft = await drafted(w, [question], [document]);
+      const title = "How the Board violated its charter";
+      const made = await composed(w, draft, {}, "ann", { ...worded(question), title });
+      const first = await judged(w, made);
+      const last = C.judgeCaseNow(checksOf(w), await w.as("ann"), made, null);
+      const told = (faults: readonly CaseFault[]) =>
+        faults.flatMap((one) => ("of" in one ? [[one.check, one.of.at, one.of.words, one.told, one.unmade]] : []));
+      const accused = [["words_accuse", "title", "violated", "readers", false]];
+      assert.deepEqual([told(first.faults), told(last.faults)], [accused, accused]);
+      assert.equal(first.ready, false);
+
+      // A copy lists it once, however many words accuse; and those of a comment, which a reader outside isn't shown, are
+      // told inside the team alone.
+      const { comment } = await w.done("bo", commentOnDraft, {
+        ...{ project: TIPS, draft, on: null },
+        text: "The Board violated its charter, and broke the law.",
+      });
+      await written(w, draft, { ...worded(question), title: `${title}, and broke the law`, comments: [comment] });
+      const whole = (await composed(w, draft)).asked.draft;
+      const drawn = value(await composerOf(checksOf(w) as unknown as State).compose(await w.as("ann"), whole));
+      const listed = drawn.missing.filter(({ check }) => check === "words_accuse");
+      assert.deepEqual(
+        listed.map((one) => [one.told, "of" in one]),
+        [
+          ["readers", false],
+          ["members", false],
+        ],
+      );
+    },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "a prepared case whose words the published record refuses since is void, and not told as held": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+    const question = await finding(w, [{ document, place: paragraph(0) }]);
+    const draft = await drafted(w, [question], [document], { role: "relied_on" });
+    await w.done("ann", readyEvidence, { project: TIPS, draft, after: null });
+    await w.done("ann", C.acknowledgeForCase, await relied(w, draft, document, "The Board publishes nothing else."));
+    await w.settle();
+    await w.pass(SECOND);
+    const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
+    const made = kept(await composed(w, draft, { as }, "ann", worded(question)));
+    await w.pass(SECOND);
+    assert.deepEqual(C.whatMoved(checksOf(w), made, null).causes, []);
+    // As one prepared before a release that knows the word.
+    const text = made.text.replaceAll("The lease of the berth", "How they violated the lease");
+    assert.notEqual(text, made.text);
+    assert.deepEqual(C.whatMoved(checksOf(w), { ...made, text }, null).causes, ["check_fails"]);
+  },
+
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
   "a name that several people have is borne out by the basis of one of them, and one within a longer name is a part of that":
     async (state, env) => {
@@ -414,10 +519,10 @@ export const Cases = casesObject({
   "what can't be stated, asked or read is a fault or a want of the case at both looks, and nothing is judged of a part left empty":
     async (state, env) => {
       const w = world(state, env);
-      const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      const { document } = await capture(w, "https://port.example.gov/minutes?sig=1", MINUTES);
       const question = await finding(w, [{ document, place: paragraph(0) }]);
       const now = async (of: C.CaseComposed | C.CaseKept) => C.judgeCaseNow(checksOf(w), await w.as("ann"), of, null);
-      // Nobody has looked through the document, so the case has no text.
+      // Nobody has looked through the document, which isn't known to have been public, so the case has no text.
       const unlooked = await composed(w, await drafted(w, [question], []), {}, "ann", worded(question));
       const first = await judged(w, unlooked);
       assert.deepEqual([unlooked.text, codes(first)], [null, ["no_relied_on_finding"]]);

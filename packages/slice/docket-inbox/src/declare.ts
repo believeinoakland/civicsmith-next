@@ -18,7 +18,7 @@ import {
   declareWorkKind,
   openProposalsShape,
   parseAcceptance,
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
   proposedShape,
@@ -56,6 +56,7 @@ export const DOCKET_INBOX_PACKAGE: PackageDeclaration<MeaningScope> = Object.fre
     [
       "kernel-store",
       "kernel-ops",
+      "kernel-passages",
       "kernel-record",
       "kernel-notice",
       "kernel-scheduler",
@@ -158,6 +159,7 @@ export const PARSE = {
     handed,
     contact: orNull(text),
   }),
+  sentToCase: parser<ArgsOf<typeof C.sentToCase>>(page),
   fileSubmission: parser<ArgsOf<typeof C.fileSubmission>>({ item: text, stated: fileStated, states: filingStated }),
   setClaimAside: parser<ArgsOf<typeof C.setClaimAside>>({
     item: text,
@@ -167,7 +169,7 @@ export const PARSE = {
   claimsSetAside: parser<ArgsOf<typeof C.claimsSetAside>>(page),
   askForResponses: parser<ArgsOf<typeof C.askForResponses>>({ case: text }),
   suggestResponse: carrying(parseProposed<C.ResponseSuggestion>, ({ proposal }) => suggestion(proposal)),
-  openSuggestedResponses: parseOpenProposalsAsked,
+  openSuggestedResponses: parseProposalsAsked,
   takeUpResponse: takingUp,
   setResponseAside: parseSettingAside,
   expungeFromDocketInbox: parser<ArgsOf<typeof C.expungeFromDocketInbox>>({
@@ -192,6 +194,7 @@ export const docketDoor: typeof C.docketDoor = look("docket_door", PARSE.docketD
 export const sendToDocket: typeof C.sendToDocket = act("send_to_docket", PARSE.sendToDocket, "reversible", {
   classes: ANYONE,
 });
+export const sentToCase: typeof C.sentToCase = look("sent_to_case", PARSE.sentToCase, null);
 export const fileSubmission: typeof C.fileSubmission = act("file_submission", PARSE.fileSubmission, "reasoned");
 export const setClaimAside: typeof C.setClaimAside = act("set_claim_aside", PARSE.setClaimAside, "reasoned");
 export const claimsSetAside: typeof C.claimsSetAside = look("claims_set_aside", PARSE.claimsSetAside, null);
@@ -225,7 +228,7 @@ export const takeUpResponse: typeof C.takeUpResponse = act("take_up_response", P
 export const setResponseAside: typeof C.setResponseAside = act(
   "set_response_aside",
   PARSE.setResponseAside,
-  "terminal",
+  "reversible",
 );
 export const expungeFromDocketInbox: typeof C.expungeFromDocketInbox = act(
   "expunge_from_docket_inbox",

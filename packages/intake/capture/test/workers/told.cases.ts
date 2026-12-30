@@ -93,7 +93,7 @@ const dueIn = (w: World) =>
 
 export const Cases = casesObject({
   // canon:7q4pf8 — A file name the member gives is the member's statement; the stored file is named from its digest
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "what is held of a document is told whole without a sight, and under one only what the call may see": async (
     state,
     env,
@@ -551,7 +551,7 @@ export const Cases = casesObject({
     assert.equal(arrivalNamed(w.capturing, id("ARRV-2026-none")), null);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "bytes that came once more from a limited document are told of, at any depth, and by no arrival": async (
     state,
     env,

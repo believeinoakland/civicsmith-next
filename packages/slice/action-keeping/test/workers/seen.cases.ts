@@ -1,10 +1,13 @@
 // Who sees an action, and what each call sees of what it names.
 import assert from "node:assert/strict";
+import { openToTeam } from "@civicsmith/intake-withholding";
 import { planStep } from "@civicsmith/slice-steps";
 import { declareRelation } from "@civicsmith/substrate-entities";
+import { recordLine } from "@civicsmith/substrate-organisations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, id, MINE, STRANGER, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
+import { lettersOf, passageGone } from "@civicsmith/world/letters";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { opened as asked } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
@@ -25,8 +28,22 @@ import {
   toldOfAction,
   writeAction,
 } from "../../contract.ts";
-import { acting, heldOf, moved, opened, recorded, said, shown, words, world, writingOf, wrote } from "./world.ts";
+import {
+  acting,
+  DAY_ZONE,
+  heldOf,
+  moved,
+  opened,
+  recorded,
+  said,
+  shown,
+  words,
+  world,
+  writingOf,
+  wrote,
+} from "./world.ts";
 
+const NOBODY = { heldBy: null, holderRemoved: [] } as const;
 const EVERY: ActionsBy = {
   ...{ project: null, kind: null, state: null, move: null, to: null, restsOn: null, basisMoved: false },
 };
@@ -209,10 +226,20 @@ export const Cases = casesObject({
     w.here.projects.get(TIPS)?.invited.add("dee");
     const args = { project: TIPS, after: null, limit: 1 };
     const first = await w.done("dee", projectActions, args);
-    assert.deepEqual(first.items, [{ action: press, kind: "other", to: { is: "press", of: outlet }, state: "active" }]);
+    assert.deepEqual(first.items, [
+      { action: press, kind: "other", label: null, to: { is: "press", of: outlet }, state: "active" },
+    ]);
     const rest = await w.done("dee", projectActions, { ...args, after: first.next, limit: 5 });
     assert.deepEqual(rest, {
-      items: [{ action: sent, kind: "records_request", to: { is: "office", office, heldBy: null }, state: "active" }],
+      items: [
+        {
+          action: sent,
+          kind: "records_request",
+          label: "request under the records act",
+          to: { is: "office", office, ...NOBODY },
+          state: "active",
+        },
+      ],
       next: null,
     });
     assert.deepEqual(await listed(w, "dee"), []);
@@ -283,6 +310,50 @@ export const Cases = casesObject({
     assert.deepEqual(await listed(w, "cy", { to: "ENT-none" }), []);
   },
   // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
+  // canon:tnxf4b — The removal of cited material is never silent
+  "whoever sees a letter is told that who held an office was read in what went from it, beside who holds it": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    lettersOf(w);
+    const office = await entity(w, "office", "Harbour Master");
+    const [before, after] = [await entity(w, "person", "Pat Doe"), await entity(w, "person", "Sam Roe")];
+    const letter = await bring(w, "Sam Roe took the office over in March.", { limitedTo: [TIPS] });
+    const holds = async (from: string, valid: readonly [string, string | null], basis: object) =>
+      w.done("ann", recordLine, {
+        ...{ kind: "holds", from, to: office, role: null, capacity: "appointed", title: null },
+        valid: { valid: { from: valid[0], to: valid[1], precision: "day", zone: DAY_ZONE } },
+        basis,
+      } as never);
+    await holds(before, ["2020-01-01", "2030-01-01"], { testimony: { author: "ann", statement: "Ann was told so." } });
+    const passage = { document: letter.document, extent: paragraph(0) };
+    await holds(after, ["2026-03-01", "2030-01-01"], { passage });
+    const action = await opened(w, office, { project: null });
+    const to = async (who: Who) => (await shown(w, action, who)).to;
+    // Two held it, as the record had it, so nobody could be named.
+    assert.deepEqual(await to("ann"), { is: "office", office, ...NOBODY });
+    const note = await passageGone(w, letter.document);
+    assert.deepEqual(await to("ann"), { is: "office", office, heldBy: before, holderRemoved: [note] });
+    assert.deepEqual(await to("cy"), { is: "office", office, heldBy: before, holderRemoved: [] });
+
+    // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+    const sent = await opened(w, office);
+    await recorded(w, sent, "sent", "2026-05-01");
+    await w.done("ann", openToTeam, { documents: [letter.document], reason: "It may be seen." });
+    const { opened: open, tells } = aboveOf(w);
+    open.set(TIPS, "team");
+    const outlined = async () => {
+      const { items } = await w.done("dee", projectActions, { project: TIPS, after: null, limit: 5 });
+      return items.map((one) => one.to);
+    };
+    assert.deepEqual(await outlined(), [{ is: "office", office, heldBy: before, holderRemoved: [note] }]);
+    tells.add(letter.document);
+    assert.deepEqual(await outlined(), [{ is: "office", office, heldBy: before, holderRemoved: [] }]);
+    tells.add(before);
+    assert.deepEqual(await outlined(), [{ is: "office", office, ...NOBODY }]);
+  },
+
   "who is told of an action: its contact, else who started it, else the owners": async (state, env) => {
     const w = world(state, env);
     const office = await entity(w, "office", "Harbour Master");

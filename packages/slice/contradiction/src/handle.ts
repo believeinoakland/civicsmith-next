@@ -5,10 +5,11 @@ import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { type Candidate, candidateHeld, isNoConflict, seesWhole, standingOf } from "./candidate.ts";
+import { shownByAny } from "./given-way.ts";
 import { FEED_MOST } from "./limits.ts";
 import { Eyes } from "./sight.ts";
 import { ContradictionState } from "./state.ts";
-import { ACT, ASKING, CHANGED, EVIDENCE, SIDE } from "./tables.ts";
+import { ACT, ASKING, CHANGED, SIDE } from "./tables.ts";
 import { limitOf } from "./values.ts";
 
 // canon:1z5vwa — A stale mark moves nothing by itself; findings resting on that side get a re-evaluation notice
@@ -56,7 +57,7 @@ const isMembers = (state: ContradictionState, { id, machine }: Candidate): boole
     sql`SELECT 1 AS held FROM ${ACT} WHERE candidate = ${id} UNION SELECT 1 FROM ${ASKING} WHERE candidate = ${id}`,
   ) !== null;
 
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const restingReader = (contradictions: C.Contradictions): RestingReader => {
   const state = ContradictionState.of(contradictions);
   return (documents, within) => {
@@ -66,10 +67,11 @@ export const restingReader = (contradictions: C.Contradictions): RestingReader =
       const limits = whole.limitedTo(side);
       return limits === null || !limits.every((project) => within.includes(project));
     };
-    const named = JSON.stringify(documents);
+    const named = JSON.stringify([...documents]);
+    const shown = JSON.stringify(shownByAny(state, documents));
     return state
       .rows(
-        sql`SELECT candidate FROM ${SIDE} WHERE document IN (SELECT value FROM json_each(${named})) UNION SELECT candidate FROM ${EVIDENCE} WHERE named IN (SELECT value FROM json_each(${named})) ORDER BY 1`,
+        sql`SELECT candidate FROM ${SIDE} WHERE document IN (SELECT value FROM json_each(${named})) UNION SELECT value FROM json_each(${shown}) ORDER BY 1`,
       )
       .flatMap((row): readonly Id<string>[] => {
         const one = candidateHeld(state, String(row.candidate));

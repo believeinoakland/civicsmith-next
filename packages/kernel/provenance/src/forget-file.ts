@@ -14,6 +14,7 @@ import {
 import type { Provenance } from "../contract.ts";
 import { holdsBytes } from "./holding.ts";
 import { Kernel, must, runIn } from "./kernel.ts";
+import { forgetDigests, uncite } from "./sources.ts";
 import {
   DETERMINATIONS,
   DIRECTIONS,
@@ -27,7 +28,8 @@ import {
 } from "./tables.ts";
 
 /** The file a document came as, once its fingerprint may not be told: a stand-in takes the place of its digest in all that
- *  is kept of the document. What was cut or made from it has receipts of its own, which go with those documents. Its list of parts goes, since each is a fingerprint too. */
+ *  is kept of the document, and nothing in the receipts of what was cut or made from it (`uncite`). Its list of parts goes,
+ *  since each is a fingerprint too. */
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 export function coverFile(
   provenance: Provenance,
@@ -52,7 +54,12 @@ export function coverFile(
       ]),
     );
   remove(REGISTER, { document });
-  for (const row of homes) must(append(own, REGISTER, covered(row)), "a home by its stand-in");
+  for (const row of homes)
+    must(
+      append(own, REGISTER, { ...covered(row), ...(row.capture === capture ? { covered: 1 } : {}) }),
+      "a home by its stand-in",
+    );
+  uncite(own, document, capture);
   const parts = runIn(own, sql`SELECT * FROM ${PARTS} WHERE document = ${document} ORDER BY write_order`);
   if (parts.some((row) => row.capture === capture)) {
     remove(PARTS, { document });
@@ -105,6 +112,12 @@ export function forgetFile(
   const receipts = runIn(
     own,
     sql`SELECT seq FROM ${RECEIPTS} WHERE document = ${document} AND capture = ${capture} ORDER BY seq`,
+  );
+  forgetDigests(
+    own,
+    document,
+    capture,
+    receipts.map(({ seq }) => Number(seq)),
   );
   for (const { seq = null } of receipts)
     for (const table of [GIVERS, DIRECTIONS, RECEIPTS])

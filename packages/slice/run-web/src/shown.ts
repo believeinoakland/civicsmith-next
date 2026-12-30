@@ -103,7 +103,7 @@ export const MAY = {
 /** Whether visiting an address that only this document holds could tell its owner who has it. It is judged by every
  *  project the document is limited to, whatever the call may see, and by what may be told to anybody at all of who gave
  *  it, since the address's owner is no member. What can't be read counts as confidential. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 function confidential(state: State, ctx: CallContext, document: Id<string>): boolean {
   const [facts] = documentFacts(state.given.capturing, [document]);
   if (facts === null || facts === undefined || facts.limitedTo !== null) return true;

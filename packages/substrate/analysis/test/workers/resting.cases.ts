@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import type { HiddenReader } from "@civicsmith/kernel-authority";
 import type { Id } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { type OutsideReader, standsOutside } from "@civicsmith/kernel-passages";
 import {
   freezeSet,
@@ -15,23 +16,22 @@ import {
 } from "@civicsmith/substrate-datasets";
 import { factsOutside, stateStanding } from "@civicsmith/substrate-money";
 import { recordAdoption } from "@civicsmith/substrate-norm-binding";
-import { declareObligation, dutiesOutside, linkUse } from "@civicsmith/substrate-obligations";
+import { declareObligation, dutiesOutside, linkUse, occurrencesOf } from "@civicsmith/substrate-obligations";
 import { releasePolicy } from "@civicsmith/substrate-policies";
 import { addParticipant, eventsOutside } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
-  acceptAnalysisProposal,
+  acceptCalculation,
   addWorkbook,
   analysesResting,
   bindWorkbookInput,
   calculationForCase,
+  calculationRemoved,
   calculationsOf,
   calculationsOutside,
   createCalculation,
   gradeFactsOf,
   noteLint,
-  openAnalysisProposals,
-  proposeToAnalysis,
   readCalculation,
   readWorkbook,
   staleSince,
@@ -59,7 +59,6 @@ import {
   payment,
   RULE,
   refusedWith,
-  requestId,
   spreadsheet,
   statedEvent,
   table,
@@ -256,7 +255,14 @@ export const Cases = casesObject({
       const letter = captured(w);
       const waiver = await statedEvent(w, letter, "waiver", "2026-02-10", [clerk]);
       await wrote(w, linkUse, { obligation: power, event: waiver.id, linked: true, reason: "It cites § 12." });
-      const uses = await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
+      const uses = await wrote(w, freezeUses, {
+        powers: null,
+        classBy: null,
+        office: null,
+        from: null,
+        to: null,
+        focus: null,
+      });
       const over = await count(w, [{ draw: drawn.key }, { table: uses.table.key }, { draw: bare.key }]);
       assert.deepEqual(behind(w, over), [
         ["n0", [one.document, testimony, exhibit].toSorted()],
@@ -282,7 +288,9 @@ export const Cases = casesObject({
     };
     const frozen = async (attestation: string | undefined) => {
       await wrote(w, addParticipant, { ...subject, attestation });
-      return (await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null })).table.key;
+      return (
+        await wrote(w, freezeUses, { powers: null, classBy: null, office: null, from: null, to: null, focus: null })
+      ).table.key;
     };
     const key = await frozen(waiver.attestations[0]?.id);
     const over = await counted(w, { table: key });
@@ -326,7 +334,7 @@ export const Cases = casesObject({
       );
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
   "a table and what is computed over it alone go with its document, and count where something outside cites them":
     async (s) => {
@@ -339,7 +347,7 @@ export const Cases = casesObject({
       assert.deepEqual(resting(w, one.document), [citing]);
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   "a calculation rests on the document of each thing it names, unless nobody outside sees another of them": async (
     s,
@@ -366,7 +374,7 @@ export const Cases = casesObject({
     assert.deepEqual(resting(w, read), [paid]);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a table another document shows whole stays, and so does what is computed over it": async (s) => {
     const w = await world(s);
     const one = await held(w, 1);
@@ -378,7 +386,7 @@ export const Cases = casesObject({
     assert.deepEqual(resting(w, one.document), []);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
   "what a project not named made rests on the document, and what a hidden one that is named made does not": async (
     s,
@@ -393,7 +401,7 @@ export const Cases = casesObject({
     assert.deepEqual(resting(w, one.document), [mixed], "a project anybody may learn of shows what it made");
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:77a2gt — A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent
   "what is computed over a draw rests on each document of its set, and on every visit's testimony and exhibits": async (
     s,
@@ -427,7 +435,7 @@ export const Cases = casesObject({
     );
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:4xadaf — A workbook whose capture, or any bound source, the viewer may not see is withheld whole
   "a workbook rests on its own file and on each source bound to it": async (s) => {
     const w = await world(s);
@@ -451,7 +459,7 @@ export const Cases = casesObject({
     assert.deepEqual([resting(w, own), resting(w, source.document)], [[calculation], [calculation]]);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
   "a calculation measured against a released policy whose text stays limited is seen by nobody outside, so it rests on nothing":
     async (s) => {
@@ -470,7 +478,60 @@ export const Cases = casesObject({
       assert.deepEqual(resting(w, one.document), []);
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
+  "an occurrence that a calculation met says that it went with a letter's old file or with a document, and so does the list it stood in":
+    async (s) => {
+      const w = await world(s);
+      const follows = captured(w);
+      await expungeDocument(w, follows, { ground: "unlawful_to_hold" });
+      const { power } = await heldUses(w, ["waiver"]);
+      const letter = await held(w, 1);
+      const evidenceOf = [{ obligation: power, occurrence: await occurrenceOf(w, power) }];
+      const made = await counted(w, { table: letter.key }, { evidenceOf });
+      const fenced = await counted(w, { table: letter.key }, { evidenceOf, focus: PROJECT_A });
+      // One that rests on its letter by a payment read there, and by nothing else.
+      const billed = async (bill: string) => {
+        const source = { passage: page(bill) };
+        const fact = await payment(w, await entity(w), await entity(w), "$7.00", false, { source });
+        return await count(w, [{ moneyFacts: [fact] }], { kind: "total", recipe: null, evidenceOf });
+      };
+      const [bill, whole, ledger] = [captured(w), captured(w), await held(w, 2)];
+      const paid = [await billed(bill), await billed(whole)];
+      const all = [made, fenced, ...paid, await counted(w, { table: ledger.key }, { evidenceOf })];
+      for (const calculation of all) await wrote(w, acceptCalculation, { calculation, reason: "It is so." });
+      const told = async (ctx: CallContext) => {
+        const days = { asOf: "2026-03-09T16:00:00Z", from: null, to: null };
+        const read = await looked(w, occurrencesOf, { obligation: power, ...days }, ctx);
+        const [one] = read.occurrences;
+        const listed = { input: null, after: null, limit: 10 };
+        const { items, removed } = await looked(w, calculationsOf, { ...listed, focus: PROJECT_A }, ctx);
+        const names = (notes: readonly { readonly document: string }[]) => notes.map(({ document }) => document);
+        return [
+          one?.evidence.map(({ calculation }) => calculation as string),
+          names(one?.matchRemoved ?? []),
+          names(read.removed),
+          [items.map(({ id }) => id as string), names(removed)],
+        ];
+      };
+      assert.deepEqual(await told(w.ctx.ann), [all, [], [], [[fenced], []]]);
+      later(w, 1);
+      await givesWay(w, letter.document, follows, "the letter without a passage");
+      await givesWay(w, bill, follows, "the bill without a passage");
+      const { document } = letter;
+      for (const one of [whole, ledger.document]) await expungeDocument(w, one, { ground: "unlawful_to_hold" });
+      const both = [document, bill, whole, ledger.document].toSorted();
+      const gone = [
+        [[], both, both, [[], [document]]],
+        [[], both, both, [[], []]],
+      ];
+      assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], gone);
+      later(w, 1);
+      await fireOnce(w);
+      assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], gone, "told alike once it is taken");
+    },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
   "a calculation rests on its document where an obligation that stays is left without what measured it": async (s) => {
     const w = await world(s);
@@ -486,13 +547,20 @@ export const Cases = casesObject({
     assert.deepEqual(resting(w, one.document, PROJECT_A, going), [], "the obligation goes with it");
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:8ghvb1 — Undetermined is a first-class answer
   "what is computed over a frozen table of uses rests on each event, and nothing is told where how one stands can't be":
     async (s) => {
       const w = await world(s);
       const { events } = await heldUses(w, ["waiver", "discretion"]);
-      const uses = await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
+      const uses = await wrote(w, freezeUses, {
+        powers: null,
+        classBy: null,
+        office: null,
+        from: null,
+        to: null,
+        focus: null,
+      });
       const made = await counted(w, { table: uses.table.key });
       const doc = captured(w);
       const saying =
@@ -509,7 +577,14 @@ export const Cases = casesObject({
       const only = await attested(w, events[0]?.id ?? "", "2026-02-10");
       const subject = { event: events[0]?.id, entity: await entity(w), role: "subject", vote: null };
       await wrote(w, addParticipant, { ...subject, attestation: only.attestation });
-      const told = await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
+      const told = await wrote(w, freezeUses, {
+        powers: null,
+        classBy: null,
+        office: null,
+        from: null,
+        to: null,
+        focus: null,
+      });
       const documents = [only.document as Id<string>];
       const how = calculationsOutside(
         w.analysis,
@@ -524,7 +599,7 @@ export const Cases = casesObject({
       assert.deepEqual([await over(uses.table.key), await over(told.table.key)], ["loses", "goes"]);
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
   "what is computed over a table resolved through a crosswalk rests on the crosswalk's document": async (s) => {
     const w = await world(s);
@@ -571,7 +646,6 @@ export const Cases = casesObject({
   "what was computed over an expunged document is gone, by whatever way it rested on it, and its question and acts stay":
     async (s) => {
       const w = await world(s);
-      w.fakes.suggesting.add("ann");
       const rows = (name: string) => {
         const { sql } = s.storage;
         const [table] = sql
@@ -584,7 +658,7 @@ export const Cases = casesObject({
         later(w, 1);
         await fireOnce(w);
       };
-      /** What of these is still held of a calculation, or of a proposal. */
+      /** What of these is still held of a calculation. */
       const left = (id: string) =>
         ["computed_row", "held_json", "workbook"].filter((name) => JSON.stringify(rows(name)).includes(id));
       const inDocument = captured(w);
@@ -620,9 +694,6 @@ export const Cases = casesObject({
       const { kind, sheet, cell } = found;
       await wrote(w, noteLint, { calculation: book.calculation, kind, sheet, cell, note: "Typed so." });
       const read = await held(w, 1);
-      const types = { table: read.key, columns: COLUMNS };
-      const propose = (proposal: unknown) => act(w, proposeToAnalysis, { request: requestId(1), proposal } as never);
-      value(await propose({ types }));
       const bound = { calculation: book.calculation, sheet: "Moorings", range: "A1" };
       const binding = await wrote(w, bindWorkbookInput, { ...bound, source: { table: read.key, range: "A2" } });
 
@@ -636,10 +707,8 @@ export const Cases = casesObject({
       assert.deepEqual([stays?.question, stays?.author, stays?.result_key], ["How many?", "ann", ""]);
       assert.equal(rows("calc_evidence").length, 1);
 
-      // A table goes from what was computed over it or proposed of it, a workbook that it was bound to with it.
-      assert.equal(rows("%proposal").length, 1);
+      // A table goes from what was computed over it, a workbook that it was bound to with it.
       await expunged(read.document);
-      assert.equal(rows("%proposal").length, 0);
       assert.deepEqual(left(book.calculation), ["workbook"]);
       const went = value(staleSince(w.analysis, w.ctx.ann, null, 100)).items;
       assert.equal(went.find(({ calculation }) => calculation === book.calculation)?.input, binding.id);
@@ -780,7 +849,6 @@ export const Cases = casesObject({
   "what was made of a letter's file that gave way is shown to nobody from then on, is told of once and goes once no hold keeps it, while what is made of the copy stands":
     async (s) => {
       const w = await world(s);
-      w.fakes.suggesting.add("ann");
       const rows = (name: string) =>
         s.storage.sql.exec(`SELECT * FROM "meaning__substrate_analysis__${name}"`).toArray();
       const gone = async (ground: "confidential" | "unlawful_to_hold") => {
@@ -840,16 +908,11 @@ export const Cases = casesObject({
       });
       const occurrence = await occurrenceOf(w, obligation);
       const measured = await counted(w, { table: outside.key }, { evidenceOf: [{ obligation, occurrence }] });
-      const extent = { sheet: "Moorings", range: null };
-      const structure = { capture: sheet, extent, header: ["n"] };
-      value(await act(w, proposeToAnalysis, { request: requestId(1), proposal: { structure } } as never));
 
       const seen = async (ids: readonly string[]) => {
         const read = await Promise.all(ids.map((calculation) => act(w, readCalculation, { calculation })));
         return read.filter((one) => one.ok).length;
       };
-      const proposed = async () =>
-        (await looked(w, openAnalysisProposals, { request: null, after: null, limit: 10 })).items.length;
       const told = (ctx: typeof w.ctx.ann) =>
         value(staleSince(w.analysis, ctx, null, 100))
           .items.map(({ calculation, input }) => [calculation as string, input])
@@ -857,7 +920,10 @@ export const Cases = casesObject({
       /** The letters that those told of are said to have gone with. */
       const noted = (ctx: typeof w.ctx.ann) =>
         value(staleSince(w.analysis, ctx, null, 100))
-          .items.map(({ calculation, removed }) => [calculation, ...removed.map(({ document }) => document)].join(" "))
+          .items.map(({ calculation, removed }) => {
+            assert.deepEqual(calculationRemoved(w.analysis, ctx, calculation), removed);
+            return [calculation, ...removed.map(({ document }) => document)].join(" ");
+          })
           .toSorted();
       const evidence = async () => (await looked(w, readCalculation, { calculation: measured })).evidenceOf.length;
       const fired = async () => {
@@ -865,7 +931,7 @@ export const Cases = casesObject({
         assert.deepEqual((await fireOnce(w)).threw, []);
       };
       const of = (...some: readonly ReadonlyMap<string, string>[]) => some.flatMap((one) => [...one]).toSorted();
-      assert.deepEqual([await seen(made), await proposed(), await evidence()], [made.length, 1, 1]);
+      assert.deepEqual([await seen(made), await evidence()], [made.length, 1]);
       assert.ok(resting(w, outside.document)?.includes(mixed as Id<string>));
 
       // Both give way, and a hold keeps what was made of them.
@@ -875,7 +941,7 @@ export const Cases = casesObject({
       const second = await givesWay(w, enclosed, follows, file(2));
       w.litigation.stands = true;
       const isHidden = async () => {
-        assert.deepEqual([await seen(made), await proposed(), await evidence()], [0, 0, 0]);
+        assert.deepEqual([await seen(made), await evidence()], [0, 0]);
         assert.ok(!resting(w, outside.document)?.includes(mixed as Id<string>));
       };
       await isHidden();
@@ -902,7 +968,7 @@ export const Cases = casesObject({
       w.litigation.stands = false;
       later(w, 24 * 60);
       await fired();
-      assert.deepEqual([rows("gave_way"), rows("proposal")], [[], []]);
+      assert.deepEqual(rows("gave_way"), []);
       assert.equal(await seen([anew, again, measured]), 3);
       const holders = new Set(rows("held_json").map(({ holder }) => String(holder).split(" ")[0]));
       assert.deepEqual([made.filter((id) => holders.has(id)), holders.has(anew), holders.has(again)], [[], true, true]);
@@ -943,7 +1009,7 @@ export const Cases = casesObject({
 
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
   // canon:tnxf4b — The removal of cited material is never silent
-  "a workbook whose file gives way as it is read is refused, one made of the copy at that instant stands, a calculation that goes later with another document names no letter, and a target tells that what made it bind went":
+  "a workbook whose file gives way as it is read is refused, one made of the copy at that instant stands, a calculation that goes later with another document names that one, and a target tells that what made it bind went":
     async (s) => {
       const w = await world(s);
       const file = (n: number) => spreadsheet([{ name: "Moorings", rows: [[{ number: String(n) }]] }]);
@@ -1015,15 +1081,24 @@ export const Cases = casesObject({
       assert.deepEqual(
         [await read(w.ctx.ann), await read(w.ctx.bo)],
         [
-          [false, [minutes]],
-          [false, []],
+          ["undetermined", [minutes]],
+          ["undetermined", []],
         ],
       );
 
       for (const document of [two, own]) await expungeDocument(w, document, { ground: "unlawful_to_hold" });
+      // Told alike before the pass that marks it: a table that another document held went with the last of them.
+      const removed = [over, early].map((one) => calculationRemoved(w.analysis, w.ctx.ann, one));
+      assert.deepEqual(
+        removed.map((notes) => notes.map(({ document }) => document)),
+        [[two], [own]],
+      );
       await fired();
       const went = noted();
-      assert.deepEqual([await seen(over), await seen(early), went.get(over), went.get(early)], [false, false, [], []]);
+      assert.deepEqual(
+        [await seen(over), await seen(early), went.get(over), went.get(early)],
+        [false, false, [two], [own]],
+      );
     },
 
   // canon:tnxf4b — The removal of cited material is never silent
@@ -1051,6 +1126,8 @@ export const Cases = casesObject({
         for (const calculation of made) {
           const { figuresRemoved, targetRemoved } = await looked(w, readCalculation, { calculation }, ctx);
           read.push([targetRemoved, figuresRemoved].map((notes) => notes?.map(({ document }) => document)));
+          const all = [...(targetRemoved ?? []), ...(figuresRemoved ?? [])];
+          assert.deepEqual(calculationRemoved(w.analysis, ctx, calculation), all);
         }
         return read;
       };
@@ -1079,68 +1156,11 @@ export const Cases = casesObject({
       assert.ok(!JSON.stringify(kept).includes("went"), "no note is kept");
     },
 
-  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
-  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-  "a figure of a letter that a member put in the place of what was proposed goes with the letter's file, and one of the copy stays":
-    async (s) => {
-      const w = await world(s);
-      w.fakes.suggesting.add("ann");
-      const table = await held(w, 1);
-      const letter = captured(w);
-      const asked = {
-        ...{ question: "How many?", kind: "count", period: YEAR },
-        terms: { counts: "requests", population: null, definition: null, measuresOn: null },
-      };
-      const counts = {
-        inputs: [{ name: "n", ref: { table: table.key } }],
-        recipe: {
-          ...{ method: "bio-calc/1", inputs: [{ name: "n", kind: "table" }], output: "t" },
-          steps: [{ as: "t", op: "count", from: "n" }],
-        },
-      };
-      const takesUp = async (n: number, value: string) => {
-        const proposed = { request: requestId(n), proposal: { recipe: { ...asked, ...counts } } };
-        const { proposal } = await looked(w, proposeToAnalysis, proposed as never, w.ctx.assistant);
-        const read = { figure: { value, sign: "+", precision: "exact" }, cites: page(letter) };
-        const instead = {
-          ...{ ...asked, kind: "difference", inputs: [{ name: "n", ref: read }] },
-          recipe: {
-            ...{ method: "bio-calc/1", inputs: [{ name: "n", kind: "figure" }], output: "t" },
-            steps: [{ as: "t", op: "difference", a: "n", b: "n" }],
-          },
-        };
-        const taken = { uptake: "edited", content: { recipe: instead } };
-        await wrote(w, acceptAnalysisProposal, { proposal, taken, reason: "It is so." } as never);
-        return proposal as string;
-      };
-      const uptakes = () =>
-        s.storage.sql
-          .exec("SELECT holder, run FROM meaning__substrate_analysis__held_json WHERE holder LIKE '% uptake'")
-          .toArray()
-          .map(({ holder, run }) => [holder, /4217|5317/u.exec(String(run))?.[0] ?? null]);
-      const old = await takesUp(1, "4217");
-      later(w, 1);
-      const other = captured(w);
-      await expungeDocument(w, other, { ground: "unlawful_to_hold" });
-      await givesWay(w, letter, other, "the letter without a passage");
-      later(w, 1);
-      const anew = await takesUp(2, "5317");
-      assert.deepEqual((await fireOnce(w)).threw, []);
-      assert.deepEqual(
-        new Map(uptakes() as [string, string | null][]),
-        new Map([
-          [`${old} uptake`, null],
-          [`${anew} uptake`, "5317"],
-        ]),
-      );
-    },
-
   // canon:d5kpaf — An expunging leaves a tombstone, never the content
   // canon:2fvj3r — Expunging
   "no key of an expunged table stays anywhere, and the same table declared again is told of nothing that rested on it":
     async (s) => {
       const w = await world(s);
-      w.fakes.suggesting.add("ann");
       const holding = (word: string) =>
         s.storage.sql
           .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_cf%' ESCAPE '\\'")
@@ -1149,14 +1169,6 @@ export const Cases = casesObject({
           .filter((name) => JSON.stringify(s.storage.sql.exec(`SELECT * FROM "${name}"`).toArray()).includes(word));
       const read = await held(w, 1);
       const over = await counted(w, { table: read.key });
-      const types = { table: read.key, columns: [column("office"), column("closed", "boolean")] };
-      const asked = { request: requestId(1), proposal: { types } };
-      const { proposal } = value(await act(w, proposeToAnalysis, asked as never));
-      const { made } = await wrote(w, acceptAnalysisProposal, {
-        proposal,
-        taken: { uptake: "as_proposed" },
-        reason: "They are yes or no.",
-      } as never);
       const drawn = await wrote(w, recordDraw, { set: read.key, n: 1, seed: "s", question: "Was it?", focus: null });
       const visit = { draw: drawn.key, item: drawn.sample[0], testimony: account(w, "ann"), finding: "yes" };
       assert.equal((await wrote(w, recordVisit, { ...visit, exhibits: [], observedAt: null })).item, drawn.sample[0]);
@@ -1172,7 +1184,7 @@ export const Cases = casesObject({
       assert.ok(holding(read.key).length > 0);
 
       await expunged(read.document);
-      for (const key of [read.key, String(made)]) assert.deepEqual(holding(key), []);
+      assert.deepEqual(holding(read.key), []);
       assert.deepEqual([sources(read.key), sources(standIn)], [[], [read.document]]);
 
       const back = await held(w, 1);

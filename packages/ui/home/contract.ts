@@ -63,8 +63,8 @@ export const glossary: AnyScreen = defineScreen(glossaryImpl);
 export const spotChecks: AnyScreen = defineScreen(spotChecksImpl);
 
 /** How a records request works, at `/app/help/records-requests`: by the rules of the places the team chose, the laws one
- *  is made under, how long there is to answer, and what to do and what to expect, a city's faster request among it; and
- *  what Civicsmith does with one. Each stands with its source and when that was read, or with that this isn't told. What the
+ *  is made under, how long there is to answer, and what to do and what to expect; what else the law asks of the office,
+ *  a request that is answered faster and the page that takes requests; and what Civicsmith does with one. Each stands with its source and when that was read, or with that this isn't told. What the
  *  places differ on is undetermined, with what each says, and what isn't given is said not to be known. */
 // canon:kchttq — Help: How a records request works
 export const recordsRequests: AnyScreen = defineScreen(recordsRequestsImpl);

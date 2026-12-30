@@ -89,7 +89,7 @@ export function attestText(
 }
 
 /** An attestation of the caller's own, of a document they may see. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function ownAttestation(state: ContentState, ctx: CallContext, attestation: string): Attested | null {
   const found = attestedAs(state, attestation);
   if (found === null || found.by !== ctx.caller) return null;

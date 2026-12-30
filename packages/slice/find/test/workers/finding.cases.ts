@@ -6,7 +6,7 @@ import { registerRegisterFiles } from "@civicsmith/intake-text";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { createEntity, resolve } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { type FindAsk, type FoundHere, type FoundInThis, findInThis } from "../../contract.ts";
+import { type FindAsk, type FoundHere, type FoundInThis, findInThis, subjectsIn } from "../../contract.ts";
 import { docx, pdf, SCAN, workbook } from "./made.ts";
 import { type CallerName, DUES, everyRow, fakeOcr, TIPS, value, type World, world } from "./support.ts";
 
@@ -151,6 +151,21 @@ export const Cases = casesObject({
       );
       const other = await w.read("Nobody at all.\n");
       assert.deepEqual(cameOut(await find(w, [other], ["people"])), { people: "nothing" });
+
+      // The same words name every kind of entity to the package that tells what a document bears on, and are read again
+      // only once the text or the registry's names changed.
+      // canon:173kb6 — Whoever holds material limited to some projects is told of each discoverable project whose question it bears on, and can share it with those they pick
+      const named = async (was: string | null = null) =>
+        subjectsIn(w.finding, await w.as("ann"), [
+          { document: document as never, was },
+          { document: other as never, was: null },
+        ]);
+      const [first, none] = await named();
+      assert.deepEqual(first?.named?.map(({ entity }) => entity).sort(), [clerk, pat, twin].sort());
+      assert.deepEqual(none?.named, []);
+      assert.equal((await named(first?.stands))[0]?.named, null);
+      const letter = await make("body", "Clerk Stayed");
+      assert.ok((await named(first?.stands))[0]?.named?.some(({ entity }) => entity === letter));
     },
 
   // canon:r36beb — "Find in this", and browse

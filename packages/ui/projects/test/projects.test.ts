@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { codeWord } from "@civicsmith/edge-words";
 import * as review from "@civicsmith/intake-review";
+import * as withholding from "@civicsmith/intake-withholding";
 import * as authority from "@civicsmith/kernel-authority";
 import * as instance from "@civicsmith/kernel-instance";
 import * as members from "@civicsmith/kernel-members";
-import * as actionDates from "@civicsmith/slice-action-dates";
 import * as aspirationsOf from "@civicsmith/slice-aspirations";
 import * as bias from "@civicsmith/slice-bias";
 import * as caseDrafts from "@civicsmith/slice-case-drafts";
@@ -37,7 +37,6 @@ import { AT, drawn, MEMBER, yes } from "./drawn.ts";
 // canon:rzqj80 — Every use of another package names an item of its contract
 test("each op is asked for by its own name", () => {
   const ops = {
-    actions: actionDates.actions,
     ...{ ...review, ...authority, ...instance, ...aspirationsOf, ...bias, ...caseDrafts, ...docketSigning, ...find },
     ...{ ...inquiry, ...journal, ...stancesOf, ...projectsOf, ...reading, ...stepsOf, ...entities, ...ties },
     ...{ readProgression: calendar.readProgression, timeline: time.timeline, readFeed: feed.readFeed },
@@ -45,6 +44,7 @@ test("each op is asked for by its own name", () => {
     ...{ newerCopiesNoticed: citing.newerCopiesNoticed, readContent: content.readContent },
     ...{ askOfNoticed: understanding.askOfNoticed, decideNoticed: understanding.decideNoticed },
     ...{ noticedFindings: understanding.noticedFindings },
+    limitedDocuments: withholding.limitedDocuments,
     ...{ memberFacts: members.memberFacts, membersByHandle: members.membersByHandle, notes: understanding.notes },
     ...{ pairFinding: importLens.pairFinding, readRerun: importLens.readRerun, reruns: importLens.reruns },
     // Two packages have a `declareStake`: the project's is `kernel/authority`'s.
@@ -239,9 +239,14 @@ const placement = (standing: "member" | "hunch", byHandle: string, proposal: str
   at: AT,
   proposal,
 });
-const oneWith = (members: readonly object[], hunches: readonly object[], placements: readonly object[] = []) => {
+const oneWith = (
+  members: readonly object[],
+  hunches: readonly object[],
+  placements: readonly object[] = [],
+  removed: readonly object[] = [],
+) => {
   const takenOut = { placements, truncated: false };
-  const given = { theme, members, hunches, truncated: false, takenOut, removed: [] };
+  const given = { theme, members, hunches, truncated: false, takenOut, removed };
   return drawn(themes, { subject: theme.id, readings: { one: yes({ given, each: [] }) } });
 };
 
@@ -290,4 +295,13 @@ test("what was taken out of a theme stands apart, with who did it and why, and n
     assert.ok(says(`screen.themes.${key}`), key);
   assert.deepEqual(acts, []);
   assert.ok(!oneWith([], []).says("screen.themes.taken-out"));
+});
+
+// canon:tnxf4b — The removal of cited material is never silent
+test("a theme says what went from it, on its own page and where themes are listed", () => {
+  const removed = [{ went: "document", document: "INFO-9", on: "2026-12-20" }];
+  const read = yes({ theme, members: [], hunches: [], removed });
+  const listed = yes({ given: { items: [theme], next: null }, each: [read] });
+  for (const { says } of [oneWith([], [], [], removed), drawn(themes, { readings: { listed } })])
+    assert.ok(says("screen.subject.removed-with-document"));
 });

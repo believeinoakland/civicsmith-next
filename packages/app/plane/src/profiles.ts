@@ -7,11 +7,13 @@ import {
   type CombineMemo,
   type Conflict,
   combine,
+  get,
   governingZone,
   list,
   type ProfileId,
   type View,
 } from "@civicsmith/found-jurisdictions";
+import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import type { ProfilesReader, TeamZoneReader } from "@civicsmith/kernel-instance";
 
 export type Jurisdiction = { readonly view: View; readonly conflicts: readonly Conflict[] };
@@ -58,8 +60,22 @@ export function jurisdictionOf(choice: ProfilesReader, stated: TeamZoneReader) {
     const differ = jurisdiction().conflicts.flatMap(({ at }) => /^lawful_demands\[(.+?)\]/u.exec(at)?.[1] ?? []);
     return [...new Set([...listed("lawful_demands"), ...differ])];
   };
+  /** A place's own profile alone, as it was shipped, with the digest of its canonical JSON as a case carries it: what a
+   *  norm's list is read and counted by, whatever else the team has active or stated. */
+  // canon:3j86ah — A team never changes a shipped layer: it corrects a calendar fact, reports a law or deadline, and adds its own rules beside
+  const shipped = (place: string) => {
+    const profile = get(place as ProfileId);
+    const made = profile === null ? null : combine([profile.id], memo);
+    return profile === null || made?.ok !== true
+      ? null
+      : {
+          place: { view: made.view, conflicts: made.conflicts } as Jurisdiction as never,
+          sha256: sha256(canonicalJson(profile as unknown as JsonValue)),
+        };
+  };
   return {
     jurisdiction,
+    shipped,
     view,
     zone: () => governingZone(chosen(), stated(), memo),
     locale: (): string | null => {

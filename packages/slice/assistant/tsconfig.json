@@ -40,6 +40,9 @@
       "path": "../../intake/member-sign-ins"
     },
     {
+      "path": "../../intake/text"
+    },
+    {
       "path": "../../intake/withholding"
     },
     {
@@ -61,7 +64,13 @@
       "path": "../../kernel/ops"
     },
     {
+      "path": "../../kernel/passages"
+    },
+    {
       "path": "../../kernel/provenance"
+    },
+    {
+      "path": "../../kernel/record"
     },
     {
       "path": "../../kernel/scheduler"

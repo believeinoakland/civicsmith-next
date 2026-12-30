@@ -11,14 +11,14 @@ const named = (exportClass: string) =>
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 test("what explored a respect travels, what pairs are formed from as its rule, and how far a feed was read never", () => {
-  assert.deepEqual(named("never"), ["reached"]);
+  assert.deepEqual(named("never"), ["reached", "deletions_read", "gave_way"]);
   const derived = tables.filter((table) => table.derivedFrom.length > 0).map(({ name }) => String(name));
   assert.deepEqual([...contract.CONTRADICTION_REBUILD.tables].sort(), derived.sort());
   assert.ok(derived.every((name) => name.startsWith("held_")));
   const travels = tables
     .filter(({ exportClass, derivedFrom }) => exportClass !== "never" && derivedFrom.length === 0)
     .map(({ name }) => String(name));
-  assert.deepEqual(travels, ["explored", "explored_by"]);
+  assert.deepEqual(travels, ["explored", "explored_by", "gone_document", "removed_note"]);
   assert.deepEqual(Object.keys(contract.CONTRADICTION_ACTS_READINGS.tables), travels);
 });
 
@@ -41,16 +41,14 @@ test("every act is a member's at the rung its contract states, and the assistant
       .filter(({ weight }) => weight?.rung === rung)
       .map(({ name }) => String(name))
       .sort();
-  assert.deepEqual(at("reversible"), ["ask_for_judgments", "ask_for_respects", "explore_respect", "take_up_candidate"]);
-  const terminal = ["set_aside_recommendation"];
-  assert.deepEqual(at("terminal"), terminal);
-  assert.deepEqual(
-    acts
-      .filter(({ weight }) => weight?.neverUndone)
-      .map(({ name }) => String(name))
-      .sort(),
-    terminal,
-  );
+  assert.deepEqual(at("reversible"), [
+    "ask_for_judgments",
+    "ask_for_respects",
+    "explore_respect",
+    "set_aside_recommendation",
+    "take_up_candidate",
+  ]);
+  assert.deepEqual([at("terminal"), acts.filter(({ weight }) => weight?.neverUndone)], [[], []]);
   assert.equal(at("reasoned").length, acts.length - 5);
   const others = described.filter(({ nature }) => nature !== "authored");
   assert.deepEqual(

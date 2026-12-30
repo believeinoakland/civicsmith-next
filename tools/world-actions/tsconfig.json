@@ -189,6 +189,9 @@
       "path": "../../packages/slice/reevaluation"
     },
     {
+      "path": "../../packages/slice/breach-effects"
+    },
+    {
       "path": "../../packages/slice/determinations"
     },
     {

@@ -6,6 +6,8 @@ import type { Calculation, Workbook } from "@civicsmith/substrate-analysis";
 import {
   type Ask,
   act,
+  askAsked,
+  askedHere,
   bigNumber,
   called,
   facts,
@@ -18,6 +20,7 @@ import {
   moment,
   paragraph,
   type Reading,
+  type RemovedFrom,
   row,
   type Screen,
   said,
@@ -34,17 +37,18 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { askAboutRemark, askHow, askWhatColumnsHold, forWhichProject, whereItWaits } from "./calculation-asking.ts";
 import { dataOn } from "./calculation-data.ts";
 import { askDraw, askDrawsFrom, askSamples, cellSaid, drawsListed } from "./calculation-draw.ts";
-import { askLabels, chosenInLine, figureSaid, figuresShown, overSaid } from "./calculation-figures.ts";
+import { askLabels, chosenInLine, figureSaid, figuresShown } from "./calculation-figures.ts";
 import {
   aCheck,
   aNote,
   askSuggested,
+  askSuggestedFor,
   askTrial,
   aTable,
   aWorkbook,
-  DAYS_FIELD,
   type From,
   tieAnInput,
   workOut,
@@ -70,8 +74,10 @@ import {
   TYPES,
   valueSaid,
 } from "./calculation-page.ts";
+import { askProposed, proposedOn } from "./calculation-proposed.ts";
 import { recomputesOn } from "./calculation-recompute.ts";
 import { type Frame, type Frames, framesFound, sampleOn, spotCheckOn } from "./calculation-spot.ts";
+import { conditionsOf } from "./calculation-steps.ts";
 import {
   askFile,
   askTables,
@@ -105,9 +111,11 @@ import {
   pager,
   passageNamed,
   placeZone,
+  removedSaid,
   standardAt,
   type Turned,
   tableAt,
+  wentIn,
 } from "./parts.ts";
 
 const SOURCES: readonly SourceKey[] = ["table", "workbook", "cites", "photo", "sample", "account", "standing"];
@@ -117,6 +125,16 @@ const EXAMPLES = 5;
 const OVER = 50;
 /** The most of the member's own accounts that are offered for a visit. */
 const ACCOUNTS = 50;
+
+/** What went with a passage of a letter, of what a result rests on: whether its limit was in force or binds, and how its
+ *  figures stand. */
+const wentOf = ({
+  targetRemoved = [],
+  figuresRemoved = [],
+}: Pick<Calculation, "targetRemoved" | "figuresRemoved">): readonly RemovedFrom[] => [
+  ...targetRemoved,
+  ...figuresRemoved,
+];
 
 /** What it came to, large, and out of what. */
 // canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
@@ -260,9 +278,11 @@ function method(view: CalculationView, given: Calculation, names: Names, from: F
         "acts",
         opens(view, "work", "screen.calculation.work", accepted !== null),
         opens(view, "table", "screen.calculation.declare-table"),
+        opens(view, "ask", "screen.calculation.ask"),
         accepting(view, given),
       ),
       formsOn(view, from, names),
+      askedHere(view, { but: [] }),
     ),
   );
 }
@@ -322,48 +342,10 @@ const ofIts = (output: Parameters<typeof partsOfStep>[0]): ViewPart => {
   const parts = partsOfStep(output);
   return parts === null ? null : partsSaid(parts);
 };
-type Steps = NonNullable<Calculation["recipe"]>["steps"];
-/** A field of what a step reads. What a grouping measured goes by the column it measured, never by the grammar's name. */
-// canon:07x2fv — The member works it out, with the method shown and the share with its denominator
-function fieldSaid(steps: Steps, from: string, name: string): View {
-  const read = steps.find(({ as }) => as === from);
-  if (read?.op === "select" || read?.op === "span" || read?.op === "sort") return fieldSaid(steps, read.from, name);
-  if (read?.op !== "group" || read.measure.op !== name) return called(name);
-  return read.measure.op === "count"
-    ? said(codeWord("calc", "count"))
-    : fieldSaid(steps, read.from, read.measure.field);
-}
-/** What a step asked of a row, as its recipe has it. */
-const conditionsOf = ({ recipe }: Calculation, step: string): readonly ViewPart[] => {
-  const steps = recipe?.steps ?? [];
-  const one = steps.find(({ as }) => as === step);
-  if (one?.op === "select")
-    return one.where.map(({ field: name, test, value }) =>
-      inLine(
-        name === DAYS_FIELD ? said("screen.calculation.days-between") : fieldSaid(steps, one.from, name),
-        said(`screen.calculation.test-${test}`),
-        called(Array.isArray(value) ? value.join(" – ") : String(value)),
-      ),
-    );
-  if (one?.op === "span") return [inLine(called(one.start), called(one.end), said(codeWord("calc", one.unit)))];
-  if (one?.op === "group")
-    return [
-      inLine(
-        one.measure.op === "count" ? null : fieldSaid(steps, one.from, one.measure.field),
-        said(codeWord("calc", one.measure.op)),
-        together(
-          said("screen.calculation.group-by"),
-          gapless,
-          inLine(one.over === undefined ? null : overSaid(one.over), ...one.by.map((name) => called(name))),
-        ),
-      ),
-    ];
-  return one?.op === "sum" ? [fieldSaid(steps, one.from, one.field)] : [];
-};
-
 const formsOn = (view: CalculationView, from: From | null, names?: Names): ViewPart => {
   const { form } = view.memory;
   if (form === "work") return section("screen.calculation.work", workOut(view, from, names));
+  if (form === "ask") return section("screen.calculation.ask", askHow(view, from));
   if (form === "table") return section("screen.calculation.declare-table", aTable(view));
   return form === "workbook" ? section("screen.calculation.add-workbook", aWorkbook(view)) : null;
 };
@@ -443,6 +425,10 @@ function workbookOn(view: CalculationView, whole: Calculation, { given, names }:
     // canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
     subsection(
       "screen.calculation.lint",
+      lint.length === 0 ? null : layout("acts", opens(view, "remarks", "screen.calculation.ask-remarks")),
+      lint.length === 0 || view.memory.form !== "remarks"
+        ? null
+        : together(note("screen.calculation.ask-remarks-says"), whereItWaits(view), forWhichProject(view)),
       lint.length === 0
         ? note("screen.calculation.lint-none")
         : layout(
@@ -469,6 +455,7 @@ function workbookOn(view: CalculationView, whole: Calculation, { given, names }:
                         : { calculation, kind, sheet, cell, note: words };
                     },
                   }),
+                  view.memory.form === "remarks" ? askAboutRemark(view, { calculation, kind, sheet, cell }) : null,
                 ),
               }),
             ),
@@ -591,31 +578,34 @@ function drawsOver(view: CalculationView, is: Calculation, frames: Frames): View
 }
 
 /** What was worked out from the same thing, each leading to its own page. */
-const overThis = ({ readings, memory, remember }: CalculationView): View =>
+const overThis = ({ readings, memory, remember, liking }: CalculationView): View =>
   section(
     "screen.calculation.over",
-    state(
-      atTimes(readings.over) ?? { is: "waiting" },
-      ({ items, next }) =>
-        together(
-          layout(
-            "sheet",
-            ...items.map((one) =>
-              row({
-                key: one.id,
-                mark: withIcon("finding"),
-                words: strong(link(calculationAt(one.id), written(one.question))),
-                end: resultSaid(one),
-                beneath: [doubtOf(one), chosenInLine(one)],
-              }),
+    together(
+      wentIn(atTimes(readings.over), ({ removed }) => removed, liking.language),
+      state(
+        atTimes(readings.over) ?? { is: "waiting" },
+        ({ items, next }) =>
+          together(
+            layout(
+              "sheet",
+              ...items.map((one) =>
+                row({
+                  key: one.id,
+                  mark: withIcon("finding"),
+                  words: strong(link(calculationAt(one.id), written(one.question))),
+                  end: resultSaid(one),
+                  beneath: [doubtOf(one), chosenInLine(one), removedSaid(wentOf(one), liking.language)],
+                }),
+              ),
             ),
+            pager("over", memory.turnedOver, next, (turnedOver) => remember({ turnedOver })),
           ),
-          pager("over", memory.turnedOver, next, (turnedOver) => remember({ turnedOver })),
-        ),
-      {
-        none: ({ items }) => items.length === 0 && memory.turnedOver.length === 0,
-        empty: note("screen.calculation.over-none"),
-      },
+        {
+          none: ({ items }) => items.length === 0 && memory.turnedOver.length === 0,
+          empty: note("screen.calculation.over-none"),
+        },
+      ),
     ),
   );
 
@@ -628,6 +618,7 @@ const tableOn = (view: CalculationView): View =>
       table.vintage === null ? null : layout("note", vintageOf(table)),
       table.supersededBy === null ? null : layout("note", newerOf(table)),
       table.unordered === null ? null : layout("note", unorderedOf(table)),
+      removedSaid([...table.editionsRemoved, ...table.standingRemoved], view.liking.language),
       dataOn(view, table, atTimes(says)),
       layout(
         "sheet",
@@ -654,8 +645,14 @@ const tableOn = (view: CalculationView): View =>
               ),
           ),
       leftOutOf(table),
-      layout("acts", opens(view, "work", "screen.calculation.work", true)),
+      layout(
+        "acts",
+        opens(view, "work", "screen.calculation.work", true),
+        opens(view, "ask", "screen.calculation.ask"),
+      ),
       formsOn(view, { table }),
+      view.memory.form === "ask" ? askWhatColumnsHold(view, table) : null,
+      askedHere(view, { but: [] }),
       overThis(view),
       spotCheckOn(
         view,
@@ -692,12 +689,20 @@ function begin(view: CalculationView, of: ReturnType<typeof ofAddress>): View {
       ? null
       : state(atTimes(readings.set) ?? { is: "waiting" }, () =>
           together(
+            set === null ? null : removedSaid(set.removed, view.liking.language),
             section(
               "screen.calculation.work",
               set === null || set.included.length === 0
                 ? note("screen.calculation.trail-empty")
                 : workOut(view, { money: set.included.map(({ fact }) => fact) }),
             ),
+            set === null || set.included.length === 0
+              ? null
+              : together(
+                  layout("acts", opens(view, "ask", "screen.calculation.ask")),
+                  memory.form === "ask" ? formsOn(view, { money: set.included.map(({ fact }) => fact) }) : null,
+                  askedHere(view, { but: [] }),
+                ),
           ),
         ),
     of.of !== "nothing"
@@ -705,8 +710,14 @@ function begin(view: CalculationView, of: ReturnType<typeof ofAddress>): View {
       : together(
           note("screen.calculation.begin"),
           // Each form opens under its button, one at a time, so that none is emptied beneath the member as another opens.
-          layout("acts", opens(view, "table", "screen.calculation.declare-table", true)),
-          view.memory.form === "table" ? formsOn(view, null) : null,
+          layout(
+            "acts",
+            opens(view, "table", "screen.calculation.declare-table", true),
+            opens(view, "ask", "screen.calculation.ask"),
+          ),
+          view.memory.form === "table" || view.memory.form === "ask" ? formsOn(view, null) : null,
+          askedHere(view, { but: [] }),
+          proposedOn(view),
           tablesHeld(view),
           section(
             "screen.calculation.samples",
@@ -766,8 +777,15 @@ export const calculation: Screen<Reads, Memory> = {
     const document = (form === "workbook" ? source.workbook : source.table).chosen?.passage.document ?? null;
     const input = of.of === "table" || of.of === "draw" ? of.id : null;
     const sample = of.of === "draw" ? of.id : draw;
-    const [suggested, trial] = [askSuggested(of), askTrial(memory)];
+    const proposed =
+      memory.proposal !== null && "recipe" in memory.proposal.proposal ? memory.proposal.proposal.recipe : null;
+    const [suggested, trial] = [
+      proposed === null ? askSuggested(of) : askSuggestedFor(proposed.inputs),
+      askTrial(memory),
+    ];
+    const about = of.of === "calculation" || of.of === "table" ? { kind: of.of, id: of.id } : memory.askedOn;
     return {
+      ...(about !== null && { askedWork: askAsked(about, memory.askedWork) }),
       ...(of.of === "calculation" && {
         read: named(look(OPS.readCalculation, { calculation: of.id }), ({ inputs }) => ({
           documents: inputs.flatMap(({ ref }) => ("figure" in ref ? [ref.cites.document] : [])),
@@ -794,10 +812,14 @@ export const calculation: Screen<Reads, Memory> = {
       ...(input !== null && {
         over: look(OPS.calculationsOf, { focus: null, input, after: after(memory.turnedOver), limit: OVER }),
       }),
-      ...((of.of === "nothing" || (form === "bind" && memory.tied === "table")) && {
+      ...((of.of === "nothing" || form === "ask" || (form === "bind" && memory.tied === "table")) && {
         tables: askTables(memory.turnedTables),
       }),
-      ...(of.of === "nothing" && { samples: askSamples(memory.turnedSamples) }),
+      ...((form === "ask" || form === "table" || form === "remarks") && { projects: look(OPS.ownProjects, {}) }),
+      ...(of.of === "nothing" && {
+        samples: askSamples(memory.turnedSamples),
+        proposed: askProposed(memory.turnedProposed),
+      }),
       ...(sample !== null && { drawn: askDraw(sample, memory.turnedThings), spot: askSpot(sample) }),
       ...((form === "work" ||
         form === "workbook" ||
@@ -805,10 +827,11 @@ export const calculation: Screen<Reads, Memory> = {
         form === "visit" ||
         form === "table" ||
         form === "data" ||
+        proposed !== null ||
         of.of === "trail") && {
         zone: placeZone(now),
       }),
-      ...((form === "work" || of.of === "trail") && {
+      ...((form === "work" || proposed !== null || of.of === "trail") && {
         ...(suggested !== null && { suggested }),
         ...(trial !== null && { trial }),
       }),
@@ -846,6 +869,7 @@ export const calculation: Screen<Reads, Memory> = {
         const frames = framesOf(view, is);
         return together(
           doubtOf(is) === null ? null : layout("note", doubtOf(is)),
+          removedSaid(wentOf(is), view.liking.language),
           is.engine === "workbook" ? note("screen.calculation.by-workbook") : cameTo(is),
           countedApart(is),
           againstTarget(is),

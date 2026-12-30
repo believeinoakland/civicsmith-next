@@ -218,7 +218,8 @@ class Look {
       const basis = basisPassage(row);
       const isGone =
         "withheld" in json<DefinitionBasis>(row.basis) || (basis.passage !== null && !this.#stands(basis.passage, row));
-      if (isGone && basisRemoved(this.#state, this.#ctx, row).length === 0) continue;
+      // Of a document that is gone it is the same whether a hold keeps the row or not: none is found by it.
+      if (isGone && !basisRemoved(this.#state, this.#ctx, row).some(({ went }) => went === "passage")) continue;
       const { passage, unchecked } = isGone ? { passage: null, unchecked: null } : basis;
       if (passage !== null && !this.#state.sees(this.#ctx, passage.document)) continue;
       const names = json<readonly Stage[]>(row.stages).map((stage) => stage.name);

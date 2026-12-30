@@ -282,6 +282,7 @@ test("a value of the right type and the wrong form is refused at its path", () =
     ["calculations[0].period.value", (facts) => Object.assign(facts["calculations"][0]["period"], { value: "soon" })],
     ["actions[0].reason", (facts) => Object.assign(facts["actions"][0], { reason: "Because" })],
     ["materials[6].travels.access", (facts) => Object.assign(facts["materials"][6]["travels"], { access: "free" })],
+    ["thinking[5].why.leftOut", (facts) => Object.assign(facts["thinking"][5]["why"], { leftOut: "it accuses" })],
     // What a leg states beside its target is that of the target's kind.
     ["chain[0].legs[5].passages", (facts) => Object.assign(facts["chain"][0]["legs"][5], { passages: [] })],
   ];
@@ -521,6 +522,18 @@ test("a case that lists parts drafted by the assistant carries one line that nam
     words["part.finding"].replace("{finding}", "lease"),
   ])
     assert.ok(line?.includes(part), part);
+});
+
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+test("a duty is due before its day and after it, and one with no day isn't said to have fallen due", () => {
+  const words = fixedWords(CASE_FORMAT);
+  const [leg] = everyForm().chain.flatMap(({ legs }) => legs.flatMap((one) => ("occurrence" in one ? [one] : [])));
+  assert.ok(leg);
+  const page = (due: typeof leg.occurrence.due) =>
+    writeCaseDocument(caseOf({ chain: [finding({ legs: [{ ...leg, occurrence: { ...leg.occurrence, due } }] })] }));
+  const [day, none] = [page(leg.occurrence.due), page(null)];
+  assert.ok(day.includes("Due: 2024-03") && !day.includes(words["label.due_none"]));
+  assert.ok(none.includes(words["label.due_none"]) && !none.includes("Due: "));
 });
 
 test("a case that would fail its checks is written, so an owner sees what is not ready", () => {

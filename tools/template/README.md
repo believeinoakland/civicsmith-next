@@ -85,7 +85,7 @@ Stood in for, not started: authority (its readers are `w.authority`, over `w.her
 
 - `startAcquisitionFamily` of `tools/world-acquisition`: `intake/text`, `intake/interpretation` and `intake/acquisition`, over what `startCaptureFamily` answered; gives `text`, `interpreting` and `acquiring`.
 - `startSourcesFamily` of `tools/world-sources`: `intake/inbox` and `intake/sources`, over what `startCaptureFamily` answered; gives `inbox` and `sources`.
-- `startAnalysisFamily` of `tools/world-analysis`: `substrate/datasets` and `substrate/analysis`, with the test of hypotheses registered; gives `datasets` and `analysis`.
+- `startAnalysisFamily` of `tools/world-analysis`: `substrate/office-acts`, `substrate/datasets` and `substrate/analysis`, with the test of hypotheses registered; gives `datasets` and `analysis`.
 - `startPublishedFamily` of `tools/world-published`: `slice/public-docket` and `slice/publication`; gives `docket` and `publication`. How a test publishes with them is in `@civicsmith/world-published/publishers`: `soundCase`, `publishCase`, `nextEntry`, `placeEntry`, and each step alone.
 - `startQuestionFamily` of `tools/world-questions`: `slice/question-keeping`, `slice/inquiry`, `slice/question-reading` and `slice/citing`, in that order; gives `inquiries`, `reading` and `citing`, the four readers to register, and `openerOf`.
 - `startContradictionFamily` of `tools/world-contradiction`: `slice/contradiction` and `slice/contradiction-acts`, with their readers registered; gives `contradictions` and `acts`.
@@ -97,6 +97,8 @@ Stood in for, not started: authority (its readers are `w.authority`, over `w.her
 **Whoever rests on a project's stances** takes `stancesOf` and `joiningOf` of `@civicsmith/world-stances`, starters like those of `tools/world` and over the same world, which start `slice/project-stances` with all it rests on; `aboveOf` stands in for what the packages above it say (how far a case opened a project, whether one is open). A test that starts `slice/projects`, which says itself whether one is open, calls `leaveLife` first. `reevaluatingOf` of `@civicsmith/world-stances/reevaluating` is `slice/reevaluation`, and `concludedFor` of `@civicsmith/world-stances/cases` a conclusion ready made. By the same three lines.
 
 **Whoever composes, prepares or signs a case** takes `caseDraftsOf`, `reviewCopiesOf` and `renditionsOf` of `@civicsmith/world-drafts`, likewise over the world of `tools/world`, which is given `forgetters: DRAFTS_FORGETTERS`; `draftOn` is a draft ready made. By the same three lines.
+
+**Whoever rests on a determination** takes `determinationsOf` of `@civicsmith/world-determinations`, over the same world; `preparedOf` stands in for the prepared cases. `@civicsmith/world-determinations/cases` is the one way to one: `ruleOf` is a rule in force for an office, in the words of a published list of questions, and `judged` a determination that comes to the outcome a test names. No test above `slice/determinations` calls its acts of determining itself. By the same three lines.
 
 **Whoever rests on what an action rests on** takes `determinationsOf`, `successesOf`, `guidesOf` and the starters beneath them from `@civicsmith/world-actions`, over the same world; `preparedOf` stands in for the prepared cases. `oneOfEach` of `@civicsmith/world-actions/cases` is an office, a document, an answered question, a norm, an event and a live determination ready made, `succeeded` a success record. It starts none of the packages of actions. By the same three lines.
 

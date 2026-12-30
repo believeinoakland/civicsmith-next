@@ -9,15 +9,8 @@ import type { PieceNamed } from "@civicsmith/slice-content";
 import { gate, type ProjectGate, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
-import { CONSEQUENCE_ID, DETERMINATION_ID } from "./declare.ts";
-import {
-  type ConsequenceKept,
-  type CureKept,
-  consequenceKept,
-  cureKept,
-  type DeterminationKept,
-  determinationKept,
-} from "./kept.ts";
+import { DETERMINATION_ID } from "./declare.ts";
+import { type DeterminationKept, determinationKept } from "./kept.ts";
 import { textKept } from "./norms.ts";
 import { notesKept } from "./noted.ts";
 import type { State } from "./state.ts";
@@ -129,25 +122,6 @@ export function determinationSeen(state: State, ctx: CallContext, asked: unknown
   const eyes = kept === null ? null : eyesOn(state, ctx, kept.project, kept.norms);
   return kept === null || eyes === null ? null : { kept, eyes };
 }
-export function consequenceSeen(
-  state: State,
-  ctx: CallContext,
-  asked: unknown,
-): (Seen<ConsequenceKept> & { readonly of: DeterminationKept }) | null {
-  const id = parseId(CONSEQUENCE_ID, asked);
-  const kept = id.ok ? consequenceKept(state, id.value) : null;
-  const of = kept === null ? null : determinationSeen(state, ctx, kept.determination);
-  return kept === null || of === null ? null : { kept, eyes: of.eyes, of: of.kept };
-}
-/** A cure is seen by who sees both its determinations. To any other it is as none, so nothing tells that it is
- *  withheld. `eyes` are those on the breach's project, whose record it is. */
-export function cureSeen(state: State, ctx: CallContext, asked: unknown): Seen<CureKept> | null {
-  const kept = typeof asked === "string" ? cureKept(state, asked) : null;
-  const breach = kept === null ? null : determinationSeen(state, ctx, kept.breach);
-  const by = kept === null || breach === null ? null : determinationSeen(state, ctx, kept.by);
-  return kept === null || breach === null || by === null ? null : { kept, eyes: breach.eyes };
-}
-
 // ---- who may act ----
 
 /** The codes by which an act is refused before what it states is read. */

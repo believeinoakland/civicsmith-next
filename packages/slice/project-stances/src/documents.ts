@@ -30,7 +30,7 @@ import {
 } from "@civicsmith/kernel-record";
 import { type Actor, type ExpungeGround, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { DraftMark } from "@civicsmith/kernel-work";
-import type { AppliedStatement, Bar, OfficeAnswer } from "@civicsmith/slice-basis";
+import type { AppliedStatement, Bar } from "@civicsmith/slice-basis";
 import type { LensFingerprint, LensStamp, StatementRef } from "@civicsmith/slice-bias";
 import type { LegKey } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
@@ -61,10 +61,6 @@ export type ActBody =
       readonly did: "concluded";
       readonly version: VersionNamed;
       readonly falsifier: FalsifierWritten;
-      /** What was answered of an office, `null` where nothing was to be asked; none in an act older than the asking. */
-      readonly againstOffice?: OfficeAnswer<Words> | null;
-      /** What the legs that this answer names rest on, by which it is known who may be told of it. */
-      readonly officeNames?: readonly Id<string>[];
       readonly comment: Words | null;
       readonly lens: LensStamp;
       readonly settled: readonly string[];
@@ -216,19 +212,14 @@ export function stanceOn(state: State, project: Id<string>, question: string): S
   return stanceRead(state, project, { bundle: String(row.bundle) as C.StanceId, question: question as Id<string> });
 }
 
-/** The things that the legs an act names rest on. */
-export const thingsRested = (act: ActKept): readonly Id<string>[] =>
-  act.did === "applied" ? act.names : act.did === "concluded" ? (act.officeNames ?? []) : [];
-
 /** What an act's file names that a reader of the bundle must see to be given it: the question of its stance, the sets of
- *  the lens, and what the legs name that a statement was applied to or an answer on an office rests on. */
+ *  the lens, and what the leg names that a statement was applied to. */
 export const filesName: FileReferencesReader = ({ path, text }) => {
   if (actAt(path) === null) return null;
   const act = JSON.parse(text) as ActKept;
   const lens = act.did === "concluded" || act.did === "looked_again" ? act.lens.lens : null;
   const named = [
-    ...(act.did === "applied" ? [act.statement.set] : []),
-    ...thingsRested(act),
+    ...(act.did === "applied" ? [act.statement.set, ...act.names] : []),
     ...(lens?.inForce === true ? lens.sets.map(({ set }) => set) : []),
   ];
   return [...(act.question === null ? [] : [act.question]), ...new Set(named)].map((id) => ({ id }));

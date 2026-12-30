@@ -1,9 +1,10 @@
 // What the assistant, or a member for others, proposes: a document to watch, a request to plant or a sweep to draft. Each
-// is held apart, fetching nothing, until a member takes it up as their own act or sets it aside.
+// is held apart, fetching nothing, until a member takes it up as their own act or sets it aside; one set aside may be taken
+// up later.
 
 import { keepBrowser } from "@civicsmith/intake-fetch";
 import type { CapabilityMissing, NotASession, NotJoined } from "@civicsmith/kernel-authority";
-import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
@@ -13,11 +14,12 @@ import {
   judgeUptake,
   newProposalId,
   type OpenProposal,
-  type OpenProposalsAsked,
   type ProposalHeld,
   type ProposalSetAside,
+  type ProposalsAsked,
   type Proposed,
   type RouteAbsent,
+  type SetAside,
   type SettingAside,
   type WorkProposalId,
   type WorkRequestId,
@@ -58,7 +60,7 @@ export async function askForStanding(
   if (joined !== null) return refuse(joined);
   const wrong = unfitReason(asked.gather);
   if (wrong !== null) return wrong;
-  const request = await askForWork(state.given.work, ctx, STANDING_WORK, asked, null);
+  const request = await askForWork(state.given.work, ctx, STANDING_WORK, asked, asked.project as Id<string> | null);
   if (request.ok) return request;
   if (request.code === "kind_not_asked")
     throw new TypeError("sweeps: its kind of work was not bound with the hold it was given");
@@ -79,13 +81,27 @@ function judged(
   return joined === "project_unknown" ? refuse(joined) : accept(true);
 }
 
+/** A proposal as it is held: the assistant's is for the project its run is over, by the run and never by what it says,
+ *  since its words may tell of that project; a member's own is as they say. `null` for a sweep from a run over none, since
+ *  a sweep is always some project's. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+function heldFor(ctx: CallContext, sent: StandingProposal): StandingProposal | null {
+  if (ctx.class !== "assistant") return sent;
+  const project = ctx.run?.context.kind === "project" ? ctx.run.context.item : null;
+  if (sent.of !== "sweep") return { ...sent, project };
+  return project === null ? null : { ...sent, project };
+}
+
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 export async function proposeStanding(
   state: SweepsState,
   ctx: CallContext,
-  { request, proposal }: Proposed<StandingProposal>,
+  sent: Proposed<StandingProposal>,
 ): Promise<Outcome<ProposalHeld, StandingRefused | ReasonMalformed>> {
+  const { request } = sent;
+  const proposal = heldFor(ctx, sent.proposal);
+  if (proposal === null) return refuse("project_unknown");
   const fit = judged(state, ctx, proposal);
   if (!fit.ok) return fit;
   const wrong = unfitReason(proposal.why);
@@ -107,30 +123,44 @@ export const seesProposal = (state: SweepsState, ctx: CallContext, row: Row): bo
   (row.project === null || seesProject(ctx, String(row.project))) &&
   (row.document === null || seesDocument(state, ctx, String(row.document)));
 
-/** A proposal still to be decided that the call may see, or `null`. */
-function undecided(state: SweepsState, ctx: CallContext, id: string): Row | null {
-  const row = state.row(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id} AND uptake IS NULL AND aside_by IS NULL`);
+/** A proposal that the call may see and take up, set aside or not, or `null`. */
+function untaken(state: SweepsState, ctx: CallContext, id: string): Row | null {
+  const row = state.row(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id} AND uptake IS NULL`);
   return row !== null && seesProposal(state, ctx, row) ? row : null;
 }
 
+/** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody
+ *  did. */
+const asideOf = (row: Row): Pick<OpenProposal<StandingProposal>, "aside" | "taken"> => ({
+  aside: {
+    by: String(row.aside_by) as SetAside["by"],
+    at: String(row.aside_at) as Instant,
+    reason: textOrNull(row.aside_reason),
+  },
+  ...(row.uptake === null
+    ? {}
+    : { taken: { by: String(row.taken_by) as SetAside["by"], at: String(row.taken_at) as Instant } }),
+});
+
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export async function openStandingProposals(
   state: SweepsState,
   ctx: CallContext,
-  { request, after, limit }: OpenProposalsAsked,
+  { request, after, limit, aside = false, about = null }: ProposalsAsked,
 ): Promise<Outcome<OperationsPage<OpenProposal<StandingProposal>>, PositionMalformed>> {
   // A proposal decided since is a position still.
   const last = after === null ? null : state.row(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${after}`);
   if (after !== null && (last === null || !seesProposal(state, ctx, last))) return refuse("position_malformed");
   const from = Number(last?.seq ?? Number.MAX_SAFE_INTEGER);
   const rows = state.rows(
-    sql`SELECT * FROM ${PROPOSAL} WHERE uptake IS NULL AND aside_by IS NULL AND seq < ${from} AND (${request} IS NULL OR request = ${request}) ORDER BY seq DESC`,
+    sql`SELECT * FROM ${PROPOSAL} WHERE iif(${aside ? 1 : 0}, aside_by IS NOT NULL, uptake IS NULL AND aside_by IS NULL) AND seq < ${from} AND (${request} IS NULL OR request = ${request}) ORDER BY seq DESC`,
   );
   const page = pageOf(
     rows,
     limit,
     (row): OpenProposal<StandingProposal> | null =>
-      seesProposal(state, ctx, row)
+      (about === null || about.includes(String(row.project))) && seesProposal(state, ctx, row)
         ? {
             id: String(row.id) as WorkProposalId,
             request: textOrNull(row.request) as WorkRequestId | null,
@@ -138,6 +168,7 @@ export async function openStandingProposals(
             by: String(row.proposer) as CallContext["caller"],
             machine: isSet(row.machine),
             at: String(row.made_at) as Instant,
+            ...(aside ? asideOf(row) : {}),
           }
         : null,
     (row) => String(row.id),
@@ -184,7 +215,7 @@ export async function acceptStanding(
     ArgumentsMalformed | ProposalUnknown | OtherProject | Exclude<TakenCode, ProjectUnknown>
   >
 > {
-  const row = undecided(state, ctx, proposal);
+  const row = untaken(state, ctx, proposal);
   if (row === null) return refuse("proposal_unknown");
   const proposed = json<StandingProposal>(row.body);
   const judgedUptake = judgeUptake(STANDING_WORK, uptake);
@@ -223,8 +254,8 @@ export async function declineStanding(
   ctx: CallContext,
   { proposal, reason }: SettingAside,
 ): Promise<Outcome<ProposalSetAside, ProposalUnknown | NotJoined>> {
-  const row = undecided(state, ctx, proposal);
-  if (row === null) return refuse("proposal_unknown");
+  const row = untaken(state, ctx, proposal);
+  if (row === null || row.aside_by !== null) return refuse("proposal_unknown");
   if (projectJoined(state.given.acts, ctx, textOrNull(row.project)) !== null) return refuse("not_joined");
   const at = state.instant();
   state.write(ctx.caller, (tx) =>

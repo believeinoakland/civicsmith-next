@@ -4,13 +4,14 @@ import { declareItemKind, type ItemProducerSpec } from "@civicsmith/kernel-notic
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import type * as C from "../contract.ts";
 import { actionOver, basisMoved } from "./basis.ts";
-import { PACKAGE_NAME, recordTextSent, TYPES, takeBackApproval } from "./declare.ts";
+import { PACKAGE_NAME, recordTextSent, TYPE, takeBackApproval } from "./declare.ts";
 import { type ApprovalHeld, approvalsHeld, fileHeld, textsApprovedBy } from "./held.ts";
 import type { VersionOf } from "./lines.ts";
-import { latestOf, upon } from "./outgoing.ts";
+import { latestOf, listsGone, upon } from "./outgoing.ts";
 import { type Eyes, textSeen } from "./sight.ts";
 import { sentNow } from "./standing.ts";
 import { orderAfter, positionAt, type State } from "./state.ts";
+import { statementsMoved } from "./statement.ts";
 import { accept, must, refuse } from "./values.ts";
 
 const UNSENT = must(
@@ -39,15 +40,17 @@ function reminded(state: State, eyes: Eyes, of: VersionOf): ApprovalHeld | null 
   );
   return mine ?? null;
 }
-function itemOf(eyes: Eyes, of: VersionOf, { approval, at, by, basis }: ApprovalHeld) {
+function itemOf(eyes: Eyes, of: VersionOf, held: ApprovalHeld) {
+  const { approval, at, by, basis } = held;
   const { text, project, action } = of.text;
   // Of a file emptied since, what filled it is gone, and it can be sent no more as it was approved.
   const emptied = (fileHeld(eyes.state, { approval }, of.version)?.text ?? null) === null;
-  const moved = basisMoved(eyes, upon(eyes, of), basis) || emptied;
+  const moved =
+    basisMoved(eyes, upon(eyes, of), basis) || statementsMoved(eyes, of) || emptied || listsGone(eyes, of, held);
   const code = moved ? "approved_basis_moved" : "approved_unsent";
   const says = { code, values: {} } as const;
   return {
-    ...{ kind: UNSENT, key: approval, subject: { kind: TYPES.text.name, id: text, title: null }, instances: [] },
+    ...{ kind: UNSENT, key: approval, subject: { kind: TYPE.name, id: text, title: null }, instances: [] },
     case: project === null ? null : { kind: "project" as const, id: project },
     ...{ summary: says, detail: says, basis: { rests: [{ kind: "action", id: action }], derivation: null } },
     ...{ door: null, options: [], raised: { at }, deadline: null, addressed: [{ to: "member", member: by }] as const },

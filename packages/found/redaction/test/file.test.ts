@@ -12,6 +12,10 @@ test("kinds of file no copy is made of are refused, whatever they are called", a
     [bytesOf("\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + "\0".repeat(600)), "application/msword"],
     [bytesOf("GIF89a\x01\x00\x01\x00\x00\x00\x00;"), "image/gif"],
     [bytesOf("{\\rtf1 words}"), "application/rtf"],
+    // A mailbox, a letter with few of the usual lines, and the body of one without its head.
+    [bytesOf("From a@x.org Tue Jan  6 10:00:00 2026\nFrom: a@x.org\nSubject: Minutes\n\nwords"), null],
+    [bytesOf("Subject: Minutes\nContent-Transfer-Encoding: base64\n\nd29yZHM="), "text/plain"],
+    [bytesOf("--zz\nContent-Type: text/plain\n\nwords\n--zz--"), "text/plain"],
     [Uint8Array.from({ length: 900 }, (_, i) => (i * i) & 255), null],
   ];
   for (const [file, declaredType] of kinds)

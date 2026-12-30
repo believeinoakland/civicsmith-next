@@ -90,7 +90,7 @@ export const isStated = (
 /** What a parameter cites as the call sees it: nothing where it may not see the document, or could not, nor where the
  *  file that the passage was read in gave way. That the source is gone is told from when the document is deleted,
  *  whatever keeps the passage here a while. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function citesSeen(
   state: SumsState,
@@ -110,15 +110,18 @@ export function citesSeen(
 }
 
 /** What the call is told went from a parameter of a check or a detector, `of` its code: that it was read in a letter whose
- *  file gave way since, and the day. The row keeps its document and its instant once the passage is taken out. */
+ *  file gave way since, and the day. The row keeps its document and its instant once the passage is taken out. Of a document
+ *  that is gone itself nothing is told here, since `sourceGone` says it (`citesSeen`), whatever keeps the row a while. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const parameterRemoved = (
-  { store, record }: SumsState,
+  state: SumsState,
   ctx: CallContext,
   of: string,
   { cites, at }: { readonly cites: HeldCites; readonly at: Instant },
 ): readonly RemovedNote[] => {
-  const rests = "passage" in cites ? [{ readIn: [cites.passage.document as Id<string>], seenBy: [], at }] : [];
+  if (!("passage" in cites) || state.isGone(cites.passage.document as Id<string>)) return [];
+  const { store, record } = state;
+  const rests = [{ readIn: [cites.passage.document as Id<string>], seenBy: [], at }];
   const place = { of: of as Id<string>, field: "value" };
   return removedNotes({ store, record, tables: EXPUNGED }, ctx, place, { holds: "one", rests, about: "other" });
 };

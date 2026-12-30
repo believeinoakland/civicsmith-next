@@ -423,7 +423,7 @@ async function cutBy(
 
 /** What a file cut from an archive is filed with. It is seen by who sees the archive, and where the team holds its bytes
  *  openly already nothing is recorded there. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 const filingOf = (
   { document, capture }: Pick<Archive, "document" | "capture">,
   evidence: DocumentFiling["evidence"],

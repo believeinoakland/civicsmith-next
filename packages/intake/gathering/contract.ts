@@ -523,7 +523,7 @@ export type RunSignIn = Extract<SignIn, { readonly opening: unknown }>;
 // canon:kkz2bh — The path of a document
 // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
 // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const captureAddress: Op<
   {
     readonly address: string;
@@ -952,7 +952,7 @@ export type Arrival =
 // canon:7q4pf8 — A file name the member gives is the member's statement; the stored file is named from its digest
 // canon:tkead5 — Every submission carries the bytes as obtained and, per document, its provenance
 // canon:qt2g4j — A recording of an event is primary evidence, and notes are a witness account
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type FileStated = {
   readonly sha256: string;
   readonly bytes: number;
@@ -1045,7 +1045,7 @@ export type UploadIncomplete = "upload_incomplete";
 // canon:57kkxv — An upload is one capture under the digest of the whole file
 // canon:d69vjg — Bytes the record already holds produce no new document; the upload is a second sighting
 // canon:xqn32w — An uploaded archive is opened as a fetched one is, and its files take the upload's received grade
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:ep3cxn — Registering held bytes under a second document is refused by name
 export const finishUpload: Op<
   { readonly upload: string },
@@ -1126,7 +1126,7 @@ export const recordUncaptured: Op<
 // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
 // canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
 // canon:t9mq2k — Pulling admits a knock's material as a held capture and commits the member to nothing more
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type Pulled = Pick<
   FileStated,
   "name" | "mediaType" | "evidence" | "letter" | "weighing" | "purpose" | "limitedTo" | "reason"
@@ -1304,7 +1304,7 @@ export type EntryState =
    *  since every member would read there of an arrival nobody they can see made; or in a letter limited as the archive
    *  is, which it was before that gave way (`LetterAsSent` there), where nothing is recorded either. The archive's own entries alone say
    *  it. */
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   | { readonly entry: "already_held"; readonly document: InformationId | null }
   /** It could not be cut out unambiguously, or is over a limit, and is not filed at any grade: why, as
    *  `found/formats-container` says, with the limit. */

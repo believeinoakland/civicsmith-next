@@ -191,7 +191,7 @@ export const FUND_TYPE = table(
 
 /** Every proposal received from the work route, held apart under its own id until a member takes it up or sets it
  *  aside: the request it answers (`null` for none), the proposal (as JSON), who proposed it, whether as machine work,
- *  and when, and how it was taken up, by whom, when and what it made, or who set it aside, when and why. */
+ *  and when, and how it was taken up, by whom, when and what it made, or who set it aside, when and why; or both. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
   "proposal",
@@ -204,6 +204,8 @@ export const PROPOSAL = table(
       sql`CREATE INDEX ${t}_by_set ON ${t} (money_set, fact)`,
     ],
     (t) => [sql`ALTER TABLE ${t} ADD COLUMN taken_reason TEXT`],
+    // The project that the assistant's run was over, which alone is told of the proposal; `NULL` for any other.
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN project TEXT`],
   ),
 );
 

@@ -173,6 +173,18 @@ test("a page's structure says what its last piece says was not read", async () =
   assert.deepEqual(await unreadOf("<p>a</p><!-- open"), [["markup-unterminated", null]]);
 });
 
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("a quote begins a value only as the first of one, and one anywhere else in a tag costs no words", async () => {
+  const page =
+    `<p>one</p><p><a href="x"">link</a> two</p><p title=it's>three</p><a href=/x?q="a>four</a><p>five</p"><p>six</p>` +
+    `<p title = '>"'>seven</p><p a"b='>'>eight</p><!doctype "><p>last "so" they "said</p>`;
+  const said = ["one", "link two", "three", "four", "five", "six", "seven", "eight", 'last "so" they "said'];
+  assert.deepEqual(await words(page), said);
+  // The same in a tag that a window ends in, before the quote and in the value after it.
+  const long = `<div ${"a".repeat(WINDOW)}" b='>${"c".repeat(WINDOW)}'>two</div>`;
+  assert.deepEqual(await words(`<p>one</p>${long}<p>three</p>`), ["one", "two", "three"]);
+});
+
 // canon:8ghvb1 — Undetermined is a first-class answer
 test("a tag too long to be read whole is told by its first characters, and is counted", async () => {
   const long = `data-x="${"x".repeat(70_000)}"`;

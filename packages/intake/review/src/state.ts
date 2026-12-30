@@ -14,12 +14,17 @@
 //                                       is named that none of the pair that ended was made for, or none has ended
 //      standing           -> taken      `answerSuggestion`; one more is counted as `taken` in `ANSWERED`
 //      standing           -> dismissed  `answerSuggestion`; one more is counted as `dismissed`
+//      dismissed          -> taken      `answerSuggestion`, with those of the pair dismissed that name nothing more; one
+//                                       more is counted as `taken`, and one fewer as `dismissed` for each act that
+//                                       dismissed them, once nothing it ended is dismissed still; who dismissed each
+//                                       stays kept
 //      standing           -> the same   another of the pair is answered, and nothing this one names is new beside
 //                                       that and those that ended before; not counted
 //      any                -> gone       the document is expunged; what was counted stays
 //    A run is answered the one it has standing for the pair, and never another run's, by `run`. Otherwise, with nothing
-//    new named, the latest that ended governs, by `ended`, whoever made it: a taken one is answered, a dismissed one
-//    refuses. Of several standing for a pair, one that names nothing an earlier one doesn't is left out of the list.
+//    new named, the latest that ended governs, by `ended`, whoever made it: a taken one is answered, as taken up; a
+//    dismissed one refuses. Of several standing for a pair, one that names nothing an earlier one doesn't is left out of
+//    the list.
 //
 // 3. What is made of a document (`making.ts`, `derive.ts`), in `MAKING.state`. The feed `documentsDue` of
 //    `intake/capture` says what is due; reading it only moves rows to `due`, in the transaction that keeps its position.
@@ -218,7 +223,7 @@ export function factsOf(state: State, documents: readonly string[]): readonly Fa
   return found;
 }
 /** Whether everybody who sees a document limited as the second is also sees one limited as the first. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const isWithin = (limits: readonly string[] | null, of: readonly string[] | null): boolean =>
   limits === null || (of !== null && of.every((project) => limits.includes(project)));
 

@@ -2,9 +2,15 @@
 // reading.
 import assert from "node:assert/strict";
 import type { Words } from "@civicsmith/found-query";
-import { limitToProjects } from "@civicsmith/intake-withholding";
+import {
+  expungeDocument,
+  limitToProjects,
+  passageToldOf,
+  registerSentLetters,
+  removePassage,
+} from "@civicsmith/intake-withholding";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
-import { readPassage } from "@civicsmith/kernel-passages";
+import { readPassage, registerWentReader } from "@civicsmith/kernel-passages";
 import { addIdentifier, createEntity, resolve } from "@civicsmith/substrate-entities";
 import { chooseMention, connectionsOf, deriveThrough } from "@civicsmith/substrate-ties";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -179,10 +185,11 @@ export const Cases = casesObject({
       [strongest.state, strongest.state === "within" && [strongest.mention, strongest.grade.letter]],
       ["within", ["machine", "C"]],
     );
-    assert.deepEqual(await earns(PAGE(3)), { state: "undetermined", why: "several_mentions" });
+    assert.deepEqual(await earns(PAGE(3)), { state: "undetermined", why: "several_mentions", removed: [] });
     assert.deepEqual(await earns({ ...PAGE(1), rect: [0, 0, 9, 9] }), {
       state: "undetermined",
       why: "mention_unplaced",
+      removed: [],
     });
     assert.equal((await earns(null)).state, "within");
     const alone = await earns(PAGE(0), other);
@@ -190,13 +197,73 @@ export const Cases = casesObject({
     await w.done("ann", chooseMention, { connection, end, reference: ref(document, "Pat Lee", 2) } as never);
     const chosen = await earns(PAGE(2));
     assert.deepEqual([chosen.state, chosen.state === "within" && chosen.mention], ["within", "chosen"]);
-    assert.deepEqual(await earns(PAGE(1)), { state: "outside", mention: "chosen" });
+    assert.deepEqual(await earns(PAGE(1)), { state: "outside", mention: "chosen", removed: [] });
     const piece = named(await mark(w, document, PAGE(1)));
     const unknown = await portionEarns(w.contents, ctx, piece, "REL-none");
     assert.equal(!unknown.ok && unknown.code, "connection_unknown");
     const nothing = await portionEarns(w.contents, ctx, { ...piece, document: id("INFO-none") }, connection);
     assert.equal(!nothing.ok && nothing.code, "content_unknown");
   },
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  "where the mention a member chose went with a letter's old file, what either end earns says so to whoever may know":
+    async (state, env) => {
+      const w = await world(state, env);
+      value(registerSentLetters(w.withholding, () => true));
+      value(registerWentReader(w.recordKernel, (ctx, sent, until) => passageToldOf(w.withholding, ctx, sent, until)));
+      const source = await w.read("Pat Lee was named to us.\n");
+      await w.limit("ann", source, [DUES]);
+      const letter = await w.read("To Pat Lee.\n\nPat Lee was named to us.\n");
+      const other = await w.read("Pat Lee alone.\n");
+      const { entity } = await w.done("ann", createEntity, { kind: "person", label: "Pat Lee", aliases: ["Pat Lee"] });
+      const ref = (of: string, para: number) => ({
+        passage: { document: of, extent: PARA(para) },
+        text: "Pat Lee",
+        key: null,
+        name: null,
+      });
+      const reads = async (document: string, ...paras: readonly number[]) => {
+        const references = paras.map((para) => ref(document, para));
+        await w.done("ann", resolve, { document, references } as never);
+        await w.done("ann", deriveThrough, { entity, bound: null } as never);
+        const { items } = await w.done("ann", connectionsOf, { of: entity, after: null, limit: 5 } as never);
+        const [one] = items as readonly { readonly id: string; readonly from: string }[];
+        return { connection: String(one?.id), end: one?.from === letter ? "from" : "to" };
+      };
+      await reads(other, 0);
+      const { connection, end } = await reads(letter, 0, 1);
+      await w.done("ann", chooseMention, { connection, end, reference: ref(letter, 1) } as never);
+      const earns = async (at: string, who: "ann" | "bo" = "ann") => {
+        const ends = [];
+        for (const of of [letter, other]) {
+          const read = value(await portionEarns(w.contents, await w.as(who), named(await mark(w, of, null)), at));
+          ends.push([read.state === "within" && read.mention, read.removed]);
+        }
+        return ends;
+      };
+      assert.deepEqual(await earns(connection), [
+        ["chosen", []],
+        ["machine", []],
+      ]);
+
+      const ground = { ground: "confidential" } as const;
+      await w.done("ann", expungeDocument, { document: source, ground, reason: "It was a confidence." });
+      const words = ["To Pat Lee. ", { of: source as never }];
+      value(await removePassage(w.withholding, await w.as("ann"), { document: letter as never, words }));
+      await w.settle();
+      const { connection: anew } = await reads(letter, 0);
+      const note = [{ went: "passage", document: letter, on: new Date(w.clock.now()).toISOString().slice(0, 10) }];
+      assert.deepEqual(await earns(anew), [
+        ["machine", note],
+        ["machine", note],
+      ]);
+      // Whoever could not see the document removed is told of nothing that names a person.
+      assert.deepEqual(await earns(anew, "bo"), [
+        ["machine", []],
+        ["machine", []],
+      ]);
+      assert.ok(!everyRow(w).includes("went"));
+    },
   // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
   // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
   "a register's row is cited by its cells, and carries the law's notice, as a document of such rows does": async (

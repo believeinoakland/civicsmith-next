@@ -1,11 +1,12 @@
 // What a page shows of an edition, read from its signed text: how each finding opens, which question each is of, its
 // claim, and which documents were deleted from it.
+import { ruleListKnown } from "@civicsmith/found-jurisdictions";
 import { ratifyStatement, sha256Hex } from "@civicsmith/found-signatures";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { againstBar, type Bar } from "@civicsmith/slice-basis";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { PartSignature, PublishedEdition } from "@civicsmith/slice-publication";
-import type { DocumentTaken, EditionShown, FindingOpening } from "../contract.ts";
+import type { DocumentTaken, EditionShown, FindingOpening, ListCorrected } from "../contract.ts";
 
 /** The finding at a place among the case's own, with where its chain states it. */
 function findingAt({ findings, chain }: CaseDocument, place: number) {
@@ -63,6 +64,24 @@ export const documentsTaken = ({ case: of, document, standing }: PublishedEditio
       one.is === "document_deleted" && one.material === sha256 ? [{ at, deleted: { case: of, entry: one.entry } }] : [],
     ),
   );
+
+/** Each list by which the edition states an outcome and that a release corrected since, once, in the text's order. `known`
+ *  says what became of a list. */
+// canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it
+export function listsCorrected(
+  { determinations }: Pick<CaseDocument, "determinations">,
+  known: typeof ruleListKnown = ruleListKnown,
+): readonly ListCorrected[] {
+  const lists = determinations.flatMap(({ rules = [] }) =>
+    rules.flatMap((rule) => ("none" in rule ? [] : [rule.list])),
+  );
+  return [...new Map(lists.map((one) => [one.sha256, one])).values()].flatMap((named) => {
+    const its = known(named);
+    if (its.is !== "corrected") return [];
+    const { list, version } = named;
+    return [{ list, version, by: its.by, why: its.corrections.map(({ why }) => why) }];
+  });
+}
 
 /** The edition as a page gives it. */
 export const editionShown = ({ document: { text }, ...edition }: PublishedEdition): EditionShown => ({

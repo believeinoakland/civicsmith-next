@@ -266,6 +266,7 @@ export const instance = (rests: readonly string[], found: string | null = null):
   subject: null,
   rests: rests as readonly Id<string>[],
   at: found as NoticedInstance["at"],
+  removed: [],
 });
 
 /** A text as a member gives one, with no machine's draft of it. */

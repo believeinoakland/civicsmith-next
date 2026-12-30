@@ -1,9 +1,11 @@
 // The program over a case's own object: how it starts, how it is asked, and what is refused before any package is asked.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
+import { removePassage } from "@civicsmith/intake-withholding";
+import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import { readingsUnready, sourcesUnready } from "@civicsmith/slice-export";
 import { RESTORE_PACKAGE, restoreUnready } from "@civicsmith/slice-restore";
+import { bodiesAbove } from "@civicsmith/substrate-norm-binding";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { FILE_KINDS, type FileAskedOf, type Installed, PATHS } from "../../contract.ts";
 import { compose } from "../../src/compose.ts";
@@ -27,7 +29,9 @@ import {
 const passes = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 /** Asks for a file of a kind, by whatever is given in the place of what it is asked by. */
 const fileOf = (ask: Awaited<ReturnType<typeof started>>["ask"], kind: string, asked: object, headers = {}) =>
-  ask(`${PATHS.files}/${kind}?asked=${encodeURIComponent(JSON.stringify(asked))}`, { headers });
+  ask(`${PATHS.files}/${kind}?asked=${encodeURIComponent(JSON.stringify(asked))}`, {
+    headers: { "sec-fetch-dest": "iframe", ...headers },
+  });
 
 /** What stands in for the fleet's scanner, which finds nothing in any file. */
 async function findingNothing(given: RequestInfo, init?: RequestInit): Promise<Response> {
@@ -53,6 +57,55 @@ async function findingNothing(given: RequestInfo, init?: RequestInit): Promise<R
 }
 
 const FRAMED = { "content-type": "application/x-civicsmith-ask" };
+/** Starts the program for a team's founder, with a scanner that finds nothing, and answers what does an op as a member,
+ *  the founder unless another's cookie is given, and what brings the team a file of text. */
+async function member(state: DurableObjectState, env: Parameters<typeof started>[1]) {
+  const { post, store } = await started(state, env, {
+    CLAIM,
+    PROFILES: '["oakland-alameda"]',
+    FILE_SCANNER: { fetch: findingNothing } as never,
+  });
+  const claim = { oneTime: CLAIM, handle: "fay", password: PASSWORD };
+  assert.ok((await told(await post({ op: "claim", args: claim }))).ok);
+  const enter = async (handle: string): Promise<string> => {
+    const entered = await post({ op: "sign_in", args: { handle, password: PASSWORD } });
+    return entered.headers.getSetCookie()[0]?.split(";")[0] ?? "";
+  };
+  const fay = await enter("fay");
+  const does = async <T>(op: string, args: object, file: string | null = null, cookie = fay): Promise<T> => {
+    const line = JSON.stringify({ op, args, password: PASSWORD, ...(file === null ? {} : { bytesAt: ["bytes"] }) });
+    const said = await told(
+      file === null ? await post(line, { cookie }) : await post(`${line}\n${file}`, { ...FRAMED, cookie }),
+    );
+    assert.ok(said.ok, `${op}: ${JSON.stringify(said)}`);
+    const value = said.value as { readonly written?: unknown };
+    return (value.written ?? value) as T;
+  };
+  await does("record_team", { team: "harbor-watch" });
+  const bring = async (name: string, bytes: string) => {
+    const { upload } = await does<{ upload: string }>("begin_upload", {
+      sha256: createHash("sha256").update(bytes).digest("hex"),
+      bytes: bytes.length,
+      name,
+      mediaType: null,
+      arrival: { came: "given", from: "a clerk at the counter", where: null },
+      evidence: "document",
+      letter: "B",
+      weighing: { classification: "fact", criticality: "supporting" },
+      purpose: { question: null, project: null },
+      limitedTo: null,
+    });
+    await does("put_upload_part", { upload, index: 0 }, bytes);
+    const { document } = await does<{ document: string }>("finish_upload", { upload });
+    const isRead = async () => {
+      const { state } = await does<{ state: { text: string; complete?: string } }>("text_of", { document });
+      return state.text === "read" && state.complete === "whole";
+    };
+    return { document, isRead };
+  };
+  return { post, store, fay, enter, does, bring };
+}
+
 type Written<T> = { readonly written: T };
 
 export const Cases = casesObject({
@@ -101,6 +154,7 @@ export const Cases = casesObject({
       waiting_view: [{ document }, { item: null }],
       picture: [{ item: "x", place: {} }, { document }],
       copy: [{ item: "x", copy: "x" }, { document }],
+      imported_edition: [{ imported: "x" }, { imported: "x", edition: "1" }, { imported: "x", edition: 0 }],
     };
     for (const [kind, each] of Object.entries(lacking))
       for (const one of each) assert.deepEqual(await refusal(await fileOf(ask, kind, one)), malformed, kind);
@@ -143,6 +197,26 @@ export const Cases = casesObject({
     );
     assert.equal(same, mark, "a browser stays known by what it holds");
 
+    // canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
+    const asksLink = { op: "issue_reset_link", args: { member: "fay" }, password: PASSWORD };
+    const { link } = (
+      (await told(await post(asksLink, { cookie }))) as unknown as {
+        readonly value: Written<{ readonly link: string }>;
+      }
+    ).value.written;
+    const held = mark.split(";")[0] ?? "";
+    const reset = { op: "reset_password", args: { link, password: "short", browser: held.split("=")[1] } };
+    assert.deepEqual(
+      await refusal(await post(reset)),
+      [200, "reset_browser_unknown"],
+      "a page can't say what it holds",
+    );
+    assert.deepEqual(
+      await refusal(await post(reset, { cookie: held })),
+      [200, "password_weak"],
+      "the browser is known",
+    );
+
     // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
     const invite = { op: "invite_member", args: { cover: "Ann", capabilities: [] } };
     assert.deepEqual(await refusal(await post(invite, { cookie })), [200, "password_required"]);
@@ -174,6 +248,7 @@ export const Cases = casesObject({
       waiting_view: [{ item: document }, "item_unknown"],
       picture: [{ document, place: null }, "document_unknown"],
       copy: [{ document, copy: "0".repeat(64) }, "document_unknown"],
+      imported_edition: [{ imported: "IMPT-none", edition: 1 }, "import_unknown"],
     };
     for (const kind of FILE_KINDS) {
       const [one, code] = unknown[kind];
@@ -218,7 +293,11 @@ export const Cases = casesObject({
       ),
     )) as unknown as { readonly value: { readonly totals: { readonly counts: object } } };
     const none = { signin: 0, rate: 0, handover: 0, through: 0 };
-    assert.deepEqual(period.value.totals.counts, { ...none, credential: 2, total: 2 }, "the token and the invitation");
+    assert.deepEqual(
+      period.value.totals.counts,
+      { ...none, signin: 1, credential: 2, total: 3 },
+      "the link, the token and the invitation",
+    );
 
     const operator = { authorization: `Bearer ${OPERATOR}` };
     const progress = await told(await post({ op: "restoration_progress", args: {} }, operator));
@@ -308,6 +387,29 @@ export const Cases = casesObject({
     }
   },
 
+  // canon:e7763z — Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
+  "another team's edition is given to a frame and to a member alone, and a page written here is styled and runs nothing":
+    async (state, env) => {
+      const instance = await compose(state.storage, settings(env), RELEASE);
+      const asked = encodeURIComponent('{"imported":"IMPT-none","edition":1}');
+      const said = async (dest: string | null) => {
+        const request = new Request(`${HOME}${PATHS.files}/imported_edition?asked=${asked}`);
+        if (dest !== null) request.headers.set("sec-fetch-dest", dest);
+        return refusal(await answer(instance, RELEASE, request, () => {}));
+      };
+      for (const dest of ["document", "embed", null])
+        assert.deepEqual(await said(dest), [400, "request_malformed"], String(dest));
+      assert.deepEqual(await said("iframe"), [200, "not_a_session"]);
+      const bytes = new TextEncoder().encode("<style></style>");
+      const page = { sha256: sha256(bytes), size: bytes.length, name: "a.html", media: "text/html; charset=utf-8" };
+      const policyOf = async (show: "in_page" | "download") => {
+        const file = { ...page, show, laterMissing: [], read: async () => ({ ok: true as const, value: bytes }) };
+        return (await publicFile(file, {})).headers.get("content-security-policy");
+      };
+      assert.equal(await policyOf("in_page"), "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+      assert.equal(await policyOf("download"), "default-src 'none'; sandbox");
+    },
+
   "each request with no credential, or one that is none, is counted once at every address of the program's own": async (
     state,
     env,
@@ -355,318 +457,308 @@ export const Cases = casesObject({
 
   // canon:vm9by6 — The ancestors: every question and project reached upward by basis legs and citations, to a depth of six
   // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
-  // canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
-  "a document's task reaches a member's feed under the questions that rest on it, and the acts read from it name an office":
+  "a document's task reaches a member's feed under the questions that rest on it": async (state, env) => {
+    const { post, store, fay, enter, does, bring } = await member(state, env);
+    const { document, isRead } = await bring(
+      "minutes.txt",
+      "The Board approved the lease for $240,000.\n\nA lease over $250,000 is put to a vote.\n\nHarbor Freight asked for the lease.\n",
+    );
+    // Nothing cites a file before it is scanned and read, which takes as many firings as it takes.
+    for (let fired = 0; fired < 100 && !(await isRead()); fired += 1) {
+      await store.alarm();
+      await passes(100);
+    }
+    const asks = { project: null, about: [], requirement: null, acknowledged: [], drafted: null };
+    const ask = async (question: string, project: string | null = null) =>
+      (await does<{ question: string }>("open_question", { question, ...asks, project })).question;
+    const cite = (question: string, rests: object) =>
+      does("cite_leg", {
+        question,
+        rests,
+        role: "supports",
+        stated: { capture: null, connection: null },
+        hunch: false,
+        note: null,
+        drafted: null,
+        limited: false,
+      });
+    const below = await ask("Was the lease put to a vote?");
+    const above = await ask("Did the Board keep to its own rules?");
+    await cite(below, { document, place: null });
+    await cite(above, { target: { kind: "inquiry", inquiry: below } });
+    // A question in a project of fay's that nobody else can see rests on the document too.
+    const { project } = await does<{ project: string }>("create_project", { name: "Mine", sight: null });
+    const kept = await ask("Who gave me this?", project);
+    await cite(kept, { document, place: null });
+    const { secret } = await does<{ secret: string }>("invite_member", { cover: "Bo", capabilities: ["contribute"] });
+    assert.ok(
+      (await told(await post({ op: "enroll", args: { invitation: secret, handle: "bo", password: PASSWORD } }))).ok,
+    );
+    type Homes = {
+      readonly cases: readonly { readonly id: string; readonly title: string; readonly depth: number }[];
+      readonly unknown: readonly string[];
+    };
+    const homes = async (cookie: string) => {
+      const asked = { order: "usual", class: "to_do", after: null, limit: 10 };
+      const { items } = await does<{ items: readonly { subject: object; homes: Homes }[] }>(
+        "read_feed",
+        asked,
+        null,
+        cookie,
+      );
+      const [item, ...others] = items;
+      assert.deepEqual([item?.subject, others], [{ kind: "document", id: document, title: "minutes.txt" }, []]);
+      const { cases = [], unknown = [] } = item?.homes ?? {};
+      return { cases: cases.map(({ id, title, depth }) => [id, title, depth]).sort(), unknown };
+    };
+    const open = [
+      [below, "Was the lease put to a vote?", 1],
+      [above, "Did the Board keep to its own rules?", 2],
+    ];
+    // The founder is given no task, so with no other administrator it is anybody's.
+    assert.deepEqual(await homes(await enter("bo")), { cases: [...open].sort(), unknown: ["out_of_sight"] });
+    assert.deepEqual(await homes(fay), { cases: [...open, [kept, "Who gave me this?", 1]].sort(), unknown: [] });
+  },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  "a passage goes from a letter that the team sent once its own document is expunged": async (state, env) => {
+    const { does, bring } = await member(state, env);
+    const passage = "No lease was published in May.";
+    const source = await bring("minutes.txt", passage);
+    const letter = await bring("letter.txt", `What you did: ${passage} Please publish it.`);
+    const { entity } = await does<{ entity: string }>("create_entity", {
+      ...{ kind: "office", label: "Office of the Harbor Clerk", aliases: [] },
+    });
+    const words = (text: string) => ({ words: text, drafted: null });
+    const { action } = await does<{ action: { action: string } }>("create_action", {
+      ...{ project: null, kind: "records_request", name: words("The lease of the pier"), asks: null, rests: [] },
+      ...{ to: { is: "office", office: entity }, claimsBreach: false, override: null, replyOwed: null },
+      ...{ follows: null, forStep: null },
+    });
+    const { text } = await does<{ text: { text: string; seen: string } }>("prepare_text", {
+      ...{ action: action.action, purpose: { for: "action" } },
+      states: {
+        ...{ words: words("Please publish the lease."), fills: {}, marks: [], language: "en" },
+        ...{ namesBallot: false, answerBy: null, given: null },
+      },
+    });
+    await does("approve_text", { text: text.text, seen: text.seen, credit: { level: "team" } });
+    await does("record_text_sent", {
+      ...{ text: text.text, version: 1, document: letter.document },
+      sent: {
+        ...{ at: { value: "2026-05-20", precision: "day", zone: "America/Los_Angeles" }, by: "email", stage: null },
+        ...{ spokenBy: null, answers: null, receipt: null, next: null },
+      },
+    });
+    await does("expunge_document", {
+      ...{ document: source.document, ground: { ground: "confidential" }, reason: "It names a child." },
+    });
+
+    // As `slice/filings` asks it, of the program started over what the members did.
+    const { withholding, whole, admitWhole } = await compose(state.storage, settings(env), RELEASE);
+    await admitWhole();
+    const going = {
+      document: letter.document,
+      words: ["What you did: ", { of: source.document }, " Please publish it."],
+    };
+    const gone = await removePassage(withholding, whole(), going as never);
+    assert.equal(gone.ok ? gone.value.removed : gone.code, "now");
+  },
+
+  // canon:bze10j — That an office is part of a body on a day is shown by the record, on that day or on both sides of it
+  // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+  "an office is part of a city between the days of two lists, one of them read of an office since corrected to it":
     async (state, env) => {
-      const { post, store } = await started(state, env, {
-        CLAIM,
-        PROFILES: '["oakland-alameda"]',
-        FILE_SCANNER: { fetch: findingNothing } as never,
-      });
-      const claim = { oneTime: CLAIM, handle: "fay", password: PASSWORD };
-      assert.ok((await told(await post({ op: "claim", args: claim }))).ok);
-      const enter = async (handle: string): Promise<string> => {
-        const entered = await post({ op: "sign_in", args: { handle, password: PASSWORD } });
-        return entered.headers.getSetCookie()[0]?.split(";")[0] ?? "";
+      const { store, does, bring } = await member(state, env);
+      const entity = async (kind: string, label: string) =>
+        (await does<{ entity: string }>("create_entity", { kind, label, aliases: [] })).entity;
+      const [port, former, city] = [
+        await entity("office", "Port of Ellery"),
+        await entity("office", "Ellery port office"),
+        await entity("body", "Port Ellery"),
+      ];
+      const line = async (from: string, basis: object) =>
+        (
+          await does<{ line: string }>("record_line", {
+            ...{ kind: "part_of", from, to: city, role: null, capacity: null, title: null },
+            ...{ valid: { valid: { from: null, to: null } }, basis },
+          })
+        ).line;
+      const listed = async (office: string, day: string) => {
+        const { document, isRead } = await bring(`${day}.txt`, `Departments of the city, issued ${day}: the port.\n`);
+        for (let fired = 0; fired < 100 && !(await isRead()); fired += 1) {
+          await store.alarm();
+          await passes(100);
+        }
+        const passage = { document, extent: { kind: "document", ref: "the whole document" } };
+        await does("ask_for_date", { passage, kind: "issued", value: day, method: "read" });
+        return line(office, { passage });
       };
-      const fay = await enter("fay");
-      const does = async <T>(op: string, args: object, file: string | null = null, cookie = fay): Promise<T> => {
-        const line = JSON.stringify({ op, args, password: PASSWORD, ...(file === null ? {} : { bytesAt: ["bytes"] }) });
-        const said = await told(
-          file === null ? await post(line, { cookie }) : await post(`${line}\n${file}`, { ...FRAMED, cookie }),
-        );
-        assert.ok(said.ok, `${op}: ${JSON.stringify(said)}`);
-        const value = said.value as { readonly written?: unknown };
-        return (value.written ?? value) as T;
+      const lists = [await listed(former, "2018-06-01"), await listed(port, "2022-06-01")];
+      const told = await line(port, { testimony: { author: "fay", statement: "The port is a city department." } });
+      await does("correct_office", { office: former, to: port });
+
+      // No screen asks this yet, so it is asked of the program started over what the member did.
+      const { bindings, whole, admitWhole } = await compose(state.storage, settings(env), RELEASE);
+      await admitWhole();
+      const above = (date: string) => {
+        const said = bodiesAbove(bindings, whole(), { body: port as never, date });
+        return said.ok ? said.value.above.map(({ body, part, lines }) => [body, part, [...lines].sort()]) : said.code;
       };
-      await does("record_team", { team: "harbor-watch" });
-      const bytes =
-        "The Board approved the lease for $240,000.\n\nA lease over $250,000 is put to a vote.\n\nHarbor Freight asked for the lease.\n";
-      const { upload } = await does<{ upload: string }>("begin_upload", {
-        sha256: createHash("sha256").update(bytes).digest("hex"),
-        bytes: bytes.length,
-        name: "minutes.txt",
-        mediaType: null,
-        arrival: { came: "given", from: "a clerk at the counter", where: null },
-        evidence: "document",
-        letter: "B",
-        weighing: { classification: "fact", criticality: "supporting" },
-        purpose: { question: null, project: null },
-        limitedTo: null,
-      });
-      await does("put_upload_part", { upload, index: 0 }, bytes);
-      const { document } = await does<{ document: string }>("finish_upload", { upload });
-      // Nothing cites a file before it is scanned and read, which takes as many firings as it takes.
-      const isRead = async () => {
-        const { state } = await does<{ state: { text: string; complete?: string } }>("text_of", { document });
-        return state.text === "read" && state.complete === "whole";
-      };
+      assert.deepEqual(above("2020-06-01"), [[city, "yes", [...lists].sort()]]);
+      assert.deepEqual(above("2023-06-01"), [[city, "not_known", [...lists, told].sort()]]);
+    },
+
+  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+  // canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
+  "with no AI connected, work asked for stands in the queue of the member who asked, who does it by hand and marks it done, or of whoever joined its project and has it":
+    async (state, env) => {
+      const { post, fay, enter, store, does, bring } = await member(state, env);
+      const { document, isRead } = await bring("lease.txt", "The Board approved the lease for $240,000.\n");
       for (let fired = 0; fired < 100 && !(await isRead()); fired += 1) {
         await store.alarm();
         await passes(100);
       }
-      const asks = { project: null, about: [], requirement: null, acknowledged: [], drafted: null };
-      const ask = async (question: string, project: string | null = null) =>
-        (await does<{ question: string }>("open_question", { question, ...asks, project })).question;
-      const cite = (question: string, rests: object) =>
-        does("cite_leg", {
-          question,
-          rests,
-          role: "supports",
-          stated: { capture: null, connection: null },
-          hunch: false,
-          note: null,
-          drafted: null,
-          limited: false,
-        });
-      const below = await ask("Was the lease put to a vote?");
-      const above = await ask("Did the Board keep to its own rules?");
-      await cite(below, { document, place: null });
-      await cite(above, { target: { kind: "inquiry", inquiry: below } });
-      // A question in a project of fay's that nobody else can see rests on the document too.
-      const { project } = await does<{ project: string }>("create_project", { name: "Mine", sight: null });
-      const kept = await ask("Who gave me this?", project);
-      await cite(kept, { document, place: null });
-      const { secret } = await does<{ secret: string }>("invite_member", { cover: "Bo", capabilities: ["contribute"] });
-      assert.ok(
-        (await told(await post({ op: "enroll", args: { invitation: secret, handle: "bo", password: PASSWORD } }))).ok,
-      );
-      type Homes = {
-        readonly cases: readonly { readonly id: string; readonly title: string; readonly depth: number }[];
-        readonly unknown: readonly string[];
-      };
-      const homes = async (cookie: string) => {
-        const asked = { order: "usual", class: "to_do", after: null, limit: 10 };
-        const { items } = await does<{ items: readonly { subject: object; homes: Homes }[] }>(
-          "read_feed",
-          asked,
-          null,
-          cookie,
-        );
-        const [item, ...others] = items;
-        assert.deepEqual([item?.subject, others], [{ kind: "document", id: document, title: "minutes.txt" }, []]);
-        const { cases = [], unknown = [] } = item?.homes ?? {};
-        return { cases: cases.map(({ id, title, depth }) => [id, title, depth]).sort(), unknown };
-      };
-      const open = [
-        [below, "Was the lease put to a vote?", 1],
-        [above, "Did the Board keep to its own rules?", 2],
-      ];
-      // The founder is given no task, so with no other administrator it is anybody's.
-      assert.deepEqual(await homes(await enter("bo")), { cases: [...open].sort(), unknown: ["out_of_sight"] });
-      assert.deepEqual(await homes(fay), { cases: [...open, [kept, "Who gave me this?", 1]].sort(), unknown: [] });
-
-      // Rule and act stand side by side, with the figures read beside them, and whoever did the act is found.
-      const at = (para: number) => ({ document, extent: { kind: "doc-para", ref: `¶${para + 1}`, para } });
-      const office = async (label: string) =>
-        (await does<{ entity: string }>("create_entity", { kind: "office", label, aliases: [] })).entity;
-      const [board, attorney] = [await office("The Port Board"), await office("The Port Attorney")];
-      const { id: norm } = await does<{ id: string }>("declare_norm", {
-        ...{
-          citation: "Port Code § 12",
-          kind: "ordinance",
-          issuer: { entity: attorney },
-          basis: null,
-          supersedes: null,
-        },
-        held: { state: "text", text: [at(1)] },
-        copy: { declared: "official", saysOfItself: [], currentThrough: null },
-        period: { start: { stated: false }, end: { stated: false } },
-        ...{ reason: "It governs the Board.", inquiry: null, restrictedTo: null, detail: null },
+      const { project } = await does<{ project: string }>("create_project", { name: "The pier", sight: null });
+      const none = { about: [], requirement: null, acknowledged: [], drafted: null };
+      const { question } = await does<{ question: string }>("open_question", {
+        ...{ question: "Who let the pier?", project, ...none },
       });
-      await does("hold_norm_portion", { norm, path: "12", passage: at(1), requires: [] });
-      type Asked = {
-        readonly asked: boolean | null;
-        readonly offices: readonly string[];
-        readonly legs: readonly { rule: Said; act: Said; bears: Said }[];
-        readonly whole: boolean;
-      };
-      type Said = readonly { readonly words: string | null }[];
-      const legKeys = async (question: string) => {
-        const { seen, basis } = await does<{ seen: string; basis: { legs: readonly { leg: string }[] } }>(
-          "read_question",
-          { question },
-        );
-        return { seen, legs: basis.legs.map(({ leg }) => leg) };
-      };
-      const asked = async (question: string, name: string) => {
-        const { seen, legs } = await legKeys(question);
-        const plain = { derivedFrom: null, description: "What it says.", claim: "It was not", grounds: [] };
-        await does("write_version", { question, seen, name, legs, ...plain, regroupedWhy: null, drafted: null });
-        const { legs: found, ...rest } = await does<Asked>("against_office", { question, version: name });
-        const words = (side: Said) => side.map((one) => one.words);
-        return { ...rest, legs: found.map(({ rule, act, bears }) => [words(rule), words(act), words(bears)]) };
-      };
-      const its = await ask("Was it to be put to a vote?");
-      await cite(its, { document, place: at(0).extent });
-      assert.deepEqual(await asked(its, "first"), { asked: false, offices: [], legs: [], whole: true });
-      const date = { value: "2026-12-01", precision: "day", zone: "America/Los_Angeles" };
-      type Held = {
-        readonly id: string;
-        readonly attestations: readonly { readonly id: string; readonly by: { readonly datedFact: string } }[];
-      };
-      const event = await does<Held>("hold_event_found", {
-        ...{ kind: "award", status: "scheduled", passage: at(0), directness: "direct", where: null },
-        date: { passage: at(0), kind: "meeting", value: date, method: "read" },
-        ...{ concerns: [], within: null },
-      });
-      await does("add_participant", {
-        ...{ event: event.id, entity: board, role: "decider", vote: null },
-        attestation: event.attestations[0]?.id,
-      });
-      const nobody = { stated: false };
-      const states = async (figure: string, source: object) =>
-        (
-          await does<{ fact: string }>("record_money_fact", {
-            ...{ figure, kind: "other", phase: "proposed", stage: null, adjusts: null, standing: null, basis: "cash" },
-            ...{
-              period: { period: date, fiscal: null },
-              debtPart: null,
-              payer: nobody,
-              payee: nobody,
-              balanceClass: null,
-            },
-            ...{ buys: null, concerns: [event.id], source, method: "typed", inquiry: null },
-          })
-        ).fact;
-      const price = await states("$240,000", { passage: at(0) });
-      const limit = await states("$250,000", { passage: at(1) });
-      await cite(its, { target: { kind: "standard", norm, portion: "12" } });
-      const { offices, ...said } = await asked(its, "second");
-      assert.deepEqual([...offices].sort(), [board, attorney].sort());
-      assert.deepEqual(said, {
-        asked: true,
-        legs: [
-          [[], ["The Board approved the lease for $240,000."], ["$240,000"]],
-          [["A lease over $250,000 is put to a vote."], [], ["$250,000"]],
+      const { draft } = await does<{ draft: string }>("start_case_draft", { project, case: null, title: "The pier" });
+      const source = { name: "The lease policy", address: null, retrieved: null, sha256: null };
+      const title = { words: "The way to a vote", drafted: null };
+      const matters = [{ about: { question, infraction: true }, arose: null }];
+      const { plan, seen } = (
+        await does<{ plan: { plan: string; seen: string } }>("open_plan", { project, title, matters })
+      ).plan;
+      // Each is pressed as its page presses it, and answered with the sentence, the thing and the words it is told by.
+      const presses: readonly (readonly [op: string, args: object, told: readonly (string | null)[]])[] = [
+        ["ask_for_steps", { over: "question", id: question }, ["next_step", question, null]],
+        ["ask_for_steps", { over: "project", id: project }, ["next_step", project, null]],
+        ["ask_for_hypotheses", { question }, ["hypotheses", question, null]],
+        ["ask_for_versions", { question }, ["versions", question, null]],
+        ["ask_for_drafting", { project, draft, is: "flags" }, ["drafting", draft, null]],
+        ["ask_for_reading", { document, part: null, seeks: "names", for: null }, ["reading", document, null]],
+        ["ask_for_follow", { want: "New leases", project }, ["follow", project, "New leases"]],
+        [
+          "ask_for_standing",
+          { gather: "The minutes", of: "request", project: null },
+          ["gathering", "standing_intent", "The minutes"],
         ],
-        whole: true,
-      });
-
-      // A public body owes duties as an office does. Until somebody says that it is a public one, not all is told.
-      // canon:hq9mq7 — The obligor is an office or a body: a public body, or a body acting for one
-      const { entity: council } = await does<{ entity: string }>("create_entity", {
-        ...{ kind: "body", label: "The Council", aliases: [] },
-      });
-      const { obligation } = await does<{ obligation: string }>("declare_obligation", {
-        fields: {
-          ...{ modality: "duty", obligor: council, obligee: null, actingFor: null },
-          performance: { act: "Put a larger lease to a vote.", moneyFacts: [limit], reaches: [] },
-          source: { kind: "norm", norm, path: "12" },
-          ...{ commitsTo: null, trigger: { kind: "event", eventKind: "filing", entity: council } },
-          due: { basis: "commitment", date, cites: at(1) },
-          ...{ exceptions: [], enforcer: null, observers: [], matter: null, reported: [], delegation: null },
-          ...{ reviews: null, focus: null },
-        },
-        clause: "§ 12",
-      });
-      const under = async (name: string) => {
-        const { offices, whole } = await asked(its, name);
-        return [offices.includes(council), whole];
+        [
+          "ask_for_wizard_script",
+          { wish: "To bring a lease in", from: null },
+          ["script", "wizard_script", "To bring a lease in"],
+        ],
+        [
+          "ask_for_policy_reading",
+          { text: "Leases are put to a vote.", source, project },
+          ["policy", project, source.name],
+        ],
+        ["ask_for_theories", { project, about: [{ question }] }, ["theories", project, null]],
+        ["ask_for_options", { plan }, ["plan_options", plan, null]],
+      ];
+      type Told = {
+        readonly id: string;
+        readonly kind: string;
+        readonly subject: { readonly id: string };
+        readonly summary: { readonly code: string; readonly values: { readonly words?: string | null } };
+        readonly detail: { readonly code: string };
+        readonly options: readonly { readonly op: { readonly name: string } }[];
       };
-      assert.deepEqual(await under("third"), [true, false]);
-      await does("set_sector", { entity: council, sector: "government", basis: null });
-      assert.deepEqual(await under("fourth"), [true, true]);
-
-      // The rule's own words, cited as a passage, are asked over as the rule is.
-      const rule = "A lease over $250,000 is put to a vote.";
-      const cites = await ask("What does the code ask?");
-      await cite(cites, { document, place: at(1).extent });
-      const read = await asked(cites, "first");
-      assert.deepEqual([...read.offices].sort(), [attorney, council].sort());
-      assert.deepEqual([read.asked, read.legs, read.whole], [true, [[[rule], [], ["$250,000"]]], true]);
-
-      // What set a duty running is another's act and no office's. What it was matched to is shown by the passage of the
-      // date alone where that states it, and a payment by where the figure it repeats was read, unless it was taken back.
-      const filing = await does<Held>("hold_event_found", {
-        ...{ kind: "filing", status: "scheduled", passage: at(2), directness: "direct", where: null },
-        date: { passage: at(2), kind: "meeting", value: date, method: "read" },
-        ...{ concerns: [council], within: null },
-      });
-      // Who did what an event says is told as far as it is stated: where nobody is named, or a person who may have acted
-      // for an office, that can't be told, and an answer is due.
-      // canon:j67j3p — A participant is never filled in from who held the office on the date
-      const whose = await ask("Who asked for the lease?");
-      await cite(whose, { document, place: at(2).extent });
-      const did = async (name: string) => {
-        const { asked: isAsked, offices, whole } = await asked(whose, name);
-        return [isAsked, offices, whole];
+      const queue = async (whose?: string, of = "work_asked") => {
+        const asked = { order: "usual", class: null, after: null, limit: 100 };
+        const { items } = await does<{ items: readonly Told[] }>("read_feed", asked, null, whose);
+        return items.filter(({ kind }) => kind === of);
       };
-      const joins = async (kind: string, label: string, sector: string | null) => {
-        const { entity } = await does<{ entity: string }>("create_entity", { kind, label, aliases: [] });
-        if (sector !== null) await does("set_sector", { entity, sector, basis: null });
-        const attestation = filing.attestations[0]?.id;
-        await does("add_participant", { event: filing.id, entity, role: "party", vote: null, attestation });
-      };
-      assert.deepEqual(await did("first"), [null, [], false]);
-      await joins("body", "Harbor Freight", "company");
-      assert.deepEqual(await did("second"), [false, [], true]);
-      await joins("person", "Ann Reyes", null);
-      assert.deepEqual(await did("third"), [null, [], false]);
-      const voted = await does<Held>("hold_event", {
-        ...{ kind: "vote", status: "scheduled", where: null, concerns: [], within: null },
-        attestation: { datedFact: event.attestations[0]?.by.datedFact, passage: null },
-      });
-      const { occurrences } = await does<{ occurrences: readonly { key: string; trigger: { ref: string } }[] }>(
-        "occurrences_of",
-        { obligation, asOf: "2026-12-31T00:00:00Z", from: "2026-11-01", to: "2026-12-31" },
+      for (const [op, args] of presses) assert.ok(await does(op, args), op);
+      const waiting = await queue();
+      const inOrder = (all: readonly (readonly unknown[])[]) => all.map((one) => JSON.stringify(one)).sort();
+      assert.deepEqual(
+        inOrder(
+          waiting.map(({ subject, summary, detail }) => [summary.code, subject.id, summary.values.words, detail.code]),
+        ),
+        inOrder(presses.map(([, , told]) => [...told, told[0]])),
       );
-      const occurrence =
-        occurrences.find(({ trigger }) => trigger.ref === filing.id)?.key ?? assert.fail("not set off");
-      const matched = (to: object) =>
-        does("match_occurrence", {
-          ...{ obligation, occurrence, event: null, exception: null, payment: null, reason: "As I read it.", ...to },
-        });
-      const due = await ask("Was the lease voted on in time?");
-      await cite(due, { target: { kind: "occurrence", obligation, occurrence } });
-      const [approved, filed] = ["The Board approved the lease for $240,000.", "Harbor Freight asked for the lease."];
-      await matched({ event: voted.id });
-      const { offices: owing, legs, whole } = await asked(due, "first");
-      // Only what binds an office, or may, is taken as what it had to do: a duty that it owes, or a law of which nobody has
-      // recorded whether it binds the office. The answer here is said not to have applied, so that none is kept.
-      // canon:wbsmnh — A finding against an office names what the office is measured against
-      const measured = async (question: string, version: string, office: string, by = 0) => {
-        const { seen, legs } = await legKeys(question);
-        const its = legs.slice(by, by + 1);
-        const against = { against: true, office, duty: its, applied: false, did: its, cause: null, effect: null };
-        const args = {
-          ...{ question, seen, version, falsifier: { none: true }, drafted: null },
-          againstOffice: { ...against, action: "Put it to a vote." },
-        };
-        const said = await told(await post({ op: "conclude_question", args, password: PASSWORD }, { cookie: fay }));
-        return (said as { readonly code?: string }).code;
-      };
-      assert.equal(await measured(due, "first", council), "office_duty_unnamed");
-      assert.equal(await measured(due, "first", board), "office_duty_benchmark", "another owes it");
-      assert.equal(await measured(its, "second", board, 1), "office_duty_unnamed");
-      assert.deepEqual([owing, whole], [[council], true]);
-      assert.deepEqual(legs, [[[rule], [approved], [filed, "$250,000", "$240,000"]]]);
-      const [repeated, takenBack] = [await states("$240,000", { fact: price }), await states("$1", { passage: at(0) })];
-      await matched({ payment: [repeated, takenBack] });
-      await does("withdraw_money_fact", { fact: takenBack, reason: "It was misread." });
-      const paid = await asked(due, "second");
-      assert.deepEqual([paid.legs, paid.whole], [[[[rule], [approved], [filed, "$250,000", "$240,000"]]], true]);
 
-      // A policy that an office issued under an id since corrected still binds it, by either id.
-      // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
-      const former = await office("The Harbor Board");
-      const { id: policy } = await does<{ id: string }>("declare_norm", {
-        ...{ citation: "Board Policy 4", kind: "policy", issuer: { entity: former }, basis: null, supersedes: null },
-        held: { state: "text", text: [at(2)] },
-        copy: { declared: "official", saysOfItself: [], currentThrough: null },
-        period: { start: { stated: false }, end: { stated: false } },
-        ...{ reason: "The Board's own.", inquiry: null, restrictedTo: null, detail: null },
-      });
-      const own = await ask("Did the Board follow its policy?");
-      await cite(own, { target: { kind: "standard", norm: policy, portion: null } });
-      await asked(own, "first");
-      await does("correct_office", { office: former, to: board });
-      for (const id of [former, board]) assert.equal(await measured(own, "first", id), "office_duty_unnamed");
-      // For another office it is a benchmark, which is never what that office had to do, cited by a passage alone too.
-      // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
-      for (const question of [own, whose])
-        assert.equal(await measured(question, "first", attorney), "office_duty_benchmark");
-      assert.equal(await measured(whose, "first", board), "office_duty_unnamed");
+      const offers = (name: string) =>
+        waiting.filter(({ options }) => options.some(({ op }) => op.name === name)).map(({ id }) => id);
+      assert.deepEqual(offers("start_assistant_on"), [], "nothing offers an assistant that isn't there");
+
+      const place = { on: "questions", questions: [question] };
+      const step = { work: "Ask the clerk for the lease", place, project: null, day: null, apart: [], start: false };
+      assert.ok(await does("plan_step", step));
+      const isIt = ({ summary, subject }: Told) => summary.code === "next_step" && subject.id === question;
+      const item = waiting.find(isIt)?.id ?? assert.fail("what was asked is not in the queue");
+      const [done] = await does<{ outcome: { ok: boolean } }[]>("mark_items_done", { items: [item] });
+      assert.equal(done?.outcome.ok, true);
+      assert.equal((await queue()).length, presses.length - 1);
+      const { resolved } = await does<{ resolved: { item: string }[] }>("recently_resolved", {});
+      assert.deepEqual(
+        resolved.map((one) => one.item),
+        [item],
+      );
+      const reason = { words: "It went to a vote.", drafted: null };
+      await does("close_plan", { plan, seen, reason, differently: null });
+      const closed = (await queue()).find(({ subject }) => subject.id === plan);
+      assert.deepEqual([closed?.summary.code, closed?.detail.code], ["plan_options", "plan_closed"]);
+
+      // A member who joins the project is told of all that concerns it, and each can be passed to them.
+      const { secret } = await does<{ secret: string }>("invite_member", { cover: "Bo", capabilities: ["contribute"] });
+      const enrolled = await post({ op: "enroll", args: { invitation: secret, handle: "bo", password: PASSWORD } });
+      assert.ok((await told(enrolled)).ok);
+      const bo = await enter("bo");
+      const shared = offers("forward_asked").filter((id) => id !== item && id !== closed?.id);
+      const pass = async (id: string) => {
+        const args = { item: id, to: "bo" };
+        const said = await told(await post({ op: "forward_asked", args, password: PASSWORD }, { cookie: fay }));
+        return said.ok ? "passed" : said.code;
+      };
+      const [first = assert.fail("nothing is shared"), ...others] = shared;
+      assert.equal(await pass(first), "asked_recipient_unfit");
+      await does("invite_to_project", { project, member: "bo" });
+      await does("join_project", { project }, null, bo);
+      const requestOf = (id: string) => id.slice(id.indexOf(":"));
+      const toTake = (await queue(bo, "work_to_take")).map(({ id }) => requestOf(id)).sort();
+      assert.deepEqual([shared.length, toTake], [7, shared.map(requestOf).sort()]);
+      await does("take_asked", { item: first }, null, bo);
+      assert.equal(await pass(first), "asked_taken");
+      for (const id of others) assert.equal(await pass(id), "passed", id);
+      assert.deepEqual((await queue(bo)).map(({ id }) => id).sort(), [...shared].sort());
+      assert.equal((await queue()).length, presses.length - 1 - shared.length);
+
+      // Two papers that disagree, one limited to that project and one to another, which bo isn't in: a request on the two
+      // names both papers by their pair alone, and bo is told nothing of it until he is in both.
+      const memo = await bring("memo.txt", "The Board never voted on the lease.\n");
+      for (let fired = 0; fired < 100 && !(await memo.isRead()); fired += 1) {
+        await store.alarm();
+        await passes(100);
+      }
+      const other = (await does<{ project: string }>("create_project", { name: "Kept apart", sight: "hidden" }))
+        .project;
+      const side = async (one: string, limitedTo: string) => {
+        const { address } = await does<{ address: string }>("mark_citable", {
+          document: one,
+          place: null,
+          quote: null,
+        });
+        await does("limit_to_projects", { documents: [one], projects: [limitedTo], reason: "It was in confidence." });
+        return { passage: { document: one, address } };
+      };
+      const sides = { a: await side(document, project), b: await side(memo.document, other) };
+      const { candidate } = await does<{ candidate: string }>("flag_candidate", { ...sides, reason: "Both can't be." });
+      await does("ask_for_respects", { candidate });
+      const pair = (await queue()).find(({ subject }) => subject.id === candidate) ?? assert.fail("nothing is asked");
+      const ofPair = async () => (await queue(bo, "work_to_take")).filter(({ subject }) => subject.id === candidate);
+      assert.deepEqual(await ofPair(), []);
+      assert.equal(await pass(pair.id), "asked_recipient_unfit");
+      await does("invite_to_project", { project: other, member: "bo" });
+      await does("join_project", { project: other }, null, bo);
+      assert.deepEqual(
+        (await ofPair()).map(({ summary }) => summary.code),
+        ["by_respects"],
+      );
+      assert.equal(await pass(pair.id), "passed");
     },
 
   // canon:yjtmcf — Watch mark
@@ -743,6 +835,171 @@ export const Cases = casesObject({
     assert.deepEqual(await noticed(fay), [[{ ...item, title: words }, "words_changed"]]);
     assert.deepEqual(await noticed(bo), []);
   },
+
+  // canon:173kb6 — Whoever holds material limited to some projects is told of each discoverable project whose question it bears on, and can share it with those they pick
+  // canon:m3nb22 — A count is a disclosure
+  // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+  "a name read in limited material, but that of a government, tells its holder alone of a discoverable project's question, and of no hidden one":
+    async (state, env) => {
+      const { post, store } = await started(state, env, {
+        CLAIM,
+        PROFILES: '["oakland-alameda"]',
+        FILE_SCANNER: { fetch: findingNothing } as never,
+      });
+      const enter = async (handle: string): Promise<string> => {
+        const entered = await post({ op: "sign_in", args: { handle, password: PASSWORD } });
+        return entered.headers.getSetCookie()[0]?.split(";")[0] ?? "";
+      };
+      const does = async <T>(cookie: string, op: string, args: object, file: string | null = null): Promise<T> => {
+        const line = JSON.stringify({ op, args, password: PASSWORD, ...(file === null ? {} : { bytesAt: ["bytes"] }) });
+        const said = await told(
+          file === null ? await post(line, { cookie }) : await post(`${line}\n${file}`, { ...FRAMED, cookie }),
+        );
+        assert.ok(said.ok, `${op}: ${JSON.stringify(said)}`);
+        const value = said.value as { readonly written?: unknown } | null;
+        return (value?.written ?? value) as T;
+      };
+      const claim = { oneTime: CLAIM, handle: "fay", password: PASSWORD };
+      assert.ok((await told(await post({ op: "claim", args: claim }))).ok);
+      const fay = await enter("fay");
+      await does(fay, "record_team", { team: "harbor-watch" });
+      const capabilities = ["contribute", "create_projects"];
+      const { secret } = await does<{ secret: string }>(fay, "invite_member", { cover: "Bo", capabilities });
+      const enrolled = await post({ op: "enroll", args: { invitation: secret, handle: "bo", password: PASSWORD } });
+      assert.ok((await told(enrolled)).ok);
+      const bo = await enter("bo");
+
+      const project = async (cookie: string, name: string, sight: string) =>
+        (await does<{ project: string }>(cookie, "create_project", { name, sight })).project;
+      const dues = await project(fay, "Dues", "discoverable");
+      const secrets = await project(fay, "Nobody hears of this", "hidden");
+      const mine = await project(bo, "Bo's own hidden one", "hidden");
+      const tips = await project(bo, "Tips", "discoverable");
+      const named = async (kind: string, label: string) =>
+        (await does<{ entity: string }>(fay, "create_entity", { kind, label, aliases: [] })).entity;
+      const entity = await named("office", "Harbor Clerk");
+      const city = await named("institution", "City of Oakland");
+      const port = await named("institution", "Harbor Port District");
+      const court = await named("institution", "Harbor Superior Court");
+      const supreme = await named("institution", "Supreme Court of California");
+      const paving = await named("institution", "Acme Paving");
+      for (const one of [port, court, supreme])
+        await does(fay, "set_sector", { entity: one, sector: "government", basis: null });
+      const asks = { project: null, about: [{ entity }], requirement: null, acknowledged: [], drafted: null };
+      const asked = "Who signed the lease?";
+      const { question } = await does<{ question: string }>(fay, "open_question", { question: asked, ...asks });
+      await does(fay, "draw_on_question", { project: secrets, question });
+      await does(bo, "draw_on_question", { project: mine, question });
+
+      const bytes =
+        "I saw the Harbor Clerk sign it.\nThe City of Oakland, the Harbor Port District, the Harbor Superior Court, the Supreme Court of California and Acme Paving were told.\n";
+      const { upload } = await does<{ upload: string }>(bo, "begin_upload", {
+        sha256: createHash("sha256").update(bytes).digest("hex"),
+        bytes: bytes.length,
+        name: "letter.txt",
+        mediaType: null,
+        arrival: { came: "given", from: "a clerk at the counter", where: null },
+        evidence: "document",
+        letter: "B",
+        weighing: { classification: "fact", criticality: "supporting" },
+        purpose: { question: null, project: null },
+        limitedTo: null,
+      });
+      await does(bo, "put_upload_part", { upload, index: 0 }, bytes);
+      const { document } = await does<{ document: string }>(bo, "finish_upload", { upload });
+      const until = async (isSo: () => Promise<boolean>) => {
+        for (let fired = 0; fired < 100 && !(await isSo()); fired += 1) {
+          await store.alarm();
+          await passes(100);
+        }
+        assert.ok(await isSo());
+      };
+      // It is limited once it is read, since names are looked for once a day.
+      await until(async () => {
+        const { state } = await does<{ state: { text: string; complete?: string } }>(bo, "text_of", { document });
+        return state.text === "read" && state.complete === "whole";
+      });
+      await does(bo, "limit_to_projects", { documents: [document], projects: [tips], reason: "It was in confidence." });
+
+      type Said = { readonly code: string; readonly values: Readonly<Record<string, unknown>> };
+      type Item = {
+        readonly kind: string;
+        readonly instances: readonly { readonly id: string }[];
+        readonly summary: Said;
+        readonly detail: Said;
+      };
+      const noticed = async (cookie: string) => {
+        const args = { order: "usual", class: "noticed", after: null, limit: 50 };
+        const { items } = await does<{ items: readonly Item[] }>(cookie, "read_feed", args);
+        return items
+          .filter(({ kind }) => kind === "limited_bears")
+          .map(({ instances, summary, detail }) => [
+            instances.map(({ id }) => id),
+            summary.values,
+            detail.code,
+            detail.values,
+          ]);
+      };
+      const bearings = (cookie: string) => does<readonly object[]>(cookie, "limited_bearings", { document });
+      // While hidden projects alone draw on it, nothing is told, though what the document names is looked through.
+      for (let fired = 0; fired < 10; fired += 1) {
+        await store.alarm();
+        await passes(100);
+      }
+      assert.deepEqual([await noticed(bo), await bearings(bo)], [[], []]);
+      await does(fay, "draw_on_question", { project: dues, question });
+      await until(async () => (await noticed(bo)).length > 0);
+      assert.deepEqual(await noticed(bo), [
+        [[document], { question: asked, projects: "Dues" }, "named_there", { names: "Harbor Clerk" }],
+      ]);
+      const projects = [{ project: dues, name: "Dues" }];
+      assert.deepEqual(await bearings(bo), [{ question, words: asked, projects }]);
+      assert.deepEqual([await noticed(fay), await bearings(fay)], [[], []]);
+
+      // No AI is tested for looking through it by itself, so none is asked, nothing is laid out for one and its consumer
+      // never ran, days on too; and nobody but the holder is answered anything.
+      const look = (cookie: string) => does<object | null>(cookie, "limited_look", { document });
+      assert.deepEqual([await look(bo), await look(fay)], [{ looks: "on", read: null, bears: [], not: [] }, null]);
+      const rowsOf = (table: string) => state.storage.sql.exec(`SELECT * FROM ${table}`).toArray();
+      for (const table of [
+        "corpus__slice_watches__beside",
+        "corpus__slice_watches__reading",
+        "head__slice_ai_use__ai_call",
+        "head__slice_ai_use__use_hold",
+      ])
+        assert.deepEqual(rowsOf(table), [], table);
+      const { began } = (await state.storage.get("store:scheduler-memory")) as {
+        began: Readonly<Record<string, number>>;
+      };
+      assert.deepEqual(["limited-named" in began, "limited-read" in began], [true, false]);
+
+      // Beside an office it doesn't name, a company's name tells, and a government's doesn't: neither the city's, which the
+      // place's profile names, nor that of one whose sector says so. A court is told by the profile, or by a case held in it.
+      const attorney = await named("office", "Harbor Attorney");
+      const about: Record<string, string> = {};
+      for (const [name, one] of Object.entries({ city, port, court, supreme, paving })) {
+        const words = { ...asks, question: `Who told ${name}?`, about: [{ entity: one }, { entity: attorney }] };
+        const { question } = await does<{ question: string }>(fay, "open_question", words);
+        await does(fay, "draw_on_question", { project: dues, question });
+        about[question] = name;
+      }
+      const telling = async () =>
+        (await does<readonly { readonly question: string }[]>(bo, "limited_bearings", { document }))
+          .flatMap(({ question }) => about[question] ?? [])
+          .sort();
+      // Who draws on a question is gathered as the alarm fires.
+      const isDrawn = async (question: string) =>
+        (await does<{ items: readonly object[] }>(bo, "drawings_of", { question, after: null, limit: 10 })).items
+          .length > 0;
+      await until(async () => (await Promise.all(Object.keys(about).map(isDrawn))).every(Boolean));
+      assert.deepEqual(await telling(), ["paving", "supreme"]);
+      const held = {
+        ...{ forum: court, number: "RG-1", kind: "civil", description: "A lease in dispute", caption: null },
+        ...{ proceeding: await named("proceeding", "The lease case"), reason: "It is on the docket." },
+      };
+      await does(fay, "register_proceeding", held);
+      assert.deepEqual(await telling(), ["court", "paving", "supreme"]);
+    },
 
   // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
   "a register that a member names at the federal commission's site is under the federal limit, whatever the team's profiles state":

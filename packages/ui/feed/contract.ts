@@ -1,7 +1,9 @@
 // The contract of `ui/feed`: each member's one feed, and the task inbox. Every package raises its own items through
 // `kernel/notice`; here they are read together, put under the questions and projects they bear on, ordered, and shown
 // less whatever the member has quieted or a project set aside. The inbox holds what the system routes to somebody: a
-// document whose issuer nobody has determined, and a check a project's owner asked for.
+// document whose issuer nobody has determined, and a check a project's owner asked for. And it is the member's route of
+// `kernel/work`: the work that a member asks for is kept here, and stands in the list of whoever has it until they mark
+// it done: that member, or a member of the project it concerns who took it.
 //
 // It runs beside the record and not in the browser, for it keeps what members did with items. The queue's screen is a
 // screen package's. Only the composition root starts it, and imports what runs; a package of screens imports the types of
@@ -19,6 +21,7 @@ import type {
   HiddenReader,
   InvitationsWaitingReader,
   JoinedReader,
+  LastJoinedReader,
   NotAnOwner,
   NotASession,
   NotJoined,
@@ -33,6 +36,7 @@ import type {
 } from "@civicsmith/kernel-authority";
 import type { ArgumentsMalformed, PendingKeysReader } from "@civicsmith/kernel-credentials";
 import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { DemandKindUnlisted } from "@civicsmith/kernel-members";
 import type {
   Addressed,
   ClassNotSetAside,
@@ -57,6 +61,7 @@ import type {
 } from "@civicsmith/kernel-notice";
 import type {
   DryRunMismatch,
+  ForeignCode,
   ItemOutcome,
   Op,
   OpDescription,
@@ -65,26 +70,37 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { DespiteHold } from "@civicsmith/kernel-passages";
 import type { Provenance } from "@civicsmith/kernel-provenance";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
   Clock,
+  ExpungeGround,
+  GroundIncomplete,
+  HoldInPlace,
+  HoldUnknown,
   MeaningScope,
   OwnerReadings,
   PackageDeclaration,
   PackageStore,
   Randomness,
 } from "@civicsmith/kernel-store";
+import type { Route, WorkRequest } from "@civicsmith/kernel-work";
 import { TEXT_MAX as FEED_TEXT_MAXImpl } from "./src/aside.ts";
+import { askedExpungedUnderHold as askedExpungedUnderHoldImpl, memberRoute as memberRouteImpl } from "./src/asked.ts";
 import {
+  askedOfThing as askedOfThingImpl,
   askForCheck as askForCheckImpl,
   checksOf as checksOfImpl,
   endMute as endMuteImpl,
   endSnooze as endSnoozeImpl,
+  expungeAskedWords as expungeAskedWordsImpl,
   FEED_PACKAGE as FEED_PACKAGEImpl,
+  forwardAsked as forwardAskedImpl,
   forwardTask as forwardTaskImpl,
+  letGoAsked as letGoAskedImpl,
   lookedAtCase as lookedAtCaseImpl,
   markItemsDone as markItemsDoneImpl,
   muteItem as muteItemImpl,
@@ -97,6 +113,8 @@ import {
   recordCheck as recordCheckImpl,
   setItemsAside as setItemsAsideImpl,
   snoozeCase as snoozeCaseImpl,
+  startAssistantOn as startAssistantOnImpl,
+  takeAsked as takeAskedImpl,
   takeBackDone as takeBackDoneImpl,
   takeBackSettingAside as takeBackSettingAsideImpl,
   takeCheck as takeCheckImpl,
@@ -112,7 +130,7 @@ import { startFeed as startFeedImpl } from "./src/start.ts";
 
 /** What the feed declares to the store and to ops: its name, the meaning scope, its tables and its dependencies. A mute,
  *  a snooze and what a member last looked at are that member's alone: they are never exported, and nobody else reads
- *  them. A project's settings aside, to-dos marked done, tasks and checks are exported, a project's own marked with it.
+ *  them. A project's settings aside, to-dos marked done, tasks, checks and work asked for are exported, a project's own marked with it.
  *  A purge of a project, a question or a document clears what names it. No table here is read from the published record. */
 // canon:yzrmck — The task inbox is held in the working record only, and never crosses into publication
 export const FEED_PACKAGE: PackageDeclaration<MeaningScope> = FEED_PACKAGEImpl;
@@ -174,9 +192,90 @@ export type FeedWaiting = {
   readonly keys: PendingKeysReader;
 };
 
+/** Of a request for work, what the composition root tells, which alone knows what each kind of work names: which sentence
+ *  says it (`says`); what it is about, whose page it leads to, and the question or project it bears on; the member's own
+ *  words in it, `null` where it holds none; every thing it names, and each document behind one, by its id; and why it
+ *  can't be done any more, `null` where it can. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export type AskedOf = {
+  readonly says: AskedSays;
+  readonly subject: ItemSubject;
+  readonly case: ItemCase;
+  readonly words: string | null;
+  readonly names: readonly string[];
+  readonly over: AskedOver | null;
+};
+/** Answers a request, for a call, or `null` where the call may not see every thing it names: one thing hidden hides all
+ *  of it, and nothing says that there is more. It is asked at each look and act, and no answer is kept. */
+// canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export type AskedReader = (
+  ctx: Parameters<ContributeReader>[0],
+  request: Pick<WorkRequest, "kind" | "ask" | "subject">,
+) => Promise<AskedOf | null>;
+
+/** Answers with whom a request is shared: `null` for one that stays with whoever asked, else each project it concerns,
+ *  hidden ones included, none where it concerns none. Of a request on a question those are the projects that draw on it,
+ *  or that it is limited to. It is asked of every open request at each look, so it looks up no more than that, and judges
+ *  nothing: of one that the call may not see (`AskedReader`) the answer means nothing. It is shown to nobody. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export type SharedWithReader = (
+  ctx: Parameters<ContributeReader>[0],
+  request: Pick<WorkRequest, "kind" | "ask" | "subject">,
+) => Promise<readonly Id<string>[] | null>;
+
+/** Answers whether a member, who need not be calling, may see every thing that a request names which the call sees: asked
+ *  of whoever has it, and of whoever is to have it, each time, and kept nowhere. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export type MayBeAskedReader = (
+  ctx: Parameters<ContributeReader>[0],
+  member: Actor,
+  request: Pick<WorkRequest, "kind" | "ask" | "subject">,
+) => Promise<boolean>;
+
+/** How the assistant's run for a request stands, as its own member is told: which run, and
+ *
+ *  - `works`: it is at work, or goes on by itself, so there is nothing for the member to do;
+ *  - `waits`: for the member's yes to what it would take (`run_estimate`), or for something else of theirs (`run_waits`);
+ *  - `ended`: with how many things it proposed that they may see now, having done all it was to do (`run_finished`, or
+ *    `run_nothing` where none is to be seen), or before that: since the member stopped it, at a bound, since no account
+ *    served it or something was withdrawn that it rests on, or for a fault of its AI's or of the way to it.
+ *
+ *  A request that has none, or whose run is only being opened or was cut short as it was, has `null`. */
+export type AskedRun = { readonly run: string } & (
+  | { readonly stands: "works"; readonly says: null }
+  | { readonly stands: "waits"; readonly says: "run_estimate" | "run_waits" }
+  | {
+      readonly stands: "ended";
+      readonly says: Exclude<AskedRunSays, "run_estimate" | "run_waits">;
+      readonly proposed: number;
+    }
+);
+/** What the item of a request says of the assistant's run for it (`AskedRun`). */
+export type AskedRunSays =
+  | "run_estimate"
+  | "run_waits"
+  | "run_finished"
+  | "run_nothing"
+  | "run_stopped"
+  | "run_bound"
+  | "run_refused"
+  | "run_broke_off";
+/** Answers how the run stands that a request of the caller's has, read of the run itself each time and kept nowhere. */
+export type AskedRunReader = (
+  ctx: Parameters<ContributeReader>[0],
+  request: WorkRequest["id"],
+) => Promise<AskedRun | null>;
+/** For one call, answers of each request whether the assistant could take it: it does that kind of work, and an account
+ *  serves this member for it. Where the team has no assistant it says so of none. What one call asks twice is worked out
+ *  once. */
+// canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
+export type AssistsReader = (ctx: Parameters<ContributeReader>[0]) => (request: WorkRequest) => Promise<boolean>;
+
 /** What the feed is given at startup: its store handle; its holds on ops, the record, the scheduler and items, bound
  *  with `FEED_ITEMS`; the catalog's reader; provenance's handle; authority's readers; what waits in the packages below;
- *  the requests to join a caller answered; what a thing is called, and what stands above it; how long to wait for a producer; the team's zone, in which a day
+ *  the requests to join a caller answered; what a thing is called, and what stands above it; what a request for work
+ *  is of, with whom it is shared, whether a member may see all of it, how the assistant's run for one stands, and whether it could take one; which kinds of lawful demand the profiles list; how long to wait for a producer; the team's zone, in which a day
  *  begins; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type FeedStart = {
@@ -191,6 +290,7 @@ export type FeedStart = {
   readonly position: PositionReader;
   readonly owners: ProjectReader;
   readonly joined: JoinedReader;
+  readonly lastJoined: LastJoinedReader;
   readonly hidden: HiddenReader;
   readonly custody: CustodyReader;
   readonly activeMember: ActiveMemberReader;
@@ -198,6 +298,12 @@ export type FeedStart = {
   readonly answered: RequestsAnsweredReader;
   readonly named: NameReader;
   readonly above: AboveReader;
+  readonly asked: AskedReader;
+  readonly sharedWith: SharedWithReader;
+  readonly mayBeAsked: MayBeAskedReader;
+  readonly run: AskedRunReader;
+  readonly assists: AssistsReader;
+  readonly demandKnown: (kind: string) => boolean;
   readonly patience: Patience;
   readonly zone: () => string;
   readonly clock: Clock;
@@ -218,7 +324,13 @@ export type FeedConsumer =
   | "feed-authority"
   /** Routes again each task whose assignee is no longer an active member, naming whom it was taken from. */
   // canon:03rh50 — A task is never silently dropped
-  | "feed-routing";
+  | "feed-routing"
+  /** Removes each request for work that names a document since expunged, on the same ground and by the same member. */
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  | "feed-asked-expunged"
+  /** Removes what is left of a request once a purge took a thing it names; while a litigation hold stands, it waits. */
+  // canon:6v3f9w — Nothing named in a litigation hold is purged
+  | "feed-asked";
 
 /** A registration with another package was refused; the detail names the package and carries its code. */
 export type RegistrationRefused = "registration_refused";
@@ -395,8 +507,8 @@ export type ResolvedShown = {
 export const RESOLVED_WITHIN: { readonly days: 14; readonly most: 50 } = RESOLVED_WITHINImpl;
 /** `recently_resolved`. Takes nothing, and answers what was resolved lately, the newest first, and whether there may be
  *  more, as where a source did not answer: the tasks on subjects the caller may see; and the to-dos marked done
- *  (`markItemsDone`) that would else be in the caller's feed, or that they see as an administrator, for as long as what
- *  each is of lasts. Of one that several members marked, each of whom saw a part, `by` and `at` are of the mark by which
+ *  (`markItemsDone`) that would else be in the caller's feed, or that they see as an administrator, and the work they
+ *  asked for that another did, but where that would name a member of a hidden project that the caller isn't in, for as long as what each is of lasts. Of one that several members marked, each of whom saw a part, `by` and `at` are of the mark by which
  *  what the caller sees of it was done. Of a to-do that names its act, what was done with it is that act's package's to
  *  tell. */
 // canon:jgjdb8 — The feed carries a bounded list of to-dos recently resolved, each naming who and when
@@ -407,7 +519,8 @@ export const recentlyResolved: Op<
   "look"
 > = recentlyResolvedImpl;
 
-/** Something the caller did with an item: answered a request to join, resolved or forwarded a task, marked a to-do done,
+/** Something the caller did with an item: answered a request to join, resolved or forwarded a task, passed on work asked
+ *  for, which reads `forwarded` too, marked a to-do done,
  *  which reads `resolved` too, put a case off, or set something noticed aside for a project. Whom a task was forwarded to
  *  is told where it is known, and is else `null`. */
 export type AnsweredShown =
@@ -783,6 +896,226 @@ export const checksOf: Op<
   "look"
 > = checksOfImpl;
 
+// ---- work asked for ----
+
+// Rule: a request for work. A member asks for work by a button of some package, through `kernel/work`, and the request
+// stands here, as a to-do of whoever has it, whether or not the team has an assistant: whoever asked, until another takes
+// it. It leads to the page of what it is about, where they do the work; it is theirs to mark done (`markItemsDone`) and to
+// bring back (`takeBackDone`), and nothing else ends it. Nobody is told anything of a request that names a thing they may
+// not see, until they see it; and it is gone for good once such a thing is expunged or purged.
+//
+// The members who have joined a project it concerns, and may see all it names, are told of it as a Status item while
+// nobody has taken it, and the first who takes it has it (`takeAsked`): it is then a to-do of theirs, and leaves the
+// others' lists, that of whoever asked too. They may let it go, or pass it on. Once they let it go, leave the team, are
+// in no project it concerns, or may no longer see all it names, it is as it was before: with whoever
+// asked, or with nobody where they have left, or may not see it either; and the others may take it. One that concerns no project stays with whoever
+// asked, and is told to others only on the page of what it is about (`askedOfThing`). One of a kind that is its asker's
+// alone is told to nobody else. That a hidden project draws on a question is told to nobody outside it: such a project
+// counts only where whoever asked is in it, and a request that one of its members has is told, but for whoever asked, to
+// nobody who isn't in it either.
+//
+// Where the assistant could take it, whoever has it may start it on the request (`startAssistantOn`). The run then waits until they
+// have seen what it would take. How it stands is asked of the run at each look: while it works there is nothing for the
+// member to do, so the request is in no list and no count; while it waits for them, and once it has ended, it is there and
+// says so, and the assistant's own item about that wait is left out of their feed. A run's end leaves the request open, for a member alone marks it done. Whoever has it may then
+// start the assistant on it again, which opens another run, and what the last proposed stands. A request is told by the
+// newest run that its member had for it. While a run goes on or waits, the request stays with its member.
+//
+// What a request asks is its asker's own, whoever has it: they alone remove its words for good (`expungeAskedWords`).
+
+/** The same member asked for the same already, and hasn't marked it done. */
+export type AskedAlready = "asked_already";
+/** There is no such request that the caller is told of, or none of theirs for the act; or it names something that is gone
+ *  or that they may not see. */
+export type AskedUnknown = "asked_unknown";
+
+/** Takes the handle, and returns the member's route, for the composition root to register (`registerRoute` of
+ *  `kernel/work`). It takes a request made in a member's own session, and refuses any other with `not_a_session`, one
+ *  asked already with `asked_already`, and one of something gone meanwhile with `asked_unknown`. It starts nothing: it
+ *  keeps the hand-over that it is given as it is registered, for `startAssistantOn` (rule: a request for work). */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
+export const memberRoute: (feed: Feed) => Route = memberRouteImpl;
+
+/** What a request asks for, by the sentence that says it. */
+export type AskedSays =
+  | "next_step"
+  | "hypotheses"
+  | "versions"
+  | "comparison"
+  | "recipe"
+  | "table"
+  | "lint"
+  | "respects"
+  | "judgments"
+  | "drafting"
+  | "responses"
+  | "policy"
+  | "reading"
+  | "follow"
+  | "gathering"
+  | "action"
+  | "filings"
+  | "theories"
+  | "script"
+  | "registers"
+  | "plan_options"
+  | "plan_options_reply";
+/** The same of what another member than the reader asked. */
+export type AskedSaysOfOther = `by_${AskedSays}`;
+/** Why what was asked can't be done any more: the question was divided, the project or the action closed, the text sent,
+ *  the draft published or set aside, the plan closed, or the two sides compared were decided or aren't held as they
+ *  were; or, of `file_waits`, why it can't be done yet, a file it rests on being held out of use. */
+export type AskedOver =
+  | "question_divided"
+  | "project_closed"
+  | "action_closed"
+  | "text_sent"
+  | "draft_closed"
+  | "plan_closed"
+  | "sides_changed"
+  | "file_waits";
+
+/** What was asked can't be done any more, or not yet: its item says why (`AskedOver`). */
+export type AskedIsOver = "asked_over";
+/** The assistant doesn't do that kind of work, or no account serves the caller for it. */
+// canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
+export type NotForAssistant = "not_for_assistant";
+/** Another has it, whom the detail names where the caller may know of them: one of a project it concerns that the caller is
+ *  in too, or whoever asked. Where a member of a hidden project has it whom the caller may not know of, that isn't said
+ *  to anybody but whoever asked: it is `asked_unknown`. */
+export type AskedTaken = "asked_taken";
+/** The caller hasn't taken it, so it is not theirs to let go or pass on. */
+// canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
+export type AskedUntaken = "asked_untaken";
+/** It is shared with nobody the caller could take it from or pass it to: it concerns no project, or is of a kind that stays
+ *  with whoever asked; or the caller has joined no project it concerns. */
+export type AskedNotShared = "asked_not_shared";
+/** The assistant has it, at work or waiting for the caller, who stops the run first. */
+export type AskedWithAssistant = "asked_with_assistant";
+
+/** Whom it is to go to is not active, has joined no project it concerns that the caller is in too, or may not see all it
+ *  names; which it is isn't told. */
+export type AskedRecipientUnfit = "asked_recipient_unfit";
+
+/** `take_asked`. Takes a request that nobody has taken, by either of its items, and gives it to the caller, who has joined a
+ *  project it concerns, or asked it and so keeps it from being taken. The first has it. Taken by the caller already, it
+ *  changes nothing. Rung: reversible, by `letGoAsked` (rule: a request for work). */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export const takeAsked: Op<
+  { readonly item: string },
+  { readonly item: string },
+  ArgumentsMalformed | NotASession | AskedUnknown | ItemDone | AskedTaken | AskedNotShared,
+  "authored"
+> = takeAskedImpl;
+/** `let_go_asked`. Takes a request that the caller took or was passed, and gives it back: it is with whoever asked, and
+ *  others may take it. Of one that the caller asked and nobody took it changes nothing. */
+export const letGoAsked: Op<
+  { readonly item: string },
+  { readonly item: string },
+  ArgumentsMalformed | NotASession | AskedUnknown | ItemDone | AskedTaken | AskedUntaken | AskedWithAssistant,
+  "authored"
+> = letGoAskedImpl;
+/** `forward_asked`. Takes a request that the caller has and a member, and gives it to them: one who is active, has joined a
+ *  project it concerns that the caller is in too, and may see all it names. */
+export const forwardAsked: Op<
+  { readonly item: string; readonly to: string },
+  { readonly item: string; readonly to: Actor },
+  | ArgumentsMalformed
+  | NotASession
+  | AskedUnknown
+  | ItemDone
+  | AskedTaken
+  | AskedUntaken
+  | AskedNotShared
+  | AskedWithAssistant
+  | AskedRecipientUnfit,
+  "authored"
+> = forwardAskedImpl;
+
+/** A request as the page of what it is about tells of it: its to-do's id and its own, by which a package's open proposals
+ *  say what answers it; who asked, when, for what, in which words, the question or project it bears on (`case`), and why
+ *  it can't be done any more; `with`, who has it,
+ *  whether by taking it or being passed it (`taken`) or as whoever asked, and `null` where nobody can act on it, or, with
+ *  `taken`, where the caller may not know who (`AskedTaken`); whether the caller may take it, start the assistant on it,
+ *  pass it on or let it go, as it stands, as its item in their queue offers these too; how the assistant's run for
+ *  it stands, to its own member alone; and whether whoever has it gave it to the assistant (`handed`). */
+export type AskedShown = {
+  readonly item: string;
+  readonly request: WorkRequest["id"];
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly says: AskedSays;
+  readonly over: AskedOver | null;
+  readonly words: string | null;
+  readonly case: ItemCase;
+  readonly taken: boolean;
+  readonly with: Actor | null;
+  readonly mayTake: boolean;
+  readonly mayStart: boolean;
+  readonly mayPassOn: boolean;
+  readonly mayLetGo: boolean;
+  readonly run: AskedRun | null;
+  readonly handed: boolean;
+};
+/** `asked_of_thing`. Takes a thing by its kind and id, and answers the requests that name it, or something read from it:
+ *  those that are to do and that the caller is told of, the newest first (rule: a request for work). One that names nothing is found as its item's subject has it: by the name of its kind. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
+export const askedOfThing: Op<
+  { readonly of: { readonly kind: string; readonly id: string } },
+  { readonly asked: readonly AskedShown[] },
+  ArgumentsMalformed | NotASession,
+  "look"
+> = askedOfThingImpl;
+
+/** What the assistant's route refuses a request with that it won't take: a run on it could not read all that it is of, or
+ *  that must not be given to one (`assistantRoute` of `slice/assistant`). */
+export type RequestAbsent = "request_absent";
+/** `start_assistant_on`. Takes a request that the caller has and is to do, by its item, and gives it to the assistant in
+ *  this same call, taking it for the caller with that where they hadn't, (`HandOver` of `kernel/work`), which opens a run that spends nothing until they accept what it would
+ *  take. It passes on what the assistant refuses with, and the request is then as it was. Pressed again, it has the run it
+ *  has, and once that has ended, however it did, another. Rung: reversible, since the run can be stopped (rule: a request for work). */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:fxg4qc — Every AI run starts at a member's act, with four exceptions
+export const startAssistantOn: Op<
+  { readonly item: string },
+  { readonly item: string },
+  ArgumentsMalformed | NotASession | AskedUnknown | AskedIsOver | NotForAssistant | RequestAbsent | ForeignCode,
+  "authored"
+> = startAssistantOnImpl;
+
+/** `expunge_asked_words`. Takes a request of the caller's own, by its item, open or marked done however long ago, and a
+ *  ground, and removes for good what it asked, a member's words among it, and the request with that, whoever has it; a
+ *  tombstone stays. Where the assistant had it from the caller, `run` names the run, which keeps what was asked for a time
+ *  of its own: it is removed there by `expunge_from_assistant`. `others` are the members who gave it to the assistant
+ *  besides, each of whom alone can remove it from theirs: only those are named who are in a project it concerns together with
+ *  the caller. Whoever shows this says every time that there may be more, since to say it only where there are would tell
+ *  of a project hidden from the caller. It asks for the password. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const expungeAskedWords: Op<
+  { readonly item: string; readonly ground: ExpungeGround },
+  { readonly item: string; readonly expunged: true; readonly run: string | null; readonly others: readonly Actor[] },
+  ArgumentsMalformed | NotASession | AskedUnknown | GroundIncomplete | DemandKindUnlisted | HoldInPlace | HoldUnknown,
+  "authored"
+> = expungeAskedWordsImpl;
+
+/** A position in the feed of what was expunged under a litigation hold. Positions only increase, and are no count. */
+export type AskedExpungedPosition = Branded<number, "AskedExpungedPosition">;
+/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the expungings of a
+ *  request's words that went on while a hold stood or couldn't be asked, for `slice/litigation-holds`. Internal: it
+ *  applies no sight. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const askedExpungedUnderHold: (
+  feed: Feed,
+  after: AskedExpungedPosition | null,
+  limit: number,
+) => {
+  readonly expunged: readonly DespiteHold<AskedExpungedPosition>[];
+  readonly next: AskedExpungedPosition | null;
+} = askedExpungedUnderHoldImpl;
+
 // ---- the feed's own items ----
 
 /** The kinds the feed raises itself: a task, and what packages below `kernel/notice` hold and cannot raise, each read
@@ -801,6 +1134,19 @@ export const FEED_ITEMS: {
   /** A check nobody has taken, told to the owner who asked. A Status item. Its values are `expertise` and `reached`; of
    *  `from_owner`, `by`. */
   readonly checkUntaken: ItemKind<"untaken" | "from_owner">;
+  /** Work asked for: to whoever has it, to mark done (rule: a request for work). `summary` says what they asked themselves,
+   *  or what another did (`by_`). `detail` says why it can't be done any more, else how the assistant's run for it stands,
+   *  else who passed it on, else the same as `summary`. Its values are `words`, what was asked in the asker's own words, which
+   *  may be `null`; of `by_`, `by`; of `passed_on`, `from`; and, of a run that has ended, `proposed`. Among its options are
+   *  `start_assistant_on`, where the assistant could take it, again too once a run of its for it has ended; and, of one that is shared, `take_asked`,
+   *  `forward_asked` and `let_go_asked`, as each could be done now. */
+  // canon:6mjkke — Your queue
+  readonly workAsked: ItemKind<AskedSays | AskedSaysOfOther | AskedOver | AskedRunSays | "passed_on">;
+  /** Work that another asked for and nobody has taken: to the joined members of a project it concerns, while it can be done.
+   *  A Status item, whose option is `take_asked`. Its values are `by` and `words`, which may be `null`. */
+  // canon:6mjkke — Your queue
+  // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
+  readonly workToTake: ItemKind<AskedSaysOfOther>;
   /** Somebody asks to join a project: to its owners. Its door is `answer_request`. Its values are `member`, `project`, its
    *  name, and `comment`, which may be `null`; of `from_request`, `member`. */
   readonly joinAsked: ItemKind<"asks_to_join" | "from_request">;
@@ -808,16 +1154,26 @@ export const FEED_ITEMS: {
    *  who invited them, and `project`, its name; of `from_invitation`, `by`. */
   // canon:s2acrc — An invited member joins by their own act
   readonly projectInvited: ItemKind<"invited" | "from_invitation">;
-  /** Somebody is proposed as administrator or as a project's owner, or an administrator's or owner's removal is proposed:
+  /** Somebody is proposed as administrator or as a project's owner, or an administrator's or owner's removal is voted on:
    *  to each who must still act, whom its tally names. It says how many of how many. Its values are `who`, a member or
-   *  the cover of somebody to be invited, `by`, `acted` and `needed`, and for an owner `project`; of
-   *  `owner_removal`, which the one concerned is told of like the other owners, also `reason`, the reason given with the
-   *  first vote that counts, `null` once it was expunged; of `standing`, `acted`, `needed`, `eligible` and `awaited`, the
-   *  members' names in one line. */
+   *  the cover of somebody to be invited, `by`, `acted` and `needed`, and for an owner `project`; of the two removals,
+   *  which the one concerned is told of like the others who vote, also `reason`, the reason given with the first vote
+   *  that counts, `null` once it was expunged; of `standing`, `acted`, `needed`, `eligible`, and `voted`, who has acted,
+   *  and `awaited`, who must still act, each the members' names in one line. It is `unacted` where nobody has acted, as
+   *  when the operator proposed an administrator, and `enough` where as many have as it needs, as when one who hadn't
+   *  acted left: `awaited` is then whoever may carry it by acting again, those who have acted among them. Both have
+   *  the same values. */
   // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
   // canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
+  // canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
   readonly ballotOpen: ItemKind<
-    "administrator_proposed" | "administrator_removal" | "owner_proposed" | "owner_removal" | "standing"
+    | "administrator_proposed"
+    | "administrator_removal"
+    | "owner_proposed"
+    | "owner_removal"
+    | "standing"
+    | "unacted"
+    | "enough"
   >;
   /** An expertise a member declared and nobody confirmed: to the administrators. A Status item, since it gates
    *  nothing. Its values are `member` and `expertise`; of `from_member`, `member`. */

@@ -6,9 +6,9 @@
 // its legal options.
 //
 // It decides nothing and changes nothing of a plan: an option comes to be by a member's act alone, and `slice/plans`,
-// beneath, writes and keeps it. How a reply marks a plan, and which plans one reaches, is that package's too; what a
-// run may cost, read and be paid by is `slice/assistant`'s. Nothing here is ever published. It lives in the meaning
-// scope.
+// beneath, writes and keeps it. A proposal has no place for an outcome: whether a norm was followed Civicsmith states, in
+// a determination. How a reply marks a plan, and which plans one reaches, is that package's too; what a run may cost,
+// read and be paid by is `slice/assistant`'s. Nothing here is ever published. It lives in the meaning scope.
 //
 // Rule: who sees what is here. `planAt` of `slice/plans` alone says whether the call sees a plan and may act on it; to
 // any other call all that is here of that plan answers as of none. A proposal is seen by whoever sees its plan and
@@ -23,7 +23,8 @@
 // | It is | Moved by | It comes to |
 // |---|---|---|
 // | held | `adoptOption`, the plan not closed | adopted, for good: from that commit `slice/plans` holds its text, beside the option |
-// | held, though the plan closed | `setOptionProposalAside` | set aside, for good |
+// | held, though the plan closed | `setOptionProposalAside` | set aside, with who did it, when and why |
+// | set aside | `adoptOption`, as of one held | adopted, for good; that it was set aside, by whom, when and why, stays kept |
 //
 // Rule: what a reply came to, for one plan. The rows of all the plans it reaches are written, each with the id of its
 // request, before anything is asked, so that a stop is seen.
@@ -79,6 +80,7 @@ import type {
   ProposalHeld,
   ProposalSetAside,
   Proposed,
+  SetAside,
   SettingAside,
   WorkHold,
   WorkKind,
@@ -94,12 +96,14 @@ import type {
   EntryUnknown,
   NothingThere,
   PositionMalformed,
+  Reason,
   RegistrationRefused,
   SlotFilled,
   TextMalformed,
 } from "@civicsmith/slice-action";
 import type { ActionDates, ClockId, ProposalUnknown, ReplyFollower } from "@civicsmith/slice-action-dates";
 import type { ActEstimate } from "@civicsmith/slice-ai-use";
+import type { BreachEffects } from "@civicsmith/slice-breach-effects";
 import type { Determinations } from "@civicsmith/slice-determinations";
 import type { EscalationEnding, EscalationId, Escalations, PursuitChange, Stage } from "@civicsmith/slice-escalation";
 import type { JurisdictionReader } from "@civicsmith/slice-guides";
@@ -116,6 +120,7 @@ import type {
   Plans,
   PlansPage,
   PlanUnknown,
+  ReasonMissing,
   ScenarioId,
 } from "@civicsmith/slice-plans";
 import type { DemandKindReader, ProjectStances } from "@civicsmith/slice-project-stances";
@@ -179,6 +184,7 @@ export type PlanRepliesStart = {
   readonly escalations: Escalations;
   readonly profiles: JurisdictionReader;
   readonly determinations: Determinations;
+  readonly effects: BreachEffects;
   readonly inquiries: Inquiries;
   readonly reading: QuestionReading;
   readonly norms: Norms;
@@ -302,10 +308,12 @@ export const proposeOption: Op<
   ActRefused | OptionRefused | SupportUnknown | SupportIsHunch,
   "propose"
 > = proposeOptionImpl;
-/** A proposed option as a member reads it: the proposal, `null` once its words were expunged, here or with the
- *  option; the run it came from, `null` for a member's, with the versions of the instructions it was told, `null`
- *  where they could not be read; whether it is the machine's; and what became of it, `null` while nobody has
- *  decided. */
+/** A proposed option as a member reads it: the proposal, `null` once its words were expunged, here or with the option;
+ *  the run it came from, `null` for a member's, with the versions of the instructions it was told, `null` where they
+ *  could not be read; whether it is the machine's; what became of it, `null` while nobody has decided; and of one set
+ *  aside, adopted since or not, `aside`, by whom, when and why, and once it was adopted `taken`, by whom and when. The
+ *  reason is `null` too once the words were expunged, here or with the option. The assistant is told neither. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:ar4tyb — The machine's disclosure stays on a suggestion and the option adopted from it, never on the actions or filings that follow
 export type OptionProposed = {
@@ -317,6 +325,8 @@ export type OptionProposed = {
   readonly by: Actor;
   readonly at: Instant;
   readonly became: { readonly option: OptionId } | "set_aside" | null;
+  readonly aside?: SetAside;
+  readonly taken?: Omit<SetAside, "reason">;
 };
 /** Takes a plan and a run, or `null` for the latest of which the call sees something and for what members proposed,
  *  and answers every proposal of it, none cut off, in the order sent, which for a run is strongest first and is the
@@ -335,19 +345,26 @@ export const optionProposals: Op<
   ArgumentsMalformed | PlanUnknown,
   "look"
 > = optionProposalsImpl;
-/** Takes a proposal and how it is taken up, and makes it an option of its plan, undecided, keeping where it came
- *  from and which of the three it was: as proposed, edited or in the member's own words. What is given in its place
- *  names the same plan, or the arguments are malformed. Rung: reversible. */
+/** The reasons that a proposal leaves to whoever takes it up, in their own words: why nobody is addressed yet, where what
+ *  is taken up says `undetermined`; and for each of its dates, in turn, why that day matters, where it is one before an
+ *  event (a dependency); `null` for any other. */
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+export type ReasonsLeft = { readonly nobodyYet: Reason | null; readonly dates: readonly (Reason | null)[] };
+/** Takes a proposal, set aside or not, how it is taken up and the reasons it leaves, and makes it an option of its
+ *  plan, undecided, keeping where it came from and which of the three it was: as proposed, edited or in the member's
+ *  own words. What is given in its place names the same plan, or the arguments are malformed. A reason that is left out
+ *  is `reason_missing`, and one that nothing asks for `arguments_malformed`. Rung: reversible. */
 // canon:peqeqq — A suggestion is kept apart and labeled as the machine's, and becomes an option only when a member adopts it
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:6yerxn — A member takes every act that commits the team
 export const adoptOption: Op<
-  Acceptance<OptionProposal>,
+  Acceptance<OptionProposal> & { readonly reasons: ReasonsLeft },
   { readonly option: OptionShown },
-  ActRefused | ProposalUnknown | OptionRefused,
+  ActRefused | ProposalUnknown | ReasonMissing | OptionRefused,
   "authored"
 > = adoptOptionImpl;
-/** Takes a proposal and why, or `null`, and sets it aside for good. Rung: terminal. */
+/** Takes a proposal and why, or `null`, and sets it aside: it is no option, and stays apart with who set it
+ *  aside, when and why, until a member adopts it. Rung: reversible, by `adoptOption`. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const setOptionProposalAside: Op<
   SettingAside,
@@ -392,11 +409,11 @@ export const legalBeside: Op<
 > = legalBesideImpl;
 /** One item of a plan's one line of time: what was done under it, a sending, a reply, silence recorded, or a move of
  *  an action or an escalation, one that suspends it, stops it or takes it up again among them, with which ending where
- *  that was one; or a day ahead, a date under an action, of the other side or the team's own, a phase's start, a
- *  checkpoint, a review, or a stage proposed, whose day is the one since when it could be. An entry taken back is none,
- *  nor is a date taken back, waived or no longer owed, nor a day of a scenario set aside. `ahead` says that it is still
- *  to come or still waited for, its day passed or not. `when` is a day, of what was recorded the team's own, and `null`
- *  where the day can't be told. */
+ *  that was one, `null` too where which it was is withheld; or a day ahead, a date under an action, of the other side or the team's own, a phase's start, a
+ *  checkpoint, a review, or a stage that `slice/escalation` proposes to the call, whose day is the one since when it
+ *  could be. An entry taken back is none, nor is a date taken back, waived or no longer owed, nor a day of a scenario
+ *  set aside, or of a phase that can't start any more as things stand. `ahead` says that it is still to come or still waited for, its day passed or not. `when` is a day, of what
+ *  was recorded the team's own, and `null` where the day can't be told. */
 // canon:e49y3a — Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"
 export type PlanMoment = {
   readonly when: string | null;
@@ -433,13 +450,14 @@ export const planTimeline: Op<
 
 // ---- removing what may not be held ----
 
-/** Takes 1 to 200 proposals held or set aside, the ground and why, and removes for good what each states, why, and why it was
- *  set aside, leaving a tombstone. That one was proposed, by whom and when, stays, and so do the ids of what it named, so
- *  that whom it was withheld from is told no more of it. One that was adopted has no words
- *  here: they go by `expungeFromPlan` of `slice/plans`, with the option. A litigation hold is asked of the
- *  proposal's plan, and counts as it does there. Every hold is asked before anything goes, and what is gone already
- *  is passed over, so the act is repeated after an interruption. A reason that begins with a web address can't be cut
- *  later, and is `text_malformed`. It asks for the member's password. Rung: terminal, and never undone. */
+/** Takes 1 to 200 proposals held, or set aside at any time, the ground and why, and removes for good what each states,
+ *  why, and why it was set aside, leaving a tombstone. That one was proposed, by whom and when, stays, and so do the
+ *  ids of what it named, so that whom it was withheld from is told no more of it. One that was adopted has no words
+ *  here but why it had been set aside before, which goes so; the others go by `expungeFromPlan` of `slice/plans`, with
+ *  the option. A litigation hold is asked of the proposal's plan, and counts as it does there. Every hold is asked
+ *  before anything goes, and what is gone already is passed over, so the act is repeated after an interruption. A
+ *  reason that begins with a web address can't be cut later, and is `text_malformed`. It asks for the member's
+ *  password. Rung: terminal, and never undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content

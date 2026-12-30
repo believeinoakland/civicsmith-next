@@ -1,6 +1,8 @@
 // The acts on obligations: a member declares one, adopting it naming the clause; revises and withdraws it; and reads the
 // generic obligation a profile's deadline gives.
+
 import assert from "node:assert/strict";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { declareBenchmark, recordImposition } from "@civicsmith/substrate-norm-binding";
 import { readFields } from "@civicsmith/substrate-obligation-forms";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -14,6 +16,7 @@ import {
   proposeToObligations,
   readObligation,
   reviseObligation,
+  setAsideObligationsProposal,
   transitionsOf,
   withdrawObligation,
 } from "../../contract.ts";
@@ -46,6 +49,28 @@ import {
 const CLAUSE = "§ 12(1): answer within the rule's days";
 
 export const Cases = casesObject({
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  "what the assistant proposes in a run over a project is told to those who see that project alone": async (s) => {
+    const w = await world(s);
+    const within = fields(await entity(w), await norm(w));
+    const sent = { fields: within, clause: "§ 4", from: page(captured(w)), why: "It bears on what we look into." };
+    const { proposal } = value(await act(w, proposeToObligations, { request: null, proposal: sent }, w.ctx.inRun));
+    const told = async (ctx: CallContext) =>
+      (await looked(w, openObligationsProposals, { request: null, after: null, limit: 9 }, ctx)).items.length;
+    assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], [1, 0]);
+    const taken = { proposal, taken: { uptake: "as_proposed" } };
+    refusedWith(await act(w, acceptObligationsProposal, taken, w.ctx.bo), "proposal_unknown");
+    refusedWith(await act(w, setAsideObligationsProposal, { proposal, reason: null }, w.ctx.bo), "proposal_unknown");
+    const why = async (ctx: CallContext, obligation: string) =>
+      (await looked(w, readObligation, { obligation, at: "2026-03-01" }, ctx)).proposedBy?.why;
+    const { obligation: kept } = value(await act(w, acceptObligationsProposal, taken)).written;
+    assert.deepEqual([await why(w.ctx.ann, kept), await why(w.ctx.bo, kept)], [sent.why, sent.why]);
+    const again = value(await act(w, proposeToObligations, { request: null, proposal: sent }, w.ctx.inRun)).proposal;
+    const edited = { uptake: "edited", content: { ...sent, why: "The charter gives a day." } };
+    const { obligation } = value(await act(w, acceptObligationsProposal, { proposal: again, taken: edited })).written;
+    assert.deepEqual([await why(w.ctx.ann, obligation), await why(w.ctx.bo, obligation)], [sent.why, null]);
+  },
+
   // canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause
   "a declaration is the member's adoption: version 1, with who, when and the clause": async (s) => {
     const w = await world(s);

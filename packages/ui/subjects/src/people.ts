@@ -168,7 +168,7 @@ function directory(view: People, list: Reading<Reads["list"]>): View {
       rows.length === 0 && memory.turned.length === 0
         ? nobody(view)
         : together(
-            layout("sheet", ...rows.map((one) => personRow(one, atTimes(view.readings.places)))),
+            layout("sheet", ...rows.map((one) => personRow(one, atTimes(view.readings.places), view.liking.language))),
             pager("list", memory.turned, next, (turned) => remember({ turned })),
           ),
     ),
@@ -177,7 +177,7 @@ function directory(view: People, list: Reading<Reads["list"]>): View {
 
 /** Whoever holds an office in one body today. */
 // canon:3j471j — People
-const inABody = ({ memory, remember, readings }: People): View => {
+const inABody = ({ memory, remember, readings, liking }: People): View => {
   const holding = atTimes(readings.holding);
   return layout(
     "panel",
@@ -191,7 +191,7 @@ const inABody = ({ memory, remember, readings }: People): View => {
       kinds: SHOWN.organizations[1],
       but: null,
     }),
-    holding === undefined ? null : holdersIn(holding),
+    holding === undefined ? null : holdersIn(holding, liking.language),
   );
 };
 

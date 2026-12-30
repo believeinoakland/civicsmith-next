@@ -41,6 +41,7 @@ const OPENED: readonly (ReleasedFromHold | OpenedThinking | ShownGenuine | HowTh
   { how: "members", day: day("2026-09-01"), found: [{ engine: "a", is: "warned", name: "b" }], reasons: ["c", "d"] },
   { how: "second_engine", day: day("2026-09-01"), found: [], engine: "a" },
   { is: "taken_back", text: "a", why: "b", by: { level: "team" }, at: instant() },
+  { is: "ruled_out", text: "a", why: { leftOut: "says_of_a_rule" }, by: { level: "team" }, at: instant() },
   { is: "withheld", for: "limited_material" },
   { by: "public_copy", who: "a", how: "b" },
   { notSafeToSay: true },
@@ -149,6 +150,8 @@ test("it states the path of every kind of file", () => {
     container: { material: MINUTES, sha256: X },
     calculation_input: { sha256: X },
     workbook: { sha256: X },
+    rule_list: { sha256: X },
+    place_profile: { sha256: X },
   };
   assert.ok(says(`\`${MANIFEST_PATH}\``));
   for (const [is, named] of Object.entries(entries)) {
@@ -159,7 +162,7 @@ test("it states the path of every kind of file", () => {
 });
 
 test("it names every publication check, every departure of a manifest, and every field of a case", async () => {
-  for (const check of [...CHECKS.document, ...CHECKS.record]) assert.ok(says(`\`${check}\``), check);
+  for (const check of [...CHECKS.document, ...CHECKS.stated, ...CHECKS.record]) assert.ok(says(`\`${check}\``), check);
   const departures: Readonly<Record<ManifestFaultCode, true>> = {
     manifest_other_case: true,
     path_refused: true,

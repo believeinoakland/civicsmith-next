@@ -13,6 +13,7 @@ import {
   gapsRead,
   inHand,
   mustHold,
+  outcomesRead,
   pageOf,
   wantedBy,
   wantedOf,
@@ -22,7 +23,7 @@ import { keepRead, keyStanding } from "./keys.ts";
 import { keepMarks, letGo } from "./marks.ts";
 import { comparing, isInForce, keepMove, moveAt, moveRead, movesOn, takenBackBy } from "./moves.ts";
 import { accept, type Judged, refuse } from "./outcome.ts";
-import { documentRead, documentsFiled, editionsFiled } from "./reads.ts";
+import { documentRead, documentsFiled, editionsFiled, materialsNamed } from "./reads.ts";
 import { type Act, dropDocument, dropEdition, dropEntry, dropSaid, type NotRemoved, refusedBy } from "./removing.ts";
 import { keepPage } from "./saying.ts";
 import { type HeldState, readingOf, writingOf } from "./state.ts";
@@ -33,6 +34,7 @@ export const casesInHand: typeof C.casesInHand = (held, of) => casesRead(reading
 export const editionInHand: typeof C.editionInHand = (held, of) => editionRead(readingOf(held), of);
 export const findingsInHand: typeof C.findingsInHand = (held, edition) => findingsRead(readingOf(held), edition);
 export const gapsInHand: typeof C.gapsInHand = (held, edition, finding) => gapsRead(readingOf(held), edition, finding);
+export const outcomesInHand: typeof C.outcomesInHand = (held, edition) => outcomesRead(readingOf(held), edition);
 export const editionPage: typeof C.editionPage = (held, edition) => pageOf(readingOf(held), edition);
 
 export const putCaseFile: typeof C.putCaseFile = (writing, act, sha256, bytes, resuming) =>
@@ -117,6 +119,10 @@ export const fileDocuments: typeof C.fileDocuments = (writing, tx, id, by) => {
   const state = writingOf(writing);
   return fileFor(state, state.joined(tx), mustHold(state, id), by) ? accept(true) : refuse("filed_already");
 };
+export const materialsInHand: typeof C.materialsInHand = (held, id, of) => {
+  const state = readingOf(held);
+  return materialsNamed(state, mustHold(state, id), of);
+};
 export const filedFrom: typeof C.filedFrom = (held, id, material) => {
   const state = readingOf(held);
   return documentsFiled(state, mustHold(state, id).id, material);
@@ -126,7 +132,7 @@ export const editionsWith: typeof C.editionsWith = (held, document) => {
   return editionsFiled(state, document).map((edition) => inHand(state, edition));
 };
 export const documentInHand: typeof C.documentInHand = (held, _ctx, at) => documentRead(readingOf(held), at);
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const importsResting: typeof C.importsResting = (held) => {
   const state = readingOf(held);
   // Every member sees an imported case, so whatever one rests on is seen by somebody outside any projects.

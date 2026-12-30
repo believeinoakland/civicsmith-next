@@ -203,7 +203,7 @@ export const Cases = casesObject({
       assert.deepEqual([now.rung, now.history[1]?.confirmed], ["unknown", false]);
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "what was learned through limited material stays with its readers, though the source knocks again for all": async (
     state,
     env,

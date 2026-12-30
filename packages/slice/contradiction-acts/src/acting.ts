@@ -65,7 +65,9 @@ export async function act<C extends string>(
     const judged = judge(on.value);
     if (!judged.ok) return judged;
     const kept = keepAct(state.given.acting, tx, ctx, on.value.candidate, judged.value);
-    return kept.ok ? accept(on.value.candidate) : passOn(kept.code, kept);
+    if (kept.ok) return accept(on.value.candidate);
+    // Of the acts made here only one that says how two differ gives what shows it, and refuses by that code.
+    return kept.code === "evidence_gone" ? refuse("shows_nothing" as C) : passOn(kept.code, kept);
   });
   if (!done.ok) return done;
   await state.armed();

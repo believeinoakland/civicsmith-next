@@ -1,14 +1,15 @@
 // What a register's files are to the documents of the record: which they were read from, and which keep rows of them. It is
 // told to `intake/text` alone (`FilesRead`), whose `keptFrom` says by it, and by what it knows of documents itself, what
 // of a row, a kept file and a file is kept inside the team. Nothing here works that out, and no read, search, refusal or
-// log hands out any of it.
+// log hands out any of it. A file whose digest went with its last document is told of no more: `intake/text` wrote down,
+// as that went, which documents keep rows of it.
 import { arrivalsOf, documentFacts, holdersOf, type InformationId } from "@civicsmith/intake-capture";
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { runIn, State } from "./state.ts";
-import { CARRIER, FILE, FILE_ALONE, KEPT_FILE, MEANT } from "./tables.ts";
-import { jsonOf, there } from "./values.ts";
+import { digestHeld, goneAs, runIn, State } from "./state.ts";
+import { BAR_KEY, CARRIER, FILE, FILE_ALONE, KEPT_FILE, MEANT } from "./tables.ts";
+import { jsonOf } from "./values.ts";
 
 /** Notes that a file was read from a document that is held, whether or not the file was noted already. */
 export const noteCarrier = (state: State, tx: Transaction, file: number, document: string | null): void => {
@@ -20,13 +21,40 @@ export const noteCarrier = (state: State, tx: Transaction, file: number, documen
 export const forgetCarrier = (tx: Transaction, document: string): void =>
   void runIn(tx, sql`DELETE FROM ${CARRIER} WHERE document = ${document}`);
 
-/** Whether a file of some bytes was read, of any register. */
-export const isRead = (state: State, sha: string): boolean =>
-  state.one(
-    sql`SELECT 1 AS held FROM ${FILE} WHERE sha256 = ${sha} UNION ALL SELECT 1 AS held FROM ${FILE_ALONE} WHERE sha256 = ${sha} LIMIT 1`,
-  ) !== null;
+/** The documents that a file was read from and that are held, but for one that goes. */
+function heldOf(state: State, file: number, but: string | null) {
+  const list = state.rows(sql`SELECT document FROM ${CARRIER} WHERE file = ${file}`).map((one) => String(one.document));
+  const others = list.filter((one) => one !== but) as Id<string>[];
+  return documentFacts(state.given.capturing, others).flatMap((one) => (one === null ? [] : [one]));
+}
+/** Whether every member may read a document that a file was read from, one that goes aside. */
+export const isOpenly = (state: State, file: number, but: string | null = null): boolean =>
+  heldOf(state, file, but).some(({ limitedTo }) => limitedTo === null);
+/** The files that were read from a document, each with whether no other that has it is held. */
+export function filesCarried(
+  state: State,
+  document: string,
+): readonly { readonly file: number; readonly isLast: boolean }[] {
+  const list = [FILE, FILE_ALONE].flatMap((table) =>
+    state.rows(
+      sql`SELECT n FROM ${table} WHERE document = ${document} UNION SELECT f.n FROM ${table} f JOIN ${CARRIER} c ON c.file = f.n WHERE c.document = ${document}`,
+    ),
+  );
+  return list.map(({ n }) => ({ file: Number(n), isLast: heldOf(state, Number(n), document).length === 0 }));
+}
 
-/** The files of some numbers, or of some bytes, by their numbers. */
+/** Whether a file of some bytes was read, of any register. */
+export function isRead(state: State, sha: string): boolean {
+  const gone = state.rows(sql`SELECT secret FROM ${BAR_KEY}`).map(({ secret }) => goneAs(String(secret), "bytes", sha));
+  const any = jsonOf([sha, ...gone]);
+  return (
+    state.one(
+      sql`SELECT 1 AS held FROM ${FILE} WHERE sha256 IN (SELECT value FROM json_each(${any})) UNION ALL SELECT 1 AS held FROM ${FILE_ALONE} WHERE sha256 IN (SELECT value FROM json_each(${any})) LIMIT 1`,
+    ) !== null
+  );
+}
+
+/** The files of some numbers, or of some bytes, by their numbers; none whose digest went with its document. */
 const filesOf = (
   state: State,
   by: "n" | "sha256",
@@ -41,7 +69,10 @@ const filesOf = (
             : sql`SELECT n, sha256 FROM ${table} WHERE sha256 IN (SELECT value FROM json_each(${jsonOf(list)}))`,
         ),
       )
-      .map((row) => [Number(row.n), String(row.sha256) as Sha256Hex]),
+      .flatMap((row) => {
+        const sha = digestHeld(row.sha256);
+        return sha === null ? [] : [[Number(row.n), sha] as const];
+      }),
   );
 
 /** What `intake/text` is told. A copy that took a kept file's place keeps its rows as that did, and one that is filed and
@@ -70,15 +101,14 @@ export const filesRead: typeof C.filesRead = (registers) => {
       ];
       if (found.length === 0) return [];
       const bytes = filesOf(state, "n", [...new Set(found.map(({ file }) => Number(file)))]);
-      return found.map(({ as, document, file }) => ({
-        as,
-        document: String(document),
-        file: there(bytes.get(Number(file)), "the file of a kept file"),
-      }));
+      return found.flatMap(({ as, document, file }) => {
+        const sha = bytes.get(Number(file));
+        return sha === undefined ? [] : [{ as, document: String(document), file: sha }];
+      });
     },
     files: () =>
       [FILE, FILE_ALONE].flatMap((table) =>
-        state.rows(sql`SELECT DISTINCT sha256 FROM ${table}`).map(({ sha256 }) => String(sha256) as Sha256Hex),
+        state.rows(sql`SELECT DISTINCT sha256 FROM ${table}`).flatMap(({ sha256 }) => digestHeld(sha256) ?? []),
       ),
   };
 };

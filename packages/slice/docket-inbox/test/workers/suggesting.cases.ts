@@ -1,9 +1,9 @@
 // What is suggested to be a response: held until a member decides, seen by who may see it, and decided once.
 import assert from "node:assert/strict";
 import { beginUpload, putUploadPart } from "@civicsmith/intake-gathering";
-import { approveRedaction, redactDocument, redactionsOf } from "@civicsmith/intake-withholding";
+import { approveRedaction, expungeDocument, redactDocument, redactionsOf } from "@civicsmith/intake-withholding";
 import { sha256 } from "@civicsmith/kernel-grammar";
-import { filings, readFiling } from "@civicsmith/slice-docket";
+import { expungeFromDocket, filings, readFiling } from "@civicsmith/slice-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { TIPS } from "@civicsmith/world-docket";
 import { published } from "@civicsmith/world-docket/cases";
@@ -19,6 +19,7 @@ import { type World, world } from "./world.ts";
 
 const utf8 = (text: string) => new TextEncoder().encode(text);
 
+const UNLAWFUL = { ground: "unlawful_to_hold" } as const;
 const NO_PROPOSAL = `proposal-${"0".repeat(32)}`;
 
 /** Has the team make a redacted copy of a document and open it, and answers the copy. */
@@ -136,7 +137,7 @@ export const Cases = casesObject({
     assert.deepEqual(kept.summary?.drafted, { ...drafted, edited: true }, "though the call said it was not edited");
   },
   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-  "one set aside, with a reason or none, is open no more and is never taken up": async (state, env) => {
+  "one set aside, with a reason or none, stands apart, and may be taken up, both acts kept": async (state, env) => {
     const w = await world(state, env);
     const { case: of } = await published(w);
     const document = await w.read("The Rowing Club says that nobody voted.");
@@ -146,10 +147,39 @@ export const Cases = casesObject({
     assert.deepEqual(aside, { proposal, by: "dee", reason: "It is of another lease." });
     assert.deepEqual(await openTo(w, "dee"), []);
     const taking = { proposal, taken: AS_PROPOSED, states: statedOf(w, of), came: null };
-    assert.equal(await w.refused("dee", takeUpResponse, taking), "suggestion_unknown");
     assert.equal(await w.refused("dee", setResponseAside, { proposal, reason: null }), "suggestion_unknown");
     const second = await suggested(w, "run", reaction(of, document));
     assert.equal((await w.done("dee", setResponseAside, { proposal: second, reason: null })).reason, null);
+    const limited = await w.read("The Rowing Club says so in confidence.");
+    const third = await suggested(w, "run", reaction(of, limited));
+    await w.done("bo", setResponseAside, { proposal: third, reason: "It is a draft." });
+    await w.limit(limited, [TIPS]);
+    const apart = async (who: "bo" | "dee", about: readonly string[] | null = null) => {
+      const asked = { request: null, after: null, limit: 9, aside: true, about };
+      return (await w.done(who, openSuggestedResponses, asked))
+        .map((one) => [one.id, one.aside?.by, one.aside?.reason, one.taken?.by])
+        .sort();
+    };
+    const ofFirst = [proposal, "dee", "It is of another lease."];
+    const others = [second, "dee", null, undefined];
+    const all = [[...ofFirst, undefined], others, [third, "bo", "It is a draft.", undefined]].sort();
+    assert.deepEqual([await apart("bo"), await apart("bo", [TIPS])], [all, all]);
+    assert.deepEqual(await apart("dee"), [[...ofFirst, undefined], others].sort());
+    const { filing } = await w.done("dee", takeUpResponse, taking);
+    assert.equal(await w.refused("dee", takeUpResponse, taking), "suggestion_unknown");
+    assert.deepEqual([await openTo(w, "dee"), await apart("dee")], [[], [[...ofFirst, "dee"], others].sort()]);
+    // With the filing that it was taken up as goes what it said, and why it had been set aside.
+    await w.done("dee", expungeFromDocket, {
+      places: [{ at: "filing", filing }],
+      ground: UNLAWFUL,
+      reason: "It is unlawful.",
+    });
+    assert.deepEqual(await apart("dee"), [others]);
+    // One whose document is gone is told to nobody, and isn't taken up.
+    await w.done("ann", expungeDocument, { document, ground: UNLAWFUL, reason: "It is unlawful." });
+    await w.settle();
+    assert.deepEqual(await apart("dee"), []);
+    assert.equal(await w.refused("dee", takeUpResponse, { ...taking, proposal: second }), "suggestion_unknown");
   },
   // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
   "one made over a hidden project, or of a limited document, is unknown to whoever doesn't see that, and leaves no gap":

@@ -89,7 +89,7 @@ export const Cases = casesObject({
   },
 
   // canon:d69vjg — Bytes the record already holds produce no new document; the upload is a second sighting
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "the same bytes again are a second sighting, and can't then be limited": async (state, env) => {
     const w = await world(state, env);
     const bytes = bytesOf("the agenda of the ninth");

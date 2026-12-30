@@ -149,7 +149,7 @@ class Outside {
   }
 }
 
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const calculationsOutside =
   (analysis: Analysis, hidden: HiddenReader, stands: OutsideReader): OutsideReader =>
   (asked) => {
@@ -157,7 +157,7 @@ export const calculationsOutside =
     return (id) => outside.id(id);
   };
 
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const analysesResting =
   (analysis: Analysis, hidden: HiddenReader, stands: OutsideReader): RestingReader =>
   (documents, within, projects) => {

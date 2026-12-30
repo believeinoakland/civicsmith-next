@@ -61,7 +61,7 @@ export const withAll = (state: State, documents: readonly Document[]): readonly 
   reached(documents, (one) => [...filesOf(state, one), ...copiesOf(state, one)]);
 /** The limited documents that files of a limited archive are held as, at any depth: they open with it, and nothing goes
  *  on past one that is open, whose files the team reads already. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const limitedWithin = (state: State, document: Document): readonly Document[] =>
   reached([document], (one) => limitedAmong(state, filesOf(state, one)));
 

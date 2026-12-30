@@ -537,6 +537,10 @@ export const Cases = casesObject({
       const before = await reads();
       assert.equal(before.norm.portions.length, 1);
       assert.equal(before.file, false);
+      // canon:tnxf4b — The removal of cited material is never silent
+      const told = [{ went: "document", document: doc, on: "2026-12-21" }];
+      const { removed, period } = before.norm.norm;
+      assert.deepEqual([removed, period.start, before.inForce.removed], [told, { stated: false, removed: told }, told]);
 
       w.holds.stands = true;
       await w.fireOnce();

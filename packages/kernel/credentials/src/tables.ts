@@ -23,7 +23,10 @@ function must<T, C extends string>(outcome: Outcome<T, C>, what: string): T {
   return outcome.value;
 }
 
-const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
+const created = (statements: Migration["statements"], later: readonly Migration[]): readonly Migration[] => [
+  { step: 1, statements },
+  ...later,
+];
 
 // Purge clears the record's content. These tables hold who may act and the outside secrets a team or member acts with,
 // which end by revocation, deactivation or destruction, so purge keeps every one of them. Those that hold a secret,
@@ -33,6 +36,7 @@ const table = (
   exportClass: ExportClass,
   key: readonly string[],
   statements: Migration["statements"],
+  later: readonly Migration[] = [],
 ): TableDeclaration =>
   must(
     declareTable({
@@ -42,7 +46,7 @@ const table = (
       purge: "exempt",
       exportClass,
       bundleColumn: null,
-      migrations: created(statements),
+      migrations: created(statements, later),
     }),
     `the table ${name}`,
   );
@@ -68,13 +72,21 @@ export const SESSIONS = table("sessions", "never", ["session"], (t) => [
 ]);
 
 /** The browsers each member signed in from, by the digest of what the browser holds: the session begun there first and
- *  when, whether the member is told of it, and when they last signed in there. No place, address or browser's name. */
+ *  when, whether the member is told of it, when they last signed in there, and whether it counts as theirs for a reset
+ *  link: 0 once a link that opens in any browser was spent, until they sign in there again. No place, address or
+ *  browser's name. */
 // canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
-export const BROWSERS = table("browsers", "never", ["digest", "member"], (t) => [
-  sql`CREATE TABLE ${t} (digest TEXT NOT NULL, member TEXT NOT NULL, session TEXT NOT NULL, first_at TEXT NOT NULL,
+export const BROWSERS = table(
+  "browsers",
+  "never",
+  ["digest", "member"],
+  (t) => [
+    sql`CREATE TABLE ${t} (digest TEXT NOT NULL, member TEXT NOT NULL, session TEXT NOT NULL, first_at TEXT NOT NULL,
     told INTEGER NOT NULL, used_at TEXT NOT NULL, PRIMARY KEY (digest, member))`,
-  sql`CREATE INDEX ${t}_by_member ON ${t} (member, first_at)`,
-]);
+    sql`CREATE INDEX ${t}_by_member ON ${t} (member, first_at)`,
+  ],
+  [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN counts INTEGER NOT NULL DEFAULT 1`] }],
+);
 
 /** Reset links: each issued link's digest, its member, who issued it, when it lapses, and how it closed. */
 export const RESET_LINKS = table("reset_links", "never", ["link"], (t) => [

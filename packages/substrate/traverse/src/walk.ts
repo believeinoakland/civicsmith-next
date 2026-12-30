@@ -5,6 +5,7 @@
 import type { AnswerNonconforming } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { PackageName } from "@civicsmith/kernel-store";
 import type {
   ArgumentsMalformed,
@@ -122,6 +123,7 @@ function run(
   const found: Found[] = [];
   const hubs: HubMet[] = [];
   const cut: Truncation["cut"][number][] = [];
+  const removed = new Map<string, RemovedNote>();
   let stoppedAtNodes = false;
   let frontier: Id<string>[] = [ask.from];
   let levels = 0;
@@ -135,6 +137,8 @@ function run(
       if (!read.ok) return read;
       hubs.push(...read.value.hubs);
       cut.push(...read.value.cut);
+      for (const note of read.value.removed)
+        if ((removed.get(note.document)?.on ?? "") < note.on) removed.set(note.document, note);
       const parent = best.get(node) ?? [];
       for (const item of read.value.items) {
         const kind = kinds.get(item.kind);
@@ -196,5 +200,6 @@ function run(
     visited: level.size,
     at: ask.at,
     depth: ask.depth,
+    removed: [...removed.values()].sort((a, b) => (a.document < b.document ? -1 : 1)),
   });
 }

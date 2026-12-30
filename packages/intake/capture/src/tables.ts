@@ -76,7 +76,7 @@ export const SOURCE_TOLD = table("source_told", (t) => [
  *  - `depth` is in how many archives, one in another, the file lies by the chain of its own receipt, `null` without one.
  *    That chain stays as it was built, whatever becomes of an archive.
  *  - `page_at` is which arrival of its page a part came with. `said` is a digest of all that is
- *    stated of it.
+ *    stated of it, but any digest of the document it was made from; empty where it was cut back.
  *  - `public` says that it was fetched, or is said to have been published; `given` that a person gave it. Of one made
  *    from a document that one says the first while it is held, and it is kept here as `letter` is.
  *  - `root_arrival` and the three after it are of a file cut from an archive: which arrival, of that archive or of one it
@@ -105,7 +105,7 @@ export const GAVE_WAY = table("gave_way", (t) => [
 ]);
 /** The secret that marks of files are made with, drawn at the first. It goes where the marks go, or they would tell nothing
  *  there; no answer, refusal or log gives it. */
-// canon:5871np — A team can take a copy of its whole record at any time, in an open documented form
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export const MARK_KEY = table(
   "mark_key",
   (t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), secret TEXT NOT NULL)`],

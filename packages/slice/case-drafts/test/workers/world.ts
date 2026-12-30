@@ -246,7 +246,6 @@ export type CallerName =
 
 const kind = (k: KindRegistration["kind"], over: Partial<KindRegistration> = {}): KindRegistration => ({
   kind: k,
-  unbound: "undetermined",
   imposes: false,
   restrictable: false,
   textKeptInTeam: null,
@@ -874,6 +873,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     organisations,
     norms,
     obligations,
+    time,
     analysis,
     contribute,
     position,

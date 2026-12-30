@@ -177,7 +177,14 @@ test("nothing the document states is left out of the edition, however long", () 
   const missing: string[] = [];
   const walk = (value: unknown, name: string, path: string): void => {
     if (typeof value === "string") {
-      if (!codes.has(name) && value !== "" && value !== "unrecorded" && !text.includes(value)) missing.push(path);
+      if (
+        !codes.has(name) &&
+        value !== "" &&
+        value !== "unrecorded" &&
+        value !== "says_of_a_rule" &&
+        !text.includes(value)
+      )
+        missing.push(path);
     } else if (typeof value === "number") {
       if (!places.has(name) && !text.includes(String(value))) missing.push(path);
     } else if (Array.isArray(value)) for (const [i, one] of value.entries()) walk(one, name, `${path}[${i}]`);
@@ -202,6 +209,8 @@ test("nothing the document states is left out of the edition, however long", () 
     }
   // The passage's content address and its capture's digest stand for what a leg's target names by them.
   assert.deepEqual(missing, []);
+  // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+  assert.ok(text.includes(words["label.thinking_why_left_out"]));
   const long = "word ".repeat(50_000).trim();
   assert.ok(read(editionOf(caseOf({ account: [said(long)] }))).includes(long));
 });
@@ -1030,6 +1039,10 @@ test("each document says what outside the team confirms it and what is lacking, 
   const both = { attestations: [...stamped.attestations, archive], selfAttested: null };
   const whole = section(editionOf(caseOf({ materials: [{ ...stamped, ...both } as Material] })), "materials");
   assert.ok(![neither, noTimestamp, noArchive, by].some((one) => whole.includes(one)));
+  // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+  const cut = { ...stamped, origin: null, cutFromServed: true } as Material;
+  const unsaved = section(editionOf(caseOf({ materials: [cut] })), "materials");
+  assert.ok(unsaved.includes(words["capture.cut_from_served"]) && unsaved.includes(noArchive));
   const released = section(editionOf(everyForm()), "materials");
   const [found, clean] = [
     words["release.found"].replace("{engine}", "scan-one").replace("{name}", "Doc.Macro-7"),

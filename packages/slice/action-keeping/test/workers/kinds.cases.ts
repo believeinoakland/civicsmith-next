@@ -1,17 +1,20 @@
 // What is said of a kind of action.
 import assert from "node:assert/strict";
+import { combine, get } from "@civicsmith/found-jurisdictions";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import { seedOffices } from "@civicsmith/substrate-organisations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { kindForOffice, kindNow } from "../../contract.ts";
+import { kindNow as kindIn } from "../../src/kinds.ts";
 import { heldOf, opened, world } from "./world.ts";
 
 export const Cases = casesObject({
   // canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
   // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
-  "a kind is what the profile says of it, its stages in the words an entry has": (state, env) => {
-    const held = heldOf(world(state, env, { jurisdiction: "test-port-ellery" }));
+  "a kind is what the profile says of it, its stages in the words an entry has": async (state, env) => {
+    const w = world(state, env, { jurisdiction: "test-port-ellery" });
+    const held = heldOf(w);
     const asks = kindNow(held, "records_request");
     assert.deepEqual(asks?.stages, ["request", "denial", "reconsideration", "reconsideration_decision"]);
     assert.deepEqual(
@@ -20,6 +23,26 @@ export const Cases = casesObject({
     );
     assert.equal(kindNow(held, "commitment_claim")?.tier, "not_without_counsel");
     assert.equal(kindNow(held, "recognition_letter")?.recognition, true);
+    assert.equal(asks?.label, "request under the records act");
+    const { laws = [] } =
+      kindForOffice(held, await w.as("ann"), "records_request", { office: null, follows: null }) ?? {};
+    assert.deepEqual(laws[0]?.bases, [{ profile: "test-port-ellery", basis: "TEST" }]);
+  },
+  // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+  "a kind that two profiles call differently has the label of neither": () => {
+    // The tests' world reads one place.
+    const by = (...ids: string[]) => ({ given: { profiles: () => combine(ids as never) } }) as never;
+    const called = (...ids: string[]) => kindIn(by(...ids), "records_request")?.label;
+    assert.equal(called("oakland-alameda"), "public records request");
+    assert.equal(called("oakland-alameda", "test-port-ellery"), null);
+    // One that both give alike is no difference, whatever signs it has.
+    const alike = ["oakland-alameda", "test-port-ellery"].map((id) => {
+      const place = structuredClone(get(id as never)) as unknown as { action_kinds: { kind: string; label: string }[] };
+      for (const one of place.action_kinds) if (one.kind === "records_request") one.label = "request; for records";
+      return place;
+    });
+    const both = { given: { profiles: () => combine(alike as never) } } as never;
+    assert.equal(kindIn(both, "records_request")?.label, "request; for records");
   },
   // canon:d8jx0s — The product's own kinds of action are only records request, request for comment and other
   "the product's own kinds stand where the profile has none, undetermined, and no other does": (state, env) => {
@@ -27,6 +50,7 @@ export const Cases = casesObject({
     const own = kindNow(held, "request_for_comment");
     assert.deepEqual([own?.tier, own?.evidenceSeeking, own?.stages, own?.guide], ["undetermined", true, null, null]);
     assert.equal(kindNow(held, "other")?.evidenceSeeking, false);
+    assert.equal(own?.label, null);
     assert.equal(kindNow(held, "grand_jury"), null);
   },
   // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named

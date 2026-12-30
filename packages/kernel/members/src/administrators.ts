@@ -13,6 +13,7 @@ import type {
   InviteeCandidate,
   MemberCandidate,
   MembersRoot,
+  Remark,
   RemovalStanding,
 } from "../contract.ts";
 import * as args from "./args.ts";
@@ -108,10 +109,13 @@ function judgeCandidate(auth: Members, candidate: Candidate) {
   return member.administrator ? refuse("already_administrator") : null;
 }
 
-/** The votes cast to remove an administrator, still open, by administrators as they stand. */
+/** The votes cast to remove an administrator, still open, by administrators as they stand. On the founder there are none,
+ *  whatever is written, so a vote once cast on them is over; nor on the last administrator, for as long as they are it. */
+// canon:2yqzb2 — Only the last administrator may not step down
 // canon:6gpj97 — Removing an administrator takes a majority of all administrators
-const openVotes = (auth: Members, target: string) => {
+export const openVotes = (auth: Members, target: string) => {
   const current = new Set<string>(auth.administrators());
+  if (current.size === 1 || auth.member(target)?.founder === true) return [];
   return auth
     .rows(sql`SELECT voter, reason, at FROM ${REMOVAL_VOTES} WHERE target = ${target} AND open = 1 ORDER BY at, seq`)
     .filter((vote) => current.has(String(vote.voter)));
@@ -124,7 +128,7 @@ const reasonHeld = (votes: readonly { readonly reason?: unknown }[], carrying: s
   votes.map((vote) => vote.reason).find((reason): reason is string => typeof reason === "string" && reason !== "") ??
   carrying;
 
-/** How many administrators must vote to remove one, of as many as there are. */
+/** How many administrators must vote to remove one, of as many as there are, the one concerned counted. */
 // canon:6gpj97 — Removing an administrator takes a majority of all administrators
 const removalNeeds = (auth: Members): number => Math.floor(auth.administrators().length / 2) + 1;
 
@@ -150,11 +154,11 @@ function openBallots(auth: Members): readonly AdministratorBallot[] {
         tally: additionTally(auth, String(row.addition), administrators),
       }),
     );
+  // canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
   const removals = administrators.flatMap((member): readonly AdministratorBallot[] => {
     const votes = openVotes(auth, member);
     const [first] = votes;
     if (first === undefined) return [];
-    const eligible = administrators.filter((admin) => admin !== member);
     const voters = votes.map((vote) => String(vote.voter));
     return [
       {
@@ -162,7 +166,9 @@ function openBallots(auth: Members): readonly AdministratorBallot[] {
         member,
         by: first.voter as Actor,
         at: first.at as Instant,
-        tally: tallyOf(eligible, voters, removalNeeds(auth), isActive),
+        // An expunged reason is empty.
+        reason: (first.reason || null) as Remark | null,
+        tally: tallyOf(administrators, voters, removalNeeds(auth), isActive),
       },
     ];
   });
@@ -174,9 +180,18 @@ export function administratorBallotsReader(root: MembersRoot): AdministratorBall
   return (ctx) => (auth.administrator(ctx).ok ? openBallots(auth) : []);
 }
 
-/** Ends a member's part in the removal votes once they no longer administer: the votes against them, and theirs. */
-const closeVotes = (tx: Transaction, member: string) =>
-  exec(tx, sql`UPDATE ${REMOVAL_VOTES} SET open = 0 WHERE (target = ${member} OR voter = ${member}) AND open = 1`);
+/** Ends a member's part in the removal votes once they no longer administer: the votes against them are over, and theirs
+ *  count no more. The reason of one of theirs is held for as long as another's vote on the same administrator is open. */
+// canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
+function closeVotes(tx: Transaction, member: string): void {
+  exec(tx, sql`UPDATE ${REMOVAL_VOTES} SET open = 0 WHERE target = ${member} AND open <> 0`);
+  exec(tx, sql`UPDATE ${REMOVAL_VOTES} SET open = 2 WHERE voter = ${member} AND open = 1`);
+  exec(
+    tx,
+    sql`UPDATE ${REMOVAL_VOTES} SET open = 0 WHERE open = 2
+      AND target NOT IN (SELECT o.target FROM ${REMOVAL_VOTES} AS o WHERE o.open = 1)`,
+  );
+}
 
 export function provideAdministrators(auth: Members, pkg: PackageOps): Unprovided | null {
   return (
@@ -213,7 +228,7 @@ export function provideAdministrators(auth: Members, pkg: PackageOps): Unprovide
       });
     }) ??
     // canon:6gpj97 — Removing an administrator takes a majority of all administrators
-    // canon:x2qz0s — With two administrators, removal is impossible
+    // canon:x2qz0s — With two administrators, removing one takes both
     // canon:xnd1m9 — A removal is recorded with the deciders and a reason
     provide(pkg, H.voteAdministratorRemoval, args.removalArgs, (ctx, { member, reason }) => {
       const admin = auth.administrator(ctx);
@@ -221,8 +236,10 @@ export function provideAdministrators(auth: Members, pkg: PackageOps): Unprovide
       const target = auth.member(member);
       if (target === null) return refuse("member_absent");
       if (!target.administrator) return refuse("not_administrator");
+      if (target.founder) return refuse("founder_not_removable");
       const voter = admin.value.member.member;
-      if (voter === member) return refuse("target_cannot_vote");
+      // canon:2yqzb2 — Only the last administrator may not step down
+      if (auth.administrators().length === 1) return refuse("last_administrator");
       const needed = removalNeeds(auth);
       const cast = openVotes(auth, member);
       const hasVoted = cast.some((vote) => vote.voter === voter);

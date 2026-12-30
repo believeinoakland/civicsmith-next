@@ -1,6 +1,8 @@
 // Reading an outside policy: sentence by sentence by the machine, or as work whose proposal is held apart until a
 // member takes it up in their own subjects and reasons, or sets it aside.
+
 import assert from "node:assert/strict";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptStatements,
@@ -62,6 +64,14 @@ const open = async (w: World, ctx = w.ctx.ann, over: Record<string, unknown> = {
 const NEVER = `proposal-${"0".repeat(32)}`;
 
 export const Cases = casesObject({
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  "what the assistant proposes in a run over a project is that project's, though it says otherwise": async (state) => {
+    const w = await world(state);
+    const id = await held(w, {}, w.ctx.inRun);
+    const seen = async (ctx: CallContext) => (await open(w, ctx)).items.map((one) => [one.id, one.proposal.project]);
+    assert.deepEqual([await seen(w.ctx.ann), await seen(w.ctx.bo)], [[[id, OVERSIGHT]], []]);
+  },
+
   // canon:r3byxf — Reading an outside organization's policy produces a proposal only
   // canon:mj223e — A statement carrying a required-strength or bar field is refused
   "a policy is read sentence by sentence: statements, bars, and what is left over and why": async (state) => {
@@ -167,7 +177,7 @@ export const Cases = casesObject({
     ])
       refusedWith(await propose(w, proposed(over)), "statements_refused", JSON.stringify(over).slice(0, 80));
     refusedWith(await propose(w, "words"), "arguments_malformed");
-    refusedWith(await propose(w, proposed({ project: BUDGET })), "project_absent");
+    refusedWith(await propose(w, proposed({ project: BUDGET }), w.ctx.ann), "project_absent");
     // The same sent twice is held twice.
     assert.notEqual(await held(w), await held(w));
     assert.equal((await open(w)).items.length, 2);
@@ -177,7 +187,7 @@ export const Cases = casesObject({
   "open proposals are listed oldest first, labeled, and only where the caller sees their project": async (state) => {
     const w = await world(state);
     const first = await held(w);
-    const ours = await held(w, { project: OVERSIGHT });
+    const ours = await held(w, { project: OVERSIGHT }, w.ctx.inRun);
     const theirs = await held(w, { title: "By hand" }, w.ctx.ann);
     const all = await open(w);
     assert.deepEqual(
@@ -333,7 +343,7 @@ export const Cases = casesObject({
     refusedWith(await take(w, id, edited, w.ctx.cy), "capability_missing");
     refusedWith(await take(w, NEVER, edited), "proposal_unknown");
     refusedWith(await take(w, id, { uptake: "edited", content: written({ project: BUDGET }) }), "project_absent");
-    const ours = await held(w, { project: OVERSIGHT });
+    const ours = await held(w, { project: OVERSIGHT }, w.ctx.inRun);
     refusedWith(await take(w, ours, edited, w.ctx.bo), "proposal_unknown");
     refusedWith(await take(w, ours, edited, w.ctx.eve), "not_a_participant");
     assert.equal((await open(w)).items.length, 2);
@@ -342,9 +352,11 @@ export const Cases = casesObject({
 
   // canon:3c03sk — Proposal
   // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
-  "a proposal set aside is kept with who and why, is open no longer and is never taken up": async (state) => {
+  "a proposal set aside is open no longer, stands apart with who and why, and may be taken up, both acts kept": async (
+    state,
+  ) => {
     const w = await world(state);
-    const [id, ours, other] = [await held(w), await held(w, { project: OVERSIGHT }), await held(w)];
+    const [id, ours, other] = [await held(w), await held(w, { project: OVERSIGHT }, w.ctx.inRun), await held(w)];
     const aside = (proposal: string, reason: string | null = "We wrote our own.", ctx = w.ctx.ann) =>
       act(w, setAsideStatements, { proposal, reason }, ctx);
     refusedWith(await aside(id, "x", w.ctx.sessionless), "not_a_member");
@@ -362,7 +374,28 @@ export const Cases = casesObject({
       [ours],
     );
     refusedWith(await aside(id), "proposal_unknown");
-    refusedWith(await take(w, id, { uptake: "edited", content: written() }), "proposal_unknown");
     assert.deepEqual(value(await act(w, biasSets, { project: null, after: null, limit: 5 })).items, []);
+    value(await aside(ours, "Not of ours."));
+    const apart = async (ctx = w.ctx.ann, about: readonly string[] | null = null) =>
+      value(
+        await act(w, openStatementProposals, { request: null, after: null, limit: 9, aside: true, about }, ctx),
+      ).items.map((one) => [one.id, one.aside?.by, one.aside?.reason, one.taken?.by]);
+    const [first, second, third] = [
+      [id, "ann", "We wrote our own.", undefined],
+      [ours, "ann", "Not of ours.", undefined],
+      [other, "ann", null, undefined],
+    ];
+    assert.deepEqual(
+      [await apart(), await apart(w.ctx.bo)],
+      [
+        [first, second, third],
+        [first, third],
+      ],
+    );
+    assert.deepEqual([await apart(w.ctx.ann, [OVERSIGHT]), await apart(w.ctx.bo, [OVERSIGHT])], [[second], []]);
+    const edited = { uptake: "edited", content: written() };
+    value(await take(w, id, edited, w.ctx.bo));
+    refusedWith(await take(w, id, edited), "proposal_unknown");
+    assert.deepEqual([(await open(w)).items, (await apart())[0]], [[], [id, "ann", "We wrote our own.", "bo"]]);
   },
 });

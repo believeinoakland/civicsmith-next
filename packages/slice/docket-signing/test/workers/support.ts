@@ -9,7 +9,7 @@ import { type Id, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import { itemReader, readItemsAfter } from "@civicsmith/kernel-notice";
 import type { Op, RefusalFact } from "@civicsmith/kernel-ops";
 import { citeLeg, moveVersion, writeVersion } from "@civicsmith/slice-citing";
-import { flagCandidate } from "@civicsmith/slice-contradiction-acts";
+import { concludeCandidate, flagCandidate, takeUpCandidate } from "@civicsmith/slice-contradiction-acts";
 import { fileToDocket } from "@civicsmith/slice-docket";
 import { openQuestion } from "@civicsmith/slice-inquiry";
 import {
@@ -143,20 +143,8 @@ export async function told(w: World, by: CallerName) {
 const NEVER = new Promise<never>(() => undefined);
 export const codesTold = async (w: World, by: CallerName) => (await told(w, by)).map((one) => one.summary.code);
 
-/** A question the team holds a claim on, resting on a paper of its own, asked in a project where one is given. */
-export async function stated(w: World, claim: string, project: Id<string> | null = null) {
-  const opened = { project, about: [], requirement: null, acknowledged: [], drafted: null };
-  const { question } = await w.done("ann", openQuestion, { question: `Is it so that ${claim}?`, ...opened });
-  await w.done("ann", citeLeg, {
-    question,
-    rests: { document: await w.read(`The clerk wrote: ${claim}.\n`), place: null },
-    role: "supports",
-    stated: { capture: null, connection: null },
-    hunch: false,
-    note: null,
-    drafted: null,
-    limited: false,
-  });
+/** Has ann write the first version of a question over the legs it has, which the team then accepts. */
+async function accepted(w: World, question: string, claim: string): Promise<void> {
   const { basis, seen } = await w.done("ann", readQuestion, { question });
   await w.done("ann", writeVersion, {
     question,
@@ -171,6 +159,22 @@ export async function stated(w: World, claim: string, project: Id<string> | null
     drafted: null,
   });
   await w.done("ann", moveVersion, { question, version: "first", to: "accepted", reason: "It is how it stands." });
+}
+/** A question the team holds a claim on, resting on a paper of its own, asked in a project where one is given. */
+export async function stated(w: World, claim: string, project: Id<string> | null = null) {
+  const opened = { project, about: [], requirement: null, acknowledged: [], drafted: null };
+  const { question } = await w.done("ann", openQuestion, { question: `Is it so that ${claim}?`, ...opened });
+  await w.done("ann", citeLeg, {
+    question,
+    rests: { document: await w.read(`The clerk wrote: ${claim}.\n`), place: null },
+    role: "supports",
+    stated: { capture: null, connection: null },
+    hunch: false,
+    note: null,
+    drafted: null,
+    limited: false,
+  });
+  await accepted(w, question, claim);
   return { question, version: "first" };
 }
 /** Has ann say that a finding's claim and another of the team's can't both be so. */
@@ -185,6 +189,20 @@ export async function inConflict(
   const { candidate } = await w.done("ann", flagCandidate, { a, b, reason: "Both can't be so." });
   await w.settle();
   return { candidate, other: b };
+}
+
+/** Has ann take a conflict up as a question of its own, and conclude that both sides are well supported. */
+export async function heldIrreconcilable(w: World, candidate: string): Promise<void> {
+  const words = "Which of the two is so?";
+  const asked = { candidate, around: "a", words, drafted: null, project: null, about: [], acknowledged: [] } as const;
+  const { question } = await w.done("ann", takeUpCandidate, { ...asked, limited: false });
+  await accepted(w, question, "Both are well supported.");
+  const { seen } = await w.done("ann", readQuestion, { question });
+  await w.done("ann", concludeCandidate, {
+    ...{ question, seen, version: "first", falsifier: { none: true }, drafted: null },
+    ...{ againstOffice: { against: false }, turnedOut: { kind: "irreconcilable" } },
+  });
+  await w.settle();
 }
 
 /** How each placing of a case's docket stands as a member sees it, newest first. */

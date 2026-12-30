@@ -18,6 +18,7 @@ import {
   type CaseDocument,
   type CaseFinding,
   type CaseLists,
+  type CaseRule,
   type Cite,
   capturesOf,
   caseEvidence,
@@ -45,7 +46,7 @@ import {
   type StandardAccess,
   writeCalculationInput,
 } from "@civicsmith/slice-case-facts";
-import type { CheckFault, DocumentCheck, RecordCheck, SentenceFault } from "../contract.ts";
+import type { CheckFault, DocumentCheck, RecordCheck, SentenceFault, StatedCheck } from "../contract.ts";
 import {
   carriedOf,
   isAcceptanceTold,
@@ -54,9 +55,11 @@ import {
   unsupportedOutcomes,
   wordedIn,
 } from "./determined.ts";
-import { hasNoWords, isOwnAddress } from "./extracted-text.ts";
+import { hasNoWords, isOwnAddress, wholeAddress } from "./extracted-text.ts";
 import { isOfCells, unsoundExtracts } from "./extracts.ts";
 import { hourTold } from "./hour.ts";
+import { documentsLaid, hasOutcome, namedBy, ownFindings, restedOn } from "./of-rules.ts";
+import { STATED_CHECKS } from "./rules.ts";
 import { checkSentences } from "./sentences.ts";
 import { blank, ownWords, plain } from "./stated.ts";
 import { materialsOf, withheldDigests } from "./withheld.ts";
@@ -144,6 +147,22 @@ class Reading {
         if (target.kind === "inquiry") open.push(this.lists.answering.get(target.inquiry));
     }
     return reached;
+  }
+
+  /** The documents that the rules of determinations name, by the determination: those that rest on one of some
+   *  findings, or that are of some places. */
+  documentsOf(
+    isOf: (determination: CaseDocument["determinations"][number], place: number) => boolean,
+    named: (rule: CaseRule) => ReadonlySet<Material["sha256"]> = namedBy,
+  ): readonly { readonly determination: number; readonly material: Material["sha256"] }[] {
+    return this.doc.determinations.flatMap((one, determination) =>
+      isOf(one, determination)
+        ? [...new Set((one.rules ?? []).flatMap((rule) => [...named(rule)]))].map((material) => ({
+            determination,
+            material,
+          }))
+        : [],
+    );
   }
 
   readonly resolves = (cite: Cite): boolean => this.#resolves(cite);
@@ -303,11 +322,11 @@ class Norms {
     return this.#relied;
   }
 
-  /** What a determination judges by: each of its norms, or one of them. */
+  /** What a determination judges by: each of its rules, or of its norms where it has none, or one of them. */
   judgedBy(determination: number, norm: number | null = null): Measured {
-    const norms = this.#doc.determinations[determination]?.norms ?? [];
+    const judged = this.#doc.determinations[determination];
     return together(
-      norms
+      (judged?.rules ?? judged?.norms ?? [])
         .filter((_, place) => norm === null || norm === place)
         .map(({ binding: { answer } }) => ({ loose: answer !== "binds", binding: answer === "binds", beyond: false })),
     );
@@ -518,7 +537,8 @@ function sourcesOf({ people, lists }: Reading, leg: CaseLeg): ReadonlySet<string
     ...materials.flatMap(({ sha256, document, origin }) => [
       `capture ${sha256}`,
       `document ${document}`,
-      ...(origin === null ? [] : [`address ${origin}`]),
+      // One that isn't given is named by its site alone, which many documents share.
+      ...(origin === null || /\s/.test(origin) ? [] : [`address ${origin}`]),
     ]),
     ...[...speakersOf(people, materials)].map((name) => `word of ${name}`),
   ]);
@@ -609,9 +629,23 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
 
   // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
   // canon:md8pv8 — Nothing crosses to the public outside a signed case
-  evidence_unreached: ({ doc, lists, legs, reached }) => {
+  evidence_unreached: (reading) => {
+    const { doc, lists, legs, reached } = reading;
     const calculations = new Set<string>();
     const materials = new Set<Material>();
+    // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+    const keys = new Set([...reached].map(({ key }) => key));
+    const outcomes = new Set(
+      doc.outcomes
+        .flatMap((one) => (one.is === "success" ? [] : one.is === "cure" ? [one.breach, one.curedBy] : [one.breach]))
+        .map(({ determination }) => determination),
+    );
+    for (const { material } of reading.documentsOf(
+      (one, place) => outcomes.has(place) || ownFindings(doc, one).some((key) => keys.has(key)),
+    )) {
+      const named = lists.materials.get(material);
+      if (named !== undefined) materials.add(named);
+    }
     const documents = new Set<string>();
     for (const { finding, leg } of legs) {
       if (!reached.has(finding)) continue;
@@ -658,8 +692,18 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
   hunch_uncleared: ({ legs }) => legs.filter(({ leg }) => leg.facts.hunch).map((one) => at(one)),
 
   // Whether a leg is borne out is judged among its own finding's legs, so each finding is read by itself.
-  anonymous_uncorroborated: ({ doc, facts, reliedOn }) =>
-    [...new Set(reliedOn.map(({ finding }) => finding))].flatMap((finding) => {
+  anonymous_uncorroborated: (reading) => {
+    const { doc, facts, reliedOn, lists } = reading;
+    // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+    const laid = reading.documentsOf(
+      () => true,
+      (rule) => (hasOutcome(rule) ? restedOn(rule) : new Set()),
+    );
+    const unshown = laid.filter(({ material }) => {
+      const source = lists.materials.get(material)?.source ?? null;
+      return source !== null && "withheld" in source && !("genuine" in source && source.genuine !== null);
+    });
+    const legs = [...new Set(reliedOn.map(({ finding }) => finding))].flatMap((finding) => {
       const own = facts.get(finding.key) ?? [];
       const read = gradeFinding(doc.method.grading, new Map([[finding.key, own]]), finding.key);
       if (!read.ok) return [];
@@ -672,7 +716,9 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
         const alone = inertFor("uncorroborated") || (anonymous && !counts && !inertFor("set_aside"));
         return alone ? [{ finding: finding.key, leg: place }] : [];
       });
-    }),
+    });
+    return [...legs, ...unshown];
+  },
 
   independence_overstated: (reading) => {
     // Any number of legs may rest on one calculation, and any number be said to be apart from any other, so what each
@@ -712,9 +758,11 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
     });
   },
 
-  material_unlisted: ({ doc, lists, legs }) => {
+  material_unlisted: (reading) => {
+    const { doc, lists, legs } = reading;
     const documents = new Set(doc.materials.map(({ document }) => document));
-    return eachOnce(legs).flatMap((one) => {
+    const ofRules = reading.documentsOf(() => true).filter(({ material }) => !lists.materials.has(material));
+    const ofLegs = eachOnce(legs).flatMap((one) => {
       const { leg } = one;
       const captures = capturesOf(lists, leg);
       // A leg that can name no capture still names its document.
@@ -728,16 +776,20 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
         })
         .map((capture) => at(one, capture));
     });
+    return [...ofLegs, ...ofRules];
   },
 
-  passage_misstated: ({ legs, reliedOn }) => {
+  passage_misstated: ({ lists, legs, reliedOn }) => {
     const relied = new Set(reliedOn.map(({ leg }) => leg));
     return legs
       .filter(({ leg }) => {
         if (!("passages" in leg)) return false;
         const { passages, target, version } = leg;
         if (!passages.some(({ quoted, extent }) => !blank(quoted) || hasNoWords(extent)))
-          return relied.has(leg) || passages.length > 0;
+          return (
+            passages.length > 0 ||
+            (relied.has(leg) && !materialsOf(lists, leg).some(({ travels }) => travels.as === "private_list"))
+          );
         return (
           !passages.some(({ address }) => address === target.address) ||
           passages.some(
@@ -748,7 +800,8 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       .map((one) => at(one));
   },
 
-  material_not_presentable: ({ doc, lists, legs, reliedOn }) => {
+  material_not_presentable: (reading) => {
+    const { doc, lists, legs, reliedOn } = reading;
     // By each document, how the text of each standard held in it may be had, as the legs on them say.
     // canon:n8h7sd — Access is held with every standard: free, reading room, or paywalled
     const held = new Map<Material["sha256"], Set<StandardAccess>>();
@@ -798,6 +851,18 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
           })
           .map((capture) => at(one, capture));
       }),
+      ...reading
+        .documentsOf(() => true)
+        .filter(({ material }) => lists.materials.get(material)?.travels.as === "fingerprint"),
+      ...reading
+        .documentsOf(
+          () => true,
+          (rule) => (hasOutcome(rule) ? restedOn(rule) : new Set()),
+        )
+        .filter(({ material }) => {
+          const one = lists.materials.get(material);
+          return one?.travels.as === "passages_only" || (one?.travels.as === "whole" && one.text === null);
+        }),
     ];
   },
 
@@ -873,7 +938,9 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       // knows; and a photo's always would.
       if (travels.as === "fingerprint" || travels.as === "passages_only")
         return is === "photo" && !sealed ? [{ material }] : [];
-      const isAnother = travels.as.endsWith("_copy") && !(travels.as === "cleaned_copy" && travels.nothingToClean);
+      const isAnother =
+        travels.as === "private_list" ||
+        (travels.as.endsWith("_copy") && !(travels.as === "cleaned_copy" && travels.nothingToClean));
       return sealed === isAnother ? [] : [{ material }];
     }),
 
@@ -887,6 +954,46 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
         ? [{ material }]
         : [];
     }),
+
+  private_list_told: (reading) => {
+    const { doc, lists, legs } = reading;
+    const kept = new Set(
+      doc.materials.filter(({ travels }) => travels.as === "private_list").map(({ sha256: one }) => one),
+    );
+    if (kept.size === 0) return [];
+    const isKept = ({ sha256: one }: Material): boolean => kept.has(one);
+    const named = (value: unknown): readonly Place[] => {
+      const said = JSON.stringify(value);
+      return [...kept].filter((one) => said.includes(JSON.stringify(one))).map((material) => ({ material }));
+    };
+    // The address of a place is made of its words, so that whoever tries some would find them.
+    const isNamedWhole = ({ passages, target, version }: Extract<CaseLeg, { readonly version: unknown }>): boolean =>
+      passages.length === 0 && version !== "undetermined" && target.address === wholeAddress(version.capture);
+    const isAlone = ({ legs: its }: CaseDocument["chain"][number]): boolean => {
+      const supports = its.filter(({ role }) => role === "supports");
+      const rests = (leg: CaseLeg): boolean => "version" in leg && materialsOf(lists, leg).some(isKept);
+      return supports.some(rests) && supports.every((leg) => "standard" in leg || rests(leg));
+    };
+    return [
+      ...doc.materials
+        .filter((one) => isKept(one) && (one.is === "observation" || one.is === "photo"))
+        .map(({ sha256: material }) => ({ material })),
+      ...legs.flatMap((one) =>
+        "version" in one.leg && isNamedWhole(one.leg)
+          ? []
+          : materialsOf(lists, one.leg)
+              .filter(isKept)
+              .map(({ sha256: material }) => at(one, material)),
+      ),
+      ...doc.chain.filter(isAlone).map(({ key }) => ({ finding: key })),
+      ...doc.calculations.flatMap((one) =>
+        named(one).map(({ material }) => ({ material, calculation: one.calculation }) as Place),
+      ),
+      ...named(doc.timeline.theyDid),
+      ...named(doc.contradictions.flatMap(({ sides }) => sides.filter((side) => "says" in side))),
+      ...reading.documentsOf(() => true).filter(({ material }) => kept.has(material as Material["sha256"])),
+    ];
+  },
 
   extract_differs: ({ doc, lists, legs }) => [
     ...unsoundExtracts(doc).map(({ sha256: material }) => ({ material })),
@@ -931,6 +1038,9 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       for (const [capture, text] of said) quote(capture, text);
       if (said.length > 0 && !reached.has(finding)) unrelied.push(at(one));
     }
+    for (const { rules = [] } of doc.determinations)
+      for (const { words, heldIn } of rules)
+        for (const { document } of heldIn) if (paid.has(document)) quote(document, words ?? "");
     const sides = doc.contradictions.flatMap(({ sides: both }) =>
       both.flatMap((side) => {
         if (!("at" in side) || side.at.to !== "material" || !paid.has(side.at.material)) return [];
@@ -939,7 +1049,14 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
         return known ? [] : [{ material: side.at.material }];
       }),
     );
-    return [...unrelied, ...sides];
+    // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
+    const ofRules = reading
+      .documentsOf(
+        (one) => !ownFindings(doc, one).some((key) => [...reached].some((finding) => finding.key === key)),
+        ({ words, heldIn }) => new Set(blank(words ?? "") ? [] : heldIn.map(({ document }) => document)),
+      )
+      .filter(({ material }) => paid.has(material));
+    return [...unrelied, ...sides, ...ofRules];
   },
 
   // canon:sdy0jj — A departure is called nonconforming or violated only against a norm that binds the body; against a benchmark it is a comparison
@@ -952,16 +1069,21 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       ...doc.chain
         .filter((one) => [one.claim, ...officeSaid(one)].some(saysViolation) && unfit(norms.of(one)))
         .map(({ key }) => ({ finding: key })),
-      ...doc.determinations.flatMap(({ act, norms: judged, cause }, determination) => {
+      ...doc.determinations.flatMap(({ act, norms: judged, rules = [], cause, effect = null }, determination) => {
+        const isDone = rules.some(
+          ({ rows }, rule) =>
+            rows.some(({ did }) => saysViolation(ownWords(did?.says ?? ""))) &&
+            unfit(norms.judgedBy(determination, rule)),
+        );
         const isCalled = judged.some(
           ({ asked, done }, norm) =>
             [asked.says, done?.says ?? ""].map(ownWords).some(saysViolation) &&
             unfit(norms.judgedBy(determination, norm)),
         );
         // The act, in words, and why it fell short are of every norm it is judged by.
-        const ofAll = [act.what, ...(cause === "not_established" ? [] : [cause.says])];
+        const ofAll = [act.what, ...(cause === "not_established" ? [] : [cause.says]), effect?.says ?? ""];
         const isWhole = ofAll.map(ownWords).some(saysViolation) && unfit(norms.judgedBy(determination));
-        return isCalled || isWhole ? [{ determination }] : [];
+        return isDone || isCalled || isWhole ? [{ determination }] : [];
       }),
       ...doc.outcomes.flatMap(({ says }, outcome) =>
         saysViolation(ownWords(says)) && unfit(norms.ofOutcome(outcome)) ? [{ outcome }] : [],
@@ -984,7 +1106,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
         // What the office had to do is never taken from what doesn't bind it: such a rule is compared with, not owed. One
         // of which it is undetermined whether it binds the office may be.
         // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
-        // canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
+        // canon:jkdhqp — Otherwise whether a policy or a standard binds the body is undetermined, and it is a benchmark only where the record shows that or a member declared it one
         const isUnowed = criteria.legs.some((at) => {
           const leg = legs[at];
           return leg !== undefined && "standard" in leg && leg.standard.binding.answer === "benchmark";
@@ -1015,8 +1137,18 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       .map(({ sha256: material }) => ({ material })),
 
   // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
-  self_attested_undisclosed: ({ doc, lists, reliedOn }) => {
-    const relied = new Set(eachOnce(reliedOn).flatMap(({ leg }) => materialsOf(lists, leg)));
+  self_attested_undisclosed: (reading) => {
+    const { doc, lists, reliedOn } = reading;
+    const keys = new Set([
+      ...doc.findings.flatMap(({ key, role }) => (role === "relied_on" ? [key] : [])),
+      ...reliedOn.map(({ finding }) => finding.key),
+    ]);
+    const relied = new Set([
+      ...eachOnce(reliedOn).flatMap(({ leg }) => materialsOf(lists, leg)),
+      ...reading
+        .documentsOf((one) => ownFindings(doc, one).some((key) => keys.has(key)))
+        .map(({ material }) => lists.materials.get(material)),
+    ]);
     return doc.materials
       .filter((one) => {
         if (one.is === "observation") return false;
@@ -1029,8 +1161,17 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
   },
 
   // canon:jnt858 — A co-attested Grade B is sufficient to publish
-  capture_grade_differs: ({ lists, legs }) =>
-    legs
+  capture_grade_differs: ({ doc, lists, legs }) => [
+    ...doc.determinations.flatMap(({ rules = [] }, determination) =>
+      rules.flatMap((rule) =>
+        (hasOutcome(rule) ? rule.answers.flatMap(documentsLaid) : []).flatMap(({ document, copy }) => {
+          const one = lists.materials.get(document);
+          const letter = one === undefined || one.is === "observation" ? null : one.captureGrade;
+          return one === undefined || copy === letter ? [] : [{ determination, material: document }];
+        }),
+      ),
+    ),
+    ...legs
       .filter(({ leg }) => {
         if (!("version" in leg)) return false;
         const documents = materialsOf(lists, leg).filter((one) => one.is !== "observation");
@@ -1038,6 +1179,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
         return documents.length > 0 && stated.some((one) => !documents.some((of) => of.captureGrade === one.letter));
       })
       .map((one) => at(one)),
+  ],
 
   // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
   acceptance_incomplete: ({ legs }) =>
@@ -1053,12 +1195,13 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
   hour_told: ({ doc }) => hourTold(doc),
 
   calculation_undisclosed: ({ lists, reliedOn }) =>
-    reliedOn
-      .filter(({ leg: { target } }) => {
-        const calculation = target.kind === "calculation" ? lists.calculations.get(target.calculation) : undefined;
-        return calculation !== undefined && departs(calculation) && blank(calculation.disclosed ?? "");
-      })
-      .map((one) => at(one)),
+    reliedOn.flatMap((one) => {
+      const { target } = one.leg;
+      const calculation = target.kind === "calculation" ? lists.calculations.get(target.calculation) : undefined;
+      return calculation !== undefined && departs(calculation) && blank(calculation.disclosed ?? "")
+        ? [{ ...at(one), calculation: calculation.calculation }]
+        : [];
+    }),
 
   searched_inconsistent: ({ doc }) =>
     Object.entries(doc.searched.levels).every(([level, counts]) => {
@@ -1138,7 +1281,11 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       ...doc.thinking.flatMap((one) => {
         if (one.is === "withheld") return [];
         if (one.is === "question") return [one.text];
-        return [one.text, ...(one.why === null ? [] : [one.why]), ...("name" in one.by ? [one.by.name] : [])];
+        return [
+          one.text,
+          ...(typeof one.why === "string" ? [one.why] : []),
+          ...("name" in one.by ? [one.by.name] : []),
+        ];
       }),
     ].some(blank)
       ? [{}]
@@ -1200,17 +1347,21 @@ const RECORD_CHECKS: Readonly<Record<RecordCheck, true>> = {
 };
 
 // canon:zsn27p — The document names the versions of the grading method and the publication checks it was judged against
-export const CHECKS: { readonly document: readonly DocumentCheck[]; readonly record: readonly RecordCheck[] } =
-  Object.freeze({
-    document: Object.freeze(Object.keys(JUDGES) as DocumentCheck[]),
-    record: Object.freeze(Object.keys(RECORD_CHECKS) as RecordCheck[]),
-  });
+export const CHECKS: {
+  readonly document: readonly DocumentCheck[];
+  readonly stated: readonly StatedCheck[];
+  readonly record: readonly RecordCheck[];
+} = Object.freeze({
+  document: Object.freeze(Object.keys(JUDGES) as DocumentCheck[]),
+  stated: STATED_CHECKS,
+  record: Object.freeze(Object.keys(RECORD_CHECKS) as RecordCheck[]),
+});
 
 // canon:36t8tj — The checks before signing
 export function checkCaseDocument(document: CaseDocument): readonly CheckFault[] {
   const reading = new Reading(document);
   return CHECKS.document.flatMap((check) =>
-    JUDGES[check](reading).map((place) => ({
+    [...new Map(JUDGES[check](reading).map((one) => [JSON.stringify(one), one])).values()].map((place) => ({
       check,
       finding: null,
       leg: null,

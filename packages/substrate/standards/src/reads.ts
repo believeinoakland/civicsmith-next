@@ -219,9 +219,9 @@ export function editionAtOf(
       return refuse(bound.code);
     }
     removed.push(...bound.value.removed);
-    const held = adoptionsOf(state.bindings, ctx, edition.norm.id);
+    const held = adoptionsOf(state.bindings, ctx, edition.norm.id, ask.body);
     if (!held.ok) throw new TypeError("standards: an edition just read is unknown to the core");
-    for (const one of held.value) if (one.adoption.body === ask.body) adoptions.push({ held: one, edition });
+    for (const one of held.value) adoptions.push({ held: one, edition });
   }
   return accept({ ...inForceAmong(adoptions, day), removed: oneEach(removed) });
 }

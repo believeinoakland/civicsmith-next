@@ -62,7 +62,7 @@ const records = async (w: World) => ({
 const reason = "Read wrongly.";
 
 export const Cases = casesObject({
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a line naming nothing else goes with the document, and rests on it only by what cites it": async (s) => {
     const w = await world(s);
     const doc = document(w);
@@ -78,7 +78,7 @@ export const Cases = casesObject({
     assert.deepEqual(resting(w, doc), citing);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a standing line naming the document, or an event that goes with it, beside something else is left behind": async (
     s,
   ) => {
@@ -92,7 +92,7 @@ export const Cases = casesObject({
     assert.deepEqual(resting(w, doc), []);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:8ghvb1 — Undetermined is a first-class answer
   "a money fact from elsewhere concerning a line that goes is left behind, and one whose table names no document leaves it untold":
     async (s) => {
@@ -116,7 +116,7 @@ export const Cases = casesObject({
       assert.equal(resting(w, doc), null);
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:ttfbje — A member's ties are seen by that member and by administrators
   "how a line stands is told by all it names, withdrawn or not, and a declared tie stands apart": async (s) => {
     const w = await world(s);

@@ -209,10 +209,13 @@ export class TextBody extends Walk {
     if (outer !== undefined) {
       if (text !== "") outer.exact(text);
       outer.picture ||= paragraph.picture;
-      for (const stretch of paragraph.rests ?? []) {
-        outer.rests ??= new Set();
-        outer.rests.add(stretch);
-      }
+      // The fewer go to the more, since a file may put paragraphs in one another as deep as it likes.
+      const [more, fewer] =
+        (outer.rests?.size ?? 0) < (paragraph.rests?.size ?? 0)
+          ? [paragraph.rests, outer.rests]
+          : [outer.rests, paragraph.rests];
+      for (const stretch of fewer ?? []) more?.add(stretch);
+      outer.rests = more;
       return;
     }
     const { para } = this;

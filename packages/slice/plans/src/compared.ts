@@ -40,16 +40,18 @@ export const datesCompared = (door: Door, option: OptionHeld): Parts =>
   Object.fromEntries(
     option.states.dates.map((date) => [date.date, digest(door.rows.state, daysCompared(door, option, date))]),
   );
-/** Each matter it serves: which it is, whether it is one to plan for, what its determination says now, and whether it may
- *  be an infraction. */
+/** Each matter it serves: which it is, whether it is one to plan for, how its norm reads now and on which part, and
+ *  whether it may be an infraction. */
 export const mattersCompared = (door: Door, { states }: OptionHeld): Parts =>
   Object.fromEntries(
     serving(door, states.serves).seen.map((matter) => {
       const { about } = matter;
-      const outcome = "question" in about ? null : (door.eyes.outcome(about)?.outcome ?? null);
+      const read = "question" in about ? null : door.eyes.outcome(about);
+      const part = read !== null && "part" in read.shows ? (read.shows.part?.key ?? null) : null;
+      const reads = [read?.reads ?? null, part];
       return [
         matter.matter,
-        digest(door.rows.state, [matterKey(about), liveOf(door, matter), outcome, infractionOf(door, matter)]),
+        digest(door.rows.state, [matterKey(about), liveOf(door, matter), reads, infractionOf(door, matter)]),
       ];
     }),
   );

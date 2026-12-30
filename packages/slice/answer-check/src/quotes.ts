@@ -5,6 +5,7 @@ import { borne, type How, mayLeaveOut, turnsIt } from "./borne.ts";
 import { blank, type Formed, formed, plainly, sentencesOf, wordsOf } from "./form.ts";
 import { listsFor, type WordLists } from "./lists/index.ts";
 import { parsed } from "./parsed.ts";
+import type { Part as PartRead } from "./readings.ts";
 import { type Source, Sources } from "./sources.ts";
 import { placeIn, standsIn } from "./standing.ts";
 
@@ -151,6 +152,32 @@ export function takenOutright(quotes: readonly string[], sources: readonly Sourc
     });
   });
 }
+
+/** Whether words given as a document's own say what a part of it says there, `null` where it doesn't have them: each
+ *  sentence of it is there whole, whatever it says, or what is taken of it stands by itself. */
+export function quotedOutright(quote: string, { words, sentences }: PartRead): boolean | null {
+  const sought = formed(quote).text.trim();
+  let isThere = false;
+  for (let at = placeIn(sought, words.text); at !== null; at = placeIn(sought, words.text, at + 1)) {
+    isThere = true;
+    const end = at + sought.length;
+    const stands = sentences
+      .filter(({ from, to }) => from < end && to > at)
+      .every(({ from, to }) => {
+        const text = words.text.slice(from, to);
+        const [start, stop] = [Math.max(0, at - from), Math.min(to, end) - from];
+        const isWhole = !WORDY.test(text.slice(0, start)) && !/[\p{L}\p{N}?]/u.test(text.slice(stop));
+        const taken = text.slice(start, stop).trim();
+        if (isWhole || !WORDY.test(taken)) return true;
+        const lists = listsFor(wordsOf(text).map(({ word }) => word));
+        const source: Source = { text, inside: null, by: "document", supposed: false, states: true, unless: [] };
+        return lists !== null && isOutright([taken.replace(/[\s.,;:!]+$/u, "")], source, lists, false);
+      });
+    if (stands) return true;
+  }
+  return isThere ? false : null;
+}
+const WORDY = /[\p{L}\p{N}]/u;
 
 const AS_SAID: How = { beside: new Set(), cause: null, rule: false, names: false, asAsked: false };
 /** Whether a sentence says these words of it outright: it isn't supposed; nothing beside them denies them, puts them

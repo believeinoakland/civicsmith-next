@@ -351,6 +351,9 @@
       "path": "../../../../slice/reevaluation"
     },
     {
+      "path": "../../../../slice/breach-effects"
+    },
+    {
       "path": "../../../../slice/determinations"
     },
     {
@@ -412,6 +415,9 @@
     },
     {
       "path": "../../../../slice/case-drafts"
+    },
+    {
+      "path": "../../../../slice/filing-templates"
     },
     {
       "path": "../../../../slice/filings"

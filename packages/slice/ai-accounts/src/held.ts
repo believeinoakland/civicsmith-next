@@ -4,7 +4,7 @@ import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import type { AccountsHeld, AccountToPay, KeptFromServing, WorkToPay } from "../contract.ts";
 import { accountToSet } from "./access.ts";
-import { type Account, healthOf, heldAccount, isWarningAccepted, lineOf, liveAccount } from "./account.ts";
+import { type Account, healthOf, heldAccount, isWarningAccepted, lineOf, liveAccount, usesOf } from "./account.ts";
 import { unitOf } from "./amounts.ts";
 import { ruledOutOn } from "./catalog.ts";
 import { freeOn, isMeasurable } from "./limits.ts";
@@ -19,10 +19,13 @@ import { sequenceFor } from "./ranking.ts";
 import { putChange, setting } from "./settings.ts";
 import type { AiState } from "./state.ts";
 import { TOLD } from "./tables.ts";
-import { ofCaller } from "./waits.ts";
+import { ofCaller, waitingOf } from "./waits.ts";
 
-/** Whether an account pays for a use: for both the part and, where nobody asked at that moment, that use. */
-function pays({ uses }: Account, { part, use }: WorkToPay): boolean {
+/** Whether an account pays for a use: for both the part and, where nobody asked at that moment, that use. A look
+ *  through limited documents goes by its own switch alone. */
+function pays(catalog: Catalog.CatalogNow, held: Account, { part, use }: WorkToPay): boolean {
+  const uses = usesOf(catalog, held);
+  if (use === "limited_look") return uses.limited_look;
   if (part === "explore" || use === "explore" || use === "connection_test") return true;
   return uses[part] && uses[use];
 }
@@ -33,7 +36,7 @@ function* keptBy(catalog: Catalog.CatalogNow, held: Account, work: WorkToPay): G
   if (held.stop !== null) yield { by: "stopped" };
   if (held.connection !== "held" && held.connection !== "not_needed") yield { by: "not_connected" };
   if (!isWarningAccepted(catalog, held)) yield { by: "warning_unaccepted" };
-  if (!pays(held, work)) yield { by: "use_switched_off" };
+  if (!pays(catalog, held, work)) yield { by: "use_switched_off" };
   const words = work.unattended ? ruledOutOn(catalog, held) : null;
   if (words !== null) yield { by: "unattended_ruled_out", words };
 }
@@ -106,4 +109,5 @@ export const heldOf = (state: AiState): AccountsHeld =>
       state.join(tx, (put) => putChange(state, put, TEAM, by, "counts_shared", null, { on })),
     ofMember: (ctx) => ofMember(state, ctx),
     ofCaller: (ctx) => ofCaller(state, ctx),
+    waitingOf: (ctx) => waitingOf(state, ctx),
   } satisfies AccountsHeld);

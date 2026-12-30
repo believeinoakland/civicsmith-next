@@ -121,6 +121,7 @@ test("before a forgotten password is replaced, what that loses is said", () => {
     assert.ok(keys.includes("screen.entry.forgotten-loses"));
     assert.equal(acts.length, 1);
   }
+  assert.ok(drawn(chooseNewPassword, { secret: "s" }).keys.includes("screen.new-password.loses-codes"));
 });
 
 // canon:cvq9k8 — Your invitation

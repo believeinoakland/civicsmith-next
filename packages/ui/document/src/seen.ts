@@ -2,7 +2,16 @@
 
 import type { ArchiveSaveChoice } from "@civicsmith/intake-fetch";
 import type { HeldDocument } from "@civicsmith/intake-review";
-import type { Ask, needs, Phrase, Reading, ScreenView } from "@civicsmith/ui-shell";
+import {
+  type Ask,
+  type AskedMemory,
+  type AskedRead,
+  NOTHING_ASKED,
+  type needs,
+  type Phrase,
+  type Reading,
+  type ScreenView,
+} from "@civicsmith/ui-shell";
 import type { Answer } from "./ops.ts";
 import type { Placed, Turned, WithProjects } from "./parts.ts";
 import type { Finds } from "./picking.ts";
@@ -27,10 +36,22 @@ export type BesideKind = Beside["items"][number]["of"];
 
 /** What the screen reads. What stands behind something the member has yet to ask for is asked once they do. */
 export type Reads = {
+  /** The work that members asked for about it. */
+  readonly askedWork: AskedRead;
   /** The document, and, where it is of an address, every document held of that address. */
   readonly document: With<Answer<"heldDocument">, Versions>;
   /** The projects it is limited to that the member sees. */
   readonly limits: With<HeldDocument, Answer<"projectStanding">>;
+  /** Of a document limited to projects: who holds it, and what each project that it is told to be limited to is called. */
+  readonly confided: With<HeldDocument, WithProjects<Answer<"limitedDocuments">>>;
+  /** Of a document limited to projects, for its holder alone: what an AI's own look through it came to. */
+  readonly looked: With<HeldDocument, With<Answer<"limitedDocuments">, Answer<"limitedLook">>>;
+  /** What its holder may share it with, once they ask to: the questions it may bear on, each with the projects that
+   *  work on it; their own projects, and those anybody may learn of, page by page; and the members by what is typed, once they ask to hand it on. */
+  readonly bearings: Answer<"limitedBearings">;
+  readonly ownProjects: Answer<"ownProjects">;
+  readonly listed: With<Answer<"directory">, Answer<"directory">>;
+  readonly members: Answer<"membersByHandle">;
   /** Why it was brought in, with the documents that hold its data in a later or more final state. */
   readonly brought: With<Answer<"whyBroughtIn">, HeldDocument>;
   readonly text: Text;
@@ -81,6 +102,12 @@ export type Reads = {
   /** Whom its words name, with what each is called; and the documents that name one of them too. */
   readonly names: With<Answer<"resolutionsFor">, Answer<"labelsOf">>;
   readonly naming: With<Answer<"documentsNaming">, HeldDocument>;
+  /** That something read of it went with a passage: of whom it names; and of the figures, the tables and the dates read
+   *  from it. */
+  readonly namesWent: Answer<"referencesRemoved">;
+  readonly figuresWent: Answer<"datesRemoved">;
+  readonly tablesWent: Answer<"datesRemoved">;
+  readonly datesWent: Answer<"datesRemoved">;
   readonly asserted: With<Answer<"asserted">, HeldDocument>;
   readonly drawn: With<Answer<"connectionsOf">, HeldDocument>;
   readonly placed: With<Answer<"connectionsOf">, Answer<"readTheme">>;
@@ -127,6 +154,7 @@ export type ListName =
   | "naming";
 
 export type Memory = {
+  readonly askedWork: AskedMemory;
   readonly view: "page" | "copies";
   /** The page the member went to, from zero; `null` until they have, and for a document without pages. */
   readonly page: number | null;
@@ -147,6 +175,11 @@ export type Memory = {
   /** The one row or part opened to be acted on: its kind, and which. */
   readonly open: Opened | null;
   readonly finds: Finds;
+  /** What its holder is about to do about who may see it; how many further pages of projects they turned to, each by the
+   *  project it is read after; and what they typed of a member's handle. */
+  readonly confiding: "share" | "hand" | null;
+  readonly listedOn: readonly string[];
+  readonly handle: string | null;
   /** What of it is to be read again, and the pages and the account for having them transcribed: the cost of each is then
    *  shown. */
   readonly reread: "unread" | "pictures" | "whole" | null;
@@ -213,6 +246,7 @@ export type DocumentView = ScreenView<Reads, Memory>;
 /** How many names are shown at first, and more at each press. */
 export const NAMES = 20;
 export const BEGINS: Memory = {
+  askedWork: NOTHING_ASKED,
   view: "page",
   page: null,
   on: [],
@@ -225,6 +259,9 @@ export const BEGINS: Memory = {
   passage: null,
   open: null,
   finds: null,
+  confiding: null,
+  listedOn: [],
+  handle: null,
   reread: null,
   transcribe: null,
   names: NAMES,

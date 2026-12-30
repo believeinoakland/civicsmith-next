@@ -11,7 +11,7 @@ import { accept, refuse } from "./outcome.ts";
 import { openSignIn, secretId } from "./outside.ts";
 import type { AiState } from "./state.ts";
 
-type For = Pick<WorkToPay, "member" | "project">;
+type For = Pick<WorkToPay, "member" | "project" | "use">;
 
 /** The account and what opens its sign-in for the work, `null` where nothing does; or `null` where it can't pay for
  *  it: a member's own serves another's work by a loan, and by what was sealed for that. */
@@ -39,7 +39,7 @@ export async function presents(
   const first = serving(state, id, work);
   if (first === null) return refuse("account_absent");
   const { held, secret } = first;
-  if (secret === null || !isConnected(held)) return presented(state, held, null);
+  if (secret === null || !isConnected(held)) return presented(state, held, work, null);
   const opened = await openSignIn(state, ctx, secretId(secret));
   // What opened may have been sealed anew meanwhile, or belong to an earlier connecting.
   const now = serving(state, id, work);
@@ -56,7 +56,7 @@ export async function presents(
         return refuse("not_connected");
     }
   const { value: ref } = opened;
-  return presented(state, now.held, { reveal: () => ref });
+  return presented(state, now.held, work, { reveal: () => ref });
 }
 
 const isConnected = ({ connection }: Account): boolean => connection === "held" || connection === "not_needed";
@@ -64,10 +64,10 @@ const isConnected = ({ connection }: Account): boolean => connection === "held" 
 /** What a call goes out with, and which connecting of the account that is, so that what comes of it is taken of what the
  *  provider was shown: the account may be connected again while the call is out. */
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
-function presented(state: AiState, held: Account, signIn: C.OpenedSignIn | null) {
+function presented(state: AiState, held: Account, { use }: For, signIn: C.OpenedSignIn | null) {
   const by = isConnected(held) ? presentedBy(held, signIn) : null;
   if (by === null) return refuse("not_connected");
-  return accept({ presents: by, connecting: held.generation, opening: openingDue(state, held) });
+  return accept({ presents: by, connecting: held.generation, opening: openingDue(state, held, use) });
 }
 
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder

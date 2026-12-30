@@ -14,7 +14,8 @@ import type {
   CasePageDiffers,
   CaseTooLarge,
 } from "../contract.ts";
-import { type Block, headOf, type Item, sectionsOf } from "./content.ts";
+import type { Block, Item } from "./blocks.ts";
+import { headOf, sectionsOf } from "./content.ts";
 import { caseDocument } from "./document-shape.ts";
 import { caseFormatOf, pastCaseLimits, versionNotHeld } from "./format.ts";
 import { parseJson } from "./json.ts";

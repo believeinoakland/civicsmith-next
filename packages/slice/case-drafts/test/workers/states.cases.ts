@@ -257,7 +257,7 @@ export const Cases = casesObject({
     assert.equal(await before(first), null);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a draft that cites a document, as it stands, in a version kept or in what is proposed, rests on it outside its project":
     async (state, env) => {
       const w = await world(state, env);

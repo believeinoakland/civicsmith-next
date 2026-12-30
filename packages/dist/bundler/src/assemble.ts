@@ -41,7 +41,7 @@ import {
   STATEMENT,
 } from "./names.ts";
 import { noticeFile } from "./notice.ts";
-import { AWAITED, type Stated, statedFor } from "./programs.ts";
+import { type Stated, statedFor } from "./programs.ts";
 import { sameBytes } from "./read.ts";
 import { type Listed, listText, placeOf, servicesOf, statementOf } from "./statement.ts";
 import { asciiOf, bundled, workerOf } from "./worker.ts";
@@ -122,8 +122,10 @@ async function builtMain(given: ReleaseGiven, stated: Stated, packages: string) 
   };
   const entry = [
     `import { mainProgram } from "@civicsmith/app-plane";`,
-    `const { Store, worker } = mainProgram(${JSON.stringify(release)});`,
+    `const { Store, AssistantDesk, worker } = mainProgram(${JSON.stringify(release)});`,
     `export { Store as ${mainConfiguration.storeClass} };`,
+    // The door of the assistant's worker (`deskEntrypoint` of `fleet/agent`).
+    `export { AssistantDesk };`,
     `export default worker;`,
   ];
   const worker = await workerOf(
@@ -212,11 +214,8 @@ function isMet(programs: Programs, owner: ProgramName, binding: ProgramBinding):
 /** A program's settings, or the binding of it that leads nowhere. */
 export function settingsOf(programs: Programs, name: ProgramName, stated: Stated, calledAs: string | null) {
   const { entry: _, bindings, ...its } = stated;
-  const unmet = bindings.filter((binding) => !isMet(programs, name, binding));
-  const refused = unmet.find(
-    (one) => !AWAITED.some(({ program, binding }) => program === name && binding === one.name),
-  );
-  if (refused !== undefined) return { ok: false, code: "binding_unmet", program: name, binding: refused.name } as const;
+  const unmet = bindings.find((binding) => !isMet(programs, name, binding));
+  if (unmet !== undefined) return { ok: false, code: "binding_unmet", program: name, binding: unmet.name } as const;
   const { images } = programs[name];
   const settings: ProgramSettings = {
     format: "civicsmith-settings/1",
@@ -225,7 +224,7 @@ export function settingsOf(programs: Programs, name: ProgramName, stated: Stated
     ...its,
     requestLogs: false,
     calledAs,
-    bindings: bindings.filter((binding) => !unmet.includes(binding)),
+    bindings,
     // Containers that choose among a program's images are given every one.
     containers: its.containers.map((one) =>
       one.policy === "durable-object" ? { ...one, images: images.map((image) => image.name) } : one,

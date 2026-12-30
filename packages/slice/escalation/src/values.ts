@@ -2,8 +2,8 @@
 import type { Accepted, Id, JsonValue, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type { OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
-import { parseDraftMark } from "@civicsmith/kernel-work";
-import type { ACTION_TEXT_MAX, Wording } from "@civicsmith/slice-action";
+import type { ACTION_TEXT_MAX } from "@civicsmith/slice-action";
+import type { Reason } from "../contract.ts";
 
 export const accept = <T>(value: T): Accepted<T> => ({ ok: true, value });
 export function refuse<C extends string>(code: C): Refused<C>;
@@ -55,7 +55,9 @@ export const parser =
   <A>(fields: Readonly<Record<string, Check>>) =>
   (input: unknown): Outcome<A, "arguments_malformed"> =>
     holding(fields)(input) ? accept(input as A) : refuse("arguments_malformed");
-export const wording: Check = holding({ words: text, drafted: (value) => parseDraftMark(value).ok });
+/** A member's reason, given bare: one with the mark of a machine's draft is none. */
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+export const reason: Check = holding({ words: text, drafted: (value) => value === null });
 export const ground: Check = (value) =>
   [
     holding({ ground: oneOf(["unlawful_to_hold", "confidential"]) }),
@@ -75,9 +77,9 @@ export function reasonOf(value: string, nothingCuts = false): Outcome<string, "t
   const stands = /[^\s\p{Cc}\p{Cf}]/u.test(words) && size <= REASON_MAX;
   return stands && !(nothingCuts && beginsWithAddress(words)) ? accept(words) : refuse("text_malformed", { facts });
 }
-export const wordingOf = (given: Wording): Outcome<Wording, "text_malformed", OffendingItems> => {
+export const wordingOf = (given: Reason): Outcome<Reason, "text_malformed", OffendingItems> => {
   const words = reasonOf(given.words);
-  return words.ok ? accept({ words: words.value, drafted: given.drafted }) : words;
+  return words.ok ? accept({ words: words.value, drafted: null }) : words;
 };
 export const limitOf = (value: number, most: number): number =>
   Number.isSafeInteger(value) && value >= 1 ? Math.min(value, most) : 1;

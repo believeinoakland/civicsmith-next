@@ -7,6 +7,8 @@ import { readBounds } from "@civicsmith/found-runtime-limits";
 import * as C from "../contract.ts";
 import { DOCX_MAIN, opc } from "./support/files.ts";
 import { chart, chartEx, diagram } from "./support/graphics.ts";
+import { whole } from "./support/rows.ts";
+import { spent } from "./support/texts.ts";
 import { statedOf } from "./support/unread.ts";
 import { type Member, REL, rels } from "./support/zip.ts";
 
@@ -597,4 +599,23 @@ test("a chart or a diagram that cannot be read, or whose table would pass the li
       ["part-unreadable", "word/charts/chart3.xml", "size-mismatch"],
     ],
   );
+});
+
+// canon:vkfdk1 — What the envelope adds
+test("text boxes in one another cost their number, and are all hidden with the outermost", async () => {
+  const many = 40_000;
+  const opens = (props: string): string => `<w:p><w:r><w:rPr>${props}</w:rPr><w:pict><w:txbxContent>`;
+  const closes = `${p("", r("words"))}</w:txbxContent></w:pict></w:r></w:p>`;
+  const nested = opens("<w:vanish/>") + opens("").repeat(many - 1) + closes.repeat(many);
+  const beside = (opens("<w:vanish/>") + closes).repeat(many);
+  // Each asked anew of all around it took thirty times as long as the same side by side.
+  const least = await spent(() => hidesAll(beside));
+  const took = await spent(() => hidesAll(nested));
+
+  assert.ok(took < 5 * least + 500_000, `${took} beside ${least}`);
+
+  async function hidesAll(body: string): Promise<void> {
+    const { units } = await whole(docx(body), "docx");
+    assert.equal(units.filter((u) => u.kind === "text-box" && u.hidden && u.text === "words").length, many);
+  }
 });

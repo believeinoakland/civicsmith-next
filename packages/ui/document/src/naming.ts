@@ -42,6 +42,7 @@ import {
   turning,
   valueOf,
   WHOLE_DOCUMENT,
+  wentFrom,
 } from "./parts.ts";
 import { chosenFor, finder } from "./picking.ts";
 import { type DocumentView, NAMES, type Reads, turnedIn, turner } from "./seen.ts";
@@ -343,6 +344,7 @@ export function itNames(view: DocumentView, document: string): View {
     "screen.document.names",
     together(
       look(view, document),
+      state(readings.namesWent, ({ removed }) => wentFrom(view, removed)),
       state(readings.names, ({ given }) => {
         const [labels, subjects] = [labelsIn(view), subjectsOf(given)];
         const unmatched = given.filter((one): one is Unmatched => !isMatch(one));

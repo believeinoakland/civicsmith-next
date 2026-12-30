@@ -16,7 +16,7 @@ import {
 import { fitLinks } from "@civicsmith/intake-review";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { heldAndVisible } from "@civicsmith/kernel-record";
+import { heldAndVisible, readBundle } from "@civicsmith/kernel-record";
 import type * as C from "../contract.ts";
 import { openAmong, reached, withAll } from "./made-from.ts";
 import { addressIn, factsOf, isSeen, isSession, type State } from "./state.ts";
@@ -39,7 +39,7 @@ type Refusal =
   | C.BroughtByAnother
   | HeldOpenly
   | C.RestsElsewhere;
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export async function limitRun(
   state: State,
   ctx: CallContext,
@@ -130,7 +130,14 @@ function limitable(state: State, ctx: CallContext, named: readonly Document[], p
   const rests = restsOutside(state, all, projects);
   const isUntold = [...all].some((one) => others.of(one) === "untold");
   if (rests === null || rests.length > 0 || isUntold) {
-    const items = (rests ?? []).filter((one) => heldAndVisible(state.given.record, ctx, one).ok);
+    const { record } = state.given;
+    // One that the caller is shown as limited to those projects alone would tell of a project that they don't see.
+    // canon:m3nb22 — A count is a disclosure
+    const isWithin = (one: Document): boolean => {
+      const read = readBundle(record, ctx, one);
+      return read.ok && read.value.restrictedTo?.every((project) => projects.includes(project)) === true;
+    };
+    const items = (rests ?? []).filter((one) => heldAndVisible(record, ctx, one).ok && !isWithin(one));
     return refuse("rests_elsewhere", itemsIn({ items }));
   }
   return accept([...all] as string[] as InformationId[]);

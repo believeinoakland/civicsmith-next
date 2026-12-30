@@ -104,7 +104,15 @@ export class Stated {
     return standing;
   }
 
+  /** A side with what went of the standing its source gave it. */
+  // canon:tnxf4b — The removal of cited material is never silent
   async side(side: Side): Promise<SideShown> {
+    const shown = await this.sideDisclosed(side);
+    const standingRemoved = "amount" in side ? (this.eyes.fact(side.amount)?.standingRemoved ?? []) : [];
+    return standingRemoved.length === 0 ? shown : { ...shown, standingRemoved };
+  }
+  /** The same without that, for a case, which keeps a digest of what it discloses. */
+  async sideDisclosed(side: Side): Promise<SideShown> {
     const { words, absent, inPart } = this.eyes.words(side);
     const document = this.eyes.documentOf(side);
     return {

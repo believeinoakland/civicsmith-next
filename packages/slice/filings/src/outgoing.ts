@@ -9,6 +9,7 @@ import { entryOf } from "@civicsmith/slice-action";
 import { clockOf } from "@civicsmith/slice-action-dates";
 import type { PieceNamed } from "@civicsmith/slice-content";
 import type { DeterminationId } from "@civicsmith/slice-determinations";
+import { versionSince } from "@civicsmith/slice-filing-templates";
 import { ENTITY_ID, entityOf } from "@civicsmith/substrate-entities";
 import { EVENT_ID, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
@@ -18,6 +19,7 @@ import { blanksGiven, blankTold, claimsRead } from "./blanks.ts";
 import type { ArgsOf } from "./declare.ts";
 import { FILINGS_MAX, FILINGS_PAGE_MAX } from "./declare.ts";
 import { disclosedBy } from "./disclosures.ts";
+import { pieceKey } from "./exhibits.ts";
 import type { ClaimsRead, RestsUpon } from "./given.ts";
 import {
   type ApprovalHeld,
@@ -42,8 +44,7 @@ import {
   type VersionHeld,
   versionsHeld,
 } from "./held.ts";
-import { Library } from "./library.ts";
-import { citesUnder, printedWith, type VersionOf } from "./lines.ts";
+import { citesUnder, piecesListed, printedWith, type VersionOf } from "./lines.ts";
 import { phrasingsHeld, reasonKey } from "./pointing.ts";
 import { noticesFor } from "./points.ts";
 import { citeSeen, determinationWhole, findingsUnder } from "./rests.ts";
@@ -51,6 +52,7 @@ import { sentencesRead, sentencesShown } from "./sentences.ts";
 import { Eyes, type TextSeen, textSeen } from "./sight.ts";
 import { digestsTold, fingerprintsTold, sentNow, versionSent } from "./standing.ts";
 import { orderAfter, positionAt, State } from "./state.ts";
+import { notCurrent, placedIn, placedShown, statementsMoved } from "./statement.ts";
 import { accept, asJson, blanksIn, holdsPrinted, jsonOf, limitOf, refuse, sentenceKey, wordsOf } from "./values.ts";
 import { venueSeen } from "./venue.ts";
 
@@ -69,7 +71,10 @@ export function latestOf(state: State, text: TextHeld): VersionOf {
 // canon:343836 — A write over a stale base is never silently applied
 export function seenNow(eyes: Eyes, of: VersionOf): C.TextSeen {
   const pointed = sentencesRead(eyes, of.version).map((one) => [sentenceKey(one.words), one.pointed.map(reasonKey)]);
-  const read = [of.text.text, of.version.version, pointed, basisSeen(eyes, upon(eyes, of))];
+  const { withheld } = eyes;
+  const statements = [placedShown(eyes, of), notCurrent(eyes, of)?.facts ?? []];
+  eyes.withheld = withheld;
+  const read = [of.text.text, of.version.version, pointed, basisSeen(eyes, upon(eyes, of)), statements];
   return sha256(`${eyes.state.secret()}\n${canonicalJson(asJson(read))}`) as string as C.TextSeen;
 }
 
@@ -184,7 +189,6 @@ function fileSeen(eyes: Eyes, of: VersionOf, { basis }: ApprovalHeld, file: File
   for (const line of file.lines) {
     if (line.line === "stake") asking.tells(line.says.act);
     else if (line.line === "answer_by") asking.withheld ||= !daySeen(asking, line);
-    else if (line.line === "discloses" && line.what.discloses === "override") asking.tells(line.what.reason.act);
   }
   if (file.exhibits.length > 0 || file.lines.some((one) => one.line === "discloses")) {
     const rested = Object.keys(jsonOf<Readonly<Record<string, string>>>(basis))
@@ -203,7 +207,7 @@ function fileSeen(eyes: Eyes, of: VersionOf, { basis }: ApprovalHeld, file: File
 /** What is left to show of an approved file: a place wherever a passage was removed, and no exhibit of which nothing may
  *  be told any more. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
-function leftOf(eyes: Eyes, { version }: VersionOf, { language, lines, exhibits }: FileRest): C.FileLeft {
+function leftOf(eyes: Eyes, { version }: VersionOf, { language, lines, exhibits, statements }: FileRest): C.FileLeft {
   const { state } = eyes;
   const told = (piece: PieceNamed) => eyes.went(piece.document) !== "untold";
   return {
@@ -217,6 +221,7 @@ function leftOf(eyes: Eyes, { version }: VersionOf, { language, lines, exhibits 
       return pieces.length === 0 ? [] : [{ ...line, exhibits: pieces }];
     }),
     exhibits: exhibits.filter(({ piece }) => told(piece)),
+    statements: placedIn(state, version).every(({ says }) => says !== null) ? statements : [],
   };
 }
 /** What a call reads of an approved file. */
@@ -234,8 +239,28 @@ function fileShown(
     return { ...none, gone: "withheld" };
   }
   const whole = text !== null && rest.exhibits.every(({ piece }) => eyes.went(piece.document) !== "untold");
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+  const isSent = sentNow(eyes.state, of.text.text)?.version === of.version.version;
+  const fallen = isSent ? null : notCurrent(eyes, of);
+  if (fallen !== null && text !== null) {
+    if (fallen.untold) eyes.withheld = true;
+    return { ...none, gone: fallen.untold ? "withheld" : "statement_moved" };
+  }
   if (whole) return { file: jsonOf<C.OutgoingFile>(text), text, gone: null, left: null };
   return { ...none, gone: "expunged", left: leftOf(eyes, of, rest) };
+}
+/** Whether the file of an approval that stands lists as an exhibit what is none now, as a passage that was laid by a slip
+ *  and laid anew since, told to a call that may see the file. The file stays as it was approved, and approving once more
+ *  makes one without it. */
+// canon:bwetvc — Every filing and counsel packet shows each exhibit's grade beside the venue's standard, and says where a grade could be contested
+export function listsGone(eyes: Eyes, of: VersionOf, approval: ApprovalHeld): boolean {
+  const { state } = eyes;
+  if (approval.state !== "standing" || sentNow(state, of.text.text) !== null) return false;
+  const file = fileHeld(state, approval, of.version);
+  const whole = Eyes.on(state, state.given.whole(), of.text.action);
+  if (file === null || whole === null || !fileSeen(eyes, of, approval, file.rest)) return false;
+  const now = new Set(piecesListed(whole, of).map(pieceKey));
+  return file.rest.exhibits.some(({ piece }) => !now.has(pieceKey(piece)));
 }
 /** An approval as a call reads it. */
 export function approvalShown(eyes: Eyes, of: VersionOf, held: ApprovalHeld): C.Approval {
@@ -324,11 +349,8 @@ function templateOf(state: State, { text, version }: VersionOf) {
     .filter((one) => one.version <= version.version)
     .findLast((one) => one.template !== null)?.template;
   if (held === undefined || held === null) return { template: null, profiles: null };
-  const library = new Library(state);
-  return {
-    template: { template: held.template, version: held.version, ...library.since(held) },
-    profiles: library.one(held.template)?.profiles ?? null,
-  };
+  const { since, needsReview, profiles } = versionSince(state.given.templates, held);
+  return { template: { template: held.template, version: held.version, since, needsReview }, profiles };
 }
 
 /** A version of a text whole, as a call may see it. What is waited for is waited for around the rest, so that all but
@@ -348,11 +370,12 @@ export async function outgoingShown(eyes: Eyes, of: VersionOf): Promise<C.Outgoi
   const shown = {
     ...listedAt(eyes, of),
     words,
+    statements: gone ? [] : placedShown(eyes, of),
     blanks: gone ? [] : blanksShown(eyes, of, blanksIn(words.words ?? ""), claims),
     template,
     ...{ language: version.language, phrasingsHeld: phrasingsHeld(version.language) },
     ...{ lines: gone ? [] : printed.lines, exhibits: gone ? [] : printed.exhibits, standard: printed.standard },
-    notices: noticesFor(eyes, { namesBallot: version.namesBallot, profiles }),
+    notices: noticesFor(eyes, { namesBallot: version.namesBallot, profiles, version }),
     approvals: approvalsHeld(state, text.text)
       .filter((one) => one.version === version.version)
       .map((one) => approvalShown(eyes, of, one)),
@@ -360,7 +383,11 @@ export async function outgoingShown(eyes: Eyes, of: VersionOf): Promise<C.Outgoi
     latest: latestOf(state, text).version.version,
     asApproved: asApproved(eyes, of),
     passageElsewhere: passageElsewhere(eyes, text.text),
-    basisMoved: basisMoved(eyes, upon(eyes, of), version.basis),
+    basisMoved: [
+      basisMoved(eyes, upon(eyes, of), version.basis),
+      statementsMoved(eyes, of),
+      approvalsHeld(state, text.text).some((one) => one.version === version.version && listsGone(eyes, of, one)),
+    ].includes(true),
     seen: seenNow(eyes, of),
   };
   return { ...shown, sentences: await sentences, withheld: eyes.withheld };

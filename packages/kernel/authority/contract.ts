@@ -6,8 +6,8 @@
 // Rule: words beside an act. What a member writes beside an act (a reason, a comment, a stake) is kept with it, and may
 // be expunged by `expungeWords`, which leaves the act, who did it and when. Beside the words an answer gives `words`: their
 // name while they are held, by which they are expunged; `"expunged"` once they were, and the words then read `null`; and
-// `null` where the entry was written with none. The reasons of the open votes on an owner have no such name: they are
-// expunged together (`WordsItem`).
+// `null` where the entry was written with none. The reasons of the votes on who owns the project have no such name:
+// they are expunged together (`WordsItem`).
 //
 // Rule: what waits. A reader of what waits answers for the caller of a call, synchronously, from the record as it stands
 // at every call, and its answer is never kept. Only a member's own signed-in session is answered: any other caller (an
@@ -30,6 +30,7 @@ import type {
   NotASession,
   NothingToExpunge,
   Remark,
+  RemovalVoteOpen,
   WordsExpunged,
 } from "@civicsmith/kernel-members";
 import type {
@@ -1321,8 +1322,9 @@ export const projectOrigin: Op<
 
 // ---- expunging ----
 
-/** Which words to expunge: those an answer named, of a project; or the reasons of every open vote on an owner of a
- *  project, or on one who may become an owner, which have no name of their own. Those written about a member are
+/** Which words to expunge: those an answer named, of a project; or the reasons of every vote on one who may become an
+ *  owner of a project, or on an owner of it, which have no name of their own. The latter wait until the vote is over, as
+ *  when the owner it is about has become the last. Those written about a member are
  *  `expungeMemberWords`' of `kernel/members`. */
 export type WordsItem =
   { readonly project: ProjectId; readonly words: WordsId } | { readonly project: ProjectId; readonly votesOn: Actor };
@@ -1334,14 +1336,17 @@ export type WordsItem =
  *  (`registerStakeCopied`), and the act is refused as the first of those packages refuses.
  *
  *  Admitted to the session of a member who holds contribute, for words they may read, their own or another's; those of
- *  open votes to an owner. It asks for the member's password. Under a litigation hold on the project, or while it
- *  can't be told whether one stands, the confidential ground is refused and the other three go on. A lawful demand is
- *  only of a kind an active profile lists. An export already taken is beyond reach. Rung: terminal; it can never be
- *  undone. */
+ *  votes on who owns the project to an owner. The reasons given in a vote to remove an owner go for nobody, on any
+ *  ground, while that vote is open, that of a voter who owns the project no more among them, which is told to nobody.
+ *  That vote is over once nobody's vote counts, or the one it is on is an owner no more or the last one. It asks for
+ *  the member's password. Under a litigation hold on the project, or while it can't be told whether one stands, the
+ *  confidential ground is refused and the other three go on. A lawful demand is only of a kind an active profile
+ *  lists. An export already taken is beyond reach. Rung: terminal; it can never be undone. */
 // canon:2fvj3r — Expunging
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export const expungeWords: Op<
@@ -1352,6 +1357,7 @@ export const expungeWords: Op<
   | CapabilityMissing
   | ProjectAbsent
   | NotAnOwner
+  | RemovalVoteOpen
   | NothingToExpunge
   | GroundIncomplete
   | DemandKindUnlisted
@@ -1509,13 +1515,13 @@ export type {
   Publish,
   Remark,
   RemovalStanding,
+  RemovalVoteOpen,
   SecretsRegistered,
   SecretsUnready,
   SignInPaused,
   StatusUnchanged,
   StoodBehind,
   SweepPause,
-  TargetCannotVote,
   TermMalformed,
   UnconfirmedExpertiseReader,
   WatchPause,

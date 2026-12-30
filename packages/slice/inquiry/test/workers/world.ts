@@ -276,6 +276,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     registerDimension(dimensionOf(ORGANISATIONS), {
       recordTypes: [],
       relationshipKinds: [{ name: HOLDS, graded: true, hubBound: 1000 }],
+      removed: () => [],
       neighbours: (_ctx, { node }) => ({
         ok: true,
         value: {
@@ -337,7 +338,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   value(
     registerLayer(norms, {
       layer: packageName("substrate-law"),
-      kinds: [{ kind: "statute", unbound: "undetermined", imposes: true, restrictable: false, textKeptInTeam: null }],
+      kinds: [{ kind: "statute", imposes: true, restrictable: false, textKeptInTeam: null }],
       roles: [],
       own: [],
       detail: {},

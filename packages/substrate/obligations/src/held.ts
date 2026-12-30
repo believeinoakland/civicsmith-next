@@ -11,7 +11,7 @@ import { type Period as ContractPeriod, clauseAt, periodOf as contractPeriod } f
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { factOf } from "@civicsmith/substrate-money";
 import { type InForceAnswer, inForce, type NormId, normOf } from "@civicsmith/substrate-norms";
-import { namedIn } from "@civicsmith/substrate-obligation-forms";
+import { moneyFactsIn, namedIn } from "@civicsmith/substrate-obligation-forms";
 import { type Event, type EventId, eventOf, type LimitedTo, limitedTo, seenOrGone } from "@civicsmith/substrate-time";
 import type {
   InForceRead,
@@ -26,6 +26,7 @@ import type {
 } from "../contract.ts";
 import { type Behind, clauseKey } from "./behind.ts";
 import { judgeMatter, obligorBinding } from "./fields.ts";
+import { usesRemoved } from "./matched.ts";
 import { passagesRemoved, whyRemoved } from "./removed.ts";
 import { idText, json, placeless, text, textOrNull } from "./shapes.ts";
 import { type ObligationsState, seesProject } from "./state.ts";
@@ -144,8 +145,8 @@ export const fallen = (state: ObligationsState, { fields, at }: Made, gone: Retu
       );
 
 /** Whether the call may see what one version's fields rest on: its source (a norm or a court's source, a clause, the
- *  report's passage, practice's passages), the norms named beside it, every passage it cites, the money facts its
- *  performance cites, and its matter. A public document a hidden project captured is held team-wide and seen by all;
+ *  report's passage, practice's passages), the norms named beside it, every passage it cites, the money facts it names (`moneyFactsIn`),
+ *  and its matter. A public document a hidden project captured is held team-wide and seen by all;
  *  only what rests on confidential material or a project's own thinking is withheld. What is judged here, the matter's
  *  proceeding aside, `seenBy` names. What went with a text it was adopted from (`texts`) hides it only from
  *  who couldn't see that text; a passage of any other document that stands no more hides it from everybody. */
@@ -162,8 +163,7 @@ function restsOnSeen(state: ObligationsState, ctx: CallContext, version: Made, t
   const { normsBeside, passages } = namedIn(fields);
   for (const norm of normsBeside) if (!normOf(state.norms, ctx, norm).ok) return false;
   for (const { document } of passages) if (!state.sees(ctx, document) && !isGone(document)) return false;
-  for (const fact of fields.performance.moneyFacts)
-    if (!factOf(state.money, ctx, fact).ok && !isGone(fact)) return false;
+  for (const fact of moneyFactsIn(fields)) if (!factOf(state.money, ctx, fact).ok && !isGone(fact)) return false;
   const { matter } = fields;
   if (matter === null || ("document" in matter && isGone(matter.document))) return true;
   return judgeMatter(state, ctx, matter) === null;
@@ -180,7 +180,7 @@ export function seenBy(
   fields: ObligationFields,
   gone: ReturnType<Gone>,
 ): { readonly held: readonly (Id<string> | null)[]; readonly facts: readonly Id<string>[] } {
-  const { source, matter, performance } = fields;
+  const { source, matter } = fields;
   const { normsBeside, passages } = namedIn(fields);
   const held: (string | null)[] = [...normsBeside, ...passages.map((one) => one.document)];
   if (source.kind === "norm" || source.kind === "court") held.push(source.norm);
@@ -189,7 +189,7 @@ export function seenBy(
     const found = clauseAt(state.contracts, ctx(), source.clause);
     held.push(found.ok ? found.value.clause.passage.document : (gone.get(clauseKey(source.clause))?.document ?? null));
   }
-  return { held: held as (Id<string> | null)[], facts: performance.moneyFacts };
+  return { held: held as (Id<string> | null)[], facts: moneyFactsIn(fields) };
 }
 
 /** Whether a version's fields are gone with a document that is expunged, of which the row then holds the id alone. */
@@ -252,7 +252,7 @@ function unread(state: ObligationsState, ctx: CallContext, norm: NormId): InForc
 export function inForceOn(
   state: ObligationsState,
   ctx: CallContext,
-  fields: ObligationFields,
+  fields: Pick<ObligationFields, "source">,
   day: string,
   period: ContractPeriod | null,
 ): InForceRead {
@@ -273,7 +273,11 @@ export function inForceOn(
 /** The contract's period as the call may see it, read synchronously from contracts by any caller, the scheduler's
  *  consumer among them; `null` for a source other than a clause, and where contracts holds no record of it. */
 // canon:smaexf — An obligation under a contract's clause is read as held under the contract, with the contract's period beside it
-export function periodOf(state: ObligationsState, ctx: CallContext, fields: ObligationFields): ContractPeriod | null {
+export function periodOf(
+  state: ObligationsState,
+  ctx: CallContext,
+  fields: Pick<ObligationFields, "source">,
+): ContractPeriod | null {
   if (fields.source.kind !== "clause") return null;
   const read = contractPeriod(state.contracts, ctx, fields.source.contract);
   return read.ok ? read.value : null;
@@ -346,12 +350,26 @@ export function proposedFrom(state: ObligationsState, { proposal }: Pick<Row, st
   return stands ? proposed.from : null;
 }
 
+/** The project that alone is told why an obligation was proposed: the one that the assistant's run was over, unless the
+ *  member who took the proposal up kept those words, which makes them the member's own, and stays marked so once what
+ *  they took goes (`takeWords`); `null` for no such project. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+export function whyHeldFor(state: ObligationsState, { proposal }: Pick<Row, string>): string | null {
+  const [row] = state.rows(
+    sql`SELECT project FROM ${PROPOSAL} WHERE id = ${textOrNull(proposal)} AND project IS NOT NULL AND json_extract(uptake, '$.uptake') <> 'as_proposed' AND json_extract(uptake, '$.whyKept') IS NULL AND json_extract(uptake, '$.content.why') IS NOT json_extract(proposal, '$.why')`,
+  );
+  return textOrNull(row?.project);
+}
+
 /** Whether the call may read why an obligation was proposed: words about the passage the proposal was read from, so only
- *  where the call may see that passage's document, and it still says what was read there. */
+ *  where the call may see that passage's document, and it still says what was read there; and, where they are one
+ *  project's (`whyHeldFor`), that project. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function whySeen(state: ObligationsState, ctx: CallContext, row: Row): boolean {
   const from = proposedFrom(state, row);
-  return from !== null && state.sees(ctx, from.document);
+  if (from === null || !state.sees(ctx, from.document)) return false;
+  const project = whyHeldFor(state, row);
+  return project === null || seesProject(ctx, project);
 }
 
 /** A version as the call reads it: the project named as focus only to who may see it, and a passage whose place was untold
@@ -396,6 +414,7 @@ export function obligationView(
     inForce: inForceOn(state, ctx, fields, day, period),
     obligorBinding: obligorBinding(state, ctx, fields, day),
     uses: fields.modality === "power" ? useCount(state, ctx, text(row.id)) : null,
+    usesRemoved: fields.modality === "power" ? usesRemoved(state, ctx, text(row.id)) : [],
   };
 }
 

@@ -277,6 +277,7 @@ export const findingOf = starter("slice-find", (w) => {
       contents: contentsOf(w),
       entities: entitiesOf(w),
       view: (): View => w.jurisdiction().view,
+      readAlike: (entity) => [entity],
     }),
   );
 });

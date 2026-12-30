@@ -45,8 +45,9 @@ export const LOG = table(
   [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN kind TEXT NOT NULL DEFAULT 'reduced'`] }],
 );
 
-/** Each naming of the administrator who gets in first, `n` counting those of one export put back, with whoever named them
- *  and why. Whether they got in is read from who keeps the link. */
+/** Each naming of an administrator let in by whoever holds the hosting account, `n` counting those of one export put back,
+ *  or, under an empty `export`, those of a team that came from none; with whoever named them and why. Whether they got in
+ *  is read from who keeps the link. */
 // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
 export const LET_IN = table(
   "let_in",

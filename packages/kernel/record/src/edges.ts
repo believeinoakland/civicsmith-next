@@ -5,8 +5,8 @@ import type { Sight } from "@civicsmith/kernel-ops";
 import type { Row, Scope } from "@civicsmith/kernel-store";
 import type { DerivedEdge, EdgeKind, EdgeStatus } from "../contract.ts";
 import type { Kernel } from "./kernel.ts";
-import { Fragment, inSight, query, type Reach, restrictionIn, statement } from "./rows.ts";
-import { EDGES, RELEASES, RESTRICTIONS } from "./tables.ts";
+import { Fragment, inSight, query, type Reach, restrictionIn, STANDS, statement } from "./rows.ts";
+import { EDGES, RESTRICTIONS } from "./tables.ts";
 
 /** The team-wide scopes, in the order the record reads them. */
 export const TEAM_WIDE: readonly Scope[] = ["head", "corpus", "meaning", "published"];
@@ -16,7 +16,7 @@ export const TEAM_WIDE: readonly Scope[] = ["head", "corpus", "meaning", "publis
 export type HeldEdge = {
   readonly derived: DerivedEdge;
   readonly project: string | null;
-  readonly restrictedTo: readonly string[] | null;
+  readonly restrictedTo: readonly Id<string>[] | null;
 };
 
 const heldIn = (rows: readonly Row[]): readonly HeldEdge[] =>
@@ -39,7 +39,7 @@ const edgesWhere = (reach: Reach, target: Fragment, sight: Sight | null): readon
   heldIn(
     query(
       reach,
-      statement`SELECT e.*, r.projects AS restricted FROM ${EDGES} AS e LEFT JOIN ${RESTRICTIONS} AS r ON r.bundle = e.source AND NOT EXISTS (SELECT 1 FROM ${RELEASES} AS l WHERE l.bundle = r.bundle AND l.turn = r.turn) WHERE ${target} AND e.project IS ${reach.project} AND ${inSight(sight, "e.source")} ORDER BY e.source, e.position`,
+      statement`SELECT e.*, r.projects AS restricted FROM ${EDGES} AS e LEFT JOIN ${RESTRICTIONS} AS r ON r.bundle = e.source AND ${STANDS} WHERE ${target} AND e.project IS ${reach.project} AND ${inSight(sight, "e.source")} ORDER BY e.source, e.position`,
     ),
   );
 

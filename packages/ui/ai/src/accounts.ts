@@ -209,12 +209,35 @@ export function warningDue({ account, plan, warningAccepted }: AiAccount, known:
   );
 }
 
+/** Whether what it presents now was answered when that was last tested, or nothing where it never was. */
+export const testedShown = ({ tested }: Pick<AiAccount, "tested">): View | null =>
+  tested === null
+    ? null
+    : layout(
+        "small",
+        said("screen.ai.tested"),
+        called(": "),
+        line(said(tested.worked ? "screen.ai.test-worked" : "screen.ai.test-failed"), moment(tested.at)),
+      );
+/** Has an account's AI asked one harmless thing. */
+// canon:7gsw18 — Connect an AI
+export const testing = (
+  { account }: Pick<AiAccount, "account">,
+  then?: (came: Answer<"testConnection">) => void,
+): View =>
+  act(OPS.testConnection, {
+    key: `test-${account}`,
+    reason: "none",
+    args: () => ({ account }),
+    ...(then !== undefined && { then: ({ written }) => then(written) }),
+  });
+
 // ---- what it is ----
 
-/** How it is connected, when and by whom, whether that was tested, and what its AI was told of it. */
+/** How it is connected, when and by whom, and what its AI was told of it. */
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
 function connectionOf(account: AiAccount, plan: ListedPlan | null): View {
-  const { opening, tested, warningAccepted, reference, federated } = account;
+  const { opening, warningAccepted, reference, federated } = account;
   return layout(
     "stack",
     facts([
@@ -225,14 +248,6 @@ function connectionOf(account: AiAccount, plan: ListedPlan | null): View {
         ? []
         : ([["screen.ai.kept-at", line(called(reference.store), called(reference.name))]] as const)),
       ...(federated === null ? [] : ([["screen.ai.federated-name", called(federated)]] as const)),
-      ...(tested === null
-        ? []
-        : ([
-            [
-              "screen.ai.tested",
-              line(said(tested.worked ? "screen.ai.test-worked" : "screen.ai.test-failed"), moment(tested.at)),
-            ],
-          ] as const)),
       ...(warningAccepted === null
         ? []
         : ([["screen.ai.warning-accepted", byAndWhen(warningAccepted.by, warningAccepted.at)]] as const)),
@@ -331,8 +346,8 @@ const EXPLORING = {
   yes: "screen.ai.exploring-yes",
 } as const satisfies Record<Exploring, Phrase>;
 
-/** Which work it pays for, standing questions and what a reply starts among it, and whether it pays for exploring; with
- *  what its plan's provider says of work nobody is there for. */
+/** Which work it pays for, standing questions, what a reply starts and the looks through limited documents among it, and
+ *  whether it pays for exploring; with what its plan's provider says of work nobody is there for. */
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 function usesOf({ account, uses, exploring, unattended }: AiAccount, fields: Fields, language: string): View {
   const all = Object.keys(uses) as (keyof AccountUses)[];
@@ -352,6 +367,8 @@ function usesOf({ account, uses, exploring, unattended }: AiAccount, fields: Fie
         choices: "plain",
         held,
       }),
+      // canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+      layout("small", sentences(said("screen.ai.looks-says"), said("screen.ai.looks-untested"))),
       layout(
         "acts",
         act(OPS.setAccountUses, {
@@ -544,7 +561,9 @@ function accountRow(account: AnyAccount | AccountLine, known: Known, options: Ro
       "stack",
       layout("small", receiversOf(known, ais)),
       ...listingOf(account, known).map((one) => layout("small", one)),
-      ...(whole === null ? [] : [...troubleOf(whole, administers, known), warningDue(whole, known)]),
+      ...(whole === null
+        ? []
+        : [...troubleOf(whole, administers, known), testedShown(whole), warningDue(whole, known)]),
       sets ? acting(account, whole, options) : null,
       whole === null
         ? asOthersSee(account, known)
@@ -597,6 +616,7 @@ function acting(
           reason: "none",
           args: () => ({ account, on: !on }),
         }),
+    whole === null || !presents(whole) ? null : testing(whole),
     // canon:9wkf8f — The member can disconnect at any time
     whole === null
       ? null

@@ -183,7 +183,8 @@ export const Cases = casesObject({
     assert.equal(await pair({}), "rerun_unknown");
     const { rerun } = await w.done("ann", C.startRerun, { project: TIPS, at });
     assert.equal(await pair({ rerun }), "question_not_drawn");
-    projects(w, { [question]: { claim: "It was not put to a vote", strength: B } });
+    const removed = [{ went: "passage", document: "INFO-9", on: "2026-12-20" }] as never;
+    projects(w, { [question]: { claim: "It was not put to a vote", strength: B, removed } });
     assert.equal(await pair({ rerun, question: "INQ-2026-0" }), "question_not_drawn");
     assert.equal(await pair({ rerun, finding: "lease" }), "imported_finding_unknown");
     assert.equal(await pair({ rerun }), "accepted");
@@ -197,6 +198,7 @@ export const Cases = casesObject({
     assert.deepEqual([letterOf(first?.published ?? undefined), letterOf(first?.underOwnLens)], ["C", "B"]);
     assert.deepEqual([first?.paired[0]?.parts, first?.paired[0]?.partsBeyondLens], [["capture"], []]);
     assert.deepEqual([first?.paired[0]?.claim, first?.paired[0]?.by], ["It was not put to a vote", "ann"]);
+    assert.deepEqual(first?.paired[0]?.removed, removed);
     assert.ok((first?.made ?? []).some(({ alone }) => alone.some(({ statement: id }) => id === "S1")));
     assert.deepEqual(second?.paired[0]?.parts, []);
     assert.ok(typeof read.lenses === "object");

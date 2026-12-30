@@ -24,7 +24,7 @@ import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@c
 import {
   declareWorkKind,
   openProposalsShape,
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
   proposedShape,
@@ -40,6 +40,7 @@ import {
   number,
   orNull,
   parser,
+  reasonGiven,
   record,
   refuse,
   text,
@@ -148,7 +149,7 @@ const asked = parser<C.PacketAsked>(
     counsel: orNull(record({ name: text, of: text, contact: orNull(text) })),
     theories: listOf(record({ says: wording, remedy: orNull(wording), norms: listOf(text), proposal: orNull(text) })),
     brief: orNull(either(wording, record({ template: text, version: number }))),
-    reason: wording,
+    reason: reasonGiven,
   }),
 );
 const theory = parser<C.TheoryProposal>(
@@ -181,7 +182,7 @@ export const PARSE = {
     const proposal = theory(sent.value.proposal);
     return proposal.ok ? accept({ request: sent.value.request, proposal: proposal.value }) : proposal;
   },
-  openTheories: parseOpenProposalsAsked,
+  openTheories: parseProposalsAsked,
   setTheoryAside: parseSettingAside,
   expungeFromPackets: parser<ArgsOf<typeof C.expungeFromPackets>>(
     record({ what: listOf(either(record({ act: text }), record({ proposal: text }))), ground, reason: text }),
@@ -225,10 +226,12 @@ export const askForTheories: typeof C.askForTheories = act("ask_for_theories", P
 const THEORY_SHAPE = shapes.record("One theory a lawyer might weigh. It is a candidate, and no claim.", {
   project: shapes.orNull(said("The id of the project it is for, or null for none.")),
   about: mattersShape("What it is about."),
-  says: said("The theory, in plain words, as something to weigh and never as a claim that stands."),
+  says: said(
+    'The theory, in plain words, as something to weigh ("whether ..."), never saying that a rule was broken or followed.',
+  ),
   remedy: shapes.orNull(said("The remedy it would seek, or null.")),
   norms: shapes.list("The norms it rests on.", said("A norm's id."), { most: 50 }),
-  why: said("Why it might fit what these matters say."),
+  why: said("Why it might fit what these matters say, without saying that a rule was broken or followed."),
 });
 export const proposeTheory: typeof C.proposeTheory = must(
   declareOp<ArgsOf<typeof C.proposeTheory>, "one", { readonly proposal: never }, never, ProposeNature>({
@@ -248,9 +251,7 @@ export const openTheories: typeof C.openTheories = look("open_theories", PARSE.o
   purpose: "Lists the theories proposed for a lawyer's briefing that no member has decided on yet.",
   args: openProposalsShape,
 });
-export const setTheoryAside: typeof C.setTheoryAside = act("set_theory_aside", PARSE.setTheoryAside, "terminal", {
-  asksPassword: false,
-});
+export const setTheoryAside: typeof C.setTheoryAside = act("set_theory_aside", PARSE.setTheoryAside, "reversible");
 export const expungeFromPackets: typeof C.expungeFromPackets = act(
   "expunge_from_packets",
   PARSE.expungeFromPackets,

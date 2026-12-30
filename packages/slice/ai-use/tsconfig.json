@@ -17,6 +17,7 @@
     { "path": "../../kernel/grammar" },
     { "path": "../../kernel/instance" },
     { "path": "../../kernel/members" },
+    { "path": "../../kernel/notice" },
     { "path": "../../kernel/ops" },
     { "path": "../../kernel/scheduler" },
     { "path": "../../kernel/store" },

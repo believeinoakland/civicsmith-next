@@ -15,6 +15,7 @@ import {
   sql,
   type TableDeclaration,
   transact,
+  writesSoFar,
 } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -24,11 +25,13 @@ import {
   createOps,
   type DoorRequest,
   declareOp,
+  onceInCall,
   provideOp,
   type ResolvedCaller,
   registerClassResolver,
   registerSightProducer,
   registerSourceKey,
+  registerWriteCount,
   type SessionId,
   type StandingCheck,
   serve,
@@ -118,6 +121,7 @@ function world(state: DurableObjectState, scope: "head" | "corpus" = "head") {
     ),
   );
   value(registerSightProducer(ops, () => ({ ok: true, value: { projects: [], skeleton: [], administers: false } })));
+  value(registerWriteCount(ops, () => writesSoFar(store)));
   value(registerSourceKey(ops, "a test key of caller sources, long enough"));
   const hold = value(bindOpsPackage(ops, declaration));
   const desk = value(bindOpsPackage(ops, { name: pkg("desk"), scope: "head", tables: [], idKinds: [], dependsOn: [] }));
@@ -156,7 +160,7 @@ function world(state: DurableObjectState, scope: "head" | "corpus" = "head") {
         (tx) => run(tx, sql`INSERT INTO ${table} (id, body, locked) VALUES (${id}, ${"first"}, ${locked})`),
       ),
     );
-  return { ops, rows, seed, desk, reader };
+  return { ops, rows, seed, desk, reader, own, table, hold };
 }
 
 const request = (parts: Partial<DoorRequest>): DoorRequest => ({
@@ -232,6 +236,40 @@ export const Cases = casesObject({
     );
     assert.deepEqual(rows(), [{ id: "N-1", body: "first", locked: 1 }]);
   },
+
+  // canon:jc5qp7 — What a call has worked out is kept for that call, and worked out anew only after a write
+  "an act that checks, and checks again as it writes, works it out once, and anew after its write and its undoing":
+    async (state) => {
+      const { ops, rows, seed, own, table, hold } = world(state);
+      seed("N-1", 0);
+      const ctx = value(await admitCaller(ops, "session-ann"));
+      let done = 0;
+      const body = () =>
+        onceInCall(hold, ctx, "the note's words", () => {
+          done++;
+          return rows()[0]?.body;
+        });
+      const act = (lands: boolean) =>
+        transact(
+          own,
+          { producedBy: { component: pkg("notes"), version: "1.0.0" }, actor: ctx.caller },
+          (tx): Outcome<true, "note_locked"> => {
+            const before = done;
+            body();
+            assert.equal(done, before, "nothing was written since the first check");
+            value(run(tx, sql`UPDATE ${table} SET body = 'second'`));
+            assert.equal(body(), "second");
+            return lands ? { ok: true, value: true } : { ok: false, code: "note_locked" };
+          },
+        );
+      assert.equal(body(), "first");
+      assert.equal(act(false).ok, false);
+      assert.equal(body(), "first", "what was written was undone");
+      value(act(true));
+      assert.equal(body(), "second");
+      seed("N-0", 0);
+      assert.equal(body(), "first", "another's write empties it too");
+    },
 
   // canon:b5zd75 — The ops kernel routes a call to the head first, then to the owning scope
   // canon:m167ak — Every call starts at the head, and carries the head's answer on to the scope that owns the data

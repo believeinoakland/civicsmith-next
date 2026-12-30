@@ -36,7 +36,7 @@ import {
   type State,
   tell,
 } from "./state.ts";
-import { BAR, EMPTIED, FILLED, FOUND, REMOVED, ROW, SAY, TEXT } from "./tables.ts";
+import { BAR, EMPTIED, FILLED, FOUND, PASS, REMOVED, ROW, SAY, TEXT } from "./tables.ts";
 import { type TextRow, textsAt, textsIn } from "./texts.ts";
 import { accept, jsonOf } from "./values.ts";
 
@@ -68,13 +68,20 @@ export function bar(
 export function takeOut(tx: Transaction, row: RowRow): readonly string[] {
   const named = runIn(
     tx,
-    sql`WITH RECURSIVE named(n) AS (SELECT ${row.n} UNION SELECT r.n FROM ${ROW} r JOIN named ON r.into_row = named.n) SELECT n, row FROM ${ROW} WHERE n IN (SELECT n FROM named)`,
+    sql`WITH RECURSIVE named(n) AS (SELECT ${row.n} UNION SELECT r.n FROM ${ROW} r JOIN named ON r.into_row = named.n) SELECT n, row, data, known FROM ${ROW} WHERE n IN (SELECT n FROM named)`,
   );
   for (const { n = null } of named) {
     runIn(tx, sql`DELETE FROM ${SAY} WHERE row = ${n}`);
     runIn(tx, sql`DELETE FROM ${FOUND} WHERE row = ${n}`);
     runIn(tx, sql`DELETE FROM ${ROW} WHERE n = ${n}`);
   }
+  // A reading that stopped at one of these had come as far as the row before it, of those held.
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  for (const { data = null, known = null } of named)
+    runIn(
+      tx,
+      sql`UPDATE ${PASS} SET upto = coalesce((SELECT max(known) FROM ${ROW} WHERE data = ${data} AND known <= ${known}), '') WHERE data = ${data} AND upto = ${known}`,
+    );
   return named.map((one) => String(one.row)).filter((id) => id !== row.row);
 }
 

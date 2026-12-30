@@ -128,7 +128,15 @@ export function registryWith(
 } {
   const registry = createDimensions();
   const hold = value(bindDimensionPackage(registry, declaration("sample")));
-  value(registerDimension(hold, { recordTypes: [type("seat")], relationshipKinds: KINDS, neighbours: read, ...extra }));
+  value(
+    registerDimension(hold, {
+      recordTypes: [type("seat")],
+      relationshipKinds: KINDS,
+      neighbours: read,
+      removed: () => [],
+      ...extra,
+    }),
+  );
   return { registry, reader: dimensionsReader(registry) };
 }
 

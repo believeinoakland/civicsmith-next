@@ -389,6 +389,12 @@ export const isEarlier = (state: State, ctx: CallContext, view: BundleView): boo
   (!readOwnFile(state.given.record, ctx, view.id, HELD_PATH).ok &&
     basisOf(view.id as C.QuestionId, view.fields).versions.length > 0);
 
+/** A question's own conclusion, its version by its name. */
+const conclusionOn = (
+  { name, claim }: C.HeldVersion,
+  { v: _, ...made }: NonNullable<Held["conclusion"]>,
+): C.ConclusionMade => ({ ...made, version: name, adopted: claim === made.claim });
+
 /** The question as the call sees it, from its document and the rows beside it. */
 export function shaped(state: State, ctx: CallContext, view: BundleView): C.HeldQuestion {
   const question = view.id as C.QuestionId;
@@ -437,8 +443,6 @@ export function shaped(state: State, ctx: CallContext, view: BundleView): C.Held
   });
   const concluded = held.conclusion;
   const on = concluded === null ? null : versions[held.versions.findIndex(({ v }) => v === concluded.v)];
-  // One kept before it was asked says nothing of an office, which is never a no.
-  const { v: _, ...conclusion } = { againstOffice: "not_asked", ...(concluded ?? { v: 0 }) };
   const asked = askedIn(state, question);
   const [row] = state.rows(sql`SELECT concluded_by FROM ${QUESTION} WHERE question = ${question}`);
   const whole: Omit<C.HeldQuestion, "seen"> = {
@@ -463,10 +467,7 @@ export function shaped(state: State, ctx: CallContext, view: BundleView): C.Held
     cleared: held.cleared.map(({ leg, ...how }) => ({ leg: legOf(leg.was, leg), ...how })) as never,
     versions,
     namesGone: names.flatMap((row) => (row.gone && row.name !== null ? [row.name] : [])),
-    conclusion:
-      concluded === null || on === undefined || on === null
-        ? null
-        : ({ ...conclusion, version: on.name, adopted: on.claim === concluded.claim } as C.ConclusionMade),
+    conclusion: concluded === null || on === undefined || on === null ? null : conclusionOn(on, concluded),
     concludedBy: orNull(row?.concluded_by) as C.HeldQuestion["concludedBy"],
     aside: asideOf(state, question, stateAs(view.state)),
     dividedInto: held.dividedInto,

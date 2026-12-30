@@ -13,6 +13,7 @@ import {
   citedFacts,
   endBody,
   landPiece,
+  pagesOf,
   passageParts,
   passageText,
   registerRegisterFiles,
@@ -37,7 +38,10 @@ async function reader({ w, document }: { readonly w: World; readonly document: I
     words: (place: Extent) => {
       const { parts, read: stands } = value(at(place));
       const pieces = value(passageParts(w.text, ctx, document, place));
-      assert.deepEqual([[...pieces].map(({ hidden: _hidden, ...piece }) => piece), pieces.read], [parts, stands]);
+      assert.deepEqual(
+        [[...pieces].map(({ hidden: _hidden, ...piece }) => piece), pieces.read],
+        [parts.map(({ legibility: _legibility, ...part }) => part), stands],
+      );
       return [parts.map(({ text }) => text), stands];
     },
   };
@@ -92,13 +96,22 @@ export const Cases = casesObject({
   ) => {
     const r = await readOf(state, env, [
       { words: ["zero"], pictures: [PLACE] },
-      { words: ["one"], by: OCR },
+      { words: ["one"], by: OCR, more: { legible: 0.5, partlyLegible: true } },
       { unread: "not-reached" },
       { words: ["three a ", "three b"] },
       {},
+      { words: ["five"], by: OCR },
     ]);
     const { w, first } = r;
     const { at, words } = await reader(r);
+    // canon:vv4y3c — A scanned page is turned upright; under a fifth legible it yields no text, stated, and under four-fifths it is marked partly legible
+    const shown = (await w.done("ann", pagesOf, { document: r.document, after: null, limit: 9 })).items;
+    const { legible, partlyLegible } = shown[1] ?? assert.fail("no page");
+    const told = value(at(WHOLE)).parts.map(({ text, legibility }) => [text, legibility]);
+    // Of the last page an engine rated no word, which is told as not known.
+    const [zero, ...others] = ["zero", "three a ", "three b", "five"].map((text) => [text, null]);
+    assert.deepEqual(told, [zero, ["one", { legible, partlyLegible }], ...others]);
+    assert.deepEqual([legible, partlyLegible], [0.5, true]);
     assert.deepEqual(words(page(0)), [["zero"], "in_part"]);
     // A rectangle that the unread picture stands apart from lacks nothing; the words there are the whole page's.
     assert.deepEqual(words(page(0, { rect: [200, 200, 300, 300] })), [["zero"], "whole"]);
@@ -107,13 +120,14 @@ export const Cases = casesObject({
     assert.deepEqual(words(page(3)), [["three a ", "three b"], "whole"]);
     assert.deepEqual(words(page(3, { run: 1 })), [["three b"], "whole"]);
     assert.deepEqual(words(page(4)), [[], "whole"]);
-    assert.deepEqual(words(WHOLE), [["zero", "one", "three a ", "three b"], "in_part"]);
+    assert.deepEqual(words(WHOLE), [["zero", "one", "three a ", "three b", "five"], "in_part"]);
 
     const chain = chainOf(
       new Map([
         [0, { words: ["zero"] }],
         [1, { words: ["one"], by: OCR }],
         [3, { words: ["three"] }],
+        [5, { words: ["five"], by: OCR }],
       ]),
     );
     assert(chain !== null);
@@ -139,10 +153,10 @@ export const Cases = casesObject({
     assert.deepEqual(value(at(picture)).cap, derivationCap(PICTURE_CHAIN));
     // Of a place that shows it, how much was read alone has changed.
     assert.deepEqual([words(page(0)), value(at(page(0))).machineRead], [[["zero"], "whole"], false]);
-    assert.deepEqual(words(WHOLE)[0], ["zero", "one", "three a ", "three b"]);
+    assert.deepEqual(words(WHOLE)[0], ["zero", "one", "three a ", "three b", "five"]);
 
     // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
-    const past = { ok: false, code: "extent_outside", field: "page", value: 9, figure: 5 };
+    const past = { ok: false, code: "extent_outside", field: "page", value: 9, figure: 6 };
     assert.deepEqual(at(page(9)), { ok: false, code: "place_outside", bounds: past });
     for (const place of [asText(painted(0, OTHER)), para(0), { kind: "page", ref: "x" } as never])
       assert.equal(codeOf(at(place)), "place_outside");

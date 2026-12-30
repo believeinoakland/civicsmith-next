@@ -69,7 +69,11 @@ export const Cases = casesObject({
 
   "a text with no citation judges none; a blank or overlong text is refused": async (s) => {
     const w = await world(s);
-    assert.deepEqual(value(judgeCitations(w.judgments, w.ctx.ann, "No citation here.")), { verdicts: [], unread: [] });
+    assert.deepEqual(value(judgeCitations(w.judgments, w.ctx.ann, "No citation here.")), {
+      verdicts: [],
+      unread: [],
+      removed: [],
+    });
     refusedWith(judgeCitations(w.judgments, w.ctx.ann, " "), "text_malformed");
     refusedWith(judgeCitations(w.judgments, w.ctx.ann, "x".repeat(100_001)), "text_malformed");
     assert.equal(value(judgeCitations(w.judgments, w.ctx.ann, "x".repeat(100_000))).verdicts.length, 0);

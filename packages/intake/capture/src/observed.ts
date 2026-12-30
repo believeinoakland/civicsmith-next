@@ -52,7 +52,7 @@ const isHttp = (address: string): boolean => /^\s*http:/i.test(address);
 
 // canon:1aq6vs — The address is stored in normalized form beside the raw form, never in place of it
 // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function howItCame(observed: Observation, transport: C.Transport | null): HowItCame {
   const came = cameBy(observed);
   const address = addressOf(observed);
@@ -106,10 +106,36 @@ export const servedOf = (transport: C.Transport | null): C.CopyServed | null =>
         at: transport.through.route === "archive" ? transport.through.archivedAt : transport.at,
       };
 
-/** A digest of all that is stated of an arrival but its instant, whether its bytes came unprotected with it, which no
- *  receipt states and its letter goes by: one that states nothing else than the latest receipt has none of its own. */
+/** What was observed, without the digest of a document it was made from: that one is named by its id, and once it is
+ *  expunged no digest that rests on its bytes stays with another. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+function withoutDigest(observed: Observation): object {
+  switch (observed.route) {
+    case "unpacked":
+      return { ...observed, container: null };
+    case "with_page":
+      return { ...observed, page: null };
+    case "redacted":
+      return { ...observed, original: null };
+    case "register_part":
+      return observed.fromDocument === null ? observed : { ...observed, file: null };
+    default:
+      return observed;
+  }
+}
+/** A digest of all that is stated of an arrival but its instant and any digest of another document, whether its bytes
+ *  came unprotected with it, which no receipt states and its letter goes by: one that states nothing else than the latest
+ *  receipt has none of its own. */
 export const saidOf = (filing: C.DocumentFiling, by: Actor | null, unprotected: boolean): string =>
-  sha256(canonicalJson([filing.observed, filing.evidence, filing.letter, by, unprotected] as unknown as JsonValue));
+  sha256(
+    canonicalJson([
+      withoutDigest(filing.observed),
+      filing.evidence,
+      filing.letter,
+      by,
+      unprotected,
+    ] as unknown as JsonValue),
+  );
 
 // ---- whether it can be what happened ----
 

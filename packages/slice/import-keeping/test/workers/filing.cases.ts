@@ -25,7 +25,7 @@ import {
 export const Cases = casesObject({
   // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "the documents of a case shown to be its team's are filed by themselves, at B at most, open to all": async (
     state,
     env: CasesEnv,

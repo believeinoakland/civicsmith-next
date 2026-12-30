@@ -5,7 +5,6 @@ Mends the flaw notice `nd714y6ks`, by item [976](../../../../harvest/rulings/976
 ## Owed by others
 
 - `slice/basis`, `slice/citing`, `slice/case-facts` and those that read the form: uneven use of a policy, and a standard as a comparison, by units 9 and 10 of [`held-to.md`](held-to.md). Until then a finding that has only one of those is concluded as a fact, against nobody.
-- `slice/assistant`, not on `main` yet: where it reads or drafts an answer on an office, a yes has `applied` too.
 
 ## Must act
 
