@@ -203,6 +203,9 @@ export function startQuestionFamily(given: QuestionFamilyGiven): QuestionFamily 
     startCiting({
       ...rest,
       ...holds(CITING.of),
+      // A world has no assistant, so nothing was found, and what an AI had read isn't kept.
+      finds: () => [],
+      proposalsRead: (_, proposals) => proposals.map(() => ({ read: [], cut: true })),
       work: workOf(CITING.of, CITING.kinds),
       items: itemsOf(CITING.of, CITING.items),
       held,
