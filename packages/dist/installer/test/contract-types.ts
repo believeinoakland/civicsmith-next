@@ -42,8 +42,12 @@ export const unboundOf = (told: Checked | Finished): readonly Unbound[] => told.
 export const UNTOLD: Copy["claimed"] = { known: false, why: "untold" };
 
 // canon:3xrp5p — What the founder is told and offered when the account already holds a copy
-/** A removal says what goes besides programs and stores, and what of the account's it leaves. */
-export const listed = ({ gateways, images, stays }: Removal): readonly string[] => [...gateways, ...images, ...stays];
+/** A removal says what goes besides programs and stores, and what it leaves: the account's own, and what isn't known to
+ *  be the copy's. */
+export const listed = ({ gateways, images, stays, strange }: Removal): readonly (readonly string[])[] => [
+  [...gateways, ...images],
+  [...stays, ...strange],
+];
 
 // canon:r5n5sz — A member whose upload fails is left unbound, never bound to nothing, and no success is reported over it
 /** What the page may call a success: `Finished` alone does not say it. */
