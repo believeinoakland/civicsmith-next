@@ -137,6 +137,7 @@ import { caseChecks, caseChecksCause, caseChecksNotice, caseChecksWant } from ".
 import { caseDocumentUnmet } from "./slice-case-document.ts";
 import { caseDraftsLastChangeWhat } from "./slice-case-drafts.ts";
 import { caseEvidence } from "./slice-case-evidence.ts";
+import { caseJudgingSeems } from "./slice-case-judging.ts";
 import { casePreparation, casePreparationOwner } from "./slice-case-preparation.ts";
 import { caseSigning, caseSigningStoppedBy } from "./slice-case-signing.ts";
 import { citing, citingAgainstFrom, citingIn, citingLegInIn, citingNarrowerPartBecause } from "./slice-citing.ts";
@@ -558,6 +559,7 @@ export const VOCABULARIES = {
   "case-checks.cause": caseChecksCause,
   "case-checks.want": caseChecksWant,
   "case-checks.notice": caseChecksNotice,
+  "case-judging.seems": caseJudgingSeems,
   "case-evidence": caseEvidence,
   "case-preparation": casePreparation,
   "case-preparation.owner": casePreparationOwner,

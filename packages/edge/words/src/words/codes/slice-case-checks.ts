@@ -138,6 +138,8 @@ export const caseChecksWant = vocabulary<Codes<At<CheckForms.CaseWant, "want">>>
   genuine_stated: "What shows this document to be genuine has to be stated again.",
   person_facts_said:
     "Something in the case may give somebody's race, sex, age or the like, and no owner has said that it doesn't.",
+  marking_confirmed:
+    "Whoever prepares the case hasn't confirmed, as it reads now, how each part is marked: as a fact, or as an opinion, a question, a reason or a comment.",
   act_told_apart:
     "The case states an outcome of an act, and what it may say of that act would fit another act too. Put a document into the case that gives a detail by which they differ, join the two if they are one act recorded twice, or take the act out of the case.",
   own_matter_stated: "The owner hasn't said that nothing in the case is about a private person in their own matter.",

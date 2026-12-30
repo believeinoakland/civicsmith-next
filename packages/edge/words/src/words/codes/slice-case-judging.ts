@@ -15,6 +15,7 @@ type Met = Codes<
   | CaseJudging.HourToldBy
   | At<CaseJudging.CaseFileEntry, "is">
   | CaseJudging.PassageTextNotCarried
+  | CaseJudging.MarkedAs
 >;
 
 /** Codes of other packages among them, by the vocabulary that has their words. */
@@ -28,6 +29,10 @@ const ELSEWHERE = {
     "acknowledgment",
     "what_changed",
     "finding",
+    "fact",
+    "opinion",
+    "question",
+    "own_reason",
   ],
   "case-facts": ["timestamp"],
 } as const satisfies Elsewhere<Met>;
@@ -130,6 +135,8 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
       "A finding's conclusion is in conflict with evidence that the case leaves out. Bring that evidence in as speaking against it, word the conclusion anew, leave the finding out, or resolve the conflict.",
     outcome_misstated: "What the case says of an outcome is not what the record holds.",
     lens_misstated: "What the case says of its declared bias is not what the record holds.",
+    marking_unconfirmed:
+      "Whoever prepares the case hasn't confirmed how each part of it is marked, as a fact or as an opinion.",
     searched_misstated: "What the case says was searched is not what the record holds.",
     machine_drafts_misstated: "What the case says of machine drafts is not what the record holds.",
     framing_carried: "A sentence is still framed by a bias statement.",
@@ -161,8 +168,18 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
       "A document doesn't say what the case quotes, or says something else that the case leaves out.",
     list_not_ours: "The questions the rule was worked out by are not any that Civicsmith published.",
     words_accuse:
-      "A member's own words say whether somebody followed or broke a rule. Only Civicsmith says that, from the evidence. Write what was done instead, without saying whether it kept to a rule, or quote the document that says so.",
+      "A member's own words, or a reviewer's, say whether somebody followed or broke a rule. Only Civicsmith says that, from the evidence. Write what was done instead, without saying whether it kept to a rule, or quote the document that says so.",
     passage_text_not_carried: "The case does not carry the text this passage stands in.",
+    comment: "A reviewer's comment",
   },
   ELSEWHERE,
 );
+
+/** Why a text of a case seems to be marked as what it isn't. */
+export const caseJudgingSeems = vocabulary<Codes<CaseJudging.SeemsWhy>>()({
+  states: "It gives a figure, a day, a quotation or the name of a person in the case.",
+  says_a_finding: "It says what a finding claims, or denies it.",
+  cause_or_motive: "It says why something happened, or what somebody knew, wanted or hid.",
+  reads_as_fact: "It has no word by which somebody judges, wishes or proposes, so it reads as a fact.",
+  reads_as_view: "It judges in its own words, so it reads as an opinion.",
+});

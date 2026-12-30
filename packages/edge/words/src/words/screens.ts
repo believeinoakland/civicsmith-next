@@ -12867,6 +12867,14 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.own-matter-say": {
     en: "Read the case as it now stands first. No check can tell this from its words. If the case changes, you are asked again.",
   },
+  "screen.case.marking-say": {
+    en: "Read the case as it now stands first. An opinion makes no claim: what the evidence could show or refute is a claim, however it is marked. If the words change, or how they are marked, you are asked again.",
+  },
+  "screen.case.marking-seems": { en: "These seem to be marked as what they aren't:" },
+  "screen.case.marking-misses": {
+    en: "Civicsmith doesn't find every claim that is put as an opinion.",
+  },
+  "screen.case.marking-right": { en: "I have read how each part is marked, and it is right" },
   "screen.case.mend-acceptance": {
     en: "It is said where your team accepted the other team's finding, on the page of that case.",
   },

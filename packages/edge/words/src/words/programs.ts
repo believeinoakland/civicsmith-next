@@ -211,7 +211,7 @@ export const CHECKER = {
   "stated.list_not_ours":
     "determination {determination} (rule {rule}) goes by a list of questions that Civicsmith is not known to have published",
   "stated.words_accuse":
-    "a member's own words say whether somebody followed or broke a rule, which only Civicsmith says, from the evidence: “{words}”, at {at}",
+    "a member's own words, or a reviewer's, say whether somebody followed or broke a rule, which only Civicsmith says, from the evidence: “{words}”, at {at}",
   "rule.reads.followed": "the rule was followed",
   "rule.reads.not_followed": "the rule was not followed",
   "rule.reads.asked_nothing": "the rule asked nothing of this act",
@@ -322,6 +322,8 @@ export const CHECKER = {
   "not_judged.outcome_misstated":
     "This file alone can't show whether the outcomes told are the ones the team recorded.",
   "not_judged.lens_misstated": "This file alone can't show whether the declared bias is the one the team declared.",
+  "not_judged.marking_unconfirmed":
+    "This file alone can't show whether its publisher confirmed how each part is marked, as a fact or as an opinion.",
   "not_judged.searched_misstated": "This file alone can't show whether the searches told are the ones that were made.",
   "not_judged.machine_drafts_misstated": "This file alone can't show whether what is said of machine drafts is so.",
   "not_judged.framing_carried": "This file alone can't show whether a sentence is still framed by a bias statement.",
