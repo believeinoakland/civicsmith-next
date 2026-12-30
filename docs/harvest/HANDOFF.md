@@ -47,7 +47,7 @@ Joint 39 as of `9b8194ac25`, with the three below. **Joined; no test has run on 
 
 **What is left, in this order:**
 1. Somebody new reads those three commits, and what they mend.
-2. Arch's 1302 (`claude/arch34-mends`, `found/ai-gate`) lands before, if it is to: the joint doesn't touch it.
+2. Arch's mends of `found/ai-gate` (1302) are on `main` already, by 1333; the joint doesn't touch it.
 3. Take in `origin/main` once; the folder `docs/harvest/br-joint-40/` goes off the branch (into your scratch); typecheck; the list of runs, once; the pull request from `body.md`; `merge26.sh` with `ids-final.txt`.
 4. Raise `notice-left-after-hold.md` (on `slice/citing`, `expungeFromQuestion`): what a hold kept should go by itself once the hold ends; eight packages don't do that yet.
 5. Tell Arch the readings of `body.md`: first reading 1 of 1295, and that a member's own confidential words, too, may wait for a hold where an AI's lie beneath them.
