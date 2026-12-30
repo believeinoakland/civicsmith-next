@@ -79,8 +79,8 @@ Begin:
 5. Tell Bob in two or three lines what you do first. Then do it.
 
 The order of work is item 1255, which Bob decided on 30 December, typed to Arch #33 in chat: "Use the new order". Read docs/harvest/rulings/1255.md: it governs over what is said here. Within it, by Arch: what is falsely said of a government, and who may see what, goes first.
-1. What is open is finished, by the handoff's "What is open". [FILL: joint 38 is on main; or: first claude/br-joint-38, whose list goes on where it stopped.] Then joint 39, one landing of 1287 (claude/br-law-parts), 1288 (claude/br-hidden-duty) and 1289 (not begun), with nxy87nzpv if it is small.
-2. Beside it: the installer's unit 8 (claude/br-installer-8) [FILL: or on main], and app/browser-tool (claude/br-browser-tool, 1284), which nobody but its writer has read.
+1. What is open is finished, by the handoff's "What is open". Joint 38 is on main (1322). First joint 39, one landing of 1287 (claude/br-law-parts), 1288 (claude/br-hidden-duty) and 1289 (not begun), with nxy87nzpv if it is small.
+2. Beside it: app/browser-tool (claude/br-browser-tool, 1284), which nobody but its writer has read.
 3. The case, as one stack and one landing: 13 part C (claude/br-13c, read by nobody yet), then 6c with nypft64td (units/br-6c/design.md), then 15, and with them unit 3 of units/notices/sorted-37.md.
 4. n7q1fpjg1, and what is left before the walk of Port B's list, while Port B isn't running: the handoff's "Port B's list". Ask Arch which come first.
 5. The first internal walk of the screens covers all but the case, its AI steps by a stand-in; the case follows when it is ready. No new feature before that walk: the proposed determination, and poor pages and tables, wait, and so does the rest of like cases and of what a government is held to. Before the trial installation, a real install, or anything of money or accounts, Bob is told (item 1160, reading 4).

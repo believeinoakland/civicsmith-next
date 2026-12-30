@@ -6,11 +6,12 @@
 >
 > **Gather first, then run once.** Every last reading and every mend, beneath a package too, is gathered before its one run. A new test is read line by line against the code first, every made-up value against its type **and against what the package refuses**; the older cases, in the package and in those above it, are searched for the behavior that the unit changes. New cases go into a small test file of their own, which runs first by `once`, after its type check and directly before its own package's check (`tools/build-cache/README.md`). No made-up value in a test is cast past its type. Before a joined branch runs, `git log --no-merges <joint>..origin/<branch>` is empty for every branch it is made of. `runs/worker.md` says it all at its head.
 >
-> **On Port #37's own account:** none avoidable of its own in 1317, 1318, 1320 and 1321 (1318 carried 3 from Port #36's hours). **Joint 38: 1 so far** (`substrate/norm-binding`, `open`: a new case gave a law's correction in a form that `substrate/norms` refuses, which could have been read there) [FILL: the final count]. Arch gets the count in one line with each merge. What it taught:
+> **On Port #37's own account:** the truthful answer was not yet no. None avoidable of its own in 1317, 1318, 1320 and 1321 (1318 carried 3 from Port #36's hours). **Joint 38 (1322): 4 files ran a second time, all avoidable,** and no run found a fault of the program. Three new cases asked their own test world for what it doesn't have, or for what the package beneath refuses (`substrate/norm-binding` `open`, `slice/norm-answers` `provisions`, `slice/reevaluation` `stale-sight`); an older case of `ui/subjects` gave an answer without a field that its type demands and that the page now reads. Arch gets the count in one line with each merge. What it taught:
 > 1. **A changed `pnpm-lock.yaml` on `main` makes the gate count unchanged suites as changed.** Land what changes it before a list begins, or after the joint is merged.
 > 2. **Low packages land together.** A change of `substrate/norms` or `norm-binding` runs nearly every suite above it: all that is ready there goes into one joint.
+> 3. **Read a new case against its test world as well as against the code:** which roles, readers and refusals does that world have? **And search the older made-up answers** in the packages above, screens too, for each field that a changed function now reads.
 
-As of 30 December 2026, 11:40 UTC [FILL: the hour of the last change], by Port #37 (`session_012hdw2S8fAjPYSjakR6c27a`, depth 31), for **Port #38, depth 32**, which Port #37 starts itself (item [1137](rulings/1137.md)). **This is one page, replaced whole each time;** never add a second "Now" section. It carries no rule of process (488).
+As of 30 December 2026, 12:53 UTC, by Port #37 (`session_012hdw2S8fAjPYSjakR6c27a`, depth 31), for **Port #38, depth 32**, which Port #37 starts itself (item [1137](rulings/1137.md)). **This is one page, replaced whole each time;** never add a second "Now" section. It carries no rule of process (488).
 
 **Bob's word for the work,** typed to Port #30 on 29 December 2026, 02:27 UTC: "Under the guidelines provided in your last prompt, continue Civicsmith development, including the porting process and addressing the many notices that have built up since the last Port session ran." What it covers: item [1160](rulings/1160.md). Questions go into the viewer, and the work that doesn't hang on one goes on (item [1138](rulings/1138.md)).
 
@@ -26,13 +27,9 @@ In the order in which it lands. "Read" means by somebody other than its writer. 
 
 **By Arch,** what is falsely said of a government, and who may see what, goes first; 1289 is before the walk; no new feature before the walk.
 
-### 1. Joint 38: `claude/br-joint-38`
+### 1. Joint 38 is on `main`: 1322
 
-What a rule binds, how long and how much of it (1266 step 2, 1272, 1275, 1276; 1277), a stale calculation told by each one's own sight (1283), an AI's own words in the actions, filings and determinations (1261 step 4), and an end of a duty's law that only a paper limited to another project shows (1286). It holds `br-ends`, `br-chapter`, `br-stale-sight`, `br-ai-why` and `br-hidden-end`, all read to the end. Folder `units/br-joint-38/`, with its runner.
-
-**LAST STATE:** head `72f9feefa4`, `main` in at 1321; its 22 packages run, lowest first; norms to obligations have passed. [FILL: pull request, merged or where it stopped; the final head; that the merge of `35ae60d7ab` with its two mends, and `72f9feefa4`, were read by somebody else.]
-
-**At its merge:** close `ids-final.txt` (16). **`n3b5fymw3` isn't in it and stays open:** only its first flaw is mended here; it closes whole with 1288 (this goes over what the joint's `left.md` and `body.md` say of closing it by hand). `nyxh4t3g3` stays open too. Until the joint is merged, nothing with code or a changed lockfile goes onto `main`.
+What a rule binds, how long and how much of it (1266 step 2, 1272, 1275, 1276; 1277), a stale calculation told by each one's own sight (1283), an AI's own words in the actions, filings and determinations (1261 step 4), and an end of a duty's law that only a paper limited to another project shows (1286). 16 notices closed. `n3b5fymw3` stays open until 1288 lands, and `nyxh4t3g3` until 1289. **While a joint's list runs, nothing with code or a changed lockfile goes onto `main`.**
 
 ### 2. Joint 39: items 1287, 1288 and 1289 in one landing
 
@@ -41,14 +38,14 @@ All three are low, so they are joined, and each suite runs once.
 | Item | Branch and head | State |
 |---|---|---|
 | **1287** (`n2455b02g`): a page records one section of a law, and what was done to it | `claude/br-law-parts`, `4ff729d99a`; joint 38 is in it | Built and read to the end. Its four checks are in `units/br-law-parts/left.md` |
-| **1288** (closes `nh7pw2jv2` and `n3b5fymw3`): what a hidden paper does to a duty that a finding cites | `claude/br-hidden-duty`, `138d77ea25`; joint 38 is in it | Built; its first reader is at work [FILL: what the readings found, and the head]. One rule for all: `units/br-hidden-duty/design.md`. It decides who learns what: read until a reading finds nothing |
+| **1288** (closes `nh7pw2jv2` and `n3b5fymw3`): what a hidden paper does to a duty that a finding cites | `claude/br-hidden-duty`, `b6d427c8f5`; joint 38 is in it, but for its last test mends | Built and read to the end. `units/br-hidden-duty/left.md`. **At its landing:** the canon has joined a further flaw to `nh7pw2jv2` (three rarer cases in which owners are still shut out of a case); so right after that one is closed, raise it anew from `units/br-hidden-duty/notice-other-reasons.md`, or it is lost |
 | **1289** (`nyxh4t3g3`): a policy's own page says "in force" after its vote was reversed | none | **Not begun.** `versionInForce` of `substrate/norms`, whose contract has 21 bytes left: shorten its comments first. Text: `units/br-ends/n-page.md` |
 
 Then **`nxy87nzpv`** (`withdrawFact` of `substrate/norms`): a provision entered wrongly can't be withdrawn. Best in the same joint, if it is small.
 
-### 3. The installer's last unit, 8: item 1279
+### 3. The installer is built (item 1279); what a real install still needs
 
-`claude/br-installer-8`, `a82997f713`: it makes images in the team's own account. Folder `units/br-installer/` (`findings-8.md`, `body-8.md`). [FILL: its reading, pull request, merge.] No pull request before joint 38 is on `main`; `ci` runs its tests, and none ran here. Built against stand-ins alone.
+It makes images in the team's own account. Folder `units/br-installer/` (`READ-8.md`, `body-8.md`). Read to the end by three readers. **On `main` with 1323,** so every unit of the installer is. Built against stand-ins alone: a Debian base and the two real Dockerfiles were never made. Small and left: the removal's page doesn't name the maker among what goes (`READ-8.md`, b).
 
 **Owed before a real install,** none of it the units': the two credentials by which the installer asks a copy which release it runs ([`OWED.md`](../engineering/slices/port/OWED.md), "The probe's credential"), which land with another change of the kernel, never alone; until then the installer refuses to begin, and says so. A gateway's three other settings ([`br-installer.md`](../engineering/slices/port/owed/br-installer.md)). What only a real account shows (`units/br-installer/left.md`, `dist.md`). The memory it needs at a real size, a measurement proposed to Bob first (447). **Bob's question `qjgj4ejj1`,** who makes the keyholder's lasting key, is open; nothing waits for it.
 
@@ -72,13 +69,13 @@ Then **`nxy87nzpv`** (`withdrawFact` of `substrate/norms`): a provision entered 
 
 ## What Port #37 brought
 
-- **Merged:** 1317, the pages of installing (6a); 1318, 12b, 13 A and B and 14b, with 46 notices closed and the two old holds on publishing ended; 1320, the pages of what is there, removing and updating (6b); 1321, the built Worker with the release in it (7). [FILL: joint 38, its number; the installer's 8.]
-- **Written and read:** 1287. **Written:** 13 C, the browser tool, 1288. **On paper:** 6c.
+- **Merged:** 1317, the pages of installing (6a); 1318, 12b, 13 A and B and 14b, with 46 notices closed and the two old holds on publishing ended; 1320, the pages of what is there, removing and updating (6b); 1321, the built Worker with the release in it (7). 1322, joint 38, with 16 notices closed; 1323, the images made in the account (8), the installer's last unit.
+- **Written and read:** 1287, 1288. **Written:** 13 C, the browser tool. **On paper:** 6c.
 - **Raised:** `ncjgt67p4` and `n7zjxhx41` (both mended in joint 38), `nyxh4t3g3`, `nh7pw2jv2`, `nxy87nzpv`. Our open notices were sorted anew: `units/notices/sorted-37.md`.
 
 ## Holds on publishing
 
-The two old ones ended with 1318. **One is new (item 1286, by Arch #34):** no first case is published from a copy of the program until a case says that a record not shown is in conflict, where only a paper limited to another project shows that a cited duty's law had ended. **It ends with joint 38.** [FILL: ended, or still standing.]
+None stands. The two old ones ended with 1318, and the one of item 1286 with 1322. What is still asked before a first case is signed: unit 15 (`n7jbxzpjs`), the case's stack above.
 
 ## What is left, in order
 
@@ -113,7 +110,7 @@ None of it Bob's words. Each stands in its unit's `body.md`, with the entries to
 **Readings, for Bob to overturn;** none is his word, and nothing waits for one:
 
 1. **Told, with 1318.** Of 12b: a finding that rests on a duty nobody owed any more isn't refused, but the case says so; what the team itself published can't be left out of the timeline; any owner's write confirms the account of the bias; a duty may be shown by a document that the case gives only by its fingerprint or passages; an event tied to its subject only by testimony, or by a paper outside the case, is told in it no more. Of 13: every case is confirmed, one without an opinion too; an outside reader's comment that a rule was broken or followed stays out; facts that read as a view are shown too. Of 14b: a second owner reads the prepared case and not the draft; of a tie of their own they are only reminded; a suggestion set aside is shown with all it rests on.
-2. **To tell with joint 38** [FILL: told or not]: those in its `body.md`, in each part under "Readings" or "Rulings". Weightiest: an amended, moved or overridden section, or a vote taken back, leaves it not known whether a rule still binds, and never ends it for certain; an override drops a duty only where its rule is shown to bind that office; a record that doesn't say how much of a rule was taken in is never the whole; whoever may not see all that an AI read isn't told its words; a case says "in conflict with a record not shown", from which one who knows the program can tell that it is about the end of the duty's law.
+2. **Told, with joint 38:** those in its `body.md`, in each part under "Readings" or "Rulings". Weightiest: an amended, moved or overridden section, or a vote taken back, leaves it not known whether a rule still binds, and never ends it for certain; an override drops a duty only where its rule is shown to bind that office; a record that doesn't say how much of a rule was taken in is never the whole; whoever may not see all that an AI read isn't told its words; a case says "in conflict with a record not shown", from which one who knows the program can tell that it is about the end of the duty's law.
 3. **To tell with 6c:** its readings 1, 2 and 4 (`design.md` §7): that a document is the office's own is the team's word; a covered word in the passage that shows the undoing is left in sight, and a covered day keeps it out; a document dated by a month or a year alone stays out of the case.
 4. **With 1287 and 13 C:** the readings in their `body.md`.
 
@@ -129,7 +126,6 @@ Earlier ones: `git show 4a3d619b5c:docs/harvest/HANDOFF.md`, the same section; t
 
 ## Holds
 
-- **That on publishing,** above.
 - **No AI is asked,** of any provider (item [1135](rulings/1135.md): "So stop testing until the AI tests have themselves been fully tested and debugged, and corrected."). Item [1271](rulings/1271.md) is Arch's alone.
 - **Who says that a rule was broken** (items [990](rulings/990.md), [991](rulings/991.md), [995](rulings/995.md)): the evidence decides, and Civicsmith states what it shows; never a member, and it is never written that Civicsmith or a list decides.
 - **The report of a fault** is built just before the first general release (item [1113](rulings/1113.md)).
@@ -156,7 +152,7 @@ Earlier ones: `git show 4a3d619b5c:docs/harvest/HANDOFF.md`, the same section; t
 | Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Arch alone numbers them, from the pull requests' descriptions. The next free item is **1290** (30 December, 11:10 UTC); ask Arch before you use one |
 | What is owed; the job of each open flaw | [`OWED.md`](../engineering/slices/port/OWED.md) and the pages in `port/owed/`; [`faults-now.md`](../engineering/slices/port/faults-now.md), section 8 |
 | How a contract, a package and a unit are made | [`RULES.md`](../engineering/slices/contracts/RULES.md); [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
-| **To take the runs over** | From `claude/p37-scratch`, never merged. (1) Under your own scratchpad `S`, put what stands in `scratch/p37/` into `S/p18`, but the contents of its `units/` straight into `S/p19`; so the units' notes stand in `S/p19/units/`. (2) In the `.json`, `.py`, `.md`, `.sh`, `.txt` and `.mjs` files, but not in the lists `todo-*.md`, replace with `sed` `/tmp/claude-0/s/005641407871/scratchpad` by `S`, and `session_012hdw2S8fAjPYSjakR6c27a` by your session's id. (3) In `runs/save.sh` change p37 and "Port #37" to your number, and in `runs/worker.md` "Port #37"; begin your own list, `todo-p38.md`. (4) The first paragraph of `runs/later.md`, to which every worker is sent, is of 30 December, 09:45 UTC: bring it up to `main`. (5) The runners `run-br-*.mjs` name worktrees under `/home/user/`: make each with `runs/tree.sh` first |
+| **To take the runs over** | From `claude/p37-scratch`, never merged. (1) Under your own scratchpad `S`, put what stands in `scratch/p37/` into `S/p18`, but the contents of its `units/` straight into `S/p19`; so the units' notes stand in `S/p19/units/`. (2) In the `.json`, `.py`, `.md`, `.sh`, `.txt` and `.mjs` files, but not in the lists `todo-*.md`, replace with `sed` `/tmp/claude-0/s/005641407871/scratchpad` by `S`, and `session_012hdw2S8fAjPYSjakR6c27a` by your session's id. (3) In `runs/save.sh` change p37 and "Port #37" to your number, and in `runs/worker.md` "Port #37"; begin your own list, `todo-p38.md`. (4) The first paragraph of `runs/later.md`, to which every worker is sent, is of 30 December, 13:05 UTC: bring it up to `main`. (5) The runners `run-br-*.mjs` name worktrees under `/home/user/`: make each with `runs/tree.sh` first |
 | How a worker is started | With the Agent tool. Its prompt names `runs/worker.md` first, which binds every worker, then the unit, the worktree, the branch, what to read, what it closes, and what to return |
 | The units' notes | `units/br-*/` for the rebuild, `units/notices/` for the notices (`sorted-37.md` first): `left.md`, `findings.md`, and `body.md` for the pull request. What items 1083 to 1129 ask of each unit: `units/rulings-1083-1129.md`. The screens' are under `units/screens-*/` |
 | `runs/save.sh`, `runs/saveloop.sh`, `runs/push.sh` | `save.sh` pushes the scratch to your branch, of `units/` the `.md` files and little else. `saveloop.sh` runs it every 20 minutes, and `push.sh` with it: start it with `setsid`, again after each restart of the container. `push.sh` pushes your branches' commits that GitHub lacks, but none with an open pull request |
