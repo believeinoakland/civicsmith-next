@@ -14,6 +14,7 @@ import {
   type SubjectAsked,
   subjectsOf,
   textJudged,
+  WORDS_REMOVED,
 } from "@civicsmith/slice-question-keeping";
 import { NORM_ID, normOf, portionsOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
@@ -104,7 +105,8 @@ export async function surfaceRun(state: State, ctx: CallContext, args: ArgsOf<ty
   const made = state.transact(ctx, (tx) => {
     const project = projectOfRun(state, ctx);
     if (project === undefined) return refuse("arguments_malformed");
-    const why = textJudged(args.from.why, "reason");
+    // The assistant may give no reason, though it is asked for one.
+    const why = args.from.why === "" ? accept("") : textJudged(args.from.why, "reason");
     if (!why.ok) return why;
     const surfaced = openHeld(state.given.writing, tx, ctx, {
       words: args.question,
@@ -131,10 +133,10 @@ export async function surfaceRun(state: State, ctx: CallContext, args: ArgsOf<ty
 export const isUnasked = ({ origin, askedBy }: HeldQuestion): boolean =>
   askedBy === null && (origin.from === "machine" || (origin.from === "package" && origin.raised !== null));
 
-/** A member's own words for a question, or that it stands in the machine's. */
-const inOwnWords = (words: string | null) => {
-  if (words === null) return accept({});
-  const judged = textJudged(words, "question");
+/** A member's own words for a question, or that it stands in the machine's. One whose words went has none to stand in. */
+const inOwnWords = (words: string | null, question: HeldQuestion) => {
+  if (words === null && question.words !== WORDS_REMOVED) return accept({});
+  const judged = textJudged(words ?? "", "question");
   return judged.ok ? accept({ words: judged.value, drafted: null }) : judged;
 };
 
@@ -142,7 +144,7 @@ export async function takeUpRun(state: State, ctx: CallContext, args: ArgsOf<typ
   return actOn(state, ctx, "takeUpQuestion", args, (tx, question) => {
     if (!isUnasked(question)) return refuse("not_surfaced");
     if (question.limitedTo !== null && !question.ownMatter) return refuse("opens_to_team");
-    const words = inOwnWords(args.words);
+    const words = inOwnWords(args.words, question);
     if (!words.ok) return words;
     const taken = written(state, tx, ctx, "takeUpQuestion", question, words.value, {
       acknowledged: args.acknowledged,
@@ -156,7 +158,7 @@ export async function takeUpForTeamRun(state: State, ctx: CallContext, args: Arg
   return actOn(state, ctx, "takeUpForTeam", args, (tx, question) => {
     if (!isUnasked(question)) return refuse("not_surfaced");
     if (question.limitedTo === null) return refuse("not_limited");
-    const words = inOwnWords(args.words);
+    const words = inOwnWords(args.words, question);
     if (!words.ok) return words;
     const reason = textJudged(args.reason, "reason");
     if (!reason.ok) return reason;

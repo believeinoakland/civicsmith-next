@@ -3,6 +3,8 @@ import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
+import { actionNames } from "@civicsmith/slice-action-keeping";
+import { registerWorkReader } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import { suggestOfficesRun } from "./addressees.ts";
 import { changeActionRun, changeWithReasonRun, moveActionRun } from "./changing.ts";
@@ -11,6 +13,7 @@ import { producer } from "./items.ts";
 import { actionKindsRun } from "./kinds.ts";
 import { recordNoResponseRun, recordReceiptRun, takeBackEntryRun } from "./letters.ts";
 import { linkArisenRun } from "./linking.ts";
+import { PACKAGE_NAME } from "./name.ts";
 import { ACTION_PARSE as PARSE } from "./parsing.ts";
 import { endPromiseRun, recordPromiseRun } from "./promises.ts";
 import { askFromActionRun, layOutReplyRun, markReplyPressureRun, sayNotQuotableRun } from "./replies.ts";
@@ -27,6 +30,8 @@ export const startActions: typeof C.startActions = (start) => {
   ] as const;
   for (const [name, done] of registrations)
     if (!done.ok) return { ok: false, code: "registration_refused", package: name, packageCode: done.code };
+  // That a question arose from an entry is held by no edge.
+  registerWorkReader(start.inquiries, PACKAGE_NAME, (question) => actionNames(start.held, question));
   /** Provides an op, its arguments read by its own parser, so that a package's call is held to what a request is. */
   const provide = <A, T extends JsonValue, K extends string, N extends Nature>(
     op: Op<A, T, K, N>,

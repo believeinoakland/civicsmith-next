@@ -2,6 +2,7 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { Sight } from "@civicsmith/kernel-ops";
 import { focusOf, heldAndVisible, purgedBundle, type RecordHold, wholeRestriction } from "@civicsmith/kernel-record";
+import { questionInRaisedWords } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import type { Eyes } from "./gate.ts";
 import { State } from "./state.ts";
@@ -51,6 +52,8 @@ export const openToAll: typeof C.openToAll = (stances, thing) => {
   const state = State.of(stances);
   const record = sharedRecord(state);
   if (wholeRestriction(record, thing) !== null) return false;
+  // An AI's words may draw on what is limited, so not everybody may see a question that still stands in them.
+  if (questionInRaisedWords(state.given.inquiries, thing)) return false;
   const held = heldAndVisible(record, state.given.whole(), thing);
   // Who may see a row its owner alone can say, and only of a caller.
   return held.ok ? held.value.held === "bundle" && held.value.project === null : !isUntold(record, thing);

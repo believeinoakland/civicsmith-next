@@ -50,14 +50,18 @@ function surfaced(state: State): readonly QuestionId[] {
 }
 
 /** Since when nobody has acted on a question: the last act of a member's on it, or its surfacing. An act on a suggestion
- *  that some of its readers may not see moves nothing, since when a question is deferred is seen by them all. */
+ *  that some of its readers may not see moves nothing, since when a question is deferred is seen by them all; nor does
+ *  the removal of an AI's words, which some of them may not be told of. */
 // canon:m3nb22 — A count is a disclosure
 function waitingSince(state: State, { id, at, limitedTo }: HeldQuestion): number {
   const isTold = (one: SuggestionActed | null) =>
     one === null || (one.over === null && one.limited.every((limit) => seenByAll(limitedTo, limit)));
   for (let after: number | null = null; ; ) {
     const acts: ReturnType<typeof actsHeld> = actsHeld(state.given.held, id, after, AT_ONCE);
-    const last = acts.find(({ did, by, suggestion }) => did !== "surfaced" && by !== null && isTold(suggestion));
+    const last = acts.find(
+      ({ did, by, suggestion, made }) =>
+        did !== "surfaced" && by !== null && isTold(suggestion) && !(did === "expunged" && made !== null),
+    );
     if (last !== undefined) return Date.parse(last.at);
     const oldest = acts.at(-1);
     if (oldest === undefined || acts.length < AT_ONCE) return Date.parse(at);

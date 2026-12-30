@@ -20,6 +20,7 @@ import { type ActRefused, actedOn, type Barred } from "./acting.ts";
 import { handOver } from "./consumers.ts";
 import { toldTo } from "./costs.ts";
 import { lookShown } from "./finds.ts";
+import { isWordTold } from "./free-words.ts";
 import { FEED_MOST, STEP_TEXT_MAX } from "./limits.ts";
 import { type Answer, accept, type Judged, refuse, refuseOf } from "./outcome.ts";
 import { proposalSeen } from "./proposals.ts";
@@ -52,7 +53,7 @@ type Clearing = {
 /** Removes one row, its tombstone in its place; one that is not there is gone already. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-function clear(
+export function clear(
   { tx, by, ground, hold }: Clearing,
   table: TableDeclaration,
   key: Row,
@@ -65,10 +66,10 @@ function clear(
 
 /** Keeps, for the package that keeps the holds, that something went while one stood or could not be asked. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-function keepHold(
+export function keepHold(
   state: StepsState,
   tx: Transaction,
-  ctx: CallContext,
+  by: Actor,
   { step, bundle }: { readonly step: string | null; readonly bundle: string | null },
   { ground }: ExpungeGround,
   { stands }: HoldAnswer,
@@ -76,7 +77,7 @@ function keepHold(
   if (stands === false) return;
   runIn(
     tx,
-    sql`INSERT INTO ${UNDER_HOLD} (position, step, bundle, ground, by_actor, at, hold) VALUES (${nextPosition(state, tx, "under_hold")}, ${step}, ${bundle}, ${ground}, ${ctx.caller}, ${state.instant()}, ${stands === null ? "unknown" : "in_place"})`,
+    sql`INSERT INTO ${UNDER_HOLD} (position, step, bundle, ground, by_actor, at, hold) VALUES (${nextPosition(state, tx, "under_hold")}, ${step}, ${bundle}, ${ground}, ${by}, ${state.instant()}, ${stands === null ? "unknown" : "in_place"})`,
   );
 }
 
@@ -216,7 +217,7 @@ export async function expungeRun(
       for (const proposal of proposals) runIn(tx, sql`UPDATE ${PROPOSAL} SET gone = 1 WHERE proposal = ${proposal}`);
       for (const look of looks) runIn(tx, sql`UPDATE ${LOOK} SET gone = 1, due = NULL WHERE look = ${look}`);
       if (words.length > 0) keepExpunging(state, tx, ctx, first.value, words, messages.length === 0 ? reason : null);
-      keepHold(state, tx, ctx, { step: first.value.id, bundle }, ground, hold);
+      keepHold(state, tx, ctx.caller, { step: first.value.id, bundle }, ground, hold);
       return accept({ expunged: true });
     });
   });
@@ -235,7 +236,11 @@ export async function expungeProposalRun(
   const { proposal, ground } = args;
   const barred = actRefused(state, ctx);
   if (barred !== null) return refuse(barred);
-  const absent = () => proposalSeen(new Eyes(state, ctx), proposal) === null;
+  // One of which no word is told, as that a question refer to a step without why, is held whole by who may be told it.
+  const absent = () => {
+    const seen = proposalSeen(new Eyes(state, ctx), proposal);
+    return seen === null || !isWordTold(seen.told);
+  };
   if (absent()) return refuseOf("nothing_there", [proposal]);
   const refused = groundRefused(state, ground);
   if (refused !== null) return refuse(refused);
@@ -247,7 +252,7 @@ export async function expungeProposalRun(
       const cleared = clear({ tx, by: ctx.caller, ground, hold }, PROPOSAL_WORDS, { proposal });
       if (!cleared.ok) return cleared;
       runIn(tx, sql`UPDATE ${PROPOSAL} SET gone = 1 WHERE proposal = ${proposal}`);
-      keepHold(state, tx, ctx, { step: null, bundle: null }, ground, hold);
+      keepHold(state, tx, ctx.caller, { step: null, bundle: null }, ground, hold);
       return accept({ expunged: true });
     }),
   );

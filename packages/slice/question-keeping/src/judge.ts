@@ -6,6 +6,7 @@ import { compositionDigest } from "@civicsmith/slice-basis";
 import type * as C from "../contract.ts";
 import { plainBasis } from "./document.ts";
 import { personsHeld } from "./persons.ts";
+import { isTold } from "./raised.ts";
 import { limitedTo, type State } from "./state.ts";
 import { VERSIONS, versionGoes, versionRole, WRITTEN_AT } from "./states.ts";
 import { hunchesOf, legKeyOf, seenByAll } from "./targets.ts";
@@ -57,7 +58,7 @@ export function limitedBeneath(
 /** Of what a refusal would name, what the caller may see: of the rest its code alone tells. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export const shown = (state: State, ctx: CallContext, ids: readonly Id<string>[]): readonly Id<string>[] =>
-  ids.filter((id) => heldAndVisible(state.given.record, ctx, id).ok);
+  ids.filter((id) => heldAndVisible(state.given.record, ctx, id).ok && isTold(state, ctx, id));
 
 /** Judges the legs of a basis that an act writes: each under its own key and once; a project's statement only where the
  *  question is limited to that project; and with its mark on what the question then holds as a hunch. */

@@ -81,14 +81,16 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
       const gone = goes(tx, proposal, before.id, hold);
       if (!gone.ok) return gone;
     }
-    // What was removed of an account that not everybody who sees the question may see is told in a line that only those
-    // who could see it are given; whatever else goes has a line of its own, which tells nothing of the other.
+    // What was removed of an account that not everybody who sees the question may see, as none in an AI's words may, is told
+    // in a line that only those who could see it are given; whatever else goes has a line of its own, which tells nothing
+    // of the other.
     // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
     // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
     const went = suggested.map((one) => ({ ...lineOf(state, one), stands: false }));
     for (const { proposal, limited } of went) suggestionGone(state.given.writing, tx, before.id, proposal, limited);
     const apart = went.filter(
-      ({ over, limited }) => over !== null || !limited.every((limit) => seenByAll(before.limitedTo, limit)),
+      ({ over, limited, made }) =>
+        made !== null || over !== null || !limited.every((limit) => seenByAll(before.limitedTo, limit)),
     );
     const isOfAll = held.length > 0 || apart.length < suggested.length || places.length === 0;
     let now = before;

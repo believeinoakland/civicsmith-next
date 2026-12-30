@@ -8,6 +8,7 @@ import type { ExpungeGround } from "@civicsmith/kernel-store";
 import {
   type ActDone,
   actsHeld,
+  actsTold,
   type HeldActDone,
   type HeldQuestion,
   heldQuestion,
@@ -36,7 +37,8 @@ function suggestionSeen(state: State, ctx: CallContext, question: QuestionId, on
 }
 
 /** Of acts on a question, those the call may see, in the order given: by what each was on, as the keeper says, and one
- *  on a suggestion by whether the call sees that too. */
+ *  on a suggestion by whether the call sees that too; and each as the call is told it, without the words of an AI's that
+ *  it may not be told. */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 function seenAmong(
@@ -47,10 +49,11 @@ function seenAmong(
 ): readonly HeldActDone[] {
   const places = acts.map((one) => one.place);
   const seen = linesSeen(state.given.held, ctx, question, places);
-  return acts.filter(
+  const all = acts.filter(
     ({ suggestion }, n) =>
       seen[n] === "seen" && (suggestion === null || suggestionSeen(state, ctx, question, suggestion)),
   );
+  return actsTold(state.given.held, ctx, all);
 }
 /** The next acts after a place, newest first, that the call may see, with the place to go on from. */
 function actsSeen(state: State, ctx: CallContext, question: QuestionId, after: number | null, most: number) {
