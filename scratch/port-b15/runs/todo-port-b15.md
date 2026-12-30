@@ -83,3 +83,4 @@
 - 5e BUILT f430a8365 (1254; passed, no needless run), read by NOBODY but its writer. FOR #16: a first reader; it stands on comparison and takes in b868a6e76 and 656b7d0a3; merges after 1252. pr.md + ids in p19/b15-assist-acts. For Arch: 71c24g, m3dd1t
 - ALL WORKERS ENDED. FOR #16, in this order: 1287 (lander, see above) -> type-check joint-ui here, open its PR (open15.sh joint-ui, joinui.py) -> c5b88e466 read, lands with the next low mends -> 5e read -> once Port has landed 1240 with the gate: comparison (1252), then 5e (1254). #15 STOPS
 - Port #34 stopped; PORT #35 = session_012hdw2SbUxpiSH7PKYqi9Tg. claude/ui-action holds our 8b (2a9b66115) and waits only for 1287: WHOEVER LANDS 1287 sends #35 one line. n29t204p9 (found/redaction) is free for us, nothing of Port's open there
+- 1287 MERGED bf5a24acd, 11 notices closed; Port #35 and Arch #33 told. FOR #16: next is joint-ui (take main in, type-check here, then open)
