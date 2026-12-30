@@ -266,7 +266,6 @@ export const Cases = casesObject({
       ...over,
     });
     refusedWith(await act(w, matchOccurrence, args({ exception: 0 })), "arguments_malformed");
-    refusedWith(await act(w, matchOccurrence, args({ event: null })), "arguments_malformed");
     refusedWith(await act(w, matchOccurrence, args(), w.ctx.sessionless), "not_a_member");
     refusedWith(await act(w, matchOccurrence, args(), w.ctx.assistant), "assistant_fenced");
     refusedWith(await act(w, matchOccurrence, args({ reason: "  " })), "text_malformed");
@@ -279,6 +278,7 @@ export const Cases = casesObject({
     refusedWith(await act(w, matchOccurrence, args({ event: "EVT-2026-nothing" })), "event_unknown");
     refusedWith(await act(w, matchOccurrence, args({ event: null, exception: 3 })), "exception_unknown");
     refusedWith(await act(w, matchOccurrence, args({ event: null, payment: ["MNY-x"] })), "not_a_pay_obligation");
+    refusedWith(await act(w, matchOccurrence, args({ event: null })), "nothing_matched");
     const fact = await payment(w, clerk, group);
     const pay = await declared(
       w,

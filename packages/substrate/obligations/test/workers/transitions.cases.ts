@@ -602,7 +602,11 @@ export const Cases = casesObject({
       value(liveDeadlines(w.obligations)(w.ctx.ann)).map((one) => one.deadline),
       [(await all(w, { obligation: respond }))[0]?.occurrence],
     );
-    assert.deepEqual(value(liveDeadlines(w.obligations)(w.ctx.bo)), []);
+    assert.deepEqual(
+      value(liveDeadlines(w.obligations)(w.ctx.bo)).map((one) => one.deadline),
+      [key],
+      "the payment hidden from Bo doesn't take the deadline from him",
+    );
     // A position naming a transition Bo may not see is not one made for him.
     refusedWith(overdueNoticed(w.obligations, w.ctx.bo, feed.next, 500), "position_malformed");
     assert.deepEqual(value(overdueNoticed(w.obligations, w.ctx.ann, feed.next, 500)).items, []);
@@ -617,8 +621,8 @@ export const Cases = casesObject({
       const { early, late } = await twoDuties(w);
       const { id: hidden } = await wrote(w, holdEvent, {
         kind: "communication",
-        status: "held",
-        attestation: { datedFact: await hiddenFact(w, "2026-02-25") },
+        status: "scheduled",
+        attestation: { datedFact: await hiddenFact(w, "2026-02-25"), passage: null },
         where: null,
         concerns: [],
         within: null,
