@@ -87,13 +87,8 @@ The order of work is item 1255, which Bob decided on 30 December, typed to Arch 
 A finished step leads into the next without a stop. A report, or an open question that blocks nothing, is no reason to end your turn.
 
 Limits:
-<<<<<<< HEAD
-- No real call to an AI model, of any provider, by anybody, in a test or otherwise (item 1135: "stop testing until the AI tests have themselves been fully tested and debugged, and corrected"). What Bob allowed since is Arch's alone (item 1271). Stand-ins are fine.
-- No first case is published from a copy of the program while the handoff's "Holds on publishing" names a hold that stands. One does: item 1300.
-=======
 - No real call to an AI model, of any provider, by anybody, in a test or otherwise (item 1135: "stop testing until the AI tests have themselves been fully tested and debugged, and corrected"). What Bob allowed since has ended (item 1303). Stand-ins are fine.
-- No first case is published from a copy of the program while the handoff's "Holds on publishing" names a hold that stands.
->>>>>>> origin/main
+- No first case is published from a copy of the program while the handoff's "Holds on publishing" names a hold that stands. Two do: item 1300 and nc0vjnr8f.
 - Hands off claude/ai-first-tests, every claude/ai-*, claude/arch* and claude/sm-b* (what you take in of them is not changed), and what the handoff names under "Not ours".
 - Every commit that only its writer has read is read by somebody else before it merges, a reader's own mends and yours too. What is said of a government, what decides what is published, or who sees what, is read by somebody new until a reading finds nothing that weighs. Where reader after reader finds more, one place is made to judge each kind.
 - Merge your own pull requests once ci passes, by runs/merge26.sh: where code came onto main since ci ran, main is taken in and ci runs once more (item 1005). A merge that the permission check refuses is left alone, and Arch is told.

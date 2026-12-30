@@ -53,14 +53,10 @@ It is joint 39 (as of `3d759f6d8e`) with 1295. **To do:** join the two below, ta
 
 All 149 open notices are sorted in `units/notices/sorted-38.md`. Its group A has 60: joint 39 closes 26 and joint 40 14. Of the other 20 Arch moved `n8qqnrppr` behind the walk (section 5); the rest:
 
-<<<<<<< HEAD
 | Whose | What |
 |---|---|
 | **Port B #18's** (settled by Arch), 18 | 1261 in `substrate/office-acts`, in `slice/plans`, `plan-replies`, `counsel-packets` (with `nzwg3fyp6`) and `assistant` (U10), in `register-imports` and `wizard-scripts` (U11); `nagh8xrps`, `nb0k0387x` and `n9405thrp` after joint 39; `n3d4cwks4` after joint 40 |
 | **To be ordered by Arch,** 1 | `nxy87nzpv`: a provision entered wrongly can't be withdrawn. About 15 packages; what is decided first: `units/br-joint-39/design.md`. Ask too when the rest of `nv6zyxj29` (older fonts, Type 1) is built |
-=======
-**Owed before a real install,** none of it the units': the two credentials by which the installer asks a copy which release it runs ([`OWED.md`](../engineering/slices/port/OWED.md), "The probe's credential"), which land with another change of the kernel, never alone; until then the installer refuses to begin, and says so. A gateway's three other settings ([`br-installer.md`](../engineering/slices/port/owed/br-installer.md)). What only a real account shows (`units/br-installer/left.md`, `dist.md`). The memory it needs at a real size, a measurement proposed to Bob first (447). **The keyholder's lasting key** the team makes itself, when it first pastes an AI key (item [1301](rulings/1301.md), Bob): for Port #39, after the first walk's list and before the trial installation.
->>>>>>> origin/main
 
 **Then Port #39 prepares the walk:** all screens but the case, its AI steps by a stand-in, within the limits of the trial installation ([1255](rulings/1255.md), [454](rulings/454.md), [457](rulings/457.md), [459](rulings/459.md)).
 
@@ -148,7 +144,7 @@ Earlier ones, in the same section: 1318 and joint 38, `git show 28fae298c9:docs/
 
 ## Holds
 
-- **No AI is asked,** of any provider (item [1135](rulings/1135.md): "So stop testing until the AI tests have themselves been fully tested and debugged, and corrected."). Item [1271](rulings/1271.md) is Arch's alone.
+- **No AI is asked,** of any provider (item [1135](rulings/1135.md): "So stop testing until the AI tests have themselves been fully tested and debugged, and corrected."). What Bob allowed since has ended (item [1303](rulings/1303.md)).
 - **Who says that a rule was broken** (items [990](rulings/990.md), [991](rulings/991.md), [995](rulings/995.md)): the evidence decides, and Civicsmith states what it shows; never a member, and it is never written that Civicsmith or a list decides.
 - **The report of a fault** is built just before the first general release (item [1113](rulings/1113.md)).
 - **No list is shipped as it stands:** the twelve are drafts that no person has checked ([1049](rulings/1049.md)).
