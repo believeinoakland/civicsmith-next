@@ -27,6 +27,7 @@ type Met = Codes<
   | CivilTime.StatedBy
   | At<CivilTime.Validity, "valid.precision">
   | At<CivilTime.Lead, "count">
+  | At<CivilTime.OwnDays, "count">
   | At<CivilTime.Instance, "precision">
 >;
 
