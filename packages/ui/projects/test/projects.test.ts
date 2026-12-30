@@ -2,29 +2,48 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { codeWord } from "@civicsmith/edge-words";
+import * as interpretation from "@civicsmith/intake-interpretation";
 import * as review from "@civicsmith/intake-review";
 import * as withholding from "@civicsmith/intake-withholding";
 import * as authority from "@civicsmith/kernel-authority";
 import * as instance from "@civicsmith/kernel-instance";
 import * as members from "@civicsmith/kernel-members";
 import * as aspirationsOf from "@civicsmith/slice-aspirations";
+import * as assistant from "@civicsmith/slice-assistant";
 import * as bias from "@civicsmith/slice-bias";
 import * as caseDrafts from "@civicsmith/slice-case-drafts";
 import * as citing from "@civicsmith/slice-citing";
 import * as content from "@civicsmith/slice-content";
+import * as conflicts from "@civicsmith/slice-contradiction-acts";
+import * as packets from "@civicsmith/slice-counsel-packets";
+import * as inbox from "@civicsmith/slice-docket-inbox";
 import * as docketSigning from "@civicsmith/slice-docket-signing";
 import * as find from "@civicsmith/slice-find";
+import * as following from "@civicsmith/slice-following";
+import * as guides from "@civicsmith/slice-guides";
 import * as importLens from "@civicsmith/slice-import-lens";
 import * as inquiry from "@civicsmith/slice-inquiry";
+import * as operations from "@civicsmith/slice-operations";
+import * as replies from "@civicsmith/slice-plan-replies";
+import * as plansOf from "@civicsmith/slice-plans";
 import * as journal from "@civicsmith/slice-project-journal";
 import * as stancesOf from "@civicsmith/slice-project-stances";
 import * as projectsOf from "@civicsmith/slice-projects";
 import * as publicRead from "@civicsmith/slice-public-read";
 import * as reading from "@civicsmith/slice-question-reading";
+import * as registers from "@civicsmith/slice-register-imports";
 import * as stepsOf from "@civicsmith/slice-steps";
+import * as sweeps from "@civicsmith/slice-sweeps";
 import * as understanding from "@civicsmith/slice-understanding";
+import * as scripts from "@civicsmith/slice-wizard-scripts";
+import * as analysis from "@civicsmith/substrate-analysis-proposals";
 import * as calendar from "@civicsmith/substrate-calendar";
 import * as entities from "@civicsmith/substrate-entities";
+import * as money from "@civicsmith/substrate-money";
+import * as norms from "@civicsmith/substrate-norm-binding";
+import * as obligations from "@civicsmith/substrate-obligations";
+import * as officeActs from "@civicsmith/substrate-office-acts";
+import * as organisations from "@civicsmith/substrate-organisations";
 import * as ties from "@civicsmith/substrate-ties";
 import * as time from "@civicsmith/substrate-time";
 import * as feed from "@civicsmith/ui-feed";
@@ -40,6 +59,18 @@ test("each op is asked for by its own name", () => {
     ...{ ...review, ...authority, ...instance, ...aspirationsOf, ...bias, ...caseDrafts, ...docketSigning, ...find },
     ...{ ...inquiry, ...journal, ...stancesOf, ...projectsOf, ...reading, ...stepsOf, ...entities, ...ties },
     ...{ readProgression: calendar.readProgression, timeline: time.timeline, readFeed: feed.readFeed },
+    ...{ openReadingProposals: interpretation.openReadingProposals, finds: assistant.finds, plans: plansOf.plans },
+    ...{ openRecommendations: conflicts.openRecommendations, openTheories: packets.openTheories },
+    ...{ openSuggestedResponses: inbox.openSuggestedResponses, openFollowProposals: following.openFollowProposals },
+    ...{ openGuideProposals: guides.openGuideProposals, proposedWatches: operations.proposedWatches },
+    ...{ optionProposals: replies.optionProposals, openRegisterProposals: registers.openRegisterProposals },
+    ...{ openStandingProposals: sweeps.openStandingProposals, openScriptProposals: scripts.openScriptProposals },
+    ...{ openAnalysisProposals: analysis.openAnalysisProposals, openMoneyProposals: money.openMoneyProposals },
+    ...{ proposals: norms.proposals, openObligationsProposals: obligations.openObligationsProposals },
+    ...{ openOfficeActsProposals: officeActs.openOfficeActsProposals, openTimeProposals: time.openTimeProposals },
+    ...{ openOrganisationsProposals: organisations.openOrganisationsProposals },
+    ...{ openHypothesisProposals: understanding.openHypothesisProposals },
+    ...{ openSuggestedVersions: citing.openSuggestedVersions },
     ...{ adoptNewerCopy: citing.adoptNewerCopy, keepCited: citing.keepCited },
     ...{ newerCopiesNoticed: citing.newerCopiesNoticed, readContent: content.readContent },
     ...{ askOfNoticed: understanding.askOfNoticed, decideNoticed: understanding.decideNoticed },
