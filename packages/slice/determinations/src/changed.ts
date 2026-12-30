@@ -16,7 +16,19 @@ import type { NormChanges } from "./forms.ts";
 import { goneFacts, isNews } from "./gone.ts";
 import { type Ground, type Grounds, groundsOf, holdersOf, openTo } from "./grounds.ts";
 import { type DeterminationKept, type NormKept, type Pinned, stoodOf } from "./kept.ts";
-import { carried, type Entry, EVER, type Feed, known, lastOf, type Mark, type Since, since } from "./moves.ts";
+import {
+  carried,
+  type Entry,
+  EVER,
+  editionOf,
+  type Feed,
+  known,
+  lastOf,
+  type Mark,
+  partsOf,
+  type Since,
+  since,
+} from "./moves.ts";
 import { eventNow, isOffice, normKey, officeNow, sameNorm } from "./spelling.ts";
 import { type NormPin, pinIn, pinOf } from "./standing.ts";
 import type { State } from "./state.ts";
@@ -48,6 +60,7 @@ const sincesOf = (state: State, mark: Mark | typeof EVER): Sinces =>
 /** The norm and the portion that a thing of `norms` names by `normKey`, `null` for one that names no such. */
 const keyIn = (thing: string): readonly [string, string | null] | null =>
   thing.startsWith("[") ? readAs<[string, string | null]>(thing) : null;
+const PARTS = partsOf("");
 /** What a ground of a norm is changed by. An adoption or an imposition that went with a document is `gone` until the feed
  *  tells of it. */
 type Turning = { readonly find: (feeds: Sinces) => readonly Change[]; readonly has: (change: Change) => boolean };
@@ -74,6 +87,7 @@ function turning(
   };
   // A change of section 5 is one of 5(a) too: each portion is asked for with those that hold it or lie in it.
   const portions = [...things].flatMap((thing) => {
+    if (thing.startsWith(PARTS)) return [{ norm: lastOf(thing), reaches: () => true }];
     const [norm, path] = keyIn(thing) ?? ["", null];
     return path === null ? [] : [{ norm, reaches: reaching(state, norm, path) }];
   });
@@ -82,8 +96,16 @@ function turning(
     return path !== null && portions.some((one) => one.norm === norm && one.reaches(path));
   };
   const further = new Set([...leads].map(carried));
-  const isFurther = (thing: string): boolean =>
-    facts.has(thing) || (further.has(thing.slice(0, thing.lastIndexOf(" "))) && isAbove(lastOf(thing)));
+  const editions = new Set([...leads].map(editionOf));
+  const isEither = (body: string): boolean => isOurs(body) || isAbove(body);
+  const isFurther = (thing: string): boolean => {
+    const named = thing.slice(0, thing.lastIndexOf(" "));
+    return (
+      facts.has(thing) ||
+      (further.has(named) && isAbove(lastOf(thing))) ||
+      (editions.has(named) && isEither(lastOf(thing)))
+    );
+  };
   const has: Readonly<Record<ChangeFeed, (thing: string) => boolean>> = {
     norms: (thing) =>
       things.has(thing) || isReached(thing) || [...knowing].some((one) => thing.startsWith(`${known(one)} `)),
@@ -117,6 +139,7 @@ function turning(
         bindings: [
           ...feeds.bindings.entries(leads, isOurs),
           ...feeds.bindings.entries(further, isAbove),
+          ...feeds.bindings.entries(editions, isEither),
           ...feeds.bindings.entries(facts),
         ].filter(({ position }) => isNews(feeds.bindings, late)(position)),
         benchmarks: feeds.benchmarks.entries(leads, isOurs),

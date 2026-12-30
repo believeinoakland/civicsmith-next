@@ -10,7 +10,10 @@
 // (`LOCK_SECONDS`). The other is named by the copy, `<short name>-installing`: it holds the plan the work was begun
 // with, and by Cloudflare's own ids the version of each program that was read back, so that a later request compares ids
 // and not bytes. It is made before anything of the copy's, and taken away when the work is whole. Neither counts as
-// something made of the copy's.
+// something made of the copy's. While an image is made there is a third, `civicsmith-image-maker`, the same for every copy
+// too, which has an address and a secret of its own and answers only the work that put it up. It goes as the image ends;
+// where the work stopped before that, with the next work or removal in the account; and where Cloudflare refuses to
+// remove it, it is named (`Finished.left`, `still_there`).
 //
 // Rule: what is a copy's. Every Worker that the installer puts up carries marks beside its program, which the account
 // shows: the copy it is of, which part of it, and the release. A Worker is a copy's by these marks together with its
@@ -30,18 +33,26 @@ import {
   SHORT_NAME_MOST as SHORT_NAME_MOSTImpl,
   shortNameFault as shortNameFaultImpl,
 } from "./src/cloudflare/names.ts";
+import { configuration as configurationImpl } from "./src/configuration.ts";
+import { releaseToEmbed as releaseToEmbedImpl } from "./src/embed.ts";
+import { installer as installerImpl } from "./src/installer.ts";
 import { INSTALLER_PATHS as INSTALLER_PATHSImpl } from "./src/paths.ts";
 import { PERMISSIONS as PERMISSIONSImpl } from "./src/permission.ts";
 
 // ---- the program ----
 
 /** What the build of the installer fixes: how the release embedded in it is read, and the keys it may be signed by,
- *  which are `RELEASE_KEYS` of `found/signatures` where none are given; the id Cloudflare gave Civicsmith for asking a
+ *  which are `RELEASE_KEYS` of `found/signatures` where none are given; how its own page is read, which is `index.html`,
+ *  and beside it each file that the page asks for, by its address without the first slash; how the two programs are read
+ *  by which images are made in an account, `worker.js`, put up there while one is made, and `container.js`, which its
+ *  container runs; the id Cloudflare gave Civicsmith for asking a
  *  person's permission, which is public; and the installer's own address, `https://` and a host. */
 // canon:15dxk7 — The installer carries the release embedded in it
 export type InstallerBuild = {
   readonly release: ReadFile;
   readonly keys?: readonly string[];
+  readonly page: ReadFile;
+  readonly maker: ReadFile;
   readonly client: string;
   readonly address: string;
 };
@@ -60,10 +71,10 @@ export type InstallerReach = {
  *  No credential is ever in an address, a log or a refusal, and none is in an answer but where `Finished` says so. */
 // canon:dcq61x — The installer works under a scoped, short-lived permission the founder grants on the provider's own page, and keeps nothing
 // canon:c08514 — No credential travels in a URL
-export declare const installer: (
+export const installer: (
   build: InstallerBuild,
   reach: InstallerReach,
-) => { readonly fetch: (request: Request) => Promise<Response> };
+) => { readonly fetch: (request: Request) => Promise<Response> } = installerImpl;
 
 /** How the installer itself is deployed: with nothing bound, no log of requests, and its compatibility date. */
 // canon:6y1stn — The installer holds nothing of any team's; its configuration has an empty list of bindings, and a test asserts it
@@ -73,19 +84,20 @@ export type InstallerConfiguration = {
   readonly compatibilityDate: string;
   readonly compatibilityFlags: readonly string[];
 };
-export declare const installerConfiguration: InstallerConfiguration;
+export const installerConfiguration: InstallerConfiguration = configurationImpl;
 
-/** The embedded release is not one the installer will install: it does not open, or a file of it is not as it was
- *  signed. The program then serves its pages, which say so, and does nothing else; its build refuses it beforehand. */
+/** The embedded release is not one the installer will install: it does not open, a file of it is not as it was signed, or
+ *  its main program names no credential by which a copy is asked what it runs, or none by which it is claimed. The program then serves its pages, which say so, and does nothing else; its build refuses it beforehand. */
 // canon:ga2tfk — The installer refuses a release that no key on its list signed
 // canon:ef9gr8 — Each member reaches a team as one bundled, hashed, signed artifact, and the installer never skips its verification
 export type ReleaseRefused = "release_refused";
 
 /** Takes how a release's files are read, the version the installer is built for and the keys, and answers the release
  *  once it is signed, every file of it is as it was signed, and its version is that one. The build of the installer
- *  embeds nothing before this has accepted it. */
+ *  embeds nothing before this has accepted it, and then only what this read. `why` is the code by which it was refused,
+ *  with the file or the signature that it is about, or `credentials_unnamed`. */
 // canon:r15hwp — There is one version and one authority for it, for the main program and every fleet member
-export declare const releaseToEmbed: (
+export const releaseToEmbed: (
   read: ReadFile,
   version: string,
   keys?: readonly string[],
@@ -93,7 +105,7 @@ export declare const releaseToEmbed: (
   | { readonly ok: true; readonly value: OpenRelease }
   | Refused<ReleaseRefused, { readonly why: string }>
   | Refused<VersionOther, { readonly holds: string }>
->;
+> = releaseToEmbedImpl;
 
 // ---- its addresses ----
 
@@ -510,7 +522,8 @@ export type PartServing = { readonly part: ProgramName | "store" | "interface"; 
  *  installed, `unbound` what a program is not bound to, and `logging` what a logging job in the account would record,
  *  `undetermined` where the permission to look was declined, or the copy is reached at a host of the team's own, whose
  *  logging jobs are not the account's. `aiProgramsWithout` names the AI providers' programs that the copy was to have and
- *  whose image could not be made: it is not whole without them either.
+ *  whose image could not be made: it is not whole without them either. `left` names what the installer put there for
+ *  itself, and Cloudflare refused to remove, as it was seen at the end; the copy is whole all the same.
  *
  *  `once` is of a new copy alone, and in this answer alone: the one-time password its founder claims it with, drawn in
  *  this step and never before, so that a connection lost earlier loses none; and the founder's own credential, drawn
@@ -535,6 +548,7 @@ export type Finished = {
   readonly unbound: readonly Unbound[];
   readonly logging: "none" | "records_readers" | "undetermined";
   readonly owesTeam: Known<boolean>;
+  readonly left: readonly string[];
   readonly once: { readonly password: string; readonly probe: string } | null;
 };
 
@@ -622,7 +636,9 @@ export type StopCode =
  *  `strange` is as in `Checked`: under this copy's name and not known to be its own, so it is named and left.
  *  `stays` names what is left though it is known: the AI providers that the account's gateway was told of
  *  (`GatewaySettings.providers`), since they belong to the whole account and may serve another copy; and the copy's own
- *  gateways where leave for gateways was declined, without which they can't be taken away. */
+ *  gateways where leave for gateways was declined, without which they can't be taken away. `containersUnseen` is whether
+ *  the account isn't on the paid plan any more, so that Cloudflare tells of no containers and no registry is asked: what
+ *  the copy had of either may be left. */
 // canon:hcz2z9 — No install overwrites another instance's fleet
 // canon:3xrp5p — What the founder is told and offered when the account already holds a copy
 export type Removal = {
@@ -636,7 +652,11 @@ export type Removal = {
   readonly gateways: readonly string[];
   readonly images: readonly string[];
   readonly strange: readonly string[];
-  readonly stays: { readonly providers: readonly string[]; readonly gateways: readonly string[] };
+  readonly stays: {
+    readonly providers: readonly string[];
+    readonly gateways: readonly string[];
+    readonly containersUnseen: boolean;
+  };
 };
 /** Leave to remove it: the short name as the founder typed it. */
 export type RemovalAgreed = { readonly account: string; readonly name: string; readonly typed: string };
@@ -657,5 +677,6 @@ export type Removed = {
 };
 /** What was typed is not the copy's short name. Nothing was removed. */
 export type NameNotTyped = "name_not_typed";
-/** Cloudflare would not remove something: `detail` names it. What was removed before it is gone. */
+/** Cloudflare would not remove something: `detail` names it. What was removed before it is gone. Where it is the maker of
+ *  images, nothing was removed yet. */
 export type StillThere = "still_there";

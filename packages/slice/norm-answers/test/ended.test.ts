@@ -22,6 +22,8 @@ test("what moved a portion ends nothing, nor does an end that may have come with
   assert.deepEqual(whyOf([end("2026-02-01"), moved("2026-01-01", "2026-12-31")]), isMoved);
   assert.deepEqual(whyOf([end("2026-02-01"), moved("2026-01-01")]), isOver, "it ended later than it moved");
   assert.deepEqual(whyOf([end("2026-02-01"), moved(null)]), isOver, "no day of the move is known");
+  const ofSection = { ...end("2026-02-01"), hasLeft: true };
+  assert.deepEqual(whyOf([ofSection, moved("2026-01-01")]), isMoved, "it had left the section that ended");
   const unknown = ["undetermined", { boundNotStated: "end" }];
   assert.deepEqual([whyOf([end(null)]), whyOf([end("2026-01-01", "2026-12-31")])], [unknown, unknown]);
   const ofPart = { ...end("2026-02-01"), isPart: true };

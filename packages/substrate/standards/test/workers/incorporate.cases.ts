@@ -33,6 +33,7 @@ export const Cases = casesObject({
     const law = await norm(w, {}, lawDoc);
     const code = await standard(w, { edition: "2020 edition" });
     const made = await wrote(w, incorporate, {
+      takes: { whole: true },
       law: { norm: law.id, path: null },
       standard: code.id,
       edition: "  2020 edition ",
@@ -48,7 +49,7 @@ export const Cases = casesObject({
         { norm: code.id, path: null },
       ],
     );
-    assert.deepEqual(made.detail, { edition: "2020 edition" });
+    assert.deepEqual(made.detail, { edition: "2020 edition", whole: true });
     const read = value(
       await act(w, relationsOf, {
         norm: code.id,
@@ -61,10 +62,11 @@ export const Cases = casesObject({
     );
     assert.deepEqual(
       read.items.map((one) => [one.id, one.detail]),
-      [[made.id, { edition: "2020 edition" }]],
+      [[made.id, { edition: "2020 edition", whole: true }]],
     );
     await portion(w, law, "§ 3");
     const byPortion = await wrote(w, incorporate, {
+      takes: { whole: true },
       law: { norm: law.id, path: "§ 3" },
       standard: code.id,
       edition: "2020 edition",
@@ -81,6 +83,7 @@ export const Cases = casesObject({
     const code = await standard(w);
     const other = await standard(w, { edition: "2023" }, { citation: "MHS 101-2023" });
     const base = {
+      takes: { whole: true },
       law: { norm: law.id, path: null },
       standard: code.id,
       edition: "2020",
@@ -129,6 +132,7 @@ export const Cases = casesObject({
     const law = await norm(w, {}, lawDoc);
     const code = await standard(w);
     const args = {
+      takes: { whole: true },
       law: { norm: law.id, path: null },
       standard: code.id,
       edition: "2023",
@@ -162,7 +166,7 @@ export const Cases = casesObject({
       { period: { start: on("2010-01-01", page(codeDoc, 0)), end: on("2030-12-31", page(codeDoc, 0)) } },
       codeDoc,
     );
-    const ask = { norm: code.id, body: board, date: "2025-01-01" };
+    const ask = { path: null, norm: code.id, body: board, date: "2025-01-01" };
     // canon:jkdhqp — Otherwise whether a policy or a standard binds the body is undetermined, and it is a benchmark only where the record shows that or a member declared it one
     assert.deepEqual(value(binds(w.bindings, w.ctx.ann, ask)), {
       answer: "undetermined",
@@ -171,6 +175,7 @@ export const Cases = casesObject({
       removed: [],
     });
     const made = await wrote(w, incorporate, {
+      takes: { whole: true },
       law: { norm: law.id, path: null },
       standard: code.id,
       edition: "2020",
@@ -195,6 +200,7 @@ export const Cases = casesObject({
       const code = await standard(w, { edition: "2020 edition" });
       const { refused, written } = await citedOver(w, () =>
         act(w, incorporate, {
+          takes: { whole: true },
           law: { norm: law.id, path: null },
           standard: code.id,
           edition: "2020 edition",

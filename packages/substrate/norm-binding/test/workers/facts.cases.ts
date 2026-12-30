@@ -35,6 +35,7 @@ export const Cases = casesObject({
     const code = await norm(w, { kind: "standard", citation: "MHS 101", detail: {} }, doc);
     const resolution = await norm(w, { issuer: { entity: board } }, actDoc);
     const adopted = await wrote(w, recordAdoption, {
+      takes: { whole: true },
       norm: code.id,
       body: null,
       act: { norm: resolution.id },
@@ -49,6 +50,7 @@ export const Cases = casesObject({
     assert.deepEqual(adopted.detail, { edition: "2024" });
     const vote = await attestedEvent(w, actDoc, "2025-02-01", "vote", [board]);
     const byEvent = await wrote(w, recordAdoption, {
+      takes: { whole: true },
       norm: code.id,
       body: board,
       act: { event: vote.id },
@@ -70,6 +72,7 @@ export const Cases = casesObject({
     const resolution = await norm(w, { issuer: { entity: board } }, actDoc);
     const undated = await event(w, null, "vote");
     const base = {
+      takes: { whole: true },
       norm: code.id,
       body: null,
       act: { norm: resolution.id },
@@ -133,6 +136,7 @@ export const Cases = casesObject({
     const law = await norm(w, { kind: "statute", citation: "Harbour Act s. 4" }, lawDoc);
     await portion(w, law, "4");
     const args = {
+      takes: { whole: true },
       norm: imposed.id,
       body: board,
       by: { norm: law.id, path: "4" },
@@ -189,6 +193,7 @@ export const Cases = casesObject({
     await portion(w, law, "1");
     const imposed = await norm(w, { kind: "standard", citation: "MHS 101", detail: {} });
     const imposition = {
+      takes: { whole: true },
       norm: imposed.id,
       body: board,
       by: { norm: law.id, path: "1" },

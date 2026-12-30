@@ -3,11 +3,13 @@
 // recomputed the same way.
 
 import { codeWord } from "@civicsmith/edge-words";
+import type { EndToldOtherwise } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { CopyContradiction } from "@civicsmith/slice-review-copies";
 import {
   act,
   called,
+  day,
   field,
   form,
   gap,
@@ -18,6 +20,7 @@ import {
   section,
   strong,
   tension,
+  thing,
   together,
   type View,
   withIcon,
@@ -31,6 +34,7 @@ import {
   candidatesRead,
   conflictsIn,
   type Draft,
+  documentsHeld,
   draftOf,
   evidenceOf,
   findingHere,
@@ -48,6 +52,7 @@ import {
   caseWhen,
   courtOver,
   credited,
+  documentAmong,
   formOf,
   joined,
   line,
@@ -159,7 +164,8 @@ function elsewhere(view: CaseView, draft: Draft, listed: readonly string[] | nul
 /** Both sides of a contradiction, each in the record's own words; of one whose other side the owner may not see, only
  *  that there is one. */
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
-function sides(view: CaseView, { conflict, unseen }: Conflict): View {
+function sides(view: CaseView, { conflict, unseen, end }: Conflict): View {
+  if (end !== undefined) return dutySide(view, end, unseen);
   if (unseen) return layout("note", said("screen.case.side-unseen"));
   const all = candidatesRead(view);
   const read = all.find((one) => one.is === "read" && one.value.candidate === conflict);
@@ -175,6 +181,35 @@ function sides(view: CaseView, { conflict, unseen }: Conflict): View {
     wentFrom(view, read.value.removed),
     paragraph(strong(said("screen.published.side-one")), called(": "), side(read.value.a)),
     paragraph(strong(said("screen.published.side-other")), called(": "), side(read.value.b)),
+  );
+}
+
+/** Of a duty whose law's end something not open to all the project tells otherwise: the leg that cites it, and, to an owner
+ *  who may see that alone, what it says and what shows it. */
+// canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+function dutySide(view: CaseView, { leg, last }: EndToldOtherwise, unseen: boolean): View {
+  const shownBy = last?.of ?? null;
+  const rule = said("screen.question.a-rule");
+  return layout(
+    "stack",
+    small(said({ key: "screen.published.leg-of", values: { n: leg + 1 } })),
+    layout("note", said(unseen ? "screen.case.side-unseen" : "screen.case.duty-otherwise")),
+    last === null
+      ? null
+      : small(
+          line(
+            sentences(said(last.exact ? "screen.publish.ended-last" : "screen.publish.ended-latest"), day(last.day)),
+            shownBy === null
+              ? null
+              : sentences(
+                  said("screen.publish.ended-shown"),
+                  shownBy.startsWith("STD-")
+                    ? thing({ kind: "norm", id: shownBy, name: rule, card: [rule] })
+                    : documentAmong(documentsHeld(view), shownBy),
+                ),
+          ),
+        ),
   );
 }
 
@@ -333,12 +368,14 @@ export function tensions(view: CaseView, draft: Draft): View {
                       view,
                       draft,
                       one,
-                      explaining(
-                        view,
-                        draft,
-                        { contradiction: one.conflict },
-                        conflicts.findIndex(({ conflict }) => conflict === one.conflict) === at,
-                      ),
+                      one.end !== undefined
+                        ? null
+                        : explaining(
+                            view,
+                            draft,
+                            { contradiction: one.conflict },
+                            conflicts.findIndex(({ conflict }) => conflict === one.conflict) === at,
+                          ),
                     ),
                   ),
                 ))),
@@ -437,7 +474,12 @@ export function tensionsStated(view: CaseView, draft: Draft, facts: CaseDocument
       unreadSaid(read) ??
         (conflicts.length === 0
           ? layout("note", said("screen.case.tensions-none"))
-          : layout("sheet", ...conflicts.map((one) => conflictRow(view, draft, one, wordsStated(view, facts, one))))),
+          : layout(
+              "sheet",
+              ...conflicts.map((one) =>
+                conflictRow(view, draft, one, one.end === undefined ? wordsStated(view, facts, one) : null),
+              ),
+            )),
       ...(facts.calculations ?? []).flatMap(({ calculation, workbook, disclosed }) => {
         const isUndone = workbook?.recompute.outcome === "not_recomputed_here";
         return !isUndone && disclosed === null

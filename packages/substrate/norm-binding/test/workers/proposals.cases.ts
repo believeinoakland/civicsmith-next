@@ -289,7 +289,10 @@ export const Cases = casesObject({
     assert.equal(value(await act(w, readNorm, { norm: made.made })).norm.citation, "P.E.B.L. § 13");
     const p2 = value(await propose(w, 2, proposedNorm(doc)));
     const adoption = { norm: made.made, act: { norm: made.made }, cites: whole(doc), why: "It says so." };
-    const other = { taken: { uptake: "edited", content: { adoption } }, declaration: { from: { date: "2025-01-01" } } };
+    const other = {
+      taken: { uptake: "edited", content: { adoption } },
+      declaration: { from: { date: "2025-01-01" }, takes: { whole: true } },
+    };
     refusedWith(await accept(w, p2, other), "arguments_malformed", "the act made is the one proposed");
   },
 
@@ -304,7 +307,10 @@ export const Cases = casesObject({
     const held = value(await propose(w, 1, { adoption }, w.ctx.ann));
     const content = { adoption: { ...adoption, cites: whole(open) } };
     value(
-      await accept(w, held, { taken: { uptake: "edited", content }, declaration: { from: { date: "2025-01-01" } } }),
+      await accept(w, held, {
+        taken: { uptake: "edited", content },
+        declaration: { from: { date: "2025-01-01" }, takes: { whole: true } },
+      }),
     );
     const named = async (ctx = w.ctx.ann) =>
       value(await act(w, readNorm, { norm: code.id }, ctx)).whom.adoptions.map((one) => one.proposal);
@@ -352,14 +358,17 @@ export const Cases = casesObject({
       await propose(w, 3, { adoption: { norm: code.id, act: { norm: law.id }, cites: whole(lawDoc), why } }),
     );
     refusedWith(await accept(w, p3), "arguments_malformed");
-    const adoption = value(await accept(w, p3, { declaration: { from: { date: "2025-01-01" } } })).written;
+    const adoption = value(
+      await accept(w, p3, { declaration: { from: { date: "2025-01-01" }, takes: { whole: true } } }),
+    ).written;
     assert.match(adoption.made, /^NBF-/);
     const p4 = value(
       await propose(w, 4, {
         imposition: { norm: code.id, body: board, by: { norm: law.id, path: null }, cites: whole(lawDoc), why },
       }),
     );
-    assert.match(value(await accept(w, p4)).written.made, /^NBF-/);
+    refusedWith(await accept(w, p4), "arguments_malformed", "how much is imposed is asked");
+    assert.match(value(await accept(w, p4, { declaration: { takes: { whole: true } } })).written.made, /^NBF-/);
     const p5 = value(
       await propose(w, 5, { force: { norm: n.id, path: "1", force: "allows", cites: whole(doc), why } }),
     );

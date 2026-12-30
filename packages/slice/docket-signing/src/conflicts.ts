@@ -21,6 +21,7 @@ import { findingAt, type PublishedEdition, publishedEdition } from "@civicsmith/
 import {
   type Conflict,
   certainlyMeant,
+  isOfDuty,
   type Known,
   knownBy,
   meaningOf,
@@ -485,7 +486,8 @@ export async function undisclosedPage(
     return { conflicts: [], next: null, whole: false };
   }
   const { items, next, whole } = page.value;
-  const stated = edition.document.document.contradictions.filter((one) => one.findings.includes(key));
+  const { document } = edition.document;
+  const stated = document.contradictions.filter((one) => one.findings.includes(key) && !isOfDuty(document, one));
   const isAll = after === null && next === null;
   const standings = new Standings(state);
   const named: Names = (passage) => passagesNow(state.given.contradictions, passage);

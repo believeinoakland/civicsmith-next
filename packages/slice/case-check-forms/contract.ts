@@ -15,7 +15,7 @@ import type { ActDetail, ListPart, OutcomeKind } from "@civicsmith/found-rule-qu
 import type { ReceivedLetter } from "@civicsmith/intake-capture";
 import type { AsData, HoldRelease } from "@civicsmith/intake-file-safety";
 import type { Shown } from "@civicsmith/intake-sources";
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import type { Branded, Id, Instant } from "@civicsmith/kernel-grammar";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { Actor } from "@civicsmith/kernel-store";
 import type { Axis, FrozenStrength } from "@civicsmith/slice-basis";
@@ -188,6 +188,20 @@ export type ActAndRule = {
 // canon:cg6zej — Publication ceremony
 export type ConflictStated = Exclude<ToDisclose["standing"], "unseen"> | "record_not_shown";
 
+/** What stands for a contradiction where a finding of the case cites a duty and something that not all the project may see
+ *  says otherwise than the project's own papers of whether, or on which day, the duty's law or order had ended before it
+ *  fell due. The case states that as `record_not_shown` too, and none of the publisher's words stand beside it. */
+// canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+export type EndUnshown = Branded<string, "EndUnshown">;
+/** Of such a one: the leg that cites the duty; and `last`, for an owner who may see what says otherwise alone, the last day
+ *  in force by that, `exact` or the latest it may be, and what shows it, by the id of what its page opens by, `null` where
+ *  that isn't found; `null` where it gives none, or the owner may not see it (`unseen`). */
+export type EndToldOtherwise = {
+  readonly leg: number;
+  readonly last: { readonly day: string; readonly exact: boolean; readonly of: Id<string> | null } | null;
+};
+
 /** What may give a person's race, ethnicity, sex, age or the like in a case, as the program found it by itself: a
  *  calculation that goes by columns whose headings read as such a fact, which is a guess from a few words, where nothing
  *  that the case calls material names that calculation; or a person named on another basis than their position, in a case
@@ -252,7 +266,7 @@ export type Wanted =
   // canon:5xvd8y — Where relied-on material cannot travel whole, the team finds a presentable copy, stops relying on it, or moves the finding to supporting
   | { readonly want: "other_material"; readonly document: Id<string>; readonly why: CopyUnmade }
   /** A conflict in the record bears on a finding and no owner has acknowledged it; and what the case would say of it. Of
-   *  one whose other side the owner may not see (`unseen`), that and no more is said. */
+   *  one whose other side the owner may not see (`unseen`), that and no more is said. `end` is there for an `EndUnshown`. */
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
   // canon:kz6rn4 — The disclosure is stated and attributed
   // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
@@ -260,7 +274,8 @@ export type Wanted =
   | {
       readonly want: "conflict_acknowledged";
       readonly finding: QuestionId;
-      readonly conflict: CandidateId;
+      readonly conflict: CandidateId | EndUnshown;
+      readonly end?: EndToldOtherwise;
       readonly stated: ConflictStated;
       readonly unseen: boolean;
       readonly shown: AsShown;
@@ -459,6 +474,7 @@ export type MovedCause =
  *  - `now`: by how the thing stands at each look, read at once and without a caller, since its owner tells of no
  *    change: a stake, the counsel mark, a withdrawal that waits, what the published record would refuse
  *    (`foreseeEdition` of `slice/publication`), what the project itself sees held or suggested against the case's claims,
+ *    whether something that not all the project may see still tells the end of a duty's law otherwise (`EndUnshown`),
  *    whether the lists and calendars it names are still shipped (`ruleFiles`
  *    there), whether a document that only shows how a rule stood was limited to projects, whether a comment's words or a reader's name were expunged
  *    (`saidExpunged` of `slice/review-copies`), whether whoever prepared the case is an owner still and may see what it
@@ -522,7 +538,7 @@ export const CHECKED: EachOnce<{
   readonly contradiction_undisclosed: CheckedLine<
     ["conflict_acknowledged"],
     ["conflict_moved"],
-    ["conflicts", "acknowledged"]
+    ["conflicts", "acknowledged", "now"]
   >;
   readonly material_not_in_use: CheckedLine<
     [],
@@ -844,14 +860,16 @@ export type CaseNotice =
    *  being highlighted there; whether the other side is one the owner may not see; whether more stands, or may, in a side they
    *  may see than was read; and who acknowledged it. Beside a
    *  record not shown, only the owner can judge that the publisher's words name neither it nor who holds it; and they are
-   *  told that this sentence could point to a source, and that they may leave the finding out instead. */
+   *  told that this sentence could point to a source, and that they may leave the finding out instead. `end` is there for
+   *  an `EndUnshown`. */
   // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
   // canon:kz6rn4 — The disclosure is stated and attributed
   // canon:cg6zej — Publication ceremony
   | {
       readonly notice: "conflict_stated";
       readonly finding: QuestionId;
-      readonly conflict: CandidateId;
+      readonly conflict: CandidateId | EndUnshown;
+      readonly end?: EndToldOtherwise;
       readonly stated: ConflictStated;
       readonly unseen: boolean;
       readonly readInPart: boolean;
@@ -1076,8 +1094,8 @@ export type CaseNotice =
    *  where nothing found does; `thing`, what the case calls it, `null` where it doesn't; and what the case says: that it
    *  ended and by which of its documents (`shown`); that it ended and what shows it, `named` as left out; or only that
    *  something was left out (`others`), since what shows it can't be named, or nothing does. An owner brings it in by
-   *  connecting it to the question. It is of what is open to the whole project alone, and told alike to each owner: of an
-   *  end that only something limited shows them nothing is said. */
+   *  connecting it to the question. It is of what is open to the whole project alone, and told alike to each owner: an
+   *  end that only something limited shows is told as a conflict with a record not shown (`EndUnshown`). */
   // canon:xpbt1b — What would fall due after its source ended is no longer owed
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
   | {

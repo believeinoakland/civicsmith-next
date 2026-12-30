@@ -53,6 +53,7 @@ export const Cases = casesObject({
     const code = await norm(w, { kind: "standard", citation: "MHS 101", detail: {} }, doc);
     const resolution = await norm(w, { issuer: { entity: board }, citation: "Harbour notice 2" }, actDoc);
     const adoption = await wrote(w, recordAdoption, {
+      takes: { whole: true },
       norm: code.id,
       body: null,
       act: { norm: resolution.id },
@@ -63,7 +64,9 @@ export const Cases = casesObject({
     });
     assert.ok(factHeld(w, adoption.id));
     assert.ok(!factHeld(w, adoption.id, w.ctx.bo));
-    const boBinds = value(binds(w.bindings, w.ctx.bo, { norm: code.id, body: board as never, date: "2026-06-01" }));
+    const boBinds = value(
+      binds(w.bindings, w.ctx.bo, { path: null, norm: code.id, body: board as never, date: "2026-06-01" }),
+    );
     assert.ok(!JSON.stringify(boBinds).includes(adoption.id));
     refusedWith(await act(w, withdrawBinding, { fact: adoption.id, reason: "Wrong." }, w.ctx.bo), "fact_unknown");
   },
@@ -87,11 +90,17 @@ export const Cases = casesObject({
       });
       const from = { date: "2025-03-04" };
       const adopting = { norm: code.id, body: null, act: { norm: law.id }, from, detail: { edition: "1987 edition" } };
-      const adopted = async () => wrote(w, recordAdoption, { ...adopting, cites: page(doc, 6), reason: "It passed." });
+      const adopted = async () =>
+        wrote(w, recordAdoption, { takes: { whole: true }, ...adopting, cites: page(doc, 6), reason: "It passed." });
       const [adoption, wrong] = [await adopted(), await adopted()];
       await wrote(w, withdrawBinding, { fact: wrong.id, reason: "Read twice." });
       const imposing = { norm: code.id, body: board, by: { norm: law.id, path: null } };
-      const imposition = await wrote(w, recordImposition, { ...imposing, cites: page(doc, 7), reason: "It says so." });
+      const imposition = await wrote(w, recordImposition, {
+        takes: { whole: true },
+        ...imposing,
+        cites: page(doc, 7),
+        reason: "It says so.",
+      });
       const proposed = async (cites: object, why: string) => {
         const proposal = { imposition: { ...imposing, cites, why } };
         return value(await act(w, proposeToNorms, { request: null, proposal }, w.ctx.assistant)).proposal;
@@ -99,7 +108,12 @@ export const Cases = casesObject({
       const open = await proposed(page(doc, 8), "Clause 88 says so.");
       const taken = await proposed(page(doc, 8), "Clause 88 says so.");
       value(await act(w, setAsideNormsProposal, { proposal: taken, reason: "It binds the harbor alone." }));
-      const accepting = { proposal: taken, taken: { uptake: "as_proposed" }, declaration: null, reason: "It is so." };
+      const accepting = {
+        proposal: taken,
+        taken: { uptake: "as_proposed" },
+        declaration: { takes: { whole: true } },
+        reason: "It is so.",
+      };
       const { made } = value(await act(w, acceptNormsProposal, accepting)).written;
 
       const kept = (words: string) =>
@@ -109,7 +123,8 @@ export const Cases = casesObject({
           .filter((name) => JSON.stringify([...s.storage.sql.exec(`SELECT * FROM "${name}"`)]).includes(words));
       const words = ["page 7", "page 8", "page 9", "2025-03-04", "1987 edition", "Clause 88", "harbor alone"];
       const reads = async () => ({
-        binds: value(binds(w.bindings, w.ctx.ann, { norm: code.id, body: board, date: "2026-06-01" })).answer,
+        binds: value(binds(w.bindings, w.ctx.ann, { path: null, norm: code.id, body: board, date: "2026-06-01" }))
+          .answer,
         whom: value(await act(w, whomItBinds, { norm: code.id })),
         proposals: [
           (await act(w, readProposal, { proposal: open })).ok,
@@ -157,7 +172,12 @@ export const Cases = casesObject({
         const law = await norm(w, { kind: "statute", citation: `Port Act ${day}`, issuer: { entity: board } }, letter);
         const from = { date: day };
         const adopting = { norm: code.id, body: null, act: { norm: law.id }, from, detail: null };
-        const adoption = await wrote(w, recordAdoption, { ...adopting, cites: page(letter, 6), reason: "It passed." });
+        const adoption = await wrote(w, recordAdoption, {
+          takes: { whole: true },
+          ...adopting,
+          cites: page(letter, 6),
+          reason: "It passed.",
+        });
         const imposing = { norm: code.id, body: board, by: { norm: law.id, path: null }, cites: page(letter, 7) };
         const proposal = { imposition: { ...imposing, why: `Clause ${day}` } };
         const proposed = value(await act(w, proposeToNorms, { request: null, proposal }, w.ctx.assistant)).proposal;
@@ -170,7 +190,7 @@ export const Cases = casesObject({
         (await act(w, readProposal, { proposal: proposed })).ok,
       ];
       const answer = () =>
-        value(binds(w.bindings, w.ctx.ann, { norm: code.id, body: board, date: "2026-06-01" })).answer;
+        value(binds(w.bindings, w.ctx.ann, { path: null, norm: code.id, body: board, date: "2026-06-01" })).answer;
       const [shown, hidden] = [
         [true, true, true],
         [false, false, false],
@@ -186,7 +206,7 @@ export const Cases = casesObject({
        *  from the norm's adoptions. */
       const noted = async (ctx = w.ctx.ann) =>
         [
-          value(binds(w.bindings, ctx, { norm: code.id, body: board, date: "2026-06-01" })).removed,
+          value(binds(w.bindings, ctx, { path: null, norm: code.id, body: board, date: "2026-06-01" })).removed,
           value(await act(w, whomItBinds, { norm: code.id }, ctx)).adoptionsRemoved,
         ].map((notes) => notes.map(({ document }) => document));
 
@@ -194,7 +214,11 @@ export const Cases = casesObject({
       assert.deepEqual([answer(), await counts(first), await noted()], ["binds", shown, [[], []]]);
       // It gives way while a member takes a proposal up, so that what they took is no more what stands there.
       w.meanwhile.run = () => givesWay(w, letter, confidence);
-      const accepting = { proposal: first.proposed, taken: { uptake: "as_proposed" }, declaration: null };
+      const accepting = {
+        proposal: first.proposed,
+        taken: { uptake: "as_proposed" },
+        declaration: { takes: { whole: true } },
+      };
       const taking = await act(w, acceptNormsProposal, { ...accepting, reason: "It is so." });
       refusedWith(taking, "proposal_unknown");
       assert.deepEqual([answer(), await counts(first)], ["undetermined", hidden]);
@@ -284,11 +308,18 @@ export const Cases = casesObject({
         await norm(w, { kind: "statute", citation: "Port Act s. 2", period: ended }, other),
       ];
       const by = { norm: law.id, path: null };
-      const imposition = { norm: imposed.id, body: board, by, cites: page(other, 7), reason: "It says so." };
+      const imposition = {
+        takes: { whole: true },
+        norm: imposed.id,
+        body: board,
+        by,
+        cites: page(other, 7),
+        reason: "It says so.",
+      };
       await wrote(w, recordImposition, imposition);
       const removed = (ctx = w.ctx.ann) =>
         [own, imposed].map(({ id }) =>
-          value(binds(w.bindings, ctx, { norm: id, body: board, date: "2026-06-01" })).removed.map(
+          value(binds(w.bindings, ctx, { path: null, norm: id, body: board, date: "2026-06-01" })).removed.map(
             (one) => one.document,
           ),
         );

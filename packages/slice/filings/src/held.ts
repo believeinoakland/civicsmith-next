@@ -319,8 +319,8 @@ export type CiteHeld =
 export type ReasonHeld = {
   readonly for: C.PointedOut["for"];
   readonly by: "list" | "record" | { readonly proposal: WorkProposalId };
-  /** `null` once it is expunged, by the version's act or with its proposal; and of a proposal that is one project's, which
-   *  alone holds it. */
+  /** `null` once it is expunged, by the version's act or with its proposal; and of a machine's
+   *  proposal, which alone holds it. */
   readonly phrase: string | null;
 };
 export type MarkHeld = {

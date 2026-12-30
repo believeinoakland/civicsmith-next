@@ -376,7 +376,7 @@ async function composedOn(
   const evidencePins: readonly EvidencePins[] = [told.pins, creditOf(given.evidencing, draft, credited.of).pins];
   const all: Omit<Pins, "namedTexts"> = {
     ...making.rests,
-    form: 7,
+    form: 8,
     ...(making.judged?.pins(making) ?? { heldBack: [], judgedAlone: [], givenAlone: [] }),
     format: CASE_FORMAT,
     checks: CHECKS_VERSION,

@@ -23,12 +23,12 @@ const why = text("Why it is proposed.");
 export const modelUses = (forces: readonly string[]): Readonly<Record<string, ModelUse>> => ({
   read_norm: {
     purpose:
-      "Read a norm, such as a law, policy, standard or judgment: its portions, their force, whom it binds, and the days it was recorded as still in force. In `whom`, `reliances` are the offices that relied on it for a decision, and `outside` those recorded as outside it: neither says by itself that it binds the office, or that it doesn't. `adoptionsRemoved`, `impositionsRemoved`, `reliancesRemoved` and `outsideRemoved` name a document from which one of those was removed, and the day: say so.",
+      "Read a norm, such as a law, policy, standard or judgment: its portions, their force, whom it binds, and the days it was recorded as still in force. In `whom`, `reliances` are the offices that relied on it for a decision, and `outside` those recorded as outside it: neither says by itself that it binds the office, or that it doesn't. In an adoption and an imposition, `takes` says how much of the norm it takes in: the whole, one part, or, with a null path, a part that isn't recorded. `adoptionsRemoved`, `impositionsRemoved`, `reliancesRemoved` and `outsideRemoved` name a document from which one of those was removed, and the day: say so.",
     args: record("The norm.", { norm }),
   },
   norm_binds_at: {
     purpose:
-      "Find whether a norm bound a body on a date. `removed` names a document from which something that bore on the answer was removed, and the day: say so, and that the answer is what is left.",
+      "Find whether a norm, the whole of it, bound a body on a date. Where only a part of it was taken in, or how much isn't recorded, the answer is undetermined: never say then that the body has to follow it, or didn't. `removed` names a document from which something that bore on the answer was removed, and the day: say so, and that the answer is what is left.",
     args: record("The norm, the body and the date.", {
       norm,
       body: text("The body's entity id."),
@@ -37,7 +37,7 @@ export const modelUses = (forces: readonly string[]): Readonly<Record<string, Mo
   },
   whom_norm_binds: {
     purpose:
-      "Find whom a norm binds. `reliances` are the offices that relied on it for a decision, and `outside` those recorded as outside it: neither says by itself that it binds the office, or that it doesn't. `adoptionsRemoved`, `impositionsRemoved`, `reliancesRemoved` and `outsideRemoved` name a document from which one of those was removed, and the day: say so.",
+      "Find whom a norm binds. `reliances` are the offices that relied on it for a decision, and `outside` those recorded as outside it: neither says by itself that it binds the office, or that it doesn't. In an adoption and an imposition, `takes` says how much of the norm it takes in: the whole, one part, or, with a null path, a part that isn't recorded. `adoptionsRemoved`, `impositionsRemoved`, `reliancesRemoved` and `outsideRemoved` name a document from which one of those was removed, and the day: say so.",
     args: record("The norm.", { norm }),
   },
   what_office_is_outside: {
@@ -100,7 +100,11 @@ export const modelUses = (forces: readonly string[]): Readonly<Record<string, Mo
                   record("By an event.", { event: text("The event's id.") }),
                 ]),
               ),
-              detail: orNull(json("What its kind adds; null for nothing.")),
+              detail: orNull(
+                json(
+                  "What its kind adds; null for nothing. Of a law that takes in a standard: its edition, and as `whole` whether the law takes in all of it unchanged; one part is named in `to` instead.",
+                ),
+              ),
               reason: text("Why the relation holds."),
               proposal: { type: "null" },
             }),

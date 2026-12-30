@@ -30,19 +30,25 @@ const MARCH = { earliest: "2026-03-01", latest: "2026-03-31" };
 const band = (of: string) => ({ value: of, precision: "edtf", zone: ZONE }) as const;
 
 /** A norm in force from one day through another, as a document of its own states it, with a portion 2. */
-async function law(w: World, citation: string, from: string, to: string, kind = "ordinance"): Promise<Norm> {
+async function law(w: World, citation: string, from: string, to: string, more = {}): Promise<Norm> {
   const doc = captured(w);
   const stated = (date: string) => ({ stated: true, date: day(date), cites: page(doc) });
-  const over = { citation, kind, held: { state: "text", text: [page(doc)] } };
+  const over = { citation, held: { state: "text", text: [page(doc)] }, ...more };
   const held = await norm(w, { ...over, period: { start: stated(from), end: stated(to) } });
   await portion(w, held, "2");
   return held;
 }
 const textOf = ({ held }: Norm) => (held.state === "text" ? held.text[0] : undefined) ?? assert.fail("it holds text");
 
-/** Displaces the norm's portion 2, from now until a vote that is far off, by an order in force for the days given. */
-async function displaced(w: World, target: Norm, citation: string, from: string, to: string): Promise<Norm> {
-  const order = await law(w, citation, from, to, "policy");
+/** Displaces the norm's portion 2, from now until a vote that is far off, by an order of the office in force for the days
+ *  given, which binds that office. */
+async function displaced(
+  w: World,
+  target: Norm,
+  office: string,
+  [citation, from, to]: readonly [string, string, string],
+) {
+  const order = await law(w, citation, from, to, { kind: "policy", issuer: { entity: office } });
   const vote = await event(w, "vote", "2030-01-01");
   value(
     await writeOverride(w.policies, w.ctx.ann, {
@@ -59,8 +65,8 @@ async function displaced(w: World, target: Norm, citation: string, from: string,
 const textPath = (_: Norm) => "2" as Parameters<typeof writeOverride>[2]["by"]["path"];
 
 /** The one occurrence, if any, that a meeting on the days given sets off under the norm, or its portion 2. */
-async function setOff(w: World, source: Norm, path: "2" | null, days: string) {
-  const clerk = await entity(w);
+async function setOff(w: World, source: Norm, path: "2" | null, days: string, office: string | null = null) {
+  const clerk = office ?? (await entity(w));
   const trigger = { kind: "event", eventKind: "meeting", entity: clerk };
   const of = { kind: "norm", norm: source.id, path };
   const id = await declared(w, fields(clerk, source, { source: of, trigger, due: OWN_DAY }));
@@ -102,8 +108,9 @@ export const Cases = casesObject({
 
       // Its portion displaced for that week.
       const moved = await law(w, "P.E.B.L. § 202", "2020-01-01", "2030-12-31");
-      await displaced(w, moved, "HSO 7/26", "2026-03-10", "2026-03-16");
-      const apart = await setOff(w, moved, "2", "2026-03");
+      const mover = await entity(w);
+      await displaced(w, moved, mover, ["HSO 7/26", "2026-03-10", "2026-03-16"]);
+      const apart = await setOff(w, moved, "2", "2026-03", mover);
       assert.deepEqual([apart.one?.state, saidOf(apart.one).answer], ["overdue", "undetermined"]);
 
       // In force on neither end, and in force between: it isn't dropped.
@@ -122,7 +129,8 @@ export const Cases = casesObject({
       const w = await world(s);
       at(w, NOW);
       const target = await law(w, "P.E.B.L. § 205", "2020-01-01", "2030-12-31");
-      const order = await displaced(w, target, "HSO 8/26", "2026-02-01", "2026-03-10");
+      const office = await entity(w);
+      const order = await displaced(w, target, office, ["HSO 8/26", "2026-02-01", "2026-03-10"]);
       const repeal = await law(w, "By-law 12", "2020-01-01", "2030-12-31");
       value(
         await writeRelation(w.laws, w.ctx.ann, {
@@ -136,7 +144,7 @@ export const Cases = casesObject({
           proposal: null,
         }),
       );
-      const { id, one } = await setOff(w, target, "2", "2026-03");
+      const { id, one } = await setOff(w, target, "2", "2026-03", office);
       assert.equal(one, undefined);
       const { on } = standsOn(w.obligations, w.ctx.ann, { obligation: id, days: MARCH, occurrence: null });
       for (const text of [order, repeal].map((by) => textOf(by).document)) assert.ok(on.some((id) => id === text));

@@ -1,65 +1,21 @@
 // What a case says of a cited duty whose law had ended before it fell due: by which of its documents that is shown, or that
-// what shows it was left out; what its owners are told; and that nothing is said of an end that the project doesn't see.
+// what shows it was left out; and what its owners are told.
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import type { ChainFinding } from "@civicsmith/slice-case-facts";
-import { drawCaseId } from "@civicsmith/slice-publication";
-import { createEntity } from "@civicsmith/substrate-entities";
-import { declareObligation, occurrencesOf } from "@civicsmith/substrate-obligations";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, SECOND, value, type World } from "@civicsmith/world";
-import { bring, capture, limit } from "@civicsmith/world/intake-capture";
-import { paragraph } from "@civicsmith/world/slice-content";
-import { publicationOf } from "@civicsmith/world/slice-publication";
+import { value, type World } from "@civicsmith/world";
+import { capture } from "@civicsmith/world/intake-capture";
 import * as C from "../../contract.ts";
 import { findingKey } from "../../src/chain.ts";
 import { composerOf } from "../../src/composer.ts";
 import type { State } from "../../src/state.ts";
-import { CODE, composed, drafted, finding, judged, kept, normIn, wants, worded } from "./support.ts";
+import { begun, ENDED, type OnDuty } from "./ended-duty.ts";
+import { judged, kept, wants } from "./support.ts";
 import { checksOf, world } from "./world.ts";
 
-const day = (on: string) => ({ value: on, precision: "day", zone: "America/Los_Angeles" });
 const NOTHING = { rules: [], evidence: [], suggestions: [], events: [], ends: [], others: false, othersAside: false };
-const ENDED = { lastDay: "2026-11-15", exact: true } as const;
 
-/** A finding that rests on a duty due on 1 December, whose law ended on 15 November by the first paragraph of the paper
- *  given, `null` for the law's own; its draft, and the case composed of it as often as is asked. With `isUnlooked` the law
- *  is in a paper that wasn't public and that nobody looked through. */
-async function begun(w: World, paper: string | null, isUnlooked = false) {
-  const { entity: port } = await w.done("ann", createEntity, { kind: "office", label: "Port Office", aliases: [] });
-  const { document: code } = isUnlooked
-    ? await bring(w, CODE)
-    : await capture(w, "https://port.example.gov/code", CODE);
-  const bound = (on: string, document: string) => ({
-    ...{ stated: true, date: day(on), cites: { document, extent: paragraph(0) } },
-  });
-  const period = { start: bound("2020-01-01", code), end: bound(ENDED.lastDay, paper ?? code) };
-  const norm = await normIn(w, code, { period });
-  const { obligation } = await w.done("ann", declareObligation, {
-    clause: "each year",
-    fields: {
-      ...{ modality: "duty", obligor: port, obligee: null, actingFor: null, commitsTo: null },
-      performance: { act: "Inspect every pier", moneyFacts: [], reaches: [] },
-      source: { kind: "norm", norm, path: null },
-      trigger: { kind: "date", date: day("2026-11-01") },
-      due: { basis: "window", date: day("2026-12-01") },
-      ...{ exceptions: [], enforcer: null, observers: [], matter: null, reported: [] },
-      ...{ delegation: null, reviews: null, focus: null },
-    },
-  } as never);
-  const asOf = `${new Date(w.clock.now()).toISOString().slice(0, 19)}Z`;
-  const { occurrences } = await w.done("ann", occurrencesOf, { obligation, asOf, from: null, to: null });
-  const occurrence = occurrences[0]?.key ?? assert.fail("the duty has no occurrence");
-  const question = await finding(w, [{ target: { kind: "occurrence", obligation, occurrence } } as never]);
-  const draft = await drafted(w, [question], isUnlooked ? [] : [code]);
-  const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
-  const compose = async (more: Readonly<Record<string, unknown>> = {}) => {
-    await w.pass(SECOND);
-    return composed(w, draft, { as }, "ann", { ...worded(question), ...more });
-  };
-  return { question, code, compose };
-}
-type OnDuty = Extract<ChainFinding["legs"][number], { readonly occurrence: unknown }>;
 /** What the case says of the duty's end, and of what it leaves out; what its owner is told of that; and its own faults of
  *  either kind. */
 async function said(w: World, made: C.CaseComposed) {
@@ -159,18 +115,4 @@ export const Cases = casesObject({
         faults: [],
       });
     },
-
-  // canon:yw3b6b — A hidden project answers as an id that names nothing
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
-  "of an end that only a paper limited to another project shows nothing is said, to its owner neither": async (
-    state,
-    env,
-  ) => {
-    const w = world(state, env);
-    const { document: paper } = await bring(w, "The code ends on November 15.");
-    const { compose } = await begun(w, paper);
-    await limit(w, paper, [DUES]);
-    await w.settle();
-    assert.deepEqual(await said(w, await compose()), { ended: undefined, leftOut: NOTHING, told: [], faults: [] });
-  },
 });

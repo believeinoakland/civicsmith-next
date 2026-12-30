@@ -565,8 +565,11 @@ function targetReading(
   // Two definitions are never judged equal: a stated one is said to differ.
   const definition: TargetReading["definition"] = !threshold.definitionStated ? "no_definition_stated" : "differs";
   const day = lastDay(period);
+  // Nothing shows that the target stands in the portion named, so the whole is asked.
   const answer =
-    day === null ? null : binds(state.bindings, ctx, { norm: threshold.norm, body: threshold.body, date: day });
+    day === null
+      ? null
+      : binds(state.bindings, ctx, { norm: threshold.norm, path: null, body: threshold.body, date: day });
   const { norm, body } = threshold;
   const read = (reading: TargetReading["reading"]) => ({
     target: { norm, body, definition, reading },
@@ -593,7 +596,8 @@ export function targetRemoved(
   if (threshold === null || !("norm" in threshold) || date === null) return {};
   if (bundlesGaveWay(state.record, ctx).size === 0) return { targetRemoved: [] };
   const force = inForce(state.norms, ctx, { ...threshold, date });
-  const bound = target === null ? null : binds(state.bindings, ctx, { norm: target.norm, body: target.body, date });
+  const bound =
+    target === null ? null : binds(state.bindings, ctx, { norm: target.norm, path: null, body: target.body, date });
   const [ofForce = [], ofBound = []] = [force.ok ? force.value.removed : [], bound?.ok ? bound.value.removed : []];
   return { targetRemoved: oneEach([...ofForce, ...ofBound]) };
 }

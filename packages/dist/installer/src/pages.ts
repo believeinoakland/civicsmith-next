@@ -1,4 +1,7 @@
-// Serving the installer's page and its files, as whoever builds the installer gives them.
+// Serving the installer's page and its files, as its build carries them (`InstallerBuild.page`).
+import type { ReadFile } from "@civicsmith/dist-bundler";
+import { kindOf } from "./kinds.ts";
+import { INSTALLER_PATHS } from "./paths.ts";
 
 /** What every one of them carries: the page runs and is styled by this address's own files alone, stands in no other
  *  site's page, speaks to nobody but the installer, and sends no form anywhere. */
@@ -23,19 +26,21 @@ const GUARDS = {
   "cross-origin-opener-policy": "same-origin",
 } as const;
 
-export type PageFile = { readonly type: string; readonly body: string | Uint8Array<ArrayBuffer> };
-/** The page as it is written (`pageHtml` of `ui/shell`), and each file it asks for, by its address. */
-export type PageFiles = { readonly page: string; readonly files: ReadonlyMap<string, PageFile> };
+/** The addresses that the page draws, and its place among the files. */
+const DRAWN: readonly string[] = [INSTALLER_PATHS.install, INSTALLER_PATHS.update];
+export const PAGE = "index.html";
 
-/** The addresses that the page draws. */
-const DRAWN: readonly string[] = ["/"];
-
-export function pagesOf({ page, files }: PageFiles): (request: Request) => Promise<Response | null> {
+/** Takes how the page's files are read, and answers a request for one, or `null` where there is none at its address. */
+export function pagesOf(read: ReadFile): (request: Request) => Promise<Response | null> {
   return async (request) => {
-    const { pathname: path } = new URL(request.url);
-    const file = DRAWN.includes(path) ? { type: "text/html; charset=utf-8", body: page } : files.get(path);
-    if (file === undefined) return null;
-    const headers = { ...GUARDS, "content-type": file.type, "cache-control": "no-cache" };
-    return new Response(request.method === "HEAD" ? null : file.body, { headers });
+    const { pathname } = new URL(request.url);
+    const place = DRAWN.includes(pathname) ? PAGE : pathname.slice(1);
+    // The page stands at its two addresses alone.
+    const body = place === PAGE && !DRAWN.includes(pathname) ? null : await read(place);
+    if (body === null) return null;
+    const kind = kindOf(place);
+    const type = kind.startsWith("text/") ? `${kind}; charset=utf-8` : kind;
+    const headers = { ...GUARDS, "content-type": type, "cache-control": "no-cache" };
+    return new Response(request.method === "HEAD" ? null : (body as Uint8Array<ArrayBuffer>), { headers });
   };
 }

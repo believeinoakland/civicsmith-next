@@ -40,11 +40,18 @@ async function acts(w: World) {
   const law = await norm(w, { issuer: { entity: board } }, doc);
   const standard = await norm(w, { kind: "standard", citation: "MHS 101" });
   const adopting = { norm: standard.id, body: null, act: { norm: law.id }, cites, detail: null, reason };
-  const imposing = { norm: standard.id, body: board, by: { norm: law.id, path: null }, cites, reason };
+  const imposing = {
+    takes: { whole: true },
+    norm: standard.id,
+    body: board,
+    by: { norm: law.id, path: null },
+    cites,
+    reason,
+  };
   return {
     doc,
     standard,
-    adopt: () => act(w, recordAdoption, { ...adopting, from: { date: "2025-01-01" } }),
+    adopt: () => act(w, recordAdoption, { takes: { whole: true }, ...adopting, from: { date: "2025-01-01" } }),
     impose: () => act(w, recordImposition, imposing),
     propose: () => act(w, proposeToNorms, proposed(doc), w.ctx.assistant),
   };

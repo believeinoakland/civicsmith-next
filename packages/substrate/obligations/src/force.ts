@@ -1,25 +1,29 @@
 // Whether what an obligation rests on was in force on the day that sets an occurrence off, and what that answer rests on.
 // A norm or an order is asked of its own day, and never of the day of the reading; practice, a dependency, a
 // recommendation and a contract's clause are held as what they are, and never said to be in force or not.
+import type { PortionPath } from "@civicsmith/found-passages";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHeld, purgedBundle } from "@civicsmith/kernel-record";
 import {
   type InForceAnswer,
   knownThroughOf,
+  type Norm,
   type NormId,
   normOf,
   overridesAt,
+  type Relation,
   relationsAt,
   versionInForce,
 } from "@civicsmith/substrate-norms";
 import { eventOf, limitedTo, seenOrGone } from "@civicsmith/substrate-time";
 import type { InForceRead, ObligationFields } from "../contract.ts";
 import { attestedIn } from "./behind.ts";
+import { bindingBehind, type NormSource, type Owed } from "./displaced.ts";
 import { actsOn, endingNorms, endReader } from "./ended.ts";
 import { type Gone, goneSeen, inForceOn, periodOf, turnsOf } from "./held.ts";
 import { type DatedBy, datedBeside, datedBy, eventSeen, idsIn, type Rests } from "./rests.ts";
-import { canonical, isObject } from "./shapes.ts";
+import { addDays, canonical, isObject } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 import { isToldTo, type Reader, type Told, toldIn, toldStill } from "./whom.ts";
 
@@ -30,12 +34,39 @@ export type Days = { readonly earliest: string | null; readonly latest: string |
  *  asked (`yes`); it is known not to have been, on every day that may be (`no`); or that can't be told (`unsure`). */
 export type Force = { readonly read: InForceRead; readonly holds: "yes" | "no" | "unsure" };
 
-type NormSource = Extract<ObligationFields["source"], { readonly kind: "norm" | "court" }>;
 const isNorm = (source: ObligationFields["source"]): source is NormSource =>
   source.kind === "norm" || source.kind === "court";
 
+/** The same overrides are told on every date. */
+const ANY_DAY = "2000-01-01";
+/** The norms that override what an obligation rests on, on some day or other, in whichever version of it, as the call sees
+ *  them. */
+function overriding(state: ObligationsState, ctx: CallContext, { norm, path }: NormSource): readonly NormId[] {
+  const found = [...endingNorms(state, ctx, norm).keys()].flatMap((id) => {
+    const over = overridesAt(state.norms, ctx, { norm: id, path, date: ANY_DAY });
+    return over.ok ? over.value.map(({ override }) => override.by.norm) : [];
+  });
+  return [...new Set(found)];
+}
+
+/** The days on which what a source answers whoever owes by it may turn, in order: its own (`turnsOf`), and, where something
+ *  overrides it, those on which it may turn whether that binds them. An adoption gives no day of its own, so each stretch is
+ *  then asked at its end too, by the eve of the next. */
+function turnsFor(
+  state: ObligationsState,
+  ctx: CallContext,
+  source: NormSource,
+  obligor: Owed["obligor"],
+): readonly string[] {
+  const own = turnsOf(state, ctx, source);
+  const by = obligor === null ? [] : overriding(state, ctx, source);
+  if (obligor === null || by.length === 0) return own;
+  const eves = own.filter((day) => day > "0001-01-01").map((day) => addDays(day, -1));
+  return [...new Set([...own, ...eves, ...by.flatMap((one) => bindingBehind(state, ctx, one, obligor).days)])].sort();
+}
+
 /** The days on which a source is asked, for several that one thing may fall on: the first, the last and each between on
- *  which its answer may turn (`turnsOf`), so that what holds on these holds on all; of an end left open, none. */
+ *  which its answer may turn (`turnsFor`), so that what holds on these holds on all; of an end left open, none. */
 // canon:84kats — An imprecise date is held as a band, graded, and never guessed
 const daysAsked = ({ earliest, latest }: Days, turns: () => readonly string[]): readonly string[] =>
   earliest === null || latest === null || earliest === latest
@@ -58,11 +89,8 @@ export type ForceReader = ((days: Days) => Force) & { readonly ended: ReturnType
 // canon:shee42 — "In force" is the held norm's or order's answer on the date; practice, a dependency and a recommendation are held as what they are
 // canon:smaexf — An obligation under a contract's clause is read as held under the contract, with the contract's period beside it
 // canon:8ghvb1 — Undetermined is a first-class answer
-export function forceReader(
-  state: ObligationsState,
-  ctx: CallContext,
-  fields: Pick<ObligationFields, "source">,
-): ForceReader {
+export function forceReader(state: ObligationsState, ctx: CallContext, { source, obligor }: Owed): ForceReader {
+  const fields = { source, obligor };
   const period = periodOf(state, ctx, fields);
   const memo = new Map<string, InForceRead>();
   const on = (day: string): InForceRead => {
@@ -71,9 +99,8 @@ export function forceReader(
     return read;
   };
   let turns: readonly string[] | null = null;
-  const { source } = fields;
   const over = (days: Days): Force => {
-    const asked = daysAsked(days, () => (turns ??= isNorm(source) ? turnsOf(state, ctx, source) : []));
+    const asked = daysAsked(days, () => (turns ??= isNorm(source) ? turnsFor(state, ctx, source, obligor) : []));
     const reads = (asked.length === 0 ? ["0001-01-01", "9999-12-31"] : asked).map(on);
     const [one] = reads as [InForceRead, ...InForceRead[]];
     const answers = reads.flatMap((read) => ("answer" in read ? [read] : []));
@@ -117,11 +144,14 @@ export const withSight = (ctx: CallContext, projects: "all" | readonly string[])
 /** What an in-force answer of a norm on the days turns on, as the call sees it: the documents that say it, those that date
  *  an event it goes by among them; the norms, and what else it names, by their ids; and the events. Of several days it
  *  turns on each answer that the norm gives over them (`daysAsked`), whichever of these is told. Where it is said, or
- *  isn't, that the source had ended, `withEnd` adds all that this is told by (`endReader`). */
+ *  isn't, that the source had ended, `withEnd` adds all that this is told by (`endReader`). An override that wasn't over
+ *  counts though the source was in force, since it was then put aside for whoever owes, and with it all by which it is told
+ *  whether its norm binds them (`bindingBehind`). Of one that was over, what ended it counts: whoever doesn't see that
+ *  reads the source as displaced still. */
 export function forceBehind(
   state: ObligationsState,
   ctx: CallContext,
-  source: ForceRests["source"],
+  { source, obligor }: { readonly source: NormSource; readonly obligor: Owed["obligor"] },
   read: InForceRead,
   days: Days,
   withEnd = false,
@@ -134,8 +164,9 @@ export function forceBehind(
   const beside: string[] = [];
   const events = new Set<string>();
   if (!("answer" in read)) return { documents, norms: beside, events: [] };
-  const dates = daysAsked(days, () => turnsOf(state, ctx, source));
-  const reads = dates.length < 2 ? [read] : [read, ...dates.map((day) => inForceOn(state, ctx, { source }, day, null))];
+  const dates = daysAsked(days, () => turnsFor(state, ctx, source, obligor));
+  const reads =
+    dates.length < 2 ? [read] : [read, ...dates.map((day) => inForceOn(state, ctx, { source, obligor }, day, null))];
   const every = reads.flatMap((one) => ("answer" in one ? [[canonical(one.answer), one.answer] as const] : []));
   const answers = [...new Map(every).values()];
   const isUnsure = answers.some(({ answer }) => answer === "undetermined");
@@ -154,10 +185,18 @@ export function forceBehind(
     const own = versionInForce(state.norms, ctx, { norm: source.norm, date });
     for (const { id } of own.ok ? own.value.laterVersions : []) norms.add(id);
   }
-  for (const id of norms) {
+  const [displacing, leading] = [new Set<NormId>(), new Set<NormId>()];
+  const listed = new Map<string, readonly Norm[]>();
+  /** The portions by which each norm overrides, imposes or adopts, `null` where what was done to any part counts. */
+  const portionsBy = new Map<NormId, (PortionPath | null)[]>();
+  const takePortion = (norm: NormId, path: PortionPath | null): void => {
+    portionsBy.set(norm, [...(portionsBy.get(norm) ?? []), path]);
+  };
+  /** What says when a norm was in force, by its bounds and by the relations on it that count. */
+  const takeNorm = (id: NormId, counts: (relation: Relation, norm: Norm) => boolean): void => {
     beside.push(id);
     const norm = normOf(state.norms, ctx, id);
-    if (!norm.ok) continue;
+    if (!norm.ok) return;
     for (const bound of [norm.value.period.start, norm.value.period.end])
       if (bound.stated) {
         if ("event" in bound) events.add(bound.event);
@@ -165,26 +204,67 @@ export function forceBehind(
       }
     const relations = relationsAt(state.norms, ctx, id, "temporal");
     for (const relation of relations.ok ? relations.value : []) {
-      const { id: fact, from, to, cites, effective } = relation;
-      const isTold = isUnsure || boundBy.has(fact) || (withEnd && actsOn(relation, id, source.path));
-      if (to.norm !== id || !isTold) continue;
+      const { from, to, cites, effective } = relation;
+      if (to.norm !== id || !counts(relation, norm.value)) continue;
       documents.push(cites.document);
       beside.push(from.norm);
       if (effective !== null && "event" in effective) events.add(effective.event);
     }
+  };
+  for (const id of norms) {
+    takeNorm(id, (one, norm) => isUnsure || boundBy.has(one.id) || (withEnd && actsOn(one, norm, source.path)));
     if (knownBy.size > 0) {
       const known = knownThroughOf(state.norms, ctx, id);
       for (const one of known.ok ? known.value : []) if (knownBy.has(one.id)) documents.push(one.source.document);
     }
-    if (source.path === null || !isDisplaced) continue;
     for (const date of dates) {
       const over = overridesAt(state.norms, ctx, { norm: id, path: source.path, date });
-      for (const { override } of over.ok ? over.value : []) {
+      for (const { override, own, ends } of over.ok ? over.value : []) {
+        const ended = ends.filter((one) => one.ended === "yes");
+        const isOver = own === "not_in_force" || ended.length > 0;
+        const { by } = override;
+        takePortion(by.norm, by.path);
+        if (own === "not_in_force") leading.add(by.norm);
+        for (const one of ended)
+          if ("event" in override.until) events.add(one.by);
+          else leading.add(one.by as NormId);
+        if (isOver && !isDisplaced) continue;
+        if (!isOver) displacing.add(by.norm);
         documents.push(override.cites.document);
-        beside.push(override.by.norm);
+        beside.push(by.norm);
         if ("event" in override.until) events.add(override.until.event);
       }
     }
+  }
+  for (const by of obligor === null ? [] : displacing) {
+    const binding = bindingBehind(state, ctx, by, obligor as NonNullable<Owed["obligor"]>);
+    documents.push(...binding.documents);
+    for (const event of binding.events) events.add(event);
+    for (const id of binding.norms) leading.add(id);
+    // By which section one is imposed, taken in or adopted: what displaces that counts, and a later version or a correction
+    // of the law, by which it isn't known whether that section says so still.
+    for (const { norm, path } of binding.provisions) {
+      takePortion(norm, path);
+      for (const id of endingNorms(state, ctx, norm, listed).keys()) leading.add(id);
+      const over = overridesAt(state.norms, ctx, { norm, path, date: ANY_DAY });
+      for (const { override, ends } of over.ok ? over.value : []) {
+        documents.push(override.cites.document);
+        leading.add(override.by.norm);
+        takePortion(override.by.norm, override.by.path);
+        for (const { by: end } of ends)
+          if ("event" in override.until) events.add(end);
+          else leading.add(end as NormId);
+      }
+    }
+  }
+  // Whether one of these was in force by then is asked of it whole, or of the portion by which it does what it does.
+  for (const id of leading) {
+    takeNorm(
+      id,
+      (one, norm) => one.to.path === null || (portionsBy.get(id) ?? []).some((path) => actsOn(one, norm, path)),
+    );
+    const known = knownThroughOf(state.norms, ctx, id);
+    for (const one of known.ok ? known.value : []) if (one.withdrawn === null) documents.push(one.source.document);
   }
   const dated = [...events].sort().flatMap((id) => {
     const event = eventOf(state.time, ctx, id);

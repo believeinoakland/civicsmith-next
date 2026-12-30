@@ -51,6 +51,7 @@ export const NORM_BINDING_PACKAGE: PackageDeclaration<MeaningScope> = Object.fre
   dependsOn: Object.freeze([
     named("@civicsmith/kernel-grammar"),
     named("@civicsmith/kernel-store"),
+    named("@civicsmith/kernel-dimension"),
     named("@civicsmith/kernel-ops"),
     named("@civicsmith/kernel-record"),
     named("@civicsmith/kernel-scheduler"),
@@ -161,6 +162,7 @@ export const parseRecordAdoption = parser<Args<typeof C.recordAdoption>>({
   act: "any",
   cites: "any",
   from: "any",
+  takes: "any",
   detail: "any",
   reason: "text",
 });
@@ -170,6 +172,7 @@ export const parseRecordImposition = parser<Args<typeof C.recordImposition>>({
   norm: "text",
   body: "text",
   by: "any",
+  takes: "any",
   cites: "any",
   reason: "text",
 });

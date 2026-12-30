@@ -908,7 +908,13 @@ export const Cases = casesObject({
         "undetermined",
       );
       const reason = "The board took it up.";
-      const adopted = await wrote(w, recordAdoption, { norm: pledge.id, detail: null, reason, ...adopting });
+      const adopted = await wrote(w, recordAdoption, {
+        takes: { whole: true },
+        norm: pledge.id,
+        detail: null,
+        reason,
+        ...adopting,
+      });
       const made = await wrote(w, createCalculation, asked);
       assert.deepEqual(made.target?.reading, { binds: true, met: "not_met" });
       refusedWith(await act(w, readCalculation, { calculation: made.id }, w.ctx.bo), "calculation_unknown");
@@ -936,6 +942,7 @@ export const Cases = casesObject({
       const minutes = await attested(w, voted.id, "2020-02-01", true);
       const reason = "The board is held to it.";
       await wrote(w, recordAdoption, {
+        takes: { whole: true },
         norm: adopted.id,
         body: harbour,
         act: { event: voted.id },
@@ -961,7 +968,14 @@ export const Cases = casesObject({
         detail: null,
       });
       const by = { norm: law.id, path: null };
-      await wrote(w, recordImposition, { norm: imposed.id, body: harbour, by, cites: text, reason });
+      await wrote(w, recordImposition, {
+        takes: { whole: true },
+        norm: imposed.id,
+        body: harbour,
+        by,
+        cites: text,
+        reason,
+      });
       for (const { id } of [dated, adopted, imposed]) {
         const made = await wrote(w, createCalculation, targetArgs(part, whole, id));
         assert.deepEqual(made.target?.reading, { binds: true, met: "not_met" });

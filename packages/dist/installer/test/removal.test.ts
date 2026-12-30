@@ -21,7 +21,7 @@ const IMAGES = ["harbor-browser-browser", "harbor-keyholder-codex"];
 const GATEWAYS = ["harbor-ai", "harbor-search"];
 const STORES = ["harbor-captured", "harbor-published"];
 
-/** The registry of an account as unit 8 will reach it. */
+/** The registry of an account, as a removal asks it. */
 function kept(names: string[]): ImagesKept {
   return {
     names: async () => ({ ok: true, value: [...names] }),
@@ -29,6 +29,7 @@ function kept(names: string[]): ImagesKept {
       names.splice(names.indexOf(name), 1);
       return { ok: true, value: null };
     },
+    clear: async () => ({ ok: true, value: true }),
   };
 }
 const removes = async (by: ByLeave): Promise<Pick<Removed, "gone" | "left">> => {
@@ -79,7 +80,7 @@ test("a removal says what goes for good, and takes all of that and nothing else"
     [[...strange].sort(), stays],
     [
       ["harbor", "harbor-notes", "harbor-photos", "harbor-sheet-worker-sheets"],
-      { providers: ["Far AI"], gateways: [] },
+      { providers: ["Far AI"], gateways: [], containersUnseen: false },
     ],
   );
 
@@ -153,7 +154,8 @@ test("without leave for gateways they are named and left, and what can't be read
   const by: ByLeave = { permission: declining(), reach: cloud.reach, release: RELEASE, images: kept([]) };
   const said = await removalOf(by, OF);
   assert.ok(said.ok);
-  assert.deepEqual([said.value.gateways, said.value.stays], [[], { providers: [], gateways: GATEWAYS }]);
+  const { gateways, stays } = said.value;
+  assert.deepEqual([gateways, stays], [[], { providers: [], gateways: GATEWAYS, containersUnseen: false }]);
 
   const reach = {
     ...cloud.reach,

@@ -1,6 +1,8 @@
 // Removing what may not be held: words of an action's dates and of what was proposed for it, here; words of the action
 // and its letters, in the same commit, by `slice/action`; and the copies that packages above keep of those, by them.
+import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import { type CallContext } from "@civicsmith/kernel-ops";
+import { forgetsWords } from "@civicsmith/kernel-passages";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import {
   append,
@@ -11,6 +13,7 @@ import {
   sql,
   type Transaction,
 } from "@civicsmith/kernel-store";
+import { type Uptake, type WordsForgetter, withoutFreeWords } from "@civicsmith/kernel-work";
 import {
   ACTION_TEXT_MAX,
   type ActionId,
@@ -19,12 +22,13 @@ import {
   deedsOf,
   expungeActionWords,
 } from "@civicsmith/slice-action";
+import { ACTION_FREE_WORDS, PRODUCED_BY } from "./declare.ts";
 import { Eyes, isToldOf } from "./eyes.ts";
 import { SLOTS } from "./held.ts";
-import { proposalsOfGone } from "./proposals.ts";
-import { actRefused, isSession, type State } from "./state.ts";
+import { proposalsOfGone, tellingTo } from "./proposals.ts";
+import { actRefused, isSession, runIn, type State } from "./state.ts";
 import { DEED, PROPOSAL, PROPOSED, UNDER_HOLD, WORDS } from "./tables.ts";
-import { accept, inField, must, refuse, textOf } from "./values.ts";
+import { accept, inField, jsonOf, must, refuse, textOf } from "./values.ts";
 import { did, put, wordsRefused } from "./write.ts";
 
 type Named =
@@ -44,6 +48,7 @@ type Of = {
  *  gone already are found by the act that wrote them, and passed over later. */
 function located(eyes: Eyes, what: readonly Named[]): ReadonlyMap<string, Of> | { readonly nothing: string } {
   const { state, ctx } = eyes;
+  const told = tellingTo(state, ctx);
   const found = new Map<string, Of>();
   const of = (action: string): Of => {
     const held = found.get(action) ?? { dates: new Map(), proposals: new Map(), acts: new Set(), entries: new Set() };
@@ -54,8 +59,12 @@ function located(eyes: Eyes, what: readonly Named[]): ReadonlyMap<string, Of> | 
     typeof action === "string" && eyes.sight(action) !== null ? action : null;
   for (const one of what) {
     if ("proposal" in one) {
-      const [row] = state.rows(sql`SELECT action, project FROM ${PROPOSAL} WHERE proposal = ${one.proposal}`);
-      const action = row === undefined || !isToldOf(ctx, row) ? null : seen(row.action);
+      const [row] = state.rows(
+        sql`SELECT p.*, d.content, d.why, d.made FROM ${PROPOSAL} p LEFT JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.proposal = ${one.proposal}`,
+      );
+      // Of one whose words went already it is told by its project alone.
+      const isTold = row !== undefined && (row.content === null ? isToldOf(ctx, row) : told(row) !== null);
+      const action = isTold ? seen(row.action) : null;
       if (action === null) return { nothing: one.proposal };
       of(action).proposals.set(one.proposal, textOf(row?.project));
     } else if ("proposalsOfGone" in one) {
@@ -202,3 +211,31 @@ export async function expungeRun(
   }
   return accept({ expunged: true as const });
 }
+
+/** Removes the free words of what one run proposed, by the hold's answer for the whole team, since what they rest on is
+ *  another thing than their action: of one open all of it, or why; of one decided on what a member didn't make their own,
+ *  and why it was set aside. */
+// canon:2fvj3r — Expunging
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const forgetActionWords = (state: State): WordsForgetter =>
+  forgetsWords({
+    store: state.given.store,
+    producedBy: PRODUCED_BY,
+    forget: (tx, { by, from }, rows) => {
+      for (const row of runIn(
+        tx,
+        sql`SELECT * FROM ${PROPOSED} WHERE proposal IN (SELECT proposal FROM ${PROPOSAL} WHERE machine = 1 AND by_actor = ${by} AND at >= ${from})`,
+      )) {
+        const [key, held] = [{ proposal: String(row.proposal) }, jsonOf<JsonValue>(row.content)];
+        const left = withoutFreeWords(
+          ACTION_FREE_WORDS,
+          held,
+          row.made === null ? null : jsonOf<Uptake<JsonValue>>(row.made),
+        );
+        if (left === null) rows.take(PROPOSED, key);
+        else if (left !== held || row.why !== null)
+          rows.put(PROPOSED, key, row, { content: canonicalJson(left), why: null });
+      }
+    },
+  });

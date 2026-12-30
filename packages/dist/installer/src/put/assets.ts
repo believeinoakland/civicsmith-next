@@ -3,17 +3,10 @@ import type { OpenRelease, ProgramName, ReleasedFile } from "@civicsmith/dist-bu
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { at, type Failed } from "../cloudflare/call.ts";
 import { nameOf } from "../cloudflare/names.ts";
+import { endingOf, kindOf } from "../kinds.ts";
 import { isFields, listIn, textIn } from "../read.ts";
 import { type Stop, stop } from "../work/ends.ts";
 import type { Work } from "../work/work.ts";
-
-/** What a browser is told that a file is, by its ending. */
-const KINDS: Readonly<Record<string, string>> = {
-  ...{ html: "text/html", js: "text/javascript", mjs: "text/javascript", css: "text/css", json: "application/json" },
-  ...{ svg: "image/svg+xml", png: "image/png", ico: "image/x-icon", webp: "image/webp", woff2: "font/woff2" },
-  ...{ txt: "text/plain", wasm: "application/wasm", webmanifest: "application/manifest+json", map: "application/json" },
-};
-const endingOf = (path: string): string => /\.([a-z0-9]+)$/.exec(path)?.[1] ?? "";
 
 /** The name by which Cloudflare knows a file's bytes, which it keeps with the kind they were sent as: so two files of the
  *  same bytes and another ending have two. */
@@ -59,7 +52,7 @@ export async function sendAssets(
       if (file === undefined) return stop("cloudflare_refused");
       const bytes = await fileOf(release, file);
       if (!(bytes instanceof Uint8Array)) return bytes;
-      const type = KINDS[endingOf(file.path)] ?? "application/octet-stream";
+      const type = kindOf(file.path);
       body.append(keyOf(file), new Blob([base64(bytes)], { type }), keyOf(file));
     }
     const sent = await permission.ask(reach, `${at`/accounts/${account}/workers/assets/upload`}?base64=true`, {

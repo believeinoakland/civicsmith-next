@@ -325,9 +325,9 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
       const one = act === null ? null : acknowledgedAct(making.state, making.project, act);
       if (one === null) return [];
       const acknowledged = { by: one.by, at: one.at };
-      return [
-        { finding: asQuestion(finding), conflict: candidate as never, stated: says, unseen, readInPart, acknowledged },
-      ];
+      const apart = making.endsApart.find(({ key, question }) => key === candidate && question === finding);
+      const its = { conflict: candidate as never, ...(apart === undefined ? {} : { end: apart.end }) };
+      return [{ finding: asQuestion(finding), ...its, stated: says, unseen, readInPart, acknowledged }];
     }),
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
   conflicts_not_looked_for: (noticing) => {

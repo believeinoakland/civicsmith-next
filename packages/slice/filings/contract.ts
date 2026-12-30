@@ -247,6 +247,7 @@ import type {
 } from "@civicsmith/kernel-store";
 import type {
   DraftMark,
+  FreeWords,
   OpenProposal,
   OpenProposalsAsked,
   ProposalHeld,
@@ -347,6 +348,7 @@ import {
   checkOwnWords as checkOwnWordsImpl,
   compareCopy as compareCopyImpl,
   expungeFromFilings as expungeFromFilingsImpl,
+  FILINGS_FREE_WORDS as FILINGS_FREE_WORDS_IMPL,
   FILINGS_MAX as FILINGS_MAX_IMPL,
   FILINGS_PACKAGE as FILINGS_PACKAGE_IMPL,
   FILINGS_PAGE_MAX as FILINGS_PAGE_MAX_IMPL,
@@ -696,7 +698,7 @@ export type SentenceUnknown = "sentence_unknown";
  *  lists held for the text's language, which a profile may extend, none being held here of words that a rule was broken,
  *  which are refused and not pointed out, so that `asserts_breach` is a profile's phrase or a proposal; or, for a name, by one the record holds among those
  *  who acted; or because somebody who looked the text through proposed it, labeled the assistant's work where it is
- *  (`machine`). Whoever pointed it out, the member resolves it. */
+ *  (`machine`), with why as its `phrase`, a text of nothing where none is given or told. Whoever pointed it out, the member resolves it. */
 // canon:fbybmj — Sentences that read as assertions are pointed out before approval, from a list of phrasings for each language
 // canon:n32n8k — In testimony prepared as the team's act, a sentence stating a policy position is pointed out for removal
 // canon:xnx12s — A notice or demand asks only for what the rule requires, the remedy and the legal routes, and the system drafts nothing for the team's benefit
@@ -1249,6 +1251,10 @@ export type FilingsProposal = {
     readonly why: string;
   }[];
 };
+/** Where a machine's own words stand in what it proposes (`FreeWords` of `kernel/work`, and the rule of its head): why,
+ *  beside the sentence, which may be a text of nothing. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const FILINGS_FREE_WORDS: FreeWords = FILINGS_FREE_WORDS_IMPL;
 /** What the work is asked about: a version of a text. */
 export type FilingsAsk = { readonly text: string; readonly version: number };
 /** The kind of work by which a member has a text looked through. */
@@ -1266,7 +1272,8 @@ export const askForFilings: Op<
 /** Takes a proposal on a text that can still be revised, and holds it apart, labeled the machine's where the assistant
  *  sent it. It shows on each version of the text that has the sentence, until a member resolves it there, and is never
  *  set aside (rule: how a sentence stands). The assistant's shows, and holds an approval back, only for a call that sees
- *  the project its run is over; why it proposes goes into no version, and what it was resolved for stays resolved as a
+ *  the project its run is over, and why it proposes, only for one that may see all that the run had read; that goes into
+ *  no version, and what it was resolved for stays resolved as a
  *  member who isn't told of it gives the mark back. Admitted to a member's session and to the assistant. */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
@@ -1358,7 +1365,7 @@ export const actionOfFiling: (filings: Filings, bundle: Id<string>) => ActionId 
  *  expungings that went on under a hold, or while none could be asked, in order, those of an act of
  *  `slice/action-dates` that emptied a file here and those that followed a document's among them, for
  *  `slice/litigation-holds` (`registerRemovedUnderHold`): `over` is the text, the template, or the document whose file
- *  gave way, that the hold was asked of, by which whoever placed it is found. Internal: it applies no sight. */
+ *  gave way, that the hold was asked of, and `null` where a machine's own words went, since something its run had read did, by which whoever placed it is found. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const filingsExpungedUnderHold: (
   filings: Filings,

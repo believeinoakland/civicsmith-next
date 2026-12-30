@@ -6,7 +6,7 @@
     "types": ["node"],
     "lib": ["es2023", "dom", "dom.iterable"]
   },
-  "include": ["contract.ts", "src/**/*.ts"],
+  "include": ["contract.ts", "src/**/*.ts", "maker/**/*.ts"],
   "references": [
     {
       "path": "../../app/plane"
@@ -25,6 +25,9 @@
     },
     {
       "path": "../../slice/public-read"
+    },
+    {
+      "path": "../../ui/assets"
     },
     {
       "path": "../../ui/shell"

@@ -9267,6 +9267,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.due-date.one-hour": { en: "1 hour" },
   "screen.due-date.one-month": { en: "1 month" },
   "screen.due-date.one-year": { en: "1 year" },
+  "screen.due-date.other-rule": { en: "The other rule:" },
   "screen.due-date.outside": { en: "Outside the limits" },
   "screen.due-date.outside-match": { en: "A member had matched something to it:" },
   "screen.due-date.outside-says": {
@@ -9301,6 +9302,12 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.due-date.set-by-dependency": { en: "It has to come before something else. It is no deadline the law sets." },
   "screen.due-date.set-by-law": { en: "A law or an order sets this deadline." },
+  "screen.due-date.source-changed-in-part": {
+    en: "because by then a part of the rule, or a larger part that holds this one, was changed or repealed, or may have been. No page can change yet what is recorded here to rest on a part of the rule that wasn't.",
+  },
+  "screen.due-date.source-displaced": {
+    en: "because another rule took its place, or may have, and it isn't known whether that one was in force by then, reaches this part of the rule and binds this office",
+  },
   "screen.due-date.source-moved": {
     en: "because by then the rule was, or may have been, renumbered or moved to another place in the code. Its own page says where it went. No page can change yet what is recorded here to rest on it there.",
   },
@@ -10292,10 +10299,10 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.standard.benchmark-for": { en: "Benchmark, not binding on" },
   "screen.standard.binds-parts": {
-    en: "It also binds the departments and offices of a body that made or adopted it, but not one recorded as outside it.",
+    en: "What a body made or adopted of it binds its departments and offices too, but not one recorded as outside it.",
   },
   "screen.standard.binds-parts-adopted": {
-    en: "It also binds the departments and offices of a body that adopted it, but not one recorded as outside it.",
+    en: "What a body adopted of it binds its departments and offices too, but not one recorded as outside it.",
   },
   "screen.standard.body": { en: "The body" },
   "screen.standard.body-help": { en: "The office or public body it is about." },
@@ -10447,6 +10454,13 @@ const INSIDE_SCREEN_WORDS = {
   "screen.standard.outside-only": { en: "Only these kinds of rule" },
   "screen.standard.outside-source": { en: "The passage that shows it is outside" },
   "screen.standard.overridden-by": { en: "Overridden by" },
+  "screen.standard.part-changed": {
+    en: "because a part of it, or something it may be part of, was changed or repealed by then, or may have been, so it isn't known whether it still read then as it does here.",
+  },
+  "screen.standard.part-changed-on": { en: "What changed:" },
+  "screen.standard.part-text": {
+    en: "If the part you need didn't change, cite that part: only one that the rule's page lists, since no page can add one yet. Otherwise add the text of the day, and record that it amends this one, whole, from the day it changed.",
+  },
   "screen.standard.party-none": { en: "who it commits isn't recorded" },
   "screen.standard.past-current": { en: "because the copy says what was in force only up to" },
   "screen.standard.places": { en: "Where was it looked for?" },
@@ -10517,9 +10531,25 @@ const INSIDE_SCREEN_WORDS = {
   "screen.standard.taken-in-binds": {
     en: "Whoever that law binds has to follow this too, while that law is in force.",
   },
+  "screen.standard.taken-in-binds-part": {
+    en: "Whoever that law binds has to follow that provision too, while that law is in force. By that law, nothing says that they have to follow the rest.",
+  },
   "screen.standard.taken-in-unread": {
     en: "Whether a law takes it in could not be read just now, so it can't be told whether anybody else is bound.",
   },
+  "screen.standard.taken-in-untold": {
+    en: "So it can't be told by that law whether anybody has to follow any one provision of it.",
+  },
+  "screen.standard.takes-adopted": { en: "How much of it was adopted?" },
+  "screen.standard.takes-all": { en: "the whole of it" },
+  "screen.standard.takes-help": { en: "Where it was more than one provision, record each by itself." },
+  "screen.standard.takes-law": { en: "How much of it does that law make binding?" },
+  "screen.standard.takes-needed": { en: "Say how much of it." },
+  "screen.standard.takes-only": { en: "only provision {path}" },
+  "screen.standard.takes-provision": { en: "Only provision {path}, as it stands" },
+  "screen.standard.takes-unknown": { en: "how much of it isn't recorded" },
+  "screen.standard.takes-untold": { en: "Something else, or it can't be told how much" },
+  "screen.standard.takes-whole": { en: "The whole of it, with nothing left out or changed" },
   "screen.standard.text": { en: "The passage that holds its text" },
   "screen.standard.text-not-held": { en: "because your team doesn't hold its text" },
   "screen.standard.that-version": { en: "The version that was in force" },
@@ -12573,6 +12603,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.sentence-at": { en: "Sentence {n}" },
   "screen.case.sentence-needed": { en: "Write a sentence first." },
   "screen.case.set-aside": { en: "Set aside" },
+  "screen.case.duty-otherwise": {
+    en: "Something that not everyone in the project may see says otherwise of whether, or when, the law or the order behind this duty had ended. The case says only that a record it doesn't show contradicts the finding.",
+    protected: true,
+  },
   "screen.case.side-unseen": {
     en: "A record that you may not see says otherwise. The case says that much, and nothing about that record.",
     protected: true,
