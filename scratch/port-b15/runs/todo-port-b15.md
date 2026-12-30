@@ -31,3 +31,6 @@
 - 3a+3b BUILDER going on sm-b15-aside-screens (item 1249)
 - 8b READ AGAIN by Port: p19/b14-binds/findings-port-2.md, two to mend in norm-binding/src/binding.ts (283-290 high, 415 middle), small ones, and nz5rje4tv too. NEXT free slot: fresh worker mends, then writes case-checks (left.md) once br-joint-34 is on main, with 5c's gate on the same branch if small-p34-1 is in
 - 1244 SOUND 1250c5851 (read by me); PR opened: p19/b15-contrary/pr.num. 8b mender going (then case-checks if br-joint-34 is in)
+- 1285 MERGED (1244)
+- FOR ARCH #33 when it writes: 1278, 1282 (1243), 1285 (1244) merged; 12mkqr narrowed; 1235 r.1 stands but for a member's answer of ANOTHER claim; a member's answer with NO claim counts by its legs again (departs from what #32 confirmed in (c)); a thing held against another claim no longer decides on this one; 1248, 1249 ours
+- duties step 2 BUILT 519c8eaf5 (1248), blind reader going. One NEEDLESS run told by its builder (obligations' suite: reran before reading all failures): rule added to worker.md; tell Bob plainly

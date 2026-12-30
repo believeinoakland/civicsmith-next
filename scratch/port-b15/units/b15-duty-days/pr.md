@@ -40,7 +40,7 @@ Unit 5d of like cases, step 2, by `docs/engineering/slices/port/owed/like-cases-
 
 **Notices.** `nzsa10zvv` and `n2j97jjcy` are met.
 
-**Seen and run.** RAN_HERE The types of all 114 packages that use a changed contract, biome, package keys, `canon merged --dry-run` (no notice). The page was looked at in Chromium at 1280 and 390 pixels, over made-up answers and not over the running program: a duty met with two possible days, a match taken back on a duty whose closed days aren't known, one withdrawn before its day, and the act of taking back. No page threw or was wider than the screen.
+**Seen and run.** `pnpm check` of the six packages passes, on the code where it last changed. Three cases expected what this changes: a call of `matchOccurrence` with nothing named is no longer malformed, and a payment hidden from a member no longer takes a deadline from their list; and two mistakes in a new case were mended. Checked beside: The types of all 114 packages that use a changed contract, biome, package keys, `canon merged --dry-run` (no notice). The page was looked at in Chromium at 1280 and 390 pixels, over made-up answers and not over the running program: a duty met with two possible days, a match taken back on a duty whose closed days aren't known, one withdrawn before its day, and the act of taking back. No page threw or was wider than the screen.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
