@@ -33,6 +33,7 @@ export const AT = {
   matter: ["app", "matter", ":subject", ":within"],
   document: ["app", "document", ":subject", ":within"],
   timeline: ["app", "timeline", ":subject", ":within"],
+  start: ["app", "start-action", ":subject"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 
 /** Where a determination is made: for a project, or from a question. */

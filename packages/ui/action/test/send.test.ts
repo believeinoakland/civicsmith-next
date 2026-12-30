@@ -2,7 +2,9 @@
 // browser.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { lineTold, printed } from "../src/outgoing.ts";
 import { startAndSend as screen } from "../src/send.ts";
+import { accountOf } from "../src/text-prepare.ts";
 import { EMPTY_TEXT, type Text } from "../src/text-seen.ts";
 import { marksFor } from "../src/text-sentences.ts";
 import { CARRIED, drawn, OWN, page, STATED, whole, words, yes } from "./drawn.ts";
@@ -209,4 +211,34 @@ test("what was said of a sentence goes on only while the words have it, and a re
     ["Write to us.", true],
   ]);
   assert.deepEqual(kept("The city closed 40 reports, we heard. Write to us."), [["Write to us.", true]]);
+});
+
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+test("no member writes what Civicsmith states, in a blank or in an account begun from the record", () => {
+  const blank = (value: string) => ({ name: "statement", value, from: value === "" ? [] : ["DETR-1"] });
+  const changing = (value: string) =>
+    shown(
+      letter({ blanks: [blank(value)], words: { act: "FA-1", words: "{{statement}}", gone: null, drafted: null } }),
+      { memory: { changing: true, version: 1 } },
+    );
+  assert.ok(changing(STATED).says("screen.send.blank-statement"));
+  assert.ok(!changing(STATED).says("screen.send.blank-instead"));
+  assert.ok(changing("").says("screen.send.statement-none"));
+  const point = (name: string, says: string) => ({ point: name, says, cites: [], grade: null });
+  const points = [point("act", "The award was made."), point("statement", STATED)];
+  const begins = (value: string) => accountOf({ points, blanks: [blank(value)] } as never);
+  assert.equal(begins(STATED), "The award was made.\n\n{{statement}}");
+  assert.equal(begins(""), "The award was made.");
+});
+
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+test("a letter that rests on another team's finding says whether it is shown to be theirs, and that they declared no stake", () => {
+  const work = {
+    ...{ team: "Eastside", case: "CASE-1", edition: 2, acceptedAt: AT, shown: "key_not_listed" },
+    says: { identity: { stake: null }, matterStake: "stake_none" },
+  };
+  const what = { discloses: "another_team", finding: {}, work };
+  const told = lineTold(printed({ line: "discloses", what } as never, String));
+  assert.ok(told.includes("The team does not list the key it was signed with."));
+  assert.ok(told.endsWith("That team has declared nothing that it has at stake."));
 });

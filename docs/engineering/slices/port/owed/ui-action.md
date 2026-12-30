@@ -21,14 +21,14 @@ Its eight screens: the Action dashboard, Start an action, Request records, Start
 - A kind of action goes by its `label` (`n17t11jda`), on Project too, and a law offered tells on what day it was read (`bases`; `n66sn2186`).
 - What was asked for and is not done stands beside the buttons of `ask_about_action`, `ask_for_filings` and `ask_for_theories`, as [`asked-work.md`](../../contracts/asked-work.md) part 3 has it on other pages.
 - The file of a counsel packet names no member but as its stamp does, and gives no reason why a rule has no statement or a blank no value, as `exportPacket` of `slice/counsel-packets` promises of its text.
+- `ui/matter`, from [`br-10f.md`](br-10f.md): an action is attached to the stage an escalation stands at, after what would refuse it, with the purposes of the last stage; who oversees the office that acted stands beside it, with what went of that (`n5w88mr6x`; what went beside a stage proposed and beside a date stood there already); what the places know to file, by risk, at the stage of legal tools; the replies are judged; and an action is started from there.
+- A letter: nobody writes in the blank that holds Civicsmith's statements, and an account begun from the record has that blank in place of their words; each statement names its determination and the documents it was worked out from; what is told of another team's finding says whether it is shown to be theirs, and tells a stake declared as none from one that wasn't found.
 
 ## Owed by others
 
 - `slice/action-dates` `beforeStarting`: of a statement that can't go on an action it gives the code alone (`no_statement`), and not which statement or why, which `judgeStated` of `slice/action` tells in its facts. The page says the ways on for all of them alike.
 
 ## Owes
-
-- With `ui/matter`, from [`br-10f.md`](br-10f.md): what was removed beside the offices that oversee and a stage proposed (`n5w88mr6x`); attaching an action to a stage, judging a reply, and "Start a letter".
 
 - Of `slice/counsel-packets`: removing the words of a version of a packet or of a theory proposed (`expungeFromPackets`), which the canon gives to no act of Brief counsel; and proposing a theory as a member (`proposeTheory`), since a member writes it into the packet.
 - Help me write this, on Brief counsel: as below.

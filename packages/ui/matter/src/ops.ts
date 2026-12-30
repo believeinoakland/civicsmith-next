@@ -4,6 +4,8 @@ import type * as review from "@civicsmith/intake-review";
 import type * as text from "@civicsmith/intake-text";
 import type * as authority from "@civicsmith/kernel-authority";
 import type * as instance from "@civicsmith/kernel-instance";
+import type * as actions from "@civicsmith/slice-action";
+import type * as actionDates from "@civicsmith/slice-action-dates";
 import type * as breaches from "@civicsmith/slice-breach-effects";
 import type * as preparation from "@civicsmith/slice-case-preparation";
 import type * as content from "@civicsmith/slice-content";
@@ -48,6 +50,8 @@ type Owned = Pick<typeof review, "heldDocument"> &
   > &
   Pick<typeof answers, "askForMissing" | "lay" | "leaveOut" | "readBeforeLaying" | "readNormAnswers" | "sayOfSums"> &
   Pick<typeof inquiry, "personsNamed"> &
+  Pick<typeof actions, "actionKinds" | "correspondence"> &
+  Pick<typeof actionDates, "actions"> &
   Pick<
     typeof breaches,
     "consequencesOf" | "endCure" | "linkCure" | "recordConsequence" | "reviseConsequence" | "stateAddressed"
@@ -55,12 +59,15 @@ type Owned = Pick<typeof review, "heldDocument"> &
   Pick<
     typeof pursued,
     | "answerStage"
+    | "attachAction"
+    | "beforeAttaching"
     | "beforeEscalating"
     | "changePursuit"
     | "declineToEscalate"
     | "endEscalation"
     | "escalationHistory"
     | "escalations"
+    | "evaluateResponse"
     | "expungeFromEscalation"
     | "openEscalation"
     | "readEscalation"
@@ -92,9 +99,13 @@ type Owned = Pick<typeof review, "heldDocument"> &
 
 /** Every op of these screens, by the name its contract exports it under. */
 export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
+  actionKinds: opRef("action_kinds"),
+  actions: opRef("actions"),
   answerStage: opRef("answer_stage"),
   askForComparison: opRef("ask_for_comparison"),
   askForMissing: opRef("ask_for_missing"),
+  attachAction: opRef("attach_action"),
+  beforeAttaching: opRef("before_attaching"),
   beforeEscalating: opRef("before_escalating"),
   beginDetermination: opRef("begin_determination"),
   calculationsOf: opRef("calculations_of"),
@@ -103,6 +114,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   comparisonFrom: opRef("comparison_from"),
   consequencesOf: opRef("consequences_of"),
   contentOfDocument: opRef("content_of_document"),
+  correspondence: opRef("correspondence"),
   courtNotice: opRef("court_notice"),
   declineToEscalate: opRef("decline_to_escalate"),
   determinations: opRef("determinations"),
@@ -110,6 +122,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   endEscalation: opRef("end_escalation"),
   escalationHistory: opRef("escalation_history"),
   escalations: opRef("escalations"),
+  evaluateResponse: opRef("evaluate_response"),
   eventsFor: opRef("events_for"),
   expungeFromDeterminations: opRef("expunge_from_determinations"),
   expungeFromEscalation: opRef("expunge_from_escalation"),

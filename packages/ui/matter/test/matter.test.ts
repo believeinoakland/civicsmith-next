@@ -6,6 +6,8 @@ import * as review from "@civicsmith/intake-review";
 import * as text from "@civicsmith/intake-text";
 import * as authority from "@civicsmith/kernel-authority";
 import * as instance from "@civicsmith/kernel-instance";
+import * as actions from "@civicsmith/slice-action";
+import * as actionDates from "@civicsmith/slice-action-dates";
 import * as breaches from "@civicsmith/slice-breach-effects";
 import * as preparation from "@civicsmith/slice-case-preparation";
 import * as content from "@civicsmith/slice-content";
@@ -174,6 +176,8 @@ test("each op is named as its owner names it", () => {
     ...imported,
     ...inquiry,
     ...answers,
+    ...actions,
+    ...actionDates,
     ...breaches,
     ...organisations,
     ...text,
@@ -865,12 +869,15 @@ const pursuit = (
     declines = [],
     history = [],
     back = NO,
+    beside = [],
   }: {
     readonly refusedFor?: readonly string[];
     readonly stands?: string;
     readonly declines?: readonly object[];
     readonly history?: readonly object[];
     readonly back?: object;
+    /** What the stage it stands at asks for besides. */
+    readonly beside?: readonly object[];
   } = {},
 ) => ({
   whether: yes({ stands, declines }),
@@ -885,11 +892,80 @@ const pursuit = (
             yes({ of: "history", is: { items: history, next: null } }),
             yes({ of: "left", is: { given: null, each: [] } }),
             yes({ of: "back", is: { given: null, each: [back] } }),
+            yes({ of: "beside", is: { given: null, each: beside } }),
           ],
   }),
 });
 const readingOf = (reading: unknown): unknown => (reading as { readonly value: unknown }).value;
 const FOLLOWED = codeWord("rule-questions", "followed");
+
+// canon:jytemd — A member attaches a breach action to its escalation with a reason, only at stage 2, 5 or 7, and once
+// canon:8fq4m4 — At stage 7 each attachment states one of five purposes and a pursued norm, and requests to the wrong office are refused
+// canon:tnxf4b — The removal of cited material is never silent
+test("an action is attached where the stage takes one, once nothing refuses it, beside who oversees the office", () => {
+  const acting = (stage: string, attaching: object | null = null, judged: object = {}) =>
+    matterOn(
+      {},
+      OWN,
+      attaching === null ? {} : { attaching: { escalation: "ESCL-1", purpose: "", ...attaching } },
+      HARM,
+      {
+        ...pursuit(escalation({ stage })),
+        attach: yes({
+          given: null,
+          each: [
+            yes({ items: [{ action: "ACTN-1", name: { words: "Notice on the rent" } }], next: null }),
+            yes({
+              given: { refusedFor: [], office: null, overseers: [], withheld: false, removed: [], ...judged },
+              each: [],
+            }),
+          ],
+        }),
+      },
+    );
+  assert.ok(acting("notification").says("screen.matter.attach"));
+  assert.ok(!acting("clock").says("screen.matter.attach") && acting("clock").says("screen.matter.start-letter"));
+  const open = acting("notification", { action: "ACTN-1" });
+  assert.ok(open.acts.includes("attach_action") && open.says("screen.matter.overseen-by-none"));
+  const refused = acting("notification", { action: "ACTN-1" }, { refusedFor: ["not_the_office"] });
+  assert.ok(refused.says("refusal.not_the_office.says") && !refused.acts.includes("attach_action"));
+  const removed = [{ went: "passage", document: "INFO-9", on: "2026-10-01" }];
+  assert.ok(acting("notification", { action: "ACTN-1" }, { removed }).says("screen.subject.removed-from-letter"));
+  const last = (purpose: string) => acting("political_accountability", { action: "ACTN-1", purpose });
+  assert.ok(last("").says("escalation.audit_request") && !last("").acts.includes("attach_action"));
+  assert.ok(last("audit_request").acts.includes("attach_action"));
+});
+
+// canon:jd70fs — At stage 4 a member evaluates each response, with a reason, and evaluations are never edited
+test("only the office's own replies are judged, each named, and none where nothing came back", () => {
+  const at = { value: "2026-10-04", precision: "day", zone: "America/Los_Angeles" };
+  const reply = { entry: "CORR-2", is: "received", saidBy: "addressee", stands: true, at, decided: null };
+  const letters = yes({ items: [reply, { ...reply, entry: "CORR-3", saidBy: { other: "ENT-9" } }], next: null });
+  const judging = (stage: string) =>
+    matterOn(
+      {},
+      OWN,
+      {},
+      HARM,
+      pursuit(escalation({ stage, unjudged: ["CORR-2"] }), { beside: stage === "clock" ? [] : [letters] }),
+    );
+  assert.ok(!judging("clock").acts.includes("evaluate_response"));
+  const { fields, view } = judging("response_evaluation");
+  const { any } = fields.find(({ name }) => name === "replies-e-seen")?.takes as {
+    readonly any: readonly { readonly value: string }[];
+  };
+  assert.deepEqual(
+    any.map(({ value }) => value),
+    ["CORR-2"],
+  );
+  const { args } = givenTo<{ readonly args: (given: object) => unknown }>(view, "evaluate_response");
+  const finds = (found: string) => args({ chosen: () => found, ticked: () => ["CORR-2"], reason: "It refused." });
+  assert.deepEqual(finds("none"), { missing: "screen.matter.judge-none-named" });
+  assert.deepEqual(finds("denied"), {
+    ...{ escalation: "ESCL-1", seen: "e-seen", found: "denied", responses: ["CORR-2"] },
+    reason: { words: "It refused.", drafted: null },
+  });
+});
 
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
 // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach

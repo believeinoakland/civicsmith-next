@@ -23,6 +23,7 @@ import {
   undetermined,
   type View,
 } from "@civicsmith/ui-shell";
+import { actingShown, judgingShown } from "./acting.ts";
 import { clockShown } from "./clocks.ts";
 import { endedShown, endingShown, pursuedShown } from "./ending.ts";
 import { type Known, type MatterView, pursuitOn } from "./matter-seen.ts";
@@ -60,7 +61,7 @@ const STAGES = [
 ] as const satisfies readonly Escalation["stage"][];
 type Change = Extract<Taken<"changePursuit">["change"], string>;
 
-/** An action, by what it is: its own page opens from here once a screen opens actions. */
+/** An action, by what it is: its name leads to its own page. */
 const actionNamed = (id: string): View => {
   const name = said("screen.matter.an-action");
   return thing({ kind: "action", id, name, card: [name] });
@@ -289,6 +290,7 @@ function escalationShown(view: MatterView, known: Known, escalation: Escalation,
   const { state: stands, stageSince, breach, edges, by, at, why, with: whose, removed, withheld } = escalation;
   const [isOpen, isEnded] = [stands === "open", stands === "ended"];
   const isOn = isOpen || stands === "suspended";
+  const { things } = pursuitOn(view);
   return layout(
     "stack",
     stagesShown(escalation),
@@ -322,7 +324,9 @@ function escalationShown(view: MatterView, known: Known, escalation: Escalation,
               ...edges.map((edge) => edgeShown(view, escalation, edge, takesPart)),
             ),
     attachedShown(view, escalation, known),
+    isOn && takesPart ? actingShown(view, escalation, things) : null,
     repliesShown(escalation),
+    isOn && takesPart ? judgingShown(view, escalation) : null,
     isOn ? endingShown(view, escalation, takesPart) : null,
     takesPart ? changing(view, escalation) : null,
     historyShown(view),

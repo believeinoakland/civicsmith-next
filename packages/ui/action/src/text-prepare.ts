@@ -523,7 +523,7 @@ const marksOf = (points: Before["points"], words: string): readonly Mark[] =>
 /** The words that an account begins with: each point as the record has it. Of Civicsmith's statements it has the blank, once,
  *  where the action carries any, since the team's own words never say what those do. */
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
-const accountOf = ({ points, blanks }: Before): string => {
+export const accountOf = ({ points, blanks }: Pick<Before, "points" | "blanks">): string => {
   const carries = blanks.some(({ name, value }) => name === "statement" && value !== null && value !== "");
   const says = points.map((one) => (one.point !== "statement" ? one.says : carries ? "{{statement}}" : null));
   return [...new Set(says)].filter((one) => one !== null).join("\n\n");

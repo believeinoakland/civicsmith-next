@@ -1,6 +1,7 @@
 // What is read of whether the team pursues what the evidence shows here, and of the escalation where there is one.
 
 import { type Ask, each, look, type Reading, refreshed, taken } from "@civicsmith/ui-shell";
+import { askBeside, type BesideRead } from "./acting-seen.ts";
 import { LISTED } from "./choosing-seen.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { type Rule, ruleKey } from "./rule-seen.ts";
@@ -30,7 +31,8 @@ type OfEscalation =
   | { readonly of: "it"; readonly is: With<Answer<"readEscalation">> }
   | { readonly of: "history"; readonly is: Answer<"escalationHistory"> }
   | { readonly of: "left"; readonly is: LeftOut }
-  | { readonly of: "back"; readonly is: { readonly each: readonly Reading<Back>[] } };
+  | { readonly of: "back"; readonly is: { readonly each: readonly Reading<Back>[] } }
+  | { readonly of: "beside"; readonly is: BesideRead };
 /** Those of the determination, the newest first; and of the newest, all that is read. */
 export type Escalations = {
   readonly given: Answer<"escalations">;
@@ -88,7 +90,7 @@ export function namedBefore(back: Reading<Back> | undefined, one: Pick<Rule, "no
   const { determination, norms } = back.value.given.determination;
   return isLeftOut(norms, one) ? namedBefore(back.value.each[0], one) : String(determination);
 }
-/** One escalation, whole; with the acts on it, and the rules that its determination leaves out. */
+/** One escalation, whole; with the acts on it, the rules that its determination leaves out, and what its stage asks for. */
 export const askEscalation = (escalation: string): readonly Ask<OfEscalation>[] => [
   taken(
     withThings(refreshed(look(OPS.readEscalation, { escalation })), namedByEscalation),
@@ -105,6 +107,7 @@ export const askEscalation = (escalation: string): readonly Ask<OfEscalation>[] 
     ]),
     (is): OfEscalation => ({ of: "back", is }),
   ),
+  taken(askBeside(escalation), (is): OfEscalation => ({ of: "beside", is })),
 ];
 const listOf = (determination: string): Ask<Answer<"escalations">> =>
   look(OPS.escalations, { project: null, determination, stage: null, state: null, after: null, limit: LISTED });
