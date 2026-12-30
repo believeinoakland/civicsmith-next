@@ -87,9 +87,8 @@ export const Cases = casesObject({
       assert.deepEqual([answers(followed.its), isAsked(followed.its)], [["binds", "in_force_undetermined"], true]);
 
       const wrong = await imposing("Harbour Act s. 6");
-      await made("statute", "Harbour Act s. 6", ["2010-01-01", "2023-12-31"], {
-        ...{ supersedes: wrong.law.id, corrects: true },
-      });
+      // One that starts on the same day corrects it.
+      await made("statute", "Harbour Act s. 6", ["2010-01-01", "2023-12-31"], { supersedes: wrong.law.id });
       assert.deepEqual([answers(wrong.its), isAsked(wrong.its)], [["binds", "in_force_undetermined"], true]);
 
       const taken = await code("MHS 7");
