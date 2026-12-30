@@ -17,7 +17,7 @@ const LIST = [
   ["slice/case-check-forms"],
   ["slice/case-checks", "turned", "telling", "told-left-out", "named-in-accounts", "left-out", "supported", "chosen", "moved", "judging", "told", "after", "beneath"],
   ["slice/case-preparation", "agreeing"],
-  ["slice/success-records", "act-told", "for-cases", "moved", "outcomes", "whole"],
+  ["slice/success-records", "uncarried", "act-told", "for-cases", "moved", "outcomes", "whole"],
   ["slice/litigation-holds"], ["slice/action-dates"], ["slice/escalation"],
   ["slice/case-signing", "signing"],
   ["slice/filings"], ["slice/plans"], ["slice/plan-replies"], ["slice/counsel-packets"],

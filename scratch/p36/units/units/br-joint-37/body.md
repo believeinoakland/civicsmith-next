@@ -1,4 +1,4 @@
-Four things in one, so that the packages they share are checked once: the action plan's screen (item 1262), wizards (item 1263), a member's claim of a breach taken out of the actions (item 1270), and a rule read on every day of an act on which it may turn (item 1268). Each can be ruled on by itself. Where a part says that the session decided something, or gives a reading, none of that is Bob's words.
+Five things in one, so that the packages they share are checked once: the action plan's screen (item 1262), wizards (item 1263), a member's claim of a breach taken out of the actions (item 1270), a rule read on every day of an act on which it may turn (item 1268), and a new Civicsmith that knows its team from its founder's claim on (notice `naabq7n28`). Each can be ruled on by itself. Where a part says that the session decided something, or gives a reading, none of that is Bob's words.
 
 # 1. The action plan (item 1262)
 
@@ -70,13 +70,31 @@ Nobody says any more, by an action, that a rule was broken, nor gives a ground f
 Of an act known only to a month or a year, whether its rule was in force, or another applied in its place, was asked on the first and the last day alone. A rule overridden from April to June read firmly in force "in 2024", and the office could be said not to have followed it. It is asked now on each day on which that may turn, and is not known where two days differ. No such day, nor how many there are, is kept, logged or shown.
 
 - `slice/norm-answers`: the rule, what overrode it, and the other laws of its list. Two flaws besides: a portion's own repeal is no longer lost where another paper doesn't count in the project; and an override displaces a rule only for an office that the overriding norm binds. Where nobody recorded whether it does, that isn't known, and the outcome is undetermined. A portion that was renumbered isn't read as ended either where another paper doesn't count (item 1266).
+- An order that displaces a rule is itself judged by what counts in the project, its own repeal too, and a section that went on elsewhere as the whole law ended isn't read as ended (both in `slice/norm-answers`).
 - `slice/success-records`: what stood only between the two days is among what a determination rests on. Of a portion, so is what was done to one that holds it or lies in it, as the repeal of section 5 for 5(a), and not what was done to section 6 (`portionRelation`, item 1266); and, where the answer names another version, what overrides or ends the same portion there.
 - `slice/determinations`: a record that told of a day between, taken back and entered anew, voids a held check. A rule named by a portion is marked as changed once one that holds it, or lies in it, is amended, repealed or overridden, or the day of an amendment or a repeal moves, and never for one beside it. Where the numbering doesn't settle whether one lies in the other, it is marked. Its contract is 1.5 KB shorter, in comments alone.
 - `ui/matter`: the form no longer keeps back a rule since another overrode it by its own answer; it says that this holds where that one applies to the office, and the program tells when it is asked.
 
+- **By what counts in the project alone:** whether a rule, a law of its list or an order was in force is said for certain only where the papers that count there say it too. Another version that only another project's paper ended is read beside the rule, and an office isn't told to be free of a rule where only such a paper dates what may bind it.
+- **Portions:** what ended or moved section 5 did so to 5(a). Where a part of the portion was changed, or what holds it amended, or the numbering doesn't tell, it isn't known whether it stood. *Tradeoff:* a rule of which a small part was repealed reads undetermined until somebody names the part that the act is judged by.
+
 **Reading.** A reading, not Bob's words, for Arch: what a member is shown as the norm's own answer (`NormThen`) still says "overridden", whomever the overriding policy binds, while the outcome beside it goes by the office.
 
-It closes `nhqchj493`. `n98e54kzd` stays open until `substrate/norm-binding` gives the days on which a law that imposes a rule was in force. `nh6e832yy` stays open too: a repeal of section 5 doesn't end 5(a) in the answers yet, which `substrate/norms` gives.
+It closes `nhqchj493`. `n98e54kzd` stays open until `substrate/norm-binding` gives the days on which a law that imposes a rule was in force. `nh6e832yy` stays open too: the outcome has a repeal of section 5 end 5(a) now, but the norm's own answer, as a member is shown it (`substrate/norms`), and its duties don't yet.
+
+# 5. A new Civicsmith knows its team (notice `naabq7n28`)
+
+A new Civicsmith learns which team it is as its founder claims it (notice `naabq7n28`). Until now nothing outside the tests recorded the team, so a claimed copy read as not set up for good, and could sign no case and no complete copy.
+
+The founder's claim now records the short name chosen at the install (`STORE_NAME`) as the team, in the claim's own transaction. A claim that fails records nothing. A start or an update never records it (`462r48`), and a recorded team never changes (`km2fmf`).
+
+Decisions, each with its tradeoff:
+- **In the claim, not at the first start.** A copy waiting for a team's record to be put back has to hold nothing. Against: until it is claimed, a copy can't say which team it is.
+- **By a seam.** `kernel/members` offers `registerFoundingAct`, `kernel/instance` offers `recordTeamAtClaim`, and `app/plane` joins them. Neither kernel package imports the other, and there is no moment at which a copy is claimed and its team isn't recorded. Against: two more contract items. Calling the op after the claim needs none, but a stop between the two would leave the team unrecorded.
+- **`record_team` stays,** for an administrator of a copy claimed before this. Against: no screen offers it; none is installed anywhere.
+- **The name is read at every start** by the grammar of a team's short name, which is the same as that of a store's name, so nothing that started before is refused.
+
+The tests no longer record the team by hand. New cases: `claimed-team` in `kernel/instance` and `app/plane`, `founding-act` in `kernel/members`.
 
 # For the canon
 
@@ -85,7 +103,7 @@ It closes `nhqchj493`. `n98e54kzd` stays open until `substrate/norm-binding` giv
 - Item 1270: nothing is asked of the canon here. The second form of `7tkt9r`, a proposed determination that a member agreed to, isn't built.
 - Item 1268: whether `NormThen` stays the norm's own answer, whomever the overriding policy binds (`q8750j`; the reading in part 4).
 
-Who must act is said in `docs/engineering/slices/port/owed/`: `ui-plans.md`, `ui-wizards.md`, `br-claim-out.md`, `br-every-day.md`.
+Who must act is said in `docs/engineering/slices/port/owed/`: `ui-plans.md`, `ui-wizards.md`, `br-claim-out.md`, `br-every-day.md`, `br-record-team.md`.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

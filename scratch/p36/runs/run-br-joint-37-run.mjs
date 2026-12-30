@@ -2,13 +2,15 @@
 // `once`, lowest first, and only when all of them pass each package's one check. After a failure nothing more begins.
 // `plan` as its argument prints what each rests on and runs nothing.
 import { spawn } from "node:child_process";
-import { appendFileSync, createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 const root = "/home/user/br-joint-37", out = "/tmp/claude-0/s/970101132441/scratchpad/p19/units/br-joint-37/runs";
 mkdirSync(out, { recursive: true });
 const LIST = [
-  ["slice/norm-answers", "between", "moved"],
+  ["kernel/instance", "claimed-team"],
+  ["kernel/members", "founding-act"],
+  ["slice/norm-answers", "ended", "imposed", "between", "moved"],
   ["slice/determinations", "between", "parts"],
-  ["slice/success-records", "between", "parts"],
+  ["slice/success-records", "ended", "between", "parts"],
   ["slice/action-keeping", "claims"],
   ["slice/action", "relied", "stating", "carrying", "changing", "above"],
   ["slice/action-dates", "proposed", "readers"],
@@ -23,7 +25,7 @@ const LIST = [
   ["ui/matter", "plan-kept", "plan-laid", "plan", "matter"],
   ["ui/projects", "projects"],
   ["ui/settings"], ["ui/home"], ["ui/interface"],
-  ["app/plane", "library", "program"],
+  ["app/plane", "library", "claimed-team", "program", "assistant"],
 ];
 const file = `${out}/state.json`, done = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
 const log = (s) => appendFileSync(`${out}/progress.txt`, `${new Date().toISOString().slice(11, 19)} ${s}\n`);
@@ -67,6 +69,11 @@ if (process.argv[2] === "plan") {
   process.exit(0);
 }
 let failed = false;
+/** Two at once, and one alone while joint 36's runner is at work on this machine. */
+const isOther = () => readdirSync("/proc").some((one) => {
+  try { return /^\d+$/.test(one) && readFileSync(`/proc/${one}/cmdline`, "utf8").startsWith("node\0") && readFileSync(`/proc/${one}/cmdline`, "utf8").includes("run-br-joint-36-run"); } catch { return false; }
+});
+const room = () => (isOther() ? 1 : 2);
 /** The new and changed files of a package. */
 async function files([name, ...all]) {
   for (const one of all) if (failed || !(await once(name, one))) { failed = true; return; }
@@ -82,7 +89,7 @@ async function phase(isDone, work) {
   for (;;) {
     const left = LIST.filter((one) => !isDone(one) && !running.has(one[0]));
     // None begins beneath which something is left, or that rests on what is running.
-    const next = failed || running.size >= 2 ? undefined
+    const next = failed || running.size >= room() ? undefined
       : left.find(([name]) => LIST.every((other) => isDone(other) || other[0] === name || !rests[name].has(other[0])));
     if (next !== undefined) { running.set(next[0], work(next).finally(() => running.delete(next[0]))); continue; }
     if (running.size === 0) break;

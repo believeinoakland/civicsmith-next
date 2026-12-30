@@ -50,3 +50,17 @@
 06:55:49 slice/case-checks once moved passed
 06:57:21 slice/case-checks once judging FAILED 1
 06:57:21 stopped
+07:05:17 slice/case-checks begins
+07:06:54 slice/case-checks once judging passed
+07:07:30 slice/case-checks once told passed
+07:08:24 slice/case-checks once after passed
+07:09:05 slice/case-checks once beneath passed
+07:15:14 slice/case-checks check passed
+07:15:14 slice/case-preparation begins
+07:16:12 slice/case-preparation once agreeing passed
+07:18:14 slice/case-preparation check passed
+07:18:14 slice/success-records begins
+07:19:34 slice/success-records once act-told FAILED 1
+07:19:34 stopped
+07:22:09 slice/success-records begins
+07:22:46 slice/success-records once uncarried passed

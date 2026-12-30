@@ -1,0 +1,28 @@
+07:07:39 kernel/instance once claimed-team passed
+07:07:46 kernel/members once founding-act passed
+07:07:58 slice/norm-answers once ended passed
+07:08:16 slice/norm-answers once imposed passed
+07:09:04 slice/norm-answers once between FAILED 1
+07:09:04 stopped
+07:11:20 slice/norm-answers once between passed
+07:12:14 slice/norm-answers once moved passed
+07:12:34 slice/determinations once between passed
+07:12:53 slice/determinations once parts passed
+07:13:14 slice/success-records once ended passed
+07:13:35 slice/success-records once between passed
+07:14:03 slice/success-records once parts passed
+07:15:12 slice/action-keeping once claims passed
+07:15:38 slice/action once relied passed
+07:16:10 slice/action once stating passed
+07:16:57 slice/action once carrying passed
+07:17:29 slice/action once changing passed
+07:17:54 slice/action once above passed
+07:18:34 slice/action-dates once proposed passed
+07:19:29 slice/action-dates once readers passed
+07:20:35 slice/escalation once attaching passed
+07:22:24 slice/escalation once stages passed
+07:23:33 slice/filings once given passed
+07:23:41 ui/wizards once recording passed
+07:23:48 ui/wizards once wizards passed
+07:23:58 ui/action once whose passed
+07:24:10 ui/matter once plan-kept passed

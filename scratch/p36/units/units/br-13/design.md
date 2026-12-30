@@ -41,3 +41,6 @@ A before B; C after B or by itself. Never beside 14b or 15 (ui/case, slice/case-
 ## 5. Questions for Bob
 
 None. Items 1087 and 1088 with their entries settle what design-13 §6 lists. As readings, to be told him: that every case is confirmed, not only one with an opinion; that an outside reader's comment which says that a rule was broken stays out of the case; that facts which read as a view are shown too.
+
+Added while building, to §4:
+7. **What is confirmed is each text with its place and its kind,** and not what a sentence cites, which is checked by itself. *Cost:* an owner who only gives a fact another cite isn't asked again; a changed order asks again though no word moved.
