@@ -2,7 +2,7 @@
 - Arch #34 and Port #38 told 15:2x. New items go from 1304 (Arch); handover begins at 42%, closed by 50%. No code onto main before joint 39.
 - 15:15 four DRAWERS of 1261 papers going (brief b18-1261/brief.md): acts, plans, packets, registers -> b18-<x>/paper.md. Each then gets a blind reader, then the same worker builds.
 - NEXT: after joint 39 nagh8xrps+nb0k0387x, n9405thrp; after joint 40 n3d4cwks4
-- COUNT avoidable runs: 0
+- COUNT avoidable runs: 1 (votes: cases exported under a wrong name, 1 second)
 - 15:15 Port #38: all of section A is free, office-acts too; it tells when joints 39, 40 are merged; aeae1684e0 touches slice/plans
 - 15:19 acts PAPER ready; BLIND READER going -> b18-acts/paper-read.md (brief b18-1261/blind.md); its drawer a14f0d577fc4c26d6 builds after
 - 15:20 registers PAPER ready, (a) five things in wizard-scripts (b) bundle column mended here; BLIND READER going -> b18-registers/paper-read.md; its drawer ab659c2beeb56ddfa builds after
@@ -29,3 +29,10 @@
 - 15:50 plans READER 2: mended 5620863276 (consumer removes hidden copies daily after the hold; no second history line). READER 3 going: that commit + expungeOptionProposal records a team hold on the other three grounds -> read-3.md. packets must get the SAME daily removal (its reader 2)
 - 15:50 packets mended 7917172135; READER 2 going -> b18-packets/read-2.md (adds the daily removal + the record of a team hold on the other grounds)
 - 15:54 plans SOUND (473a6a1489 + a3527708dc read by me: right). DONE until the joint. Coordinator at 284K (handover from 420K)
+- 15:57 packets READER 2: 9c7417ea33 (consumer counsel-packets-left); READER 3 going on it alone -> read-3.md. Then the JOINT
+- 15:58 votes half A BUILT 035e8c0b1c; READER 1 going -> b18-votes/read-1.md, who also mends nqbktftv5 (merge) if ~6 lines
+- 15:58 BUILDER of n9405thrp going on claude/sm-b18-aside (over br-joint-39) -> b18-aside/
+- 16:00 packets READER 3: d9502293f3 read by me: right -> packets SOUND. Same mend in plans 419ffccdaf (mine: the joint's reader reads it). JOINT claude/sm-b18-joint begun on br-joint-39 + main
+- 16:01 JOINT holds acts, registers, plans, packets (conflict only in owed/b16-why.md: mended by hand); types running. STILL TO MERGE IN: votes, aside. Then a reader of the joining (with 419ffccdaf), joint18.py for pr.md, ids.txt, suites once AFTER joint 39 is on main and votes is in, open18.sh joint, bg.sh
+- 16:04 votes SOUND (nqbktftv5 mended too; 8a40581790, e691e19804 = the reader's own: joint reader reads them); merged into the joint. Raised ncxnaaaq0 (takenBack compares raw ids; substrate/norms, small)
+- 16:04 BUILDER of ncxnaaaq0 going on claude/sm-b18-merged (over the joint) -> b18-merged/

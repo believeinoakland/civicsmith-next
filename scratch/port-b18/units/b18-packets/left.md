@@ -1,9 +1,9 @@
 # Left by the builder of b18-packets
 
 ## To run (by the last reader, once)
-- `pnpm check packages/slice/counsel-packets` (free-words.test.ts passed by `pnpm once` after the reader's mend, its three cases; words.cases.ts and packets.cases.ts were walked by hand, not run)
+- `pnpm check packages/slice/counsel-packets` (free-words.test.ts passed by `pnpm once` after the third reader's mend (d9502293f3), its four cases; words.cases.ts and packets.cases.ts were walked by hand, not run)
 - `pnpm check packages/slice/assistant` (own-reason.test.ts passed; telling.cases.ts changed, not run)
-- `pnpm check packages/app/plane` (one row of src/tools.ts, types pass)
+- `pnpm check packages/app/plane` (one row of src/tools.ts; `startCounselPackets` takes the scheduler; types pass)
 
 ## Not built: nzwg3fyp6 (slice/counsel-packets, src/stood.ts `partsOfNorm`)
 It needs, from joint 39 on main: `endOn` of `substrate/norms`, called as `endOn(norms, ctx, { norm, path: null, date, uncounted: new Set() })`, for `ended` and for a new part "moved". Then:
@@ -18,4 +18,4 @@ app/plane src/tools.ts (the row of `proposeTheory`, and its import) and docs/eng
 
 ## Judge first
 - shortened.md, its third part: it goes past finding 6 of paper-read.md, into some ten comments outside the head and the seam, since those two alone came to about 101,000 bytes with every claim kept.
-- src/remove.ts `removeAis`: an act that leaves an AI's words under a hold answers `expunged: true` (ruling 3 of pr.md). Read: see read-1.md.
+- src/remove.ts `removeAis`: an act that leaves an AI's words under a hold answers `expunged: true` (ruling 3 of pr.md). The consumer of src/leaving.ts removes them after. Read: see read-1.md and read-2.md.
