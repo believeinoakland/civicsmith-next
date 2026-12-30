@@ -73,13 +73,17 @@ function asideSaid(facts: Facts, one: LeftOutOfCase["suggestions"][number]): Vie
           : sentences(together(thingCalled(thing), called(".")), said("screen.published.left_out-says"), written(says)),
       ),
     ),
+  ];
+  // Whoever set it aside is a member, so their reason stands outside what is marked as an AI's.
+  return layout(
+    "box",
+    ...(by === "ai" ? [madeBy({ by: "machine" }, ...body)] : body),
     paragraph(
       reason === null
         ? said("screen.published.left_out-no_reason")
         : sentences(said("screen.published.left_out-reason"), written(reason)),
     ),
-  ];
-  return by === "ai" ? madeBy({ by: "machine" }, ...body) : layout("box", ...body);
+  );
 }
 
 /** All that a case says of it, in the order of the signed text; `null` where it says nothing, of which nothing is said. */
