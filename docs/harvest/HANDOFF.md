@@ -45,7 +45,7 @@ Then **`nxy87nzpv`** (`withdrawFact` of `substrate/norms`): a provision entered 
 
 ### 3. The installer is built (item 1279); what a real install still needs
 
-It makes images in the team's own account. Folder `units/br-installer/` (`READ-8.md`, `body-8.md`). Read to the end by three readers. **On `main` with 1323,** so every unit of the installer is. Built against stand-ins alone: a Debian base and the two real Dockerfiles were never made. Small and left: the removal's page doesn't name the maker among what goes (`READ-8.md`, b).
+Its last unit, 8, makes a copy's images in the team's own account. Folder `units/br-installer/` (`READ-8.md`, `body-8.md`). Read to the end by three readers. **On `main` with 1323,** so every unit of the installer is. Built against stand-ins alone: a Debian base and the two real Dockerfiles were never made. Small and left: the removal's page doesn't name the maker among what goes (`READ-8.md`, b).
 
 **Owed before a real install,** none of it the units': the two credentials by which the installer asks a copy which release it runs ([`OWED.md`](../engineering/slices/port/OWED.md), "The probe's credential"), which land with another change of the kernel, never alone; until then the installer refuses to begin, and says so. A gateway's three other settings ([`br-installer.md`](../engineering/slices/port/owed/br-installer.md)). What only a real account shows (`units/br-installer/left.md`, `dist.md`). The memory it needs at a real size, a measurement proposed to Bob first (447). **Bob's question `qjgj4ejj1`,** who makes the keyholder's lasting key, is open; nothing waits for it.
 
