@@ -100,7 +100,6 @@ export type ProposalId = WorkProposalId;
  *  an override): prefix `NRF`, opaque. */
 export const FACT_ID: IdKind<"NRF"> = core.FACT_ID;
 
-/** A fact's id. */
 export type FactId = Id<"NRF">;
 
 // ---- binding ----
@@ -142,8 +141,7 @@ export type NormsStart = {
  *  (`kernelCode`). */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes what the core is given; registers the norm bundle's checks with the record (only the core's own acts write
- *  one, a declaration is never revised, and a norm is superseded at most once), `FACT_ID` as a row kind (a call holds a
+/** Takes what the core is given; registers the norm bundle's checks with the record, `FACT_ID` as a row kind (a call holds a
  *  fact only while it may see its norms and its passage's document, a restriction included), what the file `norm.json`
  *  names (the record gives it only to a call that sees all of that), and the reader of the projects a hold on which
  *  covers a norm (those whose confidential material it was captured from, released since or not; none for any other
@@ -468,7 +466,6 @@ export type DateMalformed = "date_malformed";
 // canon:w039b7 — A norm is superseded by at most one norm
 export type NormUnknown = "norm_unknown";
 
-/** The kind is not one a layer has registered. */
 export type KindUnregistered = "kind_unregistered";
 
 /** An entity named is unknown, or not of a kind that can issue, adopt or be bound. */
@@ -498,7 +495,7 @@ export type PassageOutsideDocument = "passage_outside_document";
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 export type CitationRefused = DocumentNotInUse | PassageOutsideDocument | PassagesUnreadable;
 
-/** The caller is not a member acting in their own session: a machine never declares, adopts, confirms or records. */
+/** The caller is not a member acting in their own session. */
 // canon:4dtcrr — Only a member declares a norm, and nothing a machine writes is a norm
 export type NotAMember = "not_a_member";
 
@@ -512,7 +509,6 @@ export type DetailNotTaken = "detail_not_taken";
 /** No fact the act takes has that id, or the call's sight may not see it. */
 export type FactUnknown = "fact_unknown";
 
-/** The fact is already withdrawn. */
 export type FactWithdrawn = "fact_withdrawn";
 
 // ---- a passage whose place could not be told ----
@@ -730,7 +726,6 @@ export type CorrectionRefused = "correction_refused";
  *  entry naming text, a cited one with no citing passage, or a not-found one with no place searched. */
 export type HeldMalformed = "held_malformed";
 
-/** A period's end falls before its start. */
 export type PeriodInverted = "period_inverted";
 
 /** The inquiry named is unknown, or the declaring member may not see it. */
@@ -840,10 +835,8 @@ export type TextNotHeld = "text_not_held";
 // canon:fgppdq — A portion's passage must be part of the norm's held text
 export type PortionNotInText = "portion_not_in_text";
 
-/** The norm already holds a portion at that path. */
 export type PortionHeld = "portion_held";
 
-/** The norm holds no portion at that path. */
 export type PortionUnknown = "portion_unknown";
 
 /** Takes a norm, a section path, the portion's passage and what it requires as quoted passages, and holds the portion,
@@ -890,11 +883,9 @@ export type ProvisionForce = {
   readonly withdrawn: Withdrawal | null;
 };
 
-/** The provision already holds a confirmed force. */
 // canon:kz2nzc — A provision holds at most one confirmed force, withdrawn with a reason before a new one
 export type ForceHeld = "force_held";
 
-/** The force is not one of the five. */
 export type ForceUnknown = "force_unknown";
 
 /** Takes a norm, a portion's path, a force, the passage of the provision's own words it rests on (within the portion's
@@ -966,7 +957,6 @@ export type RelationKindUnregistered = "relation_kind_unregistered";
  *  which `writeRelation`'s carries as `end` too. */
 export type RelationEndsRefused = "relation_ends_refused";
 
-/** The two ends are the same norm and portion. */
 // canon:13aqb8 — A relation cites a passage of the "from" norm the viewer may read, and a relation from a portion to itself is refused
 export type RelationSelf = "relation_self";
 
@@ -974,7 +964,6 @@ export type RelationSelf = "relation_self";
  *  relation's detail names (`NamedDetail`). */
 export type RelationUncited = "relation_uncited";
 
-/** A temporal relation states neither an effective date nor an enactment event. */
 export type EffectiveMissing = "effective_missing";
 
 /** What a layer, or the core for its own act, writes as a relation: `cites` is the passage that makes it, `effective` a
@@ -1041,7 +1030,7 @@ export const relationsOf: Op<
   "look"
 > = core.relationsOf;
 
-/** Takes the handle, the context, a norm and a set, and answers every standing relation of that set at the norm, in
+/** Answers every standing relation of a set at a norm, in
  *  either direction, that the call may see (`Relation`), for the layers' own reads. */
 export const relationsAt: (
   norms: Norms,
@@ -1186,7 +1175,7 @@ export const recordKnownThrough: Op<
   "authored"
 > = core.recordKnownThrough;
 
-/** Takes the handle, the context and a norm, and answers every day through which it was recorded as known in force: the
+/** Answers every day through which a norm was recorded as known in force: the
  *  latest day first, withdrawn records included, each marked; one whose source the call may not see, or lies in a text
  *  kept from it (`portionOf`), is left out. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -1268,7 +1257,7 @@ export type VersionInForce = {
   readonly laterVersions: readonly Norm[];
 };
 
-/** Takes the handle, the context, a norm and a date, and answers whether that version, the whole of it, was in force,
+/** Answers whether a version, the whole of it, was in force on a date,
  *  read alone, as `binds` of `substrate/norm-binding` reads it: another version of its instrument that covers the date
  *  too, by which `inForce` is undetermined, changes nothing. A text kept inside the team is read as `inForce`
  *  reads it. For a package that keeps an answer resting on it, and shows that only to who may see what states it. */
@@ -1337,7 +1326,7 @@ export const inForceResolver: (norms: Norms) => (
 export type Measure =
   { readonly measure: true } | { readonly measure: false; readonly why: "text_not_held" | "text_unread" };
 
-/** Takes the handle, the context and a norm, and answers whether it is a measure. */
+/** Answers whether a norm is a measure for the call. */
 export const isMeasure: (norms: Norms, ctx: CallContext, norm: NormId) => Outcome<Measure, NormUnknown> =
   reads.isMeasure;
 
@@ -1359,10 +1348,10 @@ export const withdrawFact: Op<
 
 // ---- reads ----
 
-/** Takes the handle, the context and a norm, and answers the norm, for the layers and the packages above. */
+/** Answers a norm, for the layers and the packages above. */
 export const normOf: (norms: Norms, ctx: CallContext, norm: NormId) => Outcome<Norm, NormUnknown> = reads.normOf;
 
-/** Takes the handle, the context and a norm, and answers the documents that the call may see and its text is in, or
+/** Answers the documents that the call may see and a norm's text is in, or
  *  that of the passage citing one that is only cited: each once, in id order, with no word of others; none for a norm
  *  not found. Those of a text kept inside the team are answered to the calls to which `portionOf` answers a portion of
  *  it alone. */
@@ -1420,7 +1409,7 @@ export type TextIn = Pick<Norm, "id" | "kind"> & {
   readonly whole: boolean | null;
 };
 
-/** Takes the handle, the context, and documents or files by their digests, and answers every norm whose text each
+/** Takes documents, or files by their digests, and answers every norm whose text each
  *  holds, or may, as far as the call may see (`TextIn`); one that holds none is left out. The scheduler's call is told
  *  of a document expunged and a norm purged too, by marks kept from the declaring on, keyed by a secret that goes with
  *  them in the team's own copy; no read answers either. In that call `slice/case-checks` alone asks, and tells nobody
@@ -1488,13 +1477,13 @@ export type NormHeld = {
  *  is shown or counted. */
 export const normHeld: (norms: Norms, norm: unknown, date: string) => NormHeld | null = reads.normHeld;
 
-/** Takes the handle, the context and a norm, and answers it as `normOf` does, with `kernel/passages` asked of each
+/** Answers a norm as `normOf` does, with `kernel/passages` asked of each
  *  passage of its text about a newer capture (`PassageStanding`); it waits for that. */
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 export const withNewerCaptures: (norms: Norms, ctx: CallContext, norm: NormId) => Promise<Outcome<Norm, NormUnknown>> =
   reads.withNewerCaptures;
 
-/** Takes the handle, the context, a norm and a path, and answers the portion held at it. One of a text kept inside the
+/** Answers the portion that a norm holds at a path. One of a text kept inside the
  *  team is answered to a member's call, and to the scheduler's, whose asker keeps it from a caller who may not see it;
  *  to any other it is as one not held. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -1505,7 +1494,7 @@ export const portionOf: (
   path: PortionPath,
 ) => Outcome<HeldPortion, NormUnknown | PortionUnknown> = reads.portionOf;
 
-/** Takes the handle, the context and a norm, and answers its portions the call may see, oldest first: none where the
+/** Answers a norm's portions the call may see, oldest first: none where the
  *  norm's text is kept from the caller (`portionOf`). */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const portionsOf: (
@@ -1514,7 +1503,7 @@ export const portionsOf: (
   norm: NormId,
 ) => Outcome<readonly HeldPortion[], NormUnknown> = reads.portionsOf;
 
-/** Takes the handle, the context and a norm, and answers its provisions' forces whose passage the call may see,
+/** Answers a norm's provisions' forces whose passage the call may see,
  *  withdrawn ones included, each marked, whatever the call's class: none where the norm's text is kept from the caller
  *  (`portionOf`). */
 // canon:rf0twj — Every read of a norm carries who declared it and when
@@ -1524,7 +1513,7 @@ export const forcesOf: (
   norm: NormId,
 ) => Outcome<readonly ProvisionForce[], NormUnknown> = reads.forcesOf;
 
-/** Takes the handle, the context and a layer's kinds, and answers the norms of those kinds the context may see, in the
+/** Answers the norms of a layer's kinds that the call may see, in the
  *  order they were declared, after a position, at most 500, for a layer's own listings. A position is the id of one of
  *  these; any other is `position_malformed`, a hidden norm's as one never issued. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
