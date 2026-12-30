@@ -13,7 +13,8 @@
     "@civicsmith/dist-bundler": "workspace:*",
     "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
-    "@civicsmith/kernel-store": "workspace:*"
+    "@civicsmith/kernel-store": "workspace:*",
+    "@civicsmith/slice-public-read": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22",
