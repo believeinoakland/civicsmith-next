@@ -966,8 +966,8 @@ export const askForDrafting: Op<
 > = askForDraftingImpl;
 
 /** Takes a project and what `kernel/work` asks of such a read, and answers the proposals no member has decided on, or
- *  with `aside` those set aside, the oldest first; by `about`, none unless it names this project. One that cites what
- *  the caller may not see is left out, and one whose words were expunged. */
+ *  with `aside` those set aside, the oldest first; by `about`, all where it names this project, else those made in a run
+ *  over a question it names. One that cites what the caller may not see is left out, and one whose words were expunged. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown

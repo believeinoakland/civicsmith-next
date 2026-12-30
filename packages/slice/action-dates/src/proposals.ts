@@ -7,6 +7,7 @@ import { append, type Row, sql } from "@civicsmith/kernel-store";
 import {
   askForWork,
   type DraftMark,
+  isMadeAbout,
   judgeUptake,
   newProposalId,
   type OpenProposal,
@@ -262,20 +263,21 @@ const heldNow = (state: State, ctx: CallContext, proposal: string): Held | null 
   return row === undefined || !isToldOf(ctx, row) ? null : heldIn(row);
 };
 
-/** Whether a proposal is of one of the projects asked about: of its action's, or of the one in whose run it was made, as
- *  far as the call sees that. None is of a question. */
+/** Whether a proposal is about one of the ids asked: the project of its action, as far as the call sees that; or what the run
+ *  that sent it was over, which work judges. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-const isAbout = (eyes: Eyes, about: readonly string[] | null | undefined, action: string, run: unknown): boolean =>
-  about == null ||
-  [eyes.action(action)?.project ?? null, textOf(run)].some(
-    (project) => project !== null && about.includes(project) && isToldOf(eyes.ctx, { project }),
-  );
+const isAbout = (eyes: Eyes, about: readonly string[] | null, row: Row): boolean => {
+  const project = eyes.action(String(row.action))?.project ?? null;
+  const isOfActions = project !== null && about?.includes(project) === true && isToldOf(eyes.ctx, { project });
+  const made = { by: String(row.by_actor), project: textOf(row.project) };
+  return isOfActions || isMadeAbout(eyes.state.given.work, eyes.ctx, made, about);
+};
 
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export async function openRun(
   state: State,
   ctx: CallContext,
-  { request, after, limit, aside = false, about }: ProposalsAsked,
+  { request, after, limit, aside = false, about = null }: ProposalsAsked,
 ) {
   const eyes = new Eyes(state, ctx);
   const [from] = (
@@ -285,7 +287,7 @@ export async function openRun(
     .rows(
       sql`SELECT p.*, d.content, d.why FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE iif(${aside ? 1 : 0}, p.aside IS NOT NULL, p.state = 'held') AND p.n > ${Number(from?.n ?? 0)} ORDER BY p.n`,
     )
-    .filter((row) => isToldOf(ctx, row) && isAbout(eyes, about, String(row.action), row.project))
+    .filter((row) => isToldOf(ctx, row) && isAbout(eyes, about, row))
     .map(heldIn)
     .filter((one) => request === null || one.request === request);
   return accept(held.filter((one) => judged(eyes, one.proposal).ok).slice(0, limitOf(limit, 200)));

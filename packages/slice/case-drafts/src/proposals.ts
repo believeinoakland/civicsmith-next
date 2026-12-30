@@ -3,7 +3,7 @@
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import { askForWork, judgeUptake, newProposalId } from "@civicsmith/kernel-work";
+import { askForWork, isMadeAbout, judgeUptake, newProposalId } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { DRAFTING_WORK } from "./declare.ts";
 import { judgeParts, type Put, writeParts } from "./drafting.ts";
@@ -128,13 +128,12 @@ export const openRun: RunOf<typeof C.openDraftings> = async (state, ctx, args) =
   if (place === null) return refuse("project_unknown");
   const { shelf } = place;
   const { aside = false, about = null } = args;
-  // Every one is made for the project, and none on a question.
-  if (about !== null && !about.includes(shelf.project)) return accept([]);
   const eyes = new Eyes(shelf, ctx);
   const found: Held[] = [];
   const from = args.after === null ? 0 : placeOf(shelf, args.after);
   for (const held of heldAfter(shelf, from, args.request, aside)) {
-    if (sees(eyes, held)) found.push(held);
+    const made = { by: held.by, project: shelf.project };
+    if (isMadeAbout(state.given.work, ctx, made, about) && sees(eyes, held)) found.push(held);
     if (found.length === limitOf(args.limit, 200)) break;
   }
   return accept(
