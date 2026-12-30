@@ -12,7 +12,7 @@ import {
   seedOffices,
   withdrawLine,
 } from "@civicsmith/substrate-organisations";
-import { attest, chooseGoverning } from "@civicsmith/substrate-time";
+import { attest, chooseGoverning, datedFactOf } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   changeLimits,
@@ -223,6 +223,14 @@ export const Cases = casesObject({
     await pass(w, SUNDAY);
     assert.deepEqual(await told(w, duty, w.ctx.ann), BY_TOWN);
     assert.deepEqual(await told(w, duty, w.ctx.bo), BY_CLERK);
+    // Whoever sees the line, and not when it ended, would count by it.
+    const at = { obligation: duty, asOf: `${SUNDAY}T16:00:00Z`, from: THURSDAY, to: SUNDAY };
+    const [occurrence] = (await looked(w, occurrencesOf, at)).occurrences;
+    assert.ok(occurrence);
+    const days = { earliest: THURSDAY, latest: THURSDAY };
+    const { on } = standsOn(w.obligations, w.ctx.ann, { obligation: duty, days, occurrence });
+    const paper = datedFactOf(w.time, w.ctx.ann, attestation.datedFact)?.passage.document;
+    assert.ok(paper !== undefined && on.some((one) => one === paper));
   },
 
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
