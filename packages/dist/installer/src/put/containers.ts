@@ -56,7 +56,13 @@ function isRight({ runs }: Application, there: Fields): boolean | undefined {
   );
   if (!isOff(configuration["wrangler_ssh"]) || keeps) return false;
   if (runs === null) return true;
-  if (configuration["image"] !== runs.image || there["max_instances"] !== runs.most) return false;
+  return there["max_instances"] === runs.most ? isRunning(runs, configuration) : false;
+}
+
+/** Whether a configuration names the image and the machine that containers are to run, `undefined` where it has the image
+ *  and doesn't tell the machine. */
+function isRunning(runs: NonNullable<Application["runs"]>, configuration: Fields): boolean | undefined {
+  if (configuration["image"] !== runs.image) return false;
   const { instance_type: machine, vcpu, memory_mib: memory } = configuration;
   if (typeof machine === "string") return machine === runs.machine;
   const size = MACHINES[runs.machine];
@@ -100,7 +106,7 @@ async function wantedOf(work: Work, program: ProgramName): Promise<Said<readonly
   return { ok: true, value: wanted };
 }
 
-/** Has containers that run go over to the image they are now told of. It is written down as owed before they are told, so
+/** Has containers that run go over to the image and the machine they are now told of. It is written down as owed before they are told, so
  *  that work broken off in between still does it. */
 async function rollOut(work: Work, one: Application, id: string): Promise<Said<unknown>> {
   const { permission, reach, plan } = work;
@@ -109,7 +115,7 @@ async function rollOut(work: Work, one: Application, id: string): Promise<Said<u
   if (!before.ok) return before;
   const [last] = listIn(before.value);
   const target = isFields(last) ? last["target_configuration"] : null;
-  if (!isFields(target) || target["image"] !== one.runs?.image) {
+  if (one.runs !== null && (!isFields(target) || isRunning(one.runs, target) === false)) {
     const put = await permission.ask(reach, path, {
       method: "POST",
       body: {

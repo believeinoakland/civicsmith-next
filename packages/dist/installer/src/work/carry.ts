@@ -112,14 +112,15 @@ async function opened(given: Given, plan: Plan): Promise<Work | Told<never>> {
   const { permission, reach, release } = given;
   const step = "file_stores";
   const workers = await workersIn(permission, reach, plan.account);
-  if (!workers.ok) return refusalOf(workers, step, false);
+  // Whether an earlier request of this work made something can't be told then, so that nothing was made isn't said.
+  if (!workers.ok) return refusalOf(workers, step, true);
   const before = new Work({ ...given, plan }, workers.value, NOTHING_DONE);
   const installing = before.marksOf("installing");
   if (installing === "other") return stopped(before, step, "name_taken", `${plan.name}-installing`);
   const begun = installing === "none" ? null : await begunWith(permission, reach, plan.account, plan.name);
-  if (begun !== null && "ok" in begun) return refusalOf(begun, step, before.hasMade);
+  if (begun !== null && "ok" in begun) return refusalOf(begun, step, true);
   if (begun !== null && !begun.plan.known)
-    return stopped(before, step, begun.plan.why === "silent" ? "cloudflare_away" : "name_taken");
+    return { ...stopped(before, step, begun.plan.why === "silent" ? "cloudflare_away" : "name_taken"), made: true };
   if (begun?.plan.known === true && !goesOn(begun.plan.value, plan)) return stopped(before, step, "plan_other");
 
   const state = begun?.state ?? NOTHING_DONE;

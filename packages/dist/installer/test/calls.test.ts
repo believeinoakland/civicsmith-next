@@ -99,6 +99,7 @@ test("no secret that was sent is told again, whole or in part, and an upload's t
   };
   assert.equal(await told(`text ${secret} is too long, ${TOKEN} says`), "text … is too long, … says");
   assert.equal(await told(`text ${secret.slice(3, 14)} is cut off`), null);
+  assert.equal(await told(`no token begins with ${TOKEN.slice(0, 12)}`), null);
   assert.equal(await told("the text is too long"), "the text is too long");
 
   faults.push(() => refuses(401, 10000, "Not the token given"));

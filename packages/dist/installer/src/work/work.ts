@@ -40,6 +40,8 @@ export class Work {
   readonly #settings = new Map<ProgramName, Said<Fields>>();
   #state: State;
   #hasChanged = false;
+  /** The names that this very request wrote down. */
+  #fresh: ReadonlySet<string> = new Set();
 
   constructor(
     given: Pick<Work, "permission" | "reach" | "release" | "plan" | "makeImage">,
@@ -122,22 +124,30 @@ export class Work {
 
   // ---- how far the work is ----
 
-  /** Writes down how far the work is. */
+  /** Writes down how far the work is. What couldn't be written isn't so. */
   async note(over: Partial<State>): Promise<Said<unknown>> {
-    this.#state = { ...this.#state, ...over };
+    const state = { ...this.#state, ...over };
     const { plan, release } = this;
     const tags = tagsOf({ copy: plan.name, part: "installing", release: release.version, finished: null });
-    const small = { name: nameOf(plan.name, "installing"), told: toldOf(plan, this.#state), tags };
-    return putSmall(this.permission, this.reach, plan.account, small);
+    const small = { name: nameOf(plan.name, "installing"), told: toldOf(plan, state), tags };
+    const put = await putSmall(this.permission, this.reach, plan.account, small);
+    if (put.ok) this.#state = state;
+    return put;
   }
 
   /** Writes down the names of what is about to be made, nothing having them yet. */
   async willMake(names: readonly string[]): Promise<Said<unknown>> {
     const fresh = names.filter((name) => !this.#state.made.includes(name));
-    return fresh.length === 0 ? { ok: true, value: null } : this.note({ made: [...this.#state.made, ...fresh] });
+    if (fresh.length === 0) return { ok: true, value: null };
+    const noted = await this.note({ made: [...this.#state.made, ...fresh] });
+    if (noted.ok) this.#fresh = new Set(fresh);
+    return noted;
   }
+  /** Cloudflare refused to make what has the name given: whatever answered in its place, if anything has the name by
+   *  now, isn't known to be this copy's, and the name is struck out. But where an earlier request wrote it down, that
+   *  one may have made it with its answer lost, and the name stays. */
   async didNotMake(name: string): Promise<void> {
-    await this.note({ made: this.#state.made.filter((one) => one !== name) });
+    if (this.#fresh.has(name)) await this.note({ made: this.#state.made.filter((one) => one !== name) });
   }
 
   /** For how many seconds something has been waited for over several requests, this one among them. */
@@ -155,12 +165,13 @@ export class Work {
   }
 
   /** Whether anything of the copy's was made or changed by this work, in this request or an earlier one. An earlier one
-   *  whose answer was lost shows in the main program: a new copy has one, and one being updated has lost its mark
-   *  "finished". */
+   *  whose answer was lost shows in the names it wrote down, and in the main program: a new copy has one, and one being
+   *  updated has lost its mark "finished". */
   get hasMade(): boolean {
     const main = this.marksOf("main");
     const shows = typeof main === "object" && (this.plan.do === "install" || main.finished === null);
-    return this.#hasChanged || shows || Object.values(this.#state.done).includes("done");
+    const { made, done } = this.#state;
+    return this.#hasChanged || shows || made.length > 0 || Object.values(done).includes("done");
   }
 }
 

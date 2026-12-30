@@ -248,12 +248,13 @@ export class Permission {
   }
 
   /** What Cloudflare said, without the permission and without any secret that was sent, should it have repeated one.
-   *  Where it repeated a part of one, nothing of what it said is handed on. */
+   *  Where it repeated a part of either, nothing of what it said is handed on. */
   // canon:r39y0h — The final panel shows the address, the one-time password and the probe credential, once, and no credential appears anywhere else
   #without(said: string | null, secrets: readonly string[]): string | null {
     if (said === null) return null;
-    const rest = [this.#token, ...secrets].reduce((text, secret) => text.replaceAll(secret, "…"), said);
-    return secrets.some((secret) => hasPartOf(rest, secret)) ? null : rest.slice(0, SAID_MOST);
+    const all = [this.#token, ...secrets];
+    const rest = all.reduce((text, secret) => text.replaceAll(secret, "…"), said);
+    return all.some((secret) => hasPartOf(rest, secret)) ? null : rest.slice(0, SAID_MOST);
   }
 }
 

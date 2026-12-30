@@ -26,7 +26,6 @@ export async function putStores(work: Work): Promise<Ended> {
     (one) => before.value.includes(one) && !bound.value.has(one) && !work.state.made.includes(one),
   );
   if (foreign !== undefined) return taken(foreign);
-  if (wanted.some((one) => before.value.includes(one) && work.state.made.includes(one))) work.changed();
   const lacking = wanted.filter((one) => !before.value.includes(one));
   const noted = await work.willMake(lacking);
   if (!noted.ok) return noted;
@@ -38,7 +37,6 @@ export async function putStores(work: Work): Promise<Ended> {
     const body = { name, ...(hint === null ? {} : { locationHint: hint }) };
     const put = await permission.ask(reach, at`/accounts/${plan.account}/r2/buckets`, { method: "POST", body });
     if (!put.ok) {
-      // What answered in its place, if anything has the name by now, isn't known to be this copy's.
       if (put.why === "refused") await work.didNotMake(name);
       return put;
     }

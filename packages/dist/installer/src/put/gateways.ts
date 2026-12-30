@@ -50,7 +50,6 @@ export async function putGateways(work: Work): Promise<Ended> {
   const foreign = wanted.find(({ id }) => byId.has(id) && !bound.value.has(id) && !work.state.made.includes(id));
   if (foreign !== undefined) return taken(foreign.id);
 
-  if (wanted.some(({ id }) => byId.has(id) && work.state.made.includes(id))) work.changed();
   let isAlready = true;
   const lacking = wanted.filter(({ id }) => !byId.has(id)).map(({ id }) => id);
   const noted = await work.willMake(lacking);
@@ -65,7 +64,6 @@ export async function putGateways(work: Work): Promise<Ended> {
         ? await permission.ask(reach, path, { method: "POST", body: { id, ...settings } })
         : await permission.ask(reach, `${path}${at`/${id}`}`, { method: "PUT", body: { ...heldIn(one), ...settings } });
     if (!put.ok) {
-      // What answered in its place, if anything has the name by now, isn't known to be this copy's.
       if (one === undefined && put.why === "refused") await work.didNotMake(id);
       return put;
     }

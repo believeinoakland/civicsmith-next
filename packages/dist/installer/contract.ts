@@ -530,8 +530,8 @@ export type Finished = {
 // ---- stops ----
 
 /** The work stopped. `step` is where, and `null` where no work goes on; `made` says whether anything was made or
- *  changed in the account by this work, and a stop before `file_stores` has made nothing (rule: what it makes for
- *  itself); `detail` is what Cloudflare said, with nothing secret in it, `null` where it said nothing. A copy being
+ *  changed in the account by this work, or may have been, where the account doesn't tell; and a stop before `file_stores`
+ *  has made nothing (rule: what it makes for itself); `detail` is what Cloudflare said, with nothing secret in it, `null` where it said nothing. A copy being
  *  updated goes on running as it was wherever the step is before `main_first` has ended, and afterward runs the new
  *  release with what is bound so far. */
 // canon:fk45kv — The installer refuses to half-install: what is missing is found before anything is created

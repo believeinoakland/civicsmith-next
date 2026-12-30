@@ -5,7 +5,7 @@ import { LOCK, TRIAL } from "../src/cloudflare/names.ts";
 import { founder, inShort, MORE } from "./putting.ts";
 import { planOf, released } from "./release.ts";
 
-/** A release with fewer members, one of each kind, since the work is done over and over. */
+/** A release with fewer members, one of each kind, since the work is broken off over and over. */
 const release = released("1.3.0", undefined, {
   ...MORE,
   ...{ "ai-tester": { calledAs: null }, "archive-worker": { calledAs: null } },
@@ -19,61 +19,71 @@ const isWrite = ({ method, url }: Request): boolean =>
   !url.includes(LOCK) &&
   !url.includes(TRIAL);
 
-/** Has the work done until the write of the number given was done and its answer lost with the whole request; answers
- *  the account as it then is. */
-async function brokenOff(at: number) {
-  const { cloud, account, one, all, comesBack } = founder();
-  let die = (): void => {};
-  const dead = new Promise<"dead">((resolve) => {
-    die = () => resolve("dead");
-  });
-  let writes = 0;
-  const reach = {
-    ...cloud.reach,
-    fetch: async (request: Request) => {
-      const isCounted = isWrite(request);
-      const answer = await cloud.reach.fetch(request);
-      if (!isCounted) return answer;
-      writes += 1;
-      if (writes !== at) return answer;
-      die();
-      return new Promise<Response>(() => {});
-    },
-  };
-  for (let times = 0; times < 60; times += 1)
-    if ((await Promise.race([one({ ...ASKED, reach }), dead])) === "dead") return { account, all, comesBack };
-  throw new Error(`the work has no write ${at}`);
+/** What a write asks for: where, and with what. An upload is told by what it says beside its files and by their names. */
+async function askedBy(request: Request): Promise<string> {
+  const { method, url, headers } = request;
+  const isForm = headers.get("content-type")?.startsWith("multipart/form-data") === true;
+  if (!isForm) return `${method} ${url} ${await request.clone().text()}`;
+  const parts = [...(await request.clone().formData())].map(async ([name, part]) =>
+    name === "metadata" && part instanceof Blob ? part.text() : name,
+  );
+  return `${method} ${url} ${(await Promise.all(parts)).join(" ")}`;
 }
 
 // The old installer's situations S4 and S8.
 // canon:bs3rhx — An install resumes after a lost connection, completes or rolls back a partial state, and runs one at a time
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-test("work lost at any write goes on, makes nothing twice and draws no secret again", async () => {
+test("work lost at each of its writes goes on, makes nothing twice and draws no secret again", async () => {
   const whole = founder();
   await whole.all(ASKED);
-  const writes = whole.cloud.asked.filter(isWrite).length;
-  assert.ok(writes > 30);
-  const { stores, gateways, spaces, containers } = whole.account.holds;
   const secretsOf = ({ workers }: typeof whole.account) =>
     [workers.get("harbor"), workers.get("harbor-browser")].map((worker) => worker?.secrets);
 
-  for (let at = 1; at <= writes; at += 1) {
-    const { account, all, comesBack } = await brokenOff(at);
-    const drawn = secretsOf(account);
-    comesBack();
+  // Each write is done once with its answer lost, and the whole request with it; then whoever comes back goes on from
+  // there, until the next. So one work is broken off everywhere.
+  const { cloud, account, one, all, comesBack } = founder();
+  const lost = new Set<string>();
+  let die = (): void => {};
+  const reach = {
+    ...cloud.reach,
+    fetch: async (request: Request) => {
+      const what = isWrite(request) ? await askedBy(request) : null;
+      const answer = await cloud.reach.fetch(request);
+      if (what === null || lost.has(what)) return answer;
+      lost.add(what);
+      die();
+      return new Promise<Response>(() => {});
+    },
+  };
+  let drawn = secretsOf(account);
+  for (let times = 0; times < 400; times += 1) {
+    const dead = new Promise<"dead">((resolve) => {
+      die = () => resolve("dead");
+    });
+    const said = await Promise.race([one({ ...ASKED, reach }), dead]);
+    const last = [...lost].at(-1);
+    if (said === "dead") {
+      const now = secretsOf(account);
+      for (const [place, secrets] of drawn.entries())
+        if (secrets !== undefined) assert.deepEqual(now[place], secrets, `broken off at ${last}`);
+      drawn = now;
+      comesBack();
+      continue;
+    }
     // Cloudflare refuses to make again what is there, so a second making would stop the work.
-    const { stopped } = await all(ASKED);
-    assert.equal(stopped, null, `broken off at ${at}`);
-    const { holds, workers } = account;
-    assert.deepEqual(
-      [holds.stores, holds.gateways, holds.spaces, holds.containers],
-      [stores, gateways, spaces, containers],
-    );
-    assert.equal(holds.providers.length, 1);
-    assert.deepEqual([...workers.keys()].sort(), [...whole.account.workers.keys()].sort());
-    for (const [place, secrets] of secretsOf(account).entries())
-      if (drawn[place] !== undefined) assert.deepEqual(secrets, drawn[place], `broken off at ${at}`);
+    assert.ok(said.ok && "told" in said.value, `after ${last}`);
+    if (said.value.told.step === "serving") break;
   }
+  assert.ok(lost.size > 30);
+  assert.deepEqual((await all({ ...ASKED, reach })).steps, [], "every step is done");
+  const { holds, workers } = account;
+  const { stores, gateways, spaces, containers } = whole.account.holds;
+  assert.deepEqual(
+    [holds.stores, holds.gateways, holds.spaces, holds.containers],
+    [stores, gateways, spaces, containers],
+  );
+  assert.equal(holds.providers.length, 1);
+  assert.deepEqual([...workers.keys()].sort(), [...whole.account.workers.keys()].sort());
 });
 
 // The old installer's situation S4.
