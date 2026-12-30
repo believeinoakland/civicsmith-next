@@ -2,7 +2,7 @@
 // caller only through `drawnRefused`.
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type OwnerRebuild, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { type HeldQuestion, heldQuestion, type QuestionId } from "@civicsmith/slice-question-keeping";
+import { countTakenUp, type HeldQuestion, heldQuestion, type QuestionId } from "@civicsmith/slice-question-keeping";
 import type * as C from "../contract.ts";
 import { PACKAGE_NAME } from "./declare.ts";
 import { runIn, State } from "./state.ts";
@@ -37,6 +37,8 @@ function receive(state: State, tx: Transaction, { project, question, order, draw
   if (was !== undefined && Number(was.told) >= order) return;
   const begun = was?.begun ?? questionBegun(state as object as C.Inquiries, question as Id);
   if (begun === null) return;
+  // What the project makes of the question is its members' work, whoever raised it.
+  if (drawing.draws) countTakenUp(state.given.writing, tx, question);
   const now = state.instant();
   const drew = was?.draws === 1;
   const makes = makesOf(drawing);

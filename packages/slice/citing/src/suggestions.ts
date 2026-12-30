@@ -15,6 +15,7 @@ import {
 } from "@civicsmith/kernel-work";
 import {
   armQuestions,
+  countTakenUp,
   type HeldLeg,
   type HeldQuestion,
   heldQuestion,
@@ -178,6 +179,8 @@ export async function suggestRun(
         return carry("taken_up", carry("cited", null, { ...given, stated: NO_LETTERS, hunch: false, note }), given);
       }),
     });
+    // What a member proposes is work of theirs on the question, whoever raised it.
+    if (!machine) countTakenUp(state.given.writing, tx, question.id);
     return accept({ proposal });
   });
 }

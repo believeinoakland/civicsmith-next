@@ -13,7 +13,7 @@ import {
   type WorkProposalId,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
-import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
+import { type QuestionId, questionOf, questionWorkedOn } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import {
   ABOUT_MAX,
@@ -246,6 +246,8 @@ export async function proposeRun(state: State, ctx: CallContext, args: ArgsOf<ty
     writeNamed(state, tx, OFFERED.named, id, about, named);
     if (isMachine && ctx.run !== null)
       runIn(tx, sql`INSERT INTO ${RUN} (proposal, question, run) VALUES (${id}, ${about}, ${ctx.run.id})`);
+    // What a member proposes is work of theirs on the question, whoever raised it.
+    if (!isMachine) questionWorkedOn(state.given.inquiries, tx, about);
     return accept({ proposal: id });
   });
 }

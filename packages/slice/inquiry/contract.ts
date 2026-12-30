@@ -51,6 +51,7 @@ import type {
   PackageName,
   PackageStore,
   Randomness,
+  Transaction,
 } from "@civicsmith/kernel-store";
 import type { DraftMark } from "@civicsmith/kernel-work";
 import type { Serves } from "@civicsmith/slice-bias";
@@ -122,6 +123,7 @@ import {
   questionOf as questionOfImpl,
   questionSeen as questionSeenImpl,
   questionsChangedAfter as questionsChangedAfterImpl,
+  questionWorkedOn as questionWorkedOnImpl,
   registerWorkOrder as registerWorkOrderImpl,
   servesNow as servesNowImpl,
 } from "./src/reads.ts";
@@ -388,7 +390,7 @@ export const openQuestion: Op<
  *  concludes nothing, and until a member takes it up it says that nobody has judged it worth asking. It may give no
  *  reason, a text of nothing.
  *
- *  Its words are the AI's own until a member takes it up or words it otherwise (`QUESTION_FREE_WORDS`): whoever may not
+ *  Its words are the AI's own until a member takes it up, words it otherwise or does work on it (`QUESTION_FREE_WORDS`): whoever may not
  *  see all that the run had read by then is told of no such question, by this package or any other of the family; and
  *  once something of that is expunged, the question goes for good. Of one that a member worded otherwise they aren't
  *  told why it was raised, nor in what words (rule "a question in an AI's words" of `slice/question-keeping`).
@@ -829,6 +831,14 @@ export const questionOf: (inquiries: Inquiries, ctx: CallContext, id: unknown) =
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export const questionSeen: (inquiries: Inquiries, ctx: CallContext, id: unknown) => boolean = questionSeenImpl;
+
+/** Takes the handle, the open transaction of a member's act, which it joins, and a question that the act judged they see,
+ *  for which it keeps work of theirs, as a step, a hypothesis, or what they propose of either: one that stands in the AI's words counts as taken up from
+ *  then on, as it stands, so that the work never goes out of sight with it; any other stays as it is (`countTakenUp` of
+ *  `slice/question-keeping`). What a project draws on counts so by itself. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const questionWorkedOn: (inquiries: Inquiries, open: Transaction, question: string) => void =
+  questionWorkedOnImpl;
 
 /** Takes the handle and a question, and returns when it was first written in this team's record, or `null` for one
  *  not held: what `slice/publication` asks (`QuestionBegun`). Internal: it applies no sight. */
