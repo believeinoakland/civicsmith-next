@@ -205,7 +205,8 @@ export class Flow {
   async updates(aiPrograms: readonly string[]): Promise<void> {
     const { kept, offered } = this.#state;
     this.#keep(
-      { aiPrograms, version: kept.version ?? offered?.release ?? null, isBegun: false },
+      // Where nobody's settings named a release, it is the one that this page has just shown.
+      { aiPrograms, version: kept.isChosen ? kept.version : (offered?.release ?? null), isBegun: false },
       { checked: null, fault: null, askedFor: null, left: null },
     );
     const came = await this.#reach.asks<Looked>("look");
@@ -254,7 +255,7 @@ export class Flow {
     if (kept.does === "update") {
       const [first, ...more] = this.updatable;
       // One is taken by itself only where the founder's page was opened for it by its name.
-      const isOne = first !== undefined && more.length === 0 && kept.name !== "";
+      const isOne = first !== undefined && more.length === 0 && kept.isNamed;
       return isOne ? this.usesCopy(first.account, first.copy) : this.#keep({ at: "accounts" });
     }
     const { accounts } = looked;
@@ -277,7 +278,7 @@ export class Flow {
   get updatable(): readonly { readonly account: Account; readonly copy: Copy }[] {
     const { looked, kept } = this.#state;
     return (looked?.accounts ?? []).flatMap(({ account, copies }) =>
-      (copies ?? []).filter(({ name }) => kept.name === "" || name === kept.name).map((copy) => ({ account, copy })),
+      (copies ?? []).filter(({ name }) => !kept.isNamed || name === kept.name).map((copy) => ({ account, copy })),
     );
   }
   usesCopy(account: Account, { name }: Copy): void {
@@ -466,8 +467,10 @@ export class Flow {
         stays: all(before?.stays ?? [], stays),
         isLater,
       };
-      if (left.length > 0) this.#set({ going, isSlow: false });
-      else return this.#keep({ at: "removed", isRemoving: false }, { going, isSlow: false });
+      if (left.length === 0) return this.#keep({ at: "removed", isRemoving: false }, { going, isSlow: false });
+      this.#set({ going, isSlow: false });
+      // As where only files went, or where Cloudflare still lists what it said is gone.
+      if (gone.length === 0) await this.#reach.wait(STEP_WAITED);
     }
   }
   /** Goes on from a removal to a new copy, by what was chosen before, if anything was. */

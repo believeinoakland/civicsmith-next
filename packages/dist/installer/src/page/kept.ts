@@ -41,6 +41,8 @@ export type Kept = {
   /** The release to update to, `null` until the founder went on; and whether the team's own settings named it. */
   readonly version: string | null;
   readonly isChosen: boolean;
+  /** Whether the page of updates was opened for one copy by its short name, and not for whichever is chosen there. */
+  readonly isNamed: boolean;
   /** The copy that may be removed, by its short name, and whether anything of it may be gone already. */
   readonly removing: string | null;
   readonly isRemoving: boolean;
@@ -49,7 +51,7 @@ export type Kept = {
 export const NOTHING_KEPT: Kept = Object.freeze({
   ...{ does: "install", at: "ask", step: 1, name: "", near: null, profiles: [], aiPrograms: [], forCopy: false },
   ...{ account: null, isAsked: false, isBegun: false, address: null, isWhole: false },
-  ...{ version: null, isChosen: false, removing: null, isRemoving: false },
+  ...{ version: null, isChosen: false, isNamed: false, removing: null, isRemoving: false },
 });
 export const NO_UPDATE_KEPT: Kept = Object.freeze({ ...NOTHING_KEPT, does: "update", at: "update" });
 
@@ -95,6 +97,7 @@ export function readKept(store: Store, does: Kept["does"]): Kept | null {
     isWhole: kept["isWhole"] === true,
     version: textIn(kept["version"]),
     isChosen: kept["isChosen"] === true,
+    isNamed: kept["isNamed"] === true,
     removing: textIn(kept["removing"]),
     isRemoving: kept["isRemoving"] === true,
   };
@@ -130,9 +133,12 @@ export type UpdateNamed = { readonly version: string | null; readonly name: stri
 export function updateNamed(kept: Kept, named: UpdateNamed | null): Kept {
   if (named === null) return kept;
   const { name, version } = named;
-  const isSame = kept.at !== "done" && kept.name === (name ?? "") && (kept.isChosen ? kept.version : null) === version;
+  const isSame =
+    kept.at !== "done" &&
+    (kept.isNamed ? kept.name : null) === name &&
+    (kept.isChosen ? kept.version : null) === version;
   if (isSame) return kept;
-  return { ...NO_UPDATE_KEPT, name: name ?? "", version, isChosen: version !== null };
+  return { ...NO_UPDATE_KEPT, name: name ?? "", isNamed: name !== null, version, isChosen: version !== null };
 }
 
 /** Takes what is kept and the plan by which a copy was begun, perhaps in another browser, and answers what is kept from

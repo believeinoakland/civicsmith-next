@@ -54,7 +54,7 @@ export function update(flow: Flow, { kept, offered, askedFor, left }: State): Vi
         words: strong(says("update.release", { version: release })),
         says: says(kept.isChosen ? "update.chosen" : "update.not-chosen"),
       }),
-      kept.name === "" ? null : row({ key: "name", words: says("update.name"), says: identifier(kept.name) }),
+      !kept.isNamed ? null : row({ key: "name", words: says("update.name"), says: identifier(kept.name) }),
     ),
     form(
       offers.aiPrograms.length === 0
@@ -121,7 +121,7 @@ export function which(flow: Flow, { kept, looked, fault }: State): ViewPart {
     head(all.length === 0 ? null : "update.which-says"),
     all.length > 0
       ? layout("sheet", ...all.map(({ account, copy }) => copySaid(flow, account, copy)))
-      : kept.name === ""
+      : !kept.isNamed
         ? line("update.none")
         : layout("note", lines(says("update.none-named"), identifier(kept.name))),
     ...hidden.map(({ account }) => layout("note", lines(called(account.name), says("update.hidden")))),

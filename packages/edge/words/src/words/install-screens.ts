@@ -676,12 +676,12 @@ export const INSTALL_SCREEN_WORDS = {
   },
   "screen.install.remove.go": { en: "Delete it for good" },
   "screen.install.remove.go-means": {
-    en: "Closes it and deletes all that is listed above. Nobody can undo this.",
+    en: "Closes it and deletes all that is listed under “What would be deleted, for good”. Nobody can undo this.",
     protected: true,
   },
   "screen.install.remove.back-means": { en: "Goes back to what the account holds. Nothing is deleted." },
   "screen.install.remove.elsewhere": {
-    en: "Another tab or window of this browser is installing, updating or deleting just now. This tab has deleted nothing. Try again when that one is done.",
+    en: "Another tab or window of this browser is installing, updating or deleting just now. Nothing was deleted by this. Try again when that one is done.",
   },
   "screen.install.remove.going": { en: "Deleting “{name}”" },
   "screen.install.remove.going-says": {
@@ -693,7 +693,7 @@ export const INSTALL_SCREEN_WORDS = {
   "screen.install.remove.stop-made": {
     en: "Whatever was deleted before this is gone for good. Look again to see what is still there.",
   },
-  "screen.install.remove.stop-nothing": { en: "Nothing was deleted." },
+  "screen.install.remove.stop-nothing": { en: "Nothing was deleted by this." },
   "screen.install.remove.again": { en: "See what is still there" },
   "screen.install.remove.again-means": { en: "Reads it again. Reading deletes nothing." },
   "screen.install.remove.account": { en: "Look at the account" },
@@ -709,7 +709,7 @@ export const INSTALL_SCREEN_WORDS = {
   },
   "screen.install.removed.heading": { en: "“{name}” is removed" },
   "screen.install.removed.says": {
-    en: "At the end the installer looked again, and found nothing more in the account that it can tell was part of it.",
+    en: "At the end the installer looked again. Of what it may delete, it found nothing more in the account that it can tell was part of it.",
   },
   "screen.install.removed.no-list": {
     en: "What was deleted and what stays was listed as it ended, and isn't kept anywhere. To see what is left of it, look at Cloudflare for names that begin with its short name.",
@@ -735,7 +735,7 @@ export const INSTALL_SCREEN_WORDS = {
   },
   "screen.install.update.release": { en: "This update: release {version}" },
   "screen.install.update.chosen": {
-    en: "The release named by the link from your Civicsmith's Settings, Updates. This page installs that release and no other.",
+    en: "The release named by the link you opened. Your Civicsmith's Settings, Updates gives such a link for the release that an administrator chose. This page installs that release and no other.",
   },
   "screen.install.update.not-chosen": {
     en: "This is the release that the installer holds. Go on only if an administrator chose it in your Civicsmith, under Settings, Updates, or if it is the one that already runs there.",
@@ -748,7 +748,7 @@ export const INSTALL_SCREEN_WORDS = {
   "screen.install.update.runs-on": {
     en: "If a step stops, this page says which release your team's Civicsmith then runs, as far as the installer can tell, and you can go on from there.",
   },
-  "screen.install.update.go": { en: "An administrator chose it: go on" },
+  "screen.install.update.go": { en: "That is so: go on" },
   "screen.install.update.go-means": {
     en: "Asks Cloudflare for the permission, if the installer has none. Nothing is changed yet.",
   },
