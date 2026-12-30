@@ -1,18 +1,29 @@
 // Whom all that a calculation rests on is limited to: the one list of it, by which `read-apart.ts` finds the projects that
 // readers of the calculation are told apart by. What comes to stand behind a calculation is added here and nowhere else.
-import { type Id, parseId } from "@civicsmith/kernel-grammar";
+import type { Id, IdKind } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Row, sql } from "@civicsmith/kernel-store";
+import { bundleHeld } from "@civicsmith/kernel-record";
+import { sql } from "@civicsmith/kernel-store";
+import type * as Datasets from "@civicsmith/substrate-datasets";
 import { papersOfTable, type TableKey } from "@civicsmith/substrate-datasets";
-import { factOf, MONEY_FACT_ID, type MoneyFactId, standingsPlaced, statesOf } from "@civicsmith/substrate-money";
-import { OBLIGATION_ID, obligationRests } from "@civicsmith/substrate-obligations";
-import { EVENT_ID, eventOf, type LimitedTo, limitedTo } from "@civicsmith/substrate-time";
+import type * as Entities from "@civicsmith/substrate-entities";
+import type * as Money from "@civicsmith/substrate-money";
+import { factOf, type MoneyFactId, standingsPlaced, statesOf } from "@civicsmith/substrate-money";
+import type * as Bindings from "@civicsmith/substrate-norm-binding";
+import type * as Norms from "@civicsmith/substrate-norms";
+import type * as Obligations from "@civicsmith/substrate-obligations";
+import { obligationRests } from "@civicsmith/substrate-obligations";
+import type * as Policies from "@civicsmith/substrate-policies";
+import type * as Time from "@civicsmith/substrate-time";
+import { eventAttestedOnce, type LimitedTo, limitedTo } from "@civicsmith/substrate-time";
 import type { Threshold } from "../contract.ts";
 import { Beneath } from "./behind.ts";
-import { CALCULATION_ID } from "./declare.ts";
+import type { CALCULATION_ID } from "./declare.ts";
 import { behindOf } from "./documents.ts";
+import { heldAs, heldOrNone } from "./held.ts";
 import { inputsHeld, targetCites } from "./inputs.ts";
-import { json, text, textOrNull } from "./shapes.ts";
+import type { EvaluationRead } from "./settings.ts";
+import { json, textOrNull } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
 import { CALCULATION } from "./tables.ts";
 
@@ -49,17 +60,39 @@ function moneyUnder(state: AnalysisState, whole: CallContext, calculation: strin
   return facts;
 }
 
+/** The prefix of every id kind that a package's contract gives. */
+type KindsOf<Contract> = Contract extends unknown
+  ? {
+      [Name in keyof Contract]: Contract[Name] extends IdKind<infer Prefix extends string> ? Prefix : never;
+    }[keyof Contract]
+  : never;
+/** Every kind of id of the packages beneath: a kind that one of them comes to give doesn't compile in `limitsUnder` before
+ *  it is said there what an id of it is seen by. A line's kind stands by itself, since `lineSeenBy` is given at startup. */
+type Kind =
+  | KindsOf<typeof Entities | typeof Money | typeof Bindings | typeof Norms | typeof Obligations | typeof Policies>
+  | KindsOf<typeof Datasets | typeof Time | { readonly own: typeof CALCULATION_ID }>
+  | "LIN";
+/** What an id is seen by beside a restriction of its own; or that this can't be told here. */
+type SeenBy = ((id: string) => Iterable<string>) | "untold";
+
+/** Seen by its own restriction alone, where it has one. */
+const ITSELF: SeenBy = () => [];
+
 /** Whom all of it is limited to by which somebody may see a calculation or not, or may read its figures otherwise than
  *  another: wider than what one answer turned on, since what decides nothing beside another document may decide for
  *  whoever doesn't see that one. It goes down from the calculation and its money facts, through each table, set, draw and
- *  calculation, to the documents, and to the hidden projects that any of these was made in. An id of a kind that isn't
- *  taken apart here gives no limit: where one hides the calculation, no reading is found that sees it, and
- *  `figuresMarked` tells nobody. By the sight of the whole record. */
+ *  calculation, to the documents, and to the hidden projects that any of these was made in. By the sight of the whole
+ *  record.
+ *
+ *  `null` where it rests on something that not everybody sees and of which nothing here tells whom it is limited to: an
+ *  identity claim, a person fact, a participant, a fact about a norm or a slice's row in a frozen set. Such an id moves no
+ *  figure, since a set's ids never change and are only counted, but whom a mark would tell isn't known. */
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export function limitsUnder(state: AnalysisState, whole: CallContext, row: Row): LimitedTo {
-  const calculation = text(row.id);
+// canon:m3nb22 — A count is a disclosure
+export function limitsUnder(state: AnalysisState, whole: CallContext, calculation: string): LimitedTo | null {
   const beneath = new Beneath(state);
+  const outside = within(whole, []);
   const projects = new Set<string>();
   /** The documents by which readers may be told different things of a table's data, and the projects it was declared in. */
   const ofTable = (table: TableKey): readonly string[] => {
@@ -67,34 +100,48 @@ export function limitsUnder(state: AnalysisState, whole: CallContext, row: Row):
     for (const project of papers.projects) projects.add(project);
     return papers.documents;
   };
-  /** What a calculation is seen by beside its inputs: its project, and the norm of its threshold with what that norm's
-   *  target rests on. */
+  /** What a calculation is seen by beside its inputs: its project; what states whether its target binds, asked by its own
+   *  ids, since who made it may not have been shown all that an event is seen by; and its threshold's passage, or its norm
+   *  with what that norm's target rests on. */
   const ofCalculation = (id: string): readonly string[] => {
     const [one] = state.rows(sql`SELECT focus, threshold FROM ${CALCULATION} WHERE id = ${id}`);
-    const focus = textOrNull(one?.focus ?? null);
+    if (one === undefined) return [];
+    const focus = textOrNull(one.focus);
     if (focus !== null) projects.add(focus);
-    const threshold = one === undefined || one.threshold === null ? null : json<Threshold>(one.threshold);
-    if (threshold === null || !("norm" in threshold)) return [];
+    const binding = heldOrNone<EvaluationRead>(state, heldAs.read(id))?.binding?.flat(2) ?? [];
+    if (one.threshold === null) return binding;
+    const threshold = json<Threshold>(one.threshold);
+    if ("value" in threshold) return [...binding, threshold.cites.document];
     const { norm } = threshold;
-    return [norm, ...(targetCites(state, whole, norm) ?? []).map(({ document }) => document)];
+    return [...binding, norm, ...(targetCites(state, whole, norm) ?? []).map(({ document }) => document)];
   };
-  /** What an id is seen by, where that is more than a restriction of its own. */
-  const under = (id: string): Iterable<string> => {
-    if (parseId(CALCULATION_ID, id).ok) return ofCalculation(id);
+  const seenBy: { readonly [Prefix in Kind]: SeenBy } = {
+    CALC: ofCalculation,
     // Its document, or its table, with each crosswalk that this is read through.
-    if (parseId(MONEY_FACT_ID, id).ok) return beneath.behind(behindOf(state, whole, { ids: [id] }));
-    if (parseId(EVENT_ID, id).ok) {
-      const event = eventOf(state.time, whole, id);
-      return event.ok ? [...event.value.attestations.map((one) => one.id), ...[event.value.statusBy ?? []].flat()] : [];
-    }
+    MNY: (id) => beneath.behind(behindOf(state, whole, { ids: [id] })),
+    // Whoever sees one of its attestations sees it, one whose when is being worked out again too.
+    EVT: (id) => eventAttestedOnce(state.time, id as Id<string>).flat(),
     // As its versions stand now: a later one may rest on what the first didn't.
-    if (parseId(OBLIGATION_ID, id).ok) {
+    DUT: (id) => {
       const rests = obligationRests(state.obligations, whole, id);
       return rests.ok ? rests.value.on : [];
-    }
-    if (!id.startsWith("LIN-")) return [];
-    const line = state.lineSeenBy(id as Id<string>);
-    return line === null ? [] : [...line.documents, ...line.events];
+    },
+    LIN: (id) => {
+      const line = state.lineSeenBy(id as Id<string>);
+      return line === null ? [] : [...line.documents, ...line.events];
+    },
+    STD: ITSELF,
+    ENT: ITSELF,
+    // No id of these is a row of the record, so none is ever asked for.
+    MSR: ITSELF,
+    REL: ITSELF,
+    NRF: "untold",
+    NBF: "untold",
+  };
+  const how = (id: string): SeenBy => {
+    const [prefix = ""] = id.split("-", 1);
+    if (Object.hasOwn(seenBy, prefix)) return seenBy[prefix as Kind];
+    return bundleHeld(state.record, id as Id<string>) ? ITSELF : "untold";
   };
 
   const ids = new Set([calculation, ...beneath.under(calculation)]);
@@ -114,9 +161,11 @@ export function limitsUnder(state: AnalysisState, whole: CallContext, row: Row):
   // A set goes on over what is added to it as it is gone through.
   for (const id of ids) {
     limits.push(...limitedTo(state.time, id as Id<string>));
-    for (const one of under(id)) ids.add(one);
+    const by = how(id);
+    if (by !== "untold") for (const one of by(id)) ids.add(one);
+    // One that everybody sees, or nobody any more, tells no two readers apart.
+    else if (state.sees(whole, id) && !state.sees(outside, id)) return null;
   }
-  const outside = within(whole, []);
   const hidden = [...new Set([...projects, ...beneath.projects])].filter((one) => !state.open(outside, one));
   return [...limits, ...hidden.map((one) => [one as Id<string>])];
 }

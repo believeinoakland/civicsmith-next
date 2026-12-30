@@ -29,21 +29,54 @@ export function isConcerned(state: AnalysisState, ctx: CallContext, { among, set
   return mine.join(" ") === set.join(" ") && papers.every((one) => state.sees(ctx, one));
 }
 
-/** Whether marks of one calculation together concern whoever may see it; not said where more projects than are told apart
- *  tell them apart differently, since whoever is in some of these goes by another part of them in each. */
+/** Those of the projects that tell readings apart: all but such as change no answer, whose places the others then take.
+ *  Those of `named` stay whatever they change. */
+function telling(
+  projects: readonly string[],
+  named: readonly string[],
+  answerOf: (set: readonly string[]) => unknown,
+): readonly string[] {
+  const without = (set: readonly string[], one: string) => set.filter((other) => other !== one);
+  for (let among = projects; ; ) {
+    const sets = setsOf(among);
+    const idle = among
+      .slice(0, APART_MAX)
+      .find(
+        (one) =>
+          !named.includes(one) &&
+          sets.every((set) => !set.includes(one) || answerOf(set) === answerOf(without(set, one))),
+      );
+    if (idle === undefined) return among;
+    among = without(among, idle);
+  }
+}
+
+/** Whether marks of one calculation together concern whoever may see it, by all that it is seen by as that stands now: a
+ *  table may have come to somebody by another project since they were made. Not said where that can't be told, nor of more
+ *  projects than are told apart where these tell them apart differently or whoever is in the first of them doesn't see
+ *  the calculation, since somebody in another alone may, whom no mark concerns. */
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
+// canon:m3nb22 — A count is a disclosure
 export function areAllConcerned(
   state: AnalysisState,
   whole: CallContext,
   calculation: string,
   marks: readonly Concerned[],
 ): boolean {
-  const projects = [...new Set(marks.flatMap(({ among }) => among))];
-  if (projects.length > APART_MAX && marks.some(({ among }) => among.join(" ") !== projects.join(" "))) return false;
-  const sights = setsOf(projects)
-    .map((set) => within(whole, set))
-    .filter((ctx) => calculationRow(state, ctx, calculation) !== null);
-  return sights.length > 0 && sights.every((ctx) => marks.some((one) => isConcerned(state, ctx, one)));
+  const named = [...new Set(marks.flatMap(({ among }) => among))];
+  if (named.length > APART_MAX && marks.some(({ among }) => among.join(" ") !== named.join(" "))) return false;
+  const limits = limitsUnder(state, whole, calculation);
+  if (limits === null) return false;
+  const answerOf = (set: readonly string[]) => {
+    const ctx = within(whole, set);
+    return calculationRow(state, ctx, calculation) === null
+      ? "unseen"
+      : marks.some((one) => isConcerned(state, ctx, one));
+  };
+  const projects = telling([...new Set([...named, ...limits.flat().sort()])], named, answerOf);
+  const answers = setsOf(projects).map(answerOf);
+  if (projects.length > APART_MAX && answers.includes("unseen")) return false;
+  return answers.includes(true) && !answers.includes(false);
 }
 
 /** A mark that a pass makes: the first input that its reading reads otherwise, and whom it concerns. */
@@ -56,8 +89,8 @@ export type Marking = { readonly input: string; readonly reading: Concerned };
  *
  *  Only the projects that change an answer tell readings apart, and those that a mark standing names, which keep their
  *  place: a letter of one project beside papers of three others makes one mark. A reading that doesn't see the calculation
- *  is none. Where even whoever is in all of them doesn't see it, it rests on something limited that isn't known, so whom a
- *  mark would tell of what they can't see isn't known either: none is made, and those that stand are left as they are. */
+ *  is none. Where it isn't known by what readers are told apart, or whoever is in all of them doesn't see it, whom a mark
+ *  would tell of what they can't see isn't known either: none is made, and those that stand are left as they are. */
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 // canon:m3nb22 — A count is a disclosure
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -84,7 +117,8 @@ export function figuresMarked<Mark extends { readonly reading: Concerned }>(
     return found;
   };
 
-  const limits = limitsUnder(state, whole, row);
+  const limits = limitsUnder(state, whole, calculation);
+  if (limits === null) return { stay: standing, made: [], read: 1 };
   const named = [...new Set(standing.flatMap(({ reading }) => reading.among))];
   const several = [...standing.flatMap(({ reading }) => reading.joint), ...limits.filter((one) => one.length > 1)];
 
@@ -92,21 +126,9 @@ export function figuresMarked<Mark extends { readonly reading: Concerned }>(
     const one = readBy(set);
     return one === null ? "unseen" : one.otherwise !== null;
   };
-  let among: readonly string[] = [...new Set([...named, ...limits.flat().sort()])];
-  const without = (set: readonly string[], one: string) => set.filter((other) => other !== one);
-  /** The first project that changes no answer, of those told apart, whose places the others then take. */
-  const idle = () => {
-    const sets = setsOf(among);
-    return among
-      .slice(0, APART_MAX)
-      .find(
-        (one) =>
-          !named.includes(one) &&
-          sets.every((set) => !set.includes(one) || answerOf(set) === answerOf(without(set, one))),
-      );
-  };
-  if (readBy(among) === null) return { stay: standing, made: [], read: known.size };
-  for (let one = idle(); one !== undefined; one = idle()) among = without(among, one);
+  const all = [...new Set([...named, ...limits.flat().sort()])];
+  if (readBy(all) === null) return { stay: standing, made: [], read: known.size };
+  const among = telling(all, named, answerOf);
   const readings = setsOf(among).flatMap((set) => {
     const one = readBy(set);
     return one === null ? [] : [{ set, ...one }];

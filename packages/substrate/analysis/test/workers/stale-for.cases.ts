@@ -4,7 +4,13 @@
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { adoptBinding, readMoneyIngest, stateTableData, writeMoneyFromTable } from "@civicsmith/substrate-datasets";
+import {
+  adoptBinding,
+  freezeSet,
+  readMoneyIngest,
+  stateTableData,
+  writeMoneyFromTable,
+} from "@civicsmith/substrate-datasets";
 import { type MoneyFactId, sayWhetherSame, stateStanding } from "@civicsmith/substrate-money";
 import {
   declareObligation,
@@ -13,6 +19,7 @@ import {
   occurrencesOf,
   overdueNoticed,
 } from "@civicsmith/substrate-obligations";
+import { addParticipant } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptCalculation,
@@ -133,15 +140,18 @@ async function fromRow(w: World, [town, vendor]: Awaited<ReturnType<typeof parti
   return { from, by, key, fact: row.written };
 }
 
-/** The share that a table of one office has of one of two, set against a policy's target; answers it with the first
- *  table and how its data is said to stand by a letter, which is limited where asked. */
-async function share(w: World, norm: string, evidenceOf: Total["evidenceOf"] = []) {
+/** The share that a table of one office has of one of two, set against a policy's target; answers it with how the first
+ *  table's data is said to stand by a letter, which is limited where asked, and how that table is declared again. The
+ *  first table is declared in a project where one is named. */
+async function share(w: World, norm: string, { evidenceOf = [], focus = null }: Total = {}) {
   const columns = [column("office")];
   const csv = "office\r\nClerk\r\n";
   const from = capture(w, csv);
   const final = { standing: "final", words: "As adopted", passage: page(captured(w)) };
   const said = { standing: final, resolution: null, sourceDate: null };
-  const part = value(await table(w, csv, columns, { capture: from, said })).written.key;
+  const declared = async (project: string | null, ctx?: CallContext) =>
+    value(await table(w, csv, columns, { capture: from, said, focus: project }, ctx)).written.key;
+  const part = await declared(focus);
   const whole = value(await table(w, "office\r\nClerk\r\nPorts\r\n", columns)).written.key;
   const { id } = await wrote(w, createCalculation, {
     question: "What share was answered?",
@@ -173,14 +183,9 @@ async function share(w: World, norm: string, evidenceOf: Total["evidenceOf"] = [
   const states = async (on: string, standing: string, to: boolean | Id<string> = false) => {
     w.clock.set(Date.parse(`${on}T10:00:00Z`));
     const by = { standing, words: `It is ${standing}`, passage: page(captured(w, to)) };
-    await wrote(
-      w,
-      stateTableData,
-      { table: part, capture: from, focus: null, said: { ...said, standing: by } },
-      w.ctx.ada,
-    );
+    await wrote(w, stateTableData, { table: part, capture: from, focus, said: { ...said, standing: by } }, w.ctx.ada);
   };
-  return { id, states };
+  return { id, states, declared };
 }
 
 /** On a day, a letter says of the payment how settled it is; answers the letter. */
@@ -228,15 +233,21 @@ function stalings(w: World, of: EvidenceAsk, ctx: CallContext) {
 const marks = (w: World, of: EvidenceAsk) =>
   stalings(w, of, w.ctx.scheduler).map(({ by, stands }) => [by === null, stands]);
 
-/** A calculation of the payment that is named and accepted as evidence of a duty. */
-async function evidenced(w: World, fact: string, ctx: CallContext = w.ctx.bo) {
+/** The one occurrence of a duty, and by what its evidence is asked. */
+async function dutyOf(w: World) {
   const { obligation } = await heldDuty(w);
   const at = { asOf: "2026-03-09T16:00:00Z", from: null, to: null };
   const [one] = (await looked(w, occurrencesOf, { obligation, ...at })).occurrences;
   if (one === undefined) assert.fail("the duty derives one occurrence");
   const { key: occurrence, trigger, due } = one;
   const of: EvidenceAsk = { obligation: obligation as ObligationId, version: 1, occurrence, trigger, due, rule: null };
-  const id = await total(w, { moneyFacts: [fact] }, { ctx, evidenceOf: [{ obligation, occurrence }] });
+  return { of, evidenceOf: [{ obligation, occurrence }] };
+}
+
+/** A calculation of the payment that is named and accepted as evidence of a duty. */
+async function evidenced(w: World, fact: string, ctx: CallContext = w.ctx.bo) {
+  const { of, evidenceOf } = await dutyOf(w);
+  const id = await total(w, { moneyFacts: [fact] }, { ctx, evidenceOf });
   await wrote(w, acceptCalculation, { calculation: id, reason: "It is so." }, ctx);
   return { id, of };
 }
@@ -471,6 +482,83 @@ export const Cases = casesObject({
       assert.deepEqual([since(w, id), staleTo(w, id)], [{ ann: "04-06" }, ["ann"]]);
     },
 
+  // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+  // canon:m3nb22 — A count is a disclosure
+  "stale to all who see it is said by whoever sees it now: a table that another project declares too shows it to others":
+    async (s) => {
+      const w = await world(s);
+      const harbour = await entity(w, "body", "Harbour Board");
+      const norm = (await targetPolicy(w, harbour, "at_least", { value: "0.2", sign: "+", precision: "exact" })).id;
+      const { of, evidenceOf } = await dutyOf(w);
+      const { id, states, declared } = await share(w, norm, { evidenceOf, focus: PROJECT_A });
+      await wrote(w, acceptCalculation, { calculation: id, reason: "It is so." });
+      await states("2026-04-05", "preliminary", true);
+      await pass(w);
+      const told = { ann: "04-05", carl: "04-05" };
+      const toAll = [
+        [false, true],
+        [true, true],
+      ];
+      assert.deepEqual([since(w, id), marks(w, of)], [told, toAll]);
+      await declared(PROJECT_B, w.ctx.bea);
+      const some = () =>
+        assert.deepEqual([since(w, id), staleTo(w, id), marks(w, of)], [told, ["ann", "carl"], [[false, true]]]);
+      some();
+      await pass(w);
+      some();
+    },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:m3nb22 — A count is a disclosure
+  "over a set that names what not everybody sees and nothing tells whom it is limited to, nobody is told by the pass":
+    async (s) => {
+      const w = await world(s);
+      const [town, vendor] = await parties(w);
+      const fact = await paid(w, false, [town, vendor]);
+      const meeting = await statedEvent(w, captured(w, true), "meeting", "2025-06-01", [], true);
+      const attestation = meeting.attestations[0]?.id;
+      if (attestation === undefined) assert.fail("the meeting is attested");
+      const given = { event: meeting.id, entity: town, role: "present", attestation, vote: null };
+      const part = await wrote(w, addParticipant, given);
+      const over = async (ids: readonly string[]) => {
+        const set = await wrote(w, freezeSet, { query: "who was there", ids, focus: null });
+        const { id } = await wrote(w, createCalculation, {
+          question: "What was paid for each?",
+          terms: { ...TERMS, population: "who was there", definition: "paid", figures: null },
+          period: YEAR,
+          kind: "ratio",
+          inputs: [
+            { name: "paid", ref: { moneyFacts: [fact] } },
+            { name: "there", ref: { set: set.key } },
+          ],
+          recipe: {
+            method: "bio-calc/1",
+            inputs: [
+              { name: "paid", kind: "table" },
+              { name: "there", kind: "table" },
+            ],
+            steps: [
+              { as: "sum", op: "sum", from: "paid", field: "amount" },
+              { as: "n", op: "count", from: "there" },
+              { as: "each", op: "ratio", numerator: "sum", denominator: "n" },
+            ],
+            output: "each",
+          },
+          threshold: null,
+          methodNote: null,
+          evidenceOf: [],
+          focus: null,
+        });
+        return id;
+      };
+      const [untold, known] = [await over([part.id]), await over([meeting.id])];
+      await says(w, "2026-04-05", fact, "preliminary");
+      await pass(w);
+      assert.deepEqual([since(w, untold), staleTo(w, untold)], [{}, []]);
+      assert.equal(value(calculationForCase(w.analysis, w.ctx.ann, untold)).calculation.status, "stale");
+      assert.deepEqual(since(w, known), { ann: "04-05", carl: "04-05" });
+    },
+
   // canon:2hwcny — Two amounts that two documents seem to state of one payment aren't added until a member says whether it is one or two
   // canon:8ghvb1 — Undetermined is a first-class answer
   "what a hidden event tells apart is one or two to who can't see it, and to them alone": async (s) => {
@@ -547,7 +635,7 @@ export const Cases = casesObject({
       clause: "The harbour answers a fifth of its requests.",
     });
     const occurrence = await occurrenceOf(w, obligation);
-    const { id, states } = await share(w, norm, [{ obligation, occurrence }]);
+    const { id, states } = await share(w, norm, { evidenceOf: [{ obligation, occurrence }] });
     await wrote(w, acceptCalculation, { calculation: id, reason: "It is so." });
     const noticed = () =>
       (["ann", "bo"] as const).map((who) =>

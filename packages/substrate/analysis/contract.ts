@@ -1149,7 +1149,9 @@ export type Staled = {
  *  calculation the call may see whole that was marked stale after it, by a cause that concerns the call, and still is: a
  *  table that it sees supersede an input, or that whoever is in its projects came to read the figures otherwise, by what
  *  they see and from the pass that found it. By their papers four projects are told apart (`APART_MAX` of
- *  `substrate/obligation-forms`): whoever is in more, and not in all, may be told late. Once,
+ *  `substrate/obligation-forms`): whoever is in more, and not in all, may be told late. That figures are read otherwise
+ *  is told to nobody here where a frozen set beneath names an id that not everybody sees and of which its package doesn't
+ *  tell whom it is limited to, as an identity claim or a person fact; `calculationForCase` says it. Once,
  *  however many causes came or went while it stayed so, and again only where it was marked anew after its mark was
  *  lifted; and once more each that went with an expunged document, or with a file that gave way, to whoever could see
  *  all it rested on. The hourly pass that marks lifts a mark too, where the table that superseded an input no longer does, as
