@@ -1372,7 +1372,7 @@ export type PowerRead = {
 export type NotAnOffice = "not_an_office";
 
 /** Takes an office and a calendar date, and answers the powers it holds on that date, with those whose instrument's
- *  force is undetermined apart; one whose instrument is not in force or is overridden on that date is not held then. Read from the powers held with that office as obligor, never by walking reporting
+ *  force is undetermined apart; one whose instrument is not in force, or is overridden by a norm that binds the office, on that date is not held then. Read from the powers held with that office as obligor, never by walking reporting
  *  lines as if they were delegation. */
 // canon:acxg6s — A power is read as the instruments that grant it, as of a date, with any instrument of delegation that is held
 // canon:yjypnv — Powers are never read by walking reporting lines as if they were delegation

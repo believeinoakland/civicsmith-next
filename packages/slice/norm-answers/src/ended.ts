@@ -6,8 +6,16 @@ type FactId = Extract<InForceAnswer["reason"], { readonly movedBy: unknown }>["m
 /** Something by which it stands no more, or no longer at its place: the first and the last day that may be the first on
  *  which that is so, each `null` where it isn't known; and the relation that says so, `null` for the norm's own end.
  *  `isPart`: it was done to a part of the portion, or to something that it may be part of, so that the most it leaves is
- *  that it isn't known whether the portion stands as it did. */
-export type Turn = Ends & { readonly id: FactId | null; readonly isMove: boolean; readonly isPart: boolean };
+ *  that it isn't known whether the portion stands as it did. `hasLeft`: it ended a section that holds the portion, which
+ *  may have been moved out of it by then, and so ended nothing of it. `isUndated`: it comes at an event that no paper gives
+ *  a day. */
+export type Turn = Ends & {
+  readonly id: FactId | null;
+  readonly isMove: boolean;
+  readonly isPart: boolean;
+  readonly hasLeft?: boolean;
+  readonly isUndated?: boolean;
+};
 
 /** A day some days after another, or before it. */
 export const dayBeside = (day: string, days: number): string =>
@@ -25,7 +33,12 @@ const mayBeOne = (end: Turn, move: Turn): boolean =>
 export function endedOn(turns: readonly Turn[], date: string): InForceAnswer | null {
   const [moves, ends] = [turns.filter(({ isMove }) => isMove), turns.filter(({ isMove }) => !isMove)];
   const over = ends.find(
-    (one) => !one.isPart && one.last !== null && date >= one.last && !moves.some((move) => mayBeOne(one, move)),
+    (one) =>
+      !one.isPart &&
+      one.hasLeft !== true &&
+      one.last !== null &&
+      date >= one.last &&
+      !moves.some((move) => mayBeOne(one, move)),
   );
   if (over !== undefined)
     return { answer: "not_in_force", reason: { excludedBy: "end", boundBy: over.id }, version: null };

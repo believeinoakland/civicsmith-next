@@ -9,11 +9,13 @@ import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { Norm, NormId } from "@civicsmith/substrate-norms";
 import { eventAttestedOnce, eventsRemoved } from "@civicsmith/substrate-time";
+import { editionsAdopted } from "./editions.ts";
 import { namedBy, rowSeen } from "./facts.ts";
 import type { FactKind } from "./feed.ts";
 import { json, text } from "./shapes.ts";
 import { type BindingState, isDecision } from "./state.ts";
 import { EXPUNGED, TABLE_OF, WITHDRAWAL } from "./tables.ts";
+import { standsInFor } from "./taken.ts";
 
 /** The kinds of fact that are read in a document. */
 type CitingKind = Exclude<FactKind, "benchmark">;
@@ -98,8 +100,9 @@ export const listRemoved = (
 
 /** The rows by which the answer whether a norm binds a body may turn, those that went among them: what was recorded of the
  *  norm for the body; the adoptions of it by a body above; what records either as outside; and the adoptions by a body
- *  that one is outside all of, though no line leads there. Each of the four is told of by itself, since none stands in
- *  for another. Of the last two, one bears on the norm by the other: neither is told to whom the other is hidden. */
+ *  that one is outside all of, though no line leads there; and the adoptions of another edition by the body or one above,
+ *  by which one of this may have ended. Each of the five is told of by itself, since none stands in
+ *  for another. Of the third and the fourth, one bears on the norm by the other: neither is told to whom the other is hidden. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function turningOn(
   state: BindingState,
@@ -141,6 +144,7 @@ function turningOn(
     isCarried ? by(isAbove) : [],
     outsideOf((body) => from.some((is) => is(body))),
     isCarried ? by((body) => !isEither(body) && allOf.some((is) => is(body))) : [],
+    of("adoption", editionsAdopted(state, ctx, norm, isCarried ? isEither : isBody)),
   ];
 }
 /** Whether a body is the one asked about, and whether it is one above it. */
@@ -173,11 +177,17 @@ export function bindingRemoved(
       const mayBeGone = ({ readIn, seenBy }: ReadThen): boolean =>
         readIn.some((document) => gaveWay.has(document)) || seenBy.some((id) => id.startsWith("EVT-"));
       if (!each.some(({ read }) => mayBeGone(read))) return [];
-      const facts = each.map(({ kind, row, read }) => ({ read, isSeen: rowSeen(state, ctx, kind, row) }));
-      const last = Math.max(...facts.filter(({ isSeen }) => isSeen).map(({ read }) => Date.parse(read.at)));
-      for (const { read } of facts.filter(({ isSeen, read }) => isSeen && Date.parse(read.at) === last))
+      const facts = each.map(({ kind, row, read }) => ({ row, read, isSeen: rowSeen(state, ctx, kind, row) }));
+      // One that takes in another part of the norm, or leaves open how much, stands in for none.
+      const lastFor = (row: Row) =>
+        Math.max(
+          ...facts
+            .filter((one) => one.isSeen && standsInFor(state, one.row, row))
+            .map(({ read }) => Date.parse(read.at)),
+        );
+      for (const { read } of facts.filter(({ isSeen, read, row }) => isSeen && Date.parse(read.at) === lastFor(row)))
         for (const id of read.seenBy) if (id.startsWith("EVT-")) events.add(id);
-      return facts.flatMap(({ read }) => (Date.parse(read.at) > last ? asRead(state, ctx, read) : []));
+      return facts.flatMap(({ read, row }) => (Date.parse(read.at) > lastFor(row) ? asRead(state, ctx, read) : []));
     });
   return oneEach([
     ...removedNotes(keeps(state), ctx, { of: asked, field: "binding" }, { holds: "one", rests, about: "party" }),

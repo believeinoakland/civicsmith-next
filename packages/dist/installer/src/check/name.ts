@@ -2,7 +2,7 @@
 // plan asks for can go on at all.
 import type { CheckLine, Plan, PlanOther, VersionOlder } from "../../contract.ts";
 import { namesBound } from "../account.ts";
-import { containersOf, type Ending, isNamedFor, nameOf } from "../cloudflare/names.ts";
+import { containersOf, type Ending, isNamedFor, MAKER, MAKER_TAG, nameOf } from "../cloudflare/names.ts";
 import { goesOn, isBefore, markOf } from "../form.ts";
 import { putUp, type Release, saysFreePlan, storesOff, type There } from "./there.ts";
 
@@ -124,10 +124,13 @@ export function kindsOf(there: There, release: Release, name: string): readonly 
 export function strangeIn(kinds: readonly Kind[], { workers }: There, name: string): readonly string[] {
   const others = new Set(workers.ok ? workers.value.flatMap(({ marks }) => (marks === null ? [] : [marks.copy])) : []);
   others.delete(name);
+  // The maker of images is the installer's own, and goes by itself.
+  const isMakers = workers.ok && workers.value.some(({ tags }) => tags.some((tag) => tag.startsWith(MAKER_TAG)));
   const strange = kinds
     .flatMap(({ there }) => there ?? [])
     .filter((one) => !one.isOwn && (one.name === name || one.name.startsWith(`${name}-`)))
     .map((one) => one.name)
+    .filter((one) => !(isMakers && one === MAKER))
     .filter((one) => ![...others].some((copy) => isNamedFor(copy, one)));
   return [...new Set(strange)];
 }

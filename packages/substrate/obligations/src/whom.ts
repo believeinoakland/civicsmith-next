@@ -17,6 +17,7 @@ import { APART_MAX, projectsIn, readingAmong, setsOf } from "@civicsmith/substra
 import { eventOf, type LimitedTo, limitedTo } from "@civicsmith/substrate-time";
 import type { EvidenceAsk } from "../contract.ts";
 import { documentsIn } from "./behind.ts";
+import { bindingBehind, type NormSource, type Owed } from "./displaced.ts";
 import { endingNorms } from "./ended.ts";
 import type { ForceRests } from "./force.ts";
 import { matchSeen } from "./occurrences.ts";
@@ -159,22 +160,25 @@ export function limitsTold({ projects, sets, joint = [] }: Told): LimitedTo | nu
 }
 
 /** Whom each document is limited to that may tell, to somebody, whether the source was in force or has ended: of the norms
- *  that say it (`endingNorms`), and those that override the portion, all that these, their relations and what they are
- *  known by name. Read with a sight of the whole record, and wider than what one answer turned on (`forceBehind`), since a
+ *  that say it (`endingNorms`), and those that override it, with those that tell whether one of these binds whoever owes
+ *  (`bindingBehind`), all that these, their relations and what they are known by name, and the facts, lines and events of
+ *  such a binding. Read with a sight of the whole record, and wider than what one answer turned on (`forceBehind`), since a
  *  document that decides nothing beside another may decide for who doesn't see that one. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function limitsBehind(
   state: ObligationsState,
   whole: CallContext,
-  { norm, path }: ForceRests["source"],
+  { source: { norm, path }, obligor }: { readonly source: NormSource; readonly obligor: NonNullable<Owed["obligor"]> },
   listed: Map<string, readonly Norm[]>,
 ): LimitedTo {
   const [norms, named, events] = [new Set<string>(), new Set<string>(), new Set<string>()];
+  const displacing = new Set<NormId>();
   const take = (value: unknown): void => {
     for (const id of idsIn(value)) (id.startsWith("EVT-") ? events : named).add(id);
     for (const document of documentsIn(value)) named.add(document);
   };
-  const follow = (from: NormId): void => {
+  /** What tells of a norm, and of each that says whether it has ended; and, of the source, what overrides it. */
+  const follow = (from: NormId, isSource: boolean): void => {
     const found = endingNorms(state, whole, from, listed);
     const own = canonical(found.get(from)?.instrument ?? null);
     for (const [id, held] of found) {
@@ -182,19 +186,32 @@ export function limitsBehind(
       norms.add(id);
       take(held);
       // One of another instrument that superseded it is read by the versions of its own (`endReader`).
-      if (canonical(held.instrument) !== own) follow(id);
+      if (canonical(held.instrument) !== own) follow(id, isSource);
       const texts = normDocuments(state.norms, whole, id);
       for (const one of texts.ok ? texts.value : []) named.add(one);
       for (const read of [relationsAt(state.norms, whole, id, "temporal"), knownThroughOf(state.norms, whole, id)])
         if (read.ok) take(read.value);
       // The same overrides are told on every date.
-      const over = path === null ? null : overridesAt(state.norms, whole, { norm: id, path, date: "2000-01-01" });
+      const over = isSource ? overridesAt(state.norms, whole, { norm: id, path, date: "2000-01-01" }) : null;
       if (over === null || !over.ok) continue;
       take(over.value);
-      for (const { override } of over.value) follow(override.by.norm);
+      for (const { override } of over.value) displacing.add(override.by.norm);
     }
   };
-  follow(norm);
+  follow(norm, true);
+  for (const by of displacing) {
+    const binding = bindingBehind(state, whole, by, obligor);
+    for (const document of binding.documents) named.add(document);
+    for (const event of binding.events) events.add(event);
+    for (const id of binding.norms) follow(id, false);
+    // What displaces the section by which a law imposes it, or an act adopted it, tells of that too.
+    for (const { norm: said, path: at } of binding.provisions) {
+      const over = overridesAt(state.norms, whole, { norm: said, path: at, date: "2000-01-01" });
+      if (!over.ok) continue;
+      take(over.value);
+      for (const { override } of over.value) follow(override.by.norm, false);
+    }
+  }
   for (const id of events) {
     const event = eventOf(state.time, whole, id);
     if (event.ok) for (const one of event.value.attestations) named.add(one.id);

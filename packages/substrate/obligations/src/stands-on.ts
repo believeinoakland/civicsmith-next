@@ -38,14 +38,14 @@ export function standsOnRead(
   const held = seenHeld(state, ctx, obligation);
   if (held === null) return { on: [obligation as Id<string>], sourceInForce: null };
   const fields = fieldsOf(held);
-  const { source, trigger: set } = fields;
+  const { source, obligor, trigger: set } = fields;
   const on = new Set<string>();
   const take = (ids: readonly string[]): void => {
     for (const id of ids) on.add(id);
   };
   const takeAnswer = (read: InForceRead, asked: Days, withEnd: boolean): void => {
     if (source.kind !== "norm" && source.kind !== "court") return;
-    const { documents, norms, events } = forceBehind(state, ctx, source, read, asked, withEnd);
+    const { documents, norms, events } = forceBehind(state, ctx, { source, obligor }, read, asked, withEnd);
     take([...documents, ...norms, ...events.map(({ event }) => event)]);
   };
   const takeDated = ({ event, governing, putOffBy }: DatedBy): void => {

@@ -86,7 +86,8 @@ export async function spacesIn({ permission, reach, account }: Asks): Promise<Sa
   return all(await permission.list(reach, at`/accounts/${account}/workers/durable_objects/namespaces`), spaceIn);
 }
 
-async function applicationsIn({ permission, reach, account }: Asks): Promise<Said<readonly Application[]>> {
+/** The containers of an account. */
+export async function applicationsIn({ permission, reach, account }: Asks): Promise<Said<readonly Application[]>> {
   const said = await permission.ask(reach, at`/accounts/${account}/containers/applications`);
   if (!said.ok) return said;
   return Array.isArray(said.value) ? all({ ok: true, value: said.value }, applicationIn) : UNREAD;

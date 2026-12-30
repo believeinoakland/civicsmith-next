@@ -134,10 +134,10 @@ export async function standardsByDesignationRun(
 
 // ---- the edition in force ----
 
-/** An adoption that may hold for the body, its own or, `through` it, one of a body above it; with the edition adopted and
- *  the days it may have started. */
+/** An adoption that may hold for the body, its own or, `through` it, one of a body above it; with the edition adopted, the
+ *  days it may have started and whether it may have ended. */
 type Dated = {
-  readonly held: AdoptionHeld;
+  readonly held: AdoptionHeld & { readonly ended: "no" | "not_known" };
   readonly through: BodyAbove | null;
   readonly edition: C.StandardRead;
 };
@@ -168,9 +168,17 @@ const undetermined = (why: Undetermined["why"], among: readonly Dated[]): Undete
   adoptions: among.map((one) => one.held.adoption.id),
 });
 
+/** The edition that these adoptions of it, the last to start, put in force: by the first that had surely not ended. */
+// canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
+function whileHeld(last: readonly Dated[]): C.EditionInForce {
+  const standing = last.find(({ held }) => held.ended === "no");
+  return standing === undefined ? undetermined("end_undetermined", last) : decided(standing);
+}
+
 /** Which edition the adoptions of one body put in force on the date: the adoption that started last on or before it decides.
  *  A start the call cannot read as days, or a band holding the date, leaves it undetermined; so do two adoptions that
- *  may each have started last, unless both started that one day and adopted the same edition. */
+ *  may each have started last, unless both started that one day and adopted the same edition. Where the one that decides
+ *  may have ended, that is undetermined too: no earlier one comes back by it. */
 // canon:qseccr — Which edition was in force for a body on a date is answered from its adoptions, with the lag
 function inForceOf(adoptions: readonly Dated[], day: number): C.EditionInForce {
   const unread = adoptions.filter((one) => one.held.start === null);
@@ -191,10 +199,10 @@ function inForceOf(adoptions: readonly Dated[], day: number): C.EditionInForce {
   const last = begun.filter((one) => days(one).last >= latestFirst);
   const [first] = last;
   if (first === undefined) return undetermined("none_decides", []);
-  if (last.length === 1) return decided(first);
+  if (last.length === 1) return whileHeld(last);
   const banded = last.some((one) => days(one).first !== days(one).last);
   if (banded) return undetermined("start_undetermined", last);
-  if (last.every((one) => one.edition.norm.id === first.edition.norm.id)) return decided(first);
+  if (last.every((one) => one.edition.norm.id === first.edition.norm.id)) return whileHeld(last);
   return undetermined("two_decide", last);
 }
 
@@ -252,7 +260,7 @@ export function editionAtOf(
   const removed: RemovedNote[] = [];
   for (const edition of editions) {
     // The core judges the body as it judges every binding read: known, and of a kind that can adopt.
-    const bound = binds(state.bindings, ctx, { norm: edition.norm.id, body: ask.body, date: ask.date });
+    const bound = binds(state.bindings, ctx, { path: null, norm: edition.norm.id, body: ask.body, date: ask.date });
     if (!bound.ok) {
       if (bound.code === "norm_unknown") throw new TypeError("standards: an edition just read is unknown to the core");
       return refuse(bound.code);

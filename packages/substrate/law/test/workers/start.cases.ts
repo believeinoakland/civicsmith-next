@@ -72,6 +72,7 @@ export const Cases = casesObject({
     const law = await norm(w, {}, doc);
     const imposed = await norm(w, { kind: "policy", citation: "HSO 4/21" });
     const held = await wrote(w, recordImposition, {
+      takes: { whole: true },
       norm: imposed.id,
       body,
       by: { norm: law.id, path: null },
@@ -107,6 +108,7 @@ export const Cases = casesObject({
     const act2 = await norm(w, { citation: "P.E.B.L. § 40", issuer: { entity: board } }, doc);
     refusedWith(
       await act(w, recordAdoption, {
+        takes: { whole: true },
         norm: law.id,
         body: null,
         act: { norm: act2.id },

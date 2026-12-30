@@ -11,12 +11,12 @@ import {
   type PackageOps,
   provideOp,
 } from "@civicsmith/kernel-ops";
-import type { NormBindings } from "@civicsmith/substrate-norm-binding";
+import { type NormBindings, registerEditionsReader } from "@civicsmith/substrate-norm-binding";
 import type * as N from "@civicsmith/substrate-norms";
 import { type Norms, registerLayer } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import * as D from "./declare.ts";
-import { keptInTeam, validators } from "./detail.ts";
+import { areEditions, isAmended, keptInTeam, takesWhole, validators } from "./detail.ts";
 import { incorporateRun } from "./incorporate.ts";
 import { accept, refuse } from "./outcome.ts";
 import { editionInForceRun, readStandardRun, standardsByDesignationRun } from "./reads.ts";
@@ -60,6 +60,9 @@ export function startStandards(
   });
   if (!registered.ok) return refuse("registration_refused", { kernelCode: registered.code });
   state.hold = registered.value;
+  // canon:qseccr — Which edition was in force for a body on a date is answered from its adoptions, with the lag
+  if (!registerEditionsReader(bindings, { areEditions, takesWhole, isAmended }).ok)
+    return refuse("registration_refused");
   const provide = <A, T extends JsonValue, Codes extends string, N extends "look" | "authored">(
     op: Op<A, T, Codes, N>,
     run: Run<T>,

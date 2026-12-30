@@ -5,9 +5,10 @@ import { buildWorker, type Files, type ReadFile, type WorkerRefused } from "@civ
 import type { InstallerBuild } from "../../contract.ts";
 import { configuration } from "../configuration.ts";
 import { releaseToEmbed } from "../embed.ts";
+import { MAKER_PROGRAM, MAKER_WORKER } from "../images/helper.ts";
 import { pageFiles } from "./page.ts";
 
-const ENTRY = fileURLToPath(new URL("../worker.ts", import.meta.url));
+const entryOf = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 
 /** What the platform takes of a Worker, its modules among it, as they are uploaded. What is carried is compressed before
  *  that, and counts as it is then. */
@@ -63,10 +64,10 @@ export function deployedAs(address: string) {
 
 /** The module that Cloudflare starts: every carried file by its place, and the program given them. */
 function mainModule(
-  names: { readonly release: ReadonlyMap<string, string>; readonly page: ReadonlyMap<string, string> },
+  names: Readonly<Record<"release" | "page" | "maker", ReadonlyMap<string, string>>>,
   fixed: Pick<InstallerBuild, "client" | "address" | "keys">,
 ): string {
-  const all = [...names.release, ...names.page].map(([, name]) => name);
+  const all = [...names.release, ...names.page, ...names.maker].map(([, name]) => name);
   const variable = new Map(all.map((name, at) => [name, `f${at}`]));
   const table = (of: ReadonlyMap<string, string>): string =>
     `{\n${[...of].map(([place, name]) => `  ${JSON.stringify(place)}: ${variable.get(name)},`).join("\n")}\n}`;
@@ -75,7 +76,8 @@ function mainModule(
     ...all.map((name) => `import ${variable.get(name)} from "./${name}";`),
     `const release = ${table(names.release)};`,
     `const page = ${table(names.page)};`,
-    `export default installerWorker(release, page, ${JSON.stringify(fixed)});`,
+    `const maker = ${table(names.maker)};`,
+    `export default installerWorker(release, page, maker, ${JSON.stringify(fixed)});`,
     "",
   ].join("\n");
 }
@@ -108,8 +110,17 @@ export async function builtInstaller({
   if (!accepted.ok) return accepted;
   const page = await pageFiles();
   if (!page.ok) return page;
-  const program = await buildWorker(ENTRY, configuration.compatibilityFlags);
+  const program = await buildWorker(entryOf("../worker.ts"), configuration.compatibilityFlags);
   if (!program.ok) return program;
+  const maker = await buildWorker(entryOf("../../maker/worker.ts"), []);
+  if (!maker.ok) return maker;
+  // It runs in Node, whose own modules that flag lets it import.
+  const container = await buildWorker(entryOf("../../maker/program.ts"), ["nodejs_compat"]);
+  if (!container.ok) return container;
+  const makers = new Map([
+    [MAKER_WORKER, maker.value.script],
+    [MAKER_PROGRAM, container.value.script],
+  ]);
 
   const files = new Map<string, Uint8Array>([[PROGRAM, program.value.script]]);
   const carries = (folder: string, given: ReadonlyMap<string, Uint8Array>): ReadonlyMap<string, string> =>
@@ -120,7 +131,11 @@ export async function builtInstaller({
         return [place, name];
       }),
     );
-  const names = { release: carries("release", taken), page: carries("page", page.files) };
+  const names = {
+    release: carries("release", taken),
+    page: carries("page", page.files),
+    maker: carries("maker", makers),
+  };
   const text = (written: string): Uint8Array => new TextEncoder().encode(written);
   files.set(MAIN, text(mainModule(names, { client, address, ...(keys === undefined ? {} : { keys }) })));
   const bytes = [...files.values()].reduce((sum, one) => sum + one.length, 0);

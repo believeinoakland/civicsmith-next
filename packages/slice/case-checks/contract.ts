@@ -52,7 +52,8 @@
 // settled, something moved, and all begins anew, at most as often as for a source that moved. Then the part
 // `determinations` is unread, and the case waits.
 //
-// Whether a standard that a leg names binds the body is told by the same: read by what counts in the project, and told
+// Whether a standard that a leg names, or the portion of it that the leg is on, binds the body is told by the same: read by
+// what counts in the project, and told
 // only where what may go leads to the same. Its papers are judged in the rounds. Where the finding's determinations are of
 // that office alone, and what may go gives the day of each act (`acted` of `DeterminationsForCases`), it is read on every
 // day on which it may turn for one of these acts, and told as of them alone: where it isn't the same on each, or can't be
@@ -369,7 +370,8 @@ export type NotAskedAgain = "not_asked_again";
 /** Takes one thing the case may carry only where an owner says that they know of it, as `checkCase` of
  *  `slice/case-preparation` showed it, and records that this owner acknowledged it, and when:
  *  - a conflict in the record that bears on a finding, which the case then states with who acknowledged it. The
- *    publisher's words on it, if any, are the draft's;
+ *    publisher's words on it, if any, are the draft's. So too, by its `EndUnshown` and without any such words, that
+ *    something not open to all the project tells otherwise whether, or when, the law behind a cited duty had ended;
  *  - a document a relied-on finding rests on of whose capture the case can't show all that would confirm it (`Lacking`
  *    of `slice/case-evidence`), with why the case relies on it all the same, which it states for good, so a reason that
  *    begins with a web address is `text_malformed`. The case marks it "self-attested only". A capture a named member
@@ -576,7 +578,9 @@ export type CaseMoved = {
  *  - *A conflict changed:* a cause where the case states it, or where it is a duty not resolved or one held irreconcilable
  *    and a finding of the case holds one of its sides; `untold` where a side stands in a document that a leg cites, at
  *    another place, so that only `conflictsToDisclose` tells whether it bears. One that only a run over a hidden
- *    project has judged is in no feed, and signing refuses no case for it.
+ *    project has judged is in no feed, and signing refuses no case for it. That something not open to all the project
+ *    tells the end of a cited duty's law otherwise (`EndUnshown`) is in no feed either: `conflict_moved` once it does no
+ *    more, and nothing where it only tells another day;
  *  - *Something of a document held back from a rule* (any feed, by its id, or by that of what it came in): `untold`,
  *    since the case might state more now.
  *    It is never a cause, nor `expunged`: the case says nothing of that document.

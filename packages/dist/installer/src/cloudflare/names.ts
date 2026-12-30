@@ -46,12 +46,17 @@ export const TRIAL = "civicsmith_plan_trial";
 /** The tag by which a trial left behind is known to be the installer's. */
 export const TRIAL_TAG = "civicsmith:trial=plan";
 
+/** The Worker by which images are made in an account, one at a time, and the tag by which it is known to be the
+ *  installer's, with which image it is there for. It has an address while it is there, in which no underscore may stand. */
+export const MAKER = "civicsmith-image-maker";
+export const MAKER_TAG = "civicsmith:image-maker=";
+
 export const SHORT_NAME_MOST = 48;
 
 export function shortNameFault(typed: string): ShortNameFault | null {
   if (!parseTeamSlug(typed).ok) return "malformed";
   if (typed.length > SHORT_NAME_MOST) return "over";
-  return ENDINGS.some((ending) => typed.endsWith(`-${ending}`)) ? "ending" : null;
+  return typed === MAKER || ENDINGS.some((ending) => typed.endsWith(`-${ending}`)) ? "ending" : null;
 }
 
 /** What a Worker of a copy's says of itself: the copy; which part it is, `installing` for the one that holds the plan;

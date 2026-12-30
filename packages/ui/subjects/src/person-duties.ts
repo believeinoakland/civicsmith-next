@@ -30,7 +30,7 @@ import {
 } from "@civicsmith/ui-shell";
 import type { Law } from "./choosing.ts";
 import { chooseRule } from "./due-rules.ts";
-import { forceSaid } from "./due-working.ts";
+import { displacedBy, forceSaid } from "./due-working.ts";
 import { OPS } from "./ops.ts";
 import {
   after,
@@ -49,7 +49,7 @@ import {
 import { type DutyDraft, type More, type Part, turning } from "./person-page.ts";
 import { byRule } from "./person-rule.ts";
 import { sourceIn } from "./person-stating.ts";
-import { citations, LAWS, normIn, provision } from "./standard-page.ts";
+import { citations, LAWS, normIn, otherRule, provision } from "./standard-page.ts";
 import { KINDS as EVENT_KINDS } from "./timeline-forms.ts";
 
 const DUTIES = 25;
@@ -61,7 +61,12 @@ export const askDuties = (entity: string, turned: Turned, now: () => number): As
       ...{ after: after(turned), limit: DUTIES },
     }),
     ({ items }): Readonly<Record<string, Ask<unknown>>> =>
-      citations(items.flatMap(({ fields: { source } }) => ("norm" in source ? [source.norm] : []))),
+      citations(
+        items.flatMap(({ fields: { source }, inForce }) => [
+          ...("norm" in source ? [source.norm] : []),
+          ...displacedBy(inForce),
+        ]),
+      ),
   );
 
 // canon:7x50zn — Members see "obligation" for a duty or a prohibition, and "power" for what an office may do
@@ -93,7 +98,7 @@ export function dutiesOn(part: Part): ViewPart {
                       "norm" in source
                         ? inLine(normIn({ is: "read", value: read }, source.norm), provision(source.path))
                         : said(codeWord("obligations", source.kind)),
-                      forceSaid(inForce),
+                      forceSaid(inForce, (norm) => otherRule({ is: "read", value: read }, norm)),
                     ],
                   }),
                 ),

@@ -150,6 +150,7 @@ export const Cases = casesObject({
     // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
     const statute = await inForceNorm(w, { kind: "statute", citation: "Licensing Act s. 3" });
     await wrote(w, recordImposition, {
+      takes: { whole: true },
       norm: law.id,
       body: filer,
       by: { norm: statute.id, path: null },

@@ -245,6 +245,7 @@ export const Cases = casesObject({
     const act = { start: { stated: true, event: enacted.event }, kind: "statute" };
     const by = await declared(w, law, "2018-05-01", undefined, "Harbour Act s. 4", undefined, act);
     await w.done("ann", recordImposition, {
+      takes: { whole: true },
       ...{ norm: of.norm, body: of.office, by: { norm: by, path: null } },
       ...{ cites: { document: law, extent: paragraph(0) }, reason: "The Act says so." },
     });
@@ -283,6 +284,7 @@ export const Cases = casesObject({
     const document = await paperOf(w, "The harbor board adopts the bylaw on contracts on 1 June 2021.");
     const event = await eventOn(w, document, "2021-06-01");
     await w.done("ann", recordAdoption, {
+      takes: { whole: true },
       ...{ norm: of.norm, body: await entity(w, "office", "The Harbor Board"), act: { event }, from: { event } },
       ...{ cites: { document, extent: paragraph(0) }, detail: null, reason: "Its minutes say so." },
     } as never);

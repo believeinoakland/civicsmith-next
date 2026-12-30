@@ -2,9 +2,9 @@
 // whose words, or a stake or a publisher's, stand here too; and what goes once a document is expunged of which a passage
 // filled a blank. All of it is one removal: from the one table that holds words, with what follows from them worked out
 // anew, each text's or template's own litigation hold asked of it.
-import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
-import { type FileWent, whenExpunged } from "@civicsmith/kernel-passages";
+import { despiteHoldWithWords, type FileWent, forgetsWords, whenExpunged } from "@civicsmith/kernel-passages";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { wholeExpunging } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
@@ -20,6 +20,7 @@ import {
   type TableDeclaration,
   type Transaction,
 } from "@civicsmith/kernel-store";
+import { type WordsForgetter, withoutFreeWords } from "@civicsmith/kernel-work";
 import { ACTION_TEXT_MAX, type WordsCopied } from "@civicsmith/slice-action";
 import { removeTemplateWords, templateWrote } from "@civicsmith/slice-filing-templates";
 import {
@@ -32,7 +33,7 @@ import {
 import type * as C from "../contract.ts";
 import { leavable, leave } from "./as-sent.ts";
 import { followBundle, forgetVersions } from "./bundle.ts";
-import { PRODUCED_BY } from "./declare.ts";
+import { FILINGS_FREE_WORDS, PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
 import { type DrawnFrom, derive, slotsDrawn } from "./derive.ts";
 import {
   type ActHeld,
@@ -70,6 +71,7 @@ import {
   MARK,
   OUTGOING,
   OUTGOING_VERSION,
+  PROPOSAL,
   PROPOSED,
   REMOVAL,
   SAID,
@@ -638,6 +640,29 @@ export function filingsExpunged(state: State): ConsumerSpec {
 const isToldOf = (state: State, { document, until }: FileWent): boolean =>
   state.rows(sql`SELECT 1 FROM ${REMOVAL} WHERE removed_from = ${document} AND at >= ${until}`).length > 0;
 
+// ---- once something that a run had read is expunged ----
+
+/** Removes why a run proposed each sentence, by the hold's answer for the whole team, since that rests on another thing
+ *  than the text; the sentence stays pointed out. A mark holds no copy of it (`sentences.ts`). */
+// canon:2fvj3r — Expunging
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const forgetFilingsWords = (state: State): WordsForgetter =>
+  forgetsWords({
+    store: state.given.store,
+    producedBy: PRODUCED_BY,
+    forget: (tx, { by, from }, rows) => {
+      for (const row of runIn(
+        tx,
+        sql`SELECT * FROM ${PROPOSED} WHERE proposal IN (SELECT proposal FROM ${PROPOSAL} WHERE machine = 1 AND by_actor = ${by} AND at >= ${from})`,
+      )) {
+        const held = jsonOf<JsonValue>(row.says);
+        const left = withoutFreeWords(FILINGS_FREE_WORDS, held);
+        const key = { proposal: String(row.proposal), outgoing: String(row.outgoing) };
+        if (left !== held) rows.put(PROPOSED, key, row, { says: JSON.stringify(left) });
+      }
+    },
+  });
+
 // ---- telling of what went under a hold ----
 
 const POSITION = "position";
@@ -647,18 +672,37 @@ export const lastPosition = (state: State): number => {
   return Math.max(Number(state.kept(POSITION) ?? 0), Number(last ?? 0));
 };
 export const filingsExpungedUnderHold: typeof C.filingsExpungedUnderHold = (handle, after, limit) => {
-  const from = after === null ? 0 : Number(after);
-  if (!Number.isSafeInteger(from) || from < 0) throw new TypeError("filings: a position this package never gave");
-  const rows = State.of(handle).rows(
-    sql`SELECT f.position, r.* FROM ${FEED} f JOIN ${REMOVAL} r ON r.removal = f.removal WHERE f.position > ${from} ORDER BY f.position LIMIT ${limitOf(limit, 200)}`,
+  const state = State.of(handle);
+  // A machine's words go by no removal here, so they are told from what they left, after a place of their own.
+  const [ofRemovals = "", ofWords = ""] = (after ?? "").split("~");
+  const from = Number(ofRemovals);
+  if (![from, Number(ofWords)].every((one) => Number.isSafeInteger(one) && one >= 0))
+    throw new TypeError("filings: a position this package never gave");
+  const most = limitOf(limit, 200);
+  const rows = state.rows(
+    sql`SELECT f.position, r.* FROM ${FEED} f JOIN ${REMOVAL} r ON r.removal = f.removal WHERE f.position > ${from} ORDER BY f.position LIMIT ${most}`,
   );
   const removed = rows.map(({ removed_from, project, ground, by_actor, at, hold }) => ({
     ...{ over: removed_from, project, by: by_actor, at, hold },
     ground: (JSON.parse(String(ground)) as ExpungeGround).ground,
   }));
-  const last = rows.at(-1)?.position;
+  const words = despiteHoldWithWords(
+    state.given.store,
+    PACKAGE_NAME,
+    [],
+    [PROPOSED],
+    ofWords === "" ? null : Number(ofWords),
+    most - rows.length,
+  );
+  const next = [String(rows.at(-1)?.position ?? ofRemovals), ...(words.next === null ? [] : [words.next])].join("~");
   type Told = ReturnType<typeof C.filingsExpungedUnderHold>;
-  return { removed: removed as unknown as Told["removed"], next: last === undefined ? after : String(last) };
+  return {
+    removed: [
+      ...(removed as unknown as Told["removed"]),
+      ...words.expunged.map(({ position: _, ...one }) => ({ ...one, project: null })),
+    ],
+    next: next === "" ? null : next,
+  };
 };
 /** Gives the removals that went on under a hold their positions anew, in the order they were done, past any given before:
  *  no position travels, so it goes on from the time itself, which no count of removals has reached. */

@@ -17,7 +17,7 @@ import type * as C from "../contract.ts";
 import { Look } from "./earns.ts";
 import { Gone, oneEach } from "./gone.ts";
 import { FOR_THE_TEAM, type LegRead } from "./legs.ts";
-import { amountsOf, type Raised } from "./now.ts";
+import { amountsOf, type Raised, staleTold } from "./now.ts";
 import { State } from "./state.ts";
 import { orNull } from "./values.ts";
 import { basisNamed, strengthIn, type Walked, walk } from "./walk.ts";
@@ -92,11 +92,18 @@ export const isWithheld = (
       amountsOf(state, one.earns.now, one.earns.occurrence).some((fact) => !isToldOf(state, ctx, fact)),
   );
 
-/** The conditions the call is told: one that would tell of a later norm, or an amount, it may not see is left out. */
-export const conditionsTold = (state: State, ctx: CallContext, raised: readonly Raised[]): readonly C.LegCondition[] =>
-  raised
+/** The conditions of a leg that the call is told: one that would tell of a later norm, or an amount, it may not see is
+ *  left out; and that a calculation went stale is told as it did to this call. */
+export const conditionsTold = (
+  state: State,
+  ctx: CallContext,
+  { held, conditions }: Pick<LegRead, "held" | "conditions">,
+): readonly C.LegCondition[] => [
+  ...conditions
     .filter((one) => one.tells.every((id) => isToldOf(state, ctx, id)))
-    .map(({ what, since, move }) => ({ what, since, move }));
+    .map(({ what, since, move }) => ({ what, since, move })),
+  ...staleTold(state, ctx, held),
+];
 
 /** A leg as it is read, for a call that may see it: the question as that call read it, and the leg read whole in a walk
  *  from it. */
@@ -131,7 +138,7 @@ async function legShown(
     inherits: inheritsShown(walked, facts.inherits),
     cited: held.stood?.cited ?? null,
     applied: held.applied,
-    conditions: conditionsTold(state, ctx, read.conditions),
+    conditions: conditionsTold(state, ctx, read),
     readInPart: piece?.readInPart ?? false,
     wordsWider: piece?.wordsWider ?? false,
     removed: await gone.ofLeg(question, read),

@@ -84,6 +84,7 @@ export const Cases = casesObject({
     const actDoc = captured(w);
     const ordinance = await norm(w, { issuer: { entity: board } }, actDoc);
     await wrote(w, recordAdoption, {
+      takes: { whole: true },
       norm: code.id,
       body: null,
       act: { norm: ordinance.id },

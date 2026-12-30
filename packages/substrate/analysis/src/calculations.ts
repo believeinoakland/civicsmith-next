@@ -96,7 +96,7 @@ import { calculationTold, isRowsKept } from "./kept.ts";
 import { notedBy } from "./noted.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { base64 } from "./platform.ts";
-import { areAllConcerned, type Concerned, figuresMarked, isConcerned } from "./read-apart.ts";
+import { areAllConcerned, type Concerned, figuresMarked, isConcerned, seesMark } from "./read-apart.ts";
 import { about, CODES_OF, inputNamed, part, passedOn, sized, textRefused } from "./refusals.ts";
 import { calculationsRemoved, figuresRemoved, oneEach, wentRemoved } from "./removed.ts";
 import { type EvaluationRead, keepRows } from "./settings.ts";
@@ -830,6 +830,20 @@ export function staleSinceRun(
     next = id as string as StalePosition;
   }
   return accept({ items, next });
+}
+
+/** When a calculation was marked stale, each instant once, the marks that lapsed among them: of the marks by what the call
+ *  sees, and to the scheduler's own call with every project in sight of all. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function markedStaleRun(state: AnalysisState, ctx: CallContext, id: string): readonly Instant[] {
+  const isWhole = ctx.class === "scheduler" && ctx.sight.projects === "all";
+  if (!isWhole && calculationRow(state, ctx, id) === null && !couldSee(state, ctx, id)) return [];
+  const sees = (by: string): boolean => {
+    const concerned = concernedBy(state, by);
+    return concerned === null ? causeSeen(state, ctx, by) : seesMark(state, ctx, concerned);
+  };
+  const marks = stalingsOf(state, id).filter(({ by }) => isWhole || by === null || sees(by));
+  return [...new Set(marks.map(({ at }) => at as Instant))];
 }
 
 /** What the call is told went of a calculation: of what a held one rests on, or of the letter that one went with. */

@@ -60,8 +60,9 @@ export type Pins = {
   /** 2 since each finding has its `offices`, and `concerned` stands; 3 since `measured` and `officeAct` do; 4 since
    *  `heldBack`, `judgedAlone`, `givenAlone`, `rules`, `named`, `rowed` and `namedTexts` do; 5 since `actsBy` does, and
    *  `measured` has what leads up from the body; 6 since `against`, `out` and `said` do; 7 since `eventsOut` does, and each
-   *  of `derived` says whether its duty had ended, by a mark that only the project's secret makes. */
-  readonly form: 7;
+   *  of `derived` says whether its duty had ended, by a mark that only the project's secret makes; 8 since the `norms` of
+   *  `measured` name the acts of adoption too, and what displaces the section of one or of a law. */
+  readonly form: 8;
   /** The form of the text and the checks it was judged by: another program's case is void. */
   readonly format: string;
   readonly checks: string;
@@ -103,7 +104,8 @@ export type Pins = {
   readonly out: readonly string[];
   readonly said: readonly SaidMark[];
   readonly sides: readonly SideHeld[];
-  /** The conflicts that bear on the case, each with its finding, by which acknowledgment the case states it, what it
+  /** The conflicts that bear on the case, a duty of whose law's end something not open to all the project tells otherwise
+   *  among them (`endKey`), each with its finding, by which acknowledgment the case states it, what it
    *  says of it, whether the other side is out of the owner's sight, and whether more may stand in a side than was read. */
   readonly conflicts: readonly {
     readonly candidate: string;
@@ -138,7 +140,8 @@ export type Pins = {
     readonly norm: string;
     /** Those on whose account the standard may bind any (`bodiesBound`). */
     readonly by: readonly string[];
-    /** The standard, each that leads to it for this body, and each law that imposes one of them on it. */
+    /** The standard, each that leads to it for this body, each law that imposes one of them on it, each act by which one was
+     *  adopted for it, and each norm that displaces the section by which one of these says so. */
     readonly norms: readonly string[];
     /** What it is part of, on whatever day, and the bodies all of whose rules it or one of these is outside of, as each is
      *  read. */
@@ -224,5 +227,5 @@ export const pinned = (pins: Pins): C.CasePins => asJson(pins) as C.CasePins;
 /** What a case keeps, read back; `null` for a form this program doesn't write. */
 export function pinsOf(kept: C.CasePins): Pins | null {
   const value: unknown = kept;
-  return isObject(value) && value.form === 7 ? (value as unknown as Pins) : null;
+  return isObject(value) && value.form === 8 ? (value as unknown as Pins) : null;
 }

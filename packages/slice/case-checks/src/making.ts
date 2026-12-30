@@ -26,7 +26,7 @@ import type { EntityId } from "@civicsmith/substrate-entities";
 import { officeReadAs } from "@civicsmith/substrate-organisations";
 import { eventListed } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import type { EndedDuty } from "./ended.ts";
+import type { EndApart, EndedDuty } from "./ended.ts";
 import type { MaterialPin, Pins } from "./pins.ts";
 import { readsAs } from "./quoted.ts";
 import { opensOf } from "./seen.ts";
@@ -191,6 +191,8 @@ export class Making {
   readonly actsFrom = new Map<string, ReadonlySet<string>>();
   /** What each cited duty whose law or order ended rests on for that (`ended.ts`). */
   readonly ended: EndedDuty[] = [];
+  /** Each cited duty of whose law's end something that not all the project may see tells otherwise (`ended.ts`). */
+  readonly endsApart: EndApart[] = [];
   /** The events of what they did, those left out among them, in the order of their days; and each event that a cited duty
    *  or connection rests on. */
   readonly events: EventHere[] = [];
