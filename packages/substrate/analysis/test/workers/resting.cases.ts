@@ -1049,6 +1049,7 @@ export const Cases = casesObject({
       const voted = await event(w, "vote", "2020-02-01");
       const { document: minutes } = await attested(w, voted.id, "2020-02-01");
       await wrote(w, recordAdoption, {
+        takes: { whole: true },
         ...{ norm: pledge.id, body: harbour, act: { event: voted.id }, cites: page(minutes) },
         ...{ from: { date: "2020-06-01" }, detail: null, reason: "The board took it up." },
       });

@@ -135,6 +135,7 @@ export const Cases = casesObject({
       ...{ within: null, date: { passage: cites, kind: "meeting", value: day("2021-01-04"), method: "read" } },
     } as never);
     await w.done("ann", recordAdoption, {
+      takes: { whole: true },
       ...{ norm: its.norm, body: its.office, act: { event: adopted }, from: { event: adopted }, cites },
       ...{ detail: null, reason: "It says so." },
     } as never);

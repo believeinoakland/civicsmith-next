@@ -113,6 +113,7 @@ export async function begun(
   const ends = by === null ? undefined : { on: "2026-02-01", by };
   const norm = await declared(w, text, "2019-05-01", ends, rule.citation, rule.through);
   await w.done("ann", recordAdoption, {
+    takes: { whole: true },
     norm,
     body: office,
     cites: { document: adoption, extent: paragraph(0) },
@@ -137,6 +138,7 @@ export async function adopts(w: World, norm: string, office: string): Promise<vo
   const { document } = await bring(w, `Minutes of 1 May 2019: the city adopts ${norm}.`);
   const event = await eventOn(w, document, "2019-05-01");
   await w.done("ann", recordAdoption, {
+    takes: { whole: true },
     ...{ norm, body: office, act: { event }, from: { event }, detail: null, reason: "The minutes say so." },
     cites: { document, extent: paragraph(0) },
   });

@@ -55,7 +55,8 @@ export function answerFor(
   const boundBy = (by: NormId) => {
     const known = bindings.get(by);
     if (known !== undefined) return isBound(known);
-    const read = binds(state.bindings, ctx, { norm: by, body: obligor, date });
+    // By which portion it overrides isn't told here, so one that binds them in part alone isn't known to displace.
+    const read = binds(state.bindings, ctx, { norm: by, path: null, body: obligor, date });
     bindings.set(by, read.ok ? read.value : null);
     return isBound(read.ok ? read.value : null);
   };

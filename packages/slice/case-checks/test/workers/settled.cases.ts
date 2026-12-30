@@ -353,6 +353,7 @@ export const Cases = casesObject({
         1,
       );
       await w.done("ann", recordAdoption, {
+        takes: { whole: true },
         ...{
           norm,
           body: null,
