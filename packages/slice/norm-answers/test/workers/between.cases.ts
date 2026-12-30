@@ -1,4 +1,4 @@
-// How a rule stood for an act that is known only to a year, where it was displaced, or another law of its list was, for
+// How a rule stood for an act that is known only to a year, where it was displaced, or another law of its list stood, for
 // some months between the first day and the last; for whom an override displaces a rule; and what a repeal, an order's end
 // and another version come to where a paper that doesn't count in the project alone tells of them.
 import assert from "node:assert/strict";
@@ -105,23 +105,25 @@ export const Cases = casesObject({
     },
 
   // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
-  "a law of the list that was displaced for some months of the act's year isn't known to have stood": async (
+  // canon:84kats — An imprecise date is held as a band, graded, and never guessed
+  "a law of the list that stood for some months of the act's year alone isn't known to have stood, nor not to": async (
     state,
     env,
   ) => {
     const w = world(state, env);
     const { of } = await section(w, "2026");
-    const { document } = await bring(w, LAW);
-    const act = await declared(w, document, "2010-01-01", undefined, "Test Stat. § 4.9", undefined, {
-      kind: "statute",
-    });
-    const target = await portionOf(w, act, "1", document);
+    const holds = async (from: string, to: string) => {
+      const { document } = await bring(w, LAW);
+      const kind = { kind: "statute" };
+      await declared(w, document, from, { on: to, by: document }, "Test Stat. § 4.9", undefined, kind);
+    };
     const laws = async () => {
       const out = normStatement(answersOf(w), await w.as("ann"), named(of), null);
       return out.ok ? out.value.states.from.stands.laws.town_contracts_act : assert.fail(out.code);
     };
-    assert.deepEqual(await laws(), { reads: "yes" });
-    await adopts(w, await order(w, "Order 4", ["2026-04-01", "2026-06-30"], target), of.office);
+    await holds("2010-01-01", "2025-12-31");
+    assert.deepEqual(await laws(), { reads: "no" });
+    await holds("2026-04-01", "2026-06-30");
     assert.deepEqual(await laws(), { reads: "not_known", why: "act_undated" });
   },
 
