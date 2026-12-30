@@ -10,6 +10,7 @@ import { despiteHoldWithWords, type ForgettingRows, forgetsWords } from "@civics
 import { deleteBundle } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { freeWordsOf, proposalsTold, type WordsForgetter } from "@civicsmith/kernel-work";
+import { WORDS_REMOVED as REMOVED } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
 import { isRestedOn, tell } from "./effects.ts";
@@ -48,7 +49,7 @@ export const QUESTION_FREE_WORDS: typeof C.QUESTION_FREE_WORDS = freeWordsOf<{
 /** What the title of a question's document says while the words are the AI's. No reader is given it. */
 export const RAISED_TITLE = "question_raised";
 
-export const WORDS_REMOVED: typeof C.WORDS_REMOVED = "These words were removed for good.";
+export const WORDS_REMOVED: typeof C.WORDS_REMOVED = REMOVED;
 
 /** What is no work of a member's on a question: setting it aside, which answers what was proposed; giving it other words,
  *  by which it is theirs; and what says nothing of it or is no member's. Whatever else they do on it keeps it, so that
@@ -117,6 +118,15 @@ export const keepWork = (tx: Transaction, question: string): void =>
   void runIn(tx, sql`UPDATE ${SURFACED} SET worked = 1 WHERE question = ${question}`);
 export const countWork: typeof C.countWork = (writing, open, question) =>
   keepWork(joined(Writing.of(writing), open), question);
+
+export const registerWorkReader: typeof C.registerWorkReader = (held, owner, reader) => {
+  const { workReaders } = State.of(held);
+  if (workReaders.has(owner)) throw new TypeError(`question-keeping: ${owner} registered its reader of work already`);
+  workReaders.set(owner, reader);
+};
+/** Whether a package above says that it keeps work of a member's on a question. */
+const isKeptAbove = (state: State, question: C.QuestionId): boolean =>
+  [...state.workReaders.values()].some((keeps) => keeps(question));
 
 const ANY = { proposal: { words: "any" } } as const;
 const WORDS = freeWordsOf<{ readonly words: string }>({ words: "whole" });
@@ -233,7 +243,8 @@ export const forgetRaisedWords = (state: State): WordsForgetter =>
         const id = String(question) as C.QuestionId;
         const raised = raisedOf(state, id);
         if (raised === null || raised.made.at < from) continue;
-        if (raised.isStanding && !raised.isWorkedOn && !isRestedOn(state, id)) goesWhole(state, tx, id, rows);
+        const isKept = raised.isWorkedOn || isRestedOn(state, id) || isKeptAbove(state, id);
+        if (raised.isStanding && !isKept) goesWhole(state, tx, id, rows);
         else losesWords(state, tx, id, raised, rows);
       }
     },

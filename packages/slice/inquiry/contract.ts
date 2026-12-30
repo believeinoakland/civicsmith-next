@@ -87,6 +87,7 @@ import type {
   SurfacedFrom,
   TextMalformed,
   WaitId,
+  WorkReader,
 } from "@civicsmith/slice-question-keeping";
 import type { Norms } from "@civicsmith/substrate-norms";
 import { personsNamedIn as personsNamedInImpl } from "./src/asking.ts";
@@ -126,6 +127,7 @@ import {
   questionsChangedAfter as questionsChangedAfterImpl,
   questionWorkedOn as questionWorkedOnImpl,
   registerWorkOrder as registerWorkOrderImpl,
+  registerWorkReader as registerWorkReaderImpl,
   servesNow as servesNowImpl,
 } from "./src/reads.ts";
 import { startInquiry as startInquiryImpl } from "./src/start.ts";
@@ -842,6 +844,12 @@ export const questionSeen: (inquiries: Inquiries, ctx: CallContext, id: unknown)
  *  words it doesn't change. What a project draws on counts so by itself. */
 export const questionWorkedOn: (inquiries: Inquiries, open: Transaction, question: string) => void =
   questionWorkedOnImpl;
+
+/** Takes the handle, a package above and what says whether it keeps work of a member's on a question, and registers that,
+ *  as the package does at its start (`registerWorkReader` of `slice/question-keeping`). It is for work that names a
+ *  question by no edge and is written where `questionWorkedOn` can't be joined. */
+export const registerWorkReader: (inquiries: Inquiries, owner: PackageName, reader: WorkReader) => void =
+  registerWorkReaderImpl;
 
 /** Takes the handle and a question, and returns whether it still stands in the words that an AI raised it in, which are kept
  *  from readers that no call stands for (`isInRaisedWords` of `slice/question-keeping`). Internal: it applies no sight. */

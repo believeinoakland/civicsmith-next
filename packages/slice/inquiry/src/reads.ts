@@ -4,6 +4,7 @@ import {
   heldChangesAfter,
   heldQuestion,
   isInRaisedWords,
+  registerWorkReader as readsWork,
   questionSeen as seen,
 } from "@civicsmith/slice-question-keeping";
 import type * as C from "../contract.ts";
@@ -32,6 +33,9 @@ export const questionSeen: typeof C.questionSeen = (inquiries, ctx, id) =>
 
 export const questionWorkedOn: typeof C.questionWorkedOn = (inquiries, open, question) =>
   countWork(State.of(inquiries).given.writing, open, question);
+
+export const registerWorkReader: typeof C.registerWorkReader = (inquiries, owner, reader) =>
+  readsWork(State.of(inquiries).given.held, owner, reader);
 
 export const questionInRaisedWords: typeof C.questionInRaisedWords = (inquiries, question) =>
   isInRaisedWords(State.of(inquiries).given.held, question);

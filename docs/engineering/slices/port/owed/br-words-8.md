@@ -12,7 +12,6 @@ Step 4 of item [1261](../../../../harvest/rulings/1261.md) for `slice/question-k
 ## Owes
 
 - `slice/understanding`: a constant for `surfaceNoticed`, whose words `slice/question-keeping` judges here, so that `app/plane` can give it with the tool as `free`.
-- `slice/plans`, `slice/determinations`, `slice/breach-effects`, `slice/action`, `slice/norm-answers`: whether what each keeps of a member's names a question that nothing cites by an edge and no project draws on; that alone doesn't keep the question yet.
 
 ## Must act
 
@@ -27,3 +26,5 @@ Step 4 of item [1261](../../../../harvest/rulings/1261.md) for `slice/question-k
 - `slice/question-keeping` `HeldQuestion.words`, `WORDS_REMOVED` -> none: a question whose words went has this fixed text for its words, which every page shows as it shows any question's.
 - `slice/question-keeping` `QUESTION_FREE_WORDS`, `slice/citing` `VERSION_FREE_WORDS`, `slice/steps` `STEP_FREE_WORDS` -> none: new, and given by `app/plane` here.
 - `slice/question-reading` `questionHistory`, `slice/citing` *, `slice/steps` * -> none: what the caller isn't told of answers as what was never there, as before for what names something hidden from them.
+- `slice/question-keeping` `registerWorkReader`, `WorkReader`, `slice/inquiry` `registerWorkReader` -> none: new. A package whose work names a question by no edge says, asked as the AI's words must go, whether it keeps any. `slice/plans` (a matter) and `slice/action` (what arose from a reply, by `actionNames` of `slice/action-keeping`, new) register theirs. `slice/determinations`, `slice/breach-effects` and `slice/norm-answers` need none: each names its questions by an edge or takes only ones that were taken up, answered or drawn on.
+- `slice/publication` `EditionRefusal` -> none: `question_unworded` is new, of a case with `WORDS_REMOVED`, which stands there now, for the question of a finding or of what one rests on. `slice/case-check-forms` and `slice/case-signing` have its row, `ui/case` and `edge/words` its place and words.

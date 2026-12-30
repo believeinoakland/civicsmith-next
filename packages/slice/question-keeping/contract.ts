@@ -84,6 +84,7 @@ import {
   isInRaisedWords as isInRaisedWordsImpl,
   QUESTION_FREE_WORDS as QUESTION_FREE_WORDSImpl,
   raisedWordsExpungedUnderHold as raisedWordsExpungedUnderHoldImpl,
+  registerWorkReader as registerWorkReaderImpl,
   WORDS_REMOVED as WORDS_REMOVEDImpl,
 } from "./src/raised.ts";
 import {
@@ -320,7 +321,8 @@ export const questionKeepingRebuild: (held: HeldQuestions) => OwnerRebuild = que
 //
 // Once something that the run had read is expunged, the AI's words go for good: of a question that stands in them, the words
 // themselves; of any, what was first, why, and why it was set aside. The question stays, with all that was done on it, where
-// a member did work on it or for it, whatever they did but to set it aside, or where anything cites it; and goes whole
+// a member did work on it or for it, whatever they did but to set it aside (`countWork`, `WorkReader`), or where anything
+// cites it; and goes whole
 // where neither is so. So nothing of a member's goes with an AI's words but why they set such a question aside. While they
 // are the AI's, the words stand in no document of the record, which keeps every state of one.
 
@@ -329,13 +331,22 @@ export const questionKeepingRebuild: (held: HeldQuestions) => OwnerRebuild = que
 // canon:3c03sk — Proposal
 export const QUESTION_FREE_WORDS: FreeWords = QUESTION_FREE_WORDSImpl;
 /** What stands as a question's words once those an AI raised it in went, until a member gives it others: taking it up as it
- *  stands is refused to them as a text of nothing is. One concluded or divided meanwhile keeps it. */
+ *  stands is refused to them as a text of nothing is, and so is removing it (`nothing_there`). One concluded or divided
+ *  meanwhile keeps it, and no case is published with it (`question_unworded` of `slice/publication`). */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const WORDS_REMOVED: "These words were removed for good." = WORDS_REMOVEDImpl;
 /** Takes the writing handle, the open transaction of the act, which it joins, and a question, for which a member who sees
  *  it does work that another package keeps: a step, a hypothesis, an account of its support, or a project that draws on
  *  it. The question then stays when an AI's words for it go; whose the words are, and who is told them, it leaves. */
 export const countWork: (writing: HeldQuestionsWriter, open: Transaction, question: string) => void = countWorkImpl;
+/** Answers whether a package keeps work of a member's on a question: anything a member did there that names it. It is asked
+ *  within the removal's transaction, of any question, waits for nothing and applies no sight. */
+export type WorkReader = (question: QuestionId) => boolean;
+/** Takes the reading handle, a package above and its reader, and registers it, as that package does at its start; a second
+ *  for one package throws. It is for a package whose work names a question by no edge and that can't join the question's
+ *  transaction to say so (`countWork`): it is asked as an AI's words must go, and the question then stays too. */
+export const registerWorkReader: (held: HeldQuestions, owner: PackageName, reader: WorkReader) => void =
+  registerWorkReaderImpl;
 /** Takes the reading handle and a question, and returns whether the words it stands in are still an AI's, which rest on all
  *  that its run had read. It applies no sight: it is for who reads a question by no call and gives it out to readers that
  *  no call stands for, as to the public, which such words are kept from. */

@@ -4,6 +4,8 @@ import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerFocusReader, registerRowKind } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
+import { sql } from "@civicsmith/kernel-store";
+import { registerWorkReader } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import { changeRun, openRun } from "./changing.ts";
 import { closeRun } from "./closing.ts";
@@ -22,6 +24,7 @@ import { doorOf } from "./sight.ts";
 import { beforeRun, startRun } from "./starting.ts";
 import { State } from "./state.ts";
 import { PLAN_TYPES } from "./surface.ts";
+import { MATTER } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
 
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
@@ -57,6 +60,12 @@ export const startPlans: typeof C.startPlans = (start) => {
     const done = register();
     if (!done.ok) return refuse("registration_refused", { package: name, packageCode: done.code });
   }
+  // A matter names its question by no edge; one taken off, or determined since, still names it.
+  registerWorkReader(
+    start.inquiries,
+    D.PACKAGE_NAME,
+    (question) => state.rows(sql`SELECT 1 FROM ${MATTER} WHERE question = ${question} LIMIT 1`).length > 0,
+  );
   /** Provides an op, its arguments read by its own parser, so that a package's call is held to what a request is. */
   const provide = <A, T extends JsonValue, K extends string, N extends Nature>(
     op: Op<A, T, K, N>,

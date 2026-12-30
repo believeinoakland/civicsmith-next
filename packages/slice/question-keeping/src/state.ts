@@ -65,6 +65,8 @@ export class State {
   registered: Registered | null = null;
   /** What arms the alarm for the consumers of each package above that reads the feed of questions. */
   readonly wakes = new Map<PackageName, () => Promise<void>>();
+  /** What says, for each package above that keeps members' work on questions by no edge, whether it does on one. */
+  readonly workReaders = new Map<PackageName, C.WorkReader>();
   constructor(given: C.QuestionKeepingStart) {
     this.given = given;
   }
