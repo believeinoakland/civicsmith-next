@@ -5,7 +5,7 @@
 // It holds data and plain functions over it: no storage, no clock, no platform. Only the edge imports it.
 //
 // What a published case says in its own voice is no word of this list: it is a quote, kept by the package that writes
-// the case (`fixedWords` of `slice/case-document`).
+// the case (`fixedWords` of `slice/case-words`).
 //
 // Rule: what a page is sent. Everywhere but in a browser every word is here from the start. A program bundled for a
 // browser (with the bundler's condition `browser`) begins with the words that somebody outside the team can meet on the

@@ -504,6 +504,7 @@ export const Cases = casesObject({
       const words = {
         findings: [],
         rules: [],
+        timeline_out: [],
         left_out: leftOut("All of it."),
         disclosures: [],
         people: [],

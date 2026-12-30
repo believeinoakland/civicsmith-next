@@ -85,13 +85,19 @@ export const Cases = casesObject({
 
   // canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
-  "a proposal states facts, opinions and questions alone, and of nothing the draft has not": async (state, env) => {
+  // canon:581nzs — The assistant may draft the case's account and its drafting part's texts as labeled proposals, but never a member's reason
+  "a proposal states facts and questions, and a member's an opinion, and of nothing the draft has not": async (
+    state,
+    env,
+  ) => {
     const w = await world(state, env);
     const hidden = await w.question("Who tipped us?", MINE);
     const draft = await w.start();
     const lens = await w.scrutiny(TIPS);
-    for (const as of ["own_reason", "commentary", "narrative"])
+    for (const as of ["opinion", "own_reason", "commentary", "narrative"])
       assert.equal(code(await propose(w, "run", account(draft, fact("So.", { as })))), "stated_as_refused");
+    assert.equal(code(await propose(w, "dee", account(draft, fact("So.", { as: "own_reason" })))), "stated_as_refused");
+    assert.equal(code(await propose(w, "dee", account(draft, fact("So.", { as: "opinion" })))), "accepted");
     assert.equal(code(await propose(w, "run", account(draft, fact("So.", { framedBy: lens })))), "stated_as_refused");
     for (const cite of [onFinding(hidden), { to: "previous_edition" }, { to: "exclusion", key: "entry-1" }])
       assert.equal(code(await propose(w, "run", account(draft, fact("So.", { cites: [cite] })))), "cite_unknown");

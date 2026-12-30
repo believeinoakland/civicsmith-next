@@ -1,4 +1,5 @@
 // A copy in which something of a person is covered: its form, and what a reader is told of it.
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -7,7 +8,8 @@ import {
   type OriginalSecret,
   sealedFingerprint,
 } from "@civicsmith/slice-case-facts";
-import { CASE_FORMAT, type CaseDocument, fixedWords, readCaseDocument, writeCaseDocument } from "../contract.ts";
+import { fixedWords } from "@civicsmith/slice-case-words";
+import { CASE_FORMAT, type CaseDocument, readCaseDocument, writeCaseDocument } from "../contract.ts";
 import {
   caseOf,
   contentLeg,

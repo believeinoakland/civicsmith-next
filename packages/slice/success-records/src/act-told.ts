@@ -90,10 +90,11 @@ function daysStated(state: State, all: readonly StatedOf[], can: Pick<CarriedInC
 }
 
 export type ActTold = Pick<CaseDetermination["act"], "what" | "named" | "when" | "actedBy">;
-/** What the team is told of an act beside what a case says of it (`ActTold` of `slice/determinations`), and the zone in
- *  which its days were told. */
+/** What the team is told of an act beside what a case says of it (`ActTold` of `slice/determinations`), the zone in which
+ *  its days were told, and the event that it is, `null` where it is none that counts in the project. */
 export type ActApart = Pick<ReturnType<typeof actNamed>, "lacks" | "from" | "alike" | "mayBeMore"> & {
   readonly zone: string | null;
+  readonly event: Id<string> | null;
 };
 /** What a case may say of the act of a determination. `goes` says of a document whether it may go for any rule of it;
  *  `stated` has its norms. */
@@ -119,7 +120,7 @@ export function actTold(
       UNTOLD,
       () => false,
     );
-    return { told: { what, named, when: null, actedBy: [] }, apart: { ...apart, zone: null } };
+    return { told: { what, named, when: null, actedBy: [] }, apart: { ...apart, zone: null, event: null } };
   }
   const papers = byDocuments(state, project, event);
   /** What a passage gives is told only where the words stand in what travels as they were read: of a word that is
@@ -180,7 +181,7 @@ export function actTold(
   );
   return {
     told: { what, named: details, when, actedBy: [...labels.values()] },
-    apart: { ...apart, zone: by?.zone ?? null },
+    apart: { ...apart, zone: by?.zone ?? null, event: event.id },
   };
 }
 

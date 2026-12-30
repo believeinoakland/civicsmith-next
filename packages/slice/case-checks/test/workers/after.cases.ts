@@ -423,7 +423,7 @@ export const Cases = casesObject({
       const checking = checksOf(w);
       const { draft, document, question } = await relied(w);
       const { next } = C.acknowledgedAfter(checking, project, null, 10);
-      const was = (await composed(w, draft)).wants;
+      const was = wants(await composed(w, draft));
       // A copy brings every row of this package but those that never leave, its secrets.
       (checking as unknown as State).transact(null, project, (tx) => {
         for (const table of TABLES) if (table.exportClass === "never") runIn(tx, sql`DELETE FROM ${table}`);

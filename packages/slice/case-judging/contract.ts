@@ -4,7 +4,7 @@
 // evidence: its paths, its manifest and its parts' digests. Pure: no storage, no clock, no network. Whoever prepares a case
 // and a stranger's checker judge it by the same code.
 //
-// The case document, its fixed words, its limits and what its cites hold (`caseEvidence`) are `slice/case-document`'s;
+// The case document, its limits and what its cites hold (`caseEvidence`) are `slice/case-document`'s;
 // what a finding rests on, documents and calculations included, is stated in the types of `slice/case-facts`.
 //
 // The checks and the case file are versioned by two constants of `slice/case-document`, which change with them: a check
@@ -53,6 +53,7 @@ import {
   checkPassages as checkPassagesImpl,
   writeExtractedText as writeExtractedTextImpl,
 } from "./src/extracted-text.ts";
+import { seemsMismarked as seemsMismarkedImpl, textsMarked as textsMarkedImpl } from "./src/marking.ts";
 import { recordsNamed as recordsNamedImpl } from "./src/records.ts";
 import { checkStated as checkStatedImpl, readStatedParts as readStatedPartsImpl } from "./src/rules.ts";
 import { checkSentences as checkSentencesImpl } from "./src/sentences.ts";
@@ -199,7 +200,8 @@ export type DocumentCheck =
   | "independence_overstated"
   /** A leg rests on a document or observation the case does not list, or lists as another document's, one that holds a
    *  standard, an occurrence or a connection, or that a calculation's input was read from, included; or a standard, an
-   *  occurrence or a connection names no document that holds it. Or a rule names a document that the case does not list. */
+   *  occurrence or a connection names no document that holds it. Or what a duty gives as showing that its law ended, or a
+   *  rule, names a document that the case does not list. */
   // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
   | "material_unlisted"
   /** A leg on content quotes no passage under a relied-on finding; none it quotes is the one its target addresses;
@@ -241,8 +243,9 @@ export type DocumentCheck =
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   | "cover_unexplained"
   /** More is told of a list of private persons that wasn't public (`private_list` of `Travels`) than that it supports a
-   *  finding: a leg quotes a passage of it or gives the address of a place in it, or rests on it through a standard, an occurrence or a connection; a
-   *  calculation, an event of what was done, a rule or the words of a side of a contradiction name it; or what travels
+   *  finding: a leg quotes a passage of it or gives the address of a place in it, or rests on it through a standard, an occurrence or a connection, or gives
+   *  it as showing that a duty's law ended; a
+   *  calculation, an event of what was done, one left out of the timeline too, a rule or the words of a side of a contradiction name it; or what travels
    *  so is an observation. Or no leg that supports a finding rests on anything but such documents and
    *  standards. */
   // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
@@ -355,8 +358,13 @@ export type DocumentCheck =
   | "determination_unsupported"
   /** Of a finding, something is wrongly said to be left out as evidence against it, or suggested against it and set aside
    *  (`LeftOutOfCase`): the case has no such finding, one of its legs rests on that very thing, it is said twice, a suggestion
-   *  names nothing, or something is blank. That nothing more was left out only the publisher's record can
-   *  say. */
+   *  names nothing, or something is blank. Or an event said to be left out of the timeline stands in it, is said twice or is
+   *  blank, or its source is nothing the case lists. Or, of a duty whose law the case says had ended (`ended`), nothing in the
+   *  case shows it and nothing is named as left out that does; or something is so named for a leg on no such duty, on one
+   *  that says what in the case shows it, or twice, or it is blank or a document of the case. That nothing more was left out
+   *  only the publisher's record can say. */
+  // canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
+  // canon:xpbt1b — What would fall due after its source ended is no longer owed
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
   | "left_out_inconsistent"
   /** An act is found noncompliant with a norm that does not bind the office, or of which that is undetermined; what was
@@ -556,10 +564,11 @@ export type RecordCheck =
    *  was missing, what was not confirmed, or the issues still open. */
   // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
   | "acceptance_lapsed"
-  /** What was left out, or the acknowledgment, is the last edition's words again. */
+  /** What was left out, or the acknowledgment, was last written or confirmed before the newest edition of the case was
+   *  published. It may say the same as that edition's. */
   // canon:23zjx3 — A case cannot be signed before its statement of what was left out is authored, and confirmed anew for each edition
   // canon:r61a2m — The acknowledgment is given anew for each edition, and may say the same as the last
-  | "statement_repeated"
+  | "statement_unconfirmed"
   /** The marks on a carried photo changed since its copy was made; a copy said to be of a file that held nothing to
    *  clean is of one that did; or what is stated as a sealed fingerprint, a workbook's among them, is not the one the
    *  team's secret gives. Or the own digest of an original that must be sealed, or something made from it, stands
@@ -668,6 +677,9 @@ export type RecordCheck =
   // canon:py1hj7 — A published case carries its manifest, stamped in before it is signed
   // canon:sa8jnn — Every statement in force is printed in the signed case with its reasons
   | "lens_misstated"
+  /** Whoever published the case hadn't confirmed, of its words as they stand, how each is marked (`textsMarked`). */
+  // canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+  | "marking_unconfirmed"
   /** What was searched is not what the record gives for the case's own subjects. */
   // canon:e54h9q — Its subjects are taken from the case downward, never from the log's own subjects
   | "searched_misstated"
@@ -725,7 +737,7 @@ export type StatedCheck =
    *  title, whom the case is addressed to and for what, the area, a finding's claim, falsifier or a ground's statement, a
    *  member's form of a finding against an office, a sentence however it is stated, an exclusion, what a suggestion set aside says, an AI's too, and why it
    *  was, a reason, a stake, a tie, the publisher's words on a contradiction, a
-   *  comment by a member, a calculation's terms or disclosure, an outward act, an item of the timeline,
+   *  comment, whoever wrote it, a calculation's terms or disclosure, an outward act, an item of the timeline,
    *  what is opened of the project's thinking but the words of a question, which says nothing, also where they stand for a conclusion that `why` says is left out, why a sum of money is another one, a bias statement printed, what a determination says the act was, was done, was the cause or came of it, why a
    *  document was left out, what a rule's force or binding rests on, how a source knows or what shows a document genuine,
    *  or an outcome; and in words quoted of a member's own account. Words in quotation marks are spared where they stand in
@@ -772,6 +784,34 @@ export const checkStated: (document: CaseDocument, parts: StatedParts) => readon
  *  they are. Never throws. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const isMembersText: (path: readonly string[]) => boolean = isMembersTextImpl;
+
+/** How a text of a case is marked: a sentence as its author states it; a finding, a term or a name as fact; a reason and a
+ *  recommendation as the team's own; and what a reviewer said as a comment. */
+// canon:c5ryvs — A published case holds two kinds of content, each marked as what it is: what is based on facts, and opinion
+export type MarkedAs = Sentence["as"] | "comment";
+/** One text with how it is marked, by the path at which it stands in the document, as `StatedFault` gives one. */
+export type MarkedText = { readonly at: string; readonly as: MarkedAs; readonly says: string };
+/** Why a text seems to be marked wrongly. Of one that isn't marked as fact: it `states` a quotation, a date, a figure or a
+ *  person whom the case names; it says or denies what a finding claims, in the claim's words; it tells a cause, or what
+ *  somebody knew, wanted or hid (never asked of a reason); or a sentence of it reads as a fact: in an opinion or a comment
+ *  with no word by which one judges, wishes or proposes, which "we believe" is not, or in a question that asks nothing.
+ *  And of a sentence of fact, the title, a finding's
+ *  claim, a ground, or the members' words on a finding, a determination, an outcome, a contradiction, an exclusion or a person, that
+ *  it judges or believes in its own words, or, a sentence, asks. */
+// canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+export type SeemsWhy = "states" | "says_a_finding" | "cause_or_motive" | "reads_as_fact" | "reads_as_view";
+export type SeemsMismarked = MarkedText & { readonly why: readonly [SeemsWhy, ...SeemsWhy[]] };
+/** Takes a case document and returns every text of its members' and its reviewers' with how it is marked, in the document's
+ *  order. What was suggested and set aside, a declared bias and the project's opened thinking are left out: each stands
+ *  apart as what it is. Never throws. */
+// canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+export const textsMarked: (document: CaseDocument) => readonly MarkedText[] = textsMarkedImpl;
+/** Takes a case document and returns those of the same texts that seem to be marked wrongly. It reads English by lists of
+ *  words, so it misses some and shows harmless ones: it is no check, refuses nothing, and whoever publishes the case
+ *  corrects each or confirms it. Whoever shows it says that it doesn't find every claim put as an opinion. Never throws. */
+// canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+// canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
+export const seemsMismarked: (document: CaseDocument) => readonly SeemsMismarked[] = seemsMismarkedImpl;
 
 /** How far a document's text could be searched for what an answer may have passed over: `whole`; `in_part`, a part of it
  *  being covered; `too_long`, more being asked of it than one document is given, as no honest case does; or

@@ -33,21 +33,27 @@ type Texts<T, At extends string = ""> = [JsonValue] extends [T]
           : never;
 type TextPath = Texts<CaseDocument>;
 
-/** Whose words a text holds: a member's, which are judged; those of a document, which are where it is a member's own
- *  account; those of a comment, which are where its writer is of the team; those of something opened of the project's
+/** The kinds of a member's own words, all of which are judged: what they state as fact; a reason they give; what they
+ *  recommend; a sentence, which says itself how it is stated; what was suggested and set aside, an AI's words too; a bias
+ *  declared; and why something was thought, where the project's thinking is opened. Most of what a program writes for the
+ *  team stands with the first. */
+// canon:c5ryvs — A published case holds two kinds of content, each marked as what it is: what is based on facts, and opinion
+const OF_A_MEMBER = ["fact", "reason", "opinion", "stated", "suggestion", "bias", "opened"] as const;
+/** Whose words a text holds: a member's; those of a document, which are judged where it is a member's own
+ *  account; those of a comment, whoever wrote it; those of something opened of the project's
  *  thinking, which are where it is what was concluded, but for the very words of a question in the place of a claim left out, and else a
  *  question's; or another's, a record's or Civicsmith's. */
-type Whose = "member" | "quoted" | "comment" | "thought" | "other";
+export type Whose = (typeof OF_A_MEMBER)[number] | "quoted" | "comment" | "thought" | "other";
 const WHOSE: Readonly<Record<TextPath, Whose>> = {
-  "account[].text": "member",
+  "account[].text": "stated",
   "acknowledgments.read[].by.recipient": "other",
-  "actions[].reason": "member",
-  "actions[].what": "member",
-  "addressed.for": "member",
-  "addressed.to": "member",
-  area: "member",
-  "bar.reason": "member",
-  "calculations[].disclosed": "member",
+  "actions[].reason": "reason",
+  "actions[].what": "fact",
+  "addressed.for": "fact",
+  "addressed.to": "fact",
+  area: "fact",
+  "bar.reason": "reason",
+  "calculations[].disclosed": "fact",
   "calculations[].figures[].chosen.named[]": "other",
   "calculations[].figures[].chosen.resolution.over.body": "other",
   "calculations[].figures[].chosen.resolution.over.end": "other",
@@ -62,11 +68,11 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "calculations[].figures[].span.from": "other",
   "calculations[].figures[].span.to": "other",
   "calculations[].inputs[].name": "other",
-  "calculations[].methodNote": "member",
-  "calculations[].methodNote.limitations": "member",
-  "calculations[].methodNote.purpose": "member",
-  "calculations[].methodNote.sources": "member",
-  "calculations[].methodNote.steps": "member",
+  "calculations[].methodNote": "fact",
+  "calculations[].methodNote.limitations": "fact",
+  "calculations[].methodNote.purpose": "fact",
+  "calculations[].methodNote.sources": "fact",
+  "calculations[].methodNote.steps": "fact",
   // A question says nothing.
   "calculations[].question": "other",
   "calculations[].results.steps[].step": "other",
@@ -76,13 +82,13 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "calculations[].settings.fiscalYears[].start": "other",
   "calculations[].settings.identifiers[].space": "other",
   "calculations[].settings.identifiers[].version": "other",
-  "calculations[].terms.counts": "member",
-  "calculations[].terms.definition": "member",
+  "calculations[].terms.counts": "fact",
+  "calculations[].terms.definition": "fact",
   "calculations[].terms.figures.named[]": "other",
   "calculations[].terms.figures.resolution.over.body": "other",
   "calculations[].terms.figures.resolution.over.end": "other",
   "calculations[].terms.figures.resolution.over.start": "other",
-  "calculations[].terms.population": "member",
+  "calculations[].terms.population": "fact",
   "calculations[].workbook.bindings[].input": "other",
   "calculations[].workbook.bindings[].inputRange": "other",
   "calculations[].workbook.bindings[].range": "other",
@@ -95,25 +101,25 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "calculations[].workbook.results[].cell": "other",
   "calculations[].workbook.results[].sheet": "other",
   "calculations[].workbook.results[].value": "other",
-  "chain[].againstOffice.cause.says": "member",
-  "chain[].againstOffice.condition.says": "member",
-  "chain[].againstOffice.criteria.says": "member",
-  "chain[].againstOffice.effect.says": "member",
+  "chain[].againstOffice.cause.says": "fact",
+  "chain[].againstOffice.condition.says": "fact",
+  "chain[].againstOffice.criteria.says": "fact",
+  "chain[].againstOffice.effect.says": "fact",
   "chain[].againstOffice.office": "other",
-  "chain[].againstOffice.recommendation": "member",
+  "chain[].againstOffice.recommendation": "opinion",
   "chain[].appliedToClaim[]": "other",
-  "chain[].claim": "member",
-  "chain[].falsifier.stated": "member",
-  "chain[].grounds[].label": "member",
-  "chain[].grounds[].statement": "member",
+  "chain[].claim": "fact",
+  "chain[].falsifier.stated": "fact",
+  "chain[].grounds[].label": "fact",
+  "chain[].grounds[].statement": "fact",
   "chain[].independence.shared[].first": "other",
   "chain[].independence.shared[].second": "other",
   "chain[].key": "other",
-  "chain[].legs[].accepted.accepted.reason": "member",
+  "chain[].legs[].accepted.accepted.reason": "reason",
   "chain[].legs[].accepted.address": "other",
   "chain[].legs[].accepted.case": "other",
   "chain[].legs[].accepted.missing[]": "other",
-  "chain[].legs[].accepted.openIssues[]": "member",
+  "chain[].legs[].accepted.openIssues[]": "fact",
   "chain[].legs[].accepted.team": "other",
   "chain[].legs[].accepted.unconfirmed[]": "other",
   "chain[].legs[].connection.asserted.by": "other",
@@ -124,12 +130,13 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "chain[].legs[].facts.applied[].statement": "other",
   "chain[].legs[].ground": "other",
   "chain[].legs[].occurrence.duty": "other",
+  "chain[].legs[].occurrence.ended.lastDay": "other",
   "chain[].legs[].occurrence.owedBy": "other",
   "chain[].legs[].occurrence.owedTo": "other",
   "chain[].legs[].passages[].chain": "other",
   "chain[].legs[].passages[].quoted": "quoted",
   "chain[].legs[].published.address": "other",
-  "chain[].legs[].standard.binding.because": "member",
+  "chain[].legs[].standard.binding.because": "fact",
   "chain[].legs[].standard.binding.body": "other",
   "chain[].legs[].standard.citedAs": "other",
   "chain[].legs[].standard.madeBy": "other",
@@ -140,19 +147,19 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "comments[].by.recipient": "other",
   "comments[].text": "comment",
   "contradictions[].findings[]": "other",
-  "contradictions[].publisherSays": "member",
+  "contradictions[].publisherSays": "fact",
   "contradictions[].sides[].says": "other",
-  "determinations[].act.actedBy[]": "member",
-  "determinations[].act.named.concerned[].name": "member",
+  "determinations[].act.actedBy[]": "fact",
+  "determinations[].act.named.concerned[].name": "fact",
   "determinations[].act.named.concerned[].numbers[].scheme": "other",
   "determinations[].act.named.concerned[].numbers[].value": "other",
   "determinations[].act.named.days.first": "other",
   "determinations[].act.named.days.last": "other",
   "determinations[].act.named.kind": "other",
-  "determinations[].act.named.office.name": "member",
+  "determinations[].act.named.office.name": "fact",
   "determinations[].act.named.office.numbers[].scheme": "other",
   "determinations[].act.named.office.numbers[].value": "other",
-  "determinations[].act.named.parties[].name": "member",
+  "determinations[].act.named.parties[].name": "fact",
   "determinations[].act.named.parties[].numbers[].scheme": "other",
   "determinations[].act.named.parties[].numbers[].value": "other",
   "determinations[].act.named.rows[].scheme": "other",
@@ -162,24 +169,24 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "determinations[].act.named.within.kind": "other",
   "determinations[].act.named.within.rows[].scheme": "other",
   "determinations[].act.named.within.rows[].value": "other",
-  "determinations[].act.office": "member",
-  "determinations[].act.what": "member",
-  "determinations[].cause.says": "member",
-  "determinations[].effect.says": "member",
-  "determinations[].norms[].asked.says": "member",
-  "determinations[].norms[].binding.because": "member",
+  "determinations[].act.office": "fact",
+  "determinations[].act.what": "fact",
+  "determinations[].cause.says": "fact",
+  "determinations[].effect.says": "fact",
+  "determinations[].norms[].asked.says": "fact",
+  "determinations[].norms[].binding.because": "fact",
   "determinations[].norms[].binding.body": "other",
   "determinations[].norms[].citedAs": "other",
-  "determinations[].norms[].done.says": "member",
-  "determinations[].norms[].inForce.because": "member",
+  "determinations[].norms[].done.says": "fact",
+  "determinations[].norms[].inForce.because": "fact",
   "determinations[].norms[].portion": "other",
   "determinations[].norms[].questions[]": "other",
   "determinations[].norms[].title": "other",
-  "determinations[].rests[].accepted.accepted.reason": "member",
+  "determinations[].rests[].accepted.accepted.reason": "reason",
   "determinations[].rests[].accepted.address": "other",
   "determinations[].rests[].accepted.case": "other",
   "determinations[].rests[].accepted.missing[]": "other",
-  "determinations[].rests[].accepted.openIssues[]": "member",
+  "determinations[].rests[].accepted.openIssues[]": "fact",
   "determinations[].rests[].accepted.team": "other",
   "determinations[].rests[].accepted.unconfirmed[]": "other",
   "determinations[].rests[].claim": "other",
@@ -194,7 +201,7 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "determinations[].rules[].answers[].keeper[].of.marks[].words": "quoted",
   "determinations[].rules[].answers[].keeper[].shows.words": "quoted",
   "determinations[].rules[].answers[].keeper[].sums.each[].read.words": "quoted",
-  "determinations[].rules[].answers[].keeper[].sums.each[].said": "member",
+  "determinations[].rules[].answers[].keeper[].sums.each[].said": "fact",
   "determinations[].rules[].answers[].keeper[].votes.against.words": "quoted",
   "determinations[].rules[].answers[].keeper[].votes.inFavor.words": "quoted",
   "determinations[].rules[].answers[].keeper[].votes.present.words": "quoted",
@@ -206,7 +213,7 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "determinations[].rules[].answers[].laid[].of.marks[].words": "quoted",
   "determinations[].rules[].answers[].laid[].shows.words": "quoted",
   "determinations[].rules[].answers[].laid[].sums.each[].read.words": "quoted",
-  "determinations[].rules[].answers[].laid[].sums.each[].said": "member",
+  "determinations[].rules[].answers[].laid[].sums.each[].said": "fact",
   "determinations[].rules[].answers[].laid[].votes.against.words": "quoted",
   "determinations[].rules[].answers[].laid[].votes.inFavor.words": "quoted",
   "determinations[].rules[].answers[].laid[].votes.present.words": "quoted",
@@ -227,7 +234,7 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "determinations[].rules[].answers[].looks[].terms[].read.words": "quoted",
   "determinations[].rules[].answers[].looks[].terms[].term": "other",
   "determinations[].rules[].answers[].question": "other",
-  "determinations[].rules[].binding.because": "member",
+  "determinations[].rules[].binding.because": "fact",
   "determinations[].rules[].binding.body": "other",
   "determinations[].rules[].by.act.first": "other",
   "determinations[].rules[].by.act.last": "other",
@@ -236,9 +243,9 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "determinations[].rules[].by.dated[].read.words": "quoted",
   "determinations[].rules[].by.place.profile": "other",
   "determinations[].rules[].citedAs": "other",
-  "determinations[].rules[].inForce.because": "member",
+  "determinations[].rules[].inForce.because": "fact",
   "determinations[].rules[].leftOut[].question": "other",
-  "determinations[].rules[].leftOut[].says": "member",
+  "determinations[].rules[].leftOut[].says": "reason",
   "determinations[].rules[].list.list": "other",
   "determinations[].rules[].overriddenBy[]": "other",
   "determinations[].rules[].part.key": "other",
@@ -254,22 +261,28 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "determinations[].rules[].questions[].ways[]": "other",
   "determinations[].rules[].reaches[].record": "other",
   "determinations[].rules[].reaches[].to": "other",
-  "determinations[].rules[].rows[].did.says": "member",
+  "determinations[].rules[].rows[].did.says": "fact",
   "determinations[].rules[].rows[].requires": "other",
   "determinations[].rules[].says": "other",
   "determinations[].rules[].title": "other",
   "determinations[].rules[].words": "other",
-  "exclusions[].what": "member",
-  "exclusions[].why": "member",
+  "exclusions[].what": "fact",
+  "exclusions[].why": "fact",
   "findings[].key": "other",
   "lens.pinsNotAdopted[].set": "other",
   "lens.sets[].set": "other",
   "lens.statements[].citations[]": "other",
   "lens.statements[].id": "other",
-  "lens.statements[].justification": "member",
-  "lens.statements[].subject": "member",
-  "lens.statements[].text": "member",
+  "lens.statements[].justification": "bias",
+  "lens.statements[].subject": "bias",
+  "lens.statements[].text": "bias",
   "machineDrafts[].part.finding": "other",
+  "leftOut.ends[].finding": "other",
+  "leftOut.ends[].thing.address": "other",
+  "leftOut.ends[].thing.citedAs": "other",
+  "leftOut.ends[].thing.portion": "other",
+  "leftOut.ends[].thing.title": "other",
+  "leftOut.events[].what": "fact",
   "leftOut.evidence[].finding": "other",
   "leftOut.evidence[].thing.address": "other",
   "leftOut.evidence[].thing.citedAs": "other",
@@ -281,10 +294,10 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "leftOut.rules[].part.speaksOf": "other",
   "leftOut.rules[].portion": "other",
   "leftOut.rules[].title": "other",
-  "leftOut.suggestions[].claim": "member",
+  "leftOut.suggestions[].claim": "suggestion",
   "leftOut.suggestions[].finding": "other",
-  "leftOut.suggestions[].reason": "member",
-  "leftOut.suggestions[].things[].says": "member",
+  "leftOut.suggestions[].reason": "reason",
+  "leftOut.suggestions[].things[].says": "suggestion",
   "leftOut.suggestions[].things[].thing.address": "other",
   "leftOut.suggestions[].things[].thing.citedAs": "other",
   "leftOut.suggestions[].things[].thing.portion": "other",
@@ -293,35 +306,35 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "materials[].attestations[].authority": "other",
   "materials[].attestations[].locator": "other",
   "materials[].attestations[].signed.signature": "other",
-  "materials[].attestations[].signed.statement": "member",
-  "materials[].author.basis": "member",
+  "materials[].attestations[].signed.statement": "fact",
+  "materials[].author.basis": "fact",
   "materials[].author.named": "other",
-  "materials[].author.reason": "member",
-  "materials[].custody[].did": "member",
+  "materials[].author.reason": "reason",
+  "materials[].custody[].did": "fact",
   "materials[].custody[].who.named": "other",
-  "materials[].custody[].who.reason": "member",
+  "materials[].custody[].who.reason": "reason",
   "materials[].origin": "other",
   "materials[].releases[].engine": "other",
   "materials[].releases[].found[].engine": "other",
   "materials[].releases[].found[].name": "other",
-  "materials[].releases[].reasons[]": "member",
-  "materials[].selfAttested.reason": "member",
+  "materials[].releases[].reasons[]": "reason",
+  "materials[].selfAttested.reason": "reason",
   "materials[].source.citation": "other",
-  "materials[].source.genuine.how": "member",
-  "materials[].source.genuine.who": "member",
-  "materials[].source.knows.words": "member",
+  "materials[].source.genuine.how": "fact",
+  "materials[].source.genuine.who": "fact",
+  "materials[].source.knows.words": "fact",
   "materials[].source.named": "other",
-  "materials[].source.reason": "member",
+  "materials[].source.reason": "reason",
   "materials[].title": "quoted",
   "materials[].travels.citedAs": "other",
-  "materials[].travels.howToRead": "member",
+  "materials[].travels.howToRead": "fact",
   "outcomes[].on": "other",
-  "outcomes[].says": "member",
-  "people[].beside": "member",
+  "outcomes[].says": "fact",
+  "people[].beside": "reason",
   "people[].name": "other",
-  "people[].title": "member",
-  "personFacts[].fact": "member",
-  "personFacts[].why": "member",
+  "people[].title": "fact",
+  "personFacts[].fact": "fact",
+  "personFacts[].why": "reason",
   "previous.findings[].claim": "other",
   "previous.title": "other",
   "relatedWork[].address": "other",
@@ -329,25 +342,29 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "relatedWork[].title": "other",
   "searched.looks[].asked": "other",
   "searched.looks[].outcome": "other",
-  "stakes.matter.says": "member",
-  "stakes.team.says": "member",
-  "statements.acknowledgment[].text": "member",
-  "statements.left_out[].text": "member",
-  "statements.says[].text": "member",
-  "statements.scope[].text": "member",
-  "statements.what_changed[].text": "member",
-  "statements.why_this_subject[].text": "member",
+  "stakes.matter.says": "fact",
+  "stakes.team.says": "fact",
+  "statements.acknowledgment[].text": "stated",
+  "statements.left_out[].text": "stated",
+  "statements.says[].text": "stated",
+  "statements.scope[].text": "stated",
+  "statements.what_changed[].text": "stated",
+  "statements.why_this_subject[].text": "stated",
   "team.address": "other",
   "thinking[].text": "thought",
-  "thinking[].why": "member",
-  "ties[].ties[]": "member",
-  "timeline.theyDid[].what": "member",
-  "timeline.weDid[].what": "member",
-  title: "member",
+  "thinking[].why": "opened",
+  "ties[].ties[]": "fact",
+  "timeline.theyDid[].what": "fact",
+  "timeline.weDid[].what": "fact",
+  title: "fact",
 };
+const isOfAMember = (whose: Whose): boolean => (OF_A_MEMBER as readonly Whose[]).includes(whose);
 const MEMBERS: ReadonlySet<string> = new Set(
-  Object.entries(WHOSE).flatMap(([path, whose]) => (whose === "member" ? [path.replaceAll("[]", "")] : [])),
+  Object.entries(WHOSE).flatMap(([path, whose]) => (isOfAMember(whose) ? [path.replaceAll("[]", "")] : [])),
 );
+/** Whose words stand at a path without its places, as `textsOf` gives it. */
+export const whoseAt = (pattern: string): Whose =>
+  Object.hasOwn(WHOSE, pattern) ? WHOSE[pattern as TextPath] : "other";
 export const isMembersText = (path: readonly string[]): boolean => MEMBERS.has(path.join("."));
 
 // ---- the words of a text that accuse ----
@@ -402,7 +419,7 @@ function givenBy(document: CaseDocument): () => readonly string[] {
 
 type Row = Readonly<Record<string, unknown>>;
 /** What a text stands in, and the place of the determination and the rule it is of. */
-function around(document: CaseDocument, path: readonly (string | number)[]) {
+export function around(document: CaseDocument, path: readonly (string | number)[]) {
   let within: unknown = document;
   for (const step of path.slice(0, -1)) within = (within as Row)[step];
   const [list, determination, field, rule] = path;
@@ -413,7 +430,7 @@ function around(document: CaseDocument, path: readonly (string | number)[]) {
     rule: isOf && field === "rules" ? (rule as number) : null,
   };
 }
-const written = (path: readonly (string | number)[]): string =>
+export const written = (path: readonly (string | number)[]): string =>
   path.map((step, place) => (typeof step === "number" ? `[${step}]` : place === 0 ? step : `.${step}`)).join("");
 
 export function accusingFaults(document: CaseDocument): readonly StatedFault[] {
@@ -424,16 +441,18 @@ export function accusingFaults(document: CaseDocument): readonly StatedFault[] {
   const isLeftOut = (why: unknown): boolean => typeof why === "object" && why !== null;
   const asked = new Set(document.thinking.flatMap((one) => (one.is === "question" ? [one.text] : [])));
   const isMembers = (whose: Whose, within: Row): boolean => {
-    if (whose === "comment") return !("recipient" in (within["by"] as Row));
+    // A reader from outside says it no more than a member: what the publisher includes is of the case.
+    // canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+    if (whose === "comment") return true;
     if (whose === "thought")
       return within["is"] === "concluded" && !(isLeftOut(within["why"]) && asked.has(within["text"] as string));
-    if (whose !== "quoted") return whose === "member";
+    if (whose !== "quoted") return isOfAMember(whose);
     const of = (within["capture"] ?? (within["passage"] as Row | undefined)?.["document"]) as Sha256Hex | undefined;
     return (of === undefined ? within["is"] : materials.get(of)?.is) === "observation";
   };
   const faults: StatedFault[] = [];
   for (const { path, pattern, text } of textsOf(document)) {
-    const whose = Object.hasOwn(WHOSE, pattern) ? WHOSE[pattern as TextPath] : "other";
+    const whose = whoseAt(pattern);
     if (whose === "other") continue;
     const { within, determination, rule } = around(document, path);
     if (!isMembers(whose, within)) continue;

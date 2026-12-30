@@ -26,6 +26,16 @@ export function opensOf(state: State, ctx: CallContext, id: Id<string>): Opens {
   return one.keptTo === null ? [] : [[one.keptTo]];
 }
 
+/** The sight of a project itself, which is no caller's: what is limited to nobody, or to this project, and nothing that
+ *  whoever asks sees besides, as an administrator or by a place of theirs in another project. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export const ownSight = ({ given }: State, project: Id<string>): CallContext =>
+  ({
+    ...given.whole(),
+    class: "interface",
+    sight: { projects: [project], skeleton: [], administers: false },
+  }) as unknown as CallContext;
+
 /** Whether a member limited a document to named projects, whoever asks. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const isLimited = ({ given }: State, document: string): boolean =>

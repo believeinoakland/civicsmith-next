@@ -12,7 +12,15 @@ const MEMO: Document = {
   sha256: "ab".repeat(32) as Document["sha256"],
   place: null,
 };
-const NOTHING: LeftOutOfCase = { rules: [], evidence: [], suggestions: [], others: false, othersAside: false };
+const NOTHING: LeftOutOfCase = {
+  rules: [],
+  evidence: [],
+  suggestions: [],
+  events: [],
+  ends: [],
+  others: false,
+  othersAside: false,
+};
 const said = (left: Partial<LeftOutOfCase> | null): readonly string[] =>
   keysIn(
     together(

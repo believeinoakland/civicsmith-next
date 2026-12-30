@@ -6,6 +6,7 @@
 // so no text of a case can lay out a heading or an item of its own.
 
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import { type Say, sayIn } from "@civicsmith/slice-case-words";
 import type {
   CaseDocument,
   CaseFormatUnknown,
@@ -21,7 +22,6 @@ import { caseFormatOf, pastCaseLimits, versionNotHeld } from "./format.ts";
 import { parseJson } from "./json.ts";
 import { accept, refuse } from "./outcome.ts";
 import { visibleLines } from "./visible.ts";
-import { type Say, sayIn } from "./words.ts";
 
 function* lines(indent: string, mark: string, text: string): Generator<string, void> {
   let start = `${indent}${mark}`;

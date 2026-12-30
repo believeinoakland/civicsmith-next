@@ -10,10 +10,10 @@ import {
   madeBy,
   origin,
   type Phrase,
+  paragraph,
   quiet,
   recreated,
   said,
-  tag,
   together,
   type View,
   type ViewPart,
@@ -108,7 +108,11 @@ export const theirWork = (work: AcceptedWork, ...more: readonly ViewPart[]): Vie
       recreated(work.recreated === "recreated" ? "recreated" : "in_part"),
       origin({
         by: "accepted",
-        facts: line(credited(work.accepted.by), when(work.accepted.at), written(work.accepted.reason)),
+        facts: line(
+          credited(work.accepted.by),
+          when(work.accepted.at),
+          named("screen.published.reason", written(work.accepted.reason)),
+        ),
       }),
     ),
     ...more,
@@ -119,31 +123,54 @@ export const theirWork = (work: AcceptedWork, ...more: readonly ViewPart[]): Vie
     notes("screen.published.work-issues", work.openIssues),
   );
 
-const STATED_AS: Readonly<Record<Exclude<Sentence["as"], "fact"> | "commentary" | "narrative", Phrase>> = {
-  opinion: codeWord("case-document", "opinion"),
-  question: codeWord("case-document", "question"),
-  own_reason: codeWord("case-document", "own_reason"),
+type Own = Exclude<Sentence["as"], "fact"> | "commentary" | "narrative";
+/** What stands before what isn't stated as fact, so that it is read first. */
+const MARKED_AS: Readonly<Record<Own, Phrase>> = {
+  opinion: "screen.published.mark-opinion",
+  question: "screen.published.mark-question",
+  own_reason: "screen.published.mark-own_reason",
   commentary: codeWord("case-drafts", "commentary"),
   narrative: codeWord("case-drafts", "narrative"),
 };
 
 /** A sentence as a case states it, or as a draft does, which may cite what isn't shown to its reader (`null`). */
 type Stated = Omit<Sentence, "as" | "cites"> & {
-  readonly as: "fact" | keyof typeof STATED_AS;
+  readonly as: "fact" | Own;
   readonly cites: readonly (Cite | null)[];
 };
-/** A sentence of a case: its words, that it is no statement of fact where it is none, and what it rests on. */
-export const sentence = (facts: Cited, { text, as, cites }: Stated): View => {
-  const rests = cites.flatMap((one) => (one === null ? [] : [citeCalled(facts, one)]));
-  return together(
-    written(text),
-    as === "fact" ? null : together(called(" "), tag(STATED_AS[as])),
-    rests.length === 0 ? null : quiet(called(" ("), joined(rests, "; "), called(")")),
+const cited = (facts: Cited, cites: Stated["cites"]): readonly View[] =>
+  cites.flatMap((one) => (one === null ? [] : [citeCalled(facts, one)]));
+/** A sentence of fact: its words, and what it rests on. */
+const fact = (facts: Cited, { text, cites }: Stated): View => {
+  const rests = cited(facts, cites);
+  return together(written(text), rests.length === 0 ? null : quiet(called(" ("), joined(rests, "; "), called(")")));
+};
+/** One that is its author's own, in a block by itself: what it is, its words, and what it only speaks of. */
+const own = (facts: Cited, { text, as, cites }: Stated & { readonly as: Own }): View => {
+  const speaksOf = cited(facts, cites);
+  return layout(
+    "box",
+    paragraph(named(MARKED_AS[as], written(text))),
+    speaksOf.length === 0 ? null : layout("small", named("screen.published.speaks-of", joined(speaksOf, "; "))),
   );
 };
-/** Several, one after another. */
-export const account = (facts: Cited, given: readonly Stated[]): View =>
-  joined(
-    given.map((one) => sentence(facts, one)),
-    " ",
-  );
+const isOwn = (one: Stated): one is Stated & { readonly as: Own } => one.as !== "fact";
+/** Sentences in their order: those of fact one after another in a paragraph, and between them each that is its author's
+ *  own, apart, so that nobody takes the one for the other, in print neither. */
+// canon:c5ryvs — A published case holds two kinds of content, each marked as what it is: what is based on facts, and opinion
+export function account(facts: Cited, given: readonly Stated[]): View {
+  const blocks: View[] = [];
+  let run: View[] = [];
+  const ended = () => {
+    if (run.length > 0) blocks.push(paragraph(joined(run, " ")));
+    run = [];
+  };
+  for (const one of given) {
+    if (isOwn(one)) {
+      ended();
+      blocks.push(own(facts, one));
+    } else run.push(fact(facts, one));
+  }
+  ended();
+  return together(...blocks);
+}

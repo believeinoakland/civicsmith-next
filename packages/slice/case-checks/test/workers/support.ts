@@ -13,7 +13,7 @@ import { draftFor } from "@civicsmith/slice-review-copies";
 import { createCalculation } from "@civicsmith/substrate-analysis";
 import { declareTable } from "@civicsmith/substrate-datasets";
 import { declareNorm } from "@civicsmith/substrate-norms";
-import { at, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { at, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { bring, capture } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
@@ -131,9 +131,22 @@ export async function written(w: World, draft: string, words: Readonly<Record<st
   await w.done("ann", writeDraft, { project: TIPS, draft, parts } as never);
   await w.settle();
 }
-/** What a case still wants, by name; of a part that couldn't be read, which. */
+/** What a case still wants, by name; of a part that couldn't be read, which. That its marking is confirmed is left out:
+ *  every case with a text wants it (`marking.cases.ts`). */
 export const wants = (one: C.CaseComposed): readonly string[] =>
-  one.wants.map((want) => (want.want === "readable" ? `readable ${want.part}` : want.want)).sort();
+  one.wants
+    .filter(({ want }) => want !== "marking_confirmed")
+    .map((want) => (want.want === "readable" ? `readable ${want.part}` : want.want))
+    .sort();
+/** Has the owner who prepares a draft's case confirm how it is marked, as it stands. */
+export async function markingConfirmed(w: World, draft: string): Promise<void> {
+  const want = (await composed(w, draft)).wants.find((one) => one.want === "marking_confirmed");
+  if (want?.want !== "marking_confirmed") throw new Error("the marking isn't wanted");
+  const act = { project: TIPS, draft, shown: want.shown as string, of: { marking: true } } as const;
+  await w.done("ann", C.acknowledgeForCase, act);
+  await w.settle();
+  await w.pass(SECOND);
+}
 export type { Id };
 /** The words a draft's case needs to pass, each sentence resting on a finding. */
 export function worded(question: string): Readonly<Record<string, unknown>> {

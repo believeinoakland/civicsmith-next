@@ -11,7 +11,7 @@ import { nameFinder } from "./inside.ts";
 import { DRAFT_LIMITS } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
 import { cited, type SentencePart } from "./parts.ts";
-import { determinedBy, disclosed, type Eyes } from "./sight.ts";
+import { determinedBy, disclosed, type Eyes, occurring } from "./sight.ts";
 import { DraftsState, type Shelf } from "./state.ts";
 import { citeTold, type Field, faultTold, fieldTold, overTold, partTold, placeTold, type Told, tells } from "./told.ts";
 import { keyOf, lineOf, wordsOf } from "./values.ts";
@@ -312,6 +312,43 @@ function rulesOf(
   );
 }
 
+/** The events that the owners leave out of the timeline. Whether the case would tell one, or it bears on a claim, isn't
+ *  asked. */
+// canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+function eventsOf(
+  against: Against,
+  at: At,
+  asked: NonNullable<C.DraftWordsAsked["timeline_out"]>,
+): Judged<readonly C.DraftEvent[], C.TooMany | C.EntryUnknown | C.CiteUnknown> {
+  const over = longer(at, asked, DRAFT_LIMITS.entries);
+  if (over !== null) return over;
+  const before = against.parts.timeline_out.words ?? [];
+  const out: C.DraftEvent[] = [];
+  const named: Placed[] = [];
+  for (const [place, one] of asked.entries()) {
+    if ("key" in one) {
+      const held = before.find(({ key }) => key === one.key);
+      if (held === undefined) return refuse("entry_unknown", tells(...at, placeTold(place)));
+      out.push(held);
+      continue;
+    }
+    const event = one.event as Id<string>;
+    named.push({ cite: occurring(event), at: [...at, placeTold(place)] });
+    const held = before.find((other) => other.event === event);
+    out.push(held ?? { key: newKey(against.shelf), event });
+  }
+  // Sight is judged first: a hidden one given back by its key beside a guess at it says nothing of the guess.
+  const unknown = unknownIn(against, named);
+  if (unknown !== null) return refuse("cite_unknown", tells(...unknown.at));
+  return (
+    repeated(
+      at,
+      out.map(({ event }) => String(event)),
+    ) ?? accept(out)
+  );
+}
+
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 function disclosuresOf(
@@ -555,6 +592,8 @@ export function judgePart(
       return findingsOf(against, at, given as NonNullable<C.DraftWordsAsked["findings"]>);
     case "rules":
       return rulesOf(against, at, given as NonNullable<C.DraftWordsAsked["rules"]>);
+    case "timeline_out":
+      return eventsOf(against, at, given as NonNullable<C.DraftWordsAsked["timeline_out"]>);
     case "left_out": {
       const { sentences } = given as NonNullable<C.DraftWordsAsked["left_out"]>;
       const its = [...at, fieldTold("sentences")];
@@ -580,8 +619,9 @@ export function judgePart(
   }
 }
 
-/** Sentences proposed for a part, as they are held: stated as a fact, an opinion or a question, with no framing, and
- *  citing only what the caller sees. */
+/** Sentences proposed for a part, as they are held: stated as a fact or a question, or by a member as an opinion too, with
+ *  no framing, and citing only what the caller sees. */
+// canon:581nzs — The assistant may draft the case's account and its drafting part's texts as labeled proposals, but never a member's reason
 // canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
 // canon:j08amc — A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
 export function judgeProposed(
@@ -590,7 +630,7 @@ export function judgeProposed(
   sentences: readonly C.ProposedSentence[],
 ): Judged<readonly C.DraftSentence[], C.StatedAsRefused | C.TextMalformed | C.TooMany | C.CiteUnknown> {
   const at = [partTold(part)];
-  const wrong = sentences.findIndex((one) => !isDrafted(one));
+  const wrong = sentences.findIndex((one) => !isDrafted(one, against.ctx.class === "assistant"));
   if (wrong >= 0) return refuse("stated_as_refused", tells(...at, placeTold(wrong)));
   const read = sentencesOf(against, at, sentences, []);
   if (read.ok) return read;
@@ -599,5 +639,5 @@ export function judgeProposed(
     throw new TypeError(`case-drafts: a sentence with no framing and nothing kept was refused (${code})`);
   return { ...read, code };
 }
-const isDrafted = ({ as, framedBy }: C.ProposedSentence): boolean =>
-  framedBy === null && (as === "fact" || as === "opinion" || as === "question");
+const isDrafted = ({ as, framedBy }: C.ProposedSentence, isMachines: boolean): boolean =>
+  framedBy === null && (as === "fact" || as === "question" || (as === "opinion" && !isMachines));
