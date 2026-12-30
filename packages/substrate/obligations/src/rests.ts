@@ -40,10 +40,10 @@ import { factIn } from "./behind.ts";
 import { heldAgainst, idsOfEvent, type Lies, liesTo } from "./condition-read.ts";
 import { type ForceReader, type ForceRests, forceReader, forceSeen, isToldOf } from "./force.ts";
 import { type Gone, goneSeen, seenBy, seenHeld } from "./held.ts";
-import { dayOf, eventRests, governingMatch, matchDate, matchSeen } from "./occurrences.ts";
+import { dayOf, eventRests, governingMatch, type MatchSight, matchDate, matchSeen } from "./occurrences.ts";
 import { canonical, dayBand, isObject, json, placeless, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
-import { isCut, isPastApart, limitsTold, type Told, toldIn, toldStill } from "./whom.ts";
+import { isCut, isPastApart, limitsTold, type Reader, type Told, toldIn, toldStill } from "./whom.ts";
 
 /** An event that dates what is met, or leaves it undated, as read: the attestation that governed its when, and, where
  *  it was put off or canceled, the one that says so (each `null` where there was none). */
@@ -65,12 +65,12 @@ export type EventBeside = {
  *  (`null` for a trigger of another kind); for an event trigger, the entity its event was read as concerning and the
  *  attestation that governed its when as read (`null` where none governed), and the attestation its status was read
  *  from (`null` where none stated one); the governing match's event or money facts (`null` where no match governs, or
- *  it names an exception), or, marked so, those of one that was taken back and whose limits can't be told, or, in changes recorded before each was
- *  told to those it is one for (`told`), of any whose being taken back made the change; the events that dated that match (absent from changes recorded before it was kept); what it
+ *  it names an exception), or, marked so in changes recorded before each was told to those it is one for (`told`), those
+ *  of one whose being taken back made the change; the events that dated that match (absent from changes recorded before it was kept); what it
  *  takes to see an event trigger beside the documents its day was read from (absent as those are); what its norm's
  *  in-force answer turned on (`null` for another source, and where no day sets it off); where its trigger had a condition,
  *  that, how its event lay to it, and every money fact that this was judged by (`amounts`); to whom the change is told,
- *  where not to all, by the reading that each has of the source, the amounts and what met it (`told`); and the
+ *  where not to all, by the reading that each has of the source, the amounts and what met it (`told`); that its event was canceled, so that nothing was owed whatever met it (`calledOff`); and the
  *  measured evidence that counted, with what its source was asked (`null` where none counted). Recorded with each
  *  change of state. */
 export type Rests = {
@@ -83,6 +83,7 @@ export type Rests = {
   readonly force?: ForceRests | null;
   readonly amounts?: Pick<Lies, "lies" | "by"> & { readonly condition: TriggerCondition };
   readonly told?: Told;
+  readonly calledOff?: true;
   readonly match: {
     readonly event: EventId | null;
     readonly payment: readonly MoneyFactId[] | null;
@@ -227,11 +228,22 @@ export function daysStand(state: ObligationsState, row: Record<string, unknown>,
   return documentsOf(row)?.every((one) => gone.has(one) || state.standsIn(one, at)) ?? true;
 }
 
-/** Whether a call sees what a recorded change names as having met its occurrence, with what dated that as read. */
+/** Whether a call sees what a recorded change names as having met its occurrence, with what dated that as read; or a
+ *  reading, by the sight that it asks of a match (`sight`). */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export const metSeen = (state: ObligationsState, ctx: CallContext, { match, dated = [] }: Rests): boolean =>
-  (match === null || matchSeen(state, ctx, match)) &&
-  dated.every((one) => eventSeen(state, ctx, one.event, datedBeside(one)));
+export function metSeen(
+  state: ObligationsState,
+  ctx: CallContext,
+  { match, dated = [] }: Rests,
+  sight: MatchSight = () => ctx,
+): boolean {
+  const by = match === null ? ctx : sight(match);
+  return (
+    by !== null &&
+    (match === null || matchSeen(state, by, match)) &&
+    dated.every((one) => eventSeen(state, ctx, one.event, datedBeside(one)))
+  );
+}
 
 /** The states that say of a duty that it wasn't met by its day. */
 const LATE: ReadonlySet<string> = new Set(["overdue", "met_late"]);
@@ -242,7 +254,7 @@ const LATE: ReadonlySet<string> = new Set(["overdue", "met_late"]);
 // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
 function lateStands(state: ObligationsState, ctx: CallContext, row: Record<string, unknown>, rests: Rests): boolean {
   const told = toldIn(rests);
-  if (told === null || !LATE.has(text(row.state)) || !isCut(told, ctx)) return true;
+  if (told === null || !LATE.has(text(row.state)) || !isCut(state, told, ctx)) return true;
   const { match } = governingMatch(state, ctx, text(row.obligation), text(row.occurrence), text(row.as_of));
   if (match === null) return rests.match === null || rests.match.isTakenBack === true;
   const isSame = match.exception === null && sameMatch(matchRests(match), rests.match);
@@ -330,14 +342,16 @@ export function takenBack({ amounts, force = null }: Rests): "outside" | "back" 
   return force?.holds === "no" ? "back" : force?.ended === true ? "ended" : null;
 }
 
-/** Whether a recorded change is one of those that the call goes by, and not one told to others alone (`Rests.told`). */
+/** Whether a recorded change is one of those that the call goes by, and not one told to others alone
+ *  (`Rests.told`); or that a reading does (`set`, with the sight of its projects). */
 export function isTheirs(
   state: ObligationsState,
   ctx: CallContext,
   row: Record<string, unknown>,
   gone: ReturnType<Gone>,
+  set?: Reader["set"],
 ): boolean {
-  return isToldOf(state, ctx, json<Rests>(row.rests), gone);
+  return isToldOf(state, ctx, json<Rests>(row.rests), gone, set);
 }
 
 /** What a call reads itself of the source of a recorded change, for the same days. */

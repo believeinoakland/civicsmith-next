@@ -478,10 +478,10 @@ function metState(
 type DatedRead = { readonly when: AsJson<DateTime> | null; readonly from: readonly DatedBy[] };
 
 /** The date a money fact is placed at: the first dated event it concerns, nowhere while that event is put off or once
- *  it is canceled, else its own period. */
+ *  it is canceled, else its own period. The fact itself may be read by another sight (`by`) than its events. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-export function factDate(state: ObligationsState, ctx: CallContext, fact: MoneyFactId): DatedRead {
-  const read = factOf(state.money, ctx, fact);
+export function factDate(state: ObligationsState, ctx: CallContext, fact: MoneyFactId, by = ctx): DatedRead {
+  const read = factOf(state.money, by, fact);
   if (!read.ok) return { when: null, from: [] };
   for (const target of read.value.concerns) {
     if (!target.startsWith("EVT-")) continue;
@@ -494,11 +494,16 @@ export function factDate(state: ObligationsState, ctx: CallContext, fact: MoneyF
 /** The date the money facts of a payment discharge it on, the latest of their own dates; `null` where one is placed
  *  nowhere. */
 // canon:rqr2w3 — A pay obligation cites money facts, and its discharge is recorded
-function paymentDate(state: ObligationsState, ctx: CallContext, facts: readonly MoneyFactId[]): DatedRead {
+function paymentDate(
+  state: ObligationsState,
+  ctx: CallContext,
+  facts: readonly MoneyFactId[],
+  by: CallContext,
+): DatedRead {
   let latest: { readonly at: number; readonly when: AsJson<DateTime> } | null = null;
   const from: DatedBy[] = [];
   for (const fact of facts) {
-    const read = factDate(state, ctx, fact);
+    const read = factDate(state, ctx, fact, by);
     from.push(...read.from);
     if (read.when === null) return { when: null, from };
     const span = bounds(read.when);
@@ -512,9 +517,10 @@ function paymentDate(state: ObligationsState, ctx: CallContext, facts: readonly 
 /** What a match names, but for an exception, which every sight sees. */
 type Named = Pick<Match, "event" | "payment">;
 
-/** The date a match meets its occurrence on: its event's, or its payment's. */
-export function matchDate(state: ObligationsState, ctx: CallContext, match: Named): DatedRead {
-  if (match.event === null) return paymentDate(state, ctx, match.payment ?? []);
+/** The date a match meets its occurrence on: its event's, or its payment's, whose facts may be read by another sight
+ *  (`by`) than what dates them. */
+export function matchDate(state: ObligationsState, ctx: CallContext, match: Named, by = ctx): DatedRead {
+  if (match.event === null) return paymentDate(state, ctx, match.payment ?? [], by);
   const event = eventOf(state.time, ctx, match.event);
   return event.ok ? { when: placeOf(event.value), from: [datedBy(event.value)] } : { when: null, from: [] };
 }
@@ -526,8 +532,9 @@ export function matchSeen(state: ObligationsState, ctx: CallContext, match: Name
   return true;
 }
 
-/** By which sight a reading asks of a match: its own, or another where whom the match is limited to can't be told. */
-export type MatchSight = (match: Named) => CallContext;
+/** By which sight a reading asks of a match: its own; or, where whom the match is limited to can't be told, that of the
+ *  whole record, and none (`null`) for a reading of who doesn't see it. */
+export type MatchSight = (match: Named) => CallContext | null;
 
 /** The rows of an occurrence's matches, and of what took one back, made on or before the instant, the latest first. */
 const matchRows = (state: ObligationsState, obligation: string, key: string, asOf: string): readonly Row[] =>
@@ -660,7 +667,7 @@ export function isNotOwed(
  *  is no occurrence, where it is none (`none`: its event lies outside the condition, or the source wasn't in force on the
  *  day); the state that its dates and what met it give, or that its amount can't be told (`byAmount`); whether the source
  *  had ended before it was due, or had, but that what met it was in time (`openByMet`); what the source answered of
- *  the day; the match taken back that stands over an earlier one, which governs for whoever sees only that (`over`); and what of its matches and its evidence its state rests on, one of these at most. */
+ *  the day; and what of its matches and its evidence its state rests on, one of these at most. */
 export type Standing = {
   readonly none: "outside" | "source" | null;
   readonly stands: OccurrenceState;
@@ -670,7 +677,6 @@ export type Standing = {
   readonly openByMet: boolean;
   readonly inForce: ReturnType<SourceForce>["read"];
   readonly holds: ReturnType<SourceForce>["holds"];
-  readonly over: Rests["match"];
 } & Pick<Rests, "match" | "evidence"> & { readonly dated: readonly DatedBy[] };
 
 /** One occurrence as of the instant, and the sources that could not be read while deriving it. Where its event lies
@@ -703,7 +709,7 @@ export function deriveOccurrence(
   /** How its event lies to its trigger's condition, as the call sees the amounts held of it. */
   readonly lies: Lies | null;
   /** How it stands by another reading of the source, of its event's amounts and of its matches. */
-  readonly by: (force: SourceForce, lies: Lies | null, sight: MatchSight) => Standing;
+  readonly by: (force: SourceForce, lies: Lies | null, own: CallContext, sight: MatchSight) => Standing;
   readonly unread: readonly SourceUnread[];
   /** What it rests on by every reading alike. */
   readonly rests: Omit<Rests, "match" | "dated" | "evidence">;
@@ -715,11 +721,14 @@ export function deriveOccurrence(
   const { due, reason: dueReason } = dueOf(state, ctx, fields, trigger, resting);
   const rows = matchRows(state, obligation, key, asOf);
   const { evidence, removed, read, unread } = evidenceFor(state, ctx, obligation, version, key, trigger, due);
-  /** What the matches that a sight sees, or else the evidence, make of it by its dates. The evidence is read with the
-   *  call's own sight. */
+  /** What the matches that a sight sees, or else the evidence, make of it by its dates, those of what dates a match by the
+   *  reading's own (`own`). The evidence is read with the call's. */
   // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
-  const datesBy = (sight: MatchSight) => {
-    const governing = governingOf(rows, (one) => matchSeen(state, sight(one), one));
+  const datesBy = (own: CallContext, sight: MatchSight) => {
+    const governing = governingOf(rows, (one) => {
+      const by = sight(one);
+      return by !== null && matchSeen(state, by, one);
+    });
     const { match } = governing;
     const on = { governing, match: matchRests(match), evidence: null, dated: [], met: null };
     // canon:0sqc31 — Nothing is owed for a meeting that did not happen
@@ -728,7 +737,7 @@ export function deriveOccurrence(
     const measured = match === null ? countedOf(evidence) : undefined;
     const read =
       match !== null
-        ? matchDate(state, sight(match), match)
+        ? matchDate(state, own, match, sight(match) ?? own)
         : measured === undefined
           ? null
           : { when: measured.when, from: [] };
@@ -762,7 +771,7 @@ export function deriveOccurrence(
     const isBetween = typeof over === "object" && "code" in over && over.code === "possibly_overdue";
     return { ...its, state: "undetermined", reason: isBetween ? "due_between_days" : "due_not_computed" } as const;
   };
-  const dates = datesBy(() => ctx);
+  const dates = datesBy(ctx, () => ctx);
   const today = dayOf(state, asOf);
   const days = setOffOn(trigger, due);
   const dueFrom = dueDays(due)?.earliest ?? null;
@@ -782,7 +791,6 @@ export function deriveOccurrence(
       byAmount: why !== null,
       sourceEnded: wasMet ? null : ended,
       openByMet: wasMet && ended !== null,
-      over: met.governing.isOver ? matchRests(met.governing.takenBack?.match ?? null) : null,
       ...{ inForce, holds, match: met.match, evidence: met.evidence, dated: met.dated },
     } satisfies Standing;
   };
@@ -822,7 +830,7 @@ export function deriveOccurrence(
     },
     none,
     lies,
-    by: (reader, lies, sight) => by(reader, lies, datesBy(sight)),
+    by: (reader, lies, own, sight) => by(reader, lies, datesBy(own, sight)),
     unread,
     matches: matchesOf(rows),
     rests: {
@@ -830,6 +838,7 @@ export function deriveOccurrence(
       concerning: fields.trigger.kind === "event" ? fields.trigger.entity : null,
       governing: resting?.governing ?? null,
       status: resting?.statusBy ?? null,
+      ...("nothingOwed" in due ? { calledOff: true as const } : {}),
       force:
         fields.source.kind !== "norm" && fields.source.kind !== "court"
           ? null

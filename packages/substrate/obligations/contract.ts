@@ -1074,7 +1074,7 @@ export const matchOccurrence: Op<
  *  then, how its event lay to its trigger's condition, and what met it, is answered for each caller by the documents that they see, of the projects they are in, and each is told the
  *  changes that this gives, once each, and nothing of what others are told. Who is told a change is settled as it is
  *  recorded: no later correction of the source takes it from them, and whoever comes to be in other projects is told
- *  what those in them were. One that was told to some alone goes from each whose answer turned on a document purged since.
+ *  what those in them were, as is whoever comes to see a match that doesn't tell whom it is limited to. One that was told to some alone goes from each whose answer turned on a document purged since.
  *  Where the documents are limited to more than four projects, whoever is in some of them and not in all goes by the
  *  first four alone, and may so be told otherwise than they read, never by a document they can't see, nor that a duty is late against a match that they see. Whoever may not see what an answer
  *  turned on is told beside the change what they read of the source and the amounts themselves, though by that nothing were owed. The same holds for `stateKnownOn`, `overdueNoticed`,
