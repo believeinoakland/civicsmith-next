@@ -17,14 +17,13 @@
 //                 packages beneath answer, and made again wherever one of them moves
 //   named         every thing that a question looked at rested on or was about, so that its purge changes this scope
 //   moved_calculation  how each calculation that a leg names stood as the consumer last compared it, by an opaque mark
-//                 of its owner's, and when it was found to stand otherwise than before: for somebody, it isn't said whom;
-//                 and whether it may be stale to one reader from another day than to another
-//   looked        when a question was last looked at whole; since when it waits to be looked at again, what work on it
-//                 serves, for the order of that, and how often it was asked to, so that a look never answers for a later
-//                 move; when a member last changed its basis or its conclusion, as the questions' feed has told;
-//                 and whether the record's flag stood on it
+//                 of its owner's, and when it was found to stand otherwise than before: for somebody, it isn't said whom
+//   looked        when a question was last looked at whole, and when last in its turn (`turn`), which alone is told;
+//                 since when it waits to be looked at again, what work on it serves, for the order of that, and how
+//                 often it was asked to, so that a look never answers for a later move; when a member last changed its
+//                 basis or its conclusion, as the questions' feed has told; and whether the record's flag stood on it
 //   listed        where a question on which something may stand lies in the lists: the instant of each move met there as
-//                 it was last looked at, whoever may be told of it
+//                 it was last looked at, whoever may be told of it, and after all of them the end of the list
 //   nobodys       the events under a question's flag that nobody may be told of any more, as it was last looked at
 //   contesting    the filings that contest an edition, as the docket's feed has told
 //   edition       which case and number an imported edition's own id stands for, how many flags are open on it, and how
@@ -43,6 +42,7 @@ const table = (
   name: string,
   create: (table: Creating) => readonly Statement[],
   more: Partial<Spec> = {},
+  since: ((table: Creating) => readonly Statement[]) | null = null,
 ): TableDeclaration =>
   must(
     declareTable({
@@ -52,7 +52,7 @@ const table = (
       purge: "clear",
       exportClass: "exported",
       bundleColumn: null,
-      migrations: [{ step: 1, statements: create }],
+      migrations: [{ step: 1, statements: create }, ...(since === null ? [] : [{ step: 2, statements: since }])],
       ...more,
     }),
     `the table ${name}`,
@@ -134,9 +134,7 @@ export const NAMED = table("named", (t) => [sql`CREATE TABLE ${t} (id TEXT PRIMA
 });
 export const MOVED_CALCULATION = table(
   "moved_calculation",
-  (t) => [
-    sql`CREATE TABLE ${t} (calculation TEXT PRIMARY KEY, mark TEXT NOT NULL, moved TEXT, differs INTEGER NOT NULL)`,
-  ],
+  (t) => [sql`CREATE TABLE ${t} (calculation TEXT PRIMARY KEY, mark TEXT NOT NULL, moved TEXT)`],
   { bundleColumn: "calculation", ...STAYS },
 );
 export const LOOKED = table(
@@ -146,6 +144,12 @@ export const LOOKED = table(
     sql`CREATE INDEX ${t}_in_turn ON ${t} (at)`,
   ],
   { ...OF_A_QUESTION, ...STAYS },
+  (t) => [
+    sql`ALTER TABLE ${t} ADD COLUMN turn TEXT`,
+    sql`UPDATE ${t} SET turn = at`,
+    sql`DROP INDEX ${t}_in_turn`,
+    sql`CREATE INDEX ${t}_by_turn ON ${t} (turn)`,
+  ],
 );
 export const LISTED = table(
   "listed",

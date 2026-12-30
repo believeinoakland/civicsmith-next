@@ -109,10 +109,11 @@ async function look(state: State, ctx: CallContext, question: string): Promise<v
       tell(state, tx, "finding_moved", question, null);
     lookedAt(state, tx, question, {
       at,
+      due: before(at),
       asked,
       newest: [
         ...[...causes, ...flagged].map(({ since }) => since),
-        ...elsewhere.places,
+        ...elsewhere.stale,
         // Neither what couldn't be read nor a conflict whose other side the reader may not see is told with a date.
         ...[...unread, ...unseen].map(() => null),
       ],

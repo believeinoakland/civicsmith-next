@@ -11,8 +11,8 @@ import { type CandidateAct, type CandidateId, candidateHistory } from "@civicsmi
 import { readFiling } from "@civicsmith/slice-docket";
 import { restingOn } from "@civicsmith/slice-question-reading";
 import type { Written } from "@civicsmith/slice-understanding";
+import { markedStale } from "@civicsmith/substrate-analysis";
 import type * as C from "../contract.ts";
-import { outside, staleAt } from "./calculations.ts";
 import { type Between, candidateIn, seesBoth } from "./conflicts.ts";
 import type { Closings, EventKey } from "./events.ts";
 import { openFlags } from "./flags.ts";
@@ -97,7 +97,6 @@ export function keepAct(
 export function keepClosed(
   state: State,
   tx: Transaction,
-  ctx: CallContext,
   act: string,
   question: string,
   causes: readonly HeldCause[],
@@ -105,13 +104,7 @@ export function keepClosed(
   between: ReadonlyMap<C.CauseId, Between>,
 ): void {
   for (const one of causes) {
-    const says = one.code === "found_wrong" ? { ...one.says, reason: null } : one.says;
-    const isStale = one.code === "calculation_stale";
-    const held = {
-      ...one,
-      says,
-      ...(isStale ? { openly: staleAt(state, outside(ctx), one.thing) === one.since } : {}),
-    };
+    const held = { ...one, says: one.code === "found_wrong" ? { ...one.says, reason: null } : one.says };
     runIn(
       tx,
       sql`INSERT INTO ${CLOSED} (question, cause, act, code, thing, since, held) VALUES (${question}, ${one.cause}, ${act}, ${one.code}, ${one.thing}, ${one.since}, ${written(held)})`,
@@ -230,11 +223,12 @@ async function toldNow(
       return isOwnSession(ctx) && takesPart(state, ctx, String(says.project)) ? shown(again) : null;
     case "conflict_found":
       return (await seesBoth(state, ctx, String(says.candidate))) ? shown(again) : null;
-    // That it was so, and from that day, may be by papers of others: it is told to whoever closed it, and to whom it is
-    // stale from that very day, or was where it was so openly.
+    // That it was so, and from that day, may be by papers of others: it is told to whoever closed it, and to whoever sees
+    // now what it was marked by on that day, though the mark was lifted since.
     // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
     case "calculation_stale":
-      return one.openly === true || by === ctx.caller || staleAt(state, ctx, one.thing) === one.since
+      return by === ctx.caller ||
+        markedStale(state.given.analysis, ctx, one.thing as Id<"CALC">).some((at) => at === one.since)
         ? shown(again)
         : null;
     case "contested": {

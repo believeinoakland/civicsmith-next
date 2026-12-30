@@ -412,9 +412,10 @@ export type CauseCode = Cause["why"];
 
 /** A cause a member closed: with who, when and what they noted. It stays closed until what it is about moves again. It
  *  is told only to a call that would be told of every cause which that re-evaluation closed, had they stood, since the
- *  note may speak of them all. That a calculation went stale is so told to whoever closed it, to whom it is stale from
- *  the same day, and to each where it was so to everybody as it was closed. Words of a member's in a cause, as why a
- *  side was found wrong, are read where they are kept at each reading, so that once expunged they are here no more. */
+ *  note may speak of them all. That a calculation went stale is so told to whoever closed it, and to whoever sees now
+ *  all that it was marked by on that day (`markedStale` of `substrate/analysis`), though it reads as before again. Words
+ *  of a member's in a cause, as why a side was found wrong, are read where they are kept at each reading, so that once
+ *  expunged they are here no more. */
 // canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
 export type CauseClosed = {
   readonly cause: Cause;
@@ -458,9 +459,11 @@ export const reevaluationOf: Op<
  *  whose thinking it may not read is refused, never answered as one where nothing moved.
  *
  *  `asOf` is as of when the answer is whole: the earliest time at which any finding the call may see was last looked at
- *  whole, now where it may see none, and `null` while one was not looked at yet. What a feed tells of (the table of
- *  causes) is here sooner, for the 200 findings that something moved under latest and as each of the others is looked
- *  at. So an empty answer says that nothing had moved then, and no more. */
+ *  whole in its turn, once a day, so that it tells nobody that one was looked at for what they may not see; now where it
+ *  may see none, and `null` while one was not looked at yet. What a feed tells of (the table of causes) is here sooner,
+ *  for the 200 findings that something moved under latest and as each of the others is looked at. So an empty answer says
+ *  that nothing had moved then, and no more. One that moved for the call since the last look at it, and is none of these
+ *  200, may come at the end. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 // canon:f0w48t — A non-participant asking about a discoverable project is told only that
