@@ -247,9 +247,11 @@ export const Cases = casesObject({
         publicBy: null,
       });
 
-      // Of a photo its copy goes, under a fingerprint by which the photo can't be found.
+      // Of a photo that says who made it its copy goes, under a fingerprint by which the photo can't be found.
       const PHOTO = Uint8Array.from(
-        atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="),
+        atob(
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACnRFWHRBdXRob3IAQW5u98X+7wAAAA1JREFUeNpjZPjPUA8AA4YBgFo0fWsAAAAASUVORK5CYII=",
+        ),
         (one) => one.charCodeAt(0),
       );
       w.pages.set("https://city.example.org/sign.png", { type: "image/png", body: PHOTO });
