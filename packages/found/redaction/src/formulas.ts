@@ -51,8 +51,10 @@ const ENDS = String.raw`(?![${NAME}.(!\\:$?#'\[])`;
 /** A text, a call, a truth, a number or a sign; the one sign for a range that is worked out, `:`, isn't among them. */
 const PLAIN =
   String.raw`"(?:[^"]|"")*"|(?<called>[A-Za-z]+)\(|(?:TRUE|FALSE)${ENDS}|` +
-  String.raw`(?:\d+(?:\.\d*)?|\.\d+)(?:[Ee][+-]?\d+)?|[-+*/^&=<>%,;()\s]`;
-const corner = (column: string, row: string): string => String.raw`\$?(?<${column}>[A-Za-z]{1,3})\$?(?<${row}>\d{1,7})`;
+  String.raw`(?:\d+(?:\.\d*)?|\.\d+)(?:[Ee][+-]?\d+)?${ENDS}|[-+*/^&=<>%,;()\s]`;
+/** A cell as programs write it: `A0` and `A01` are none, and may be names. */
+const corner = (column: string, row: string): string =>
+  String.raw`\$?(?<${column}>[A-Za-z]{1,3})\$?(?<${row}>[1-9]\d{0,6})`;
 const [FIRST, LAST] = [corner("left", "top"), corner("right", "bottom")] as const;
 
 /** One sign of a formula as Excel writes it. */
@@ -108,6 +110,10 @@ export class References {
         // A workbook may give a name of its own to a function that is one's already.
         const name = called.toUpperCase();
         if (!READS_ITS_ARGUMENTS.has(name) || this.names.has(name)) return null;
+      } else if (left !== undefined) {
+        // So it may to what is a cell only in a program with more columns than the one it was written by: TAX2020.
+        const ends = m[0].slice(m[0].lastIndexOf("!") + 1).toUpperCase();
+        if (ends.split(":").some((one) => this.names.has(one))) return null;
       }
       if (address === undefined && left === undefined) continue;
       const area = address === undefined ? this.areaOf(m.groups!, sheet) : this.addressed(address, sheet);
