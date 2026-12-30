@@ -1,5 +1,5 @@
-// The work, a step for each request: the account checked and the lock taken, then each thing put up in its order. What
-// comes after the copy's address is opened is given from outside (`ending`).
+// The work, a step for each request: the account checked and the lock taken, then each thing put up in its order, the copy
+// asked what it serves, and handed over.
 import type { ProgramName } from "@civicsmith/dist-bundler";
 import type { CarriedOn, Plan, StepName, StepTold, Stopped, Told } from "../../contract.ts";
 import { begunWith, workersIn } from "../account.ts";
@@ -15,14 +15,14 @@ import { putProgram } from "../put/program.ts";
 import { putStores } from "../put/stores.ts";
 import { programsHeld } from "../put/values.ts";
 import { base64url, digestOf } from "../read.ts";
+import { confirmParts } from "./copy.ts";
 import type { Ended } from "./ends.ts";
+import { handOver } from "./hand-over.ts";
+import { lookAtLogging } from "./logging.ts";
 import { type Done, NOTHING_DONE } from "./state.ts";
 import { keyOf, type MadeImage, Work } from "./work.ts";
 
-type Given = Pick<Work, "permission" | "reach" | "release" | "makeImage">;
-
-/** What is asked for each step after `address`, with how the steps before it ended. */
-export type Ending = (work: Work, isResumed: boolean) => Promise<Told<CarriedOn>>;
+type Given = Pick<Work, "permission" | "reach" | "release" | "makeImage" | "credential">;
 
 const CREDENTIAL_BYTES = 32;
 
@@ -94,6 +94,8 @@ function itemsOf(work: Work): readonly Item[] {
     ...inOrder.map((program): Item => ({ step: "member", of: program, does: (one) => putMember(one, program) })),
     { step: "main_bound", of: null, does: (one) => putProgram(one, "main") },
     { step: "address", of: null, does: openAddresses },
+    { step: "serving", of: null, does: confirmParts },
+    { step: "logging", of: null, does: lookAtLogging },
   ];
 }
 
@@ -135,10 +137,23 @@ async function opened(given: Given, plan: Plan): Promise<Work | Told<never>> {
   // An install says itself which it wants. An update keeps those the copy had, though an image of this work's has failed.
   const had = plan.do === "update" ? [...state.programs, ...held.value] : held.value;
   const programs = [...new Set([...had, ...plan.aiPrograms])].filter((one) => offered.has(one));
+  // What the copy ran is what it ran as the work was begun, whatever has been put up since.
+  const main = work.marksOf("main");
+  const ran = plan.do === "update" && typeof main === "object" ? main.release : null;
   const noted = await work.note({
     ...{ release: release.statement, programs: programs.sort(), images: {}, done: {}, versions: {}, waits: null },
+    ...{ before: begun === null ? ran : state.before, parts: {}, logging: null },
   });
   return noted.ok ? work : refusalOf(noted, step, work.hasMade);
+}
+
+/** Which members were left out though their Worker is of this release (`State.left`), now that a step has ended. */
+function leftOut(work: Work, { step, of }: Item, isWithout: boolean): readonly string[] {
+  const { left } = work.state;
+  const program = work.programs.find((one) => one.program === of)?.program;
+  if (step !== "member" || program === undefined) return left;
+  const others = left.filter((one) => one !== program);
+  return isWithout && work.isOfThisRelease(program) ? [...others, program] : others;
 }
 
 async function stepped(work: Work, item: Item, isResumed: boolean): Promise<Told<CarriedOn>> {
@@ -151,11 +166,26 @@ async function stepped(work: Work, item: Item, isResumed: boolean): Promise<Told
     return { ok: true, value: { told, resumed: isResumed, next: step } };
   }
   const done: Done = ended.is === "without" ? `without:${ended.why}` : ended.is;
-  const noted = await work.note({ done: { ...work.state.done, [keyOf(step, of)]: done }, waits: null });
+  const noted = await work.note({
+    ...{ done: { ...work.state.done, [keyOf(step, of)]: done }, waits: null },
+    left: leftOut(work, item, ended.is === "without"),
+  });
   if (!noted.ok) return refusalOf(noted, step, work.hasMade);
   const told: StepTold =
     ended.is === "without" ? { step, of, is: "without", why: ended.why } : { step, of, is: ended.is };
-  return { ok: true, value: { told, resumed: isResumed, next: nextOf(work)?.step ?? "serving" } };
+  return { ok: true, value: { told, resumed: isResumed, next: nextOf(work)?.step ?? "hand_over" } };
+}
+
+/** The last step, after which nothing is to be done. */
+async function ended(work: Work, isResumed: boolean): Promise<Told<CarriedOn>> {
+  const step = "hand_over";
+  const said = await handOver(work);
+  if ("finished" in said) return { ok: true, value: said };
+  if ("ok" in said) return refusalOf(said, step, work.hasMade);
+  if (said.is === "stop") return stopped(work, step, said.code, said.detail);
+  if (said.is !== "working") return stopped(work, step, "read_back_differs");
+  const told: StepTold = { step, of: null, is: "working", progress: said.progress };
+  return { ok: true, value: { told, resumed: isResumed, next: step } };
 }
 
 /** What a check was of: under a lock, what was found ready for one plan and release goes on being so. With it stands
@@ -170,15 +200,15 @@ const checkedOf = async ({ release }: Given, plan: Plan): Promise<string> =>
 // canon:z726fp — "Install now" is offered only when every line is ready; the install's own stops are the second line of defense
 // canon:fk45kv — The installer refuses to half-install: what is missing is found before anything is created
 export async function carryOn(
-  given: Given,
+  by: Omit<Given, "credential">,
   plan: Plan,
   brought: string | null,
-  ending: Ending,
 ): Promise<{ readonly told: Told<CarriedOn>; readonly drawn: string | null }> {
-  const { permission, reach, release } = given;
+  const { permission, reach, release } = by;
   const { account } = plan;
   const drawn = brought === null ? base64url(reach.random(CREDENTIAL_BYTES)) : null;
-  const holder = await holderOf(brought ?? drawn ?? "");
+  const given: Given = { ...by, credential: brought ?? drawn ?? "" };
+  const holder = await holderOf(given.credential);
   const answer = (told: Told<CarriedOn>) => ({ told, drawn });
   // What can't go on whatever the account holds takes no lock.
   if (plan.do === "update" && plan.version !== release.version) return answer(stopped(null, "check", "version_other"));
@@ -197,7 +227,7 @@ export async function carryOn(
     const work = await opened(given, plan);
     if (!(work instanceof Work)) return answer(work);
     const next = nextOf(work);
-    return answer(next === null ? await ending(work, isResumed) : await stepped(work, next, isResumed));
+    return answer(next === null ? await ended(work, isResumed) : await stepped(work, next, isResumed));
   }
 
   const said = await check(permission, reach, release, plan, holder, "check");

@@ -1,5 +1,5 @@
 // What stands in a copy's `installing` Worker while the work goes on: the plan, and how far the work is.
-import type { Known, Plan, Without } from "../../contract.ts";
+import type { Finished, Known, Plan, Without } from "../../contract.ts";
 import { readPlan } from "../form.ts";
 import { type Fields, isFields, jsonIn, listIn, textIn } from "../read.ts";
 
@@ -35,11 +35,34 @@ export type State = {
   readonly versions: Readonly<Record<string, string>>;
   /** What is waited for over several requests, and since when. */
   readonly waits: { readonly for: string; readonly since: number } | null;
+  /** The members whose Worker is of this release and that were left out all the same, as where their containers didn't
+   *  start. No program is bound to one until it is put up whole. */
+  readonly left: readonly string[];
+  /** The release that a copy being updated ran as the work began; `null` where that isn't known, and for an install. */
+  readonly before: string | null;
+  /** The digest of the work's own credential that the copy was given last, "" for none. */
+  readonly work: string;
+  /** Which release each part said that it serves. */
+  readonly parts: Readonly<Record<string, string>>;
+  /** What a logging job of the account's would record; `null` before it was looked at. */
+  readonly logging: Finished["logging"] | null;
 };
 
 export const NOTHING_DONE: State = Object.freeze({
   ...{ release: "", programs: [], made: [], owes: [], images: {}, done: {}, versions: {}, waits: null },
+  ...{ left: [], before: null, work: "", parts: {}, logging: null },
 });
+
+/** The steps that aren't done again where a member was left out: what they made doesn't rest on any member. */
+const STAYS = /^(?:file_stores|gateways|main_first|image:.+)$/;
+/** Takes what was done by work that ended with a member left out, and answers what of it stands as the same plan is sent
+ *  again: every member is then looked at anew, and all that comes after them. */
+export const standing = (done: State["done"]): State["done"] =>
+  Object.fromEntries(
+    Object.entries(done).filter(
+      ([key, end]) => STAYS.test(key) && end !== "without:image" && end !== "without:refused",
+    ),
+  );
 
 const texts = (value: unknown): readonly string[] => listIn(value).filter((one) => typeof one === "string");
 const textsBy = (value: unknown): Readonly<Record<string, string>> =>
@@ -55,6 +78,7 @@ const doneIn = (value: unknown): Readonly<Record<string, Done>> =>
       return end === undefined ? [] : [[name, end]];
     }),
   );
+const LOGGING: readonly Finished["logging"][] = ["none", "records_readers", "undetermined"];
 function waitsIn(value: unknown): State["waits"] {
   const { for: what, since } = isFields(value) ? value : {};
   return typeof what === "string" && typeof since === "number" ? { for: what, since } : null;
@@ -73,6 +97,11 @@ export function readState(told: ReadonlyMap<string, string>): State {
     done: doneIn(state["done"]),
     versions: textsBy(state["versions"]),
     waits: waitsIn(state["waits"]),
+    left: texts(state["left"]),
+    before: textIn(state["before"]),
+    work: textIn(state["work"]) ?? "",
+    parts: textsBy(state["parts"]),
+    logging: LOGGING.find((one) => one === state["logging"]) ?? null,
   };
 }
 

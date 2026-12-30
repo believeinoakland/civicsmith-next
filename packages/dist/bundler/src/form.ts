@@ -87,6 +87,8 @@ const installedSecret = namesOf({
   drawn: true,
   operator: true,
   one_time_password: true,
+  probe: true,
+  work: true,
   signing_key: true,
   given: true,
 } satisfies Record<InstalledSecret, true>);

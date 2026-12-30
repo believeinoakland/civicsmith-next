@@ -8,12 +8,20 @@ const ANSWER_MOST = 1_000_000;
 
 export type Answer = { readonly status: number; readonly text: string };
 
+export type How = {
+  readonly method?: "GET" | "HEAD" | "POST";
+  readonly headers?: Readonly<Record<string, string>>;
+  readonly body?: string;
+  /** How long it has to answer, where that is longer. */
+  readonly waits?: number;
+};
+
 /** Asks an address and answers what it said, its text empty where that is too long; or `null` where no answer came in
  *  time. It follows no other address. */
 export async function askOutside(
   reach: InstallerReach,
   address: string,
-  how: { readonly method?: "GET" | "HEAD"; readonly headers?: Readonly<Record<string, string>> } = {},
+  { waits = ANSWER_WAITED, ...how }: How = {},
 ): Promise<Answer | null> {
   const giving = new AbortController();
   const asked = async (): Promise<Answer | null> => {
@@ -24,7 +32,7 @@ export async function askOutside(
       return null;
     }
   };
-  const answer = await Promise.race([asked(), reach.wait(ANSWER_WAITED).then(() => null)]);
+  const answer = await Promise.race([asked(), reach.wait(waits).then(() => null)]);
   giving.abort();
   return answer;
 }

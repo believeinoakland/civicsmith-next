@@ -1,7 +1,7 @@
 // What a copy will cost its team, and what it will be without. Every price is Cloudflare's own page's to say.
 import type { Cost, Plan, Unbound, Without } from "../../contract.ts";
 import type { Permission } from "../cloudflare/call.ts";
-import { putUp, type Release, type There } from "./there.ts";
+import { type CopyThere, putUp, type Release } from "./there.ts";
 
 const PRICES = "https://developers.cloudflare.com";
 /** Workers Paid, in dollars a month, and the most room an image of a provider's program takes. */
@@ -33,11 +33,16 @@ export const withoutFrom = ({ programs }: Release): readonly Without[] =>
     program === "main" || calledAs !== null ? [] : [{ member: program, why: "not_called_yet" }],
   );
 
-/** What each program could be bound to and won't be, but for what the copy holds already, which an update leaves. */
+/** What each program could be bound to and won't be, but for what the copy holds already, which an update leaves.
+ *  `bindings` is what each program of the copy's is bound to. */
 // canon:th776m — An absent member is stated, per member, at install and at update, never silently, with a named consequence
-export function unboundIn(release: Release, { copy }: There, { granted }: Permission): readonly Unbound[] {
+export function unboundIn(
+  release: Release,
+  there: CopyThere["bindings"],
+  { granted }: Pick<Permission, "granted">,
+): readonly Unbound[] {
   return putUp(release).flatMap(({ program, bindings }) => {
-    const said = copy.bindings.get(program);
+    const said = there.get(program);
     const held = new Set(said?.ok === true ? said.value.map(({ name }) => name) : []);
     const store = bindings.find((one) => one.is === "value" && one.value === "key_store")?.name;
     const whyNot = (one: (typeof bindings)[number]): Unbound["why"] | null => {

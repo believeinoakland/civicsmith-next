@@ -1,6 +1,7 @@
 // Work that is broken off, at whatever request, and taken up again.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { Finished } from "../contract.ts";
 import { LOCK, TRIAL } from "../src/cloudflare/names.ts";
 import { founder, inShort, MORE } from "./putting.ts";
 import { planOf, released } from "./release.ts";
@@ -19,29 +20,35 @@ const isWrite = ({ method, url }: Request): boolean =>
   !url.includes(LOCK) &&
   !url.includes(TRIAL);
 
-/** What a write asks for: where, and with what. An upload is told by what it says beside its files and by their names. */
+/** What a write asks for: where, and with what, but for what is drawn anew each time. An upload is told by what it says
+ *  beside its files and by their names. */
 async function askedBy(request: Request): Promise<string> {
   const { method, url, headers } = request;
   const isForm = headers.get("content-type")?.startsWith("multipart/form-data") === true;
-  if (!isForm) return `${method} ${url} ${await request.clone().text()}`;
+  if (!isForm) return `${method} ${url} ${sameDrawn(await request.clone().text())}`;
   const parts = [...(await request.clone().formData())].map(async ([name, part]) =>
-    name === "metadata" && part instanceof Blob ? part.text() : name,
+    part instanceof Blob && ["metadata", "settings"].includes(name) ? sameDrawn(await part.text()) : name,
   );
   return `${method} ${url} ${(await Promise.all(parts)).join(" ")}`;
 }
+/** Every secret and every digest is 43 characters of the same letters. */
+const sameDrawn = (text: string): string => text.replaceAll(/[\w-]{43}/g, "…");
 
 // The old installer's situations S4 and S8.
 // canon:bs3rhx — An install resumes after a lost connection, completes or rolls back a partial state, and runs one at a time
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 test("work lost at each of its writes goes on, makes nothing twice and draws no secret again", async () => {
   const whole = founder();
-  await whole.all(ASKED);
-  const secretsOf = ({ workers }: typeof whole.account) =>
-    [workers.get("harbor"), workers.get("harbor-browser")].map((worker) => worker?.secrets);
+  await whole.ends(ASKED);
+  // Those that seal what the copy keeps, which nothing may ever replace.
+  const secretsOf = ({ workers }: typeof whole.account) => [
+    workers.get("harbor")?.secrets?.["SEAL_KEY"],
+    workers.get("harbor-browser")?.secrets?.["SEALING_KEY"],
+  ];
 
   // Each write is done once with its answer lost, and the whole request with it; then whoever comes back goes on from
   // there, until the next. So one work is broken off everywhere.
-  const { cloud, account, one, all, comesBack } = founder();
+  const { cloud, account, one, comesBack } = founder();
   const lost = new Set<string>();
   let die = (): void => {};
   const reach = {
@@ -56,6 +63,7 @@ test("work lost at each of its writes goes on, makes nothing twice and draws no 
     },
   };
   let drawn = secretsOf(account);
+  let finished: Finished | null = null;
   for (let times = 0; times < 400; times += 1) {
     const dead = new Promise<"dead">((resolve) => {
       die = () => resolve("dead");
@@ -65,17 +73,22 @@ test("work lost at each of its writes goes on, makes nothing twice and draws no 
     if (said === "dead") {
       const now = secretsOf(account);
       for (const [place, secrets] of drawn.entries())
-        if (secrets !== undefined) assert.deepEqual(now[place], secrets, `broken off at ${last}`);
+        if (secrets !== undefined) assert.equal(now[place], secrets, `broken off at ${last}`);
       drawn = now;
       comesBack();
       continue;
     }
     // Cloudflare refuses to make again what is there, so a second making would stop the work.
-    assert.ok(said.ok && "told" in said.value, `after ${last}`);
-    if (said.value.told.step === "serving") break;
+    assert.ok(said.ok, `after ${last}`);
+    if ("told" in said.value) continue;
+    finished = said.value.finished;
+    break;
   }
   assert.ok(lost.size > 30);
-  assert.deepEqual((await all({ ...ASKED, reach })).steps, [], "every step is done");
+  assert.ok(finished?.whole === true && finished.once !== null);
+  const { CLAIM, PROBE_TOKEN, WORK_TOKEN } = account.workers.get("harbor")?.secrets ?? {};
+  assert.deepEqual([CLAIM, PROBE_TOKEN], [finished.once.password, finished.once.probe], "the last that were drawn");
+  assert.equal(WORK_TOKEN, undefined);
   const { holds, workers } = account;
   const { stores, gateways, spaces, containers } = whole.account.holds;
   assert.deepEqual(

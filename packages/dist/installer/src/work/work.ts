@@ -1,5 +1,5 @@
 // The work on one copy, as one request has it: by whose leave, for what plan, and what the account said of it.
-import type { MemberName, ProgramName, ProgramSettings, ReleasedImage } from "@civicsmith/dist-bundler";
+import type { ProgramName, ProgramSettings, ReleasedImage } from "@civicsmith/dist-bundler";
 import type { InstallerReach, Plan } from "../../contract.ts";
 import { bindingsIn, namesBound, settingsOf, type Worker } from "../account.ts";
 import { putUp, type Release } from "../check/there.ts";
@@ -34,17 +34,20 @@ export class Work {
   readonly release: Release;
   readonly plan: Plan;
   readonly makeImage: ImageMaker;
+  /** The credential of the work's own, which this browser holds (`serving` of `StepName`). */
+  readonly credential: string;
   /** The programs that are put up, the main program first. */
   readonly programs: readonly ProgramSettings[];
   readonly #workers: readonly Worker[];
   readonly #settings = new Map<ProgramName, Said<Fields>>();
   #state: State;
   #hasChanged = false;
+  readonly #put = new Set<ProgramName>();
   /** The names that this very request wrote down. */
   #fresh: ReadonlySet<string> = new Set();
 
   constructor(
-    given: Pick<Work, "permission" | "reach" | "release" | "plan" | "makeImage">,
+    given: Pick<Work, "permission" | "reach" | "release" | "plan" | "makeImage" | "credential">,
     workers: readonly Worker[],
     state: State,
   ) {
@@ -53,6 +56,7 @@ export class Work {
     this.release = given.release;
     this.plan = given.plan;
     this.makeImage = given.makeImage;
+    this.credential = given.credential;
     this.programs = putUp(given.release);
     this.#workers = workers;
     this.#state = state;
@@ -111,15 +115,19 @@ export class Work {
    *  has it still from an earlier release. */
   // canon:r5n5sz — A member whose upload fails is left unbound, never bound to nothing, and no success is reported over it
   members(): ReadonlySet<ProgramName> {
-    const isWhole = (member: MemberName): boolean => {
-      const marks = this.marksOf(member);
-      if (typeof marks !== "object") return false;
-      return (
-        this.#state.done[keyOf("member", member)]?.startsWith("without:") !== true ||
-        marks.release !== this.release.version
-      );
-    };
+    const isWhole = (member: ProgramName): boolean => this.has(member) && !this.#state.left.includes(member);
     return new Set(this.programs.flatMap(({ program }) => (program !== "main" && isWhole(program) ? [program] : [])));
+  }
+
+  /** Says that a program was put up by this request. */
+  didPut(program: ProgramName): void {
+    this.#put.add(program);
+    this.#hasChanged = true;
+  }
+  /** Whether the Worker of a program is of this release, put up now or before. */
+  isOfThisRelease(program: ProgramName): boolean {
+    const marks = this.marksOf(program);
+    return this.#put.has(program) || (typeof marks === "object" && marks.release === this.release.version);
   }
 
   // ---- how far the work is ----

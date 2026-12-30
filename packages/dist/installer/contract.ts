@@ -433,9 +433,9 @@ export type Unbound = {
  *     copy that has a host of its own keeps it.
  *  9. `serving`: every part asked, through the copy itself, which release it serves, until each says this one
  *     (`instanceReport` of `kernel/instance`). It asks with a credential of the work's own, by which that and whether
- *     the copy was claimed can be asked and nothing else, and which `main_first` gives the copy, for an update too.
+ *     the copy was claimed can be asked and nothing else, and which this step gives the copy first, for an update too.
  *     Between requests that lies where the permission does (`Begun`), and the copy has it as a secret apart from the
- *     founder's, which an update neither reads nor changes. Where the browser lost it, another is drawn.
+ *     founder's, which an update neither reads nor changes. Where the browser lost it, another is drawn and given.
  *  10. `logging`: whether a logging job of the account's records who opens which file.
  *  11. `hand_over`: in one change to the copy, the work's own credential taken from it; for a new copy, the one-time
  *      password and the founder's credential drawn; and the mark that the work was finished and by which plan, where
@@ -501,13 +501,16 @@ export type PartServing = { readonly part: ProgramName | "store" | "interface"; 
  *  names each, never that the install or the update succeeded; the copy runs with what it has, is not marked as
  *  finished, and the same plan sent again tries those members again. `without` names each member that was not
  *  installed, `unbound` what a program is not bound to, and `logging` what a logging job in the account would record,
- *  `undetermined` where the permission to look was declined.
+ *  `undetermined` where the permission to look was declined, or the copy is reached at a host of the team's own, whose
+ *  logging jobs are not the account's. `aiProgramsWithout` names the AI providers' programs that the copy was to have and
+ *  whose image could not be made: it is not whole without them either.
  *
  *  `once` is of a new copy alone, and in this answer alone: the one-time password its founder claims it with, drawn in
  *  this step and never before, so that a connection lost earlier loses none; and the founder's own credential, drawn
  *  with it, which may ask the copy what the work's own may (`serving` of `StepName`), as a monitoring service would. A
  *  connection lost here leaves a copy nobody can claim: the same plan sent again draws both anew, until the copy is
- *  claimed. An update draws neither: the founder's credential goes on working as it was. No other secret of the copy's
+ *  claimed. Where it was claimed before the work was whole, as while a member that failed is tried again, this is `null`
+ *  too. An update draws neither: the founder's credential goes on working as it was. No other secret of the copy's
  *  is ever shown. */
 // canon:5msw7y — The installer says "done" only when it has read back that each part is serving the release
 // canon:r39y0h — The final panel shows the address, the one-time password and the probe credential, once, and no credential appears anywhere else
@@ -521,6 +524,7 @@ export type Finished = {
   readonly before: Known<string> | null;
   readonly parts: readonly PartServing[];
   readonly without: readonly Without[];
+  readonly aiProgramsWithout: readonly string[];
   readonly unbound: readonly Unbound[];
   readonly logging: "none" | "records_readers" | "undetermined";
   readonly owesTeam: Known<boolean>;
@@ -605,28 +609,45 @@ export type StopCode =
 
 /** What removing a copy deletes for good: every program, container and file store of its, with how many files each
  *  store holds, its AI gateways, and its images in the account's own registry; and nothing of any other copy's. The
- *  team's record is in the main program, and goes with it. Asked again as it is done, since it may have changed.
+ *  team's record is in the main program, and goes with it. Asked again as it is done, since it may have changed. Of a
+ *  store with very many files not all are counted (`isAll`), and `number` is then the least it holds.
  *
  *  `strange` is as in `Checked`: under this copy's name and not known to be its own, so it is named and left.
- *  `stays` names the AI providers that the account's gateway was told of (`GatewaySettings.providers`): they belong to
- *  the whole account and may serve another copy, so they are left. */
+ *  `stays` names what is left though it is known: the AI providers that the account's gateway was told of
+ *  (`GatewaySettings.providers`), since they belong to the whole account and may serve another copy; and the copy's own
+ *  gateways where leave for gateways was declined, without which they can't be taken away. */
 // canon:hcz2z9 — No install overwrites another instance's fleet
 // canon:3xrp5p — What the founder is told and offered when the account already holds a copy
 export type Removal = {
   readonly copy: Copy;
   readonly programs: readonly string[];
   readonly containers: readonly string[];
-  readonly fileStores: readonly { readonly name: string; readonly files: Known<number> }[];
+  readonly fileStores: readonly {
+    readonly name: string;
+    readonly files: Known<{ readonly number: number; readonly isAll: boolean }>;
+  }[];
   readonly gateways: readonly string[];
   readonly images: readonly string[];
   readonly strange: readonly string[];
-  readonly stays: readonly string[];
+  readonly stays: { readonly providers: readonly string[]; readonly gateways: readonly string[] };
 };
 /** Leave to remove it: the short name as the founder typed it. */
 export type RemovalAgreed = { readonly account: string; readonly name: string; readonly typed: string };
 /** What was removed by this request, and what is still there: a large file store takes several, and the page asks again
- *  until nothing is left. The main program goes last, so that a removal broken off is found and gone on with. */
-export type Removed = { readonly gone: readonly string[]; readonly left: readonly string[] };
+ *  until nothing is left. `stays` names the copy's own gateways where this permission has no leave for gateways: the one
+ *  by which `Removal` was read may have had it. Once the copy is gone nothing shows whose they are, so the page names
+ *  them each time. Of a name that has nothing any more, as where the last answer was lost, all three are empty.
+ *
+ *  First the copy is shut: the addresses that Cloudflare gives it are closed (one at a host of the team's own answers
+ *  until the main program goes), nothing of it runs by itself any more, and neither its plan nor an
+ *  update goes on with it, so that one whose removal is broken off can only be removed. Then goes what carries no mark
+ *  of its own, then the members, and the main program last, by which a removal broken off is found and gone on with. */
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+export type Removed = {
+  readonly gone: readonly string[];
+  readonly left: readonly string[];
+  readonly stays: readonly string[];
+};
 /** What was typed is not the copy's short name. Nothing was removed. */
 export type NameNotTyped = "name_not_typed";
 /** Cloudflare would not remove something: `detail` names it. What was removed before it is gone. */

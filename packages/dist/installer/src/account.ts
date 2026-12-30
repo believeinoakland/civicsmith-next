@@ -47,7 +47,8 @@ export async function workersIn(
     const isScheduled = Array.isArray(handlers) ? handlers.includes("scheduled") : null;
     return [{ name, marks: marksOf(name, tags), tags, isScheduled }];
   });
-  return { ok: true, value };
+  // One that can't be read may be anybody's.
+  return value.length === said.value.length ? { ok: true, value } : UNREAD;
 }
 
 /** Those of them that are a copy's, by the marks each carries. */
@@ -134,7 +135,7 @@ async function addressOf(
 
 /** Reads what a copy of an account is, or answers that the permission has ended. */
 // canon:3xrp5p — What the founder is told and offered when the account already holds a copy
-async function copyOf(
+export async function copyOf(
   permission: Permission,
   reach: InstallerReach,
   account: string,
@@ -167,7 +168,7 @@ const FORMAT: PageHead["format"] = "civicsmith-public/1";
 
 /** Asks a copy for its team's page as a stranger would, with no credential of any kind. */
 // canon:5xt21x — The installer presents no credential to a copy it did not make, and draws what that copy will not tell it as not known
-async function shownBy(reach: InstallerReach, address: string | null): Promise<Pick<Copy, "team" | "owesTeam">> {
+export async function shownBy(reach: InstallerReach, address: string | null): Promise<Pick<Copy, "team" | "owesTeam">> {
   const page = address === null ? null : await pageOf(reach, `${address}${TEAM_PAGE}`);
   if (page === null) return { team: unknown("silent"), owesTeam: unknown("silent") };
   const { format, identity } = page;
