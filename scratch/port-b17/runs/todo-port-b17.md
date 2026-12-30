@@ -76,3 +76,4 @@
 - Numbers: 1280 = stale calculations each on their own day; 1281 = covered PDF fonts from one list; next free 1282
 - ends BUILT (f30c67544), unread. HANDOVER PR opened (claude/sm-b17-handover). #17 STOPS: #18 begins with a reader of ends (and of portions' last mends)
 - 1310 MERGED 07:45 UTC. #17 has stopped; prompt for #18 in runs/PROMPT-PORT-B18.md
+- 09:17 Port #36: joint 36 (1313) and joint 37 (1314, with claude/br-every-day) are ON MAIN, so claude/sm-b17-portions and -ends WAIT FOR NOTHING any more: take main in, make displacing/own and asRule in slice/norm-answers, a new reader, the suites once, merge. n98e54kzd is closed; nh6e832yy stays ours. Port #37 follows #36 shortly
