@@ -3,12 +3,20 @@
 // holds by them, is `substrate/norm-binding`'s.
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type BodyAbove, bodiesAbove } from "@civicsmith/substrate-norm-binding";
-import { lineSeenBy, linesAboveMark, linesConcerning, officesReadAlike } from "@civicsmith/substrate-organisations";
+import type { EntityId } from "@civicsmith/substrate-entities";
+import { type bindingTurnsOn, bodiesAbove } from "@civicsmith/substrate-norm-binding";
+import {
+  lineSeenBy,
+  linesAboveMark,
+  linesConcerning,
+  type Organisations,
+  officesReadAlike,
+} from "@civicsmith/substrate-organisations";
 import { eventOf, ownDaysOf } from "@civicsmith/substrate-time";
 import type { Eyes } from "./eyes.ts";
 import { officeNow } from "./spelling.ts";
 import { idOf, type State } from "./state.ts";
+import { must } from "./values.ts";
 
 /** A line by which one body is part of another, each as it was read then; and under the copy's secret the day that its
  *  paper gave as its own, on which it shows the one to be part of the other. */
@@ -22,6 +30,19 @@ export type LineUp = {
 export type Upward = { readonly office: string; readonly lines: readonly LineUp[] };
 
 const LINES = 1000;
+type Lines = Extract<ReturnType<typeof linesConcerning>, { readonly ok: true }>["value"]["lines"];
+/** Every line from a body to one it is part of, page after page. */
+function linesUp(organisations: Organisations, ctx: CallContext, body: EntityId): Lines {
+  const all: Lines[number][] = [];
+  let after: string | null = null;
+  do {
+    const read = linesConcerning(organisations, ctx, body, ["part_of"], "from", after, LINES);
+    const { lines, more } = must(read, "the lines from a body");
+    all.push(...lines);
+    after = more ? (lines.at(-1)?.id ?? null) : null;
+  } while (after !== null);
+  return all;
+}
 /** Each body from the office upward as a call sees it, with the lines from it. */
 function* walked(state: State, ctx: CallContext, office: string) {
   const { organisations } = state.given;
@@ -29,10 +50,7 @@ function* walked(state: State, ctx: CallContext, office: string) {
   // Those found on the way are gone through too: a set gives what is added to it while it is read.
   for (const from of all) {
     const alike = officesReadAlike(organisations, idOf(from) as never);
-    const lines = alike.flatMap((one) => {
-      const read = linesConcerning(organisations, ctx, one, ["part_of"], "from", null, LINES);
-      return read.ok ? read.value.lines : [];
-    });
+    const lines = alike.flatMap((one) => linesUp(organisations, ctx, one));
     const up = lines.map(({ id, to, basis }) => ({
       ...{ line: id as string, from, to: officeNow(state, to.entity) as string },
       document: "passage" in basis ? (basis.passage.document as Id<string>) : null,
@@ -65,7 +83,7 @@ export function upwardMark(state: State, office: string): string {
 }
 
 /** The bodies above an office, whatever the days of the lines there, as a call sees them. */
-export function aboveOf(state: State, ctx: CallContext, office: string): readonly BodyAbove[] {
+export function aboveOf(state: State, ctx: CallContext, office: string): Parameters<typeof bindingTurnsOn>[4] {
   const read = bodiesAbove(state.given.bindings, ctx, { body: officeNow(state, office), date: null });
   return read.ok ? read.value.above : [];
 }

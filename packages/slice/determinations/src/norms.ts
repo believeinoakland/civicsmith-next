@@ -67,7 +67,7 @@ export function boundBy(
 ): Bound {
   const { bindings, whole } = state.given;
   const turns = bindingTurnsOn(bindings, whole(), norm, isOffice(state, office), aboveOf(state, whole(), office));
-  const by = turns.ok ? turns.value : [{ norm, facts: [], lines: [], laws: [], events: [] }];
+  const by = turns.ok ? turns.value : [{ norm, facts: [], lines: [], days: [], laws: [], events: [] }];
   const each = new Set(by.flatMap((lead) => [lead.norm, ...lead.laws]));
   return { by, owns: [...each].map((one) => ownOf(state, one, null, day)) };
 }
