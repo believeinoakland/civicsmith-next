@@ -81,11 +81,13 @@ export const Cases = casesObject({
         await w.settle();
         return question;
       };
+      const letters: string[] = [];
       /** Days on, a letter says that a payment isn't settled, and the hourly pass marks what moved by it. */
       const says = async (limitedTo: Id<string> | null, fact: string = first): Promise<string> => {
         await w.pass(2 * DAY);
         const on = w.today();
         const letter = await w.read(`The payment is preliminary, as of ${on}.\n`);
+        letters.push(letter);
         if (limitedTo !== null) await w.limit(letter, [limitedTo]);
         const passage = (await w.passage(letter)) as never;
         const standing = { standing: "preliminary", words: "is preliminary", passage };
@@ -135,6 +137,7 @@ export const Cases = casesObject({
 
       // To the consumer, which sees everything, both were stale already.
       const open = await says(null);
+      const openly = letters.at(-1);
       const both = [early, between].sort();
       const moved = fed(w, read).changes.filter(({ did }) => did === "finding_moved");
       assert.deepEqual([...new Set<string>(moved.map(({ question }) => question))].sort(), both);
@@ -166,5 +169,10 @@ export const Cases = casesObject({
       assert.deepEqual(await since(parted, "bo"), [["calculation_stale", his]]);
       assert.deepEqual(await since(whole, "bo"), [["calculation_stale", day]]);
       assert.deepEqual(await inOrder("bo"), [parted, whole, between]);
+
+      // Once the open letter is limited, only who sees it still, or closed it, is told of what was closed by it.
+      if (openly === undefined) assert.fail("a letter said so to all");
+      await w.limit(openly, [TIPS]);
+      assert.deepEqual(await Promise.all(each.map((who) => closed(early, who))), [2, 1, 1, 0]);
     },
 });
