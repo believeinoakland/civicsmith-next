@@ -20,7 +20,7 @@ import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { Actor } from "@civicsmith/kernel-store";
 import type { Axis, FrozenStrength } from "@civicsmith/slice-basis";
 import type { DebtStands } from "@civicsmith/slice-bias";
-import type { FindingRole, MachineDraft } from "@civicsmith/slice-case-document";
+import type { FindingRole, LeftOutThing, MachineDraft } from "@civicsmith/slice-case-document";
 import type { EntryKey } from "@civicsmith/slice-case-drafts";
 import type {
   AsShown,
@@ -125,7 +125,13 @@ type FaultPlace = Omit<CheckFault, "check" | "hour">;
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:10edsg — A member's own matter with a public body is helped in a hidden project of their own, and nothing about the private person is ever published
 // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
-export type CaseFault = { readonly told: MissingToldTo; readonly unmade: boolean } & (
+export type CaseFault = {
+  readonly told: MissingToldTo;
+  readonly unmade: boolean;
+  /** The act and the rule that a fault at a determination is of, by themselves: its place tells neither once the draft's
+   *  rules have changed. `norm` and `portion` are `null` where it is of no one rule; and all of it, of any other fault. */
+  readonly about: ActAndRule | null;
+} & (
   | ({ readonly check: "withdrawal_waiting"; readonly name: null; readonly hour: null } & {
       readonly [Place in keyof FaultPlace]: null;
     })
@@ -149,6 +155,13 @@ export type CaseFault = { readonly told: MissingToldTo; readonly unmade: boolean
       readonly hour: null;
     } & FaultPlace)
 );
+
+/** An act, by its determination, and a rule set beside it. */
+export type ActAndRule = {
+  readonly determination: Id<string>;
+  readonly norm: Id<string> | null;
+  readonly portion: string | null;
+};
 
 /** What a case says of a conflict in the record: in tension and not yet resolved; explained, and not yet shown; held
  *  irreconcilable by the team; or that the finding rests on a side in conflict with a record not shown, which is
@@ -385,6 +398,11 @@ export type MovedCause =
    *  waits no more. */
   // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   | "determination_changed"
+  /** What the project's own sight holds against a claim of the case is other than it was: something was connected as
+   *  cutting against it, a suggestion against it came, was taken up, connected or set aside, an owner said that another
+   *  answer speaks against it or no longer does, or any of it was expunged. */
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  | "left_out_changed"
   | "edition_overtaken"
   | "material_deleted"
   | "check_fails";
@@ -509,6 +527,8 @@ export const CHECKED: EachOnce<{
     ["determination_changed"],
     ["determinations", "file_use", "removals", "now"]
   >;
+  readonly left_out_misstated: CheckedLine<[], ["left_out_changed"], ["now"]>;
+  readonly conclusion_contradicted: CheckedLine<[], ["conflict_moved", "left_out_changed"], ["conflicts", "now"]>;
   readonly outcome_misstated: CheckedLine<[], ["determination_changed"], ["determinations"]>;
   readonly determination_overstated: CheckedLine<[], ["determination_changed"], ["determinations", "now"]>;
   readonly rule_words_differ: CheckedLine<[], ["determination_changed"], ["determinations", "now"], "now", false>;
@@ -861,6 +881,20 @@ export type CaseNotice =
    *  sentence could point to a source. It is told alike to each owner, and names no rule. */
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
   | { readonly notice: "left_out_others" }
+  /** Something that was once connected to the question of this finding, or of one beneath it, as cutting against the claim,
+   *  and that no leg of the case's version of it rests on: by the id of what its page opens by; `thing`, what the case
+   *  would call it, `null` where it may not; where it stands, withdrawn, in the live basis, in a version, or a hunch the
+   *  claim holds without; and whether the case names it, or only says that something was left out. It is of what is open to
+   *  the whole project alone, and told alike to each owner. */
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  | {
+      readonly notice: "evidence_left_out";
+      readonly finding: QuestionId;
+      readonly of: Id<string>;
+      readonly thing: AsData<LeftOutThing> | null;
+      readonly from: "basis" | "version" | "withdrawn" | "held_without";
+      readonly named: boolean;
+    }
   /** A rule that the owners left out though it points the other way: named in the case (`named`), or behind the sentence
    *  that something was left out; with the part of it that the outcome speaks of, `null` for all of it. The second is told
    *  only to who may see all that its outcome was worked out from. */

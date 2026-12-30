@@ -104,6 +104,8 @@ export const caseChecksCause = vocabulary<Codes<CheckForms.MovedCause>>()({
   actions_changed: "The team's actions, or how much harm a wrong filing could do, have changed.",
   determination_changed:
     "Something that Civicsmith's statement of a rule was worked out from has changed, or an outcome carried to the case has, or which acts of the record fit what it says of an act has, or a release corrected its list of questions or its calendar. Prepare the case again.",
+  left_out_changed:
+    "What is held or was suggested against a claim of the case has changed. Prepare the case again, so that it says what it leaves out.",
   edition_overtaken: "Another edition was published that this one doesn't take account of.",
   material_deleted: "A document was deleted for cause from the public record.",
   check_fails: "A check the case passed doesn't hold any more. Its owners can see which.",
@@ -195,6 +197,8 @@ export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "noti
   rule_not_given: "The draft sets this rule beside the act, and the case leaves it out.",
   left_out_others:
     "The case says that something that points the other way was left out, and not what. This sentence could point to a source. It stays while what it speaks of is left out.",
+  evidence_left_out:
+    "Somebody once connected this to the question as evidence against the finding, and the case leaves it out. Where it may be named the case names it; else it says that something was left out. To bring it in, connect it as evidence against, and conclude again.",
   left_out_against:
     "The case leaves out what Civicsmith states of this act by this rule, though it points the other way than what the case does state. The case says so while it stays out.",
   rule_reads_otherwise: "An earlier edition said otherwise of this rule.",

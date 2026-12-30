@@ -381,7 +381,9 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
   rule_not_given: ({ now: { ofRules } }) =>
     (ofRules?.notGiven ?? []).map(({ why, ...rule }) => ({ ...ruleOf(rule), why })),
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
-  left_out_others: ({ now: { ofRules } }) => (ofRules?.leftOut?.others === true ? [{}] : []),
+  evidence_left_out: ({ now: { left } }) => left?.told ?? [],
+  left_out_others: ({ now: { ofRules, left } }) =>
+    (left?.stated?.others ?? ofRules?.leftOut?.others) === true ? [{}] : [],
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
   left_out_against: ({ now: { ofRules } }) =>
     (ofRules?.against ?? []).map(({ named, part, ...rule }) => ({ ...ruleOf(rule), named, part })),

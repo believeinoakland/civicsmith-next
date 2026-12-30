@@ -166,7 +166,7 @@ function isRestedOn(thing: LeftOutThing, leg: CaseLeg): boolean {
 export function inconsistentLeftOut({ chain, leftOut }: CaseDocument): readonly { readonly finding: string | null }[] {
   if (leftOut === undefined) return [];
   const legs = new Map(chain.map((one) => [one.key, one.legs]));
-  const again = repeated(leftOut.evidence.map((one) => JSON.stringify(one)));
+  const again = repeated(leftOut.evidence.map((one) => canonicalJson(one as unknown as JsonValue)));
   const of = (finding: string) => ({ finding: legs.has(finding) ? finding : null });
   return [
     ...leftOut.evidence.flatMap(({ finding, thing }, place) => {

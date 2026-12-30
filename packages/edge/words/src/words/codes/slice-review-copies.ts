@@ -113,6 +113,8 @@ const ELSEWHERE = {
     "calculation_misstated",
     "actions_misstated",
     "determination_misstated",
+    "left_out_misstated",
+    "conclusion_contradicted",
     "outcome_misstated",
     "lens_misstated",
     "searched_misstated",

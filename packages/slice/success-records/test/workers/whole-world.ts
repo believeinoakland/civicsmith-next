@@ -193,6 +193,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
       publicRead: publicReadOf(w),
       stances: stancesOf(w),
       inquiries: inquiriesOf(w),
+      citing: citingOf(w),
       reading: questionReadingOf(w),
       contradictions: contradictionsOf(w),
       importing: importingOf(w),

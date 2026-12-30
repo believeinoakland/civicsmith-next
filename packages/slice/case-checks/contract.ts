@@ -179,6 +179,7 @@ import type {
   RuleNamed,
   WhyNoneStated,
 } from "@civicsmith/slice-case-facts";
+import type { Citing } from "@civicsmith/slice-citing";
 import type { Contents, PieceNamed } from "@civicsmith/slice-content";
 import type { Contradictions } from "@civicsmith/slice-contradiction";
 import type { Docket } from "@civicsmith/slice-docket";
@@ -277,6 +278,7 @@ export type CaseChecksStart = {
   readonly stances: ProjectStances;
   readonly inquiries: Inquiries;
   readonly reading: QuestionReading;
+  readonly citing: Citing;
   readonly contradictions: Contradictions;
   readonly importing: Importing;
   readonly registers: Registers;

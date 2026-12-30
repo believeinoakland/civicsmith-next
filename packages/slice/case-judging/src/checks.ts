@@ -1417,6 +1417,8 @@ const RECORD_CHECKS: Readonly<Record<RecordCheck, true>> = {
   calculation_misstated: true,
   actions_misstated: true,
   determination_misstated: true,
+  left_out_misstated: true,
+  conclusion_contradicted: true,
   outcome_misstated: true,
   lens_misstated: true,
   searched_misstated: true,

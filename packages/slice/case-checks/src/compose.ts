@@ -11,9 +11,7 @@ import {
   CASE_LIMITS,
   type CaseDocument,
   CHECKS_VERSION,
-  type LeftOutOfCase,
   lensFingerprint,
-  type RulesLeftOut,
   writeCaseDocument,
 } from "@civicsmith/slice-case-document";
 import { draftHeld } from "@civicsmith/slice-case-drafts";
@@ -30,6 +28,7 @@ import { declaredMark, declaredTies } from "./concerned.ts";
 import { contradictionsStated } from "./conflicts.ts";
 import { type Heads, headsOf } from "./feeds.ts";
 import { groundsPinned } from "./grounds.ts";
+import { type LeftOutMade, leftOutStated } from "./left-out.ts";
 import type { Making } from "./making.ts";
 import { materialsStated } from "./materials.ts";
 import { thinkingStated, tiesStated } from "./opened.ts";
@@ -69,6 +68,8 @@ export type Composition = {
   readonly undrawn: ReadonlySet<EvidencePart>;
   readonly pins: Pins;
   readonly ofRules: OfRules | null;
+  /** What of the record against its claims it leaves out, `null` where that couldn't be told. */
+  readonly left: LeftOutMade | null;
 };
 type Composed = { readonly value: C.CaseComposed; readonly of: Composition };
 const MADE_OF = Symbol("what a case was made of");
@@ -305,7 +306,7 @@ async function composedOn(
     return declared === null ? null : tiesStated(making, publisher, declared);
   });
 
-  const facts: Facts = {
+  const drawn: Facts = {
     method: { grading: GRADING_VERSION, checks: CHECKS_VERSION },
     team,
     risk: slots.risk,
@@ -325,8 +326,6 @@ async function composedOn(
     contradictions,
     people,
     ...(personFacts.length === 0 ? {} : { personFacts }),
-    // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
-    ...(slots.rulesLeftOut === null ? {} : { leftOut: withRules(slots.rulesLeftOut) }),
   };
   const withheld = [
     ...new Set(
@@ -336,7 +335,15 @@ async function composedOn(
       }),
     ),
   ];
-  const whole = documentOf(making, facts, exclusions, withheld, publisher, ties);
+  const without = documentOf(making, drawn, exclusions, withheld, publisher, ties);
+  // Of a case whose findings can't be stated nothing is said to be left out; what can't be told of the rest is wanted.
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  const left = making.undrawn.has("chain")
+    ? null
+    : await leftOutStated(making, chain, without, slots.rulesLeftOut).catch(() => making.unread("chain"));
+  const says = left === null || left.stated === null ? {} : { leftOut: left.stated };
+  const facts: Facts = { ...drawn, ...says, ...(making.undrawn.has("chain") ? { chain: null } : {}) };
+  const whole: CaseDocument = { ...without, ...says };
   const isStated =
     ties !== null && making.undrawn.size === 0 && !making.wants.some(({ want }) => !STATED_STILL.has(want));
   const document = isStated && prepared === null ? whole : null;
@@ -350,7 +357,7 @@ async function composedOn(
   const evidencePins: readonly EvidencePins[] = [told.pins, creditOf(given.evidencing, draft, credited.of).pins];
   const all: Omit<Pins, "namedTexts"> = {
     ...making.rests,
-    form: 4,
+    form: 5,
     ...(making.judged?.pins(making) ?? { heldBack: [], judgedAlone: [], givenAlone: [] }),
     format: CASE_FORMAT,
     checks: CHECKS_VERSION,
@@ -377,6 +384,7 @@ async function composedOn(
     actsBy: slots.actsBy,
     carried: slots.carried,
     leftOut: { ...making.rests.leftOut, ...slots.leftOut },
+    against: left?.marks ?? null,
   };
   const pins: Pins = { ...all, namedTexts: orElse(() => textsOfNamed(state, all), null) };
   const value: C.CaseComposed = {
@@ -393,7 +401,7 @@ async function composedOn(
     pins: pinned(pins),
     evidencePins,
   };
-  return { value, of: { making, chain, document: whole, undrawn: making.undrawn, pins, ofRules: slots.ofRules } };
+  return { value, of: { making, chain, document: whole, undrawn: making.undrawn, pins, ofRules: slots.ofRules, left } };
 }
 
 /** The document as it stands, with an empty part for each that can't be stated. The sentences come first: one that no
@@ -465,15 +473,6 @@ const EMPTY = {
   contradictions: [],
   people: [],
 } as const;
-/** What the case says was left out, of which only what points the other way by a rule is worked out here. */
-// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
-const withRules = ({ named, others }: RulesLeftOut): LeftOutOfCase => ({
-  rules: named,
-  evidence: [],
-  suggestions: [],
-  others,
-  othersAside: false,
-});
 /** The evidence in the document's own form. What an owner has still to acknowledge or to say is wanted, and stands here
  *  so that the rest of its part can be judged. */
 type Filled = Pick<CaseDocument, EvidencePart | "leftOut">;
@@ -550,6 +549,7 @@ function withoutMaterial({ value: made, of }: Composed): Composed {
       undrawn: new Set([...of.undrawn, ...gone]),
       // The case says nothing of its rules, so nobody is told what it says of them.
       ofRules: null,
+      left: null,
     },
   };
 }

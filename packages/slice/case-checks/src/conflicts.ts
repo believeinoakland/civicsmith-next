@@ -112,6 +112,8 @@ function conflictStated(making: Making, pin: FindingPin, one: ToDisclose): CopyC
   const other = one.standing === "unseen" || one.otherLimited ? null : one.other;
   const stated: ConflictStated = one.standing === "unseen" || one.otherLimited ? "record_not_shown" : one.standing;
   const finding = pin.question as C.CaseMoved["findings"][number];
+  if (one.standing === "in_tension" || one.standing === "held_irreconcilable")
+    making.standing.push({ finding: pin.question, other: one.other.side });
 
   const how = making.state.how(making.project, "conflict", [pin.question, pin.version, one]);
   const of = { kind: "conflict", thing: candidate, finding: pin.question } as const;

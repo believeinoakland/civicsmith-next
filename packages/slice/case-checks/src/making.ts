@@ -20,6 +20,7 @@ import {
   momentOf,
 } from "@civicsmith/slice-case-evidence";
 import type { AcceptedWork, CaseMoment, Credit, Travels } from "@civicsmith/slice-case-facts";
+import type { SideShown } from "@civicsmith/slice-contradiction";
 import type { EvidencePart, MissingToldTo } from "@civicsmith/slice-review-copies";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import { officeReadAs } from "@civicsmith/substrate-organisations";
@@ -133,6 +134,8 @@ export class Making {
     texts: null,
     leftOut: { events: 0, looks: [] },
   };
+  /** The other side of each conflict not resolved, and not explained either, that a finding of the case stands in. */
+  readonly standing: { readonly finding: string; readonly other: SideShown["side"] }[] = [];
   /** The documents the case states, put here with each: the address it was served from, where the case may tell it. */
   readonly held = new Map<string, Held>();
   /** What an owner may acknowledge of the case, whether or not one has, by `thingKey`. */

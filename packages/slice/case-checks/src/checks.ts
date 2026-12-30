@@ -74,7 +74,17 @@ const differs = <P extends EvidencePart>(
 ): boolean => kept !== null && !now.undrawn.has(part) && !same(of(document[part]), of(now.document[part]));
 
 const leftOutDiffers = ({ document, now, kept }: Judging): boolean =>
-  kept !== null && !now.undrawn.has("determinations") && !same(document.leftOut, now.document.leftOut);
+  kept !== null &&
+  !now.undrawn.has("determinations") &&
+  !same(document.leftOut?.rules ?? [], now.document.leftOut?.rules ?? []);
+/** What else a case prepared before says was left out, otherwise than it comes out now. */
+function othersDiffer({ document, now, kept }: Judging): boolean {
+  if (kept === null || now.left === null || now.undrawn.has("determinations")) return false;
+  const { rules: _, ...rest } = document.leftOut ?? NOTHING_OUT;
+  const { rules: __, ...is } = now.document.leftOut ?? NOTHING_OUT;
+  return !same(rest, is);
+}
+const NOTHING_OUT = { rules: [], evidence: [], suggestions: [], others: false, othersAside: false } as const;
 
 type Leg = CaseDocument["chain"][number]["legs"][number];
 /** Of a case prepared before, each leg that states something otherwise than the record gives it now. */
@@ -371,6 +381,9 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
     ...(differs(judging, "determinations") || leftOutDiffers(judging) ? [{}] : []),
     ...filesOutdated(judging.document),
   ],
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  left_out_misstated: (judging) => (othersDiffer(judging) ? [{}] : []),
+  conclusion_contradicted: ({ now }) => (now.left?.contradicted ?? []).map((finding) => ({ finding })),
   outcome_misstated: (judging) => (differs(judging, "outcomes") ? [{}] : []),
   // What a reader may be shown of its citations grows with what is published, which makes none of it untrue.
   // canon:mha29n — Hunch debt blocks ratification; bias debt is disclosed and blocks nothing

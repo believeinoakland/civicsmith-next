@@ -1,6 +1,7 @@
 // What a review copy asks once it stands: whether all it was drawn from may still be shown, whether a member sees what
 // a draft's cite names, and whether a reader outside the team may be told of it. Each waits for nothing, and what it
 // can't tell may not be shown.
+
 import { contactCutter, PHONE_LEFT_OUT } from "@civicsmith/found-jurisdictions";
 import { useOf } from "@civicsmith/intake-file-safety";
 import { restsOf, withdrawalsWaiting } from "@civicsmith/intake-sources";
@@ -25,6 +26,7 @@ import { factOf } from "@civicsmith/substrate-money";
 import { normDocuments, normOf } from "@civicsmith/substrate-norms";
 import { eventDocuments, eventListed, limitedTo } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import type { Composition } from "./compose.ts";
 import { determinationCut, outcomeCut } from "./cut-rules.ts";
 import { type EntryOf, readOn } from "./feeds.ts";
 import { namedOnly } from "./legs.ts";
@@ -63,10 +65,16 @@ type Rests = {
   readonly quoted: readonly QuotedAs[];
   /** The documents it states, or gives a search's or a rule's words of, that were held to no passages as it was composed. */
   readonly free: readonly string[];
+  /** What it names, or may quote, of what it says was left out or set aside: none of it was limited by a member. */
+  readonly out: readonly string[];
 };
 /** What a copy rests on, as `stands` is given it back: no words, and of each quoted only the mark of how it read. No
  *  team's copy brings it: what is put back is drawn anew. */
-export function restsMade(state: State, composed: C.CaseComposed, making: Making): JsonValue {
+export function restsMade(
+  state: State,
+  composed: C.CaseComposed,
+  { making, left }: Pick<Composition, "making" | "left">,
+): JsonValue {
   const { project, draft, stands } = composed.asked.draft;
   const stated = new Set(
     making.reach.materials.flatMap(({ material }) => (isObservation(material) ? [] : [String(material)])),
@@ -88,6 +96,7 @@ export function restsMade(state: State, composed: C.CaseComposed, making: Making
     at: composed.asked.at,
     quoted: [...making.quoted.values()],
     free: told.filter(isFree),
+    out: left?.names ?? [],
   };
   return asJson(rests);
 }
@@ -109,8 +118,9 @@ function isQuestionOpen({ given }: State, project: string, question: string): bo
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function standsStill(state: State, rests: JsonValue): boolean {
-  if (!isObject(rests) || !Array.isArray(rests.quoted) || !Array.isArray(rests.free)) return false;
-  const { on, pins: kept, evidencePins, opens, at, quoted, free } = rests as unknown as Rests;
+  if (!isObject(rests) || !Array.isArray(rests.quoted) || !Array.isArray(rests.free) || !Array.isArray(rests.out))
+    return false;
+  const { on, pins: kept, evidencePins, opens, at, quoted, free, out } = rests as unknown as Rests;
   const pins = pinsOf(kept);
   if (pins === null) return false;
   const { project } = on;
@@ -124,7 +134,7 @@ export function standsStill(state: State, rests: JsonValue): boolean {
   if (unfreeAmong(state, free, on).size > 0) return false;
   if (goneSince(state, { draft: on, pins, evidencePins, opens, at }) !== false) return false;
   // An outcome may rest on one that was only judged, which went as no member had limited it.
-  if (pins.judgedAlone.some((one) => isLimited(state, one))) return false;
+  if ([...pins.judgedAlone, ...out].some((one) => isLimited(state, one))) return false;
   // What the slots gave may be told of no more, with all that it rests on. What this case states itself is judged below.
   const reached = new Set(pins.materials.flatMap(({ material, behind }) => [material, ...behind]));
   let isTold = false;

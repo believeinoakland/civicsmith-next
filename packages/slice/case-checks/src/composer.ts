@@ -27,7 +27,7 @@ export const composerOf = (state: State): DraftComposer => ({
     const { cites, absent } = made.value;
     const { making } = compositionOf(made.value);
     const evidence = coveredByForm(making, made.value.evidence);
-    return accept({ evidence, cites, missing, absent, rests: restsMade(state, made.value, making) });
+    return accept({ evidence, cites, missing, absent, rests: restsMade(state, made.value, compositionOf(made.value)) });
   },
   // What can't be told may not be shown.
   stands: (rests) => orElse(() => standsStill(state, rests), false),
@@ -52,7 +52,8 @@ function missingOf(composed: C.CaseComposed, { faults, wants }: C.CaseJudged): C
   // A copy says that something is missing, and not whether its check could be made; and once, where nothing tells it
   // from another, as of several words that accuse.
   const found = [
-    ...faults.map(({ unmade: _, ...one }) => {
+    // Which rule of the team's it is of is told by its place in the copy alone.
+    ...faults.map(({ unmade: _, about: _about, ...one }) => {
       if (!("of" in one)) return one;
       const { of: __, ...its } = one;
       return its;

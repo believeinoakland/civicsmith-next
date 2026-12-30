@@ -638,6 +638,16 @@ export type RecordCheck =
   // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
   // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   | "determination_misstated"
+  /** What the case says was left out though it points the other way, but for rules, or was set aside (`LeftOutOfCase`),
+   *  isn't what the record now gives: something is left unsaid, or said that isn't so. */
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  // canon:2jr8tk — A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
+  | "left_out_misstated"
+  /** A finding's conclusion, or what it rests on, stands in a conflict of the record, neither explained nor resolved, with
+   *  something that was connected against its claim and that the case leaves out, whether the case names that or not. It
+   *  is brought in as evidence against, the conclusion is worded anew, the finding dropped, or the conflict resolved. */
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  | "conclusion_contradicted"
   /** The outcomes are not those that members carried to this case: one that holds and waits for no publication is left
    *  out, one is stated that nobody carried or that holds no more, or otherwise than the record has it; or one says
    *  that the team's own action brought the change about, on nothing but evidence that is the team's own act. */

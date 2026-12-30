@@ -315,6 +315,10 @@ export const CHECKER = {
   "not_judged.actions_misstated": "This file alone can't show whether the actions told are the ones the team took.",
   "not_judged.determination_misstated":
     "This file alone can't show whether the determinations told are the ones the team made.",
+  "not_judged.left_out_misstated":
+    "This file alone can't show whether more that points the other way was left out, or was suggested and set aside.",
+  "not_judged.conclusion_contradicted":
+    "This file alone can't show whether a conclusion is in conflict with something that was left out.",
   "not_judged.outcome_misstated":
     "This file alone can't show whether the outcomes told are the ones the team recorded.",
   "not_judged.lens_misstated": "This file alone can't show whether the declared bias is the one the team declared.",

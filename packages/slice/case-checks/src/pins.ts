@@ -8,6 +8,7 @@ import type { LegTarget } from "@civicsmith/slice-basis";
 import type { ConflictStated, RuleOf, Waiting } from "@civicsmith/slice-case-check-forms";
 import type * as C from "../contract.ts";
 import type { Heads } from "./feeds.ts";
+import type { AgainstMark } from "./left-out.ts";
 import { asJson, isObject } from "./values.ts";
 
 /** Who may see a thing: whoever has joined a project of each of these lists, so everybody where there is none. */
@@ -58,7 +59,7 @@ export type Grounds = {
 export type Pins = {
   /** 2 since each finding has its `offices`, and `concerned` stands; 3 since `measured` and `officeAct` do; 4 since
    *  `heldBack`, `judgedAlone`, `givenAlone`, `rules`, `named`, `rowed`, `namedTexts` and `actsBy` do. */
-  readonly form: 4;
+  readonly form: 5;
   /** The form of the text and the checks it was judged by: another program's case is void. */
   readonly format: string;
   readonly checks: string;
@@ -89,6 +90,9 @@ export type Pins = {
   /** The mark of which texts not known to be free its documents and archives hold, or may, and of the members' words on
    *  what can't be told (`textsMark`), `null` where that couldn't be told. */
   readonly texts: Sha256Hex | null;
+  /** How what the project holds against each of its claims stood, `null` where that couldn't be told (`left-out.ts`). */
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  readonly against: readonly AgainstMark[] | null;
   readonly sides: readonly SideHeld[];
   /** The conflicts that bear on the case, each with its finding, by which acknowledgment the case states it, what it
    *  says of it, whether the other side is out of the owner's sight, and whether more may stand in a side than was read. */
@@ -196,5 +200,5 @@ export const pinned = (pins: Pins): C.CasePins => asJson(pins) as C.CasePins;
 /** What a case keeps, read back; `null` for a form this program doesn't write. */
 export function pinsOf(kept: C.CasePins): Pins | null {
   const value: unknown = kept;
-  return isObject(value) && value.form === 4 ? (value as unknown as Pins) : null;
+  return isObject(value) && value.form === 5 ? (value as unknown as Pins) : null;
 }

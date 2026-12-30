@@ -121,6 +121,10 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
     calculation_misstated: "What the case says of a calculation is not what the record holds.",
     actions_misstated: "What the case says of the team's actions is not what the record holds.",
     determination_misstated: "What the case says of a determination is not what the record holds.",
+    left_out_misstated:
+      "What the case says was left out, or suggested and set aside, is not what the record holds. Prepare it again.",
+    conclusion_contradicted:
+      "A finding's conclusion is in conflict with evidence that the case leaves out. Bring that evidence in as speaking against it, word the conclusion anew, leave the finding out, or resolve the conflict.",
     outcome_misstated: "What the case says of an outcome is not what the record holds.",
     lens_misstated: "What the case says of its declared bias is not what the record holds.",
     searched_misstated: "What the case says was searched is not what the record holds.",
