@@ -26,8 +26,11 @@ const takenBy = (state: BindingState, relation: Relation): C.PartTaken =>
       : UNTOLD;
 
 /** What more than one section may have: a mark with no number before it, "(a)" or "subdivision (a)", or a piece of a section,
- *  "paragraph 2". What reads as lying in it, or as the same written otherwise, may be of another section. */
+ *  "paragraph 2"; or a letter alone, "B", as an outline has under each of its heads. What reads as lying in it, or as the
+ *  same written otherwise, may be of another section. */
 const OF_ANY_SECTION = /^(?:(?:section|division|part)s?\s*)?\(|^(?:¶|para|clause|item|sub(?:d|s|i|par|cl))/i;
+const LETTER = /^[A-Z](?![A-Za-z\d-])/;
+const isOfAnySection = (path: PortionPath): boolean => OF_ANY_SECTION.test(path) || LETTER.test(path);
 
 /** Whether what takes in so much of a norm reaches a portion of it, or the whole for `null`: it does; it says nothing of it;
  *  or that can't be told. */
@@ -38,7 +41,7 @@ export function reaches(takes: C.PartTaken, { kind }: Pick<Norm, "kind">, path: 
   if (takes.path === null || path === null) return "not_known";
   const relation = portionRelation(takes.path, path, isLaw(kind));
   if (relation === "apart") return "gone";
-  const isIn = (relation === "same" || relation === "within") && !OF_ANY_SECTION.test(takes.path);
+  const isIn = (relation === "same" || relation === "within") && !isOfAnySection(takes.path);
   return isIn || takes.path === path ? "holds" : "not_known";
 }
 
@@ -62,9 +65,11 @@ export const heldPerhaps = <T extends { readonly started: boolean; readonly unsu
 ): T => (held.started ? { ...held, started: false, unsure: "portion_undetermined" } : held);
 
 /** Whether one record stands in for another that went: it takes in the whole, or the same part, as it stands. One that
- *  leaves open how much it takes in answers nothing that the other did. */
+ *  leaves open how much it takes in answers nothing that the other did. What isn't asked how much is of the whole: a
+ *  reliance, and a record of an office as outside. */
 export const standsInFor = (state: BindingState, one: Row, other: Row): boolean => {
-  if (one === other || one.takes === undefined || other.takes === undefined) return true;
-  const [its, went] = [takesOf(one), takesOf(other)];
+  if (one === other) return true;
+  const saidBy = (row: Row): C.PartTaken => (row.takes === undefined ? { whole: true } : takesOf(row));
+  const [its, went] = [saidBy(one), saidBy(other)];
   return !isAmended(state, one) && (its.whole || (!went.whole && its.path !== null && its.path === went.path));
 };

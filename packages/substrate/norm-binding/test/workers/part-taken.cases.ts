@@ -13,6 +13,7 @@ import {
   proposeToNorms,
   recordAdoption,
   recordImposition,
+  recordReliance,
   registerEditionsReader,
   whomItBinds,
 } from "../../contract.ts";
@@ -266,6 +267,27 @@ export const Cases = casesObject({
     await adopted(its, WHOLE);
     assert.deepEqual([told(w, its, board, ["3"]), gone()], [[BINDS], []]);
   },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  "that a reliance on a policy went isn't answered by an adoption of one part of it, and is by one of the whole":
+    async (s) => {
+      const { w, board, made, adopted } = await harbour(s);
+      const its = (await made("policy", ["3", "5"])).norm;
+      const [letter, unlawful] = [captured(w), captured(w)];
+      const decision = await attestedEvent(w, letter, "2024-02-01", "vote", [board]);
+      const relying = { norm: its.id, body: board, decision: decision.id, cites: whole(letter), reason };
+      await wrote(w, recordReliance, relying);
+      await expunged(w, unlawful, { ground: "unlawful_to_hold" });
+      w.clock.advance(1000);
+      await givesWay(w, letter, unlawful);
+      w.clock.advance(1000);
+      const gone = () => read(w, its, "3", board).removed.some(({ document }) => document === letter);
+      assert.deepEqual([told(w, its, board, ["3"]), gone()], [[NOTHING], true]);
+      await adopted(its, part("5"));
+      assert.deepEqual([told(w, its, board, ["3"]), gone()], [[NOTHING], true]);
+      await adopted(its, WHOLE);
+      assert.deepEqual([told(w, its, board, ["3"]), gone()], [[BINDS], false]);
+    },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   "which part an expunged document says was imposed goes with it": async (s) => {
