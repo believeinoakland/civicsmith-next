@@ -152,7 +152,9 @@ export type DateHeld = {
   readonly basis: ClockBasis;
   readonly why: WordsAt | null;
 };
-/** Where an option came from. Of a proposal, its text stands in the slot `proposed` of the act that adopted it. */
+/** Where an option came from. Of a proposal, its text stands in the slot `proposed` of the act that adopted it. One adopted
+ *  before `at` and `left` were kept has neither: it was proposed by when it was adopted, and nothing in it counts as left
+ *  as it was. */
 export type OriginHeld =
   | { readonly from: "member" }
   | {
@@ -162,6 +164,8 @@ export type OriginHeld =
       readonly run: RunId | null;
       readonly instructions: readonly string[] | null;
       readonly uptake: C.OptionUptake;
+      readonly at?: Instant;
+      readonly left?: readonly string[];
     };
 export type OptionHeld = {
   readonly option: C.OptionId;

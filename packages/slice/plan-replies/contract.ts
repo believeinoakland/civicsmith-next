@@ -14,9 +14,18 @@
 // any other call all that is here of that plan answers as of none. A proposal is seen by whoever sees its plan and
 // everything it names (`optionSeen`, and the owner of each thing in `from`); and where a published case alone lets the
 // call in, only if `tellsOfSource` of `slice/project-stances`, asked of the proposal by its id, answers that it would
-// tell of none. One the call may not see whole is unknown to every act and left out of every list, which then says that
-// something is withheld, and not how many. What a reply came to is told to the member who recorded it, and of a plan
+// tell of none. One of which the call may not see that is unknown to every act and left out of every list, which then says
+// that something is withheld, and not how many. An AI's words are told besides only as the next rule says. What a reply came to is told to the member who recorded it, and of a plan
 // while they see it.
+//
+// Rule: what is told of an AI's words. What an AI proposes for a plan is its own words (`OPTION_FREE_WORDS`), which may
+// draw on all that its run had read. So a call that may not see all of that is told of no such proposal at all: it is in
+// no list or run, unknown to every act, one that removes it too, and nothing says that something is withheld. Once a
+// member took one up, the option is theirs, and is told with that it came from the assistant to whoever sees the plan
+// (`slice/plans`). What was proposed is told with it to such a call where it was taken as proposed, its words expunged
+// or not; and of one changed, where every word of the option itself was left as it was, with a text of nothing for why
+// where that was changed. A word left as it was is a member's only to who sees all that they made of it names, and to nobody
+// where they changed what it was reasoned from. Why another member set one aside reads `null` to it however it was taken up.
 //
 // Rule: how a proposal stands.
 //
@@ -62,6 +71,7 @@ import type {
   RunId,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { DespiteHold } from "@civicsmith/kernel-passages";
 import type {
   Actor,
   Clock,
@@ -77,6 +87,7 @@ import type {
 } from "@civicsmith/kernel-store";
 import type {
   Acceptance,
+  FreeWords,
   ProposalHeld,
   ProposalSetAside,
   Proposed,
@@ -143,6 +154,10 @@ import {
   startedByReply as startedByReplyImpl,
 } from "./src/declare.ts";
 import { proposalsExpungedUnderHold as proposalsExpungedUnderHoldImpl } from "./src/expunge.ts";
+import {
+  OPTION_FREE_WORDS as OPTION_FREE_WORDSImpl,
+  optionWordsExpungedUnderHold as optionWordsExpungedUnderHoldImpl,
+} from "./src/free-words.ts";
 import { PLAN_REPLIES_ITEMS as PLAN_REPLIES_ITEMSImpl } from "./src/items.ts";
 import { replyFollower as replyFollowerImpl } from "./src/replies.ts";
 import { proposalsResting as proposalsRestingImpl } from "./src/resting.ts";
@@ -195,7 +210,7 @@ export type PlanRepliesStart = {
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
-/** Takes what this package is given; registers its producer of items; provides every op below; and returns the handle,
+/** Takes what this package is given; registers its producer of items and what forgets an AI's words; provides every op below; and returns the handle,
  *  or refuses. Called once by the composition root, at startup, after `startPlans`. It registers nothing with the
  *  scheduler.
  *
@@ -295,8 +310,12 @@ export const startedByReply: Op<
   ArgumentsMalformed | EntryUnknown,
   "look"
 > = startedByReplyImpl;
+/** Where an AI's own words stand in an option it proposes: all that the option says is the proposal, and why stands beside
+ *  it. Every other text is looked up, or held to a closed list or a form. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const OPTION_FREE_WORDS: FreeWords = OPTION_FREE_WORDSImpl;
 /** Takes an option proposed for an open plan and holds it apart, labeled the machine's where the assistant sent it,
- *  with its run. It is no option until a member adopts it, and nothing here drafts a letter. Admitted to the session of
+ *  with its run. The assistant may say nothing in `why`. It is no option until a member adopts it, and nothing here drafts a letter. Admitted to the session of
  *  a member who may act on the plan, and to the assistant. */
 // canon:peqeqq — A suggestion is kept apart and labeled as the machine's, and becomes an option only when a member adopts it
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
@@ -312,7 +331,8 @@ export const proposeOption: Op<
  *  the run it came from, `null` for a member's, with the versions of the instructions it was told, `null` where they
  *  could not be read; whether it is the machine's; what became of it, `null` while nobody has decided; and of one set
  *  aside, adopted since or not, `aside`, by whom, when and why, and once it was adopted `taken`, by whom and when. The
- *  reason is `null` too once the words were expunged, here or with the option. The assistant is told neither. */
+ *  reason is `null` too once the words were expunged, here or with the option, and to a call that isn't told it (rule:
+ *  what is told of an AI's words), as a text of nothing in `why` is. The assistant is told neither act. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:ar4tyb — The machine's disclosure stays on a suggestion and the option adopted from it, never on the actions or filings that follow
@@ -331,7 +351,8 @@ export type OptionProposed = {
 /** Takes a plan and a run, or `null` for the latest of which the call sees something and for what members proposed,
  *  and answers every proposal of it, none cut off, in the order sent, which for a run is strongest first and is the
  *  only sign of strength. One that names something the call may not see is left out, and `withheld` says that one
- *  of the plan's is, whichever run is asked for. With them, every run that proposed for the plan something the call may see, the latest first, so that no
+ *  of the plan's is, whichever run is asked for; one that it isn't told of for an AI's words is left out with nothing
+ *  said. With them, every run that proposed for the plan something the call is told of, the latest first, so that no
  *  earlier one's proposals are lost to view. */
 // canon:yk45f5 — The planning run lists every option it proposes, with no cut-off
 // canon:ne30sk — Relevance is published as an order, never as a score
@@ -454,7 +475,9 @@ export const planTimeline: Op<
  *  why, and why it was set aside, leaving a tombstone. That one was proposed, by whom and when, stays, and so do the
  *  ids of what it named, so that whom it was withheld from is told no more of it. One that was adopted has no words
  *  here but why it had been set aside before, which goes so; the others go by `expungeFromPlan` of `slice/plans`, with
- *  the option. A litigation hold is asked of the proposal's plan, and counts as it does there. Every hold is asked
+ *  the option. What the member isn't told, a reason too, is `nothing_there`. A litigation hold is asked of the proposal's
+ *  plan, and counts as it does there; but where an AI's proposal is among a plan's, the confidential ground waits for any
+ *  hold in the team, since those words may rest on anything. Every hold is asked
  *  before anything goes, and what is gone already is passed over, so the act is repeated after an interruption. A
  *  reason that begins with a web address can't be cut later, and is `text_malformed`. It asks for the member's
  *  password. Rung: terminal, and never undone. */
@@ -566,3 +589,11 @@ export const proposalsExpungedUnderHold: (
   after: string | null,
   limit: number,
 ) => ReturnType<RemovedUnderHoldSource> = proposalsExpungedUnderHoldImpl;
+/** The same of an AI's words that went since something that their run had read was expunged. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const optionWordsExpungedUnderHold: (
+  replies: PlanReplies,
+  after: number | null,
+  limit: number,
+) => { readonly expunged: readonly DespiteHold<number>[]; readonly next: number | null } =
+  optionWordsExpungedUnderHoldImpl;

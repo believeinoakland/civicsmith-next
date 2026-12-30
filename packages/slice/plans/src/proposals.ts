@@ -1,5 +1,5 @@
-// What was proposed and became an option: whether a call sees all that a proposal names, its text as it was proposed, and
-// which plans a document's limit would touch, by an option's dates and by a proposal's.
+// What was proposed and became an option: whether a call sees all that a proposal names, its text as it was proposed and
+// what of it the member who took it up left as it was, and which plans a document's limit would touch, by an option's dates and by a proposal's.
 import { parseId } from "@civicsmith/kernel-grammar";
 import { documentOutside } from "@civicsmith/kernel-passages";
 import { sql } from "@civicsmith/kernel-store";
@@ -9,33 +9,36 @@ import { PLAN_ID } from "./declare.ts";
 import { citedBy, namedBy } from "./option-dates.ts";
 import { entityOfTo } from "./option-shown.ts";
 import { PROPOSED } from "./options.ts";
-import type { PlanRows, StatesHeld } from "./rows.ts";
-import { doorOf, type Eyes, wholeEyes } from "./sight.ts";
+import type { Named, PlanRows, StatesHeld, ToHeld } from "./rows.ts";
+import { type Door, doorOf, type Eyes, wholeEyes } from "./sight.ts";
 import { State } from "./state.ts";
 import { OPTION, OPTION_VERSION, WORDS } from "./tables.ts";
 import { heldAt } from "./words.ts";
 
 type Names = Pick<C.OptionAsked, "serves" | "lobbies"> & {
-  readonly to: C.OptionAsked["to"] | C.OptionProposal["states"]["to"];
+  readonly to: C.OptionAsked["to"] | C.OptionProposal["states"]["to"] | ToHeld;
   readonly dates: readonly { readonly basis: unknown }[];
 };
 /** Whether eyes see a thing, or it is held no more, so that nobody does. */
 const seesOrGone = (eyes: Eyes, sees: (eyes: Eyes) => boolean): boolean => sees(eyes) || !sees(wholeEyes(eyes));
 
-/** Whether eyes see all that an option names. A matter is asked of though it was taken off since; one that the plan never
- *  had is nobody's. */
-function seesNames(rows: PlanRows, eyes: Eyes, { serves, to, lobbies, dates }: Names): boolean {
-  const matters = serves.map((id) => rows.matter(id)).filter((matter) => matter !== null);
+/** What an option names beside the matters it serves. */
+function namedIn({ to, lobbies, dates }: Names): readonly Named[] {
   const entity = to === null ? null : entityOfTo(to);
   const restores = lobbies?.restores ?? null;
-  const named = [
+  return [
     ...(entity === null ? [] : [{ kind: "entity", id: entity } as const]),
     ...(restores === null ? [] : [{ kind: "norm", id: restores } as const]),
     ...dates.flatMap(({ basis }) => namedBy(basis)),
   ];
+}
+/** Whether eyes see all that an option names. A matter is asked of though it was taken off since; one that the plan never
+ *  had is nobody's. */
+function seesNames(rows: PlanRows, eyes: Eyes, names: Names): boolean {
+  const matters = names.serves.map((id) => rows.matter(id)).filter((matter) => matter !== null);
   return (
     matters.every((matter) => seesOrGone(eyes, (one) => one.seesMatter(matter))) &&
-    named.every((one) => seesOrGone(eyes, (of) => of.sees(one, rows)))
+    namedIn(names).every((one) => seesOrGone(eyes, (of) => of.sees(one, rows)))
   );
 }
 export const optionSeen: typeof C.optionSeen = (plans, ctx, plan, states) => {
@@ -52,6 +55,16 @@ function seesGround(eyes: Eyes, id: string): boolean {
   if (parseId(CONSEQUENCE_ID, id).ok) return consequenceOf(state.given.effects, ctx, id).ok;
   return eyes.seesHeld(id);
 }
+/** The places at which whoever took a proposal up left it as it was, by which the words there are theirs: for eyes that see
+ *  everything which the option named as it was adopted. To any other, one thing hidden or held no more, it would tell the
+ *  words of somebody's act that they don't see whole. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function leftFor({ rows, eyes }: Door, act: string, left: readonly string[]): readonly string[] {
+  const first = left.length === 0 ? undefined : rows.stated.get(act);
+  if (first === undefined) return [];
+  const matters = first.serves.map((id) => ({ kind: "matter", id }) as const);
+  return [...matters, ...namedIn(first)].every((one) => eyes.sees(one, rows)) ? left : [];
+}
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const adoptedProposal: typeof C.adoptedProposal = (plans, ctx, id) => {
   const state = State.of(plans);
@@ -60,14 +73,15 @@ export const adoptedProposal: typeof C.adoptedProposal = (plans, ctx, id) => {
   const option = door?.rows.option(id) ?? null;
   if (door === null || option === null || option.origin.from === "member") return null;
   const { rows, eyes } = door;
+  const taken = { uptake: option.origin.uptake, left: leftFor(door, option.act, option.origin.left ?? []) };
   const words = heldAt(rows, { act: option.act, slot: PROPOSED });
-  if (words === null) return { gone: "expunged" };
+  if (words === null) return { gone: "expunged", ...taken };
   const proposed = JSON.parse(words) as C.OptionProposal;
   const seen =
     !eyes.tellsOfSource(option.act) &&
     seesNames(rows, eyes, proposed.states) &&
     proposed.from.every((one) => seesOrGone(eyes, (of) => seesGround(of, one)));
-  return seen ? { proposed, gone: null } : { gone: "withheld" };
+  return seen ? { proposed, gone: null, ...taken } : { gone: "withheld", ...taken };
 };
 
 /** The plans that somebody sees who sees none of the projects, of which an option's date, as it is written now, or one of

@@ -9,6 +9,7 @@ import { askHold, type ExpungeGround, expunge, type HoldAnswer, sql, type Transa
 import type { RemovedUnderHold } from "@civicsmith/slice-litigation-holds";
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
+import { PROPOSED } from "./options.ts";
 import { type ActHeld, type PlanRows, rowsOfAct, type Said } from "./rows.ts";
 import { callRefused, doorOf, seesAct } from "./sight.ts";
 import { orNothing, State } from "./state.ts";
@@ -81,6 +82,19 @@ function found(
 /** Those of the acts whose words still stand; the rest were expunged before, and are passed over. */
 const standing = ({ rows, acts }: OfOnePlan): readonly ActHeld[] => acts.filter(({ act }) => rows.texts.has(act));
 
+/** Whether an AI's own words go with the acts: what it proposed and a member changed, beside the option they made of it. It
+ *  may rest on anything that its run had read, so on the ground of confidentiality it waits for any hold in the team. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+const takesAisWords = ({ rows, acts }: OfOnePlan): boolean =>
+  rows.options.some(
+    ({ act, origin }) =>
+      origin.from === "proposal" &&
+      origin.machine &&
+      origin.uptake !== "as_proposed" &&
+      rows.texts.get(act)?.has(PROPOSED) === true &&
+      acts.some((one) => one.act === act),
+  );
+
 /** Removes what the acts wrote, in the plan's one commit, and writes what was done: one act of the history for each,
  *  which all give the one reason. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -138,7 +152,10 @@ export async function expungeRun(
   if (!first.ok) return first;
   const going = first.value.filter((of) => standing(of).length > 0);
 
-  const over = ({ rows }: OfOnePlan) => ({ form: "bundle", bundle: rows.plan }) as const;
+  const over = (of: OfOnePlan) =>
+    ground.value.ground === "confidential" && takesAisWords(of)
+      ? ({ form: "whole" } as const)
+      : ({ form: "bundle", bundle: of.rows.plan } as const);
   // Every hold is asked before anything goes, so that what one of them stops leaves the other plans whole too.
   if (ground.value.ground === "confidential")
     for (const of of going) {

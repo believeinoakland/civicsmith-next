@@ -96,7 +96,7 @@
 // the history alike; no act of any other settles it.
 //
 // Rule: whose words. What a member wrote is held once, under the act that wrote it (`Written`): the reason in a
-// dependency's basis too, and the text of a proposal beside the option adopted from it. Items, the history and the
+// dependency's basis too, and the text of a proposal beside the option adopted from it, an AI's text there going without it too (`forgetsProposed`). Items, the history and the
 // closing copy name the act and hold no words; what a search finds stands in the plan's document in the record too, each
 // text by its act, and goes from there with it; another package's words are read from that package.
 //
@@ -142,7 +142,7 @@ import type {
   RunId,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
-import type { OutsideReader, RemovedNote } from "@civicsmith/kernel-passages";
+import type { DespiteHold, OutsideReader, RemovedNote } from "@civicsmith/kernel-passages";
 import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -160,7 +160,7 @@ import type {
   Randomness,
   Transaction,
 } from "@civicsmith/kernel-store";
-import type { DraftMark, WorkProposalId } from "@civicsmith/kernel-work";
+import type { DraftMark, FreeWords, WordsForgetter, WorkProposalId } from "@civicsmith/kernel-work";
 import type {
   ActionAsked,
   ActionId,
@@ -243,6 +243,10 @@ import {
   writeOption as writeOptionImpl,
 } from "./src/declare.ts";
 import { plansExpungedUnderHold as plansExpungedUnderHoldImpl } from "./src/expunge.ts";
+import {
+  forgetsProposed as forgetsProposedImpl,
+  proposedWordsExpungedUnderHold as proposedWordsExpungedUnderHoldImpl,
+} from "./src/forgetting.ts";
 import { PLAN_ITEMS as PLAN_ITEMSImpl } from "./src/items.ts";
 import { repliesThatMarked as repliesThatMarkedImpl } from "./src/marks.ts";
 import { adoptInto as adoptIntoImpl, judgeOption as judgeOptionImpl } from "./src/options.ts";
@@ -1494,7 +1498,9 @@ export const optionSeen: (plans: Plans, ctx: CallContext, plan: PlanId, states: 
   optionSeenImpl;
 /** What an option was adopted from: the proposal, whole as it was proposed; whether the assistant proposed it, with
  *  its run and the versions of the instructions that run was told, each `null` where there is none or it could not
- *  be read; and how it was taken up. */
+ *  be read; how it was taken up; when it was proposed; and `left`, of an edit, the places (`FreeWords` of `kernel/work`)
+ *  at which the member left the words as they were proposed, which are theirs from then on. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export type AdoptedFrom = {
   readonly proposal: WorkProposalId;
   readonly proposed: OptionProposal;
@@ -1502,6 +1508,8 @@ export type AdoptedFrom = {
   readonly run: RunId | null;
   readonly instructions: readonly string[] | null;
   readonly uptake: OptionUptake;
+  readonly at: Instant;
+  readonly left: readonly string[];
 };
 /** Takes the handle, an open transaction of the package above, which it joins, the context of a member's own act, a
  *  plan, what the option states and what it was adopted from; and writes it, undecided, as `writeOption` writes a
@@ -1522,14 +1530,17 @@ export const planWhole: (plans: Plans, ctx: CallContext, plan: PlanId) => Promis
   planWholeImpl;
 /** Takes the handle, the call's context and an option, and returns what was proposed as it was, `gone` once it is
  *  expunged or while the call may not see all it names, or `null` for one adopted from no proposal, or that the call
- *  may not see. */
+ *  may not see; and how it was taken up, `left` empty unless the call sees all that the option named as it was adopted.
+ *  Which of an AI's words may be told is judged by whoever asks (`slice/plan-replies`). */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const adoptedProposal: (
   plans: Plans,
   ctx: CallContext,
   option: OptionId,
-) => { readonly proposed: OptionProposal; readonly gone: null } | { readonly gone: "expunged" | "withheld" } | null =
-  adoptedProposalImpl;
+) =>
+  | (Pick<AdoptedFrom, "uptake" | "left"> &
+      ({ readonly proposed: OptionProposal; readonly gone: null } | { readonly gone: "expunged" | "withheld" }))
+  | null = adoptedProposalImpl;
 /** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to
  *  some projects (`registerRestingReader`): the plans seen by somebody outside those projects of which an option's
  *  date, or one in the text of the proposal it was adopted from, cites one of the documents. */
@@ -1541,10 +1552,16 @@ export const mattersOutside: (plans: Plans) => OutsideReader = mattersOutsideImp
 
 // ---- removing what may not be held ----
 
+/** Takes the handle and where the free words of a proposed option stand, and returns what removes those that one run
+ *  proposed, beside the options adopted from them, as `WordsForgetter` has it, by the run's id: all but what a member took
+ *  as proposed or left as it was. It finds them by the options' own origins, so in a copy put back too. */
+// canon:2fvj3r — Expunging
+export const forgetsProposed: (plans: Plans, free: FreeWords) => WordsForgetter = forgetsProposedImpl;
 /** Takes the acts that wrote what is to go, the ground and why, and removes those words for good wherever they stand
  *  here (rule: whose words), a proposal's with its option's, leaving a tombstone. Who did what and when stays. While a
  *  litigation hold reaches the plan, by its project, or for one of none while any stands in the team, or that can't be
- *  told, the confidential ground waits and the other three go on. What is of several plans goes plan by plan, each in
+ *  told, the confidential ground waits and the other three go on; where an AI's proposal goes that a member changed, it waits
+ *  for any hold in the team, since the AI's words may rest on anything. What is of several plans goes plan by plan, each in
  *  one commit, once every hold is asked. What is gone already is passed over, so the act is repeated after a stop. A
  *  reason that begins with a web address can't be cut later, and is `text_malformed`. It asks for the password. Rung:
  *  terminal, never undone. */
@@ -1633,3 +1650,11 @@ export const plansExpungedUnderHold: (
   after: string | null,
   limit: number,
 ) => ReturnType<RemovedUnderHoldSource> = plansExpungedUnderHoldImpl;
+/** The same of an AI's words beside options, which went since something that their run had read was expunged. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const proposedWordsExpungedUnderHold: (
+  plans: Plans,
+  after: number | null,
+  limit: number,
+) => { readonly expunged: readonly DespiteHold<number>[]; readonly next: number | null } =
+  proposedWordsExpungedUnderHoldImpl;
