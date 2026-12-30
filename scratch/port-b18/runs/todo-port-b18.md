@@ -23,3 +23,9 @@
 - 15:43 plans READER 1: mended aa4e6fb1cb (own words by the plan's hold, AI's text stays hidden); READER 2 going -> b18-plans/read-2.md
 - 15:44 packets BUILT 9731e28c43 (without nzwg3fyp6); READER 1 going -> b18-packets/read-1.md. OPEN for plans+packets alike: 'expunged' answered while an AI's copy stays under a hold elsewhere, and what removes it after
 - 15:46 votes paper READ: half A (nagh8xrps) ready, alone; half B (nb0k0387x) waits for a statement in the case (nc0vjnr8f, Port's packages); raised npn2recxk nqbktftv5 nc0vjnr8f
+- 15:47 Arch: nc0vjnr8f = item 1304 (before a first case is published, not the walk): WE build it after the joint unless Port #39 has slice/case-checks etc. open; w6sevv words into pr.md. Next free 1305. Waiting for Port's answer on half A's lines
+- 15:47 Port AGREES to half A's lines (own commits; norm-answers: a hearing alone, endOn is norms'; br-joint-40 changes slice/determinations' expunging: keep both). 1304 (nc0vjnr8f) is PORT #39's, after joint 40, NOT ours; nb0k0387x waits for it. Joint 39's last suites are running
+- 15:48 packets READER 1: mended 4c54cbfcb7; decided: whoever set a find aside untold removes only their OWN reason (same reader mends it). Then READER 2, after plans' reader 2 says what removes a hidden copy after a hold
+- 15:50 plans READER 2: mended 5620863276 (consumer removes hidden copies daily after the hold; no second history line). READER 3 going: that commit + expungeOptionProposal records a team hold on the other three grounds -> read-3.md. packets must get the SAME daily removal (its reader 2)
+- 15:50 packets mended 7917172135; READER 2 going -> b18-packets/read-2.md (adds the daily removal + the record of a team hold on the other grounds)
+- 15:54 plans SOUND (473a6a1489 + a3527708dc read by me: right). DONE until the joint. Coordinator at 284K (handover from 420K)

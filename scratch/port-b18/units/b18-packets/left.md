@@ -1,7 +1,7 @@
 # Left by the builder of b18-packets
 
 ## To run (by the last reader, once)
-- `pnpm check packages/slice/counsel-packets` (its two new-file cases passed by `pnpm once`; words.cases.ts and packets.cases.ts were walked by hand, not run)
+- `pnpm check packages/slice/counsel-packets` (free-words.test.ts passed by `pnpm once` after the reader's mend, its three cases; words.cases.ts and packets.cases.ts were walked by hand, not run)
 - `pnpm check packages/slice/assistant` (own-reason.test.ts passed; telling.cases.ts changed, not run)
 - `pnpm check packages/app/plane` (one row of src/tools.ts, types pass)
 
@@ -18,4 +18,4 @@ app/plane src/tools.ts (the row of `proposeTheory`, and its import) and docs/eng
 
 ## Judge first
 - shortened.md, its third part: it goes past finding 6 of paper-read.md, into some ten comments outside the head and the seam, since those two alone came to about 101,000 bytes with every claim kept.
-- src/remove.ts `removeAis`: an act that leaves an AI's words under a hold answers `expunged: true` (ruling 3 of pr.md).
+- src/remove.ts `removeAis`: an act that leaves an AI's words under a hold answers `expunged: true` (ruling 3 of pr.md). Read: see read-1.md.
