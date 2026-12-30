@@ -2589,7 +2589,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...common,
       ...{ gathering, withholding, safety, text, sources, provenance, contents, renditions, registers, looks },
       ...{ entities, organisations, ties, time, money, analysis, likeCases, norms, bindings, standards, obligations },
-      ...{ evidencing, stances, inquiries, reading, contradictions, importing, network, bias },
+      ...{ evidencing, stances, inquiries, citing, reading, contradictions, importing, network, bias },
       caseDrafts: drafts,
       copies: reviewCopies,
       docketSigning: signing,
@@ -2606,7 +2606,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     startCasePreparation({
       ...holds(CASE_PREPARATION_PACKAGE),
       ...common,
-      ...{ evidencing, checking, publication, everyProject },
+      ...{ evidencing, checking, publication, citing, away, everyProject },
       items: itemsOf(CASE_PREPARATION_PACKAGE, CASE_PREPARATION_ITEMS),
       caseDrafts: drafts,
       copies: reviewCopies,

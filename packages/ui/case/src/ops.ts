@@ -7,6 +7,7 @@ import type * as authority from "@civicsmith/kernel-authority";
 import type * as credentials from "@civicsmith/kernel-credentials";
 import type * as instance from "@civicsmith/kernel-instance";
 import type * as actions from "@civicsmith/slice-action-keeping";
+import type * as assistant from "@civicsmith/slice-assistant";
 import type * as bias from "@civicsmith/slice-bias";
 import type * as checks from "@civicsmith/slice-case-checks";
 import type * as caseDrafts from "@civicsmith/slice-case-drafts";
@@ -43,6 +44,7 @@ type Owned = Pick<typeof review, "heldDocument"> &
   Pick<typeof authority, "ownProjects" | "participants" | "projectStanding"> &
   Pick<typeof instance, "courtNotice" | "toldOfCourt"> &
   Pick<typeof actions, "projectActions"> &
+  Pick<typeof assistant, "setFindAside"> &
   Pick<typeof bias, "readLens"> &
   Pick<typeof checks, "acknowledgeForCase" | "expungeFromChecks"> &
   Pick<
@@ -92,7 +94,16 @@ type Owned = Pick<typeof review, "heldDocument"> &
   > &
   Pick<typeof credentials, "keyRoster" | "registerOwnKey"> &
   Pick<typeof journal, "accounts" | "milestones" | "reports"> &
-  Pick<typeof citing, "restoreLeg" | "withdrawLeg"> &
+  Pick<
+    typeof citing,
+    | "citeLeg"
+    | "restoreLeg"
+    | "sayWhetherAgainst"
+    | "setAsideSuggestedVersion"
+    | "suggestedAgainst"
+    | "versionsOf"
+    | "withdrawLeg"
+  > &
   Pick<
     typeof docket,
     | "arrivalsToName"
@@ -225,6 +236,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   checkHomeDetails: opRef("check_home_details"),
   chooseCredit: opRef("choose_credit"),
   citationsMoved: opRef("citations_moved"),
+  citeLeg: opRef("cite_leg"),
   claimsSetAside: opRef("claims_set_aside"),
   clearFlag: opRef("clear_flag"),
   commentOnDraft: opRef("comment_on_case_draft"),
@@ -333,12 +345,15 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   revokeReview: opRef("revoke_review"),
   sayHowTheyKnow: opRef("say_how_they_know"),
   saySoldText: opRef("say_sold_text"),
+  sayWhetherAgainst: opRef("say_whether_against"),
   search: opRef("search"),
   sentToCase: opRef("sent_to_case"),
+  setAsideSuggestedVersion: opRef("set_aside_suggested_version"),
   setClaimAside: opRef("set_claim_aside"),
   setDraftAside: opRef("set_case_draft_aside"),
   setDraftCase: opRef("set_draft_case"),
   setDraftingAside: opRef("set_drafting_aside"),
+  setFindAside: opRef("set_find_aside"),
   setResponseAside: opRef("set_response_aside"),
   settleCaseNumbers: opRef("settle_case_numbers"),
   settleFindingNumbers: opRef("settle_finding_numbers"),
@@ -352,6 +367,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   stopBringing: opRef("stop_bringing"),
   stopWatching: opRef("stop_watching"),
   subjectsOf: opRef("subjects_of"),
+  suggestedAgainst: opRef("suggested_against"),
   takeBackFiling: opRef("take_back_filing"),
   takeUpBringing: opRef("take_up_bringing"),
   takeUpDraft: opRef("take_up_case_draft"),
@@ -365,6 +381,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   whatToSign: opRef("what_to_sign"),
   withdrawAcceptance: opRef("withdraw_acceptance"),
   withdrawEditions: opRef("withdraw_editions"),
+  versionsOf: opRef("versions_of"),
   withdrawLeg: opRef("withdraw_leg"),
   withdrawMark: opRef("withdraw_photo_mark"),
   writeDraft: opRef("write_case_draft"),

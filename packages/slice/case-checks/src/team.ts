@@ -15,6 +15,7 @@ import { entityOf } from "@civicsmith/substrate-entities";
 import { addressOf } from "./legs.ts";
 import type { Making } from "./making.ts";
 import type { State } from "./state.ts";
+import { personTold } from "./told-as.ts";
 import { asJson } from "./values.ts";
 
 /** The team's slug and its public page, the case's point of contact; wanted while the copy's own address isn't known. */
@@ -97,7 +98,7 @@ export async function lensStated(making: Making): Promise<BiasManifest | null> {
     statements.push({
       id: one.id,
       kind: one.kind,
-      subject: subject.value.label,
+      subject: making.calls(subject.value),
       text: one.text,
       justification: one.justification,
       citations: shown,
@@ -143,24 +144,27 @@ async function publicly(making: Making, document: Id<string>): Promise<string | 
   return isServed && address !== null && privateSite(address) === null ? address : null;
 }
 
-/** How a person that a draft names stands there, with their basis and cites, by which a change of either is known. */
+/** How a person that a draft names stands there, with how they are told of, their basis and cites, by which a change of either is known. */
 export const personStood = ({
   name,
+  told,
   basis,
   beside,
   cites,
-}: Pick<DraftPerson, "name" | "basis" | "beside" | "cites">): Sha256Hex =>
-  sha256(canonicalJson(asJson({ name, basis, cites, ...(beside === null ? {} : { beside }) })));
+}: Pick<DraftPerson, "name" | "told" | "basis" | "beside" | "cites">): Sha256Hex => {
+  const chosen = { ...(told.is === "by_name" ? {} : { told }), ...(beside === null ? {} : { beside }) };
+  return sha256(canonicalJson(asJson({ name, basis, cites, ...chosen })));
+};
 
 /** The persons the draft names, each with its recorded basis and what bears it out. One that cites nothing in the case
  *  is judged by the check, which finds it without a basis. */
 // canon:da63c0 — Publication names a person outside any official, professional or public role only where their documented act, tie or interest bears on a finding
 export function peopleStated(making: Making): CaseDocument["people"] {
   return (making.asked.draft.parts.people.words ?? []).map((person) => {
-    const { key, name, basis, beside, cites } = person;
+    const { key, basis, beside, cites } = person;
     making.rests.people.push({ key, stood: personStood(person) });
     return {
-      name,
+      ...personTold(person),
       basis,
       ...(beside === null ? {} : { beside }),
       cites: cites.flatMap((cite) => ("to" in cite ? (making.cite(cite) ?? []) : [])),

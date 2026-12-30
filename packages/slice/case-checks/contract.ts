@@ -184,6 +184,7 @@ import type {
   RuleNamed,
   WhyNoneStated,
 } from "@civicsmith/slice-case-facts";
+import type { Citing } from "@civicsmith/slice-citing";
 import type { Contents, PieceNamed } from "@civicsmith/slice-content";
 import type { Contradictions } from "@civicsmith/slice-contradiction";
 import type { Docket } from "@civicsmith/slice-docket";
@@ -232,6 +233,7 @@ import {
 import { checksExpungedUnderHold as checksExpungedUnderHoldImpl } from "./src/removing.ts";
 import {
   caseStates as caseStatesImpl,
+  claimsOf as claimsOfImpl,
   maySeeCase as maySeeCaseImpl,
   seenOfCase as seenOfCaseImpl,
 } from "./src/seen.ts";
@@ -282,6 +284,7 @@ export type CaseChecksStart = {
   readonly stances: ProjectStances;
   readonly inquiries: Inquiries;
   readonly reading: QuestionReading;
+  readonly citing: Citing;
   readonly contradictions: Contradictions;
   readonly importing: Importing;
   readonly registers: Registers;
@@ -554,11 +557,14 @@ export type CaseMoved = {
  *  at once, asking no caller and waiting for nothing, what moved since. Of the evidence it asks `evidenceStill` of
  *  `slice/case-evidence`, with no context, beside the feeds: what that tells of a source is `source_lapsed`; of a
  *  copy, or of what is covered or left out, `copy_lapsed`; of the rest the cause of the same name. It asks
- *  `foreseeEdition` for the preparer, by `FORESEEN_VOIDS` of `slice/case-check-forms`. A list or a profile it names that is
+ *  `foreseeEdition` for the preparer, by `FORESEEN_VOIDS` of `slice/case-check-forms`; and, in the sight of the project
+ *  itself, what is held and was suggested against the claims of the case (`left_out_changed`). Where the words of a
+ *  suggestion that the case gives can't be found any more it is `expunged` too, though that may be as somebody connected
+ *  it since. A list or a profile it names that is
  *  shipped no more (`ruleFiles`) is `determination_changed`.
  *
  *  An entry of a feed that names something the case states is a cause, without comparing whether it reads the same
- *  again. Five don't say so much:
+ *  again. Six don't say so much:
  *  - *Who gave a document may be told otherwise* (`sources`), after the position of the mark: a cause where the case
  *    shows or withholds its source; of any other document it is `untold`.
  *  - *A conflict changed:* a cause where the case states it, or where it is a duty not resolved or one held irreconcilable
@@ -573,6 +579,8 @@ export type CaseMoved = {
  *    while the case names a rule as left out; and `determination_changed` where it was itself
  *    removed, is out of use, was limited to projects or was deleted for cause from what is public since; `expunged` with it where it was removed and the case gives
  *    words of it, as a rule's own.
+ *  - *A document or a rule that the case names only as left out,* or that a suggestion whose words it gives may quote:
+ *    `left_out_changed` and `expunged` where it was removed, and `untold` of anything else a feed says of it.
  *  - *A determination* that waits for a held case to be published is no change (`DeterminationsForCases`).
  *
  *  What moved so is settled by `judgeCase` in the preparer's own session: once that finds the case whole, what an answer
@@ -605,14 +613,28 @@ export const judgeCaseNow: (
 ) => { readonly faults: readonly CaseFault[]; readonly moved: CaseMoved } = judgeCaseNowImpl;
 
 /** Takes the handle, the call's context and what a prepared case rests on, and returns which of its findings the call
- *  may see, and whether it rests on anything the call may not, and no more of that. What the case doesn't carry, held back
+ *  may see, which it states beneath them, with the version of each, and whether it rests on anything the call may not, and
+ *  no more of that. What the case doesn't carry, held back
  *  from a rule or only judged, isn't asked after. It answers at once. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export const seenOfCase: (
   checking: Checking,
   ctx: CallContext,
   pins: CasePins,
-) => { readonly findings: readonly QuestionId[]; readonly unseen: boolean } = seenOfCaseImpl;
+) => {
+  readonly findings: readonly QuestionId[];
+  readonly beneath: readonly { readonly finding: QuestionId; readonly version: string }[];
+  readonly unseen: boolean;
+} = seenOfCaseImpl;
+
+/** Takes what a prepared case rests on, and returns each finding whose claim the case states, its own and those beneath
+ *  them, with the version it pins: what is suggested against one of these is suggested against a claim of the case. It
+ *  answers at once. Internal: it applies no sight. */
+// canon:2jr8tk — A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+export const claimsOf: (
+  pins: CasePins,
+) => readonly { readonly question: QuestionId; readonly version: string }[] | null = claimsOfImpl;
 
 /** Takes the handle, a member and what a prepared case rests on, and returns whether that member may see all of it, with
  *  no call of theirs, by the projects they have joined, as `whatMoved` asks it of whoever prepared a case; `null` where
@@ -805,10 +827,14 @@ export type RecordEvidence =
  *    are of a text not known to be free and no finding relies on that passage, or they have what may be an address or a
  *    telephone number, in a document that the case doesn't carry and nobody looked through. It asks of their documents as
  *    `mayGo` does.
+ *  - `toldAs`: how the case tells of a person whom its draft lists, by any name the record holds of them: their name, the
+ *    title its owners chose, or both; `null` for anybody it doesn't list, who stands by the record's own name. It tells
+ *    nothing of whether the case has a basis for them.
  *
  *  Of a document that is only judged, and that the case doesn't carry, each answers by what the rounds found of it. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
 export type CarriedInCase = {
   readonly mayGo: (document: Id<string>, of: RuleOf) => boolean;
   readonly listed: (
@@ -819,6 +845,7 @@ export type CarriedInCase = {
     norm: Id<string>,
     portion: string | null,
   ) => Pick<RuleNamed, "words" | "heldIn"> | "waits" | null;
+  readonly toldAs: (person: EntityId) => string | null;
 };
 /** How this case states what the record holds, given to whoever states a determination in it: what shows something, by
  *  the places of the case, `notCarried` for what it doesn't carry; the key of a question's finding in the case, `null`
@@ -904,6 +931,7 @@ export type RulesHad = {
  *    `unmentioned`, what was left out of a question and is not mentioned in the case;
  *    `unbroken`, the outcomes carried whose breach the case doesn't state as one, and the cures whose later act it doesn't
  *    state as having followed the rule;
+ *    `unshown`, the outcomes left out since the case carries nothing that shows them, though the record holds what does;
  *    `acts`, of each determination stated, the documents that give what is told of its act beside its kind and day, for
  *    whoever has a document's words left out of a copy; the zone in which its days are told, that of its outcome, `null`
  *    for none; and what of it would fit another act too (`ActFits`), `null` where
@@ -1003,6 +1031,7 @@ export type DeterminationsForCases = {
     readonly against: readonly (RuleOf & { readonly named: boolean; readonly part: ListPart | null })[];
     readonly unmentioned: readonly (RuleOf & { readonly question: string; readonly document: Id<string> })[];
     readonly unbroken: readonly string[];
+    readonly unshown: readonly string[];
     readonly acts: readonly {
       readonly determination: Id<string>;
       readonly from: readonly Id<string>[];

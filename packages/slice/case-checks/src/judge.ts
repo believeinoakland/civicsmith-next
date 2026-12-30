@@ -22,9 +22,10 @@ import { type Composition, composedAgain, compositionOf } from "./compose.ts";
 import { coveredTold } from "./covered.ts";
 import { foresee, reachedBy } from "./foreseen.ts";
 import { TOLD_WANT } from "./making.ts";
-import { noticesOf, stancesOf } from "./notices.ts";
+import { flagsOf, noticesOf, stancesOf } from "./notices.ts";
+import { observedIn } from "./observed.ts";
 import { ownMatterStated } from "./own-matter.ts";
-import { contactsObserved, contactsTold, observedIn, personFactsSaid } from "./person-facts.ts";
+import { contactsObserved, contactsTold, personFactsSaid } from "./person-facts.ts";
 import { type Pins, pinsOf } from "./pins.ts";
 import { concernsShown, documentsShown, findingsWeighed } from "./shown.ts";
 import { isSession, State } from "./state.ts";
@@ -38,6 +39,8 @@ export type Check = DocumentCheck | RecordCheck | "not_publishable";
  *  a source or a tie; the others tell of what is inside the team. */
 // canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
 const TO_OWNERS: ReadonlySet<Check> = new Set<Check>([
+  // That something was left out which a conclusion conflicts with is no reader's to be told before the case says it.
+  "conclusion_contradicted",
   "hour_told",
   "tie_unattested",
   "tie_undisclosed",
@@ -54,9 +57,20 @@ const TO_OWNERS: ReadonlySet<Check> = new Set<Check>([
 const TO_MEMBERS: ReadonlySet<Check> = new Set<Check>(["counsel_matter", "unpublished_reference"]);
 export const toldTo = (check: Check): MissingToldTo =>
   TO_OWNERS.has(check) ? "owners" : TO_MEMBERS.has(check) ? "members" : "readers";
+/** The act that something at a determination of the text is of, and the rule, by themselves; `null` of anything else. */
+export function aboutOf(
+  { determinations }: Pick<CaseDocument, "determinations">,
+  at: { readonly determination?: number | null; readonly rule?: number | null },
+): CaseFault["about"] {
+  const one = determinations[at.determination ?? -1];
+  if (one === undefined) return null;
+  const { norm = null, portion = null } = one.rules?.[at.rule ?? -1] ?? {};
+  return { determination: one.determination, norm, portion };
+}
 export const faultOf = (
   check: Check,
   { name = null, why, by, isUnmade = false, ...at }: Omit<Found, "name"> & { name?: string | null },
+  document: Pick<CaseDocument, "determinations"> | null = null,
 ) =>
   ({
     ...NOWHERE,
@@ -64,6 +78,7 @@ export const faultOf = (
     check,
     told: toldTo(check),
     unmade: isUnmade,
+    about: document === null ? null : aboutOf(document, at),
     name,
     hour: null,
     ...(check === "not_publishable" ? { why: why ?? null, by: by ?? null } : {}),
@@ -91,6 +106,7 @@ const EVERYTHING: readonly EvidencePart[] = [
 const GOES_BY: Readonly<Record<DocumentCheck, readonly EvidencePart[]>> = {
   no_relied_on_finding: ["findings"],
   finding_below_bar: ["findings", "bar"],
+  finding_unsupported: RESTS,
   strength_differs: RESTS,
   chain_incomplete: [...CHAIN, "calculations"],
   evidence_unreached: RESTS,
@@ -117,20 +133,24 @@ const GOES_BY: Readonly<Record<DocumentCheck, readonly EvidencePart[]>> = {
   self_attested_undisclosed: RESTS,
   capture_grade_differs: ["chain", "materials"],
   acceptance_incomplete: ["chain"],
+  left_out_inconsistent: ["chain"],
   determination_unsupported: [...RESTS, ...ENDS],
   determination_overstated: ENDS,
   outcome_unsupported: [...RESTS, ...ENDS],
   hour_told: EVERYTHING,
-  calculation_undisclosed: RESTS,
+  calculation_not_borne_out: RESTS,
   searched_inconsistent: ["searched"],
   lens_inconsistent: ["chain", "lens"],
   machine_drafts_inconsistent: ["chain"],
   reference_unlisted: [...RESTS, "contradictions", "people", "timeline"],
+  person_fact_not_quoted: ["chain", "people"],
   metadata_missing: [],
   previous_edition_missing: ["previous"],
   statement_missing: [],
   tie_unattested: ["people"],
   sentence_framed: ["lens"],
+  claim_not_shown: RESTS,
+  words_not_shown: [...RESTS, "contradictions"],
   sentence_unsupported: EVERYTHING,
   sentence_fact_not_cited: EVERYTHING,
   sentence_contradicted: EVERYTHING,
@@ -170,6 +190,7 @@ export function statedFaults(
             of: withoutCheck(one),
             told: isAccusing(one) && !INSIDE.test(one.at ?? "") ? "readers" : "members",
             unmade: one === UNREAD,
+            about: aboutOf(document, one),
             name: null,
             hour: null,
           } as CaseFault,
@@ -203,7 +224,9 @@ export function documentFaults(
       const material = "material" in one ? one.material : id;
       return as === check && as !== "metadata_missing" && (material === null || digestOf(material) === at.material);
     });
-    return isWanted ? [] : [{ ...at, check, told: toldTo(check), unmade: false, name: null } as CaseFault];
+    return isWanted
+      ? []
+      : [{ ...at, check, told: toldTo(check), unmade: false, about: aboutOf(document, at), name: null } as CaseFault];
   });
 }
 
@@ -295,7 +318,7 @@ export async function judgeCase(
   const tells = await coveredTold(now, document).catch(() => null);
   const isRuled = !STATED_BY.answer_words_differ.some((part) => undrawn.has(part));
   const read = isRuled ? await answerWordsRead(now, document).catch(() => [null]) : [];
-  const stances = await stancesOf(now);
+  const [stances, flags] = await Promise.all([stancesOf(now), flagsOf(now).catch(() => null)]);
   if (!isJoined()) return refuse("draft_unknown");
 
   const asked = { state, ctx, project, draft: draft.draft, document, now, kept };
@@ -321,7 +344,7 @@ export async function judgeCase(
   );
   const judging: Judging = { ...asked, tells: toldOnce(tells ?? [], contacts), refused, still };
   // What an owner is shown beside the faults is as much of the answer: what can't be read of it is wanted too.
-  const shown = noticesOf({ document, now, stances });
+  const shown = noticesOf({ document, now, stances, flags });
   const unshown = new Set<EvidencePart>(shown.unread);
   const show = <T>(part: EvidencePart, of: () => readonly T[] | null): readonly T[] =>
     orElse<readonly T[] | null>(of, null) ?? (unshown.add(part), []);
@@ -379,6 +402,6 @@ export function recordFaults(check: keyof typeof JUDGED, judging: Judging): read
   } catch {
     found = [{ isUnmade: true }];
   }
-  const faults = found.map((one) => faultOf(check, one));
+  const faults = found.map((one) => faultOf(check, one, judging.document));
   return [...new Map(faults.map((fault) => [JSON.stringify(fault), fault])).values()];
 }

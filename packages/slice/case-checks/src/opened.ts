@@ -60,14 +60,20 @@ export async function tiesStated(
     const entity = entityOf(given.entities, ctx, making.readAs(tie.entity));
     if (!entity.ok) return null;
     // The record holds no words of the member's beside the tie: the case names whom it is to.
-    if (isNamed && "member" in tie.shownAs && tie.shownAs.member === ctx.caller) own.push(entity.value.label);
-    else others.push({ by: creditOfTie(tie), at: making.moment(tie.at), signs: false, ties: [entity.value.label] });
+    if (isNamed && "member" in tie.shownAs && tie.shownAs.member === ctx.caller) own.push(making.calls(entity.value));
+    else
+      others.push({
+        by: creditOfTie(tie),
+        at: making.moment(tie.at),
+        signs: false,
+        ties: [making.calls(entity.value)],
+      });
   }
   for (const tie of declared) {
     if (isDisclosed.has(tie.id)) continue;
     const entity = entityOf(given.entities, ctx, making.readAs(tie.to.entity));
     if (!entity.ok || tie.attribution === null) return null;
-    const { label } = entity.value;
+    const label = making.calls(entity.value);
     if (isNamed && tie.attribution === "name") own.push(label);
     else {
       const by = creditFor(tie.attribution, () => given.cover(ctx.caller), ctx.caller);

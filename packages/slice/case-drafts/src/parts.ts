@@ -99,15 +99,16 @@ export function partsOf(shelf: Shelf, draft: string): DraftParts {
     ];
   });
   const whole = Object.fromEntries(held) as { -readonly [Part in keyof DraftParts]: DraftParts[Part] };
-  // A draft from before this part and this reason were asked has neither.
+  // A draft from before this part, this reason and this choice were asked has none of them.
   whole.person_facts ??= { ...NOBODYS, stamp: `${draft} person_facts` as PartStamp };
   if (whole.people.words !== null)
     whole.people = {
       ...whole.people,
-      words: whole.people.words.map((one) => ({ ...one, beside: one.beside ?? null })),
+      words: whole.people.words.map((one) => ({ ...one, told: one.told ?? BY_NAME, beside: one.beside ?? null })),
     };
   return whole;
 }
+const BY_NAME = { is: "by_name" } as const;
 const NOBODYS = { words: null, removed: null, by: null, at: null, began: null } as const;
 
 /** Writes one part whole. */
@@ -144,7 +145,10 @@ export function wordsIn(part: DraftPart, words: DraftWords[DraftPart]): string |
     return keyOf((words as NonNullable<DraftWords["disclosures"]>).map(({ of, says }) => ({ of, says })));
   if (part === "people")
     return keyOf(
-      (words as NonNullable<DraftWords["people"]>).map(({ name, basis, beside }) => ({ name, basis, beside })),
+      (words as NonNullable<DraftWords["people"]>).map(({ name, told, basis, beside }) => ({
+        ...{ name, basis, beside },
+        ...(told.is === "by_name" ? {} : { told }),
+      })),
     );
   if (part === "person_facts")
     return keyOf((words as NonNullable<DraftWords["person_facts"]>).map(({ fact, why }) => ({ fact, why })));

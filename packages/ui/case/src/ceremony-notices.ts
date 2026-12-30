@@ -9,6 +9,7 @@ import {
   identifier,
   layout,
   list,
+  machineWork,
   moment,
   row,
   said,
@@ -19,6 +20,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { calculationNamed, placeSaid } from "./case-needs.ts";
 import { evidenceOf, findingHere, questionByKey } from "./case-seen.ts";
+import { isOfLeftOut } from "./ceremony-left-out.ts";
 import { type CeremonyView, checkedIn, materialNamed, noticesIn } from "./ceremony-seen.ts";
 import {
   asked,
@@ -53,7 +55,10 @@ const isAmong = (all: readonly string[], one: CaseNotice): boolean => all.includ
 
 const documentHere = materialNamed;
 /** Where a name stands in the case, by the finding of the evidence, the part and the sentence. */
-const placeHere = (view: CeremonyView, one: Extract<CaseNotice, { readonly notice: "name_in_small_letters" }>): View =>
+const placeHere = (
+  view: CeremonyView,
+  one: Extract<CaseNotice, { readonly notice: "name_in_small_letters" | "words_to_check" | "flag_open" }>,
+): View =>
   placeSaid({ ...one, hour: null, name: null }, evidenceOf(view), (finding) => {
     const question = questionByKey(view, finding);
     return question === null ? said("screen.case.a-finding") : findingHere(view, question);
@@ -180,6 +185,12 @@ function detail(view: CeremonyView, one: CaseNotice): View | null {
       return small(joined(one.names.map((name) => called(name))));
     case "name_in_small_letters":
       return small(line(called(one.name), placeHere(view, one)));
+    case "words_to_check":
+      return small(line(called(one.says), placeHere(view, one)));
+    case "flag_open": {
+      const says = small(line(placeHere(view, one), called(one.says)));
+      return one.machine ? machineWork(null, says) : says;
+    }
     case "left_out":
       return small(said(codeWord("case-evidence", one.what)));
     case "released_from_hold":
@@ -251,7 +262,10 @@ function noticeRow(view: CeremonyView, one: CaseNotice, at: number): View {
     beneath: line(
       "document" in one ? documentHere(view, one.document) : null,
       // Where a name stands is told by the case's own keys (`placeHere`), and not by its questions.
-      one.notice !== "name_in_small_letters" && "finding" in one && typeof one.finding === "string"
+      one.notice !== "name_in_small_letters" &&
+        one.notice !== "words_to_check" &&
+        "finding" in one &&
+        typeof one.finding === "string"
         ? findingHere(view, one.finding)
         : null,
     ),
@@ -279,7 +293,7 @@ export function ofSources(view: CeremonyView): View {
   );
 }
 
-/** Everything else the owner is told and nothing waits for: neither what stands with the rules, nor what only their
+/** Everything else the owner is told and nothing waits for: neither what stands with the rules or with what the case leaves out, nor what only their
  *  statements bring where that is counted among what the case republishes. */
 export function otherNotices(view: CeremonyView): View | null {
   const all = noticesIn(view) ?? [];
@@ -288,6 +302,7 @@ export function otherNotices(view: CeremonyView): View | null {
     (one) =>
       !isAmong([...OF_SOURCES, ...ELSEWHERE], one) &&
       !isOfRules(one) &&
+      !isOfLeftOut(one) &&
       !(isCounted && one.notice === "brought_by_rules"),
   );
   return others.length === 0

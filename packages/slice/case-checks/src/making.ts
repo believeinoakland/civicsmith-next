@@ -20,6 +20,7 @@ import {
   momentOf,
 } from "@civicsmith/slice-case-evidence";
 import type { AcceptedWork, CaseMoment, Credit, Travels } from "@civicsmith/slice-case-facts";
+import type { SideShown } from "@civicsmith/slice-contradiction";
 import type { EvidencePart, MissingToldTo } from "@civicsmith/slice-review-copies";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import { officeReadAs } from "@civicsmith/substrate-organisations";
@@ -30,6 +31,7 @@ import { opensOf } from "./seen.ts";
 import type { Judgement } from "./settling.ts";
 import type { Thing } from "./standing.ts";
 import type { How, State } from "./state.ts";
+import { Telling } from "./told-as.ts";
 
 /** A document the case can state: one read, that the call may see. */
 export type Stated = Exclude<MaterialHere, { readonly is: "unseen" | "gone" | "unread" }>;
@@ -133,6 +135,8 @@ export class Making {
     texts: null,
     leftOut: { events: 0, looks: [] },
   };
+  /** The other side of each conflict not resolved that a finding of the case stands in, one only explained among them. */
+  readonly standing: { readonly finding: string; readonly other: SideShown }[] = [];
   /** The documents the case states, put here with each: the address it was served from, where the case may tell it. */
   readonly held = new Map<string, Held>();
   /** What an owner may acknowledge of the case, whether or not one has, by `thingKey`. */
@@ -184,6 +188,8 @@ export class Making {
   judged: Judgement | null = null;
   readonly told: Awaited<ReturnType<typeof materialOf>>;
   readonly materials: ReadonlyMap<string, MaterialHere>;
+  /** How the case tells of the persons its draft lists. */
+  readonly telling: Telling;
   constructor(
     state: State,
     ctx: CallContext,
@@ -195,6 +201,7 @@ export class Making {
     this.prepared = prepared;
     [this.state, this.ctx, this.asked, this.reach] = [state, ctx, asked, reach];
     this.project = asked.draft.project;
+    this.telling = new Telling(state, asked.draft.parts.people.words);
     this.told = told;
     this.materials = new Map(told.materials.map((one) => [one.material, one]));
   }
@@ -259,6 +266,11 @@ export class Making {
     if (!this.rests.offices.some((one) => one.named === named)) this.rests.offices.push({ named, read });
     return read;
   }
+
+  /** What the case calls something the record holds: a person as its owners chose to tell of them, and else by the
+   *  record's own name. Every name of the record that the program writes into a case goes through this. */
+  // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+  calls = ({ id, label }: { readonly id: string; readonly label: string }): string => this.telling.as(id) ?? label;
 
   /** How a member is credited for something. Where no level is in force it is wanted, and the team is credited, which
    *  names nobody. */

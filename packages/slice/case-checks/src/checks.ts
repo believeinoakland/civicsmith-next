@@ -6,7 +6,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { CommentId } from "@civicsmith/slice-case-drafts";
 import type { evidenceStill } from "@civicsmith/slice-case-evidence";
-import { type RecordCheck, recordsNamed } from "@civicsmith/slice-case-judging";
+import { type RecordCheck, recordsNamed, wordOfOne } from "@civicsmith/slice-case-judging";
 import type { EntryRef } from "@civicsmith/slice-public-docket";
 import {
   type EditionRefusal,
@@ -19,11 +19,13 @@ import { type EvidencePart, type GrantId, saidExpunged } from "@civicsmith/slice
 import { tiesMark } from "@civicsmith/substrate-organisations";
 import { findingKey } from "./chain.ts";
 import type { Composition } from "./compose.ts";
+import { accountsOf, observedOf } from "./observed.ts";
 import { namedWithoutBasis } from "./persons.ts";
 import type { Pins } from "./pins.ts";
 import { acknowledgedAct, acknowledgedIn } from "./standing.ts";
 import type { State } from "./state.ts";
 import type { Where } from "./texts.ts";
+import { calledIn, type Telling } from "./told-as.ts";
 import { asJson } from "./values.ts";
 
 /** What a check found: where, and the name or the reason that goes with it. */
@@ -74,7 +76,17 @@ const differs = <P extends EvidencePart>(
 ): boolean => kept !== null && !now.undrawn.has(part) && !same(of(document[part]), of(now.document[part]));
 
 const leftOutDiffers = ({ document, now, kept }: Judging): boolean =>
-  kept !== null && !now.undrawn.has("determinations") && !same(document.rulesLeftOut, now.document.rulesLeftOut);
+  kept !== null &&
+  !now.undrawn.has("determinations") &&
+  !same(document.leftOut?.rules ?? [], now.document.leftOut?.rules ?? []);
+/** What else a case prepared before says was left out, otherwise than it comes out now. */
+function othersDiffer({ document, now, kept }: Judging): boolean {
+  if (kept === null || now.left === null || now.undrawn.has("determinations")) return false;
+  const { rules: _, ...rest } = document.leftOut ?? NOTHING_OUT;
+  const { rules: __, ...is } = now.document.leftOut ?? NOTHING_OUT;
+  return !same(rest, is);
+}
+const NOTHING_OUT = { rules: [], evidence: [], suggestions: [], others: false, othersAside: false } as const;
 
 type Leg = CaseDocument["chain"][number]["legs"][number];
 /** Of a case prepared before, each leg that states something otherwise than the record gives it now. */
@@ -132,8 +144,8 @@ export function counselIn(state: State, project: Id<string>, pins: Pick<Pins, "f
 export function peopleMoved(was: Pins["people"], now: Pins["people"], document: CaseDocument): readonly Found[] {
   const stands = new Set(now.map(({ key, stood }) => JSON.stringify([key, stood])));
   return was.flatMap(({ key, stood }, place) => {
-    const name = document.people[place]?.name;
-    return stands.has(JSON.stringify([key, stood])) ? [] : [name === undefined ? {} : { name }];
+    const person = document.people[place];
+    return stands.has(JSON.stringify([key, stood])) ? [] : [person === undefined ? {} : { name: calledIn(person) }];
   });
 }
 /** Whether the words of a comment the case carries, or the name of a reader it gives, were expunged. */
@@ -150,7 +162,17 @@ export const filesOutdated = (document: CaseDocument): readonly Found[] =>
   [...new Set(ruleFiles(document).outdated.map(({ at }) => at.determination))].map((determination) => ({
     determination,
   }));
-type OfText = Pick<Judging, "state" | "ctx" | "project" | "document">;
+/** Each leg said to be apart from another that is the word of the same person, told of by title alone, whichever of their
+ *  names a paper has. */
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+const oneSourceTold = ({ document, now, kept }: Judging): readonly Found[] =>
+  kept === null && ["chain", "materials", "calculations"].some((part) => now.undrawn.has(part as EvidencePart))
+    ? []
+    : wordOfOne(document, now.making.telling.called);
+type OfText = Pick<Judging, "state" | "ctx" | "project" | "document"> & {
+  /** How the draft tells of the persons it lists. */
+  readonly telling: Telling;
+};
 /** The parts each of the next checks goes by: nothing is judged of the case where one of them couldn't be stated, and
  *  stands empty. */
 const TEXT_GOES_BY: Readonly<Record<keyof typeof OF_THE_TEXT, readonly EvidencePart[]>> = {
@@ -161,19 +183,25 @@ const TEXT_GOES_BY: Readonly<Record<keyof typeof OF_THE_TEXT, readonly EvidenceP
 const ofText = (check: keyof typeof OF_THE_TEXT, judging: Judging): readonly Found[] =>
   judging.kept === null && TEXT_GOES_BY[check].some((part) => judging.now.undrawn.has(part))
     ? []
-    : OF_THE_TEXT[check](judging);
+    : OF_THE_TEXT[check]({ ...judging, telling: judging.now.making.telling });
 /** The checks that go by the case's own text and what is published, and by nothing composed, so that the last look can
  *  ask them of a case prepared before. */
 export const OF_THE_TEXT = {
-  person_without_basis: ({ state, ctx, project, document }) => {
+  person_without_basis: ({ state, ctx, project, document, telling }): readonly Found[] => {
     // canon:10edsg — A member's own matter with a public body is helped in a hidden project of their own, and nothing about the private person is ever published
     const isPrivate = state.given.ownMatter(project);
-    const people = document.people.flatMap(({ name, basis, cites }) => {
-      const isBorneOut = basis === "consent" || basis === "already_public" || basis === "private_party";
+    const people = document.people.flatMap((person) => {
+      const { basis, cites } = person;
+      const isBorneOut = basis === "consent" || basis === "already_public";
       const isBarred = isPrivate && (basis === "private_party" || basis === "consent");
-      return isBarred || (!isBorneOut && cites.length === 0) ? [{ name }] : [];
+      return isBarred || (!isBorneOut && cites.length === 0) ? [{ name: calledIn(person) }] : [];
     });
-    return [...people, ...namedWithoutBasis(state, ctx, document).map(({ name, at }) => ({ ...at, name }))];
+    const accounts = accountsOf(state, ctx, observedOf(document));
+    return [
+      ...people,
+      ...namedWithoutBasis(state, ctx, document, telling, accounts).map(({ name, at }) => ({ ...at, name })),
+      ...accounts.flatMap(({ stated, words }) => (words === null ? [{ material: stated, isUnmade: true }] : [])),
+    ];
   },
   statement_repeated: ({ state, document }) => {
     const { previous, case: of, statements } = document;
@@ -284,6 +312,8 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
   person_without_basis: (judging) => [
     ...ofText("person_without_basis", judging),
     ...peopleMoved(judging.kept?.people ?? [], judging.now.pins.people, judging.document),
+    // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+    ...judging.now.making.telling.twice().map((name) => ({ name })),
     ...lapsed(judging, "credit_changed"),
   ],
   // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
@@ -300,13 +330,13 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
   unpublished_reference: (judging) => ofText("unpublished_reference", judging),
   independence_misstated: (judging) => {
     const { document, now, kept } = judging;
-    if (kept === null || now.undrawn.has("chain")) return [];
+    if (kept === null || now.undrawn.has("chain")) return oneSourceTold(judging);
     const chain = new Map(now.document.chain.map((one) => [one.key, one]));
     const grounds = document.chain.flatMap(({ key, independence }) => {
       const other = chain.get(key);
       return other === undefined || same(independence, other.independence) ? [] : [{ finding: key }];
     });
-    return [...grounds, ...legsDiffering(judging, ({ facts }) => facts.independentOf)];
+    return [...grounds, ...legsDiffering(judging, ({ facts }) => facts.independentOf), ...oneSourceTold(judging)];
   },
   edition_misstated: (judging) => [
     ...(differs(judging, "previous") ? [{}] : []),
@@ -371,6 +401,9 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
     ...(differs(judging, "determinations") || leftOutDiffers(judging) ? [{}] : []),
     ...filesOutdated(judging.document),
   ],
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  left_out_misstated: (judging) => (othersDiffer(judging) ? [{}] : []),
+  conclusion_contradicted: ({ now }) => (now.left?.contradicted ?? []).map((finding) => ({ finding })),
   outcome_misstated: (judging) => (differs(judging, "outcomes") ? [{}] : []),
   // What a reader may be shown of its citations grows with what is published, which makes none of it untrue.
   // canon:mha29n — Hunch debt blocks ratification; bias debt is disclosed and blocks nothing

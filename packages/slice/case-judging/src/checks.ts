@@ -13,6 +13,7 @@ import {
   gradeChain,
   gradeFinding,
   type Strength,
+  supportOf,
 } from "@civicsmith/slice-basis";
 import {
   type CaseDocument,
@@ -23,11 +24,14 @@ import {
   capturesOf,
   caseEvidence,
   chainFacts,
+  type HeldText,
   lensFingerprint,
   listsOf,
   type NamedPerson,
   type Sentence,
+  type SentenceEvidence,
   type StatementKind,
+  textsHeld,
   writeFinding,
 } from "@civicsmith/slice-case-document";
 import {
@@ -49,6 +53,7 @@ import {
 import type { CheckFault, DocumentCheck, RecordCheck, SentenceFault, StatedCheck } from "../contract.ts";
 import {
   carriedOf,
+  inconsistentLeftOut,
   isAcceptanceTold,
   overstatedDeterminations,
   unsupportedDeterminations,
@@ -62,6 +67,7 @@ import { documentsLaid, hasOutcome, namedBy, ownFindings, restedOn } from "./of-
 import { STATED_CHECKS } from "./rules.ts";
 import { checkSentences } from "./sentences.ts";
 import { blank, ownWords, plain } from "./stated.ts";
+import { unshownOf } from "./untold.ts";
 import { materialsOf, withheldDigests } from "./withheld.ts";
 
 type Place = Partial<Omit<CheckFault, "check">>;
@@ -76,6 +82,23 @@ const STATEMENTS: readonly StatementKind[] = [
   "acknowledgment",
   "what_changed",
 ];
+
+/** Of what each statement of the case is about itself: what a member wrote there is what it tells of. */
+// canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
+const TELLS_OF: Readonly<Partial<Record<StatementKind, Cite["to"]>>> = {
+  scope: "look",
+  left_out: "exclusion",
+  acknowledgment: "lens",
+  what_changed: "previous_edition",
+};
+function evidenceIn(part: StatementKind, { of, names }: SentenceEvidence): SentenceEvidence {
+  const itself = (cite: Cite) => {
+    const held = of(cite);
+    if (held?.membersWords === undefined || cite.to !== TELLS_OF[part]) return held;
+    return { ...held, texts: [...held.texts, ...held.membersWords] };
+  };
+  return { of: itself, names };
+}
 
 type LegAt = { readonly finding: ChainFinding; readonly leg: CaseLeg; readonly place: number };
 
@@ -96,13 +119,14 @@ class Reading {
   readonly sentences: readonly { readonly part: Part; readonly faults: readonly SentenceFault[] }[];
   /** The words of a determination or an outcome that what shows them does not bear out, each by its place and why. */
   readonly worded: readonly { readonly at: Place; readonly codes: ReadonlySet<SentenceFault["code"]> }[];
+  readonly refused: readonly HeldText[];
   readonly #resolves: (cite: Cite) => boolean;
   readonly #strengths: ReadonlyMap<string, Strength>;
 
   constructor(doc: CaseDocument) {
     this.doc = doc;
     this.lists = listsOf(doc);
-    this.people = new Set(doc.people.map(({ name }) => sameName(name)));
+    this.people = new Set(doc.people.flatMap(({ name }) => (name === null ? [] : [sameName(name)])));
     this.facts = chainFacts(doc);
     this.chain = new Map(doc.chain.map((finding) => [finding.key, finding]));
     this.legs = doc.chain.flatMap((finding) => finding.legs.map((leg, place) => ({ finding, leg, place })));
@@ -119,15 +143,17 @@ class Reading {
     const account = doc.account.map((one): Sentence => (one.as === "own_reason" ? { ...one, as: "fact" } : one));
     this.sentences = [
       { part: "account" as const, faults: checkSentences(account, evidence) },
-      ...STATEMENTS.map((part) => ({ part, faults: checkSentences(doc.statements[part], evidence) })),
+      ...STATEMENTS.map((part) => ({ part, faults: checkSentences(doc.statements[part], evidenceIn(part, evidence)) })),
     ];
-    this.worded = wordedIn(doc).map(({ at, says, shownBy, names }) => {
-      const { cites, beyond } = carriedOf(shownBy);
+    this.refused = unshownOf(textsHeld(doc)).refused;
+    this.worded = wordedIn(doc).map(({ at, says, shownBy, names, beyond: isAllowed }) => {
+      const { cites, beyond: isBeyond } = carriedOf(shownBy);
+      const beyond = isAllowed && isBeyond;
       const faults = checkSentences([{ text: says, cites, as: "fact" }], {
         of: evidence.of,
         names: [...evidence.names, ...names],
       });
-      // What only the record shows, only the record can bear out; and that nothing shows them has a check of its own.
+      // What only the record shows of a rule, only the record can bear out; and that nothing shows them has a check of its own.
       const codes = faults
         .map(({ code }) => code)
         .filter((code) => code === "sentence_contradicted" || (code === "sentence_fact_not_cited" && !beyond));
@@ -171,6 +197,11 @@ class Reading {
     const read = this.#strengths.get(key);
     return read === undefined ? null : freezeStrength(read);
   }
+  /** Whether a finding has anything for it that counts, or `null` where its facts can't be read. */
+  readonly supportFor = (key: string): boolean | null => {
+    const read = this.#strengths.get(key);
+    return read === undefined ? null : supportOf(read).state === "counts";
+  };
 }
 
 const at = ({ finding, place }: LegAt, material: Material["sha256"] | null = null): Place => ({
@@ -591,7 +622,7 @@ function saysWhence(material: Material): boolean {
 }
 
 // What a person may be named for that the case itself has to show.
-const SHOWN: readonly NamedPerson["basis"][] = ["act", "position", "tie", "interest"];
+const SHOWN: readonly NamedPerson["basis"][] = ["act", "position", "tie", "interest", "private_party"];
 
 const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Place[]>> = {
   no_relied_on_finding: ({ doc }) => (doc.findings.some(({ role }) => role === "relied_on") ? [] : [{}]),
@@ -604,6 +635,9 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
         const stands = againstBar(reading.doc.bar, reading.strengthOf(key) ?? strength);
         return stands.stands === "short" ? stands.on.map((axis) => ({ finding: key, axis })) : [];
       }),
+
+  finding_unsupported: ({ doc, supportFor }) =>
+    doc.findings.filter(({ key }) => supportFor(key) === false).map(({ key }) => ({ finding: key })),
 
   strength_differs: (reading) =>
     reading.doc.findings.flatMap(({ key, strength }) => {
@@ -1185,6 +1219,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
   acceptance_incomplete: ({ legs }) =>
     legs.filter(({ leg }) => "accepted" in leg && !isAcceptanceTold(leg.accepted)).map((one) => at(one)),
 
+  left_out_inconsistent: ({ doc }) => inconsistentLeftOut(doc),
   determination_unsupported: ({ doc, resolves }) =>
     unsupportedDeterminations(doc, resolves).map((determination) => ({ determination })),
 
@@ -1194,13 +1229,12 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
 
   hour_told: ({ doc }) => hourTold(doc),
 
-  calculation_undisclosed: ({ lists, reliedOn }) =>
-    reliedOn.flatMap((one) => {
-      const { target } = one.leg;
-      const calculation = target.kind === "calculation" ? lists.calculations.get(target.calculation) : undefined;
-      return calculation !== undefined && departs(calculation) && blank(calculation.disclosed ?? "")
-        ? [{ ...at(one), calculation: calculation.calculation }]
-        : [];
+  calculation_not_borne_out: ({ doc, legs }) =>
+    doc.calculations.filter(departs).flatMap(({ calculation }): readonly Place[] => {
+      const resting = legs.filter(
+        ({ leg: { target } }) => target.kind === "calculation" && target.calculation === calculation,
+      );
+      return resting.length === 0 ? [{ calculation }] : resting.map((one) => ({ ...at(one), calculation }));
     }),
 
   searched_inconsistent: ({ doc }) =>
@@ -1255,8 +1289,10 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       ),
       ...doc.people
         .filter(
-          ({ name, basis, cites }) =>
-            blank(name) ||
+          ({ name, title, basis, cites }) =>
+            // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+            (name === null && title === undefined) ||
+            [name, title].some((one) => one != null && blank(one)) ||
             (cites.length === 0 && SHOWN.includes(basis)) ||
             !cites.every((cite) => reading.resolves(cite)),
         )
@@ -1272,6 +1308,25 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       ),
     ];
   },
+
+  person_fact_not_quoted: ({ doc, chain, lists }) =>
+    doc.people
+      .filter(({ beside }) => beside !== undefined)
+      .filter(
+        ({ cites }) =>
+          !cites.some((cite) => {
+            const leg = cite.to === "leg" ? chain.get(cite.finding)?.legs[cite.leg] : undefined;
+            // What a member wrote of what they saw is no document's words, and nobody else can read it there.
+            const isQuoting =
+              leg !== undefined &&
+              "passages" in leg &&
+              leg.passages.some(
+                ({ quoted, capture }) => !blank(quoted) && lists.materials.get(capture)?.is !== "observation",
+              );
+            return isQuoting && leg.role === "supports";
+          }),
+      )
+      .map(() => ({})),
 
   metadata_missing: ({ doc }) =>
     [
@@ -1309,6 +1364,16 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
           cites.some(({ to }) => to === "lens") ? [{ part, sentence }] : [],
         ),
       ),
+
+  claim_not_shown: ({ refused: texts }) =>
+    texts.flatMap((one) => (typeof one === "object" && "claim" in one ? [{ finding: one.claim }] : [])),
+
+  words_not_shown: ({ refused: texts }) =>
+    texts.flatMap((one): readonly Place[] => {
+      if (one === "title") return [{}];
+      if ("claim" in one) return [];
+      return "calculation" in one ? [{ calculation: one.calculation }] : [one];
+    }),
 
   sentence_unsupported: inSentences("sentence_unsupported"),
   sentence_fact_not_cited: inSentences("sentence_fact_not_cited"),
@@ -1359,6 +1424,8 @@ const RECORD_CHECKS: Readonly<Record<RecordCheck, true>> = {
   calculation_misstated: true,
   actions_misstated: true,
   determination_misstated: true,
+  left_out_misstated: true,
+  conclusion_contradicted: true,
   outcome_misstated: true,
   lens_misstated: true,
   searched_misstated: true,
@@ -1392,8 +1459,41 @@ export function checkCaseDocument(document: CaseDocument): readonly CheckFault[]
       axis: null,
       part: null,
       sentence: null,
+      exclusion: null,
+      contradiction: null,
       hour: null,
       ...place,
     })),
   );
+}
+
+/** The document with the author and the source of each paper by the one name that `called` gives them, that name among the
+ *  people named; or `null` where it knows none of them. */
+function byOneName(document: CaseDocument, called: (written: string) => string | null): CaseDocument | null {
+  const put = new Set<string>();
+  const asOne = <T>(who: T): T => {
+    const name = typeof who === "object" && who !== null && "named" in who ? called(String(who.named)) : null;
+    if (name === null) return who;
+    put.add(name);
+    return { ...who, named: name };
+  };
+  const materials = document.materials.map(
+    (one) => ({ ...one, author: asOne(one.author), source: asOne(one.source) }) as Material,
+  );
+  const people = [...put].map((name): CaseDocument["people"][number] => ({ name, basis: "consent", cites: [] }));
+  return put.size === 0 ? null : { ...document, materials, people: [...document.people, ...people] };
+}
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+export function wordOfOne(
+  document: CaseDocument,
+  called: (written: string) => string | null,
+): readonly { readonly finding: string; readonly leg: number }[] {
+  const named = byOneName(document, called);
+  if (named === null) return [];
+  const apart = (of: CaseDocument) =>
+    JUDGES.independence_overstated(new Reading(of)).flatMap(({ finding = null, leg = null }) =>
+      finding === null || leg === null ? [] : [{ finding, leg }],
+    );
+  const told = new Set(apart(document).map((at) => JSON.stringify(at)));
+  return apart(named).filter((at) => !told.has(JSON.stringify(at)));
 }

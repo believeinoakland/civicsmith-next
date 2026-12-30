@@ -56,7 +56,7 @@ export const strength = (capture: string, connection: string) => ({
 });
 const nowhere = {
   ...{ finding: null, leg: null, material: null, calculation: null, determination: null, outcome: null },
-  ...{ axis: null, part: null, sentence: null, hour: null },
+  ...{ axis: null, part: null, sentence: null, exclusion: null, contradiction: null, hour: null },
 };
 export const fault = (check: string, more: object = {}) => ({ ...nowhere, check, ...more });
 export const leg = (more: object = {}) => ({

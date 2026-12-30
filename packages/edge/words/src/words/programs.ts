@@ -315,6 +315,10 @@ export const CHECKER = {
   "not_judged.actions_misstated": "This file alone can't show whether the actions told are the ones the team took.",
   "not_judged.determination_misstated":
     "This file alone can't show whether the determinations told are the ones the team made.",
+  "not_judged.left_out_misstated":
+    "This file alone can't show whether more that points the other way was left out, or was suggested and set aside.",
+  "not_judged.conclusion_contradicted":
+    "This file alone can't show whether a conclusion contradicts something that was left out.",
   "not_judged.outcome_misstated":
     "This file alone can't show whether the outcomes told are the ones the team recorded.",
   "not_judged.lens_misstated": "This file alone can't show whether the declared bias is the one the team declared.",
@@ -323,6 +327,7 @@ export const CHECKER = {
   "not_judged.framing_carried": "This file alone can't show whether a sentence is still framed by a bias statement.",
   "check.no_relied_on_finding": "The case rests on no finding.",
   "check.finding_below_bar": "A finding falls short of the project's bar.",
+  "check.finding_unsupported": "A finding has nothing for it that counts.",
   "check.strength_differs": "A finding's strength, worked out again, is not the one the case gives.",
   "check.chain_incomplete": "Something a finding rests on is missing from the case.",
   "check.evidence_unreached": "The case holds evidence that no finding rests on.",
@@ -353,22 +358,30 @@ export const CHECKER = {
   "check.self_attested_undisclosed": "A member vouched for their own work, and the case doesn't say so.",
   "check.capture_grade_differs": "A document's grade, worked out again, is not the one the case gives.",
   "check.acceptance_incomplete": "Another team's work is used, and it isn't said on what it was accepted.",
+  "check.left_out_inconsistent":
+    "What the case says was left out or set aside doesn't fit its own findings: one of them isn't in the case, or rests on that very thing.",
   "check.determination_unsupported": "A determination rests on nothing the case shows.",
   "check.determination_overstated": "A determination says more than its findings show.",
   "check.outcome_unsupported": "An outcome is told with nothing that shows it.",
   "check.hour_told": "The case tells at what hour an unnamed source gave something.",
-  "check.calculation_undisclosed":
-    "A calculation comes out otherwise than the case gives it, or can't be worked out again, and the case doesn't say so.",
+  "check.calculation_not_borne_out":
+    "A calculation gives another result than the case says, or uses numbers tied to no source.",
   "check.searched_inconsistent": "What the case says was searched does not fit together.",
   "check.lens_inconsistent": "What the case says of its declared bias does not fit together.",
   "check.machine_drafts_inconsistent": "What the case says of machine drafts does not fit its text.",
   "check.reference_unlisted": "The case points to something it does not list.",
+  "check.person_fact_not_quoted":
+    "Somebody is named beside their race, sex, age or the like, and no document's own words are cited for them.",
   "check.metadata_missing": "Something every case must state is missing.",
   "check.previous_edition_missing": "The case is a new edition and doesn't name the one before.",
   "check.statement_missing": "One of the statements every case makes about itself is missing.",
   "check.tie_unattested": "A tie is told that nobody vouched for.",
   "check.sentence_framed": "A sentence is framed by the declared bias.",
-  "check.sentence_unsupported": "A sentence states a fact and cites nothing, or cites something that isn't there.",
+  "check.claim_not_shown": "A finding gives a quotation, date, figure or name that none of its evidence has.",
+  "check.words_not_shown":
+    "The title, or what the team says of a contradiction or a calculation, gives a quotation, date, figure or name that the evidence for it doesn't have.",
+  "check.sentence_unsupported":
+    "A sentence states a fact and cites nothing that shows it: nothing at all, something that isn't there, or only what a member wrote.",
   "check.sentence_fact_not_cited": "A quotation, date, figure or name in a sentence is in nothing it cites.",
   "check.sentence_contradicted": "A sentence says something other than what the record holds.",
 } satisfies CheckerWords;

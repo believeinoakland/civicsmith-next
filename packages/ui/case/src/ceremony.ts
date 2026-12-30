@@ -27,6 +27,7 @@ import { checkingAgain, onDocket } from "./case-mending.ts";
 import { faultRow, wantRow } from "./case-needs.ts";
 import { type Draft, isOpenTo } from "./case-seen.ts";
 import { tensions } from "./case-tensions.ts";
+import { against, isDecided } from "./ceremony-against.ts";
 import { hasKey, keptHere, signingKey } from "./ceremony-key.ts";
 import { ofSources, otherNotices } from "./ceremony-notices.ts";
 import { photos } from "./ceremony-photos.ts";
@@ -127,10 +128,14 @@ const WANTED_AT: Readonly<Record<CaseWant["want"], Step>> = {
 const FAULT_AT: Readonly<Partial<Record<CaseFault["check"], Step>>> = {
   hunch_uncleared: "strength",
   finding_below_bar: "strength",
+  finding_unsupported: "strength",
+  claim_not_shown: "strength",
   no_relied_on_finding: "strength",
   person_without_basis: "people",
+  person_fact_not_quoted: "people",
   contradiction_undisclosed: "disclosures",
-  calculation_undisclosed: "disclosures",
+  conclusion_contradicted: "disclosures",
+  calculation_not_borne_out: "strength",
   home_details_unchecked: "disclosures",
   home_detail_told: "disclosures",
   hour_told: "disclosures",
@@ -150,6 +155,8 @@ function whereNow(view: CeremonyView, draft: Draft): View {
     ...(checked?.wants ?? []).map(({ want }) => WANTED_AT[want]),
     ...(checked?.faults ?? []).map(faultAt),
     ...(isHeld ? [] : (["preview", "ties"] as const)),
+    // What waits for this owner's decision, and nobody else's, of whom nothing is known here.
+    ...(isOwner(view) && isDecided(view) !== true ? (["leaves"] as const) : []),
     "sign",
   ]);
   const isDone = (step: Step): boolean => isPublished || (checked !== null && !waiting.has(step));
@@ -262,6 +269,7 @@ function oneCase(view: CeremonyView, draft: Draft): View {
       : together(
           askOwner(view, draft),
           canPrepare && !isUnderWay ? before(view, draft) : null,
+          against(view, draft),
           permanent(view, draft),
           canPrepare ? strengths(view) : null,
           rulesStated(view, draft),

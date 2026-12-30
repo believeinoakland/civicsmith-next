@@ -81,6 +81,7 @@ const WORDS: Readonly<Record<Exclude<DraftPart, (typeof SENTENCE_PARTS)[number]>
     record({
       key: orNull(text),
       name: text,
+      told: either(record({ is: word("by_name") }), record({ is: word("by_title", "by_both"), title: text })),
       basis: word("act", "position", "tie", "interest", "consent", "already_public", "private_party"),
       beside: orNull(text),
       cites,

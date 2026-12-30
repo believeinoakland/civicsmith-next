@@ -4,7 +4,7 @@
 import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { FileUpload } from "@civicsmith/kernel-store";
-import { type PreparedCase, readOwedFile } from "@civicsmith/slice-case-preparation";
+import { type OwnersLooks, type PreparedCase, readOwedFile } from "@civicsmith/slice-case-preparation";
 import {
   abandonCarrying,
   beginCarrying,
@@ -18,7 +18,7 @@ import {
 } from "@civicsmith/slice-publication";
 import { type Fault, FILE_GONE, faultOf, LATER, ofPrepared } from "./faults.ts";
 import { fileNow, filesIn, keepPlace, moveFile, othersWith } from "./files.ts";
-import { asItIs, type Signing, signingsOf, standsOf, whyOver } from "./signings.ts";
+import { asItIs, looksAt, type Signing, signingsOf, standsOf, whyOver } from "./signings.ts";
 import type { FileEvent, State } from "./state.ts";
 import { accept } from "./values.ts";
 
@@ -41,17 +41,20 @@ const EMPTY = sha256(new Uint8Array(0));
 /** What came of carrying: all are held; there is more than one call may carry; the signing is `publishing` no more; or
  *  what stood in the way. */
 export type CarriedAll = "held" | "more" | "ended" | Fault;
-/** What a call has carried so far, over every round of it. */
+/** What a call has carried so far, over every round of it, and the owners' looks that it goes by: they are taken anew before
+ *  the edition is published. */
 export type Call = {
   bytes: number;
   files: number;
   asks: number;
   readonly from: number;
   readonly begun: Map<string, number>;
+  readonly looks: OwnersLooks;
 };
-export const callNow = (state: State): Call => ({
+export const callNow = async (state: State, { project }: Signing): Promise<Call> => ({
   ...{ bytes: 0, files: 0, asks: 0 },
   ...{ from: state.given.clock.now(), begun: new Map() },
+  looks: await looksAt(state, project),
 });
 /** Whether a call may still ask for every file of the case, as making the edition ready does, and counts that. */
 export function mayMakeReady(call: Call, cleared: ClearedEdition): boolean {
@@ -62,10 +65,10 @@ const isSpent = (state: State, call: Call): boolean =>
   call.files >= FILES_A_CALL || call.bytes + PART > BYTES_A_CALL || state.given.clock.now() - call.from >= CARRIES_FOR;
 
 /** Whether the signing may still be gone on with, asked before each file and each part. */
-function mayGoOn(state: State, signing: Signing): "ended" | Fault | null {
+function mayGoOn(state: State, signing: Signing, { looks }: Call): "ended" | Fault | null {
   const stands = standsOf(state, asItIs(state, signing));
   if (stands.is !== "publishing") return "ended";
-  const over = whyOver(state, signing, stands.until);
+  const over = whyOver(state, signing, stands.until, looks);
   return over === null ? null : faultOf(over);
 }
 const move = (
@@ -100,7 +103,7 @@ export async function carryFiles(
     const next = left.filter(({ digest }) => begun(digest) < BEGUN_A_CALL);
     if (next.length === 0) return "more";
     for (const { digest } of next) {
-      const stopped = mayGoOn(state, signing);
+      const stopped = mayGoOn(state, signing, call);
       if (stopped !== null) return stopped;
       if (isSpent(state, call)) return "more";
       const file = owed.get(digest);
@@ -162,7 +165,7 @@ async function putFile(
     size = read.value.size;
     call.bytes += bytes.length;
     call.asks += 2;
-    const stopped = mayGoOn(state, signing);
+    const stopped = mayGoOn(state, signing, call);
     if (stopped !== null) return stopped;
     if (upload === null && size <= PART) {
       const put = await carryFile(publication, cleared, digest, bytes);
@@ -174,7 +177,7 @@ async function putFile(
       if (begun.value === null) return held();
       upload = begun.value;
       if (!(await keep(state, ctx, signing, digest, size, upload))) return "ended";
-      const since = mayGoOn(state, signing);
+      const since = mayGoOn(state, signing, call);
       if (since !== null) return since;
     }
     const put = await carryPart(publication, upload, bytes);

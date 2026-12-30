@@ -11,13 +11,13 @@ import {
 } from "@civicsmith/kernel-notice";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type DraftHeld, draftReached } from "@civicsmith/slice-case-drafts";
-import { agreedCasesOf, heldStateOf, prepareCase } from "@civicsmith/slice-case-preparation";
+import { agreedCasesOf, heldStateOf, type OwnersLooks, prepareCase } from "@civicsmith/slice-case-preparation";
 import { editionsOf } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { askingsFor } from "./asking.ts";
 import { PACKAGE_NAME, signCase } from "./declare.ts";
 import { positionIn } from "./door.ts";
-import { isAgreed, ofPreparation, reasonTold, type Signing, signingsOf } from "./signings.ts";
+import { isAgreed, looksAt, ofPreparation, reasonTold, type Signing, signingsOf } from "./signings.ts";
 import type { State } from "./state.ts";
 import { accept, must } from "./values.ts";
 
@@ -107,14 +107,14 @@ function stoppedOf(state: State, project: Id<string>): readonly Signing[] {
   );
 }
 // canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
-function stoppedItem(state: State, ctx: CallContext, signing: Signing): readonly Told[] {
+function stoppedItem(state: State, ctx: CallContext, signing: Signing, looks: OwnersLooks | null): readonly Told[] {
   const { project, preparation, place, as, stoppedAt } = signing;
   const draft = draftReached(state.given.caseDrafts, ctx, project, signing.draft);
   if (!draft.ok || stoppedAt === null) return [];
   const values = { edition: as.edition };
   const on = { kind: PREPARED, id: preparation };
   const mayBeSigned =
-    heldStateOf(state.given.preparing, project, preparation)?.is === "held" && isAgreed(state, signing, null);
+    heldStateOf(state.given.preparing, project, preparation)?.is === "held" && isAgreed(state, signing, null, looks);
   const item: Item<C.NotPublishedCode> = {
     ...common(draft.value, stoppedAt),
     kind: STOPPED,
@@ -142,8 +142,8 @@ function askedItem({ asking, draft }: ReturnType<typeof askingsFor>[number]): To
 
 /** The cases that the caller prepared and every other owner asked has agreed to, each until it is signed after that. */
 // canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
-const agreedItems = (state: State, ctx: CallContext, project: Id<string>): readonly Told[] =>
-  agreedCasesOf(state.given.preparing, project, ctx.caller).flatMap(({ preparation, draft: of, as, at }) => {
+const agreedItems = async (state: State, ctx: CallContext, project: Id<string>): Promise<readonly Told[]> =>
+  (await agreedCasesOf(state.given.preparing, project, ctx.caller)).flatMap(({ preparation, draft: of, as, at }) => {
     const [signed] = ofPreparation(state, { project, preparation });
     if (signed !== undefined && compareInstants(signed.signedAt, at) >= 0) return [];
     const draft = draftReached(state.given.caseDrafts, ctx, project, of);
@@ -169,14 +169,19 @@ export const producer = (state: State): ItemProducerSpec => ({
   name: "case_signing",
   raises: CASE_SIGNING_ITEMS,
   async read(ctx, after, limit) {
-    const told = state.given
-      .everyProject()
-      .filter((project: Id<string>) => positionIn(state, ctx, project) !== null)
-      .flatMap((project: Id<string>) => [
-        ...stoppedOf(state, project).flatMap((signing) => stoppedItem(state, ctx, signing)),
+    const all: Told[] = [];
+    for (const project of state.given.everyProject()) {
+      const looks = stoppedOf(state, project).length > 0 ? await looksAt(state, project) : null;
+      const agreed = positionIn(state, ctx, project) === "owner" ? await agreedItems(state, ctx, project) : [];
+      // Asked again after those waits.
+      if (positionIn(state, ctx, project) === null) continue;
+      all.push(
+        ...stoppedOf(state, project).flatMap((signing) => stoppedItem(state, ctx, signing, looks)),
         ...askingsFor(state, ctx, project).map(askedItem),
-        ...(positionIn(state, ctx, project) === "owner" ? agreedItems(state, ctx, project) : []),
-      ])
+        ...(positionIn(state, ctx, project) === "owner" ? agreed : []),
+      );
+    }
+    const told = all
       .map((one: Told) => ({ place: placeOf(one), item: one.item }))
       .sort((a, b) => (a.place < b.place ? -1 : 1))
       .filter(({ place }) => after === null || place > after);

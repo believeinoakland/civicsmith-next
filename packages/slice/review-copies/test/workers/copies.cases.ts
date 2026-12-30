@@ -16,6 +16,8 @@ const missing = (check: Exclude<C.MissingCheck, "not_publishable">, given: Parti
   determination: null,
   outcome: null,
   axis: null,
+  exclusion: null,
+  contradiction: null,
   part: null,
   sentence: null,
   hour: null,
@@ -176,7 +178,7 @@ export const Cases = casesObject({
   "words that stand only within the evidence are said to be unshown while that is not drawn": async (state, env) => {
     const w = await world(state, env);
     const draft = await w.start();
-    const people = [{ key: null, name: "Ana Ruiz", basis: "act", beside: null, cites: [] }];
+    const people = [{ key: null, name: "Ana Ruiz", basis: "act", told: { is: "by_name" }, beside: null, cites: [] }];
     const disclosures = [{ says: "It is open.", of: { calculation: "CALC-1" } }];
     await w.write(draft, { people, disclosures });
     assert.deepEqual((await w.copy(draft)).copy.unshown, []);
@@ -189,6 +191,31 @@ export const Cases = casesObject({
     assert.deepEqual(copy.unshown, ["disclosures", "people"]);
     assert.equal(JSON.stringify(copy).includes("Ana Ruiz"), false);
   },
+
+  // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+  "a name kept inside stands in no words that leave, by whichever name the record has, and a member still sees them":
+    async (state, env) => {
+      const w = await world(state, env);
+      const draft = await w.start({ title: "What Tom Davis signed" });
+      const told = { is: "by_title", title: "the head of the department" } as const;
+      const people = [{ key: null, name: "Tom Davis", told, basis: "act", beside: null, cites: [] }];
+      await w.write(draft, { people, area: "Work that THOMAS DAVIS approved" });
+      const { copy } = await w.copy(draft);
+      assert.deepEqual(
+        [copy.words.title, copy.words.area],
+        ["What Tom Davis signed", "Work that THOMAS DAVIS approved"],
+      );
+      assert.deepEqual(
+        copy.covered.map(({ part, why }) => [part, why]),
+        [
+          ["title", "name_inside"],
+          ["area", "name_inside"],
+        ],
+      );
+      const saved = await w.done("ann", C.exportReviewCopy, { project: TIPS, draft, credit: null, told: LEAVES });
+      const { title, area } = saved.file.copy.words;
+      assert.deepEqual([title, area], [`What ${C.COVER_MARK} signed`, `Work that ${C.COVER_MARK} approved`]);
+    },
 
   // canon:18rb1g — The marker that says a piece of work is complete is written last
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
