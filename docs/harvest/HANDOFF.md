@@ -6,7 +6,7 @@
 >
 > **Gather first, then run once.** Four suites ran twice on 30 December (`slice/docket`, `slice/case-document`, `tool/case-checker`, `slice/case-checks` in part): their own new tests were wrong, and the round began before the last reading of a package beneath them was over. Bob was told. So every last reading and every mend, beneath a package too, is gathered before its one run, and a new test is read line by line against the code first. New cases go into a small test file of their own, which runs first by `once`, after its type check; the package's other files run once it is green, and a file that passed counts by itself (`tools/build-cache/README.md`). No made-up value in a test is cast past its type. `runs/worker.md` says it all at its head.
 
-As of 30 December 2026, 02:35 UTC, by Port #34 (`session_012hdw2SVp9dCjskWunwVqj8`, depth 28), for **Port #35, depth 29**, which Port #34 starts itself (item [1137](rulings/1137.md)). **This is one page, replaced whole each time;** never add a second "Now" section. It carries where the work stands and the queue, and no rule of process (488).
+As of 30 December 2026, 02:22 UTC, by Port #34 (`session_012hdw2SVp9dCjskWunwVqj8`, depth 28), for **Port #35, depth 29**, which Port #34 starts itself (item [1137](rulings/1137.md)). **This is one page, replaced whole each time;** never add a second "Now" section. It carries where the work stands and the queue, and no rule of process (488).
 
 **Bob's word for the work,** typed to Port #30 on 29 December 2026, 02:27 UTC: "Under the guidelines provided in your last prompt, continue Civicsmith development, including the porting process and addressing the many notices that have built up since the last Port session ran." What it covers: item [1160](rulings/1160.md). Questions go into the viewer, and the work that doesn't hang on one goes on (item [1138](rulings/1138.md)).
 
@@ -30,9 +30,9 @@ His words, and how each was read, stand in the rulings; read those before you bu
 **`claude/ui-action`, `5f66e0bf18`, read to the end.** It holds `claude/br-joint-35` (`9692f911be`), which is the half of item [1157](rulings/1157.md) in the case (`act-named` B); item 1247, every owner agrees before one signs (notices unit 14a); and item 1250, a docket's public documents and what was set aside. On these stand the action screens, item 1251. **Port B's unit 8b goes on top:** `claude/sm-b14-binds`, item 1240, with the gate of 5c that keeps a frozen table's figures out of a case. No suite has run on any of it, on purpose.
 
 1. **8b is in it,** at `2a9b661158`, with `main` of 02:10 UTC. What was settled by hand in code (`2fda3afa8c`: `pins.ts`, `act-told.ts`, `for-cases.ts`) was read by Port #34 and is sound; the shortened comments of the contract of `slice/determinations`, in the same commit, were read by nobody else.
-2. **Wait** for Port B's pull request **1287** to be on `main`. Its `ci` had failed at 02:30 UTC, and Port B #15 mends it. Then take `main` in, read what of 1287 meets the joint, and do typecheck, biome and `package-keys` again.
+2. **Wait** for Port B's pull request **1287** to be on `main`. Its `ci` failed at 02:11 UTC in `substrate/analysis` alone, by one cause; Port B mends it (`PORT-B-HANDOVER.md`, 1). Then take `main` in, read what of 1287 meets the joint, and do typecheck, biome and `package-keys` again.
 3. **Run once,** by the one list in `units/screens-action/left.md`: each package once.
-4. **Open and merge** with `units/screens-action/body.md` and `ids.txt` (73 notices, 8b's among them; `n98e54kzd` and `nzaxfgg19` stay open). Tell Arch, with the items and the entries under "For the canon", and Port B #15.
+4. **Open and merge** with `units/screens-action/body.md` and `ids.txt` (73 notices, 8b's among them; `n98e54kzd` and `nzaxfgg19` stay open). Tell Arch, with the items and the entries under "For the canon", and Port B.
 
 Once it is on `main`, a project with several active owners can publish nothing until **14b** brings the page on which they agree.
 
@@ -190,4 +190,4 @@ The decisions of Ports #23 to #29 stand in the rulings up to [1082](rulings/1082
 | The limit on whole checks | `runs/pnpm-limit-p24.sh`: copy it to `/root/.local/bin/pnpm`, executable, with the real pnpm in its line `R=` |
 | Bob's two private pages | Port state, slug `69a1e05e-cf29-4a3a-99bf-0dfa51148fac`; the AI model map, slug `f4c0fa5b-7363-4d4e-a7f7-437e2b126d91`. How each is updated: `units/pages/left.md`, and [`port-state-notes.md`](port-state-notes.md) |
 | Arch, the discussion session | Arch #33, `session_012hdw2UzW88ENrdk9TnxQ8e`, or whom [`ARCH-HANDOFF.md`](ARCH-HANDOFF.md) names. It numbers decisions, folds, and orders the merges: ask it for a number for each merge with code, and send one line at each merge with the entries to fold |
-| The second session | Port B #15, `session_012hdw2UEJ4bUswfZ7GAjX6o`, or whom [`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md) names. Short messages about which files are whose, and what has landed, go straight to it, as Arch asked; all else through Arch |
+| The second session | Port B #16, whom Bob starts (`list_sessions` shows it; Port B #15 has stopped); or whom [`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md) names. Short messages about which files are whose, and what has landed, go straight to it, as Arch asked; all else through Arch |
