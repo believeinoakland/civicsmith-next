@@ -10,7 +10,7 @@ Each body's lines upward are read once, at the instant counted from, by the call
 ## The answer: no new form
 `dueDate` keeps its type. `found/civil-time` gives the codes, as it does `anchor_postponed`, which it doesn't answer itself either:
 - note `office_lines_open` (`from`, `to`): the counts give several days. `due` is then `{ candidates: [first, last] }`, as for every other doubt, so overdue, "possibly overdue", reminders, files and screens do right with it already.
-- note `office_lines_unknown`: one of the *others* gives no day, or one with no end, since its closed days aren't held. The day by the rest stands, and this is said.
+- note `office_lines_unknown`: one of the *others* gives no day, or one with no end, since its closed days aren't held. The date then runs from the first day by the rest and has no end, so nothing is overdue by it (changed by the reader, findings.md 1).
 - reason `office_lines_unread`: the walk above, 3.
 - reason `office_bodies_alike` (`offices`): 4. Till now it said "the office's closed days can't be read just now", which was false.
 
@@ -18,7 +18,7 @@ How counts are put together (src/ways-counted.ts, new): the same day by all stan
 
 `governingLines`: the lines of every way counted, and of an unread walk those gone by up to there.
 
-So an answer is never earlier than today's, and is silent where it wasn't only for an unread walk.
+So an answer is never earlier than today's. It is silent where it wasn't only for an unread walk, and comes overdue no more where the last day isn't known.
 
 ## `substrate/obligations`
 Each reading's day is already counted by the lines it sees (1292), and kept with `governingLines`; both now carry the other ways. Between the days an occurrence is "undetermined" (`due_between_days`); after the last, overdue. A change recorded while the days are two has `derivation.dueDate` null, as for every uncertain day.

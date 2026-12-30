@@ -34,3 +34,10 @@
 - 14:30 1296 READ TO THE END 0a4afc4301; br-case-words febe5bdbfc (both by Port #38, sound): both INTO joint 39. Joint head 2c77fa76a3 (norms alone judges ends). STARTED: 1299 = U9 on claude/br-words-9.
 - 14:30 JOINT 39 fourth reading 1561e7b03d 2c77fa76a3 (one judge of ends). STARTED: its LANDER: reads those two, joins br-own-words, br-case-words, br-contra-words, br-words-gone, br-low-flaws, stops before the first run; Port #38 reads its merges, then it runs (tell Arch: freeze).
 - 14:31 1295 BUILT claude/br-due-lines 25b86714fe. STARTED: its reader. For the SECOND JOINT (40): 1295, 1297 (standsOn), 1298, 1299, U6 (nagh8xrps nb0k0387x), U7 (n3d4cwks4), U10, U11, U12 as ready.
+- 14:43 1298 BUILT claude/br-words-8 dc5c5a66bc. STARTED: its reader (weighs: an AI's question expunged takes members' work with it?).
+- 14:45 1295 FIRST READING 4d172d8cdd: reading 1 TURNED ROUND (a date whose closed days without the doubtful line aren't known has no last day: undetermined, told once, never overdue). STARTED: second reader. Tell Arch this reading with the merge.
+- 14:50 1299 BUILT claude/br-words-9 c7e7fd4f71; flaw n8ycqs9v9 raised (slice/standing-acts). STARTED: its reader.
+- 14:51 JOINT 39 JOINED 3d759f6d8e, read by Port #38, sound; 34 ids; Arch asked to freeze main. RUNS BEGUN (31 suites) by its lander, who then opens the PR. Then merge26.sh with ids-final.txt; then raise anew nh7pw2jv2's second flaw and notice-type1.md (left.md). Next free number 1300.
+- 14:52 1298 FIRST READING 8f62877dc7. DECIDED by Port #38: members' work keeps the QUESTION, not the AI's words; words stay the AI's until expressly taken up (who sees what first). STARTED: worker who builds that and reads the three commits.
+- 14:53 1295 READ TO THE END 0d8e08b72b (last two by Port #38, sound). JOINT 40 begun: claude/br-joint-40 = joint 39 (3d759f6d8e) + br-due-lines. STARTED there: 1297.
+- 14:57 1299 FIRST READING bfc44a8931 (n8ycqs9v9 closed with it). STARTED: second reader.
