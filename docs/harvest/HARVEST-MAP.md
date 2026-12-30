@@ -2164,6 +2164,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1306** [No Port session starts until the protocol with the Assistant's AIs is settled](rulings/1306.md). 30 December, Bob
 - **1307** [What the talk on the protocol with the Assistant's AIs aims at](rulings/1307.md). 30 December, Bob
 - **1308** [Anthropic allows Civicsmith's members to sign in directly with their own Claude subscription](rulings/1308.md). 30 December, Bob
+- **1309** [Nobody needs to contact Anthropic, or get anything in writing from it, to use a Claude subscription](rulings/1309.md). 30 December, Bob
 
 ### Leaning, not yet firm
 
