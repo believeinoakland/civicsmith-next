@@ -1,7 +1,7 @@
 // What exploring found for a question: each find with the machine's judgment of it, which is a signal and no grade, and
 // setting one aside.
 
-import { codeWord, itemKindWords } from "@civicsmith/edge-words";
+import { codeWord, itemKindWords, type WordKey } from "@civicsmith/edge-words";
 import {
   act,
   field,
@@ -23,11 +23,13 @@ import { type Known, space } from "./parts.ts";
 export type Finds = Answer<"finds">;
 type Find = Finds["items"][number];
 
-/** What the item of a find says of how it bears: the same words here as in the reader's queue. */
-const OFFERED = itemKindWords({
-  name: "find_offered",
-  says: ["supports", "cuts_against", "unclear"],
-} as unknown as Parameters<typeof itemKindWords>[0]);
+/** What the item of a find says of how it bears: the same words here as in the reader's queue. They are asked for as it is
+ *  drawn, since in a browser they come after the page. */
+const bearingSaid = (bears: Find["signal"]["bears"]): WordKey | null =>
+  itemKindWords({
+    name: "find_offered",
+    says: ["supports", "cuts_against", "unclear"],
+  } as unknown as Parameters<typeof itemKindWords>[0])?.says(bears) ?? null;
 
 /** What was found for the question, the newest first, whichever way it bears. */
 // canon:zq7qze — The system's judgment of a find is a labeled signal, never a grade, a stored score or a ranking
@@ -48,7 +50,7 @@ export const findsShown = (
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 function findRow({ find, found, heldLater, signal, at }: Find, names: Names, known: Known): View {
   const why = `aside-${find}`;
-  const signals = OFFERED?.says(signal.bears) ?? null;
+  const signals = bearingSaid(signal.bears);
   return row({
     key: find,
     mark: hint(
