@@ -47,9 +47,11 @@ export type Step = {
   readonly trip: string | null;
 };
 /** A wizard as it is shown: `starts` is the screen where it is offered, and `begins` the step, from 1, at which the guide
- *  takes it up, each `null` where it has none. */
+ *  takes it up, each `null` where it has none; `isTeams`, that its words are a member's or another team's, and not
+ *  Civicsmith's. */
 export type Wizard = {
   readonly wizard: string;
+  readonly isTeams: boolean;
   readonly name: View;
   readonly starts: string | null;
   readonly begins: number | null;
@@ -58,6 +60,7 @@ export type Wizard = {
 
 const ofLibrary = ({ wizard, name, starts, begins, steps }: LibraryWizard): Wizard => ({
   wizard,
+  isTeams: false,
   name: said(name),
   starts,
   begins,
@@ -81,6 +84,7 @@ export const ofTeam = (
   tripsGone: ScriptInUse["tripsGone"] = [],
 ): Wizard => ({
   wizard: script,
+  isTeams: true,
   name: written(body.name),
   starts: body.steps[0]?.screen ?? null,
   begins: 1,

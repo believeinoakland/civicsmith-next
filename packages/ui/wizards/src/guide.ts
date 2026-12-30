@@ -161,6 +161,7 @@ function walking(view: GuideView, walk: Walk): View {
       ],
       words: step.what ?? wizard.name,
       says: [
+        wizard.isTeams ? small(said("screen.wizards.teams-words")) : null,
         step.why === null ? null : layout("note", strong(said("screen.wizards.why")), called(" "), step.why),
         from === null ? null : small(nameIn("screen.wizards.back-to", from.wizard.name)),
         view.memory.recording === null ? null : small(said("screen.wizards.recording-too")),
@@ -226,13 +227,16 @@ const offering = (view: GuideView, screen: string, from: Pick<Walker, "through" 
       strong(said("screen.wizards.offered")),
       layout(
         "sheet",
-        ...from.through(screen).map(({ wizard, name }) => {
+        ...from.through(screen).map(({ wizard, name, isTeams }) => {
           const count = view.memory.times.get(wizard);
           return row({
             key: wizard,
             mark: withIcon("wizard"),
             words: strong(name),
-            ...(count === undefined ? {} : { beneath: said(timesSaid(count)) }),
+            beneath: [
+              isTeams ? said("screen.wizards.team") : null,
+              count === undefined ? null : said(timesSaid(count)),
+            ],
             end: press({
               key: wizard,
               label: "screen.wizards.start",
@@ -274,12 +278,16 @@ function recorded({ n, onto, steps }: Recording): View {
         ? empty("screen.wizards.recording-none")
         : layout(
             "sheet",
-            ...steps.map(({ screen, act: pressed, n: step }) => {
+            ...steps.map(({ screen, act: pressed, n: step }, at) => {
               const page = screenNamed(screen);
               const does = pressed === null ? null : actNamed(pressed);
               return row({
                 key: String(step),
-                words: strong(page === null ? called(screen) : said(page)),
+                // A refusal names the step at fault by its number.
+                words: strong(
+                  said({ key: "screen.wizards.step-at", values: { step: at + 1 } }),
+                  page === null ? called(screen) : said(page),
+                ),
                 beneath: does === null ? said("screen.wizards.only-looks") : said(does),
                 end: press({
                   key: String(step),

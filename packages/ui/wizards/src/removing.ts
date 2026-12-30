@@ -28,6 +28,7 @@ const GROUNDS = ["unlawful_to_hold", "confidential", "court_order", "lawful_dema
 type Removed = Taken<"expungeScriptWords">;
 const EVERY = "every";
 const BY_ACT = "act-";
+const BY_VERSION = "version-";
 
 const line = (name: string, label: Phrase): View => field({ name, label, takes: "line" });
 /** The ground as the fields give it, or what is missing of it. */
@@ -44,12 +45,12 @@ function groundOf(is: Ground | null, { typed }: Given): { readonly ground: Remov
       : { ground: { ground: is, demandKind: given("kind"), demand: given("demand") } };
   return { ground: { ground: is } };
 }
-const itemOf = (script: string, version: number, what: string): Removed["item"] =>
+const itemOf = (script: string, what: string): Removed["item"] =>
   what === EVERY
     ? { script, version: null }
     : what.startsWith(BY_ACT)
       ? { script, act: Number(what.slice(BY_ACT.length)) }
-      : { script, version };
+      : { script, version: Number(what.slice(BY_VERSION.length)) };
 
 /** What else may say the same, each to be looked at by itself. */
 function alsoHeld(stillHeld: NonNullable<Memory["stillHeld"]>): View {
@@ -71,7 +72,7 @@ function alsoHeld(stillHeld: NonNullable<Memory["stillHeld"]>): View {
 
 /** The form for it, `null` where no words of it are left. */
 export function removing(
-  { memory: { what, ground, stillHeld }, remember }: WizardsView,
+  { memory: { what: chosen, ground, stillHeld }, remember }: WizardsView,
   { script, version, newest, body }: Script,
   acts: Answer<"scriptHistory">["items"],
 ): View | null {
@@ -79,7 +80,12 @@ export function removing(
   const all: readonly Choice[] = [
     ...(body === null
       ? []
-      : [{ value: "version", words: said({ key: "screen.wizards.remove-version", values: { version } }) }]),
+      : [
+          {
+            value: `${BY_VERSION}${version}`,
+            words: said({ key: "screen.wizards.remove-version", values: { version } }),
+          },
+        ]),
     ...(newest === 1 ? [] : [{ value: EVERY, words: said("screen.wizards.remove-every") }]),
     ...reasons.map(({ n, did, reason }) => ({
       value: `${BY_ACT}${n}`,
@@ -91,6 +97,8 @@ export function removing(
       ),
     })),
   ];
+  // What was chosen counts only while it is before the member: the page may read another version or other acts since.
+  const what = all.some(({ value }) => value === chosen) ? chosen : null;
   if (all.length === 0) return stillHeld === null ? null : alsoHeld(stillHeld);
   return fold(
     "removing",
@@ -127,7 +135,7 @@ export function removing(
           args: (given) => {
             if (what === null) return { missing: "screen.wizards.remove-needed" };
             const why = groundOf(ground, given);
-            return "missing" in why ? why : { item: itemOf(script, version, what), ...why };
+            return "missing" in why ? why : { item: itemOf(script, what), ...why };
           },
           then: ({ written }) => remember({ what: null, ground: null, stillHeld: written.stillHeld }),
         }),

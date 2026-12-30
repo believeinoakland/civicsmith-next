@@ -48,11 +48,11 @@ const by = (who: string, at: string): View =>
 const versionSaid = (version: number): View => said({ key: "screen.wizards.version", values: { version } });
 
 /** Whether a copy of one of Civicsmith's own was made of the text that this release has. The steps are compared as they are
- *  said, whatever the order of their parts. */
+ *  said, whatever the order of their parts, and not its name, which a copy may have been given anew. */
 function isAsShipped(wizard: string, body: Script["body"]): boolean {
   const now = libraryTexts().find((one) => one.wizard === wizard)?.body;
-  const told = ({ name, steps }: NonNullable<Script["body"]>): string =>
-    JSON.stringify([name, steps.map(({ screen, act: does, what, why, trip }) => [screen, does, what, why, trip])]);
+  const told = ({ steps }: NonNullable<Script["body"]>): string =>
+    JSON.stringify(steps.map(({ screen, act: does, what, why, trip }) => [screen, does, what, why, trip]));
   return now !== undefined && body !== null && told(now) === told(body);
 }
 
@@ -194,10 +194,12 @@ function givingAway({ memory: { file }, remember }: WizardsView, { script, versi
         act(OPS.shareScript, {
           on: script,
           args: ({ reason }) => ({ script, version, reason }),
-          then: ({ written: given }) => remember({ file: given.file }),
+          then: ({ written: given }) => remember({ file: { version, text: given.file } }),
         }),
       ),
-      file === null ? null : [small(said("screen.wizards.share-send")), toKeep({ text: file, file: "wizard.json" })],
+      file?.version !== version
+        ? null
+        : [small(said("screen.wizards.share-send")), toKeep({ text: file.text, file: "wizard.json" })],
     ),
   );
 }
@@ -241,7 +243,7 @@ function acting(view: WizardsView, one: Script, isTheirs: boolean): View | null 
           means: "screen.wizards.revise-means",
           // What a recording still needs is its words.
           ...(faults.length > 0 && { tone: "primary" as const }),
-          does: () => view.remember({ revising: revisingOf(body) }),
+          does: () => view.remember({ revising: revisingOf(one, body) }),
         }),
     records(null, { script, name: body?.name ?? "" }, "screen.wizards.record-again"),
     body === null
@@ -258,9 +260,11 @@ function acting(view: WizardsView, one: Script, isTheirs: boolean): View | null 
 function notOffered({ body, faults, state: stands, used }: Script, isTheirs: boolean): Phrase | null {
   if (body === null) return "screen.wizards.words-gone";
   if (isTheirs) return "screen.wizards.theirs";
-  if (faults.length > 0)
-    return stands === "in_use" && used === "now" ? "screen.wizards.broken" : "screen.wizards.not-whole";
-  return stands === "in_use" ? (used === "now" ? null : "screen.wizards.other-in-use") : "screen.wizards.not-in-use";
+  // One in use is offered though a side trip of it leads nowhere now: the guide passes over that.
+  if (stands === "in_use" && used === "now")
+    return faults.some(({ code }) => !code.startsWith("trip_")) ? "screen.wizards.broken" : null;
+  if (faults.length > 0) return "screen.wizards.not-whole";
+  return stands === "in_use" ? "screen.wizards.other-in-use" : "screen.wizards.not-in-use";
 }
 
 export function teamsWhole(view: WizardsView, reading: Reading<Script>): View {
@@ -311,7 +315,7 @@ export function teamsWhole(view: WizardsView, reading: Reading<Script>): View {
         says === null ? null : small(said(says)),
       ),
       revising !== null && body !== null
-        ? revisingForm(view, one, body, revising)
+        ? revisingForm(view, one, revising)
         : together(acting(view, one, isTheirs), wizard === null ? null : stepsShown(wizard.steps, wrong)),
       contributes(view) &&
         revising === null &&

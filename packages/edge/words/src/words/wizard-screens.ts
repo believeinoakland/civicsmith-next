@@ -533,7 +533,13 @@ export const WIZARD_SCREEN_WORDS = {
   "screen.wizards.required": { en: "Every team has this one." },
   "screen.wizards.revise": { en: "Change what it says" },
   "screen.wizards.revise-means": { en: "Opens its name and the words of each step, to be saved as a new version." },
+  "screen.wizards.revised-meanwhile": {
+    en: "Somebody saved a newer version while you wrote, so yours isn't saved yet. Press again to save it all the same.",
+  },
   "screen.wizards.revising": { en: "What the new version says" },
+  "screen.wizards.revising-newer": {
+    en: "You are changing version {version}, and version {newest} is there already. What you save has nothing of what was changed in it. Every version stays, to be read.",
+  },
   "screen.wizards.revising-says": {
     en: "Every member can read what you write here, and so can another team, if a member gives them this wizard. Say what a step is and why it is needed. What to conclude is for whoever walks it.",
     protected: true,
@@ -697,6 +703,7 @@ export const WIZARD_SCREEN_WORDS = {
   "screen.wizards.team-none": {
     en: "None yet. Record one, or copy one of Civicsmith's from its page and change the copy.",
   },
+  "screen.wizards.teams-words": { en: "A wizard of your team's. What it says is its maker's, and not Civicsmith's." },
   "screen.wizards.theirs": {
     en: "Another team made this. Read each step first. Once a member approves it, your team can put it in use and change it.",
   },
@@ -740,6 +747,7 @@ export const WIZARD_SCREEN_WORDS = {
   },
   "screen.wizards.title": { en: "Wizards" },
   "screen.wizards.trip": { en: "This step can take you through" },
+  "screen.wizards.trip-kept": { en: "The one it leads through now" },
   "screen.wizards.trip-means": { en: "Takes you through it, and brings you back to this step. Next passes over it." },
   "screen.wizards.trip-none": { en: "None" },
   "screen.wizards.trip-through": { en: "Another wizard this step can lead through" },

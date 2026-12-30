@@ -129,6 +129,7 @@ export class Walker {
   #panel: ScreenDesk<Memory> | null = null;
   #now: Memory = BLANK;
   #count = 0;
+  #reads = 0;
 
   // ---- what it is told ----
 
@@ -186,6 +187,8 @@ export class Walker {
   offer(screen: string): void {
     this.#set({ offered: screen });
     this.#desk?.show(true);
+    // A colleague may have put one in use, or retired one, since.
+    void this.#read();
   }
   /** Closes that list; a walk or a recording that was under way stands behind it. */
   close(): void {
@@ -319,7 +322,10 @@ export class Walker {
   async #read(): Promise<void> {
     const panel = this.#panel;
     if (panel === null) return;
-    const isOver = (): boolean => this.#panel !== panel;
+    this.#reads += 1;
+    const reads = this.#reads;
+    // A later read knows better, whichever is answered first.
+    const isOver = (): boolean => this.#panel !== panel || this.#reads !== reads;
     const own = OWN.map(({ wizard }) => wizard);
     const counts = await panel.ask(look(OPS.timesFinished, { wizards: own }));
     if (isOver()) return;
