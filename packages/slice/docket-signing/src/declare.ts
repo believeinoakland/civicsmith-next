@@ -48,7 +48,12 @@ export const DOCKET_SIGNING_PACKAGE: PackageDeclaration<MeaningScope> = Object.f
 // ---- what an owner may ask to sign ----
 
 const editions = anyOf(ordinal, shaped({ through: ordinal }));
-const printed = orNull(shaped({ is: exactly("none", "covered", "to_cover", "private_list") }));
+const printed = orNull(
+  anyOf(
+    shaped({ is: exactly("none", "covered", "to_cover", "private_list") }),
+    shaped({ is: exactly("public"), where: anyOf(shaped({ address: text }), shaped({ office: text })) }),
+  ),
+);
 const drafted: Check = (value) => parseDraftMark(value).ok;
 /** The fields of each thing an owner signs, beside `place`, which names it. */
 const ASKED: Readonly<Record<C.EntryAsked["place"], Readonly<Record<string, Check>>>> = {

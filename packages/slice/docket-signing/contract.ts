@@ -645,8 +645,8 @@ export type PrepareRefused =
  *  - `supplied`: someone brought the file and it goes as they brought it, so that it may hold hidden details, such as
  *    who wrote it or where a photo was taken;
  *  - `cleaned`: which copy goes in place of the file, `null` where the file itself does;
- *  - `publicBy`: who said that anybody can get the photo that goes, and where, so that nothing in it is covered; `null`
- *    for anything else;
+ *  - `publicBy`: who said that anybody can get what goes, and where, so that nothing it tells of people keeps it back,
+ *    of the owner's own the owner who signs; `null` where the record shows that it was public, or nobody said so;
  *  - `printed`: what it prints of anyone's home, for a document of the team's own; `null` for a response and a
  *    statement, of which the filing says it (`HomeDetails`). */
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
@@ -845,7 +845,8 @@ export const withdrawEditions: Op<
  *  it is prepared and signed again. For a deletion, `destroyed` is when the last of what it removes was gone from the
  *  team's store, `null` until it is. `drafted` is the mark of what the owner said of a disclosure, where it began as a
  *  machine's draft, and `null` for anything else; a filing keeps its own. `printed` is what the owner said that the
- *  document of their own disclosure prints of anyone's home, and `null` for anything else, and for one that stopped.
+ *  document of their own disclosure prints of anyone's home, or `public`, that anybody can get it, where being told
+ *  before they sign and not kept; and `null` for anything else, and for one that stopped.
  *  `filing` is `null` too where the caller may not see it. `letIn` is, for a deletion of what was unlawful to hold,
  *  that an owner has since let it in again (`letMaterialIn`): why, `null` once that was expunged, who and when; it is
  *  `null` where none has, and for anything else. */
@@ -860,7 +861,7 @@ export type PlacingShown = {
   readonly place: EntryAsked["place"];
   readonly filing: FilingId | null;
   readonly drafted: DraftMark | null;
-  readonly printed: { readonly is: "none" | "covered" } | null;
+  readonly printed: { readonly is: HomeDetailsPrinted["is"] } | null;
   readonly letIn: { readonly reason: string | null; readonly by: Actor; readonly at: Instant } | null;
   readonly by: Actor;
   readonly signedAt: Instant;

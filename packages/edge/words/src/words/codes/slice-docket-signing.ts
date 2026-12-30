@@ -4,7 +4,7 @@ import type * as DocketSigning from "@civicsmith/slice-docket-signing";
 import { type AnswerOf, type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
 
 /** What a refusal tells as a fact of its own: which field it is about. The contract has no type of them. */
-type Told = "holder" | "material" | "origin" | "reason" | "says" | "why";
+type Told = "holder" | "material" | "origin" | "public_at" | "reason" | "says" | "why";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
@@ -27,8 +27,8 @@ type Met = Codes<
 /** Codes of other packages among them, by the vocabulary that has their words. */
 const ELSEWHERE = {
   content: ["A", "B", "C", "not_found", "undetermined"],
-  docket: ["origin", "reason", "says", "summary"],
-  "docket.home-details-printed": ["none", "covered"],
+  docket: ["origin", "public_at", "reason", "says", "summary"],
+  "docket.home-details-printed": ["none", "covered", "to_cover", "private_list", "public"],
 } as const satisfies Elsewhere<Met>;
 
 export const docketSigning = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>()(

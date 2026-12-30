@@ -158,9 +158,9 @@ import type {
 import type {
   DraftMark,
   OpenProposal,
-  OpenProposalsAsked,
   ProposalHeld,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   SettingAside,
   WorkHold,
@@ -1053,19 +1053,18 @@ export const proposeComparison: Op<
   | WordsAccuse,
   "propose"
 > = comparing.proposeComparison;
-/** Answers the comparisons no member has drawn on or set aside that name nothing the call may not see. */
+/** Answers the comparisons no member has drawn on or set aside, or with `aside` those set aside, that name nothing the
+ *  call may not see; by `about`, those alone for projects named. One whose words were expunged is in neither. */
 // canon:3c03sk — Proposal
-export const openComparisons: Op<
-  OpenProposalsAsked,
-  readonly OpenProposal<ComparisonShown>[],
-  ArgumentsMalformed,
-  "look"
-> = comparing.openComparisons;
-/** The comparison is not held, was set aside or drawn on already, is of another project, event or office than the
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const openComparisons: Op<ProposalsAsked, readonly OpenProposal<ComparisonShown>[], ArgumentsMalformed, "look"> =
+  comparing.openComparisons;
+/** The comparison is not held, was drawn on already, or set aside where the act is to set it aside, is of another project, event or office than the
  *  determination, or names something the call may not see; all alike. */
 export type ComparisonUnknown = "comparison_unknown";
-/** Takes a comparison and why, or `null`, and sets it aside for good. A determination takes one up by naming it, and
- *  the record keeps which. Rung: terminal. */
+/** Takes a comparison and why, or `null`, and sets it aside: it is open no more, and stands apart with who set it
+ *  aside, when and why. A determination takes one up, set aside or not, by naming it, and the record keeps which. Rung:
+ *  reversible. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const setComparisonAside: Op<
   SettingAside,

@@ -91,7 +91,9 @@ type Picked = { readonly id: string; readonly name: string };
 /** The choices and the words that stand in a form to begin with. */
 export type Begins = {
   readonly chosen: Chosen;
-  readonly starts: Partial<Record<"name" | "received" | "origin" | "summary" | "says" | "on" | "note", string>>;
+  readonly starts: Partial<
+    Record<"name" | "received" | "origin" | "summary" | "says" | "on" | "note" | "address" | "office", string>
+  >;
 };
 /** A filing being stated anew: what stood in the form named so as the member began, and the edition it was about; and
  *  which reading of it they save over, the same until they go on from what somebody else made of it. */

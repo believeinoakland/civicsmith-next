@@ -86,9 +86,9 @@ import type {
   Acceptance,
   DraftMark,
   OpenProposal,
-  OpenProposalsAsked,
   ProposalHeld,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   SettingAside,
   WorkHold,
@@ -964,22 +964,25 @@ export const askForDrafting: Op<
   "authored"
 > = askForDraftingImpl;
 
-/** Takes a project and what `kernel/work` asks of such a read, and answers the proposals no member has decided on, the
- *  oldest first. One that cites what the caller may not see is left out. */
+/** Takes a project and what `kernel/work` asks of such a read, and answers the proposals no member has decided on, or
+ *  with `aside` those set aside, the oldest first; by `about`, none unless it names this project. One that cites what
+ *  the caller may not see is left out, and one whose words were expunged. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export const openDraftings: Op<
-  OpenProposalsAsked & { readonly project: string },
+  ProposalsAsked & { readonly project: string },
   readonly OpenProposal<Drafting>[],
   ArgumentsMalformed | ProjectUnknown,
   "look"
 > = openDraftingsImpl;
 
-/** No open proposal of that id is in the project, or the caller may not see all it names; or it is `flags`, which a
- *  member answers by changing the sentence. */
+/** No proposal of that id is in the project; it is taken up, or set aside where the act is to set it aside, or its words
+ *  were expunged; or the caller may not see all it names; or, to be taken up, it is `flags`, which a member answers by
+ *  changing the sentence. */
 export type DraftingUnknown = "drafting_unknown";
 
-/** Takes a proposal of words, how it is taken up and the stamp of the part it is for, and writes that part: as
+/** Takes a proposal of words, set aside or not, how it is taken up and the stamp of the part it is for, and writes that part: as
  *  proposed, edited, or in the member's own words in its place. The part is this member's from then on. Where the
  *  proposal was machine work, the part keeps that it began as a machine's draft and whether it was edited, save where
  *  they wrote their own; words sent as their own in which any sentence is one the machine proposed, word for word, keep
@@ -1005,7 +1008,8 @@ export const takeUpDrafting: Op<
   "authored"
 > = takeUpDraftingImpl;
 
-/** Takes a proposal, flags included, and why or `null`, and sets it aside for good. Rung: terminal. */
+/** Takes a proposal, flags included, and why or `null`, and sets it aside: it is open no more, and stands
+ *  apart with who set it aside, when and why, until a member takes it up. Rung: reversible. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const setDraftingAside: Op<
   SettingAside & { readonly project: string },

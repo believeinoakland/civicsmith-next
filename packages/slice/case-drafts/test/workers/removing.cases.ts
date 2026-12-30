@@ -97,6 +97,7 @@ export const Cases = casesObject({
     for (const one of [open, decided]) assert.deepEqual([await takeOut(one), await takeOut(one)], ["gone", nothing]);
     const asked = { project: TIPS, request: null, after: null, limit: 10 };
     assert.deepEqual(await w.done("bo", C.openDraftings, asked), []);
+    assert.deepEqual(await w.done("bo", C.openDraftings, { ...asked, aside: true }), []);
     noWordOf(state, "Vera Holt");
   },
 

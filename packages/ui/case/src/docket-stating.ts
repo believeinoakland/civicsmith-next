@@ -36,7 +36,7 @@ import type { Answer } from "./ops.ts";
 import { asked, choicesOf, formOf, line, missing, orNull, small, unreadSaid, valueIn } from "./parts.ts";
 
 /** The bounds of what is written here (`DOCKET_TEXT_MAX` of `slice/docket`). */
-const MOST = { reason: 2000, summary: 600, says: 2000, name: 200, origin: 500, note: 2000 } as const;
+const MOST = { reason: 2000, summary: 600, says: 2000, name: 200, origin: 500, note: 2000, office: 500 } as const;
 const KINDS = ["response", "statement", "reaction", "outcome", "disclosure"] as const satisfies readonly FilingKind[];
 const WHO = ["subject", "holder", "other"] as const;
 type Who = (typeof WHO)[number];
@@ -309,20 +309,49 @@ function fromOutside(view: DocketView, preset: Preset, kind: FilingKind): readon
   ];
 }
 
-/** What a document of the team's own prints of where a person lives, by the member's reading. */
+type Where = Extract<HomeDetailsPrinted, { readonly is: "public" }>["where"];
+export const gotAt = (where: Where): string => ("address" in where ? where.address : where.office);
+/** What a document of the team's own prints of where a person lives, by the member's reading; or where anybody can get it,
+ *  so that nothing it prints holds it. */
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const printedField = (view: DocketView, preset: Preset): View =>
-  pick(view, preset, "printed", {
-    label: "screen.docket.printed",
-    help: "screen.docket.printed-help",
-    one: (["none", "covered", "to_cover", "private_list"] as const).map((value) => ({
-      value,
-      words: said(codeWord("docket.home-details-printed", value)),
-    })),
+  together(
+    pick(view, preset, "printed", {
+      label: "screen.docket.printed",
+      help: "screen.docket.printed-help",
+      one: (["none", "covered", "to_cover", "private_list", "public"] as const).map((value) => ({
+        value,
+        words: said(codeWord("docket.home-details-printed", value)),
+      })),
+    }),
+    ...(chosenAt(view, preset).printed === "public"
+      ? [
+          placeField(view, preset, "address", "screen.case.home-public-at", "screen.case.home-public-at-help"),
+          placeField(view, preset, "office", "screen.case.home-public-office"),
+        ]
+      : []),
+  );
+const placeField = (view: DocketView, preset: Preset, what: "address" | "office", label: Phrase, help?: Phrase): View =>
+  field({
+    name: nameOf(view, preset, what),
+    label,
+    ...(help !== undefined && { help }),
+    takes: "line",
+    ...(what === "office" && { most: MOST.office }),
+    ...(preset.starts?.[what] !== undefined && { starts: preset.starts[what] }),
   });
-export const printedIn = (view: DocketView, preset: Preset): HomeDetailsPrinted | null => {
+/** What was chosen of it, `null` for nothing yet; an address goes before an office. */
+export const printedIn = (view: DocketView, preset: Preset, { typed }: Given): HomeDetailsPrinted | null | Missing => {
   const is = chosenAt(view, preset).printed;
-  return is === "none" || is === "covered" || is === "to_cover" || is === "private_list" ? { is } : null;
+  if (is === "none" || is === "covered" || is === "to_cover" || is === "private_list") return { is };
+  if (is !== "public") return null;
+  const [address, office] = [
+    typed(nameOf(view, preset, "address")).trim(),
+    typed(nameOf(view, preset, "office")).trim(),
+  ];
+  if (address === "" && office === "") return missing("screen.docket.printed-where-needed");
+  return { is, where: address === "" ? { office } : { address } };
 };
 export { document as documentField };
 
@@ -406,9 +435,11 @@ export function stated(view: DocketView, preset: Preset, given: Given): FilingSt
     if (says === "") return missing("screen.docket.says-needed");
     if (reason === "") return missing("screen.docket.why-needed");
     const has = hasDocument(view, preset);
+    const printed = has ? printedIn(view, preset, given) : null;
+    if (printed !== null && "missing" in printed) return printed;
     const rest = {
       ...{ says, drafted: preset.drafted ?? null, origin: has ? origin : null },
-      printed: has ? printedIn(view, preset) : null,
+      printed,
     };
     return kind === "outcome"
       ? { ...base, kind, outcome: outcome as Outcome, on, ...rest }
@@ -473,6 +504,7 @@ export function beginsAs(states: FilingStated): Begins {
         says: states.says,
         ...(states.kind === "outcome" && { on: states.on }),
         ...(states.origin !== null && { origin: states.origin }),
+        ...(states.printed?.is === "public" && states.printed.where),
       },
     };
   return {

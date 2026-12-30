@@ -17,6 +17,7 @@ import {
   proposeForAction,
   readAction,
   recordReceived,
+  setActionProposalAside,
   settleClock,
 } from "../../contract.ts";
 import {
@@ -120,13 +121,18 @@ export const Cases = casesObject({
     const why = (await acts(one)).find((each) => each.did === "expunged" && each.on === again.clock) ?? assert.fail();
     assert.equal(why.wrote?.words, REASON);
 
-    // Of words that were proposed first no copy is left with the proposal, though only the date's act is named.
+    // Of words that were proposed first no copy is left with the proposal, though only the date's act is named; nor where
+    // it had been set aside before, and is still told of with its words.
     const later = { ...proposal, basis: { basis: "window", date: day("2027-02-01") } } as never;
     const sentIn = (await w.done("bo", proposeForAction, { request: null, proposal: later })).proposal as never;
+    const asideIn = (await w.done("bo", proposeForAction, { request: null, proposal: later })).proposal as never;
+    await w.done("ann", setActionProposalAside, { proposal: asideIn, reason: `Not ${secret.words}.` });
     const { seen } = await shown(w, one);
+    await w.done("ann", acceptForAction, { proposal: asideIn, taken: { uptake: "as_proposed" }, seen, reason: null });
     await w.done("ann", acceptForAction, { proposal: sentIn, taken: { uptake: "as_proposed" }, seen, reason: null });
-    const [taken] = (await acts(one)).filter((each) => each.wrote?.words === secret.words);
-    await w.done("ann", expungeFromAction, { what: [{ act: String(taken?.act) }], ground: UNLAWFUL, reason: REASON });
+    const [taken, second] = (await acts(one)).filter((each) => each.wrote?.words === secret.words);
+    const wrong = [taken, second].map((each) => ({ act: String(each?.act) }));
+    await w.done("ann", expungeFromAction, { what: wrong, ground: UNLAWFUL, reason: REASON });
     assert.deepEqual(w.keeps(ACTION_DATES_PACKAGE, secret.words), []);
     assert.equal(await refused({ what: [{ act: why.act }] }), "nothing_there");
   },

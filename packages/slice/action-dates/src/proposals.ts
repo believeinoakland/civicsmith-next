@@ -1,4 +1,4 @@
-// What is proposed for an action, held apart until a member decides. How a proposal stands is the table in `state.ts`.
+// What is proposed for an action, held apart until a member decides; one set aside may be taken up later. How a proposal stands is the table in `state.ts`.
 import { lawLevels } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, type ForeignCode, type OffendingItems } from "@civicsmith/kernel-ops";
@@ -10,17 +10,20 @@ import {
   judgeUptake,
   newProposalId,
   type OpenProposal,
-  type OpenProposalsAsked,
+  type ProposalsAsked,
   type Proposed,
   parseDraftMark,
+  type SetAside,
   type SettingAside,
   type Uptake,
 } from "@civicsmith/kernel-work";
 import {
   ACTION_MAX,
   ACTION_TEXT_MAX,
+  type ActionId,
   type ChangeIn,
   changeIn,
+  deedsOf,
   kindNow,
   type Reason,
   type Wording,
@@ -33,7 +36,7 @@ import { ACTION_WORK, type CodesOf } from "./declare.ts";
 import { Eyes, isToldOf } from "./eyes.ts";
 import { actionWhole } from "./page.ts";
 import { actRefused, isSession, runIn, type State } from "./state.ts";
-import { PROPOSAL, PROPOSED, TAKEN } from "./tables.ts";
+import { CLOCK, PROPOSAL, PROPOSED, TAKEN } from "./tables.ts";
 import { accept, asJson, type Field, inField, jsonOf, limitOf, must, refuse, textOf } from "./values.ts";
 import { judgeStating, stateIn, wordsRefused } from "./write.ts";
 
@@ -167,38 +170,51 @@ export async function proposeRun(state: State, ctx: CallContext, sent: Proposed<
   });
 }
 
-type Held = OpenProposal<C.ActionProposal> & { readonly n: number };
+type Held = OpenProposal<C.ActionProposal>;
+type Decided = Omit<SetAside, "reason">;
 const heldIn = (row: Row): Held =>
   ({
-    ...{ n: Number(row.n), id: row.proposal, request: textOf(row.request), by: row.by_actor, at: row.at },
+    ...{ id: row.proposal, request: textOf(row.request), by: row.by_actor, at: row.at },
     proposal: jsonOf<C.ActionProposal>(row.content),
     machine: Number(row.machine) === 1,
+    ...(row.aside === null ? {} : { aside: { ...jsonOf<Decided>(row.aside), reason: textOf(row.why) } }),
+    ...(row.taken === null ? {} : { taken: jsonOf<Decided>(row.taken) }),
   }) as unknown as Held;
+/** One that is to be decided on, open or set aside, whose words are held and that the call may be told of. */
 const heldNow = (state: State, ctx: CallContext, proposal: string): Held | null => {
   const [row] = state.rows(
-    sql`SELECT p.*, d.content FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.proposal = ${proposal} AND p.state = 'held'`,
+    sql`SELECT p.*, d.content, d.why FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.proposal = ${proposal} AND p.state <> 'taken'`,
   );
   return row === undefined || !isToldOf(ctx, row) ? null : heldIn(row);
 };
 
-export async function openRun(state: State, ctx: CallContext, { request, after, limit }: OpenProposalsAsked) {
+/** Whether a proposal is of one of the projects asked about: of its action's, or of the one in whose run it was made, as
+ *  far as the call sees that. None is of a question. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+const isAbout = (eyes: Eyes, about: readonly string[] | null | undefined, action: string, run: unknown): boolean =>
+  about == null ||
+  [eyes.action(action)?.project ?? null, textOf(run)].some(
+    (project) => project !== null && about.includes(project) && isToldOf(eyes.ctx, { project }),
+  );
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export async function openRun(
+  state: State,
+  ctx: CallContext,
+  { request, after, limit, aside = false, about }: ProposalsAsked,
+) {
+  const eyes = new Eyes(state, ctx);
   const [from] = (
     after === null ? [] : state.rows(sql`SELECT n, project FROM ${PROPOSAL} WHERE proposal = ${after}`)
   ).filter((row) => isToldOf(ctx, row));
   const held = state
     .rows(
-      sql`SELECT p.*, d.content FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.state = 'held' AND p.n > ${Number(from?.n ?? 0)} ORDER BY p.n`,
+      sql`SELECT p.*, d.content, d.why FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE iif(${aside ? 1 : 0}, p.aside IS NOT NULL, p.state = 'held') AND p.n > ${Number(from?.n ?? 0)} ORDER BY p.n`,
     )
-    .filter((row) => isToldOf(ctx, row))
+    .filter((row) => isToldOf(ctx, row) && isAbout(eyes, about, String(row.action), row.project))
     .map(heldIn)
     .filter((one) => request === null || one.request === request);
-  const eyes = new Eyes(state, ctx);
-  return accept(
-    held
-      .filter((one) => judged(eyes, one.proposal).ok)
-      .slice(0, limitOf(limit, 200))
-      .map(({ n: _, ...open }) => open),
-  );
+  return accept(held.filter((one) => judged(eyes, one.proposal).ok).slice(0, limitOf(limit, 200)));
 }
 
 // ---- deciding on it ----
@@ -248,8 +264,6 @@ function changeOf(proposal: Change, marked: (words: string) => Wording): ChangeI
       };
   }
 }
-const decide = (tx: Transaction, proposal: string, as: "taken" | "aside"): void =>
-  void runIn(tx, sql`UPDATE ${PROPOSAL} SET state = ${as} WHERE proposal = ${proposal}`);
 
 type Accepting = {
   readonly proposal: string;
@@ -273,6 +287,8 @@ export async function acceptRun(state: State, ctx: CallContext, { proposal, take
     // What is taken up in its place is of the same thing about the same action.
     if (content.action !== action || content.propose !== propose) return refuse("arguments_malformed");
     const marked = markedBy(held, taken);
+    let wroteIt = (): string | null =>
+      must(deedsOf(state.given.actions, ctx, action as ActionId, null, 1), "an action's history")[0]?.act ?? null;
     if (content.propose === "clock") {
       if (reason !== null) return refuse("arguments_malformed");
       const { entry, says, basis, owedBy, law } = content;
@@ -281,14 +297,25 @@ export async function acceptRun(state: State, ctx: CallContext, { proposal, take
         taken.uptake === "own_words" ? {} : { from: held.machine ? ("machine" as const) : ("member" as const) };
       const stated = stateIn(state, tx, ctx, { action, entry, states, ...from });
       if (!stated.ok) return stated;
+      wroteIt = () => textOf(runIn(tx, sql`SELECT act FROM ${CLOCK} WHERE clock = ${stated.value}`)[0]?.act);
     } else {
       const change = changeOf(content, marked);
       const changed = changeIn(state.given.actions, tx, ctx, { action, seen, change, reason });
       if (!changed.ok) return narrowed(changed);
     }
-    decide(tx, proposal, "taken");
-    // Its words are the member's now, held where they were written: a copy kept here would outlive their removal there.
-    runIn(tx, sql`DELETE FROM ${PROPOSED} WHERE proposal = ${proposal}`);
+    if (held.aside === undefined) {
+      runIn(tx, sql`UPDATE ${PROPOSAL} SET state = 'taken' WHERE proposal = ${proposal}`);
+      // Its words are the member's now, held where they were written: a copy kept here would outlive their removal there.
+      runIn(tx, sql`DELETE FROM ${PROPOSED} WHERE proposal = ${proposal}`);
+    } else {
+      // One set aside before is still told of with both acts, so its words stay, and go with those of the act that wrote
+      // them on the action (`expunging.ts`).
+      const by = JSON.stringify({ by: ctx.caller, at: state.instant() } satisfies Decided);
+      runIn(
+        tx,
+        sql`UPDATE ${PROPOSAL} SET state = 'taken', taken = ${by}, wrote = ${wroteIt()} WHERE proposal = ${proposal}`,
+      );
+    }
     const project = new Eyes(state, ctx).action(action)?.project ?? null;
     must(
       append(tx, TAKEN, {
@@ -325,14 +352,17 @@ export async function setAsideRun(state: State, ctx: CallContext, { proposal, re
   if (!state.given.contribute(ctx)) return refuse("capability_missing");
   return state.transact(ctx, (tx) => {
     const held = heldNow(state, ctx, proposal);
+    // One set aside already is not open: the first setting aside stays.
     // Whoever may not act on its action may not decide on it either, and is told no more than that there is none.
     const isOpen =
       held !== null &&
+      held.aside === undefined &&
       judged(new Eyes(state, ctx), held.proposal).ok &&
       actRefused(state, ctx, held.proposal.action) === null;
     if (!isOpen) return refuse("proposal_unknown");
-    decide(tx, proposal, "aside");
+    const by = { by: ctx.caller, at: state.instant() };
+    runIn(tx, sql`UPDATE ${PROPOSAL} SET state = 'aside', aside = ${JSON.stringify(by)} WHERE proposal = ${proposal}`);
     if (reason !== null) runIn(tx, sql`UPDATE ${PROPOSED} SET why = ${reason} WHERE proposal = ${proposal}`);
-    return accept({ proposal, by: ctx.caller, at: state.instant(), reason });
+    return accept({ proposal, ...by, reason });
   });
 }

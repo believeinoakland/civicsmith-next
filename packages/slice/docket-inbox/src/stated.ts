@@ -40,14 +40,17 @@ const ADDED = {
   drafted,
   origin: orNull(text),
   printed: orNull(
-    record({
-      is: words<NonNullable<Of<"outcome">["printed"]>["is"]>({
-        none: true,
-        covered: true,
-        to_cover: true,
-        private_list: true,
+    either(
+      record({
+        is: words<Exclude<NonNullable<Of<"outcome">["printed"]>["is"], "public">>({
+          none: true,
+          covered: true,
+          to_cover: true,
+          private_list: true,
+        }),
       }),
-    }),
+      record({ is: oneOf(["public"]), where: either(record({ address: text }), record({ office: text })) }),
+    ),
   ),
 };
 

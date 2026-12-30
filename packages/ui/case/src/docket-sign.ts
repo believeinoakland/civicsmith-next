@@ -195,11 +195,13 @@ function toldOf(view: DocketView, { told: its }: Prepared): readonly View[] {
     copy?.publicBy == null
       ? null
       : sentences(
-          said("screen.docket.told-photo-public"),
+          said("screen.docket.told-public"),
           member(copy.publicBy.member),
           called("address" in copy.publicBy.where ? copy.publicBy.where.address : copy.publicBy.where.office),
         ),
-    copy == null || copy.printed === null ? null : said(codeWord("docket.home-details-printed", copy.printed.is)),
+    copy == null || copy.printed === null || (copy.publicBy !== null && copy.printed.is === "public")
+      ? null
+      : said(codeWord("docket.home-details-printed", copy.printed.is)),
     its.pointsToOriginal ? said("screen.docket.told-original") : null,
     its.otherForms.length === 0 ? null : said("screen.docket.told-other-forms"),
     ...its.otherForms.map((one) => line(identifier(one.material), editions(one.editions))),

@@ -133,10 +133,13 @@ function disclosing(
               printedField(view, preset),
             ),
       ),
-    asked: ({ typed }, name) => {
+    asked: (given, name) => {
+      const { typed } = given;
       const says = typed(`${name}-says`).trim();
       if (says === "") return missing("screen.docket.says-needed");
       const document = pickedIn(view, preset.at);
+      const printed = document === null ? null : printedIn(view, preset, given);
+      if (printed !== null && "missing" in printed) return printed;
       return {
         ...{ place: "disclosure", case: of, edition, says, drafted: null, answers },
         document:
@@ -145,7 +148,7 @@ function disclosing(
             : {
                 document: document.id,
                 origin: orNull(typed(`${name}-origin`)),
-                printed: printedIn(view, preset),
+                printed,
               },
       };
     },

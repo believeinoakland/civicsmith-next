@@ -81,7 +81,7 @@ function proposalAt(ctx: CallContext, shelf: Shelf, draft: C.CaseDraftId, id: st
   if (decided === null || !isSeen(decided)) return [];
   // Why it was set aside may quote it, and goes with it.
   const mark = (tx: Transaction) => {
-    runIn(tx, sql`UPDATE ${DECIDED} SET reason = NULL WHERE project = ${project} AND proposal = ${id}`);
+    runIn(tx, sql`UPDATE ${DECIDED} SET reason = NULL, aside = NULL WHERE project = ${project} AND proposal = ${id}`);
   };
   return [{ table: DECIDED_WORDS, key, mark }];
 }
