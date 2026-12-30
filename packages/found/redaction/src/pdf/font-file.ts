@@ -1,7 +1,7 @@
 // A font program carried in a file, with the glyphs of letters no longer shown made empty. A program cut to the letters
 // a file uses tells which those were: a font used for one name alone holds that name's letters and no others.
 
-import { concat, latin1 } from "../platform.ts";
+import { bytesOf, concat, latin1 } from "../platform.ts";
 
 const u16 = (d: Uint8Array, at: number): number => (d[at] ?? 0) * 256 + (d[at + 1] ?? 0);
 const s16 = (d: Uint8Array, at: number): number => (u16(d, at) << 16) >> 16;
@@ -490,7 +490,7 @@ export function packCompactGlyphs(d: Uint8Array, kept: ReadonlyMap<number, numbe
     for (const [i, op] of [CHARSET, FONT_OF, STRINGS, FONTS].entries()) instead.set(op, [places[i] ?? 0]);
     return writeIndex([writeEntries(top, instead)]);
   };
-  const before = [Uint8Array.of(1, 0, 4, 4), writeIndex(names.items)];
+  const before = [Uint8Array.of(1, 0, 4, 4), writeIndex(names.items.map(withoutTag))];
   const after = [writeIndex(texts.items), writeIndex(shared.items)];
   let end = [...before, topWith([]), ...after].reduce((n, one) => n + one.length, 0);
   const next = (length: number): number => {
@@ -505,6 +505,9 @@ export function packCompactGlyphs(d: Uint8Array, kept: ReadonlyMap<number, numbe
   const first = topWith([inCharset!, inSelect!, inStrings!, next(list.length)]);
   return concat([...before, first, ...after, charset, select, strings, ...fonts.map(({ all }) => all), list]);
 }
+
+/** A program's name without the letters before it that a program may have reckoned from those the font had. */
+const withoutTag = (said: Uint8Array): Uint8Array => bytesOf(latin1(said).replace(/^[A-Z]{6}\+/, ""));
 
 /** Of which of the program's fonts each glyph is, or null where that is written in a way not known. */
 function fontsOf(d: Uint8Array, count: number): readonly number[] | null {

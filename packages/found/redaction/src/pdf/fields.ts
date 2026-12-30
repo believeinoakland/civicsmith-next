@@ -41,7 +41,37 @@ const LATIN = new Set(
   ),
 );
 /** Fonts of signs, which show for a letter something else than it. */
-const OF_SIGNS = /dingbats|symbol/i;
+const OF_SIGNS = /ding(?:bat)?s|symbol|pistd/i;
+
+/** The fields above an annotation of one, which state for it what it doesn't state itself. */
+function aboveOf(g: Graph, d: Entries): readonly Entries[] {
+  const above: Entries[] = [];
+  if (g.name(d.Subtype) === "Widget")
+    for (let up = g.dict(d.Parent); up && above.length < 64 && g.name(up.Type) !== "Page"; up = g.dict(up.Parent))
+      above.push(up);
+  return above;
+}
+const fontsIn = (g: Graph, resources: PdfValue | undefined): Entries => g.dict(g.dict(resources)?.Font) ?? {};
+/** The names by which a string that says how letters look calls fonts. */
+function calledIn(look: Obj): ReadonlySet<string> {
+  const called = new Set<string>();
+  if (look !== null && typeof look === "object" && look.t === "str")
+    for (const o of operations(look.raw)) if (o.op === "Tf") called.add(nameOf(o.args.at(-2)) ?? "");
+  return called;
+}
+const among = (fonts: readonly Entries[], called: ReadonlySet<string>): PdfValue[] =>
+  fonts.flatMap((one) => [...called].flatMap((key) => (Object.hasOwn(one, key) ? [one[key]!] : [])));
+
+/** The fonts, by their objects, that a program may draw an annotation's words in. */
+export function fontsNamed(g: Graph, d: Entries): readonly number[] {
+  if (!/^(?:Widget|FreeText)$/.test(g.name(d.Subtype) ?? "")) return [];
+  const all = [d, ...aboveOf(g, d), g.dict(g.dict(ref(g.root))?.AcroForm) ?? {}];
+  const look = all.map(({ DA }) => g.get(DA)).find((v) => v !== null) ?? null;
+  return among(
+    all.map(({ DR }) => fontsIn(g, DR)),
+    calledIn(look),
+  ).flatMap((v) => refOf(v) ?? []);
+}
 
 /** What an annotation has drawn for it: each letter once, and whether it is a check box's sign, which its font alone has. */
 interface Drawn {
@@ -77,7 +107,7 @@ export class Fields {
     this.names = names;
     this.leftOut = leftOut;
     this.form = g.dict(g.dict(ref(g.root))?.AcroForm);
-    this.fonts = copyOf(this.fontsIn(this.form?.DR));
+    this.fonts = copyOf(fontsIn(g, this.form?.DR));
   }
 
   /** A page's annotations, each that needs another font with one; null where none does. Those that are objects of their
@@ -106,9 +136,6 @@ export class Fields {
     else g.objects.set(g.root, dict(copyOf({ ...root, AcroForm: now })));
   }
 
-  private fontsIn(resources: PdfValue | undefined): Entries {
-    return this.g.dict(this.g.dict(resources)?.Font) ?? {};
-  }
   private withFonts(resources: PdfValue | undefined, fonts: Dict): PdfValue {
     return dict(copyOf({ ...this.g.dict(resources), Font: dict(fonts) }));
   }
@@ -116,11 +143,7 @@ export class Fields {
   // The annotation with a font that shows what is drawn for it, or null where its own does, or nothing is.
   private async withFont(d: Entries, place: number | null): Promise<Dict | null> {
     const { g } = this;
-    // A field states for the parts of it what they don't state themselves.
-    const above: Entries[] = [];
-    if (g.name(d.Subtype) === "Widget")
-      for (let up = g.dict(d.Parent); up && above.length < 64 && g.name(up.Type) !== "Page"; up = g.dict(up.Parent))
-        above.push(up);
+    const above = aboveOf(g, d);
     const stated = (key: string): Obj => {
       for (const one of [d, ...above]) {
         const v = g.get(one[key]);
@@ -131,19 +154,16 @@ export class Fields {
     const drawn = await this.drawnFor(d, stated);
     const look = stated("DA") ?? g.get(this.form?.DA);
     if (!drawn || look === null || typeof look !== "object" || look.t !== "str") return null;
-    const called = new Set<string>();
-    for (const o of operations(look.raw)) if (o.op === "Tf") called.add(nameOf(o.args.at(-2)) ?? "");
+    const called = calledIn(look);
 
     // Programs differ in where they look a font up first. What a field has for its parts stays in no copy.
     const drawing = g.get(g.dict(d.AP)?.N);
-    const kept = [this.fontsIn(d.DR), this.fonts, this.fontsIn(isStream(drawing) ? drawing.dict.Resources : undefined)];
-    const lost = above.map((one) => this.fontsIn(one.DR));
-    const among = (fonts: readonly Entries[]): PdfValue[] =>
-      fonts.flatMap((one) => [...called].flatMap((key) => (Object.hasOwn(one, key) ? [one[key]!] : [])));
-    const known = new Set(among(kept).map(refOf));
+    const kept = [fontsIn(g, d.DR), this.fonts, fontsIn(g, isStream(drawing) ? drawing.dict.Resources : undefined)];
+    const lost = above.map((one) => fontsIn(g, one.DR));
+    const known = new Set(among(kept, called).map(refOf));
     const old =
-      among(lost).find((v) => g.dict(v) !== null && (refOf(v) === null || !known.has(refOf(v)))) ??
-      among(kept).find((v) => this.isLacking(v, drawn)) ??
+      among(lost, called).find((v) => g.dict(v) !== null && (refOf(v) === null || !known.has(refOf(v)))) ??
+      among(kept, called).find((v) => this.isLacking(v, drawn)) ??
       null;
     if (old === null) return null;
 
@@ -160,7 +180,7 @@ export class Fields {
     return copyOf({
       ...d,
       DA: withFonts(look, (one) => (called.has(one) ? to : one)),
-      ...(own ? { DR: this.withFonts(d.DR, copyOf({ ...this.fontsIn(d.DR), [to]: font })) } : {}),
+      ...(own ? { DR: this.withFonts(d.DR, copyOf({ ...fontsIn(g, d.DR), [to]: font })) } : {}),
     });
   }
 

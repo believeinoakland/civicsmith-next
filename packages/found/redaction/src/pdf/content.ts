@@ -295,6 +295,23 @@ export class Walk {
     return this.fonts.has(n ?? this.saidBy(d));
   }
 
+  /** Whether every letter that was shown in the font `d`, written where it is used, was taken out. */
+  isGone(d: Readonly<Dict>): boolean {
+    const use = this.fonts.get(this.saidBy(d));
+    return use !== undefined && use.isCut && use.after.size === 0;
+  }
+
+  /** Counts the letters that `seen` met as shown here before, and taken out. */
+  takeOut(seen: Walk): void {
+    for (const [key, use] of seen.fonts) {
+      const held = this.fonts.get(key);
+      const into = held ?? { ...use, before: new Map<number, number>(), after: new Set<number>() };
+      if (!held) this.fonts.set(key, into);
+      into.isCut = true;
+      for (const [code, bytes] of use.before) this.note(into, code, bytes);
+    }
+  }
+
   /** Counts a picture as painted as it is, and what masks it with it. */
   paint(n: number | null, picture: Stream): void {
     if (n !== null) this.painted.add(n);

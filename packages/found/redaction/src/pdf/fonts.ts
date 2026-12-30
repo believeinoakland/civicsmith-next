@@ -149,7 +149,8 @@ export class Font {
   readonly toUnicode: CodeMap | null;
   /** What it weighs in memory, in bytes about, with all it was read from that it keeps. */
   readonly weight: number;
-  private readonly encoding: CodeMap | null;
+  /** By which map of the file's own its codes lead to its glyphs. */
+  readonly encoding: CodeMap | null;
   private readonly widths: (code: number) => number | null;
   private readonly named: (code: number) => string | null;
 
@@ -161,7 +162,7 @@ export class Font {
     this.top = parts.top;
     this.toUnicode = parts.toUnicode;
     this.weight = parts.weight + pdfWeight({ t: "dict", map: dict }) + (parts.toUnicode?.weight ?? 0);
-    this.encoding = parts.encoding as CodeMap | null;
+    this.encoding = parts.encoding;
     this.widths = parts.widths as (code: number) => number | null;
     this.named = parts.named as (code: number) => string | null;
   }

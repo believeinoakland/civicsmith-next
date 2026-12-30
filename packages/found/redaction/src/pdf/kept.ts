@@ -277,7 +277,7 @@ const FONT: Sort = {
 };
 /** Whether a copy has the font `d`, whose object is `n` where it is one. */
 export function isFontKept(g: Graph, walk: Walk, n: number | null, d: Entries): boolean {
-  if (walk.hasShown(n, d)) return true;
+  if (walk.hasShown(n, d)) return n !== null || !walk.isGone(d);
   const descriptor = g.dict(d.FontDescriptor);
   const carries =
     ["DescendantFonts", "CharProcs", "ToUnicode"].some((k) => d[k] !== undefined) ||
