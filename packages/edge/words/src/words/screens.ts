@@ -12401,7 +12401,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.home-copy": { en: "A copy goes along, in which this is covered:" },
   "screen.case.home-copy-left-out": { en: "The copy also leaves out:" },
   "screen.case.home-copy-followed": {
-    en: "The copy still shows how wide these addresses were, so somebody who knows it to be one of a few could tell which:",
+    en: "The copy still shows how long these covered words were, so somebody who knows them to be one of a few could tell which:",
   },
   "screen.case.home-copy-followed-do": {
     en: "To hide that, cover the whole table, column or page by hand.",
