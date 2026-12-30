@@ -112,7 +112,7 @@ export const Cases = casesObject({
     const { document } = await bring(w, `${MINUTES}\n\n${says}`);
     const photo = await bring(w, PIXEL, { name: "board.png" });
     const area = { box: [0, 0, 1, 1], shows: "person", reason: null } as never;
-    await w.done("ann", markPhoto, { document: photo.document, areas: [area] });
+    await w.done("ann", markPhoto, { document: photo.document, areas: [area], lists: false, publicAt: null });
     await w.pass(SECOND);
     const whole = { kind: "document", ref: "document" };
     const typed = async (of: string, place: unknown, words: string) => {

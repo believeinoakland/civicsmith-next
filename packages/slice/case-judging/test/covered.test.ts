@@ -93,6 +93,9 @@ test("a list of private persons that wasn't public is named whole beside other e
     });
   const told = (doc: CaseDocument) => faultsOf(doc, "private_list_told").length;
   assert.equal(told(naming()), 0);
+  // A photographed one is no other.
+  const pictured = { ...list, is: "photo" } as Material;
+  assert.equal(told(naming({ materials: [...caseOf().materials, pictured] })), 0);
   for (const check of ["passage_misstated", "original_carried", "original_fingerprint_told"] as const)
     assert.deepEqual(faultsOf(naming(), check), [], check);
   // The address of a place in it could be found by trying words.

@@ -39,12 +39,21 @@ const table = (name: string, kept: Kept, statements: Migration["statements"]): T
     `the table ${name}`,
   );
 
-/** Each mark on a photo, with its areas. */
+/** Each mark on a photo, with its areas; whether its member said that the photo shows a list of private persons by race
+ *  or the like (`lists`), and where they said that anybody can get it (`public_at`): both `NULL` where neither was asked,
+ *  as of every mark from before. */
 // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
-export const MARK = table("mark", { key: ["mark"] }, (t) => [
-  sql`CREATE TABLE ${t} (mark TEXT NOT NULL, document TEXT NOT NULL, by_member TEXT NOT NULL, at TEXT NOT NULL, ms INTEGER NOT NULL, areas TEXT NOT NULL)`,
-  sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
-]);
+export const MARK = table(
+  "mark",
+  {
+    key: ["mark"],
+    then: [(t) => [sql`ALTER TABLE ${t} ADD COLUMN lists INTEGER`, sql`ALTER TABLE ${t} ADD COLUMN public_at TEXT`]],
+  },
+  (t) => [
+    sql`CREATE TABLE ${t} (mark TEXT NOT NULL, document TEXT NOT NULL, by_member TEXT NOT NULL, at TEXT NOT NULL, ms INTEGER NOT NULL, areas TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+  ],
+);
 /** Each mark that was withdrawn, and by whom. */
 // canon:v61dms — A wrong mark on a photo is withdrawn with a reason by any member who can see the photo, and never erased
 export const MARK_WITHDRAWN = table("mark_withdrawn", { key: ["mark"] }, (t) => [
@@ -66,7 +75,7 @@ const working = { mode: "mutable", exportClass: "never" } as const;
 
 /** Each document that came into use, for the copies: its bytes; what its file is (`photo`, `archive` or `file`, `NULL`
  *  until that was looked at); and the copy last made, or why none could be. `of` says what it was made from: the marks
- *  that stood, or `clean` for a member's document; it is the copy that stands only where that is so still. `due` is when
+ *  that stood, `public` for a photo that was public, or `clean` for a member's document; it is the copy that stands only where that is so still. `due` is when
  *  it is next taken up; `claim` the run that has it, and `claimed_until` when that claim ends by itself; `tries` how
  *  often it was tried. `via` names the documents by which it counts as fetched and has no copy, `NULL` where it is not
  *  so: with one of them expunged it may count so no more. */
@@ -89,8 +98,9 @@ export const ARCHIVE = table("archive", { key: ["document"], ...working }, (t) =
 /** Each copy of a document in which something is covered: the places it was made of, and the reading they were places
  *  in, by their digest (`of`, by which it is found again); its file; whether it was made for a member's document
  *  (`cleaned`), and it stands only while the document is one still, the other of the same places being kept beside it,
- *  since a case may state it; what is covered and what it leaves out besides; and, for whoever asks whether another text
- *  tells the same, the letters and digits of what is covered (`letters`). */
+ *  since a case may state it; what is covered and what it leaves out besides; which places still tell how wide the
+ *  words were (`followed`); and, for whoever asks whether another text tells the same, the letters and digits of what is
+ *  covered (`letters`). */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 export const COVERED = table(
   "covered",
@@ -98,7 +108,16 @@ export const COVERED = table(
     key: ["document", "of", "cleaned"],
     ...working,
     // The places whose words weren't known, by which a copy's text was once told apart from its file.
-    then: [(t) => [sql`ALTER TABLE ${t} DROP COLUMN by_hand`]],
+    then: [
+      (t) => [sql`ALTER TABLE ${t} DROP COLUMN by_hand`],
+      // The black in a PDF's copy was as wide as the words: another copy is made, and a case that stated this one lapses.
+      (t) => [
+        sql`DELETE FROM ${t} WHERE format = 'pdf'`,
+        sql`ALTER TABLE ${t} ADD COLUMN followed TEXT NOT NULL DEFAULT '[]'`,
+      ],
+      // A workbook's copy kept what its formulas had given of a covered cell: so likewise.
+      (t) => [sql`DELETE FROM ${t} WHERE format IN ('xlsx', 'ods')`],
+    ],
   },
   (t) => [
     sql`CREATE TABLE ${t} (document TEXT NOT NULL, of TEXT NOT NULL, digest TEXT NOT NULL, bytes INTEGER NOT NULL, format TEXT NOT NULL, cleaned INTEGER NOT NULL, covered TEXT NOT NULL, left_out TEXT NOT NULL, unsought TEXT NOT NULL, unread TEXT NOT NULL, letters TEXT NOT NULL, by_hand TEXT NOT NULL, PRIMARY KEY (document, of, cleaned))`,

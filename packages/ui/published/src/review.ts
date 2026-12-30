@@ -168,7 +168,7 @@ function leftOut(
 const partCalled = (part: Part): View => said(codeWord("case-drafts", part));
 
 /** What of the draft's words is covered from this reader, each part once for each reason: `COVER_MARK` stands there. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 const coveredOf = (covered: CopyForReader["copy"]["covered"]): ViewPart =>
   covered.length === 0
     ? null

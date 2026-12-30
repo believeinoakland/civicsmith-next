@@ -144,7 +144,7 @@ test("a team's first days, over the whole program", async (t) => {
 
       // Marked once it is in use, with nothing on it to cover.
       await until("the photo in use", async () => {
-        const asked = { document: taken, areas: [] };
+        const asked = { document: taken, areas: [], lists: false, publicAt: null };
         return (await ann.refused("mark_photo", asked)) === "accepted" ? true : null;
       });
       const copy = await until("the copy a case carries", async () => {

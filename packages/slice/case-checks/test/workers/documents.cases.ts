@@ -929,19 +929,25 @@ export const Cases = casesObject({
     assert.equal("address" in row.file.origin && row.file.origin.address, LICENSES_AT);
   },
 
-  // canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
+  // canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
   "a photo waits for a member to check it, and then goes as its copy": async (state, env) => {
     const w = world(state, env);
     const { document, bytes } = await bring(w, PIXEL, { name: "sign.png" });
     const draft = await drafted(w, [await finding(w, [document])], []);
     assert.ok(wants(await composed(w, draft)).includes("photo_check"));
-    await w.done("ann", markPhoto, { document, areas: [] });
+    await w.done("ann", markPhoto, { document, areas: [], lists: false, publicAt: null });
     await w.pass(SECOND);
     const made = await composed(w, draft);
     const one = documentOf(made);
     assert.deepEqual([one.is, one.travels.as, one.text], ["photo", "photo_copy", null]);
     assert.ok(!made.files.some(({ sha256: digest }) => digest === sha256(bytes)));
+    // One that lists private persons is named, and nothing of it goes.
+    await w.done("ann", markPhoto, { document, areas: [], lists: true, publicAt: null });
+    const named = await composed(w, draft);
+    const list = documentOf(named);
+    assert.deepEqual([list.is, list.travels.as], ["photo", "private_list"]);
+    assert.ok(!named.files.some(({ sha256: digest }) => digest === (one.travels as { copy?: string }).copy));
   },
 
   // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
