@@ -85,3 +85,4 @@ nhsc7w00f  flaw  changeSeen  (open)
 - 1264 SOUND fb3948293 (4 readers; last mends read by me); line-ends sentence corrected + a test line; both in joint-low. najfz6f92 STAYS OPEN: a new flaw (a form field loses letters, notice-field.md) was joined to it; ids.txt lacks it. NEXT: check ui/document+edge/words, open the PR
 - LOW JOINT = PR 1298, open, ci runs; ids in b16-joint-low/ids.txt; merge only with Bob's word
 - HANDOVER = PR 1299 (claude/sm-b16-handover). #16 STOPS at 50%. FOR #17: Bob's word on 1298 and on 1299 first; then the page
+- BOB typed "Merge both when green" (2026-12-30T05:33 UTC), of 1298 and 1299 and 1298's eight notices. Landers of both run in #16's container. If either isn't merged when #17 begins, his word still covers these two: #17 lands them (bg.sh). For later ones ask him
