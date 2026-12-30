@@ -55,6 +55,8 @@ const told = (...of: Parameters<typeof read>) => {
   ];
 };
 
+const after = (day: string): string => new Date(Date.parse(day) + 86_400_000).toISOString().slice(0, 10);
+
 /** A city, its port and a division of the port; and what makes norms of each kind that stand from 2020 through 2030. */
 async function city(s: Parameters<typeof world>[0]) {
   const w = await world(s);
@@ -167,7 +169,7 @@ export const Cases = casesObject({
         norm: policy.id,
         facts: [fact(reliance.id, "reliance"), fact(record.id, "outside", town)],
         lines: ["L1"],
-        days: ["2000-01-01", "2000-01-02", "2030-12-31", "2031-01-01"],
+        days: ["2000-01-01", "2023-01-01", "2024-12-31", "2030-12-31"].flatMap((day) => [day, after(day)]),
         laws: [],
         events: [decision.id],
       });
@@ -247,9 +249,9 @@ export const Cases = casesObject({
       const board = await entity(w, "body", "Library Board");
       const policy = await made("policy", "HSO 4/21");
       const code = await made("standard", "MHS 100", { name: "The Harbour Code Council" });
-      const act = await made("ordinance", "Resolution 9");
       const [charter, letter] = [captured(w), captured(w, { restrictedTo: [PROJECT_A] })];
-      const adopting = { norm: code.id, body: null, act: { norm: act.id }, cites: whole(letter) };
+      const act = await attestedEvent(w, letter, "2021-01-01", "vote", [town]);
+      const adopting = { norm: code.id, body: town, act: { event: act.id }, cites: whole(letter) };
       await wrote(w, recordAdoption, { ...adopting, from: { date: "2021-01-01" }, detail: null, reason });
       await outside(board, {}, whole(charter));
       assert.deepEqual(told(w, code, board), ["benchmark", "outside"]);
