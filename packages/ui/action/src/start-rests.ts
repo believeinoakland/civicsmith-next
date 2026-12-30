@@ -7,6 +7,7 @@ import {
   layout,
   moment,
   press,
+  type Reading,
   row,
   said,
   section,
@@ -20,28 +21,19 @@ import {
 } from "@civicsmith/ui-shell";
 import { choosingHeld } from "./choosing.ts";
 import type { Answer } from "./ops.ts";
-import {
-  asked,
-  choicesOf,
-  isUnread,
-  joined,
-  line,
-  maybe,
-  note,
-  small,
-  subjectNamed,
-  valueOf,
-  wordsOf,
-} from "./parts.ts";
-import type { Memory, Rest, StartView } from "./start-seen.ts";
-import { breachSaid, strengthOf } from "./worth.ts";
+import { asked, choicesOf, isUnread, line, maybe, note, small, subjectNamed, valueOf, wordsOf } from "./parts.ts";
+import { determinationsOf, type Memory, type Rest, type StartView } from "./start-seen.ts";
+import { type StatedReads, standingSaid, statedIn, statesToCarry } from "./stating.ts";
+import { strengthOf } from "./worth.ts";
 
-type Kept = Pick<Memory, "rests" | "looking" | "texts">;
+type Kept = Pick<Memory, "rests" | "states" | "looking" | "texts">;
 /** What a screen on which it is chosen reads and keeps. */
 export type RestsView = {
   readonly memory: Kept;
-  readonly remember: (some: Partial<Pick<Memory, "rests" | "looking">>) => void;
-  readonly readings: Pick<StartView["readings"], "evidence" | "judged" | "determined" | "successes" | "held">;
+  readonly remember: (some: Partial<Pick<Memory, "rests" | "states" | "looking">>) => void;
+  readonly readings: Pick<StartView["readings"], "evidence" | "determined" | "successes" | "held"> & {
+    readonly [K in keyof StatedReads]?: Reading<StatedReads[K]>;
+  };
 };
 
 const KIND = {
@@ -56,10 +48,10 @@ const nameOf = ({ id, kind, name }: Rest): View => {
   return thing({ kind, id, name: shown, card: [shown, said(KIND[kind])] });
 };
 
-/** What one is worth as it stands: from the project's own reading of a question, and from what starting would find of a
- *  determination. What can't be told is said. */
+/** What one is worth as it stands: a question by the project's own reading; a determination by how it stands, since what
+ *  Civicsmith states of its rules is chosen by itself. What can't be told is said. */
 // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
-function worthOf({ readings, memory }: RestsView, { kind, id }: Rest): ViewPart {
+function worthOf({ readings }: RestsView, { kind, id }: Rest): ViewPart {
   if (kind === "question") {
     const drawn = valueOf(asked(readings.evidence))?.items.find(({ question }) => String(question) === id);
     if (drawn !== undefined) return strengthOf(drawn.reading);
@@ -70,22 +62,19 @@ function worthOf({ readings, memory }: RestsView, { kind, id }: Rest): ViewPart 
       : small(said("screen.start-action.worth-not-drawn"));
   }
   if (kind !== "determination") return null;
-  const judged = valueOf(asked(readings.judged))?.given.rests.find(
-    ({ on }) => "determination" in on && String(on.determination) === id,
-  );
-  if (judged !== undefined && "breach" in judged.on) return breachSaid(judged.on.breach.is);
-  return memory.texts.name === undefined
-    ? null
-    : isUnread(readings.judged)
+  const told = statedIn(readings, id);
+  const judged = valueOf(told);
+  return judged !== null
+    ? standingSaid(judged)
+    : isUnread(told)
       ? undetermined(said("screen.start-action.worth-unread"))
       : null;
 }
 
-/** A determination in a line, which has no name of its own: how the act stood to each rule, whose act it was, and when it
- *  was found. */
-type Listed = Answer<"determinations">["items"][number];
-const outcomes = ({ norms }: Listed): View =>
-  joined([...new Set(norms.map(({ outcome }) => outcome))].map((one) => said(codeWord("determinations", one))));
+/** What there is of a determination in a line, which has no name of its own: of how many rules it is, and when it was made.
+ *  What Civicsmith states of each has no room there, so no outcome is told. */
+export const listedSaid = ({ norms, at }: Answer<"determinations">["items"][number]): View =>
+  line(said({ key: "screen.start-action.of-rules", values: { count: norms.length } }), moment(at));
 
 /** The project's determinations and success records, each to be taken with a press; whatever is there already is left out. */
 function ofProject(view: RestsView, take: (rest: Omit<Rest, "as">) => void): View | null {
@@ -108,7 +97,7 @@ function ofProject(view: RestsView, take: (rest: Omit<Rest, "as">) => void): Vie
       kind: "determination" as const,
       name: valueOf(labels)?.find(({ id }) => String(id) === String(one.act.office))?.label ?? "",
       words: together(said(KIND.determination), called(": "), subjectNamed(labels, String(one.act.office))),
-      beneath: line(outcomes(one), moment(one.at)),
+      beneath: listedSaid(one),
     })),
     ...(valueOf(asked(successes))?.items ?? []).map((one) => ({
       id: String(one.success),
@@ -202,3 +191,14 @@ export function restsOn(view: RestsView): View {
     ),
   );
 }
+
+/** Which of Civicsmith's statements it carries, of the determinations it rests on. */
+export const whatItCarries = (view: RestsView): View =>
+  statesToCarry({
+    of: determinationsOf(view.memory),
+    carried: view.memory.states,
+    keep: (states) => view.remember({ states }),
+    read: (determination) => statedIn(view.readings, determination),
+  });
+export const carries = (view: RestsView): View =>
+  section("screen.start-action.states", whatItCarries(view), { means: "screen.start-action.states-means" });

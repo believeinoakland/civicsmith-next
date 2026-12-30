@@ -84,7 +84,6 @@ export type TextMemory = {
   readonly changing: boolean;
   readonly marks: Readonly<Record<string, Said>>;
   readonly sentence: string | null;
-  readonly stands: string;
   /** Whether the program knew one of the sentences that marks were given for no more. */
   readonly marksLost: boolean;
   readonly comparing: { readonly version: number; readonly words: string } | null;
@@ -103,17 +102,20 @@ export type TextMemory = {
 export type Audience = Extract<Purpose, { readonly for: "account" }>["audience"];
 export const EMPTY_TEXT: TextMemory = {
   ...{ text: null, version: null, anew: false, purpose: "", audience: "", from: "", template: null, changing: false },
-  ...{ marks: {}, sentence: null, stands: "", marksLost: false, comparing: null },
+  ...{ marks: {}, sentence: null, marksLost: false, comparing: null },
   ...{ library: null, open: null, found: "", use: "", holding: { of: "", by: "", document: null }, looking: null },
   ...{ basis: "", cites: null, lettersOn: [] },
 };
 /** What the member had begun to say of one text goes as another is shown. */
 export const TURNED = {
   ...{ version: null, anew: false, purpose: "", audience: "", from: "", template: null, changing: false, marks: {} },
-  ...{ sentence: null, stands: "", marksLost: false, comparing: null },
+  ...{ sentence: null, marksLost: false, comparing: null },
 } as const satisfies Partial<TextMemory>;
 
-export type TextView = Pick<ScreenView<TextReads, TextMemory>, "me" | "readings" | "memory" | "remember" | "offers">;
+export type TextView = Pick<
+  ScreenView<TextReads, TextMemory>,
+  "me" | "liking" | "readings" | "memory" | "remember" | "offers"
+>;
 
 export { mayHere };
 export const isOver = ({ state }: Pick<Action, "state">): boolean => state === "resolved" || state === "abandoned";

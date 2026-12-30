@@ -22,6 +22,7 @@
     "@civicsmith/slice-content": "workspace:*",
     "@civicsmith/slice-counsel-packets": "workspace:*",
     "@civicsmith/slice-determinations": "workspace:*",
+    "@civicsmith/slice-filing-templates": "workspace:*",
     "@civicsmith/slice-filings": "workspace:*",
     "@civicsmith/slice-find": "workspace:*",
     "@civicsmith/slice-guides": "workspace:*",

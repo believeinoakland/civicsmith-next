@@ -27,7 +27,7 @@ import { startSaid } from "./due.ts";
 import { OPS } from "./ops.ts";
 import { asked, maybe, note, small, space, valueOf, whenDay, wordsOf } from "./parts.ts";
 import { actionNamed, kindSaid } from "./shown.ts";
-import { type Memory, MOST, projectOf, type StartView } from "./start-seen.ts";
+import { type Memory, projectOf, type StartView } from "./start-seen.ts";
 
 /** What stands on every text prepared from the action, as it would be started. */
 // canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
@@ -42,98 +42,15 @@ export const discloses = (one: Disclosure): View =>
       )
     : one.discloses === "checked_not_published"
       ? together(said("screen.action.discloses-unpublished"), space, moment(one.checkedAt))
-      : said("screen.action.discloses-another-team");
+      : one.discloses === "another_teams_case"
+        ? together(said("screen.action.discloses-another-case"), space, called(one.team))
+        : said("screen.action.discloses-another-team");
 
 /** A screen that keeps what stands in its fields as the typing pauses. */
 export type Texted = {
   readonly memory: Pick<Memory, "texts">;
-  readonly remember: (some: Partial<Pick<Memory, "texts" | "ground">>) => void;
+  readonly remember: (some: Partial<Pick<Memory, "texts">>) => void;
 };
-/** The two grounds on which a claim goes on with no determination, and what each has to name; with the member's reason
- *  where the act that takes them asks for none itself. */
-// canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
-export function groundFields(view: Texted & { readonly memory: Pick<Memory, "ground"> }, withReason: boolean): View {
-  const { memory, remember } = view;
-  const text = (name: "cites" | "what" | "when", label: Parameters<typeof field>[0]["label"], most: number): View =>
-    field({ name, label, takes: "line", most, ownWords: true, paused: (words) => paused(view, name, words) });
-  return together(
-    field({
-      name: "ground",
-      label: "screen.start-action.ground",
-      help: "screen.start-action.ground-help",
-      takes: {
-        one: (["legal_deadline", "irreversible_act"] as const).map((value) => ({
-          value,
-          words: said(
-            value === "legal_deadline" ? "screen.start-action.ground-deadline" : "screen.start-action.ground-act",
-          ),
-        })),
-      },
-      atOnce: { stands: memory.ground, choose: (ground) => remember({ ground }) },
-    }),
-    memory.ground === "legal_deadline"
-      ? layout(
-          "columns",
-          text("cites", codeWord("action", "cites"), MOST.name),
-          field({
-            name: "ground-day",
-            label: "screen.start-action.ground-day",
-            takes: "day",
-            paused: (words) => paused(view, "ground-day", words),
-          }),
-        )
-      : memory.ground === "irreversible_act"
-        ? layout(
-            "columns",
-            text("what", codeWord("action", "what"), MOST.name),
-            text("when", codeWord("action", "when"), MOST.name),
-          )
-        : null,
-    !withReason || memory.ground === ""
-      ? null
-      : field({
-          name: "ground-reason",
-          label: "screen.start-action.ground-reason",
-          help: "screen.start-action.ground-reason-help",
-          takes: "lines",
-          most: MOST.reason,
-          ownWords: true,
-          paused: (words) => paused(view, "ground-reason", words),
-        }),
-  );
-}
-
-/** The ways on where the text would say that a rule was broken and no determination says so: leave that out, have it
- *  determined, or go on by one of two grounds, with the member's reason. */
-// canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
-// canon:c1m51v — Where the law's window is short, the refusal shows the window and a quick route to a determination
-export function breachWays(view: StartView): View {
-  const { memory, remember } = view;
-  const project = projectOf(view);
-  return layout(
-    "box",
-    said("screen.start-action.breach-ways"),
-    layout(
-      "acts",
-      press({
-        label: "screen.start-action.breach-leave",
-        means: "screen.start-action.breach-leave-means",
-        does: () => remember({ claims: false, ground: "" }),
-      }),
-    ),
-    project === null
-      ? null
-      : layout(
-          "links",
-          link(
-            `/app/project/${encodeURIComponent(project)}`,
-            withIcon("next", said("screen.start-action.breach-determine")),
-          ),
-        ),
-    small(said("screen.start-action.breach-determine-says")),
-    groundFields(view, true),
-  );
-}
 /** Remembers what stands in a field as its typing pauses, so that what starting would do is asked of it. */
 export const paused = ({ memory, remember }: Texted, name: string, words: string): void => {
   if ((memory.texts[name] ?? "") !== words) remember({ texts: { ...memory.texts, [name]: words } });
@@ -144,16 +61,45 @@ const START = {
   owner: "@civicsmith/slice-action",
 } as unknown as NonNullable<RefusalShown["op"]>;
 const WAYS = {
-  breach_ungrounded: null,
   breach_needs_office: "screen.start-action.way-office",
+  statement_unknown: "screen.start-action.way-statement",
+  no_statement: "screen.start-action.way-statement",
   addressee_refused: "screen.start-action.way-addressee",
   kind_unknown: "screen.start-action.way-kind",
 } as const;
 
+/** The ways on where a statement of Civicsmith's can't go on it: the facts and what is asked for without it; or a case that
+ *  states it, or whatever else it lacks, first. */
+// canon:c1m51v — Where the law's window is short, the refusal shows the window and a quick route to a determination
+// canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+function statementWays(view: StartView): View {
+  const project = projectOf(view);
+  return layout(
+    "box",
+    said("screen.start-action.statement-ways"),
+    layout(
+      "acts",
+      press({
+        label: "screen.start-action.statement-leave",
+        means: "screen.start-action.statement-leave-means",
+        does: () => view.remember({ states: [] }),
+      }),
+    ),
+    project === null
+      ? null
+      : layout(
+          "links",
+          link(
+            `/app/case/${encodeURIComponent(project)}`,
+            withIcon("next", said("screen.start-action.statement-case")),
+          ),
+        ),
+  );
+}
+
 /** What it would be refused for, every one, or that nothing found would stop it. */
 export function judged(view: StartView): View {
-  const { readings, memory } = view;
-  const reading = maybe(readings.judged);
+  const reading = maybe(view.readings.judged);
   return section(
     "screen.start-action.judged",
     reading === undefined
@@ -177,7 +123,9 @@ export function judged(view: StartView): View {
                     });
                   }),
                 ),
-            refusedFor.includes("breach_ungrounded") || memory.ground !== "" ? breachWays(view) : null,
+            refusedFor.some((code) => code === "no_statement" || code === "statement_unknown")
+              ? statementWays(view)
+              : null,
             all.length === 0 ? null : together(said("screen.start-action.discloses"), list(all.map(discloses))),
             openWithOffice.length === 0
               ? null

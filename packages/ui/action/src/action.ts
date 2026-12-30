@@ -20,7 +20,7 @@ import { past, routes } from "./action-past.ts";
 import { held, pressure } from "./action-pressure.ts";
 import { askingForALook, proposalsUntold, proposed } from "./action-proposed.ts";
 import { asksForRecords } from "./action-recording.ts";
-import { labelsHere, restsOn, says, stands, unestablished } from "./action-says.ts";
+import { basisMoved, carries, labelsHere, restsOn, says, stands } from "./action-says.ts";
 import {
   type Action,
   type ActionView,
@@ -95,7 +95,7 @@ function shown(view: ActionView, action: Action): View {
             together(said("screen.action.to"), called(" "), addresseeSaid(action.to, labels)),
           ),
     ),
-    unestablished(action),
+    basisMoved(action),
     onlyReads(view, action),
     stands(action),
     action.next === null ? null : layout("box", paragraph(clockSaid(action.next))),
@@ -109,6 +109,7 @@ function shown(view: ActionView, action: Action): View {
     dates(view, action),
     proposed(view, action, "clock"),
     restsOn(view, action),
+    carries(view, action),
     laws(view, action, proposed(view, action, "laws")),
     routes(view, action),
     risk(view, action, proposed(view, action, "tier")),

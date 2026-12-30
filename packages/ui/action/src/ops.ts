@@ -10,6 +10,7 @@ import type * as preparation from "@civicsmith/slice-case-preparation";
 import type * as content from "@civicsmith/slice-content";
 import type * as packetsOf from "@civicsmith/slice-counsel-packets";
 import type * as determinationsOf from "@civicsmith/slice-determinations";
+import type * as templatesOf from "@civicsmith/slice-filing-templates";
 import type * as filings from "@civicsmith/slice-filings";
 import type * as find from "@civicsmith/slice-find";
 import type * as guides from "@civicsmith/slice-guides";
@@ -88,17 +89,15 @@ type Owned = Pick<typeof authority, "joinProject" | "ownProjects"> &
     | "openFilingsProposals"
     | "prepareText"
     | "readOutgoing"
-    | "readTemplate"
     | "recordSignatory"
     | "recordTextSent"
-    | "retireTemplate"
-    | "reviewTemplate"
     | "reviseText"
     | "takeBackApproval"
-    | "templates"
     | "texts"
-    | "useTemplate"
-    | "writeTemplate"
+  > &
+  Pick<
+    typeof templatesOf,
+    "readTemplate" | "retireTemplate" | "reviewTemplate" | "templates" | "useTemplate" | "writeTemplate"
   > &
   Pick<typeof guides, "procedureGuides"> &
   Pick<

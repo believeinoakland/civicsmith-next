@@ -75,7 +75,11 @@ function reviewSaid({ by, asLawyer, found, looked, whole, says, recordedBy, at }
   const told = (one: Review["looked"]): View => (typeof one === "string" ? called(one) : wordsOf(one));
   return row({
     key: `review-${nth}`,
-    words: line(strong(said(codeWord("filings", found))), who, asLawyer ? said("screen.send.as-lawyer") : null),
+    words: line(
+      strong(said(codeWord("filing-templates", found))),
+      who,
+      asLawyer ? said("screen.send.as-lawyer") : null,
+    ),
     beneath: line(
       said(whole ? "screen.send.looked-whole" : "screen.send.looked-part"),
       moment(at),
@@ -113,7 +117,7 @@ export function templateShown(versions: readonly Version[], version: number): Vi
             ? gap("withheld")
             : said("text" in from ? "screen.send.made-from-letter" : "screen.send.made-from-template"),
         ),
-    notes === null ? null : fold(`notes-${version}`, codeWord("filings", "notes"), proseOf(notes)),
+    notes === null ? null : fold(`notes-${version}`, codeWord("filing-templates", "notes"), proseOf(notes)),
     sources.length === 0
       ? null
       : fold(
@@ -155,7 +159,7 @@ export function keepingAsTemplate(view: TextView, action: Action, text: Text): V
         takes: {
           one: uses.map((value) => ({
             value,
-            words: said(codeWord("filings", value)),
+            words: said(codeWord("filing-templates", value)),
           })),
         },
         choices: "plain",
@@ -236,9 +240,9 @@ function reviewing(view: TextView, template: string, version: number): View {
     !isTheirs
       ? null
       : together(
-          names("named", codeWord("filings", "named")),
-          names("of", codeWord("filings", "of")),
-          names("credential", codeWord("filings", "credential")),
+          names("named", codeWord("filing-templates", "named")),
+          names("of", codeWord("filing-templates", "of")),
+          names("credential", codeWord("filing-templates", "credential")),
         ),
     field({
       name: `lawyer-${of}`,
@@ -255,10 +259,16 @@ function reviewing(view: TextView, template: string, version: number): View {
     field({
       name: `found-${of}`,
       label: "screen.send.found",
-      takes: { one: FOUND.map((value) => ({ value, words: said(codeWord("filings", value)) })) },
+      takes: { one: FOUND.map((value) => ({ value, words: said(codeWord("filing-templates", value)) })) },
       choices: "plain",
     }),
-    field({ name: `looked-${of}`, label: codeWord("filings", "looked"), takes: "lines", most: LONG, ownWords: true }),
+    field({
+      name: `looked-${of}`,
+      label: codeWord("filing-templates", "looked"),
+      takes: "lines",
+      most: LONG,
+      ownWords: true,
+    }),
     field({
       name: `whole-${of}`,
       label: "screen.send.whole",
@@ -270,7 +280,13 @@ function reviewing(view: TextView, template: string, version: number): View {
       },
       choices: "plain",
     }),
-    field({ name: `says-${of}`, label: codeWord("filings", "says"), takes: "lines", most: LONG, ownWords: true }),
+    field({
+      name: `says-${of}`,
+      label: codeWord("filing-templates", "says"),
+      takes: "lines",
+      most: LONG,
+      ownWords: true,
+    }),
     before.note,
     act(OPS.reviewTemplate, {
       key: of,
@@ -435,8 +451,10 @@ export function library(view: TextView, action: Action, may: boolean): View {
                       key: one.template,
                       words: strong(one.title === null ? said("screen.send.template-unnamed") : called(one.title)),
                       beneath: line(
-                        said(one.origin === "team" ? codeWord("filings", "team") : "screen.send.starter-short"),
-                        said(codeWord("filings", one.use)),
+                        said(
+                          one.origin === "team" ? codeWord("filing-templates", "team") : "screen.send.starter-short",
+                        ),
+                        said(codeWord("filing-templates", one.use)),
                         one.needsReview ? said("screen.send.needs-review-short") : null,
                         one.retired === null
                           ? one.latest === null

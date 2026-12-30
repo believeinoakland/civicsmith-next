@@ -418,7 +418,7 @@ function whatFor({ memory, remember }: TextView): View {
       takes: {
         one: FOR.map((value) => ({
           value,
-          words: said(value === "action" ? "screen.send.for-action" : codeWord("filings", value)),
+          words: said(value === "action" ? "screen.send.for-action" : codeWord("filing-templates", value)),
           means: `screen.send.for-${value.replaceAll("_", "-")}-means` as never,
         })),
       },
@@ -432,7 +432,7 @@ function whatFor({ memory, remember }: TextView): View {
       : field({
           name: "audience",
           label: "screen.send.audience",
-          takes: { one: AUDIENCES.map((value) => ({ value, words: said(codeWord("filings", value)) })) },
+          takes: { one: AUDIENCES.map((value) => ({ value, words: said(codeWord("filing-templates", value)) })) },
           choices: "menu",
           atOnce: {
             stands: memory.audience,
@@ -459,7 +459,7 @@ function whichTemplate(view: TextView, { templates }: Before): View {
           value: template,
           words: line(
             title === null ? said("screen.send.template-unnamed") : called(title),
-            said(origin === "team" ? codeWord("filings", "team") : "screen.send.starter-short"),
+            said(origin === "team" ? codeWord("filing-templates", "team") : "screen.send.starter-short"),
             needs ? said("screen.send.needs-review-short") : null,
           ),
         })),

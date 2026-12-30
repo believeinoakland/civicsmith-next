@@ -66,24 +66,9 @@ type Named = (document: string) => string;
 
 type Disclosed = Extract<FaceLine, { readonly line: "discloses" }>["what"];
 /** What a text says of what it rests on, in the words a reader outside the team meets. */
-// canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
 // canon:tytt9b — Everything prepared from an action resting on held findings says so
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
 function disclosed(what: Disclosed): Printed {
-  if (what.discloses === "override") {
-    const { ground } = what.ground;
-    return [
-      word("screen.letter.unestablished"),
-      word(codeWord("action", ground)),
-      { name: "—" },
-      ...(what.ground.ground === "legal_deadline"
-        ? [{ theirs: what.ground.cites.words }, { day: what.ground.day }]
-        : [{ theirs: what.ground.what.words }, { theirs: what.ground.when.words }]),
-      { name: "—" },
-      word("screen.letter.reason"),
-      { theirs: what.reason.words },
-    ];
-  }
   if (what.discloses === "checked_not_published")
     return [word("screen.letter.unpublished"), { at: String(what.checkedAt) }];
   const { work } = what;

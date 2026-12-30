@@ -38,13 +38,9 @@ export const ACTION_SCREEN_WORDS = {
   "screen.action.asks-none": { en: "because nobody has said what it asks" },
   "screen.action.basis-moved": { en: "Something it rests on has changed" },
   "screen.action.basis-moved-says": {
-    en: "A determination under it reads undetermined, was replaced, or no longer finds that a rule was broken. Look at what it rests on below, and give it something else to rest on if it needs that.",
+    en: "A determination under it reads undetermined or was replaced, or what Civicsmith states in it isn't stated now as it was. Look at what it rests on and carries below, and change that if it needs it.",
   },
   "screen.action.blank-none": { en: "Leave it blank for none." },
-  "screen.action.breach-live": { en: "It finds that a rule was broken" },
-  "screen.action.breach-none": { en: "It finds no rule broken" },
-  "screen.action.breach-superseded": { en: "A later determination took its place" },
-  "screen.action.breach-undetermined": { en: "It reads undetermined now" },
   "screen.action.by-account": { en: "In a member's own account:" },
   "screen.action.by-civicsmith": { en: "Noted by Civicsmith" },
   "screen.action.by-rule": { en: "From the rule" },
@@ -66,11 +62,6 @@ export const ACTION_SCREEN_WORDS = {
   "screen.action.cites": { en: "The passage that states the day" },
   "screen.action.cites-help": { en: "Words from the document that says so. It has to be in your team's record first." },
   "screen.action.cites-needed": { en: "Choose the passage that states the day first." },
-  "screen.action.claims-off": { en: "Say that it claims no broken rule" },
-  "screen.action.claims-on": { en: "Say that it claims a broken rule" },
-  "screen.action.claims-says": {
-    en: "It needs a determination that finds this. Without one, it needs one of the two grounds below, and everything prepared from it will say so.",
-  },
   "screen.action.comes-nobody": { en: "due, with nobody having said by whom," },
   "screen.action.comes-them": { en: "due from them" },
   "screen.action.comes-us": { en: "due from your team" },
@@ -97,7 +88,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.action.decided-says": { en: "Leave out what the reply doesn't say." },
   "screen.action.discloses-another-team": { en: "That a finding it rests on is another team's." },
   "screen.action.discloses-override": {
-    en: "That it says a rule was broken with no determination of that yet,",
+    en: "That a member said, with no determination of it yet, that a rule was broken,",
   },
   "screen.action.discloses-unpublished": {
     en: "That a finding it rests on was checked, and is not published yet:",
@@ -112,9 +103,6 @@ export const ACTION_SCREEN_WORDS = {
   "screen.action.enter": { en: "Enter “{name}” in the record" },
   "screen.action.enter-says": {
     en: "Nobody types a name into an action: whoever it goes to is entered in your team's record first, by their own name, and then chosen. Check the spelling. Nothing else is said of them.",
-  },
-  "screen.action.established-since": {
-    en: "It went ahead before this was established. A determination made since carries it.",
   },
   "screen.action.event-needed": { en: "Choose the event first." },
   "screen.action.events-none": { en: "Your team's record holds no event of whoever this action goes to." },
@@ -142,7 +130,6 @@ export const ACTION_SCREEN_WORDS = {
     en: "What you found elsewhere is recorded from the document itself. Add the document to your team's record first.",
   },
   "screen.action.goes-to": { en: "Who it goes to" },
-  "screen.action.ground-needed": { en: "Fill in what the ground names first." },
   "screen.action.held-account": { en: "Your own account of it" },
   "screen.action.held-account-means": { en: "You say in your own words what it was, because there is no document." },
   "screen.action.held-by": { en: "Held today by" },
@@ -524,10 +511,7 @@ export const ACTION_SCREEN_WORDS = {
   },
   "screen.action.to-hold": { en: "Litigation hold" },
   "screen.action.told-by-duty": { en: "A duty your team follows tells you when this day passes." },
-  "screen.action.unestablished": { en: "Rests on an unestablished premise" },
-  "screen.action.unestablished-shown": { en: "Everything prepared from this action says so too." },
   "screen.action.was-taken-back": { en: "This was recorded by mistake, and counts for nothing." },
-  "screen.action.went-ahead": { en: "No determination says that a rule was broken. It goes ahead" },
   "screen.action.what-is-due": { en: "What is due" },
   "screen.action.what-is-due-needed": { en: "Say what is due first." },
   "screen.action.which-document": { en: "The document that holds it" },
@@ -620,29 +604,11 @@ export const ACTION_SCREEN_WORDS = {
   "screen.start-action.a-success": { en: "A success record" },
   "screen.start-action.asks": { en: "What it asks" },
   "screen.start-action.asks-line": { en: "What this action asks for" },
-  "screen.start-action.breach-determine": { en: "Open the project, to have it determined" },
-  "screen.start-action.breach-determine-says": {
-    en: "The quickest way to a determination is a case with one finding, taken through every check before publishing. A member can then determine whether the rule was broken.",
-  },
-  "screen.start-action.breach-leave": { en: "Leave that out" },
-  "screen.start-action.breach-leave-means": {
-    en: "The text then says nothing of a rule being broken. It can still ask, and seek records.",
-  },
-  "screen.start-action.breach-ways": {
-    en: "You said that the text says a rule was broken, and it rests on no determination that finds so. Leave that out, wait for a determination, or go on for one of two reasons, which then stand on everything prepared from this action.",
-  },
   "screen.start-action.careful": { en: "How carefully to act" },
   "screen.start-action.careful-kind": { en: "For this kind of action your places' rules say:" },
   "screen.start-action.careful-says": {
     en: "You say how careful to be with this one as soon as it is started, on this page. Until somebody does, it stays undetermined.",
   },
-  "screen.start-action.claims": { en: "Will its text say that a rule was broken?" },
-  "screen.start-action.claims-help": {
-    en: "Asking a question, asking for records and asking an office to look into something say no such thing.",
-  },
-  "screen.start-action.claims-needed": { en: "Say whether its text will say that a rule was broken first." },
-  "screen.start-action.claims-no": { en: "No" },
-  "screen.start-action.claims-yes": { en: "Yes, that the office broke a rule" },
   "screen.start-action.dates": { en: "When things are due" },
   "screen.start-action.dates-basis": {
     en: "Each date says where it comes from. A date that a rule would give is only proposed until you put it on the action.",
@@ -662,16 +628,6 @@ export const ACTION_SCREEN_WORDS = {
   "screen.start-action.follows-none": { en: "None" },
   "screen.start-action.go-action": { en: "Open the action" },
   "screen.start-action.go-prepare": { en: "Prepare what is sent" },
-  "screen.start-action.ground": { en: "Why it can't wait for a determination" },
-  "screen.start-action.ground-act": { en: "Something that can't be undone is about to happen" },
-  "screen.start-action.ground-day": { en: "The day of the deadline" },
-  "screen.start-action.ground-deadline": { en: "The law sets a deadline that comes sooner" },
-  "screen.start-action.ground-help": { en: "There is no other reason for which it can go on." },
-  "screen.start-action.ground-needed": { en: "Fill in what makes it urgent, and your reason, first." },
-  "screen.start-action.ground-reason": { en: "Your reason" },
-  "screen.start-action.ground-reason-help": {
-    en: "It stands, with your name and the time, on the action and first on everything prepared from it.",
-  },
   "screen.start-action.guide": {
     en: "There is a guide to what may come back and what can follow. The action's page shows it.",
   },
@@ -778,7 +734,7 @@ export const ACTION_SCREEN_WORDS = {
   },
   "screen.start-action.way-kind": { en: "Choose one of the kinds listed above." },
   "screen.start-action.way-office": {
-    en: "Choose the office that broke the rule as who it goes to, or leave out that a rule was broken.",
+    en: "Choose the office whose act it is as who it goes to, or take Civicsmith's statement off.",
   },
   "screen.start-action.which-office": { en: "Which office" },
   "screen.start-action.which-organization": { en: "Which organization" },
@@ -814,14 +770,10 @@ export const ACTION_SCREEN_WORDS = {
   "screen.letter.no-stake-read": { en: "What that team has at stake was not found." },
   "screen.letter.no-team": { en: "a team whose name is not recorded" },
   "screen.letter.or": { en: "or" },
-  "screen.letter.reason": { en: "Our reason:" },
   "screen.letter.stake": { en: "What this team has at stake:" },
   "screen.letter.stake-here": { en: "What it has at stake in this matter:" },
   "screen.letter.stamped-text": { en: "The exact text that the fingerprint is of:" },
   "screen.letter.their-stake": { en: "What that team has at stake:" },
-  "screen.letter.unestablished": {
-    en: "Rests on an unestablished premise: this says that a rule was broken, and that has not been determined yet. It goes ahead",
-  },
   "screen.letter.unpublished": {
     en: "Rests on findings checked for publication and not published yet. They were checked on",
   },
@@ -989,7 +941,6 @@ export const ACTION_SCREEN_WORDS = {
   },
   "screen.send.from-template-start": { en: "A template" },
   "screen.send.go-change": { en: "Change what the action says, on its own page" },
-  "screen.send.go-claims": { en: "Open the action, to say whether it claims a broken rule and on what ground" },
   "screen.send.go-plan": { en: "Open the plan" },
   "screen.send.grade-untold": { en: "because the grade of this copy can't be told yet" },
   "screen.send.in-use": { en: "Offer it to your team now?" },
@@ -1007,8 +958,6 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.is-retired": { en: "Retired" },
   "screen.send.is-sent": { en: "Sent" },
   "screen.send.is-shown": { en: "Shown below" },
-  "screen.send.it-claims": { en: "It does say that a rule was broken" },
-  "screen.send.it-claims-means": { en: "The action then has to say so too, with what it rests on." },
   "screen.send.it-stands": { en: "It stays as it is" },
   "screen.send.it-stands-means": {
     en: "You say why, in your own words. To change the sentence instead, change the letter.",
@@ -1090,9 +1039,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.put-on-means": { en: "Holds it for the next version. Nothing is recorded until you keep that." },
   "screen.send.recorded-by": { en: "recorded by {member}" },
   "screen.send.resolve": { en: "What becomes of what was pointed out" },
-  "screen.send.resolve-help": { en: "Nothing is refused for its wording alone. You say what the sentence does." },
   "screen.send.resolved-anew": { en: "Something else was pointed out since. Look at it again." },
-  "screen.send.resolved-claims": { en: "A member said that it does claim a broken rule." },
   "screen.send.resolved-stands": { en: "A member said why it stays:" },
   "screen.send.responsible": { en: "The official responsible, by your team's record:" },
   "screen.send.rests-on": { en: "What it rests on" },
@@ -1220,7 +1167,6 @@ export const ACTION_SCREEN_WORDS = {
     en: "Nobody has begun to write down what happened in this matter yet. That usually comes first, but it doesn't have to. Say why this goes before it. Any reason is taken, such as a deadline.",
   },
   "screen.send.why-stands-help": { en: "Such as that the letter only asks, or that the name is needed." },
-  "screen.send.why-stands-needed": { en: "Say why it stays as it is first." },
   "screen.send.will-say": { en: "What the action says" },
   "screen.send.with": { en: "with" },
   "screen.send.words": { en: "The words of the letter" },
@@ -1236,9 +1182,6 @@ export const ACTION_SCREEN_WORDS = {
   },
   "screen.request.by-when": { en: "How long they have" },
   "screen.request.capture-go": { en: "Capture a public record instead" },
-  "screen.request.claims-nothing": {
-    en: "A request asks for records and says nothing of a broken rule. If your letter will say that a rule was broken, say so on the action's page once it is started.",
-  },
   "screen.request.dates-says": {
     en: "Once you have recorded that you sent it, you put each date on this request here, with the day its time starts.",
   },
@@ -1740,4 +1683,51 @@ export const ACTION_SCREEN_WORDS = {
   "screen.hold-notice.words-why": { en: "Why: {why}" },
 
   // Beside the litigation holds on a plan, an empty list too, to every member alike (`WhereItStands` of `slice/plans`).
+  "screen.action.discloses-another-case": {
+    en: "That another team's case, which your team accepted, states what it carries: the case is of",
+  },
+  "screen.action.states-none": { en: "It carries no statement of Civicsmith's." },
+  "screen.start-action.of-rules": { en: "Rules it stands beside: {count}" },
+  "screen.start-action.states": { en: "What Civicsmith states in it" },
+  "screen.start-action.states-means": {
+    en: "The evidence decides whether a rule was followed, and Civicsmith states what it shows. What it goes to is told that in Civicsmith's own words, whole, or not at all: your own words tell what happened and what you ask for.",
+  },
+  "screen.start-action.states-none": {
+    en: "It rests on no determination, so there is nothing that Civicsmith could state in it. It can still tell what happened, ask, and seek records.",
+  },
+  "screen.start-action.states-says": {
+    en: "Put on it what it should say, each statement whole. That a rule was not followed can go to somebody outside only once a case states it.",
+  },
+  "screen.start-action.state-on": { en: "Put it on this action" },
+  "screen.start-action.state-on-means": {
+    en: "A letter prepared from this action then has Civicsmith's statement, whole, in a paragraph of its own.",
+  },
+  "screen.start-action.state-off": { en: "Leave it out" },
+  "screen.start-action.state-off-means": {
+    en: "Nothing prepared from this action has the statement then. The action still rests on the determination.",
+  },
+  "screen.start-action.statement-ways": {
+    en: "What Civicsmith states can't go on it as things stand. Send what happened, what the rule says and what you ask for, without the statement; or see first to what it lacks. Where it says that a rule was not followed, that is a case that states it. A deadline that comes sooner changes nothing of this.",
+  },
+  "screen.start-action.statement-leave": { en: "Leave the statements out" },
+  "screen.start-action.statement-leave-means": {
+    en: "Takes every statement of Civicsmith's off. The action still rests on what it rests on, and can still ask and seek records.",
+  },
+  "screen.start-action.statement-case": { en: "Open the project's case, to have it state this" },
+  "screen.start-action.way-statement": { en: "See below what you can do." },
+  "screen.request.carries-nothing": {
+    en: "A request asks for records and says nothing of whether a rule was followed. Once it is started, what Civicsmith states can be put on it on the action's page.",
+  },
+  "screen.send.go-states": { en: "Open the action, to see what Civicsmith states in it" },
+  "screen.send.accuses": { en: "Your team's own words can't say whether somebody followed a rule. These do:" },
+  "screen.send.accuses-instead": {
+    en: "No version with these words can be approved. Say what happened and what shows it instead, or quote a document that says it. What Civicsmith states stands in the letter in a paragraph of its own.",
+  },
+  "screen.send.accuses-untold": { en: "Whether its words say that somebody broke a rule can't be told:" },
+  "screen.send.states-means": {
+    en: "These paragraphs are Civicsmith's own words. They stand whole or not at all, and nobody on your team can change them.",
+  },
+  "screen.send.states-now": { en: "What Civicsmith states now" },
+  "screen.send.stated-by-own": { en: "A case of your team's states it too." },
+  "screen.send.stated-by-team": { en: "The accepted case of another team states it too:" },
 } as const satisfies Record<string, ScreenWord> & { readonly [K in keyof typeof OUTSIDE_SCREEN_WORDS]?: never };

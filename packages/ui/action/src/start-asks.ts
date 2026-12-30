@@ -1,5 +1,5 @@
-// What an action states as it is started, whether by itself or from an option of a plan: its kind, what it asks, whether
-// its text says that a rule was broken; and what is still lacking of that.
+// What an action states as it is started, whether by itself or from an option of a plan: its kind and
+// what it asks; and what is still lacking of that.
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { ForOfficeUntold } from "@civicsmith/slice-action";
@@ -83,32 +83,7 @@ export function ofKind(view: StartView): View {
   );
 }
 
-// ---- what it asks, and what it claims ----
-
-/** Whether its text says that a rule was broken: the member's own word for what they will write. */
-// canon:v54d2e — Outward acts are classed by what their text does, and asking, seeking evidence and enforcing the team's own request are never held back
-const claiming = ({ memory, remember }: StartView): View =>
-  field({
-    name: "claims",
-    label: "screen.start-action.claims",
-    help: "screen.start-action.claims-help",
-    takes: {
-      one: [
-        { value: "no", words: said("screen.start-action.claims-no") },
-        { value: "yes", words: said("screen.start-action.claims-yes") },
-      ],
-    },
-    choices: "plain",
-    atOnce: {
-      stands: memory.claims ? "yes" : memory.texts.claims === "no" ? "no" : "",
-      choose: (value) =>
-        remember({
-          claims: value === "yes",
-          ...(value !== "yes" && { ground: "" }),
-          texts: { ...memory.texts, claims: value },
-        }),
-    },
-  });
+// ---- what it asks ----
 
 /** Whether whoever it goes to owes the team a reply, which only a member says. */
 export const isOwed = (
@@ -159,7 +134,6 @@ export function whatItAsks(view: StartView): View {
             }),
             beside,
           ),
-      claiming(view),
     ),
   );
 }
@@ -168,7 +142,7 @@ export function whatItAsks(view: StartView): View {
 /** What is still to be given before it can be started, the first that is lacking. `hasWhom` says that whom it speaks to is
  *  known already. */
 export function lacking(view: StartView, typed: (name: string) => string, hasWhom = false): Phrase | null {
-  const { kind, whom, to, rests, claims, texts, ground } = view.memory;
+  const { kind, whom, to, rests } = view.memory;
   const isBlank = (name: string): boolean => typed(name).trim() === "";
   if (kind === "") return "screen.start-action.kind-needed";
   if (whom === "" && !hasWhom) return "screen.start-action.whom-needed";
@@ -178,10 +152,5 @@ export function lacking(view: StartView, typed: (name: string) => string, hasWho
   if (whom === "undetermined" && isBlank("why")) return "screen.start-action.why-needed";
   if (isBlank("name")) return "screen.start-action.name-needed";
   if (rests.some((rest) => rest.as === null)) return "screen.start-action.link-needed";
-  if (!claims && texts.claims !== "no") return "screen.start-action.claims-needed";
-  if (claims && ground !== "") {
-    const wants = ground === "legal_deadline" ? ["cites", "ground-day"] : ["what", "when"];
-    if ([...wants, "ground-reason"].some(isBlank)) return "screen.start-action.ground-needed";
-  }
   return null;
 }

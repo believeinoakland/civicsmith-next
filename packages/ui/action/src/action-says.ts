@@ -1,4 +1,4 @@
-// Action: what it is and says, at the head of the page: that it rests on nothing established, first, where that is so; what
+// Action: what it is and says, at the head of the page: that something it rests on has changed, first, where that is so; what
 // it asks and of whom; what it rests on, each with what it is worth; where it came from; and how it ended.
 
 import { codeWord } from "@civicsmith/edge-words";
@@ -24,7 +24,7 @@ import {
   type ViewPart,
 } from "@civicsmith/ui-shell";
 import { questionNamed } from "./action-letters.ts";
-import { type Action, type Around, keyOf, type Seen } from "./action-seen.ts";
+import { type Action, type Around, keyOf, type Seen, type Told } from "./action-seen.ts";
 import { documentNamed } from "./holding.ts";
 import {
   byAndWhen,
@@ -38,47 +38,34 @@ import {
   space,
   subjectNamed,
   valueOf,
+  wentFrom,
   wordsOf,
 } from "./parts.ts";
 import { actionNamed, addresseeSaid, heldBySaid, kindSaid, moveSaid } from "./shown.ts";
 import { discloses } from "./start-judged.ts";
-import { breachSaid, strengthOf } from "./worth.ts";
+import { carriedSaid, standingSaid, statementSaid } from "./stating.ts";
+import { strengthOf } from "./worth.ts";
 
 type More = { readonly [K in keyof Around]: Reading<Around[K]> };
 /** What is known of the things an action names. */
 export const moreOf = ({ readings }: Seen): More | null => valueOf(readings.whole)?.more ?? null;
 export const labelsHere = (view: Seen): Reading<Labels> | undefined => maybe(moreOf(view)?.labels);
 
-/** That the action says a rule was broken with no determination behind it, on which ground, why, by whom and when. */
-// canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
-// canon:7tkt9r — A sentence asserting a breach as the team's finding needs a live noncompliant determination
-export function unestablished({ claimsBreach, override, basisMoved, state: stands }: Action): View | null {
-  if (claimsBreach && override !== null) {
-    const { ground, reason, carriedSince } = override;
-    return layout(
-      "box",
-      strong(said(carriedSince ? "screen.action.established-since" : "screen.action.unestablished")),
-      paragraph(
-        said("screen.action.went-ahead"),
-        space,
-        said(codeWord("action", ground.ground)),
-        called(": "),
-        ground.ground === "legal_deadline"
-          ? together(wordsOf(ground.cites), called(", "), day(ground.day))
-          : together(wordsOf(ground.what), called(", "), wordsOf(ground.when)),
-      ),
-      wordsOf(reason),
-      small(byAndWhen(override)),
-      small(said("screen.action.unestablished-shown")),
-    );
-  }
-  return !basisMoved || stands === "abandoned"
+/** That something it rests on, or a statement it carries, has changed since. */
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+export const basisMoved = ({ basisMoved: isMoved, state: stands }: Action): View | null =>
+  !isMoved || stands === "abandoned"
     ? null
     : layout("box", strong(said("screen.action.basis-moved")), said("screen.action.basis-moved-says"));
-}
+
+/** A determination that the action names, as it is read with it. */
+const judgedIn = (view: Seen, id: string) => {
+  const reading = maybe(moreOf(view)?.[`determination:${id}`]);
+  return reading?.is === "read" ? ({ is: "read", value: reading.value.given.determination } as const) : reading;
+};
 
 /** Something an action rests on by its name, and what it is worth. */
-function restOf(view: Seen, { on, as }: Action["rests"][number]): View {
+function restOf(view: Told, { on, as }: Action["rests"][number]): View {
   const more = moreOf(view);
   const key = keyOf(on);
   let [name, what, worth]: readonly [View, View, ViewPart] = [said("screen.find.kind-question"), null as never, null];
@@ -112,7 +99,7 @@ function restOf(view: Seen, { on, as }: Action["rests"][number]): View {
     });
     if (told !== null)
       name = together(name, called(": "), subjectNamed(told.more.labels, String(told.given.determination.act.office)));
-    worth = breachSaid(on.breach.is);
+    worth = together(told === null ? null : standingSaid(told.given.determination), wentFrom(view, on.removed));
   } else {
     const success = valueOf(more?.[key as `success:${string}`])?.success;
     what = said("screen.start-action.a-success");
@@ -122,9 +109,19 @@ function restOf(view: Seen, { on, as }: Action["rests"][number]): View {
   return row({ key, words: name, beneath: line(what, said(codeWord("action", as))), says: worth });
 }
 
+/** What a letter of thanks is for: of rules that an act followed, each with what Civicsmith states of it, since the word
+ *  alone tells no outcome. */
+function thanking(view: Seen, { thanksFor }: Action): View | null {
+  if (thanksFor === null) return null;
+  const word = small(said(codeWord("action", thanksFor.is)));
+  return "norms" in thanksFor
+    ? together(word, ...thanksFor.norms.map((one) => statementSaid(judgedIn(view, String(one.determination)), one)))
+    : word;
+}
+
 /** Everything it rests on or carries further, and what everything prepared from it would say of that. */
 // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
-export const restsOn = (view: Seen, action: Action): View =>
+export const restsOn = (view: Told, action: Action): View =>
   section(
     "screen.start-action.rests",
     layout(
@@ -132,11 +129,20 @@ export const restsOn = (view: Seen, action: Action): View =>
       action.rests.length === 0
         ? note(said(action.withheld ? "screen.action.rests-withheld" : "screen.action.rests-none"))
         : layout("sheet", ...action.rests.map((one) => restOf(view, one))),
-      action.thanksFor === null ? null : small(said(codeWord("action", action.thanksFor))),
+      thanking(view, action),
       action.discloses.length === 0
         ? null
         : together(small(said("screen.start-action.discloses")), list(action.discloses.map(discloses))),
     ),
+  );
+
+/** The statements of Civicsmith's that it carries, each whole, and whether the evidence still shows it. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+export const carries = (view: Seen, { states }: Action): View =>
+  section(
+    "screen.start-action.states",
+    states.length === 0 ? note(said("screen.action.states-none")) : carriedSaid(states, (id) => judgedIn(view, id)),
+    { means: "screen.start-action.states-means" },
   );
 
 const otherAction = (view: Seen, id: string): View => {

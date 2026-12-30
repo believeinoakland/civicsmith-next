@@ -44,6 +44,9 @@
       "path": "../../slice/determinations"
     },
     {
+      "path": "../../slice/filing-templates"
+    },
+    {
       "path": "../../slice/filings"
     },
     {

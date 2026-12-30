@@ -65,7 +65,7 @@ const APPROVE = { name: OPS.approveText.name, owner: "@civicsmith/slice-filings"
 /** Why one can't be approved, with the sentences and blanks it is about, and the way on where that is on another page. */
 // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
 function refused(view: TextView, action: Action, { code, sentences, blanks }: Judged): View {
-  const isOfAction = code === "breach_not_claimed" || code === "breach_ungrounded" || code === "action_over";
+  const isOfAction = code === "statement_not_current" || code === "action_over";
   return layout(
     "stack",
     refusal({ refusal: { code }, op: APPROVE }),
@@ -78,7 +78,7 @@ function refused(view: TextView, action: Action, { code, sentences, blanks }: Ju
           "links",
           link(
             screenAddress(AT.action, { subject: String(action.action) }),
-            said(code === "action_over" ? "screen.start-action.go-action" : "screen.send.go-claims"),
+            said(code === "action_over" ? "screen.start-action.go-action" : "screen.send.go-states"),
           ),
         ),
   );
@@ -141,7 +141,15 @@ const leftOf = (view: TextView, { gone, left }: Approval): View | null =>
   gone === null
     ? null
     : together(
-        small(said(gone === "withheld" ? "screen.send.file-withheld" : "screen.send.file-gone")),
+        small(
+          said(
+            gone === "statement_moved"
+              ? codeWord("filings", gone)
+              : gone === "withheld"
+                ? "screen.send.file-withheld"
+                : "screen.send.file-gone",
+          ),
+        ),
         left === null
           ? null
           : layout(

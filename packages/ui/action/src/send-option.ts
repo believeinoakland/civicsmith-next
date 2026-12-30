@@ -60,7 +60,7 @@ import {
 import { addresseeSaid, subjectsOf, tierSaid } from "./shown.ts";
 import { chosenKind, lacking, ofKind, whatItAsks } from "./start-asks.ts";
 import { datesBefore, judged } from "./start-judged.ts";
-import { restsOn } from "./start-rests.ts";
+import { carries, restsOn } from "./start-rests.ts";
 import {
   asks as asksOfStart,
   EMPTY,
@@ -131,7 +131,7 @@ const REST_ASKS = {
 };
 /** What the action states so far: what the option gives, with what the member said in its place. */
 function keptOf(told: Told, start: Partial<Kept>, more?: Known): Kept {
-  const kept = { ...EMPTY, rests: restsOf(told), ...start };
+  const kept = { ...EMPTY, rests: restsOf(told), states: told.states.states ?? [], ...start };
   return more === undefined
     ? kept
     : { ...kept, rests: kept.rests.map((one) => ({ ...one, name: one.name || nameIn(more, one.kind, one.id) })) };
@@ -288,6 +288,7 @@ function starting(view: OptionView, plan: Plan, option: Option, given: Bundle<To
       ? null
       : small(said("screen.start-action.careful-kind"), space, tierSaid(chosen.tier, "profile")),
     restsOn(start),
+    carries(start),
     optionDates(option),
     datesBefore(start),
     judged(start),
@@ -319,7 +320,7 @@ function starting(view: OptionView, plan: Plan, option: Option, given: Bundle<To
           const isAsJudged =
             JSON.stringify(whole) === JSON.stringify(statesOf(start, undefined, optionsTo(told, memory.start)));
           if (refused.length > 0 && isAsJudged) return missing("screen.start-action.refused-now");
-          const { project: _, ...states } = whole;
+          const { project: _, claimsBreach: _claims, override: _override, ...states } = whole;
           return {
             ...{ plan: String(plan.plan), seen: plan.seen, option: String(option.option), states },
             whyFirst: wantsWhy ? wordedOrNone(why) : null,

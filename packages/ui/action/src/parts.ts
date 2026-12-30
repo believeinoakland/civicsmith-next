@@ -8,6 +8,7 @@ import {
   each,
   expunged,
   gap,
+  type Liking,
   layout,
   link,
   loading,
@@ -18,6 +19,8 @@ import {
   type Phrase,
   press,
   type Reading,
+  type RemovedFrom,
+  removedSaid,
   type SendStep,
   said,
   screenAddress,
@@ -181,6 +184,18 @@ export function projectNamed(own: Reading<Answer<"ownProjects">> | undefined, id
   const shown = name === undefined ? said("screen.project.title") : called(name);
   return thing({ kind: "project", id, name: shown, card: [shown, said("screen.projects.card")] });
 }
+
+/** That something it was read in was removed, and when, beside what may lack it; `null` where nothing was. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const wentFrom = (
+  { liking }: { readonly liking: Pick<Liking, "language"> },
+  removed: readonly RemovedFrom[],
+): View | null =>
+  removedSaid(
+    removed,
+    (letter) => screenAddress(["app", "document", ":subject"], { subject: letter }),
+    liking.language,
+  );
 
 // ---- choices taken from readings ----
 

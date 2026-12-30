@@ -1,6 +1,6 @@
 // What Start an action reads and remembers, and what the action states so far, as it would be started.
 
-import { each, type Given, look, type Reading, refreshed, type ScreenView } from "@civicsmith/ui-shell";
+import { type Ask, each, type Given, look, type Reading, refreshed, type ScreenView } from "@civicsmith/ui-shell";
 import {
   askHeld,
   askHolder,
@@ -13,6 +13,7 @@ import {
 import { type Answer, OPS, type Taken } from "./ops.ts";
 import { labelledEach, worded } from "./parts.ts";
 import { subjectsOf } from "./shown.ts";
+import { askStated, type Carried, type StatedReads } from "./stating.ts";
 
 export type States = Taken<"createAction">;
 export type Whom = States["to"]["is"];
@@ -45,6 +46,8 @@ export type Reads = {
   readonly successes?: Answer<"successRecords">;
   readonly earlier?: Answer<"actions">;
   readonly judged?: Judged;
+  /** Each determination it rests on, with what Civicsmith states of its rules. */
+  readonly [determination: `stated:${string}`]: StatedReads[`stated:${string}`];
   /** Once it is started. */
   readonly started?: Started;
   readonly proposed?: Answer<"clocksProposed">;
@@ -60,8 +63,8 @@ export type Memory = {
   /** What was typed in each field of words, as the typing paused, for what is asked before starting. */
   readonly texts: Readonly<Record<string, string>>;
   readonly rests: readonly Rest[];
-  readonly claims: boolean;
-  readonly ground: string;
+  /** The statements of Civicsmith's that it carries. */
+  readonly states: readonly Carried[];
   readonly owed: string;
   readonly follows: string;
   /** The day a rule is counted from, as the member tries it, and what that is the day of. */
@@ -82,8 +85,7 @@ export const EMPTY: Memory = {
   looking: null,
   texts: {},
   rests: [],
-  claims: false,
-  ground: "",
+  states: [],
   owed: "",
   follows: "",
   from: null,
@@ -151,17 +153,15 @@ const onOf = ({ kind, id }: Rest): States["rests"][number]["on"] =>
       : kind === "determination"
         ? { determination: id }
         : { success: id };
-/** The ground on which it claims a breach that no determination finds, `null` where it is not given whole. */
-// canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
-function groundOf({ claims, ground }: Memory, text: Text): States["override"] {
-  if (!claims || text("ground-reason") === "") return null;
-  const reason = worded(text("ground-reason"));
-  if (ground === "legal_deadline" && text("cites") !== "" && text("ground-day") !== "")
-    return { ground: { ground, cites: worded(text("cites")), day: text("ground-day") }, reason };
-  if (ground === "irreversible_act" && text("what") !== "" && text("when") !== "")
-    return { ground: { ground, what: worded(text("what")), when: worded(text("when")) }, reason };
-  return null;
-}
+/** No member says that a rule was broken: what the evidence shows of that is Civicsmith's to state. */
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+const CLAIMS_NOTHING = { claimsBreach: false, override: null } as const;
+/** The determinations it rests on. */
+export const determinationsOf = ({ rests }: Pick<Memory, "rests">): readonly string[] =>
+  rests.filter(({ kind }) => kind === "determination").map(({ id }) => id);
+/** The statements it carries, of what it still rests on. */
+const carriedOf = (memory: Pick<Memory, "rests" | "states">): readonly Carried[] =>
+  memory.states.filter(({ determination }) => determinationsOf(memory).includes(determination));
 /** What the action states so far, or `null` while something is lacking without which nothing can be asked of it. `given`
  *  is what stands in the fields as an act is pressed; without it, what stood there as the typing last paused. */
 export function statesOf(
@@ -181,8 +181,8 @@ export function statesOf(
     asks: text("asks") === "" ? null : worded(text("asks")),
     to,
     rests: memory.rests.flatMap((rest) => (rest.as === null ? [] : [{ on: onOf(rest), as: rest.as }])),
-    claimsBreach: memory.claims,
-    override: groundOf(memory, text),
+    states: carriedOf(memory),
+    ...CLAIMS_NOTHING,
     replyOwed: memory.owed === "yes" ? true : memory.owed === "no" ? false : null,
     follows: memory.follows === "" ? null : { action: memory.follows, entry: null },
     forStep: null,
@@ -199,7 +199,7 @@ export function asks(
   now: () => number,
   /** Whom it speaks to where that is known otherwise, as `statesOf` takes it. */
   whom: States["to"] | null = null,
-) {
+): { readonly [K in keyof Reads]: Ask<Reads[K]> } {
   const always = {
     own: look(OPS.ownProjects, {}),
     court: look(OPS.courtNotice, {}),
@@ -241,6 +241,7 @@ export function asks(
       holder: askHolder(office.id, now),
     }),
     ...(held !== null && { held }),
+    ...askStated(determinationsOf(memory)),
     earlier: look(OPS.actions, {
       ...{ project, kind: null, state: null, move: null, to: null, restsOn: null, basisMoved: false },
       ...{ after: null, limit: PAGE },

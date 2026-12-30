@@ -16,7 +16,8 @@ import { askPersons, type Naming } from "./naming.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { type Bundle, bundled, labelledEach, mayAct, pageAt, type Turned } from "./parts.ts";
 import { subjectsOf } from "./shown.ts";
-import type { Rest, Whom } from "./start-seen.ts";
+import { determinationsOf, type Rest, type Whom } from "./start-seen.ts";
+import { askStated, type Carried, type StatedReads } from "./stating.ts";
 
 export type Action = Answer<"readAction">["action"];
 export type Entry = Answer<"correspondence">["items"][number];
@@ -65,6 +66,7 @@ export type Reads = {
   /** What the project has that an action can rest on, while that is being changed. */
   readonly determined?: { readonly given: Answer<"determinations">; readonly each: readonly Reading<Labels>[] };
   readonly successes?: Answer<"successRecords">;
+  readonly [determination: `stated:${string}`]: StatedReads[`stated:${string}`];
   readonly persons?: Answer<"personsNamed">;
   readonly events?: Answer<"eventsFor">;
   readonly routes?: Answer<"procedureGuides">;
@@ -84,7 +86,18 @@ export type Ground = {
   readonly is: "unlawful_to_hold" | "confidential" | "court_order" | "lawful_demand";
 } | null;
 /** The parts of an action that are changed here, each by a form of its own. */
-export const PARTS = ["name", "asks", "to", "rests", "contact", "copied", "partners", "press", "stake"] as const;
+export const PARTS = [
+  "name",
+  "asks",
+  "to",
+  "rests",
+  "states",
+  "contact",
+  "copied",
+  "partners",
+  "press",
+  "stake",
+] as const;
 export type Part = (typeof PARTS)[number];
 
 export type Memory = {
@@ -116,7 +129,7 @@ export type Memory = {
   readonly file: { readonly text: string; readonly undated: number } | null;
   readonly ground: Ground;
   readonly removing: string | null;
-  /** What choosing whom it speaks to, what it rests on, a day's basis and a claim's ground keep. */
+  /** What choosing whom it speaks to, what it rests on and a day's basis keep. */
   readonly whom: Whom | "";
   readonly to: Named | null;
   readonly about: Named | null;
@@ -127,7 +140,8 @@ export type Memory = {
   readonly restsIn: string | null;
   readonly basis: string;
   readonly cites: Passage | null;
-  readonly claimGround: string;
+  /** The statements of Civicsmith's that it is to carry, while that is being changed. */
+  readonly states: readonly Carried[];
 };
 export const EMPTY: Memory = {
   ...{ lettersOn: [], open: null, recording: "", recorded: null, saidBy: "", other: null, came: "", fee: "" },
@@ -135,11 +149,13 @@ export const EMPTY: Memory = {
   ...{ began: "", forms: 0, settled: "", moving: "" },
   ...{ naming: null, asked: null, eventsOf: null, routes: null, historyOn: null, file: null, ground: null },
   ...{ removing: null, whom: "", to: null, about: null, looking: null, texts: {}, rests: [], basis: "", cites: null },
-  ...{ claimGround: "", restsIn: null },
+  ...{ states: [], restsIn: null },
 };
 export type ActionView = ScreenView<Reads, Memory>;
 /** A screen that has the action with all it names, and one that has a page of its letters. */
 export type Seen = { readonly readings: Pick<ActionView["readings"], "whole"> };
+/** The same, where what it shows is said in the member's own language too. */
+export type Told = Seen & Pick<ActionView, "liking">;
 export type Lettered = {
   readonly memory: Pick<Memory, "lettersOn">;
   readonly readings: Pick<ActionView["readings"], "letters">;
@@ -160,7 +176,9 @@ export const mayBeReminded = ({ me, readings }: ActionView, { project }: Pick<Ac
 
 /** The key of something an action rests on, among what was asked with it. */
 export const keyOf = (
-  on: Action["rests"][number]["on"],
+  on:
+    | Exclude<Action["rests"][number]["on"], { readonly determination: unknown }>
+    | Pick<Extract<Action["rests"][number]["on"], { readonly determination: unknown }>, "determination">,
 ): `${"question" | "document" | "determination" | "success"}:${string}` =>
   "question" in on
     ? `question:${on.question}`
@@ -180,7 +198,9 @@ const documentAsk = (id: string) => ({ [`document:${id}`]: look(OPS.heldDocument
 
 /** Everything an action names, so that each is called what the record calls it. */
 export function around({ action }: Answer<"readAction">): { readonly [K in keyof Around]: Ask<Around[K]> } {
-  const { to, copied, partners, seeks, rests, from, follows, followedBy, project } = action;
+  const { to, copied, partners, seeks, rests, states, thanksFor, from, follows, followedBy, project } = action;
+  // A statement, or what it thanks for, may be of a determination that it doesn't rest on itself.
+  const stated = [...states, ...(thanksFor !== null && "norms" in thanksFor ? thanksFor.norms : [])];
   const people = [...subjectsOf(to), ...copied, ...partners.map(({ of }) => of), ...seeks.map(({ of }) => of)];
   const others = [...(follows === null ? [] : [follows.action]), ...followedBy];
   const all: Record<string, Ask<unknown>> = {
@@ -192,7 +212,7 @@ export function around({ action }: Answer<"readAction">): { readonly [K in keyof
     }),
     ...Object.fromEntries(others.map((id) => [`action:${id}`, look(OPS.readAction, { action: String(id) })])),
     ...Object.fromEntries(
-      rests.map(({ on }) => [
+      [...rests, ...stated.map(({ determination }) => ({ on: { determination } }))].map(({ on }) => [
         keyOf(on),
         "question" in on
           ? look(OPS.readQuestion, { question: String(on.question) })
@@ -308,6 +328,7 @@ export function asks(
       ),
       successes: look(OPS.successRecords, { project: memory.restsIn, about: null, after: null, limit: PAGE }),
     }),
+    ...askStated(determinationsOf(memory)),
     ...askPersons(memory.naming),
     ...(eventsOf !== null && {
       events: look(OPS.eventsFor, {

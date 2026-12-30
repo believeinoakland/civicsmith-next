@@ -29,7 +29,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { asksForRecords } from "./action-recording.ts";
-import { restsOn, says, unestablished } from "./action-says.ts";
+import { basisMoved, restsOn, says } from "./action-says.ts";
 import type { Action } from "./action-seen.ts";
 import { datesStanding } from "./dating.ts";
 import { type DueTold, dueInLine } from "./due.ts";
@@ -55,6 +55,7 @@ import {
 } from "./parts.ts";
 import { askOption, type OptionMemory, type OptionRead, type OptionView, startingOption } from "./send-option.ts";
 import { kindSaid, tiersSaid } from "./shown.ts";
+import { placedSaid } from "./stating.ts";
 import { keepingAsTemplate, library } from "./templates.ts";
 import { approvals, approving, signing } from "./text-approve.ts";
 import {
@@ -246,6 +247,12 @@ export function oneText(view: TextView, action: Action, text: Text, own: OwnLett
         text.sentences.length === 0
           ? null
           : subsection("screen.send.sentences", sentencesShown(view, text, mayChange && isLatest)),
+        text.statements.length === 0
+          ? null
+          : subsection(
+              "screen.start-action.states",
+              together(note(said("screen.send.states-means")), ...text.statements.map(placedSaid)),
+            ),
         !mayChange || !isLatest ? null : changingText(view, action, text),
         !mayChange || !isLatest ? null : keepingVersion(view, text),
         mayChange && isLatest && view.offers(OPS.askForFilings) ? lookingThrough(view, text) : null,
@@ -356,7 +363,7 @@ export function datesOfOption(view: TextView, action: Action): View | null {
 
 // ---- the whole ----
 
-/** What stands above an action's letter: that nothing established carries it, the advice to have it looked at while no
+/** What stands above an action's letter: that something it rests on has changed, the advice to have it looked at while no
  *  letter says so itself, and, to whoever may not act on it, why, with the way to join. */
 export function beforeLetters(view: TextView, action: Action): View {
   const { readings } = view;
@@ -364,7 +371,7 @@ export function beforeLetters(view: TextView, action: Action): View {
   const isTier2 = action.tier.governs === "file_with_caution";
   const standing = valueOf(readings.own)?.find((one) => one.project === project)?.position;
   return together(
-    unestablished(action),
+    basisMoved(action),
     isTier2 && shownText(view) === undefined ? adviceFirst(null) : null,
     mayHere(view, action)
       ? null

@@ -74,18 +74,16 @@ const keyOf = (cite: Cite): string => JSON.stringify(citeAsked(cite));
 
 /** What a member said of a sentence that stands, as the next version is given it: what they resolved goes on where it
  *  covers every reason there is now, and else they are to look again. */
-// canon:v0sc9r — The member resolves each sentence pointed out, and nothing is refused for wording alone
+// canon:v0sc9r — The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
 export const saidOf = ({ as, cites, resolved }: Sentence): Said => ({
   as,
   cites: cites.map(citeAsked),
   resolved:
     resolved === null || !resolved.covers
       ? null
-      : "claimsBreach" in resolved
-        ? { claimsBreach: true }
-        : resolved.stands.words === null
-          ? null
-          : { stands: { words: resolved.stands.words, drafted: resolved.stands.drafted } },
+      : resolved.stands.words === null
+        ? null
+        : { stands: { words: resolved.stands.words, drafted: null } },
 });
 
 const ENDS = /[.?!]["'”’)\]]*$/;
@@ -217,12 +215,28 @@ function faults({ faults: all, as }: Sentence): View | null {
     ),
   );
 }
+const isAccusing = ({ accuses }: Sentence): boolean => accuses !== null && accuses.length > 0;
+/** The words of it that say whether somebody followed a rule, which the team's own words never do; or that this can't be
+ *  told to whoever may not see what it quotes. */
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+function accusing({ accuses }: Sentence): View | null {
+  if (accuses === null) return small(said("screen.send.accuses-untold"), space, gap("withheld"));
+  return accuses.length === 0
+    ? null
+    : layout(
+        "box",
+        strong(said("screen.send.accuses")),
+        space,
+        joined(accuses.map((words) => together(called("“"), written(words), called("”")))),
+        paragraph(said("screen.send.accuses-instead")),
+      );
+}
 const STATED = ["fact", "opinion", "question", "own_doing"] as const;
 const isStated = (given: string | null): given is Said["as"] => (STATED as readonly (string | null)[]).includes(given);
 
 /** Saying more of a sentence: how it is stated, what it rests on, and what becomes of what was pointed out. */
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
-// canon:v0sc9r — The member resolves each sentence pointed out, and nothing is refused for wording alone
+// canon:v0sc9r — The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
 function saying(view: TextView, text: Text, one: Sentence, nth: string): View {
   const { memory, remember } = view;
   const now = memory.marks[one.words] ?? saidOf(one);
@@ -237,8 +251,6 @@ function saying(view: TextView, text: Text, one: Sentence, nth: string): View {
     [view.readings.letters, letters !== null && letters.given.next !== null],
     [beforeOf(view), false],
   );
-  const missesWhy = memory.stands === "stands-needed";
-  const how = missesWhy ? "stands" : memory.stands;
   return form(
     field({
       name: `as-${nth}`,
@@ -259,33 +271,17 @@ function saying(view: TextView, text: Text, one: Sentence, nth: string): View {
           held: now.cites.map((cite) => JSON.stringify(cite)),
         }),
     part.beside,
-    one.pointed.length === 0
+    // No way of stating or resolving a sentence that accuses lets it stand, so none is offered: its words are changed.
+    one.pointed.length === 0 || isAccusing(one)
       ? null
-      : together(
-          field({
-            name: `how-${nth}`,
-            label: "screen.send.resolve",
-            help: "screen.send.resolve-help",
-            takes: {
-              one: [
-                { value: "stands", words: said("screen.send.it-stands"), means: "screen.send.it-stands-means" },
-                { value: "breach", words: said("screen.send.it-claims"), means: "screen.send.it-claims-means" },
-              ],
-            },
-            atOnce: { stands: how, choose: (stands) => remember({ stands }) },
-          }),
-          how !== "stands"
-            ? null
-            : field({
-                name: `why-${nth}`,
-                label: codeWord("filings", "stands"),
-                help: "screen.send.why-stands-help",
-                takes: "lines",
-                most: 2_000,
-                ownWords: true,
-              }),
-          missesWhy ? small(said("screen.send.why-stands-needed")) : null,
-        ),
+      : field({
+          name: `why-${nth}`,
+          label: "screen.send.it-stands",
+          help: ["screen.send.it-stands-means", "screen.send.why-stands-help"],
+          takes: "lines",
+          most: 2_000,
+          ownWords: true,
+        }),
     layout(
       "acts",
       press({
@@ -294,21 +290,15 @@ function saying(view: TextView, text: Text, one: Sentence, nth: string): View {
         means: "screen.send.put-on-means",
         does: ({ chosen, ticked, typed }) => {
           const why = typed(`why-${nth}`).trim();
-          if (how === "stands" && why === "") return remember({ stands: "stands-needed" });
           const as = chosen(`as-${nth}`);
           const said: Said = {
             as: isStated(as) ? as : now.as,
             cites: ticked(`cites-${nth}`).map((cite) => JSON.parse(cite) as Asked),
-            resolved:
-              how === "stands"
-                ? { stands: { words: why, drafted: null } }
-                : how === "breach"
-                  ? { claimsBreach: true }
-                  : now.resolved,
+            resolved: why === "" ? now.resolved : { stands: { words: why, drafted: null } },
           };
           return remember({
             marks: { ...memory.marks, [one.words]: said },
-            ...{ sentence: null, stands: "", marksLost: false },
+            ...{ sentence: null, marksLost: false },
           });
         },
       }),
@@ -317,7 +307,7 @@ function saying(view: TextView, text: Text, one: Sentence, nth: string): View {
         label: "screen.send.leave",
         means: "screen.send.leave-means",
         tone: "quiet",
-        does: () => remember({ sentence: null, stands: "" }),
+        does: () => remember({ sentence: null }),
       }),
     ),
   );
@@ -353,15 +343,14 @@ export function sentencesShown(view: TextView, text: Text, may: boolean): View |
           says: layout(
             "stack",
             faults(one),
+            accusing(one),
             ...one.pointed.map((why) => paragraph(pointed(view, one.words, why))),
             one.pointed.length === 0 && resolved === null
               ? null
               : resolved === null
                 ? small(said("screen.send.unresolved"))
                 : small(
-                    "claimsBreach" in resolved
-                      ? said("screen.send.resolved-claims")
-                      : together(said("screen.send.resolved-stands"), space, wordsOf(resolved.stands)),
+                    together(said("screen.send.resolved-stands"), space, wordsOf(resolved.stands)),
                     resolved.covers ? null : together(space, strong(said("screen.send.resolved-anew"))),
                   ),
             isOpen ? saying(view, text, one, `${fieldKey(text)}-${nth}`) : null,
@@ -374,7 +363,7 @@ export function sentencesShown(view: TextView, text: Text, may: boolean): View |
                   label: "screen.send.say-of-it",
                   means: "screen.send.say-of-it-means",
                   tone: "quiet",
-                  does: () => remember({ sentence: one.words, stands: "", version: text.version }),
+                  does: () => remember({ sentence: one.words, version: text.version }),
                 }),
         });
       }),

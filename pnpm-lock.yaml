@@ -17790,6 +17790,9 @@ importers:
       '@civicsmith/slice-determinations':
         specifier: workspace:*
         version: link:../../slice/determinations
+      '@civicsmith/slice-filing-templates':
+        specifier: workspace:*
+        version: link:../../slice/filing-templates
       '@civicsmith/slice-filings':
         specifier: workspace:*
         version: link:../../slice/filings

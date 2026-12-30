@@ -22,7 +22,7 @@ import { AT, courtBefore, mayAct, note, projectNamed, space, valueOf } from "./p
 import { tierSaid } from "./shown.ts";
 import { chosenKind, lacking, ofKind, whatItAsks } from "./start-asks.ts";
 import { datesBefore, judged } from "./start-judged.ts";
-import { restsOn } from "./start-rests.ts";
+import { carries, restsOn } from "./start-rests.ts";
 import {
   asks,
   EMPTY,
@@ -69,6 +69,7 @@ function starting(view: StartView): View {
       ),
     ),
     restsOn(view),
+    carries(view),
     datesBefore(view),
     judged(view),
     note(said("screen.start-action.templates")),

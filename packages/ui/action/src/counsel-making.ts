@@ -11,7 +11,6 @@ import {
   layout,
   link,
   type Missing,
-  moment,
   type Phrase,
   paragraph,
   press,
@@ -66,6 +65,7 @@ import {
   worded,
 } from "./parts.ts";
 import { kindSaid, type Tier } from "./shown.ts";
+import { listedSaid } from "./start-rests.ts";
 import { citeAsked } from "./text-sentences.ts";
 import { strengthOf } from "./worth.ts";
 
@@ -144,12 +144,7 @@ function listed(view: CounselView): readonly Listed[] {
           called(": "),
           subjectNamed(labels as never, String(one.act.office)),
         ),
-        beneath: line(
-          joined(
-            [...new Set(one.norms.map(({ outcome }) => outcome))].map((is) => said(codeWord("determinations", is))),
-          ),
-          moment(one.at),
-        ),
+        beneath: listedSaid(one),
       }),
     ),
     ...evidence.map(

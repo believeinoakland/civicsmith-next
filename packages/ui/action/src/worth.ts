@@ -1,5 +1,4 @@
-// What something that an action rests on is worth, as the record has it now: a question's strength as the project reads it,
-// and whether a determination carries a claim that a rule was broken.
+// What something that an action rests on is worth, as the record has it now: a question's strength as the project reads it.
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { ProjectReading } from "@civicsmith/slice-project-stances";
@@ -11,12 +10,10 @@ import {
   paragraph,
   said,
   strength,
-  tag,
   together,
   undetermined,
   type View,
 } from "@civicsmith/ui-shell";
-import type { Answer } from "./ops.ts";
 import { joined, line, sentences, space } from "./parts.ts";
 
 type Axis = "capture" | "connection" | "testimony";
@@ -67,17 +64,3 @@ export function strengthOf(reading: ProjectReading): View {
     weakest: against.stands === "short" ? sentences(...against.on.map((axis) => said(RAISED[axis]))) : null,
   });
 }
-
-type BreachStands = Extract<
-  Answer<"beforeStarting">["rests"][number]["on"],
-  { readonly breach: unknown }
->["breach"]["is"];
-const BREACH = {
-  live: { word: "screen.action.breach-live", as: "good" },
-  undetermined: { word: "screen.action.breach-undetermined", as: "attention" },
-  superseded: { word: "screen.action.breach-superseded", as: "attention" },
-  no_breach: { word: "screen.action.breach-none", as: "plain" },
-} as const satisfies Record<BreachStands, object>;
-/** Whether a determination carries a claim that a rule was broken, as it reads now. */
-// canon:7tkt9r — A sentence asserting a breach as the team's finding needs a live noncompliant determination
-export const breachSaid = (is: BreachStands): View => tag(BREACH[is].word, { as: BREACH[is].as });

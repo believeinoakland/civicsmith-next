@@ -1,4 +1,4 @@
-// Action: changing what it says, a part at a time; how careful to be, its laws, what its text claims, whether it is kept
+// Action: changing what it says, a part at a time; how careful to be, its laws, what of Civicsmith's it carries, whether it is kept
 // inside the team and whether a reply is owed, each with a reason; and moving it, to its end among other places.
 
 import { codeWord } from "@civicsmith/edge-words";
@@ -41,8 +41,7 @@ import {
   wordsOf,
 } from "./parts.ts";
 import { tiersSaid } from "./shown.ts";
-import { groundFields } from "./start-judged.ts";
-import { restsOn } from "./start-rests.ts";
+import { restsOn, whatItCarries } from "./start-rests.ts";
 import { type Rest, whomOf } from "./start-seen.ts";
 import { statingTier } from "./started.ts";
 import { whomTo } from "./whom.ts";
@@ -59,6 +58,7 @@ const LABELS: Readonly<Record<Part, Phrase>> = {
   asks: codeWord("action", "asks"),
   to: codeWord("action", "to"),
   rests: codeWord("action", "rests"),
+  states: codeWord("action", "states"),
   contact: codeWord("action", "contact"),
   copied: codeWord("action", "copied"),
   partners: codeWord("action", "partners"),
@@ -267,6 +267,11 @@ function partOf(
                 })),
               },
       };
+    case "states":
+      return {
+        fields: whatItCarries({ memory, remember, readings: view.readings }),
+        change: () => ({ set: "states", states: memory.states }),
+      };
   }
 }
 
@@ -285,6 +290,20 @@ function standing(view: ActionView, action: Action, part: Part): Partial<ActionV
     return {
       partners: action.partners.map(({ of, role }) => ({
         ...{ id: String(of), name: labelOf(view, String(of)), role: role.words ?? "" },
+      })),
+    };
+  if (part === "states")
+    return {
+      // One whose determination it rests on is chosen from; a statement names its own whether or not it is among them.
+      rests: [
+        ...new Set([
+          ...action.rests.flatMap(({ on }) => ("determination" in on ? [String(on.determination)] : [])),
+          ...action.states.map(({ determination }) => String(determination)),
+        ]),
+      ].map((id): Rest => ({ kind: "determination", id, name: "", as: "rests_on" })),
+      states: action.states.map(({ determination, norm, portion }) => ({
+        ...{ determination: String(determination), norm: String(norm) },
+        portion: portion === null ? null : String(portion),
       })),
     };
   if (part === "rests")
@@ -310,7 +329,7 @@ function standing(view: ActionView, action: Action, part: Part): Partial<ActionV
 const readsAs = (action: Action, part: Part): string => JSON.stringify(action[part]);
 /** The form of a part, begun from what stands now. */
 const beginning = (view: ActionView, action: Action, part: Part | ""): Partial<ActionView["memory"]> => ({
-  ...{ part, looking: null, whom: "", to: null, about: null, texts: {}, restsIn: null },
+  ...{ part, looking: null, whom: "", to: null, about: null, texts: {}, rests: [], states: [], restsIn: null },
   ...{ began: part === "" ? "" : readsAs(action, part), forms: view.memory.forms + 1 },
   ...(part !== "" && standing(view, action, part)),
 });
@@ -369,7 +388,7 @@ export function changingPart(view: ActionView, action: Action): View {
                     }),
                   ),
                 ),
-            action.withheld && (part === "copied" || part === "partners" || part === "rests")
+            action.withheld && (part === "copied" || part === "partners" || part === "rests" || part === "states")
               ? small(said("screen.action.kept-unseen"))
               : null,
             shown.fields,
@@ -382,7 +401,8 @@ export function changingPart(view: ActionView, action: Action): View {
                 return "missing" in change ? change : { action: String(action.action), seen: action.seen, change };
               },
               ...before.after,
-              then: () => remember({ part: "", texts: {}, rests: [], offices: [], partners: [], restsIn: null }),
+              then: () =>
+                remember({ part: "", texts: {}, rests: [], states: [], offices: [], partners: [], restsIn: null }),
             }),
           ),
     ),
@@ -566,15 +586,12 @@ export function laws(view: LawsView, action: Action, proposed: View | null, isSt
   );
 }
 
-/** Whether its text says that a rule was broken, whether it is kept inside the team, and whether a reply is owed: each
- *  told as it stands, and changed with a reason, after what that takes with it is said. */
-// canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
+/** Whether it is kept inside the team, and whether a reply is owed: each told as it stands, and changed with a reason, after what that takes with it is said. */
 // canon:htx6k7 — A confidential act is seen inside the team and never in anything published
 // canon:5j4vm2 — An action to a body that owes no reply never records silence as non-response
 export function standsFor(view: ActionView, action: Action): View | null {
   if (!mayHere(view, action)) return null;
-  const { memory, readings, remember } = view;
-  const before = courtBefore(readings.court, OPS.changeWithReason.name);
+  const before = courtBefore(view.readings.court, OPS.changeWithReason.name);
   const changes = (
     key: string,
     label: Phrase,
@@ -590,60 +607,14 @@ export function standsFor(view: ActionView, action: Action): View | null {
           : { action: String(action.action), seen: action.seen, change: to, reason: worded(given.reason) };
       },
       ...before.after,
-      then: () => remember({ claimGround: "", texts: {} }),
     });
-  const { claimsBreach, confidential, replyOwed } = action;
-  const texted = {
-    memory: { ground: memory.claimGround, texts: memory.texts },
-    remember: ({ ground, texts }: { readonly ground?: string; readonly texts?: Readonly<Record<string, string>> }) =>
-      remember({ ...(ground !== undefined && { claimGround: ground }), ...(texts !== undefined && { texts }) }),
-  };
+  const { confidential, replyOwed } = action;
   return fold(
     "stands-for",
     "screen.action.stands-for",
     layout(
       "stack",
       before.note,
-      layout(
-        "box",
-        strong(said("screen.start-action.claims")),
-        said(claimsBreach ? "screen.start-action.claims-yes" : "screen.start-action.claims-no"),
-        claimsBreach
-          ? changes("claims-off", "screen.action.claims-off", () => ({
-              ...{ set: "claims_breach" as const, claims: false, ground: null },
-            }))
-          : form(
-              small(said("screen.action.claims-says")),
-              groundFields(texted, false),
-              changes("claims-on", "screen.action.claims-on", ({ typed }) => {
-                const given = (name: string): string => typed(name).trim();
-                const wants =
-                  memory.claimGround === ""
-                    ? []
-                    : memory.claimGround === "legal_deadline"
-                      ? ["cites", "ground-day"]
-                      : ["what", "when"];
-                if (wants.some((name) => given(name) === "")) return missing("screen.action.ground-needed");
-                return {
-                  ...{ set: "claims_breach" as const, claims: true },
-                  ground:
-                    memory.claimGround === ""
-                      ? null
-                      : memory.claimGround === "legal_deadline"
-                        ? {
-                            ground: "legal_deadline" as const,
-                            cites: worded(given("cites")),
-                            day: given("ground-day"),
-                          }
-                        : {
-                            ground: "irreversible_act" as const,
-                            what: worded(given("what")),
-                            when: worded(given("when")),
-                          },
-                };
-              }),
-            ),
-      ),
       layout(
         "box",
         strong(said("screen.action.inside")),

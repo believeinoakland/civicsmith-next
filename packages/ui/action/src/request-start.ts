@@ -44,13 +44,12 @@ export type RequestStart = ScreenView<StartReads, StartMemory>;
 
 /** The product's own kind, by which what the rules would give is asked until the member says another. */
 const OWN_KIND = "records_request";
-/** What the request states so far. It asks, and claims nothing: whether its text says that a rule was broken is changed on
- *  the action. */
+/** What the request states so far. It asks, and carries nothing of Civicsmith's: a statement is put on it on the action. */
 // canon:v54d2e — Outward acts are classed by what their text does, and asking, seeking evidence and enforcing the team's own request are never held back
 const keptOf = (start: StartMemory["start"], kind: string): Memory => ({
   ...EMPTY,
   ...start,
-  ...{ kind, claims: false, texts: { ...start.texts, claims: "no" } },
+  kind,
 });
 
 type Kind = Answer<"actionKinds">["kinds"][number];
@@ -137,7 +136,7 @@ function starting(view: RequestStart, start: StartView, all: readonly Kind[]): V
     ),
     section("screen.request.rules", layout("stack", note(said("screen.request.rules-says")), whichKind(start, all))),
     start.memory.kind === "" ? null : together(datesBefore(start), severalTimes(told?.dates ?? []), judged(start)),
-    small(said("screen.request.claims-nothing")),
+    small(said("screen.request.carries-nothing")),
     before.note,
     form(
       act(OPS.createAction, {

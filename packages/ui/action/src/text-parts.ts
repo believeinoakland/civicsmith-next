@@ -69,13 +69,13 @@ export const prose = (words: string): readonly View[] =>
 
 export const purposeSaid = (purpose: Text["purpose"]): View =>
   purpose.for === "account"
-    ? line(said(codeWord("filings", "account")), said(codeWord("filings", purpose.audience)))
-    : said(purpose.for === "action" ? "screen.send.for-action" : codeWord("filings", purpose.for));
+    ? line(said(codeWord("filing-templates", "account")), said(codeWord("filing-templates", purpose.audience)))
+    : said(purpose.for === "action" ? "screen.send.for-action" : codeWord("filing-templates", purpose.for));
 
 /** That a template, or a text made from one, needs competent review before filing, wherever either stands. */
 // canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
 export const needsReview = (origin: "starter" | "team"): View =>
-  layout("box", strong(said(codeWord("filings", origin === "starter" ? "starter" : "needs_review"))));
+  layout("box", strong(said(codeWord("filing-templates", origin === "starter" ? "starter" : "needs_review"))));
 
 // ---- what is shown once ----
 
