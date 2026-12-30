@@ -330,8 +330,7 @@ async function makeCover(
     leftOut,
     unsought: made.unsought.flatMap((at) => asked[at] ?? []),
     unread,
-    // Nearly every font sets all figures equally wide.
-    followed: made.followed.flatMap((at) => (asked[at]?.what === "home_address" ? [asked[at]] : [])),
+    followed: made.followed.flatMap((at) => asked[at] ?? []),
   };
   if (toClean === null) return { ...copy, file: made.bytes };
   const cleaned = await cleanDocument(made.bytes, { openPdf, flavours: officeFlavours });

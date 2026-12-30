@@ -62,9 +62,11 @@ import {
   type RecordHold,
   readBundle,
   registerProjectReader,
+  registerRestrictionJudge,
   registerTeamReader,
   registerUseReader,
   replaceOriginal,
+  restrictBundles,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -249,6 +251,8 @@ export const STATUS = "in_hand";
 export const PROJECT_A = "PRJ-2026-0001" as Id<string>;
 /** Another, which neither sees. */
 export const PROJECT_B = "PRJ-2026-0008" as Id<string>;
+/** Three between these two, by their ids. */
+export const PROJECTS_BETWEEN = ["PRJ-2026-0002", "PRJ-2026-0003", "PRJ-2026-0004"].map((id) => id as Id<string>);
 
 const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   ann: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: "s-1" as SessionId },
@@ -334,8 +338,11 @@ export type Fakes = {
   /** What the trigger source `requests` holds, answered by the window or by the one reference asked, or a refusal
    *  code. */
   requests: readonly TriggerItem[] | string;
-  /** What the evidence source `analysis` answers, by occurrence key, or a refusal code. */
-  evidence: ReadonlyMap<string, readonly MeasuredEvidence[]> | string;
+  /** What the evidence source `analysis` answers, by occurrence key, or for the sight that asks, or a refusal code. */
+  evidence:
+    | ReadonlyMap<string, readonly MeasuredEvidence[]>
+    | ((ctx: CallContext, occurrence: string) => readonly MeasuredEvidence[])
+    | string;
   /** Callers to whom the trigger source and the evidence source answer nothing, as a project's material they may not
    *  see. */
   readonly withheldFrom: Set<string>;
@@ -343,6 +350,8 @@ export type Fakes = {
   readonly positions: Map<string, Position>;
   /** The passage that each table was read from, by its key; none is named of any other. */
   readonly tables: Map<string, CitedPassage>;
+  /** The project outside which the binding of a table is answered to nobody, by the table's key. */
+  readonly boundIn: Map<string, Id<string>>;
   /** Documents the use reader holds out of use. */
   readonly notInUse: Set<string>;
   /** What the passage reader answers of a document's passages; `true` where none is given. */
@@ -419,7 +428,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
   value(
     registerProjectReader(kernel, (project) =>
-      [PROJECT_A, PROJECT_B].includes(project) ? { owners: [actor("ada")] } : null,
+      [PROJECT_A, ...PROJECTS_BETWEEN, PROJECT_B].includes(project) ? { owners: [actor("ada")] } : null,
     ),
   );
   const notInUse = new Set<string>();
@@ -465,6 +474,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const dimensions = createDimensions();
   const intakeStore = value(bindPackage(store, INTAKE));
   const intakeHold = value(bindRecordPackage(kernel, stores.corpus, INTAKE, [documentType]));
+  value(registerRestrictionJudge(intakeHold, "document" as ObjectTypeName, () => true));
   const replaces = value(declareMechanicalOperation(intakeHold, "replace_file", ["last_updated"]));
   const provenance = value(
     startProvenance(
@@ -544,8 +554,12 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   value(registerMoneyHypothesisTest(money, () => false));
   // Every binding is one Ann adopted, and names no document its table is from but where a case says one.
   const tables: Fakes["tables"] = new Map();
+  const boundIn: Fakes["boundIn"] = new Map();
   value(
-    registerBindingResolver(money, (_ctx, table, binding) => {
+    registerBindingResolver(money, ({ sight }, table, binding) => {
+      const within = boundIn.get(table);
+      if (within !== undefined && sight.projects !== "all" && !sight.projects.includes(within))
+        return { ok: false, code: "binding_unknown" as ForeignCode };
       const by = { adoptedBy: actor("ann"), at: "2026-01-01T00:00:00.000Z" as never };
       const passage = tables.get(table);
       return { ok: true, value: { binding, table, ...(passage && { passage }), ...by } };
@@ -626,6 +640,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     requests: [],
     evidence: new Map(),
     tables,
+    boundIn,
     withheldFrom: new Set(),
     notInUse,
     holds,
@@ -660,7 +675,9 @@ export async function world(state: DurableObjectState, options: Options = {}): P
                 evidence:
                   ask.occurrence === null || fakes.withheldFrom.has(ctx.caller)
                     ? []
-                    : (fakes.evidence.get(ask.occurrence) ?? []),
+                    : typeof fakes.evidence === "function"
+                      ? fakes.evidence(ctx, ask.occurrence)
+                      : (fakes.evidence.get(ask.occurrence) ?? []),
                 removed: [],
               },
             },
@@ -846,6 +863,21 @@ export function captured(w: World, restricted: boolean | Id<string> = false, cit
   );
   if (made === undefined) assert.fail("the document was made");
   return made.bundle;
+}
+
+/** Limits documents that the team holds to project A, as whoever received them in confidence does afterwards. */
+export function limitedSince(w: World, documents: readonly string[]): void {
+  const { hold: docs, store } = w.intake;
+  value(
+    transact(store, { producedBy: { component: pkg("slice-intake"), version: "1.0.0" }, actor: actor("ada") }, (tx) =>
+      restrictBundles(docs, tx, w.ctx.ada, {
+        bundles: documents as readonly Id<string>[],
+        restrictedTo: [PROJECT_A],
+        projects: [PROJECT_A],
+        reason: "It was given in confidence.",
+      }),
+    ),
+  );
 }
 
 /** Deletes a document and expunges its history on the ground given, as the act that expunges a document does. */

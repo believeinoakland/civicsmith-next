@@ -168,7 +168,7 @@ async function exploringContext(cr: Credentials, member: Actor | null): Promise<
 }
 
 /** Opens a run that explores, with a credential of its own, for a member or the team, with no member's call. */
-// canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
+// canon:fxg4qc — Every AI run starts at a member's act, with four exceptions
 // canon:b9vgvb — Minting a credential for the assistant is a member's act, never an AI's
 async function openExploring(
   cr: Credentials,
@@ -273,7 +273,7 @@ export function provideAi(cr: Credentials, ops: PackageOps): Unprovided | null {
       );
       return accept(rows.map(credentialOf));
     }) ??
-    // canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
+    // canon:fxg4qc — Every AI run starts at a member's act, with four exceptions
     provide(ops, H.openRun, args.openRunArgs, async (ctx, { credential, context }) => {
       const session = cr.session(ctx);
       if (!session.ok) return session;

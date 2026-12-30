@@ -117,6 +117,8 @@ export const COVERED = table(
       ],
       // A workbook's copy kept what its formulas had given of a covered cell: so likewise.
       (t) => [sql`DELETE FROM ${t} WHERE format IN ('xlsx', 'ods')`],
+      // A line of a PDF's copy that had lost an address was still spaced by it, and nobody was told: so likewise.
+      (t) => [sql`DELETE FROM ${t} WHERE format = 'pdf'`],
     ],
   },
   (t) => [

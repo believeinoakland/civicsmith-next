@@ -104,40 +104,50 @@ export const Cases = casesObject({
 
   // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
   // canon:p80hn5 — A fact from a public document follows that document's visibility
-  "a change whose trigger date comes from an attestation the call may not see is withheld from it": async (s) => {
-    const w = await world(s);
-    const { clerk, id } = await onRequests(w);
-    // Bo sees the event and its naming the clerk through a public testimony with no date; only Ann's document dates it.
-    const undated = await event(w, "communication", null, [clerk]);
-    await wrote(w, attest, {
-      event: undated.id,
-      attestation: { datedFact: await hiddenFact(w, "2026-02-09"), passage: null },
-    });
-    await fireOnce(w);
-    at(w, "2026-03-20T16:00:00Z");
-    await fireOnce(w);
-    const ann = await recorded(w, id);
-    assert.deepEqual(
-      ann.map((t) => [t.state, t.derivation.triggerDate?.value]),
-      [
-        ["pending", "2026-02-09"],
-        ["overdue", "2026-02-09"],
-      ],
-    );
-    assert.deepEqual(await recorded(w, id, w.ctx.bo), [], "the date and the due date counted from it are Ann's alone");
-    assert.deepEqual(value(overdueNoticed(w.obligations, w.ctx.bo, null, 10)).items, []);
-    assert.deepEqual(value(liveDeadlines(w.obligations)(w.ctx.bo)), []);
-    assert.equal(value(overdueNoticed(w.obligations, w.ctx.ann, null, 10)).items.length, 1);
-    assert.equal(value(liveDeadlines(w.obligations)(w.ctx.ann)).length, 1);
-    // Bo's own read, through time's windowed read, derives no occurrence from an event it cannot place in time.
-    const bo = await read(w, id, w.ctx.bo);
-    assert.deepEqual(bo.occurrences, []);
-    assert.deepEqual(
-      bo.undated.map((o) => [o.trigger.ref, o.trigger.when, o.transitions]),
-      [[undated.id, null, []]],
-      "it is said apart that he sees one with no date",
-    );
-  },
+  "a change whose trigger date comes from an attestation the call may not see is told it by the day that it sees":
+    async (s) => {
+      const w = await world(s);
+      const { clerk, id } = await onRequests(w);
+      // Bo sees the event and its naming the clerk through a public testimony with no date; only Ann's document dates it.
+      const undated = await event(w, "communication", null, [clerk]);
+      await wrote(w, attest, {
+        event: undated.id,
+        attestation: { datedFact: await hiddenFact(w, "2026-02-09"), passage: null },
+      });
+      await fireOnce(w);
+      at(w, "2026-03-20T16:00:00Z");
+      await fireOnce(w);
+      const ann = await recorded(w, id);
+      assert.deepEqual(
+        ann.map((t) => [t.state, t.derivation.triggerDate?.value]),
+        [
+          ["pending", "2026-02-09"],
+          ["overdue", "2026-02-09"],
+        ],
+      );
+      const [asBo, ...more] = await recorded(w, id, w.ctx.bo);
+      assert.deepEqual(
+        [asBo?.state, asBo?.derivation.triggerDate, asBo?.derivation.dueDate],
+        ["undetermined", null, null],
+      );
+      assert.deepEqual(more, [], "the date and the due date counted from it are Ann's alone");
+      assert.deepEqual(value(overdueNoticed(w.obligations, w.ctx.bo, null, 10)).items, []);
+      assert.deepEqual(
+        value(liveDeadlines(w.obligations)(w.ctx.bo)).map((one) => one.deadline),
+        [asBo?.occurrence],
+        "it is live to him by what he sees, which gives no day",
+      );
+      assert.equal(value(overdueNoticed(w.obligations, w.ctx.ann, null, 10)).items.length, 1);
+      assert.equal(value(liveDeadlines(w.obligations)(w.ctx.ann)).length, 1);
+      // Bo's own read, through time's windowed read, derives no occurrence from an event it cannot place in time.
+      const bo = await read(w, id, w.ctx.bo);
+      assert.deepEqual(bo.occurrences, []);
+      assert.deepEqual(
+        bo.undated.map((o) => [o.trigger.ref, o.trigger.when, o.transitions]),
+        [[undated.id, null, [asBo]]],
+        "it is said apart that he sees one with no date",
+      );
+    },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   // canon:vehp3e — Each participant cites the attestation that states it
@@ -325,8 +335,8 @@ export const Cases = casesObject({
       value(overdueNoticed(w.obligations, w.ctx.ann, null, 10)).items.map((t) => t.obligation),
       [stated],
     );
-    // Bo may not see that the third was canceled: he derives it by its date, and no recorded change tells him.
-    assert.deepEqual(await states(id, w.ctx.bo), [off, open, ["overdue", null, []]]);
+    // Bo may not see that the third was canceled: he derives it by its date, and is told so.
+    assert.deepEqual(await states(id, w.ctx.bo), [off, open, ["overdue", null, ["overdue"]]]);
     // Rescheduled, it still holds the day it was put off from, and is timed from its new day once that governs.
     const moved = { testimony: { basis: "The new notice says so.", date: "2026-02-03" } };
     const told = await wrote(w, setStatus, { event: postponed.id, status: "rescheduled", attestation: moved });

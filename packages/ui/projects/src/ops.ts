@@ -1,5 +1,6 @@
 // The ops these screens ask and press, each named once, with its types from its owner's contract.
 
+import type * as interpretation from "@civicsmith/intake-interpretation";
 import type * as review from "@civicsmith/intake-review";
 import type * as withholding from "@civicsmith/intake-withholding";
 import type * as authority from "@civicsmith/kernel-authority";
@@ -7,32 +8,49 @@ import type * as instance from "@civicsmith/kernel-instance";
 import type * as members from "@civicsmith/kernel-members";
 import type * as actionDates from "@civicsmith/slice-action-dates";
 import type * as aspirationsOf from "@civicsmith/slice-aspirations";
+import type * as assistant from "@civicsmith/slice-assistant";
 import type * as bias from "@civicsmith/slice-bias";
 import type * as caseDrafts from "@civicsmith/slice-case-drafts";
 import type * as citing from "@civicsmith/slice-citing";
 import type * as content from "@civicsmith/slice-content";
+import type * as conflicts from "@civicsmith/slice-contradiction-acts";
+import type * as packets from "@civicsmith/slice-counsel-packets";
+import type * as inbox from "@civicsmith/slice-docket-inbox";
 import type * as docketSigning from "@civicsmith/slice-docket-signing";
 import type * as find from "@civicsmith/slice-find";
+import type * as following from "@civicsmith/slice-following";
+import type * as guides from "@civicsmith/slice-guides";
 import type * as importLens from "@civicsmith/slice-import-lens";
 import type * as inquiry from "@civicsmith/slice-inquiry";
+import type * as operations from "@civicsmith/slice-operations";
+import type * as replies from "@civicsmith/slice-plan-replies";
 import type * as plansOf from "@civicsmith/slice-plans";
 import type * as journal from "@civicsmith/slice-project-journal";
 import type * as stancesOf from "@civicsmith/slice-project-stances";
 import type * as projects from "@civicsmith/slice-projects";
 import type * as publicRead from "@civicsmith/slice-public-read";
 import type * as reading from "@civicsmith/slice-question-reading";
+import type * as registers from "@civicsmith/slice-register-imports";
 import type * as stepsOf from "@civicsmith/slice-steps";
+import type * as sweeps from "@civicsmith/slice-sweeps";
 import type * as understanding from "@civicsmith/slice-understanding";
+import type * as scripts from "@civicsmith/slice-wizard-scripts";
+import type * as analysis from "@civicsmith/substrate-analysis-proposals";
 import type * as calendar from "@civicsmith/substrate-calendar";
 import type * as entities from "@civicsmith/substrate-entities";
-import type * as norms from "@civicsmith/substrate-norms";
+import type * as money from "@civicsmith/substrate-money";
+import type * as norms from "@civicsmith/substrate-norm-binding";
+import type * as rules from "@civicsmith/substrate-norms";
+import type * as obligations from "@civicsmith/substrate-obligations";
+import type * as officeActs from "@civicsmith/substrate-office-acts";
+import type * as organisations from "@civicsmith/substrate-organisations";
 import type * as ties from "@civicsmith/substrate-ties";
 import type * as time from "@civicsmith/substrate-time";
 import type * as feed from "@civicsmith/ui-feed";
 import { type Arguments, type OpRef, opRef, type RefOf } from "@civicsmith/ui-shell";
 
 type Owned = Pick<typeof actionDates, "actions"> &
-  Pick<typeof review, "heldCaptures" | "heldDocument" | "releaseDocuments"> &
+  Pick<typeof review, "dismissedSuggestions" | "heldCaptures" | "heldDocument" | "releaseDocuments"> &
   Pick<typeof withholding, "limitedDocuments"> &
   Pick<
     typeof authority,
@@ -84,7 +102,7 @@ type Owned = Pick<typeof actionDates, "actions"> &
     | "reviseAspiration"
     | "reviseGoal"
   > &
-  Pick<typeof bias, "readLens"> &
+  Pick<typeof bias, "openStatementProposals" | "readLens"> &
   Pick<typeof caseDrafts, "drafts"> &
   Pick<typeof docketSigning, "docketOwes"> &
   Pick<typeof find, "search"> &
@@ -109,7 +127,7 @@ type Owned = Pick<typeof actionDates, "actions"> &
     | "tieToClaim"
     | "withdrawAccount"
   > &
-  Pick<typeof norms, "namesOfNorms"> &
+  Pick<typeof rules, "namesOfNorms"> &
   Pick<typeof plansOf, "plans" | "readActionPlan" | "whereItStands"> &
   Pick<typeof stancesOf, "declareBar" | "drawOn" | "projectBar" | "stances" | "whereEvidenceStands"> &
   Pick<
@@ -134,17 +152,44 @@ type Owned = Pick<typeof actionDates, "actions"> &
   > &
   Pick<typeof publicRead, "listCases" | "readTeamPage"> &
   Pick<typeof reading, "questions" | "readQuestion"> &
-  Pick<typeof stepsOf, "steps"> &
-  Pick<typeof understanding, "askOfNoticed" | "decideNoticed" | "notes" | "noticedFindings"> &
+  Pick<typeof stepsOf, "openStepProposals" | "steps"> &
+  Pick<
+    typeof understanding,
+    "askOfNoticed" | "decideNoticed" | "notes" | "noticedFindings" | "openHypothesisProposals"
+  > &
   Pick<typeof entities, "labelsOf"> &
-  Pick<typeof citing, "adoptNewerCopy" | "keepCited" | "newerCopiesNoticed"> &
+  Pick<typeof citing, "adoptNewerCopy" | "keepCited" | "newerCopiesNoticed" | "openSuggestedVersions"> &
   Pick<typeof content, "readContent"> &
   Pick<typeof calendar, "readProgression"> &
-  Pick<typeof time, "timeline"> &
+  Pick<typeof time, "openTimeProposals" | "timeline"> &
   Pick<typeof feed, "readFeed"> &
+  Pick<typeof interpretation, "openReadingProposals"> &
+  Pick<typeof assistant, "finds"> &
+  Pick<typeof conflicts, "openRecommendations"> &
+  Pick<typeof packets, "openTheories"> &
+  Pick<typeof inbox, "openSuggestedResponses"> &
+  Pick<typeof following, "openFollowProposals"> &
+  Pick<typeof guides, "openGuideProposals"> &
+  Pick<typeof operations, "proposedWatches"> &
+  Pick<typeof replies, "optionProposals"> &
+  Pick<typeof registers, "openRegisterProposals"> &
+  Pick<typeof sweeps, "openStandingProposals"> &
+  Pick<typeof scripts, "openScriptProposals"> &
+  Pick<typeof analysis, "openAnalysisProposals"> &
+  Pick<typeof money, "openMoneyProposals"> &
+  Pick<typeof norms, "proposals"> &
+  Pick<typeof obligations, "openObligationsProposals"> &
+  Pick<typeof officeActs, "openOfficeActsProposals"> &
+  Pick<typeof organisations, "openOrganisationsProposals"> &
   Pick<
     typeof ties,
-    "acceptThemeProposal" | "declareTheme" | "placeInTheme" | "readTheme" | "themes" | "withdrawFromTheme"
+    | "acceptThemeProposal"
+    | "declareTheme"
+    | "openThemeProposals"
+    | "placeInTheme"
+    | "readTheme"
+    | "themes"
+    | "withdrawFromTheme"
   >;
 
 /** Every op of these screens, by the name its contract exports it under. */
@@ -175,6 +220,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   declareTheme: opRef("declare_theme"),
   departFromAspiration: opRef("depart_from_aspiration"),
   directory: opRef("directory"),
+  dismissedSuggestions: opRef("dismissed_suggestions"),
   docketOwes: opRef("docket_owes"),
   draftReport: opRef("draft_report"),
   drafts: opRef("case_drafts"),
@@ -182,6 +228,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   expungeFromAspirations: opRef("expunge_from_aspirations"),
   expungeFromProject: opRef("expunge_from_project"),
   expungeWords: opRef("expunge_words"),
+  finds: opRef("finds"),
   flagsOn: opRef("flags_on"),
   forkProject: opRef("fork_project"),
   gapsOf: opRef("gaps_of"),
@@ -206,19 +253,39 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   memberFacts: opRef("member_facts"),
   membersByHandle: opRef("members_by_handle"),
   milestones: opRef("milestones"),
+  namesOfNorms: opRef("names_of_norms"),
   newerCopiesNoticed: opRef("newer_copies_noticed"),
   notes: opRef("notes"),
   noticedFindings: opRef("noticed_findings"),
   objectiveHistory: opRef("objective_history"),
+  openAnalysisProposals: opRef("open_analysis_proposals"),
+  openFollowProposals: opRef("open_follow_proposals"),
+  openGuideProposals: opRef("open_guide_proposals"),
+  openHypothesisProposals: opRef("open_hypothesis_proposals"),
+  openMoneyProposals: opRef("open_money_proposals"),
+  openObligationsProposals: opRef("open_obligations_proposals"),
+  openOfficeActsProposals: opRef("open_office_acts_proposals"),
+  openOrganisationsProposals: opRef("open_organisations_proposals"),
   openQuestion: opRef("open_question"),
+  openReadingProposals: opRef("open_reading_proposals"),
+  openRecommendations: opRef("open_recommendations"),
+  openRegisterProposals: opRef("open_register_proposals"),
+  openScriptProposals: opRef("open_wizard_script_proposals"),
+  openStandingProposals: opRef("open_standing_proposals"),
+  openStatementProposals: opRef("open_statement_proposals"),
+  openStepProposals: opRef("open_step_proposals"),
+  openSuggestedResponses: opRef("open_suggested_responses"),
+  openSuggestedVersions: opRef("open_suggested_versions"),
+  openThemeProposals: opRef("open_theme_proposals"),
+  openTheories: opRef("open_theories"),
+  openTimeProposals: opRef("open_time_proposals"),
+  optionProposals: opRef("option_proposals"),
   ownProjects: opRef("own_projects"),
   pairFinding: opRef("pair_finding"),
   participants: opRef("participants"),
   personsNamed: opRef("persons_named"),
   placeInTheme: opRef("place_in_theme"),
-  namesOfNorms: opRef("names_of_norms"),
   plans: opRef("plans"),
-  readActionPlan: opRef("read_action_plan"),
   projectBar: opRef("project_bar"),
   projectHistory: opRef("project_history"),
   projectLife: opRef("project_life"),
@@ -226,8 +293,11 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   projectOrigin: opRef("project_origin"),
   projectSkeleton: opRef("project_skeleton"),
   projectStanding: opRef("project_standing"),
+  proposals: opRef("norm_proposals"),
+  proposedWatches: opRef("proposed_watches"),
   pursuit: opRef("pursuit"),
   questions: opRef("questions"),
+  readActionPlan: opRef("read_action_plan"),
   readContent: opRef("read_content"),
   readFeed: opRef("read_feed"),
   readLens: opRef("read_lens"),

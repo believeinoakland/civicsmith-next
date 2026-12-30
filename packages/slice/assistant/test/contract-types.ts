@@ -15,7 +15,7 @@ import type { registerTranscriber } from "@civicsmith/intake-acquisition";
 import type { registerMandateReader } from "@civicsmith/intake-fetch";
 import type { registerRunReader } from "@civicsmith/intake-gathering";
 import type { Op, registerAssistantGate } from "@civicsmith/kernel-ops";
-import type { Route } from "@civicsmith/kernel-work";
+import type { Route, registerRunReads } from "@civicsmith/kernel-work";
 import type { OpeningFor } from "@civicsmith/slice-ai-accounts";
 import type { Metered } from "@civicsmith/slice-ai-catalog";
 import type { CallCredential, CallMade, Chosen, ProviderTrouble } from "@civicsmith/slice-ai-use";
@@ -45,6 +45,7 @@ import type {
   replyRuns,
   runMandate,
   runMember,
+  runReads,
   runSeen,
   runsUnderLens,
   standingReading,
@@ -70,6 +71,7 @@ export type Slots = [
   Yes<Takes<Slot<typeof registerTranscriber, 1>, ReturnType<typeof transcriber>>>,
   Yes<Takes<Slot<typeof registerTranslator, 1>, ReturnType<typeof translator>>>,
   Yes<Takes<Slot<typeof registerRunReader, 1>, ReturnType<typeof runMember>>>,
+  Yes<Takes<Slot<typeof registerRunReads, 1>, ReturnType<typeof runReads>>>,
   Yes<Takes<Slot<typeof registerMandateReader, 2>, ReturnType<typeof runMandate>>>,
   Yes<Takes<Slot<typeof registerAuthority, 2>, ReturnType<typeof runSeen>>>,
   Yes<Takes<Slot<typeof registerWorkProducts, 2>, ReturnType<typeof runsUnderLens>>>,

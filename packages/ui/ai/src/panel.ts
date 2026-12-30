@@ -43,7 +43,7 @@ import {
   turnShown,
   turnsOf,
 } from "./conversation.ts";
-import { asideShown, type Finds, findsShown } from "./finds.ts";
+import { type Finds, findsShown } from "./finds.ts";
 import { HELD_NOTHING, type Held, Keeper, type Quote, type Quoted, type Shown } from "./keeper.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { AT, aiNamed, amountOf, type Catalog, type Known, line, ownerNamed, type Standings, space } from "./parts.ts";
@@ -62,8 +62,6 @@ type Reads = {
   /** What the usual work here would take: asked only for whether the assistant can work at all. */
   readonly able: Quoted;
   readonly finds: WithNames<Finds>;
-  /** Those set aside, apart. */
-  readonly findsAside: WithNames<Finds>;
   readonly steps: StepsOpen;
   readonly log: Answer<"runLog">;
   /** What Civicsmith states of each determination that an answer shown here names. */
@@ -126,8 +124,8 @@ const isStopped = (memory: Memory): boolean =>
 const hereOf = ({ held }: Memory, over: Shown["over"] | OverAsked): readonly Turn[] =>
   turnsOf(held, []).filter(({ shown }) => isOver(shown.over, over));
 
-const findsAsked = (question: string, aside: boolean) =>
-  each(refreshed(look(OPS.finds, { questions: [question], aside, after: null, limit: PAGE })), ({ items }) =>
+const findsAsked = (question: string) =>
+  each(refreshed(look(OPS.finds, { questions: [question], aside: false, after: null, limit: PAGE })), ({ items }) =>
     askNames(items.flatMap(({ found, heldLater }) => (heldLater === null ? [found] : [found, heldLater]))),
   );
 
@@ -157,8 +155,7 @@ const asks = (address: PanelView["address"], memory: Memory): { readonly [K in k
     able: look(OPS.quoteRun, { over, asked: { is: "pursue", words: null }, bounds: null, remakes: null, agreed: [] }),
     ...(kind === "question" &&
       about !== null && {
-        finds: findsAsked(about, false),
-        findsAside: findsAsked(about, true),
+        finds: findsAsked(about),
         steps: taken(
           look(OPS.steps, {
             which: { of: "question", question: about },
@@ -253,7 +250,7 @@ function speakingOf(view: PanelView): Speaking {
   const { readings, memory, remember, me, now } = view;
   const { language } = view.liking;
   const { ai, catalog, engines, log } = readings;
-  const { runs, finds, findsAside, setters } = readings;
+  const { runs, finds, setters } = readings;
   const known: Known = {
     catalog: catalog.is === "read" ? catalog.value : null,
     language,
@@ -262,7 +259,7 @@ function speakingOf(view: PanelView): Speaking {
   const mine = ai.is === "read" ? ai.value.given : null;
   const paying = mine?.paying ?? [];
   const told = mine === null ? [] : [...mine.removed, ...mine.canAdd, ...mine.accounts, ...paying];
-  const names = namesOf([runs, finds, findsAside].flatMap((one) => (one?.is === "read" ? one.value.each : [])));
+  const names = namesOf([runs, finds].flatMap((one) => (one?.is === "read" ? one.value.each : [])));
   return {
     known,
     names,
@@ -361,15 +358,7 @@ function draw(view: PanelView): View {
           ? null
           : fold("others", "screen.assistant.others", teamsShown(others, isMore, speaking)),
       beside.kind === "question" && readings.finds !== undefined
-        ? fold(
-            "finds",
-            "screen.assistant.finds",
-            layout(
-              "stack",
-              findsShown(readings.finds, speaking),
-              readings.findsAside === undefined ? null : asideShown(readings.findsAside, speaking),
-            ),
-          )
+        ? fold("finds", "screen.assistant.finds", findsShown(readings.finds, speaking))
         : null,
       layout("small", link(screenAddress(AT.yours), said("screen.assistant.your-ai"))),
     ],

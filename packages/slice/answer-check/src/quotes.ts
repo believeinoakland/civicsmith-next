@@ -170,7 +170,10 @@ export function quotedOutright(quote: string, { words, sentences }: PartRead): b
         const taken = text.slice(start, stop).trim();
         if (isWhole || !WORDY.test(taken)) return true;
         const lists = listsFor(wordsOf(text).map(({ word }) => word));
-        const source: Source = { text, inside: null, by: "document", supposed: false, states: true, unless: [] };
+        const source: Source = {
+          ...{ text, at: { of: words, from, to }, inside: null },
+          ...{ by: "document", supposed: false, states: true, unless: [] },
+        };
         return lists !== null && isOutright([taken.replace(/[\s.,;:!]+$/u, "")], source, lists, false);
       });
     if (stands) return true;

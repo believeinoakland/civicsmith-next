@@ -140,10 +140,12 @@ export function emptyGlyphs(f: TrueType, kept: ReadonlySet<number>): Uint8Array 
     const part = glyf.subarray(at(g), Math.max(at(g), at(g + 1)));
     for (const i of componentsIn(part)) keep.add(u16(part, i));
   }
+  // A program that a browser cut ends with the last glyph that its file used.
+  const left = 1 + [...keep].reduce((most, g) => (g < count ? Math.max(most, g) : most), 0);
   const outlines: number[] = [];
   const parts: Uint8Array[] = [];
   let size = 0;
-  for (let g = 0; g < count; g++) {
+  for (let g = 0; g < left; g++) {
     outlines.push(size);
     if (!keep.has(g)) continue;
     const part = glyf.subarray(at(g), Math.max(at(g), at(g + 1)));
@@ -157,7 +159,7 @@ export function emptyGlyphs(f: TrueType, kept: ReadonlySet<number>): Uint8Array 
   head.set([0, 0, 0, 0], 8);
   const hmtx = tables.get("hmtx")!;
   const wide = u16(tables.get("hhea")!, 34);
-  for (let g = 0; g < count; g++) {
+  for (let g = 0; g < left; g++) {
     if (keep.has(g)) continue;
     if (g < wide) hmtx.fill(0, 4 * g, 4 * g + 4);
     else hmtx.fill(0, 4 * wide + 2 * (g - wide), 4 * wide + 2 * (g - wide) + 2);
@@ -166,13 +168,30 @@ export function emptyGlyphs(f: TrueType, kept: ReadonlySet<number>): Uint8Array 
   const out = new Map([...tables].filter(([t]) => NEEDED.has(t)));
   out.set("glyf", joined);
   out.set("loca", Uint8Array.from(outlines.flatMap(bytes32)));
+  const widths = Math.min(wide, left);
+  out.set("maxp", withNumber(tables.get("maxp")!, 4, left));
+  out.set("hhea", withNumber(tables.get("hhea")!, 34, widths));
+  out.set("hmtx", hmtx.slice(0, 4 * widths + 2 * (left - widths)));
+  const os2 = out.get("OS/2")?.slice();
+  if (os2 && os2.length >= 68) {
+    // Of which scripts its letters are, and which are the first and the last of them.
+    os2.fill(0, 42, 58).set(bytes16(0, 0xffff), 64);
+    out.set("OS/2", os2);
+  }
   if (tables.has("cmap")) out.set("cmap", writeMaps(maps));
   if (tables.has("post"))
     out.set(
       "post",
       Uint8Array.from([...bytes32(0x00030000), ...tables.get("post")!.subarray(4, 16), ...new Uint8Array(16)]),
     );
-  return writeTrueType(f.version, out);
+  return writeTrueType(f.version, measured(out));
+}
+
+/** A table with one of its numbers another. */
+function withNumber(table: Uint8Array, where: number, value: number): Uint8Array {
+  const own = table.slice();
+  own.set(bytes16(value), where);
+  return own;
 }
 
 /** The program with the glyphs of `order` alone, in that order after its first, and what they are made of after them, by
@@ -208,11 +227,7 @@ export function packGlyphs(f: TrueType, order: readonly number[], maps: readonly
       ? [u16(hmtx, 4 * g), u16(hmtx, 4 * g + 2)]
       : [u16(hmtx, 4 * wide - 4), u16(hmtx, 4 * wide + 2 * (g - wide))],
   );
-  const own = (name: string, where: number, value: number): Uint8Array => {
-    const table = tables.get(name)!.slice();
-    table.set(bytes16(value), where);
-    return table;
-  };
+  const own = (name: string, where: number, value: number): Uint8Array => withNumber(tables.get(name)!, where, value);
   const head = own("head", 50, 1);
   head.set([0, 0, 0, 0], 8);
   const out = new Map([...tables].filter(([t]) => ["cvt ", "fpgm", "prep"].includes(t)));
@@ -227,8 +242,78 @@ export function packGlyphs(f: TrueType, order: readonly number[], maps: readonly
     glyphs: new Map([...m.glyphs].flatMap(([c, g]) => (to.has(g) ? [[c, to.get(g)!] as const] : []))),
   }));
   if (named.length > 0) out.set("cmap", writeMaps(named));
-  return writeTrueType(f.version, out);
+  return writeTrueType(f.version, measured(out));
 }
+
+/** The most glyphs one in another that are followed. */
+const DEEPEST = 8;
+
+/** A program's tables with its largest measures stated anew of the glyphs that it has: those of a glyph that went would
+ *  tell of it. How much its programs need to run is of these and not of the glyphs, and stays. */
+function measured(tables: ReadonlyMap<string, Uint8Array>): ReadonlyMap<string, Uint8Array> {
+  const [head, hhea, maxp] = [tables.get("head")!.slice(), tables.get("hhea")!.slice(), tables.get("maxp")!.slice()];
+  const [loca, glyf, hmtx] = [tables.get("loca")!, tables.get("glyf")!, tables.get("hmtx")!];
+  const [count, wide] = [u16(maxp, 4), u16(hhea, 34)];
+  const partOf = (g: number): Uint8Array =>
+    g < count ? glyf.subarray(u32(loca, 4 * g), Math.max(u32(loca, 4 * g), u32(loca, 4 * g + 4))) : new Uint8Array(0);
+  // One that several are made of is gone through once.
+  const known = new Map<number, readonly [points: number, contours: number, deep: number]>();
+  const pointsOf = (g: number, left: number): readonly [points: number, contours: number, deep: number] => {
+    const had = known.get(g);
+    if (had) return had;
+    const part = partOf(g);
+    const contours = s16(part, 0);
+    if (contours >= 0) return [contours > 0 ? u16(part, 8 + 2 * contours) + 1 : 0, contours, 0];
+    const of = left === 0 ? [] : [...componentsIn(part)].map((i) => pointsOf(u16(part, i), left - 1));
+    const sum = (k: 0 | 1): number => of.reduce((n, one) => n + one[k], 0);
+    const all = [sum(0), sum(1), 1 + of.reduce((n, [, , deep]) => Math.max(n, deep), 0)] as const;
+    known.set(g, all);
+    return all;
+  };
+  const box = [0, 0, 0, 0];
+  const [reach, beside] = [
+    [0, 0],
+    [0, 0],
+  ];
+  const most = new Map<number, number>();
+  const atMost = (at: number, n: number): void => void most.set(at, Math.max(most.get(at) ?? 0, n));
+  let isFirst = true;
+  for (let g = 0; g < count; g++) {
+    const advance = u16(hmtx, 4 * Math.min(g, wide - 1));
+    const before = s16(hmtx, g < wide ? 4 * g + 2 : 4 * wide + 2 * (g - wide));
+    reach[0] = Math.max(reach[0]!, advance);
+    const part = partOf(g);
+    if (part.length < 10) continue;
+    const own = [2, 4, 6, 8].map((at) => s16(part, at));
+    const across = own[2]! - own[0]!;
+    const orFirst = (a: number, b: number, by: (...of: number[]) => number): number => (isFirst ? b : by(a, b));
+    for (const k of [0, 1, 2, 3]) box[k] = orFirst(box[k]!, own[k]!, k < 2 ? Math.min : Math.max);
+    beside[0] = orFirst(beside[0]!, before, Math.min);
+    beside[1] = orFirst(beside[1]!, advance - before - across, Math.min);
+    reach[1] = orFirst(reach[1]!, before + across, Math.max);
+    isFirst = false;
+    const [points, contours, deep] = pointsOf(g, DEEPEST);
+    atMost(deep > 0 ? 10 : 6, points);
+    atMost(deep > 0 ? 12 : 8, contours);
+    atMost(30, deep);
+    const made = [...componentsIn(part)];
+    atMost(28, made.length);
+    atMost(26, deep > 0 ? instructionsBehind(part, made.at(-1)! - 2) : u16(part, 10 + 2 * contours));
+  }
+  head.set(bytes16(...box), 36);
+  hhea.set(bytes16(reach[0]!, beside[0]!, beside[1]!, reach[1]!), 10);
+  if (maxp.length >= 32)
+    for (const [at, n] of [6, 8, 10, 12, 26, 28, 30].map((k) => [k, most.get(k) ?? 0] as const))
+      maxp.set(bytes16(n), at);
+  return new Map([...tables, ["head", head], ["hhea", hhea], ["maxp", maxp]]);
+}
+/** How long the program of a glyph made of others is, which stands behind the last of them, at `i`. */
+const instructionsBehind = (part: Uint8Array, i: number): number => {
+  const flags = u16(part, i);
+  return flags & 0x100 ? u16(part, i + sizeOfComponent(flags)) : 0;
+};
+const sizeOfComponent = (flags: number): number =>
+  4 + (flags & 1 ? 4 : 2) + (flags & 8 ? 2 : flags & 0x40 ? 4 : flags & 0x80 ? 8 : 0);
 
 /** Where a glyph made of others names each of them. */
 function* componentsIn(part: Uint8Array): Generator<number> {
@@ -236,7 +321,7 @@ function* componentsIn(part: Uint8Array): Generator<number> {
   for (let i = 10; i < part.length; ) {
     const flags = u16(part, i);
     yield i + 2;
-    i += 4 + (flags & 1 ? 4 : 2) + (flags & 8 ? 2 : flags & 0x40 ? 4 : flags & 0x80 ? 8 : 0);
+    i += sizeOfComponent(flags);
     if (!(flags & 0x20)) return;
   }
 }

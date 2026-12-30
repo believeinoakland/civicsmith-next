@@ -26,6 +26,7 @@ import {
   screenAddress,
   searchBox,
   section,
+  setAside,
   state,
   together,
   type View,
@@ -83,7 +84,7 @@ const asks = ({ subject }: Address, { words, turned }: Memory) => ({
         one: each(look(OPS.readTheme, { theme: subject, limit: SHOWN }), ({ members, hunches, takenOut }) =>
           [
             ...new Set(
-              [...members, ...hunches, ...stillOut(takenOut.placements).map(({ placement }) => placement)].map(
+              [...members, ...hunches, ...takenOut.placements.map(({ placement }) => placement)].map(
                 ({ target }) => target.document,
               ),
             ),
@@ -210,6 +211,13 @@ function every(view: ThemesView): View {
 
 // ---- one theme ----
 
+const placingHunch = (proposal: string, key: string): View =>
+  act(OPS.acceptThemeProposal, {
+    key,
+    label: "screen.document.theme-belongs",
+    args: () => ({ proposal, taken: { uptake: "as_proposed" as const } }),
+  });
+
 /** Something in a theme: placed there, which only the member who placed it takes out; or a hunch, which counts for nothing
  *  until a member places it, and which any member may place or reject. */
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
@@ -235,11 +243,7 @@ function placed(view: ThemesView, one: Placement, at: number, documents: Reads["
     end: layout(
       "acts",
       isHunch && proposal !== null
-        ? act(OPS.acceptThemeProposal, {
-            key,
-            label: "screen.document.theme-belongs",
-            args: () => ({ proposal, taken: { uptake: "as_proposed" as const } }),
-          })
+        ? placingHunch(proposal, key)
         : isHunch
           ? act(OPS.placeInTheme, {
               key,
@@ -260,34 +264,51 @@ function placed(view: ThemesView, one: Placement, at: number, documents: Reads["
   });
 }
 
-/** What was taken out or rejected and that nobody has taken up since. */
-const stillOut = (placements: One["takenOut"]["placements"]) => placements.filter(({ taken }) => taken === undefined);
+type Out = One["takenOut"]["placements"][number];
+const outNamed = ({ placement: { target } }: Out, documents: Reads["one"]["each"]): View =>
+  line(documentAmong(documents, target.document), placeOf(target.extent));
 
-/** What was taken out or rejected, by whom, when and why. */
-const takenOutRow = (
-  { placement: { target }, ended, endedByHandle, endedAt, reason }: One["takenOut"]["placements"][number],
-  at: number,
-  documents: Reads["one"]["each"],
-): View =>
+/** What was taken out by the member who placed it, when and why. */
+const takenOutRow = (one: Out, at: number, documents: Reads["one"]["each"]): View =>
   row({
     key: `out-${at}`,
-    mark: withIcon(ended === "rejected" ? "hunch" : "capture"),
-    words: line(documentAmong(documents, target.document), placeOf(target.extent)),
+    mark: withIcon("capture"),
+    words: outNamed(one, documents),
     beneath: line(
-      said({
-        key: ended === "rejected" ? "screen.themes.rejected-by" : "screen.themes.taken-out-by",
-        values: { member: endedByHandle },
-      }),
-      moment(endedAt),
+      said({ key: "screen.themes.taken-out-by", values: { member: one.endedByHandle } }),
+      moment(one.endedAt),
     ),
-    says: reason === null ? layout("small", said("screen.themes.taken-out-no-reason")) : written(reason),
+    says: one.reason === null ? layout("small", said("screen.themes.taken-out-no-reason")) : written(one.reason),
   });
+
+/** The hunches that members set aside, apart, each to be placed by the act that accepts an open one. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+const asideHunches = (all: readonly Out[], isCut: boolean, documents: Reads["one"]["each"]): View | null =>
+  setAside(
+    "hunches",
+    all.map((one, at) => {
+      const { placement, endedByHandle, endedAt, reason, taken } = one;
+      const { proposal, note } = placement;
+      return {
+        key: `${at}`,
+        mark: origin({ by: "machine" }),
+        words: outNamed(one, documents),
+        by: { who: called(endedByHandle), at: endedAt },
+        reason,
+        ...(note !== null && { says: written(note) }),
+        ...(taken !== undefined && { taken: { by: called(taken.byHandle), at: taken.at } }),
+        ...(proposal !== null && { act: layout("acts", placingHunch(proposal, `aside-${at}`)) }),
+      };
+    }),
+    { rest: isCut ? layout("small", said("screen.shell.aside-more")) : null },
+  );
 
 const oneTheme = (view: ThemesView): View =>
   state(
     asked(view.readings.one),
-    ({ given: { theme, members, hunches, truncated, takenOut, removed }, each: documents }) =>
-      together(
+    ({ given: { theme, members, hunches, truncated, takenOut, removed }, each: documents }) => {
+      const withdrawn = takenOut.placements.filter(({ ended }) => ended === "withdrawn");
+      return together(
         heading("screen.themes.one-purpose", { thing: called(theme.name), card: [testOf(theme)] }, testOf(theme)),
         layout("small", declaredBy(theme)),
         layout("note", said("screen.themes.gathers"), space, said("screen.themes.never")),
@@ -312,18 +333,24 @@ const oneTheme = (view: ThemesView): View =>
               ),
             ),
         truncated ? layout("small", said("screen.find.theme-cut")) : null,
-        stillOut(takenOut.placements).length === 0
+        asideHunches(
+          takenOut.placements.filter(({ ended }) => ended === "rejected"),
+          takenOut.truncated,
+          documents,
+        ),
+        withdrawn.length === 0
           ? null
           : section(
               "screen.themes.taken-out",
               together(
-                layout("sheet", ...stillOut(takenOut.placements).map((one, at) => takenOutRow(one, at, documents))),
+                layout("sheet", ...withdrawn.map((one, at) => takenOutRow(one, at, documents))),
                 takenOut.truncated ? layout("small", said("screen.themes.taken-out-cut")) : null,
               ),
               { means: "screen.themes.taken-out-means" },
             ),
         layout("small", said("screen.themes.place-from"), space, link(FIND, said("screen.themes.find-one"))),
-      ),
+      );
+    },
   );
 
 // canon:s58h2s — Themes

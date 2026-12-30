@@ -4,7 +4,7 @@
 
 import type { PdfValue } from "@civicsmith/found-formats-pdf";
 import { bytesOf, decodeAs, latin1 } from "../platform.ts";
-import { unproven } from "../refusal.ts";
+import { Refused, unproven } from "../refusal.ts";
 import type { LeftOuts } from "../words.ts";
 import { nameOfLetter, oneOf } from "./carried.ts";
 import type { FontUse } from "./content.ts";
@@ -40,6 +40,11 @@ function areLetters(g: Graph, font: Font, codes: Iterable<number>): boolean {
   if (kind === "composite") return isOfLanguage(g, font);
   const encoding = g.dict(d.Encoding);
   if (nameOf(g.get(d.Encoding)) === null && g.get(encoding?.BaseEncoding) === null) return false;
+  const named = namedIn(g, encoding);
+  return ![...codes].some((code) => named.has(code));
+}
+/** The codes that an encoding names a glyph for by itself, and not by its base. */
+function namedIn(g: Graph, encoding: Readonly<Record<string, PdfValue>> | null): ReadonlySet<number> {
   const named = new Set<number>();
   let at = 0;
   for (const x of g.array(encoding?.Differences) ?? []) {
@@ -47,11 +52,11 @@ function areLetters(g: Graph, font: Font, codes: Iterable<number>): boolean {
     if (typeof v === "number") at = v;
     else named.add(at++);
   }
-  return ![...codes].some((code) => named.has(code));
+  return named;
 }
 
-/** Cuts down every font that shows fewer letters than it did, or that a letter was taken out in and whose codes would
- *  tell which came first; `recoded` is told of those whose codes are others now. Answers the fonts that show none, to be
+/** Cuts down every font that a letter was taken out in, also where it shows as many as it did: one left whole there would
+ *  say that each letter that went stands elsewhere too; `recoded` is told of those whose codes are others now. Answers the fonts that show none, to be
  *  left out whole. */
 export async function cutFonts(
   g: Graph,
@@ -74,7 +79,9 @@ export async function cutFonts(
     const codes = [...before.keys()];
     const isByOrder = (carried || kind === "type3") && areInOrder(codes) && !areLetters(g, font, codes);
     const isPacked = isByOrder || (await areGlyphsInOrder(g, font, before, descriptor));
-    if (held.after.size === held.before.size && !isPacked) continue;
+    // One that loses no letter and can't be cut stays whole, and refuses no copy.
+    const isWhole = held.after.size === held.before.size && !isPacked;
+    if (isWhole && typeof key !== "number") continue;
     // A font written where it is used, and not as an object of its own, is in no one place to be cut down.
     if (typeof key !== "number") throw unproven("font_tells");
     if (held.after.size === 0) {
@@ -94,9 +101,14 @@ export async function cutFonts(
     };
     const made = copyOf(d);
     if (d.ToUnicode) made.ToUnicode = ref(await g.addStream(copyOf({}), lettersMap(use)));
-    if (kind === "composite") await cutComposite(g, use, made, descriptor, leftOut);
-    else if (kind === "type3") cutProcedures(g, use, made);
-    else await cutSimple(g, use, made, descriptor, leftOut);
+    try {
+      if (kind === "composite") await cutComposite(g, use, made, descriptor, leftOut);
+      else if (kind === "type3") cutProcedures(g, use, made);
+      else await cutSimple(g, use, made, descriptor, leftOut);
+    } catch (e) {
+      if (isWhole && e instanceof Refused && e.refusal.detail === "font_tells") continue;
+      throw e;
+    }
     g.objects.set(key, dict(made));
   }
   return gone;
@@ -228,6 +240,12 @@ async function cutComposite(
 // The glyphs of a font drawn by contents of its own, by the names its encoding gives them.
 function cutProcedures(g: Graph, use: Cut, made: Dict): void {
   const procedures = Object.entries(g.dict(made.CharProcs) ?? {});
+  // A letter whose glyph the encoding's base alone names would lose it.
+  const encoding = g.dict(made.Encoding);
+  const hasBase = nameOf(g.get(made.Encoding)) !== null || g.get(encoding?.BaseEncoding) !== null;
+  const own = namedIn(g, encoding);
+  if (hasBase && [...use.after].some((code) => !own.has(code) && use.before.get(code)!.letters?.trim() !== ""))
+    throw unproven("font_tells");
   // They may be numbered too as each first came.
   const names = cutEncoding(g, use, made, use.isRenumbered);
   made.CharProcs = dict(

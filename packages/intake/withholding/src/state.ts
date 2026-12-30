@@ -34,6 +34,7 @@
 //                                       a member took or passed over
 //      open               -> taken      `redactDocument` removes that very place
 //      open               -> passed     `passOverCandidates`
+//      any                -> the same   a machine's reason goes (`forgetFlagWords`), and the place stays
 //      any                -> none       the document is expunged, or a passage goes from it
 //
 // 4. A member's last try to have a copy made here, in `COPY_REFUSED`.
@@ -94,6 +95,7 @@ import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kern
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import {
+  type Actor,
   type PackageName,
   parseActor,
   type Row,
@@ -135,7 +137,11 @@ export class State {
   }
   /** Runs the work as one transaction, attributed to the caller; a refusal it returns undoes it. */
   transact<R extends Outcome<unknown, string, object>>(ctx: CallContext | null, work: (tx: Transaction) => R): R {
-    return transact(this.given.store, { producedBy: PRODUCED_BY, actor: ctx?.caller ?? ITSELF }, work) as R;
+    return this.transactAs(ctx?.caller ?? ITSELF, work);
+  }
+  /** The same, attributed to the member whose act it follows. */
+  transactAs<R extends Outcome<unknown, string, object>>(actor: Actor, work: (tx: Transaction) => R): R {
+    return transact(this.given.store, { producedBy: PRODUCED_BY, actor }, work) as R;
   }
   kept(name: string): string | null {
     const [row] = this.rows(sql`SELECT value FROM ${KEPT} WHERE name = ${name}`);

@@ -21,11 +21,13 @@ import {
   type Missing,
   machineWork,
   moment,
+  origin,
   type Phrase,
   paragraph,
   type RefusalCame,
   said,
   section,
+  setAside,
   state,
   strong,
   subsection,
@@ -82,7 +84,9 @@ const opensForGood = ({ firstActOpens }: Pick<Candidate, "firstActOpens">): read
   firstActOpens ? ["screen.contradictions.first-act"] : [];
 const takingOpensToo = (one: Candidate, { ticked }: Given): readonly Phrase[] => [
   ...opensForGood(one),
-  ...(one.recommended.some(({ proposal, takingOpens }) => takingOpens && ticked(`accept-${proposal}`).length > 0)
+  ...([...one.recommended, ...one.setAside].some(
+    ({ proposal, takingOpens }) => takingOpens && ticked(`accept-${proposal}`).length > 0,
+  )
     ? (["screen.contradictions.taking-opens"] as const)
     : []),
 ];
@@ -116,6 +120,42 @@ const askOfLimited =
 
 // ---- in which respects they differ ----
 
+type Recommended = Candidate["recommended"][number];
+const respectsNamed = (respects: Recommended["respects"]): View =>
+  list(
+    respects.map(({ respect, reason }) => sentences(strong(said(codeWord("contradiction", respect))), written(reason))),
+  );
+/** The ticks by which a member takes respects from a recommendation. */
+const acceptField = (proposal: string, respects: Recommended["respects"]): View =>
+  field({
+    name: `accept-${proposal}`,
+    label: "screen.contradiction.accept",
+    takes: {
+      any: worded(
+        respects.map(({ respect }) => respect),
+        (one) => codeWord("contradiction", one),
+      ),
+    },
+    choices: "plain",
+  });
+
+/** The recommendations that members set aside, apart. While the page asks how the two differ a respect is taken from one
+ *  by its tick, as from an open one. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const recommendedAside = (one: Candidate): View | null =>
+  setAside(
+    "recommended",
+    one.setAside.map(({ proposal, respects, aside, taken }) => ({
+      key: proposal,
+      mark: origin({ by: "machine" }),
+      words: respectsNamed(respects),
+      by: { who: called(String(aside.by)), at: aside.at },
+      reason: aside.reason,
+      ...(taken !== undefined && { taken: { by: called(String(taken.by)), at: taken.at } }),
+      ...(asksToDiffer(one) && { act: acceptField(proposal, respects) }),
+    })),
+  );
+
 /** What the machine recommends, shown first with its reason. It is never chosen for the member: they take it by ticking
  *  the same respect and saying that they go by it. */
 // canon:zq94g3 — Accept the machine's recommendation in one attributed act
@@ -126,22 +166,8 @@ function recommended({ offers }: TensionView, one: Candidate): View | null {
     ...all.map(({ proposal, respects, at }) =>
       machineWork(
         together(said("screen.contradiction.recommended-on"), space, moment(at)),
-        list(
-          respects.map(({ respect, reason }) =>
-            sentences(strong(said(codeWord("contradiction", respect))), written(reason)),
-          ),
-        ),
-        field({
-          name: `accept-${proposal}`,
-          label: "screen.contradiction.accept",
-          takes: {
-            any: worded(
-              respects.map(({ respect }) => respect),
-              (one) => codeWord("contradiction", one),
-            ),
-          },
-          choices: "plain",
-        }),
+        respectsNamed(respects),
+        acceptField(proposal, respects),
         offers(OPS.setAsideRecommendation)
           ? act(OPS.setAsideRecommendation, {
               key: proposal,
@@ -156,10 +182,12 @@ function recommended({ offers }: TensionView, one: Candidate): View | null {
   );
 }
 
-/** The respects a member ticked, each with the recommendation they took it from. */
-function respectsGiven({ recommended: all }: Candidate, { ticked }: Given) {
+/** The respects a member ticked, each with the recommendation they took it from, one set aside too. */
+function respectsGiven({ recommended: open, setAside: aside }: Candidate, { ticked }: Given) {
   const taken = new Map<string, string>(
-    all.flatMap(({ proposal }) => ticked(`accept-${proposal}`).map((respect) => [respect, proposal] as const)),
+    [...open, ...aside].flatMap(({ proposal }) =>
+      ticked(`accept-${proposal}`).map((respect) => [respect, proposal] as const),
+    ),
   );
   return [...new Set([...taken.keys(), ...ticked("respects")])].map((respect) => ({
     respect: respect as Respect,
@@ -257,6 +285,7 @@ function sayDiffer(view: TensionView, one: Candidate): View {
     "screen.contradiction.differ",
     together(
       recommended(view, one),
+      recommendedAside(one),
       form(
         respectField(one),
         lines("differ-words", "screen.contradiction.differ-words", "screen.contradiction.differ-words-help"),

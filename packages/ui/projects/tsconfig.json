@@ -11,6 +11,9 @@
       "path": "../../edge/words"
     },
     {
+      "path": "../../intake/interpretation"
+    },
+    {
       "path": "../../intake/review"
     },
     {
@@ -32,6 +35,9 @@
       "path": "../../slice/aspirations"
     },
     {
+      "path": "../../slice/assistant"
+    },
+    {
       "path": "../../slice/basis"
     },
     {
@@ -47,10 +53,25 @@
       "path": "../../slice/content"
     },
     {
+      "path": "../../slice/contradiction-acts"
+    },
+    {
+      "path": "../../slice/counsel-packets"
+    },
+    {
+      "path": "../../slice/docket-inbox"
+    },
+    {
       "path": "../../slice/docket-signing"
     },
     {
       "path": "../../slice/find"
+    },
+    {
+      "path": "../../slice/following"
+    },
+    {
+      "path": "../../slice/guides"
     },
     {
       "path": "../../slice/import-lens"
@@ -59,10 +80,16 @@
       "path": "../../slice/inquiry"
     },
     {
-      "path": "../../slice/project-journal"
+      "path": "../../slice/operations"
+    },
+    {
+      "path": "../../slice/plan-replies"
     },
     {
       "path": "../../slice/plans"
+    },
+    {
+      "path": "../../slice/project-journal"
     },
     {
       "path": "../../slice/project-stances"
@@ -77,10 +104,22 @@
       "path": "../../slice/question-reading"
     },
     {
+      "path": "../../slice/register-imports"
+    },
+    {
       "path": "../../slice/steps"
     },
     {
+      "path": "../../slice/sweeps"
+    },
+    {
       "path": "../../slice/understanding"
+    },
+    {
+      "path": "../../slice/wizard-scripts"
+    },
+    {
+      "path": "../../substrate/analysis-proposals"
     },
     {
       "path": "../../substrate/calendar"
@@ -89,7 +128,22 @@
       "path": "../../substrate/entities"
     },
     {
+      "path": "../../substrate/money"
+    },
+    {
+      "path": "../../substrate/norm-binding"
+    },
+    {
       "path": "../../substrate/norms"
+    },
+    {
+      "path": "../../substrate/obligations"
+    },
+    {
+      "path": "../../substrate/office-acts"
+    },
+    {
+      "path": "../../substrate/organisations"
     },
     {
       "path": "../../substrate/ties"

@@ -24,8 +24,8 @@ export const people: AnyScreen = defineScreen(peopleImpl);
  *  positions and other dated statements, what it did and said, the names it goes by, the documents that name it or may,
  *  and whether another record is the same person; with the acts that add to these, withdraw one, or remove one where the
  *  law requires it; and what was removed so, by its kind and its ground, never by what it said. Of an office it says where
- *  it came from; and of an office or a body, its powers, one of which is entered there. It opens what a view names as an
- *  `entity`. */
+ *  it came from; and of an office or a body, its powers and what is asked of it, each entered there by what a rule
+ *  says; nobody is asked whether it was done. It opens what a view names as an `entity`. */
 // canon:27322k — Person
 export const person: AnyScreen = defineScreen(personImpl);
 

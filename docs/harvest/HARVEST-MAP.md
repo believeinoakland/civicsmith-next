@@ -2109,10 +2109,17 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1245** [In the tests of AIs, three marks that counted a right answer as wrong are put right, and two questions are made plainer](rulings/1245.md). 29 December, Bob
 - **1246** [A copy of any letter the team sent is no source's words, and a leg on a duty with limits counts by its amounts too](rulings/1246.md). 30 December, a session, under Bob's delegation
 - **1248** [A text may itself give the number of days within which something is due, and what was said to have met a duty can be taken back](rulings/1248.md). 30 December, a session, under Bob's delegation
+- **1249** [What was set aside is shown at the foot of its own kind, with the act that takes it up, and the project has a list of it all](rulings/1249.md). 30 December, a session, under Bob's delegation
+- **1253** [A member enters what a rule asks of an office or a body, on its own page](rulings/1253.md). 30 December, a session, under Bob's delegation
 - **1255** [Two screen packages first, then the open notices from the bottom up, then a first internal walk without the case; the AI measurements go on apart](rulings/1255.md). 30 December, Bob
 - **1259** [The three AI models reviewed so far aren't capable of any stage of the assistant; more capable ones are reviewed next](rulings/1259.md). 30 December, Bob
 - **1260** [The test `hard_history` tells the AI that quotation marks are only for a page's own words](rulings/1260.md). 30 December, Bob
+- **1261** [An AI's own words of why are shown only to whoever may see all that it had read](rulings/1261.md). 30 December, a session, under Bob's delegation
+- **1264** [A covered address in a PDF is no longer told by the width of its gap](rulings/1264.md). 30 December, a session, under Bob's delegation
+- **1265** [Each member is told what a duty comes to by what they may see, and a calculation meets a duty only by the duty's own rule](rulings/1265.md). 30 December, a session, under Bob's delegation
+- **1266** [A law that is renumbered or recodified hasn't ended: from that day it is undetermined at its old place, naming the new one](rulings/1266.md). 30 December, a session, under Bob's delegation
 - **1267** [Every AI is told to put in quotation marks only words that a source has](rulings/1267.md). 30 December, Bob
+- **1271** [`gpt-6.2-sol` is tried on the assistant's jobs, within a limit that Bob set](rulings/1271.md). 30 December, Bob
 
 ### Leaning, not yet firm
 

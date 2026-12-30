@@ -16,7 +16,17 @@ import {
 } from "@civicsmith/ui-shell";
 import { accusesShown } from "./accusing.ts";
 import { byWhom, joined, line, projectNamed, space, valueIn, valueOf } from "./parts.ts";
-import { type Listed, projectName, type Question, type QuestionView, type Shown, shownOf, stanceIn } from "./seen.ts";
+import {
+  addressOf,
+  isSetAside,
+  type Listed,
+  projectName,
+  type Question,
+  type QuestionView,
+  type Shown,
+  shownOf,
+  stanceIn,
+} from "./seen.ts";
 import { tensionsOn } from "./tension.ts";
 
 const NOW = valueOf(null);
@@ -25,17 +35,23 @@ const NOW = valueOf(null);
  *  put out of sight or rejected is left out of the choice, unless it is the one shown. */
 // canon:vdg0d2 — Nothing is chosen for a member unseen: any default is visible and changeable at the moment it applies
 export function readingChosen(view: QuestionView, shown: Shown): View | null {
-  const versions = valueIn(view.readings.versions)?.given.items ?? [];
-  if (versions.length === 0 && shown.version === null) return null;
   const stands = stanceIn(view)?.stance.stands?.version ?? null;
   // Where the version asked for couldn't be read, it is that one which stands chosen, so that another can be.
   const chosenNow = shown.inPlaceOf === null ? shown.version : (view.memory.reading?.version ?? stands);
-  const here = versions.filter(
-    ({ name, hidden, state }) => name === chosenNow || name === stands || (!hidden && state !== "rejected"),
-  );
-  const words = ({ name, state }: Pick<Listed, "name" | "state">): View =>
+  const all = valueIn(view.readings.versions)?.given.items ?? [];
+  const versions = all.filter((one) => !isSetAside(one) || addressOf(one) === chosenNow);
+  if (versions.length === 0 && shown.version === null) return null;
+  const here = versions.filter((one) => {
+    const address = addressOf(one);
+    return address === chosenNow || address === stands || (!one.hidden && one.state !== "rejected");
+  });
+  const words = (one: Listed): View =>
     joined(
-      [called(name), said(codeWord("inquiry", state)), name === stands ? said("screen.question.project-stands") : null],
+      [
+        called(one.name),
+        said(codeWord("inquiry", one.state)),
+        addressOf(one) === stands ? said("screen.question.project-stands") : null,
+      ],
       " · ",
     );
   return field({
@@ -45,7 +61,7 @@ export function readingChosen(view: QuestionView, shown: Shown): View | null {
     takes: {
       one: [
         { value: NOW, words: said("screen.question.reading-now") },
-        ...here.map((version) => ({ value: valueOf(version.name), words: words(version) })),
+        ...here.map((version) => ({ value: valueOf(addressOf(version)), words: words(version) })),
       ],
     },
     choices: "menu",
@@ -53,7 +69,7 @@ export function readingChosen(view: QuestionView, shown: Shown): View | null {
       stands: valueOf(chosenNow),
       choose: (chosen) =>
         view.remember({
-          reading: { version: here.find(({ name }) => valueOf(name) === chosen)?.name ?? null },
+          reading: { version: here.map(addressOf).find((address) => valueOf(address) === chosen) ?? null },
           ...{ without: null, rewording: null },
         }),
     },
@@ -82,7 +98,7 @@ export function readingIs(view: QuestionView, question: Question, shown: Shown):
         account.by.by === "machine"
           ? origin({ by: "machine", facts: said("screen.question.reading-by-machine") })
           : together(said("screen.question.written-by"), space, byWhom(account.by.member, account.at)),
-        address.within !== null && stands?.version === account.name
+        address.within !== null && stands?.version === shown.version
           ? together(projectNamed(address.within, projectName(view)), space, said("screen.question.stands-on-this"))
           : null,
       ),

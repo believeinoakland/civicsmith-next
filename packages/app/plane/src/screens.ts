@@ -68,6 +68,7 @@ export const SCREENS: readonly string[] = Object.keys({
   proceeding: true,
   project: true,
   "project-ai": true,
+  "project-aside": true,
   "project-dashboard": true,
   projects: true,
   publish: true,
