@@ -90,6 +90,10 @@ export const civilTime = vocabulary<Met>()({
     "The law counts business days and doesn't say whose, so holidays that may count as business days leave it open: from {from} to {to}.",
   office_closures_open:
     "A last day on which the office is closed moves to its next open day, and this office's closed days aren't known. It may be due from {from} to {to}, or later if the office is closed for longer.",
+  office_lines_open:
+    "It isn't known for certain which body, if any, this office was part of then, so it isn't known whose closed days count. Counted each way, it may be due from {from} to {to}.",
+  office_lines_unknown:
+    "It isn't known for certain which body, if any, this office was part of then. It may be one whose closed days aren't known, and then it may be due on another day.",
   start_may_be_later:
     "The law lets the time start later than the day of receipt, by {to} at the latest, if {when}. Both readings are kept.",
   calendar_unconfirmed: "It was counted by a calendar for {year} that nobody has confirmed yet.",
@@ -169,6 +173,10 @@ export const civilTime = vocabulary<Met>()({
   unmeasured: "because nobody has measured how long this usually takes",
   anchor_open_end: "because what it is counted from, {value}, has no end",
   anchor_postponed: "because the event it is counted from was put off",
+  office_bodies_alike:
+    "because this office is part of several bodies, and it isn't settled whose closed days count: {offices}",
+  office_lines_unread:
+    "because Civicsmith couldn't read of which bodies this office is part, and so whose closed days count",
   anchor_hours_precision: "because the rule counts hours and no time of day is known",
   not_applicable_day: "because the rule holds only for other days of the week",
   not_applicable_span: "because the rule holds only for some days of the week, and the day isn't certain",

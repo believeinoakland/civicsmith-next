@@ -283,6 +283,12 @@ export type ReasonCode =
   /** The anchor is an event put off, so it did not happen on the day held for it. Answered by who holds the event;
    *  this package counts from dates and knows no event's status. */
   | "anchor_postponed"
+  /** The office is part of several bodies equally near (`offices`, those whose closed days might count), so whose count
+   *  isn't settled. Answered by who holds what an office is part of, as the next is, and the notes `office_lines_open` and
+   *  `office_lines_unknown`; this package counts for the one office it is given. */
+  | "office_bodies_alike"
+  /** What the office is part of couldn't be read whole, so whose closed days count isn't known. */
+  | "office_lines_unread"
   /** An hours rule's anchor holds no time (`value`, `precision`). */
   | "anchor_hours_precision"
   /** The rule applies only to events on other weekdays (`days`, `weekday`). */
@@ -365,6 +371,12 @@ export type NoteCode =
    *  aren't known, so both days are kept: the last day by the rule's own list, and the next open one (`from`, `to`: the
    *  earliest day and the latest). An office closed for more than that one day has a later one still. */
   | "office_closures_open"
+  /** It isn't known for certain of which body the office was part, so whose closed days count isn't either, and counted for
+   *  each that may be it gives several days (`from`, `to`: the earliest day and the latest). */
+  | "office_lines_open"
+  /** The same, where for one that may be the closed days aren't known: it is due as counted for the others, or on another
+   *  day. */
+  | "office_lines_unknown"
   /** The rule's time may start later than the receipt it is counted from, by a day at the latest (`to`), where a
    *  condition holds (`when`), so it is counted from both. */
   | "start_may_be_later"
