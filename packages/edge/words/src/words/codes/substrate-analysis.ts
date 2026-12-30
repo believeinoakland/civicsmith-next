@@ -166,6 +166,7 @@ export const analysis = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>(
     not_in_force: "The rule was not in force then.",
     no_target: "The rule states no figure to reach.",
     displacement_undetermined: "because another rule applied in place of a part of it, or may have",
+    not_throughout: "because it didn't apply to this body for the whole of that time, or may not have",
     too_large: "It is too large for a spreadsheet.",
     resolution: "The period to combine figures over",
     combining: "How the figures of one period are made one",

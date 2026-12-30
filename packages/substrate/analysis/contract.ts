@@ -567,12 +567,13 @@ export type Results = {
   readonly trace: readonly AsJson<TraceStep>[];
 };
 
-/** Why no target is told as met or not met though its norm binds the body: another rule displaced a part of the norm for
- *  the body on that day, or may have (`ruleStands` of `substrate/obligations`). */
+/** Why no target is told as met or not met though its norm binds the body on the period's last day (`ruleStands` of
+ *  `substrate/obligations`): another rule displaced a part of the norm for the body then, or may have; or the norm didn't
+ *  bind it, or stand for it, on some day before (`not_throughout`), or that isn't known. */
 // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
-export type LimitUndetermined = "displacement_undetermined";
-/** Whether a target was met, for a calculation of kind target, on its period's last day: where the target binds the body
- *  measured, met, not met or undetermined; where it is a benchmark, only the comparison, labeled "not binding on" the
+export type LimitUndetermined = "displacement_undetermined" | "not_throughout";
+/** Whether a target was met, for a calculation of kind target: where the target binds the body measured all through the
+ *  period, met, not met or undetermined; where it is a benchmark, only the comparison, labeled "not binding on" the
  *  body; where its binding is undetermined, or whether its norm stood for the body as a limit, the comparison with the
  *  reason. Nothing shows in which portion of the norm the target stands, so where only a part was taken in, or a part was
  *  changed, displaced or repealed, that is undetermined. It is seen only by who sees each document by which the body is
@@ -1137,8 +1138,8 @@ export const calculationForCase: (
 export type StalePosition = Branded<string, "StalePosition">;
 
 /** One calculation become stale: the calculation, an input whose change makes it so, and when it was marked. An input
- *  changes too where the call now reads otherwise which of its figures count, or how settled their sources say they
- *  are. Of one that went with a document or a letter's old file, `removed` tells which; else it is empty. */
+ *  changes too where the call now reads otherwise which of its figures count, or how settled their sources say they are;
+ *  and `threshold` is named where it would now be told otherwise whether a target's norm binds the body and stands for it. Of one that went with a document or a letter's old file, `removed` tells which; else it is empty. */
 // canon:tnxf4b — The removal of cited material is never silent
 export type Staled = {
   readonly calculation: CalculationId;

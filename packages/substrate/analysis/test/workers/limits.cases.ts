@@ -11,8 +11,11 @@ import {
   act,
   captured,
   column,
+  day,
   entity,
   event,
+  fireOnce,
+  later,
   looked,
   page,
   refusedWith,
@@ -48,14 +51,15 @@ async function measuring(w: World) {
   const columns = [column("office")];
   const part = value(await table(w, "office\r\nClerk\r\n", columns)).written.key;
   const all = value(await table(w, "office\r\nClerk\r\nClerk\r\nPorts\r\nPorts\r\n", columns)).written.key;
-  return (norm: Norm, { ctx = w.ctx.ann, path = null }: { ctx?: CallContext; path?: string | null } = {}) =>
+  type Over = { ctx?: CallContext; path?: string | null; period?: object };
+  return (norm: Norm, { ctx = w.ctx.ann, path = null, period = YEAR }: Over = {}) =>
     wrote(
       w,
       createCalculation,
       {
         question: "What share was answered?",
         terms: { counts: "answers", population: "requests", definition: "answered", measuresOn: null },
-        ...{ period: YEAR, kind: "target", threshold: { norm: norm.id, path } },
+        ...{ period, kind: "target", threshold: { norm: norm.id, path } },
         inputs: [
           { name: "part", ref: { table: part } },
           { name: "all", ref: { table: all } },
@@ -131,6 +135,51 @@ export const Cases = casesObject({
       assert.deepEqual(seen.target?.reading, DISPLACED);
       refusedWith(await act(w, readCalculation, { calculation: seen.id }, w.ctx.bo), "calculation_unknown");
       assert.deepEqual((await measured(pledge, { ctx: w.ctx.bo })).target?.reading, NOT_MET);
+    },
+
+  // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "one made before another rule displaced its target is stale from the next pass, to whoever sees that rule": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const harbour = await entity(w, "body", "Harbour Board");
+    const pledge = await pledged(w, harbour, "Harbour Pledge 8");
+    const { id: calculation } = await (await measuring(w))(pledge);
+    const status = async (ctx = w.ctx.ann) => (await looked(w, readCalculation, { calculation }, ctx)).status;
+    const pass = async () => {
+      later(w, 61);
+      await fireOnce(w);
+    };
+    await pass();
+    assert.equal(await status(), "unchecked");
+    await displaces(w, await pledged(w, harbour, "Harbour Order 9", true), pledge);
+    await pass();
+    assert.deepEqual([await status(), await status(w.ctx.bo)], ["stale", "unchecked"]);
+    await displaces(w, await pledged(w, harbour, "Harbour Order 10"), pledge);
+    await pass();
+    assert.deepEqual([await status(), await status(w.ctx.bo)], ["stale", "stale"]);
+    assert.deepEqual((await looked(w, readCalculation, { calculation })).target?.reading, NOT_MET);
+  },
+
+  // canon:yb0qf8 — A norm not in force for the calculation's period is refused as a threshold, or stated undetermined with the reason
+  // canon:v1158f — No result says nonconforming, violated, breach or not met against a norm that does not bind the body measured
+  "a target of a policy that began within the period is told neither met nor not met for all of it, and is for the time since":
+    async (s) => {
+      const w = await world(s);
+      const harbour = await entity(w, "body", "Harbour Board");
+      const measured = await measuring(w);
+      const cites = page(captured(w));
+      const stated = (date: string) => ({ stated: true, date: day(date), cites });
+      const period = { start: stated("2025-07-01"), end: stated("2030-12-31") };
+      const recent = await pledged(w, harbour, "Harbour Pledge 11", false, { period });
+      assert.deepEqual((await measured(recent)).target?.reading, {
+        binds: "undetermined",
+        comparison: "below",
+        why: "not_throughout",
+      });
+      const since = { ...YEAR, value: "2025-07-01/2025-12-31" };
+      assert.deepEqual((await measured(recent, { period: since })).target?.reading, NOT_MET);
     },
 
   // canon:yb0qf8 — A norm not in force for the calculation's period is refused as a threshold, or stated undetermined with the reason

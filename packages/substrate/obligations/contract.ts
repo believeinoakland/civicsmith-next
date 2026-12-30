@@ -877,8 +877,7 @@ export type OccurrenceGround = { readonly grade: Grade; readonly passages: reado
  *
  *  `trigger` is, for an event, the grade of the attestation that governs its day, with the passage of the dated fact it
  *  cites (none for a source's row or a member's testimony); for a registered source's item, the grade that source
- *  states; and `null` for a date or a recurrence the obligation itself states, which rests on the obligation's source
- *  and on nothing beside it.
+ *  states; and `null` for a date or a recurrence the obligation itself states, which rests on its source alone.
  *
  *  `source` is, for a norm or an order, the passage of the portion named, or those its held text is in, its letter being
  *  those passages' own; for a contract's clause its passage, read once and so C; for a recommendation or practice the
@@ -999,19 +998,27 @@ export const normEnded: (
   today: string,
 ) => SourceEnded | null = normEndedImpl;
 
-/** Takes the handle, the call's context, a held norm, a body and a local day, and answers at once whether the norm, as the
- *  whole rule by which the body is judged, stood for it then, as a duty's source is asked (`Derivation.sourceInForce`): an
- *  override counts only by a norm that binds the body, and what was done to a part leaves the whole not known. So does a
- *  norm declared in its place, unless that surely starts later and corrects nothing. `on` is what must be seen to be told
- *  it beside the norm's own bounds, empty where nothing else bears; `null` where the call may not see the norm. Read by
- *  `substrate/analysis`, which judges a figure by a limit that no duty names. */
+/** Takes the handle, the call's context, a held norm, a body and the first and last local day of a time, and answers at
+ *  once whether the norm, as the whole rule by which the body is judged, stood for it on the last (`answer`), as a duty's
+ *  source is asked (`Derivation.sourceInForce`): an override counts only by a norm that binds the body, and what was done
+ *  to a part leaves the whole not known. So does a norm declared in its place, unless that surely starts later and corrects
+ *  nothing. `throughout`: on every day before, it surely stood and bound the body. `on` is what must be seen to be told so
+ *  beside the norm's own bounds, empty where nothing else bears; with `wide`, all by which any of it, or whether the norm
+ *  binds the body, may be read otherwise. `null` where the call may not see the norm. Read by `substrate/analysis`. */
 // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const ruleStands: (
   obligations: Obligations,
   ctx: CallContext,
-  ask: { readonly norm: NormId; readonly body: EntityId; readonly date: string },
-) => { readonly answer: InForceAnswer; readonly on: readonly Id<string>[] } | null = ruleStandsImpl;
+  ask: {
+    readonly norm: NormId;
+    readonly body: EntityId;
+    readonly first: string;
+    readonly last: string;
+    readonly wide?: true;
+  },
+) => { readonly answer: InForceAnswer; readonly throughout: boolean; readonly on: readonly Id<string>[] } | null =
+  ruleStandsImpl;
 
 /** Takes the handle, the call's context, an obligation and a local day (YYYY-MM-DD), and answers at once whether the norm or
  *  order it rests on, or the portion alone where it names one, was over by that day, as `Derivation.sourceEnded` has it, for

@@ -50,8 +50,14 @@ async function displaces(w: World, by: Norm, target: Norm): Promise<void> {
     }),
   );
 }
-const asked = (w: World, { id }: Norm, body: EntityId, date = "2026-03-05", ctx: CallContext = w.ctx.ann) =>
-  ruleStands(w.obligations, ctx, { norm: id, body, date });
+const asked = (
+  w: World,
+  { id }: Norm,
+  body: EntityId,
+  last = "2026-03-05",
+  ctx: CallContext = w.ctx.ann,
+  first = last,
+) => ruleStands(w.obligations, ctx, { norm: id, body, first, last });
 
 export const Cases = casesObject({
   // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
@@ -94,7 +100,7 @@ export const Cases = casesObject({
   // canon:pegwa2 — An adopted amendment or repeal bounds the version it acts on at its effective date; a renumbering or recodification moves it and ends nothing
   // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
   // canon:8ghvb1 — Undetermined is a first-class answer
-  "a rule isn't known to stand from the day a part of it was amended, nor once a later one declared in its place began, nor where that corrects it":
+  "a rule isn't known to stand from the day a part of it was amended, nor once a later one declared in its place began, nor where that corrects it, nor over a time that began before it":
     async (s) => {
       const w = await world(s);
       const clerk = await entity(w);
@@ -109,7 +115,12 @@ export const Cases = casesObject({
       );
       assert.deepEqual(asked(w, amended, clerk)?.answer.reason, { partChanged: relation.id });
       assert.ok(asked(w, amended, clerk)?.on.some((id) => id === act.id));
-      assert.equal(asked(w, amended, clerk, "2025-12-31")?.answer.answer, "in_force");
+      const unchanged = asked(w, amended, clerk, "2025-12-31");
+      assert.equal(unchanged?.answer.answer, "in_force");
+      assert.ok(
+        unchanged?.on.some((id) => id === act.id),
+        "whoever isn't told the day of the change reads a doubt",
+      );
 
       const first = await policy(w, "Notice 34", clerk);
       const next = await policy(w, "Notice 34 bis", clerk, { supersedes: first.id }, "2026-01-01");
@@ -123,6 +134,19 @@ export const Cases = casesObject({
       const misread = await policy(w, "Notice 35", clerk);
       const anew = await policy(w, "Notice 35", clerk, { supersedes: misread.id, corrects: true });
       assert.deepEqual(asked(w, misread, clerk)?.answer.reason, { noVersionDecides: [misread.id, anew.id] });
+
+      const recent = await policy(w, "Notice 37", clerk, {}, "2026-01-01");
+      const over = (first: string) => {
+        const read = asked(w, recent, clerk, undefined, undefined, first);
+        return [read?.answer.answer, read?.throughout];
+      };
+      assert.deepEqual(
+        [over("2026-01-01"), over("2025-12-31")],
+        [
+          ["in_force", true],
+          ["in_force", false],
+        ],
+      );
 
       const kept = await norm(w, { kind: "policy", citation: "Notice 36", issuer: { entity: clerk } }, true);
       assert.equal(asked(w, kept, clerk, undefined, w.ctx.bo), null);

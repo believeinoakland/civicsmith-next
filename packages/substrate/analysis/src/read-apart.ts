@@ -6,8 +6,9 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Row } from "@civicsmith/kernel-store";
 import { APART_MAX, projectsIn, readingAmong, setsOf } from "@civicsmith/substrate-obligation-forms";
 import { calculationRow } from "./inputs.ts";
-import { judgedOtherwise, type ReadOtherwise } from "./judged.ts";
+import type { ReadOtherwise } from "./judged.ts";
 import { limitsUnder, within } from "./limits.ts";
+import { readOtherwise } from "./otherwise.ts";
 import { text } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
 
@@ -90,7 +91,7 @@ export function areAllConcerned(
 /** A mark that a pass makes: the first input that its reading reads otherwise, and whom it concerns. */
 export type Marking = { readonly input: string; readonly reading: Concerned };
 
-/** What a pass makes of a calculation whose figures were judged, given those of its marks that stand and say whom they
+/** What a pass makes of a calculation whose figures were judged or that has a target, which is read with them, given those of its marks that stand and say whom they
  *  concern: which of these stand on, that is those of which everybody whom they concern reads the figures otherwise still,
  *  who is in no project but the mark's among them, so that none stands on by what only another's paper does; and a new one
  *  for each reading that reads them so and that none of these concerns. One whose limits to several projects aren't those
@@ -123,7 +124,7 @@ export function figuresMarked<Mark extends { readonly reading: Concerned }>(
     if (held !== undefined) return held;
     const ctx = within(whole, set);
     const isSeen = calculationRow(state, ctx, calculation) !== null;
-    const found = isSeen ? { ctx, otherwise: judgedOtherwise(state, ctx, row) } : null;
+    const found = isSeen ? { ctx, otherwise: readOtherwise(state, ctx, row) } : null;
     known.set(key, found);
     return found;
   };

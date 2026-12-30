@@ -208,7 +208,7 @@ function againstTarget({ target }: Calculation): ViewPart {
             ? said("screen.calculation.target-benchmark")
             : undetermined(
                 said(
-                  reading.why === "displacement_undetermined"
+                  reading.why === "displacement_undetermined" || reading.why === "not_throughout"
                     ? codeWord("analysis", reading.why)
                     : codeWord("norm-binding", reading.why),
                 ),

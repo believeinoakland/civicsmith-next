@@ -52,7 +52,7 @@ function overriding(state: ObligationsState, ctx: CallContext, { norm, path }: N
 /** The days on which what a source answers whoever owes by it may turn, in order: its own (`turnsOf`), and, where something
  *  overrides it, those on which it may turn whether that binds them. An adoption gives no day of its own, so each stretch is
  *  then asked at its end too, by the eve of the next. */
-function turnsFor(
+export function turnsFor(
   state: ObligationsState,
   ctx: CallContext,
   source: NormSource,
@@ -147,7 +147,8 @@ export const withSight = (ctx: CallContext, projects: "all" | readonly string[])
  *  isn't, that the source had ended, `withEnd` adds all that this is told by (`endReader`). An override that wasn't over
  *  counts though the source was in force, since it was then put aside for whoever owes, and with it all by which it is told
  *  whether its norm binds them (`bindingBehind`). Of one that was over, what ended it counts: whoever doesn't see that
- *  reads the source as displaced still. */
+ *  reads the source as displaced still. With `ofOwn` all counts too by which it is told whether the source itself binds
+ *  whoever owes. */
 export function forceBehind(
   state: ObligationsState,
   ctx: CallContext,
@@ -155,6 +156,7 @@ export function forceBehind(
   read: InForceRead,
   days: Days,
   withEnd = false,
+  ofOwn = false,
 ): {
   readonly documents: readonly string[];
   readonly norms: readonly string[];
@@ -236,7 +238,7 @@ export function forceBehind(
       }
     }
   }
-  for (const by of obligor === null ? [] : displacing) {
+  for (const by of obligor === null ? [] : ofOwn ? new Set([source.norm, ...displacing]) : displacing) {
     const binding = bindingBehind(state, ctx, by, obligor as NonNullable<Owed["obligor"]>);
     documents.push(...binding.documents);
     for (const event of binding.events) events.add(event);
