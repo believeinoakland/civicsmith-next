@@ -1078,7 +1078,7 @@ export const proposeComparison: Op<
   "propose"
 > = comparing.proposeComparison;
 /** Answers the comparisons no member has drawn on or set aside, or with `aside` those set aside, that name nothing the
- *  call may not see; by `about`, those alone for projects named. One whose words were expunged is in neither. */
+ *  call may not see; by `about`, those alone for projects, or on questions, named. One whose words were expunged is in neither. */
 // canon:3c03sk — Proposal
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const openComparisons: Op<ProposalsAsked, readonly OpenProposal<ComparisonShown>[], ArgumentsMalformed, "look"> =
