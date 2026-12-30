@@ -27,6 +27,7 @@
 `n9jd60bfe`, `nbgp3tyvg`, `nrkfh862f`, `nxsaqpwv1` (substrate/policies), `nm7gpxe3x`, `ne9149c9h` (substrate/norm-binding), `n9f3syks1`, `n07cg2425` (ui/subjects). They waited for units 7 and 8; the branch cites every one of their entries. Not read against the branch here.
 
 ## For others
+- **Arch, 30 December (#33):** `nk11dd1v5` waits for unit 5d after the walk: unbuilt, not a fault, provided that nothing on main says something untrue meanwhile (being checked with `nnk499dd7`).
 
 - **Arch:** `ns5wn875m` and `ncnt17cz3` are its own flaws of 29 December, met by 1264 as closable.txt has them.
 - **Port #34, 14a:** the sentence `screen.publish.owners-say` (`nebxk0z4n`, the last of its four).

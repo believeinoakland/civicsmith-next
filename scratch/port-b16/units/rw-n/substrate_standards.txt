@@ -1,0 +1,49 @@
+nkh3tw23z  requirement  m2h4y2  A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change cwj6cnsjf: Harvest map §6 item 961 (a session, 27 December 2026, under Bob's delegation, from his words in items 957 and 958): a standard that a body adopted and a law that it passed hold for its departments too, on the same terms as its policies.
+    title before:
+      A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+    title now:
+      A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+    body before:
+      A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+      
+      - the body issued it;
+      - the body adopted it;
+      - a norm that binds the body incorporates it;
+      - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+    body now:
+      A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+      
+      - the body issued it;
+      - the body adopted it;
+      - the body is part of a body that issued it, where it is a policy or a law, or that adopted it, and isn't outside it;
+      - it is a policy, and a member has recorded that the body relied on it to justify one of its decisions, citing that decision;
+      - a norm that binds the body incorporates it;
+      - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+  cited at: packages/substrate/standards/test/workers/incorporate.cases.ts (Cases.a standard a binding law incorporates binds the body; with nothing recorded that is undetermined)
+
+nab37t4a6  requirement  xvh2mk  Standards  (open)
+  change cwj6cnsjf: Harvest map §6 item 961 (a session, 27 December 2026, under Bob's delegation, from his words in items 957 and 958): a standard that a body adopted and a law that it passed hold for its departments too, on the same terms as its policies.
+  change ctz9ff2wy: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat, on qw8pq8gcd), with items 990, 991 and 994: members don't decide whether a rule was broken, the evidence does. Part 1: what a determination is, and what it asks of a norm. The design is the session's.
+    body before:
+      Codes set by others that conduct is measured against, held as norms at their editions: building and fire codes, accounting, audit and accreditation codes and the like. A standard binds a body through its adoption or a law's incorporation; otherwise it is a labeled benchmark. A body's own measurable target is a policy, not a standard.
+    body now:
+      Codes set by others that conduct is measured against, held as norms at their editions: building and fire codes, accounting, audit and accreditation codes and the like. A standard binds a body, and its parts, through the body's adoption or a law's incorporation; otherwise whether it binds is undetermined, or, where the record shows that it doesn't or a member declared it one, it is a labeled benchmark. A body's own measurable target is a policy, not a standard.
+  cited at: packages/substrate/standards/CLAUDE.md (package)
+
+nww5yax62  requirement  qseccr  Which edition was in force for a body on a date is answered from its adoptions, with the lag  (open)
+  change cwj6cnsjf: Harvest map §6 item 961 (a session, 27 December 2026, under Bob's delegation, from his words in items 957 and 958): a standard that a body adopted and a law that it passed hold for its departments too, on the same terms as its policies.
+    body before:
+      "Which edition was in force for this body on this date?" is answered from the body's adoptions, with the adoption it rests on and the lag between the edition's own date and the adoption's start. None deciding, two deciding, or an undetermined start is answered undetermined.
+    body now:
+      "Which edition was in force for this body on this date?" is answered from the body's adoptions, and those of the body it is part of, with the adoption it rests on and the lag between the edition's own date and the adoption's start. None deciding, two deciding, or an undetermined start is answered undetermined.
+  cited at: packages/substrate/standards/contract.ts (StandardDetail), packages/substrate/standards/contract.ts (EditionInForce), packages/substrate/standards/contract.ts ((file)), packages/substrate/standards/src/reads.ts (inForceAmong), packages/substrate/standards/src/reads.ts (editionAtOf), packages/substrate/standards/test/workers/edition.cases.ts (Cases.the adoption that started last on or before the date decides, with the lag from the edition's own date), packages/substrate/standards/test/workers/edition.cases.ts (Cases.two adoptions of different editions starting on one day are undetermined, naming both; of one edition, it decides), packages/substrate/standards/test/workers/edition.cases.ts (Cases.an adoption known only to have started by a day decides from that day), packages/substrate/standards/test/workers/edition.cases.ts (Cases.the lag is counted from a start at an event dated as one day, and is null for a start banded as several)
+
+nx22y7j76  requirement  q5s1qv  Editions, adoption and incorporation  (open)
+  change cwj6cnsjf: Harvest map §6 item 961 (a session, 27 December 2026, under Bob's delegation, from his words in items 957 and 958): a standard that a body adopted and a law that it passed hold for its departments too, on the same terms as its policies.
+    body before:
+      A standard is held at its edition, and comes into force for a body only by the body's adopting act or a law's incorporation, each cited.
+    body now:
+      A standard is held at its edition, and comes into force for a body, and for its parts, only by the body's adopting act or a law's incorporation, each cited.
+  cited at: (nowhere in this package)

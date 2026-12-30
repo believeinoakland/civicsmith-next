@@ -1,0 +1,1302 @@
+diff --git a/packages/slice/run-kinds/contract.ts b/packages/slice/run-kinds/contract.ts
+index 913c3c2c9..d926aea31 100644
+--- a/packages/slice/run-kinds/contract.ts
++++ b/packages/slice/run-kinds/contract.ts
+@@ -120,8 +120,9 @@ export type ProposedAs =
+  *    what the AI is told, beside what the op says of itself, of how words sent to it pass the check: true of that op's
+  *    own fields, with no example that states what may not be so. `byAi` puts the AI that answered, by its id and its
+  *    model, in place of whatever it wrote where the op takes who proposes: an AI isn't asked which it is. `ofAsk` puts
+- *    what the work was asked for, by what was asked, in place of whatever the AI wrote, where the op receives work for
+- *    one thing alone, such as a plan: so no run proposes for another.
++ *    what the work was asked for, by what was asked, in place of whatever the AI wrote, or nothing in place of what
++ *    wasn't asked for, where the op receives work for one thing alone, such as a plan, or for things that a member named:
++ *    so no run proposes for another.
+  *
+  *  `parts` are those whose steps are offered it, `null` for every part that has its use, and none for one that comes with
+  *  its work alone: a tool is told to an AI at
+diff --git a/packages/substrate/office-acts/contract.ts b/packages/substrate/office-acts/contract.ts
+index ca0ed30cf..6e26923bc 100644
+--- a/packages/substrate/office-acts/contract.ts
++++ b/packages/substrate/office-acts/contract.ts
+@@ -102,8 +102,16 @@
+ 
+ import type { DateTime } from "@civicsmith/found-civil-time";
+ import type { Extent } from "@civicsmith/found-passages";
+-import type { Branded, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+-import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
++import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
++import type {
++  CallContext,
++  DryRunMismatch,
++  ForeignCode,
++  Op,
++  OpNameTaken,
++  OpNotOwned,
++  PackageOps,
++} from "@civicsmith/kernel-ops";
+ import type { despiteHold, OutsideReader, RemovedNote, RestingReader } from "@civicsmith/kernel-passages";
+ import type { RecordHold } from "@civicsmith/kernel-record";
+ import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
+@@ -121,10 +129,12 @@ import type {
+   ProposalSetAside,
+   ProposalsAsked,
+   Proposed,
++  RouteAbsent,
+   SettingAside,
+   WorkHold,
+   WorkKind,
+   WorkProposalId,
++  WorkRequestId,
+ } from "@civicsmith/kernel-work";
+ import type {
+   AsJson,
+@@ -139,8 +149,10 @@ import type {
+ } from "@civicsmith/substrate-entities";
+ import type { ObligationId, Obligations, OccurrenceKey } from "@civicsmith/substrate-obligations";
+ import type { EventId, Time } from "@civicsmith/substrate-time";
++import { officeActsWorkStands as officeActsWorkStandsImpl } from "./src/asking.ts";
+ import {
+   acceptOfficeActsProposal as acceptOfficeActsProposalImpl,
++  askForOfficeActs as askForOfficeActsImpl,
+   OFFICE_ACTS_PACKAGE as OFFICE_ACTS_PACKAGEImpl,
+   OFFICE_ACTS_WORK_KIND as OFFICE_ACTS_WORK_KINDImpl,
+   openOfficeActsProposals as openOfficeActsProposalsImpl,
+@@ -176,10 +188,11 @@ export const OFFICE_ACTS_PACKAGE: PackageDeclaration<MeaningScope> = OFFICE_ACTS
+ // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+ export const OFFICE_ACTS_READINGS: OwnerReadings = OFFICE_ACTS_READINGSImpl;
+ 
+-/** The one kind of work this package asks for, a proposed statement that `proposeToOfficeActs` receives: given by the
++/** The one kind of work this package asks for: what a request states (`OfficeActsWork`, by `askForOfficeActs`), and a
++ *  proposed statement that `proposeToOfficeActs` receives: given by the
+  *  composition root to `kernel/work`'s `bindWorkPackage` when it binds this package. Taking one up has no member vouch
+  *  for words of their own, since the words are the source's. */
+-export const OFFICE_ACTS_WORK_KIND: WorkKind<JsonValue, StatementProposal> = OFFICE_ACTS_WORK_KINDImpl;
++export const OFFICE_ACTS_WORK_KIND: WorkKind<OfficeActsWork, StatementProposal> = OFFICE_ACTS_WORK_KINDImpl;
+ 
+ /** This package's handle: given by the composition root to the packages above that ask what an office said. */
+ export type OfficeActs = Branded<object, "OfficeActs">;
+@@ -564,6 +577,68 @@ export const readOfficeActs: Op<
+ export const saidOfActs: (acts: OfficeActs, ctx: CallContext, of: readonly ActHeld[]) => readonly ActRead[] =
+   saidOfActsImpl;
+ 
++// ---- asking what a document says ----
++
++/** What a member asks for: what one document says of acts that they name, for a project, or `null` for none. */
++export type OfficeActsAsked = {
++  readonly project: string | null;
++  readonly document: string;
++  readonly acts: readonly ActAsked[];
++};
++/** What the request states: the same without the project, which is its subject. */
++export type OfficeActsWork = { readonly document: DocumentId; readonly acts: readonly ActAsked[] };
++
++/** More acts are named than one request takes (20), or one is named twice; the facts name how many (`size`) and the
++ *  limit (`bound`). */
++export type TooMany = "too_many";
++/** The call sees no such project. */
++export type ProjectUnknown = "project_unknown";
++/** The member sees all they named, but a run over that project, or over none, wouldn't: the document or an act is limited
++ *  to another project. */
++export type OutOfReach = "out_of_reach";
++/** Some of the document's text is kept inside the team, so the assistant isn't given it; a member may read it themselves.
++ *  Whether the part that is kept matters to the acts can't be told. */
++// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
++export type KeptFromAssistant = "kept_from_assistant";
++
++/** Takes one document, 1 to 20 acts and the project it is for (`null` for none), and asks for what the document says the
++ *  office stated of them, answering the request's id. It writes nothing: the request goes to the member, who does the work
++ *  or starts the assistant on it; what comes back is held apart by `proposeToOfficeActs`. Refused where the call may not
++ *  see the document or an act, which is told as if there were none and without saying which; where the document isn't
++ *  released for use, or has text kept inside the team; and where a run over that project, or over the team's record alone,
++ *  could not read what was named. Rung: reversible. */
++// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
++// canon:25zm7h — Extraction of facts is targeted, never a sweep of every reading
++export const askForOfficeActs: Op<
++  OfficeActsAsked,
++  { readonly request: WorkRequestId },
++  | ArgumentsMalformed
++  | NotAMember
++  | TooMany
++  | ProjectUnknown
++  | DocumentUnknown
++  | DocumentNotInUse
++  | KeptFromAssistant
++  | ActUnknown
++  | ActUnread
++  | OutOfReach
++  | RouteAbsent
++  | ForeignCode,
++  "authored"
++> = askForOfficeActsImpl;
++
++/** Takes the handle, the context of the call in which a request made here is handed over, the project its run would be
++ *  over (`null` for none) and what it asks (`OfficeActsWork`), and answers whether all it names is still there for such a
++ *  run to read: some of it may have been removed, limited, kept or held out of use since, or an act be one no more. The
++ *  composition root asks it, for `slice/assistant`'s `mayHandOver`. */
++// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
++export const officeActsWorkStands: (
++  acts: OfficeActs,
++  ctx: CallContext,
++  project: Id<string> | null,
++  ask: unknown,
++) => Promise<boolean> = officeActsWorkStandsImpl;
++
+ // ---- what the assistant proposes ----
+ 
+ /** A statement proposed from a document: the act, what is said of the part, whose document it is (rule: who
+@@ -580,7 +655,7 @@ export type StatementProposal = {
+   readonly why: string;
+ };
+ 
+-/** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id, labeled,
++/** Receives a proposal from the work route that did the asking's work (`askForOfficeActs` makes the request), and holds it apart under its own new id, labeled,
+  *  until a member's act decides; it replaces no other, and the same sent twice is held twice. It is judged as
+  *  `stateOfAct` judges a statement, but for whether the same is said already, which its uptake asks. Words that are kept
+  *  from the assistant it can't have read, so a passage of such a text is refused to it as `passage_unknown`; and words of
+@@ -603,12 +678,13 @@ export const proposeToOfficeActs: Op<
+ /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
+  *  of the proposals not yet decided, or with `aside` of those set aside, oldest first, each labeled with who proposed
+  *  it and whether it is machine work; one whose act or document the call may not see, or whose words are kept from it,
+- *  is neither listed nor counted. By `about`, those alone of runs over projects or questions named. */
++ *  is neither listed nor counted. By `about`, those alone of runs over projects or questions named; by `of`, those alone
++ *  on acts of the power or the other obligation of that id, none for one that the call may not see. */
+ // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+ // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+ export const openOfficeActsProposals: Op<
+-  ProposalsAsked,
++  ProposalsAsked & { readonly of?: string | null },
+   Page<OpenProposal<StatementProposal>>,
+   ArgumentsMalformed | PositionMalformed,
+   "look"
+diff --git a/packages/substrate/office-acts/src/asking.ts b/packages/substrate/office-acts/src/asking.ts
+new file mode 100644
+index 000000000..8f0edd0b9
+--- /dev/null
++++ b/packages/substrate/office-acts/src/asking.ts
+@@ -0,0 +1,120 @@
++// Asking for work on office acts: one document and the acts that a member named, judged as they see them and as a run
++// that does the work would, and handed to the member's route. Nothing is written here, and nothing is looked for that the
++// member didn't name.
++import type { Id, Outcome } from "@civicsmith/kernel-grammar";
++import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
++import { askForWork, type RouteAbsent, type WorkRequestId } from "@civicsmith/kernel-work";
++import type { DocumentId, DocumentNotInUse } from "@civicsmith/substrate-entities";
++import type * as C from "../contract.ts";
++import { notInUse } from "./citing.ts";
++import { OFFICE_ACTS_WORK_KIND, parseAskFor } from "./declare.ts";
++import { accept, refuse } from "./outcome.ts";
++import { keepsSome } from "./reading.ts";
++import { actAsked, canonical } from "./shapes.ts";
++import { ActsState, isMember, seesProject } from "./state.ts";
++import { actsThere } from "./there.ts";
++
++/** The most acts that one request names. */
++// canon:25zm7h — Extraction of facts is targeted, never a sweep of every reading
++const ASKED_OF_MAX = 20;
++
++/** The acts asked of, or `null` where one is malformed or none is given. */
++function actsFrom(given: readonly unknown[]): readonly C.ActAsked[] | null {
++  const acts = given.map(actAsked).filter((one) => one !== null);
++  return acts.length === 0 || acts.length < given.length ? null : acts;
++}
++
++const isTooMany = (acts: readonly C.ActAsked[]): boolean =>
++  acts.length > ASKED_OF_MAX || new Set(acts.map(canonical)).size < acts.length;
++
++/** The call with the sight of a run over that project, or over the team's record alone, and never more than its own. */
++// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
++const asRun = (ctx: CallContext, project: string | null): CallContext => {
++  const { keptAway } = ctx.sight;
++  const projects = project !== null && seesProject(ctx, project) ? [project] : [];
++  const sight = { projects, skeleton: [], administers: false, ...(keptAway !== undefined && { keptAway }) };
++  return { ...ctx, sight } as unknown as CallContext;
++};
++
++/** Why an act isn't there for the call, or `null` where every one is. */
++async function actsMissing(state: ActsState, ctx: CallContext, acts: readonly C.ActAsked[]) {
++  const there = actsThere(state, ctx);
++  for (const act of acts) {
++    const found = await there(act);
++    if (typeof found === "string") return found;
++  }
++  return null;
++}
++
++type NamedRefused = C.DocumentUnknown | DocumentNotInUse | C.KeptFromAssistant | C.ActUnknown | C.ActUnread;
++
++/** Whether all that was named is there for the call, may be read by the assistant, and is there for the run too: else its
++ *  AI would be paid for work on what it never sees. No answer names which act it is of. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
++async function named(
++  state: ActsState,
++  ctx: CallContext,
++  project: string | null,
++  { document, acts }: C.OfficeActsWork,
++): Promise<Outcome<true, NamedRefused | C.OutOfReach, OffendingItems>> {
++  if (state.document(ctx, document) === null) return refuse("document_unknown");
++  const held = notInUse(state, ctx, document);
++  if (held !== null) return held;
++  if (keepsSome(state, ctx, document)) return refuse("kept_from_assistant");
++  const missing = await actsMissing(state, ctx, acts);
++  if (missing !== null) return refuse(missing);
++  const run = asRun(ctx, project);
++  if (state.document(run, document) === null) return refuse("out_of_reach");
++  const unreached = await actsMissing(state, run, acts);
++  return unreached === null ? accept(true) : refuse(unreached === "act_unread" ? unreached : "out_of_reach");
++}
++
++// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
++export async function askForRun(
++  state: ActsState,
++  ctx: CallContext,
++  given: unknown,
++): Promise<
++  Outcome<
++    { readonly request: WorkRequestId },
++    | ("arguments_malformed" | C.NotAMember | C.TooMany | C.ProjectUnknown)
++    | (NamedRefused | C.OutOfReach | RouteAbsent | ForeignCode),
++    OffendingItems
++  >
++> {
++  const args = parseAskFor(given);
++  if (!args.ok) return args;
++  const { project, document } = args.value;
++  const acts = actsFrom(args.value.acts);
++  if (acts === null) return refuse("arguments_malformed");
++  if (!isMember(ctx)) return refuse("not_a_member");
++  if (isTooMany(acts)) {
++    const facts = [
++      { name: "size", value: acts.length },
++      { name: "bound", value: ASKED_OF_MAX },
++    ];
++    return refuse("too_many", { facts });
++  }
++  if (project !== null && !seesProject(ctx, project)) return refuse("project_unknown");
++  const work: C.OfficeActsWork = { document: document as DocumentId, acts };
++  const judged = await named(state, ctx, project, work);
++  if (!judged.ok) return judged;
++  const asked = await askForWork(state.given.work, ctx, OFFICE_ACTS_WORK_KIND, work, project as Id<string> | null);
++  if (asked.ok) return accept({ request: asked.value.request });
++  if (asked.code === "kind_not_asked") throw new TypeError("office-acts: its own kind of work isn't bound");
++  return refuse(asked.code);
++}
++
++export async function officeActsWorkStands(
++  handle: C.OfficeActs,
++  ctx: CallContext,
++  project: Id<string> | null,
++  ask: unknown,
++): Promise<boolean> {
++  const state = ActsState.of(handle).serve();
++  const args = parseAskFor(typeof ask === "object" && ask !== null ? { ...ask, project } : ask);
++  const acts = args.ok ? actsFrom(args.value.acts) : null;
++  if (!args.ok || acts === null || isTooMany(acts)) return false;
++  return (await named(state, ctx, project, { document: args.value.document as DocumentId, acts })).ok;
++}
+diff --git a/packages/substrate/office-acts/src/declare.ts b/packages/substrate/office-acts/src/declare.ts
+index ec7f0828e..397d0cb6c 100644
+--- a/packages/substrate/office-acts/src/declare.ts
++++ b/packages/substrate/office-acts/src/declare.ts
+@@ -17,6 +17,7 @@ import {
+ } from "@civicsmith/kernel-store";
+ import {
+   declareWorkKind,
++  type ProposalsAsked,
+   type Proposed,
+   parseAcceptance,
+   parseProposalsAsked,
+@@ -157,6 +158,15 @@ export const withdrawStatement: typeof C.withdrawStatement = authoredOp(
+ export const parseRead = parser<Args<typeof C.readOfficeActs>>({ acts: "list" });
+ export const readOfficeActs: typeof C.readOfficeActs = lookOp("read_office_acts", parseRead);
+ 
++const parseAskFields = parser<Args<typeof C.askForOfficeActs>>({ project: "any", document: "text", acts: "list" });
++export const parseAskFor = (input: unknown): Outcome<Args<typeof C.askForOfficeActs>, "arguments_malformed"> => {
++  const read = parseAskFields(input);
++  if (!read.ok) return read;
++  const { project } = read.value;
++  return project === null || typeof project === "string" ? read : refuse("arguments_malformed");
++};
++export const askForOfficeActs: typeof C.askForOfficeActs = authoredOp("ask_for_office_acts", parseAskFor, REVERSIBLE);
++
+ // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+ export const proposeToOfficeActs: typeof C.proposeToOfficeActs = must(
+   declareOp<
+@@ -179,9 +189,19 @@ export const proposeToOfficeActs: typeof C.proposeToOfficeActs = must(
+   "the op propose_to_office_acts",
+ );
+ 
++/** What a read of proposals is sent, with the power or the obligation on whose acts they are to be, or `null`. */
++export function parseOpen(
++  input: unknown,
++): Outcome<Required<ProposalsAsked> & { readonly of: string | null }, "arguments_malformed"> {
++  if (!isObject(input)) return refuse("arguments_malformed");
++  const { of = null, ...rest } = input;
++  if (of !== null && typeof of !== "string") return refuse("arguments_malformed");
++  const read = parseProposalsAsked(rest);
++  return read.ok ? { ok: true, value: { ...read.value, of } } : read;
++}
+ export const openOfficeActsProposals: typeof C.openOfficeActsProposals = lookOp(
+   "open_office_acts_proposals",
+-  parseProposalsAsked,
++  parseOpen,
+ );
+ 
+ export const acceptOfficeActsProposal: typeof C.acceptOfficeActsProposal = authoredOp(
+@@ -198,7 +218,7 @@ export const setAsideOfficeActsProposal: typeof C.setAsideOfficeActsProposal = a
+ 
+ /** The one kind of work this package asks for. Taking a proposal up has no member vouch for words of their own, since the
+  *  words are the source's. */
+-export const OFFICE_ACTS_WORK_KIND: WorkKind<JsonValue, C.StatementProposal> = must(
+-  declareWorkKind<JsonValue, C.StatementProposal>("office_acts_proposal", proposeToOfficeActs, false),
++export const OFFICE_ACTS_WORK_KIND: WorkKind<C.OfficeActsWork, C.StatementProposal> = must(
++  declareWorkKind<C.OfficeActsWork, C.StatementProposal>("office_acts_proposal", proposeToOfficeActs, false),
+   "the work kind office_acts_proposal",
+ );
+diff --git a/packages/substrate/office-acts/src/proposals.ts b/packages/substrate/office-acts/src/proposals.ts
+index 3ec663e4a..3349f14cb 100644
+--- a/packages/substrate/office-acts/src/proposals.ts
++++ b/packages/substrate/office-acts/src/proposals.ts
+@@ -11,7 +11,6 @@ import {
+   type OpenProposal,
+   type ProposalSetAside,
+   parseAcceptance,
+-  parseProposalsAsked,
+   parseProposed,
+   parseSettingAside,
+   type SetAside,
+@@ -20,7 +19,7 @@ import {
+ import type { Page } from "@civicsmith/substrate-entities";
+ import type * as C from "../contract.ts";
+ import { cited } from "./citing.ts";
+-import { OFFICE_ACTS_WORK_KIND } from "./declare.ts";
++import { OFFICE_ACTS_WORK_KIND, parseOpen } from "./declare.ts";
+ import { accept, refuse } from "./outcome.ts";
+ import { type Sight, sightOf } from "./reading.ts";
+ import { canonical, json, memberReason, memberWhy, proposalFrom, text, textOrNull } from "./shapes.ts";
+@@ -113,6 +112,9 @@ const asideOf = (row: Row): Pick<OpenProposal<C.StatementProposal>, "aside" | "t
+     : { taken: { by: row.taken_by as SetAside["by"], at: text(row.taken_at) as Instant } }),
+ });
+ 
++/** The power that an act used, or the obligation of an occurrence. */
++const ofWhich = (act: C.ActAsked): string => ("power" in act ? act.power : act.obligation);
++
+ // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+ // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ export async function openRun(
+@@ -120,9 +122,9 @@ export async function openRun(
+   ctx: CallContext,
+   input: unknown,
+ ): Answer<Page<OpenProposal<C.StatementProposal>>, "arguments_malformed" | "position_malformed"> {
+-  const args = parseProposalsAsked(input);
++  const args = parseOpen(input);
+   if (!args.ok) return args;
+-  const { request, after, limit, aside, about } = args.value;
++  const { request, after, limit, aside, about, of } = args.value;
+   const sight = sightOf(state, ctx);
+   let position = 0;
+   if (after !== null) {
+@@ -138,7 +140,8 @@ export async function openRun(
+     const made = { by: text(row.proposer), project: textOrNull(row.project) };
+     if (!isMadeAbout(state.given.work, ctx, made, about)) continue;
+     const proposal = proposedIn(ctx, sight, row);
+-    if (proposal === null || typeof (await there(proposal.act)) === "string") continue;
++    if (proposal === null || (of !== null && ofWhich(proposal.act) !== of)) continue;
++    if (typeof (await there(proposal.act)) === "string") continue;
+     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
+     items.push({
+       id: row.id as WorkProposalId,
+diff --git a/packages/substrate/office-acts/src/reading.ts b/packages/substrate/office-acts/src/reading.ts
+index f7e5f03c6..d09feacac 100644
+--- a/packages/substrate/office-acts/src/reading.ts
++++ b/packages/substrate/office-acts/src/reading.ts
+@@ -64,6 +64,11 @@ export function sightOf(state: ActsState, ctx: CallContext): Sight {
+   };
+ }
+ 
++/** Whether any of a document's text is kept inside the team, whoever asks: which part it is isn't told. */
++// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
++export const keepsSome = (state: ActsState, ctx: CallContext, document: string): boolean =>
++  (state.kept?.(ctx) ?? (() => () => true))(document) !== null;
++
+ /** Every row said of some acts, for each act its own, oldest first, whoever may see it: one that emptied by a removal
+  *  included. It is one read of storage however many acts. */
+ export function rowsOf(state: ActsState, acts: readonly Act[]): (act: Act) => readonly Row[] {
+diff --git a/packages/substrate/office-acts/src/start.ts b/packages/substrate/office-acts/src/start.ts
+index 3dae32502..fdd90429d 100644
+--- a/packages/substrate/office-acts/src/start.ts
++++ b/packages/substrate/office-acts/src/start.ts
+@@ -10,6 +10,7 @@ import {
+   provideOp,
+ } from "@civicsmith/kernel-ops";
+ import type * as C from "../contract.ts";
++import { askForRun } from "./asking.ts";
+ import * as D from "./declare.ts";
+ import { accept, refuse } from "./outcome.ts";
+ import { acceptRun, openRun, proposeRun, setAsideRun } from "./proposals.ts";
+@@ -50,6 +51,7 @@ export function startOfficeActs(
+     provide(D.stateNoneOfAct, stateNoneRun),
+     provide(D.withdrawStatement, withdrawRun),
+     provide(D.readOfficeActs, readRun),
++    provide(D.askForOfficeActs, askForRun),
+     provide(D.proposeToOfficeActs, proposeRun),
+     provide(D.openOfficeActsProposals, openRun),
+     provide(D.acceptOfficeActsProposal, acceptRun),
+diff --git a/packages/ui/feed/contract.ts b/packages/ui/feed/contract.ts
+index 04a1795db..0bea75d77 100644
+--- a/packages/ui/feed/contract.ts
++++ b/packages/ui/feed/contract.ts
+@@ -946,6 +946,7 @@ export type AskedSays =
+   | "recipe"
+   | "table"
+   | "lint"
++  | "office_acts"
+   | "respects"
+   | "judgments"
+   | "drafting"
+diff --git a/packages/ui/feed/src/asked.ts b/packages/ui/feed/src/asked.ts
+index eaa78c55b..5c86ca256 100644
+--- a/packages/ui/feed/src/asked.ts
++++ b/packages/ui/feed/src/asked.ts
+@@ -36,6 +36,7 @@ export const ASKED_SAYS = [
+   "recipe",
+   "table",
+   "lint",
++  "office_acts",
+   "respects",
+   "judgments",
+   "drafting",
+diff --git a/packages/ui/subjects/src/calculation-proposed.ts b/packages/ui/subjects/src/calculation-proposed.ts
+index 40a181ea4..c7d3a92e1 100644
+--- a/packages/ui/subjects/src/calculation-proposed.ts
++++ b/packages/ui/subjects/src/calculation-proposed.ts
+@@ -61,6 +61,7 @@ import {
+   documentNamed,
+   gapless,
+   inLine,
++  inOrder,
+   menu,
+   type Names,
+   namesFrom,
+@@ -251,13 +252,6 @@ const allDecided = (memory: Memory): readonly Held[] =>
+ const noneDecided = (memory: Memory): Partial<Memory> =>
+   Object.fromEntries(allDecided(memory).map(({ id }) => [`decided-${id}`, null]));
+ type Content = { readonly content: Proposal; readonly own?: boolean } | { readonly missing: Phrase };
+-/** The same value, whatever the order of its parts. */
+-const inOrder = (value: unknown): string =>
+-  JSON.stringify(value, (_, one) =>
+-    typeof one === "object" && one !== null && !Array.isArray(one)
+-      ? Object.fromEntries(Object.entries(one).sort(([a], [b]) => a.localeCompare(b)))
+-      : one,
+-  );
+ const isSame = (one: Proposal, other: Proposal): boolean => inOrder(whole(one)) === inOrder(whole(other));
+ /** A recipe with what it leaves unsaid of its figures said, as a form comes back with it. */
+ const whole = (proposal: Proposal): unknown =>
+diff --git a/packages/ui/subjects/src/ops.ts b/packages/ui/subjects/src/ops.ts
+index 25595ed0a..d74d0238e 100644
+--- a/packages/ui/subjects/src/ops.ts
++++ b/packages/ui/subjects/src/ops.ts
+@@ -217,7 +217,17 @@ type Owned = Pick<
+     | "usesOfPower"
+     | "withdrawObligation"
+   > &
+-  Pick<typeof officeActs, "readOfficeActs" | "stateNoneOfAct" | "stateOfAct" | "withdrawStatement"> &
++  Pick<
++    typeof officeActs,
++    | "acceptOfficeActsProposal"
++    | "askForOfficeActs"
++    | "openOfficeActsProposals"
++    | "readOfficeActs"
++    | "setAsideOfficeActsProposal"
++    | "stateNoneOfAct"
++    | "stateOfAct"
++    | "withdrawStatement"
++  > &
+   Pick<typeof traverse, "explore"> &
+   Pick<typeof review, "heldAt" | "heldDocument"> &
+   Pick<typeof find, "search"> &
+@@ -228,6 +238,7 @@ type Owned = Pick<
+ 
+ /** An op under each name its owner's contract has it by. */
+ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
++  acceptOfficeActsProposal: opRef("accept_office_acts_proposal"),
+   acceptAnalysisProposal: opRef("accept_analysis_proposal"),
+   acceptCalculation: opRef("accept_calculation"),
+   acceptMoneyProposal: opRef("accept_money_proposal"),
+@@ -239,6 +250,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
+   addWorkbook: opRef("add_workbook"),
+   arisingIn: opRef("obligations_arising_in"),
+   askForAnalysis: opRef("ask_for_analysis"),
++  askForOfficeActs: opRef("ask_for_office_acts"),
+   attest: opRef("attest_event"),
+   attestFigure: opRef("attest_money_figure"),
+   authorityChain: opRef("authority_chain"),
+@@ -314,6 +326,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
+   occurrencesOf: opRef("occurrences_of"),
+   officesAsHeld: opRef("offices_as_held"),
+   openAnalysisProposals: opRef("open_analysis_proposals"),
++  openOfficeActsProposals: opRef("open_office_acts_proposals"),
+   outsideOf: opRef("what_office_is_outside"),
+   ownProjects: opRef("own_projects"),
+   personAt: opRef("person_at"),
+@@ -371,6 +384,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
+   search: opRef("search"),
+   sequence: opRef("event_sequence"),
+   setAsideAnalysisProposal: opRef("set_aside_analysis_proposal"),
++  setAsideOfficeActsProposal: opRef("set_aside_office_acts_proposal"),
+   setAsideMoneyProposal: opRef("set_aside_money_proposal"),
+   setAsideNormsProposal: opRef("set_aside_norms_proposal"),
+   setsOf: opRef("money_sets_of"),
+diff --git a/packages/ui/subjects/src/parts.ts b/packages/ui/subjects/src/parts.ts
+index 44c80ba5a..74b4e9fe3 100644
+--- a/packages/ui/subjects/src/parts.ts
++++ b/packages/ui/subjects/src/parts.ts
+@@ -817,6 +817,14 @@ export function pager(key: string, turned: Turned, next: string | null, turn: (t
+   );
+ }
+ 
++/** A value as text, the same whatever the order of its parts. */
++export const inOrder = (value: unknown): string =>
++  JSON.stringify(value, (_, one) =>
++    typeof one === "object" && one !== null && !Array.isArray(one)
++      ? Object.fromEntries(Object.entries(one).sort(([a], [b]) => a.localeCompare(b)))
++      : one,
++  );
++
+ /** A quiet sentence. */
+ export const note = (word: Phrase): View => layout("note", said(word));
+ 
+diff --git a/packages/ui/subjects/src/power-page.ts b/packages/ui/subjects/src/power-page.ts
+index 2d08cd535..a64ea6698 100644
+--- a/packages/ui/subjects/src/power-page.ts
++++ b/packages/ui/subjects/src/power-page.ts
+@@ -8,11 +8,21 @@ import type { Table } from "@civicsmith/substrate-datasets";
+ import type { Page, Removed } from "@civicsmith/substrate-entities";
+ import type { NormRead } from "@civicsmith/substrate-norm-binding";
+ import type { Obligation, PowerUse } from "@civicsmith/substrate-obligations";
+-import type { ActPart, ActRead, Decided, SaidBy } from "@civicsmith/substrate-office-acts";
++import type {
++  ActPart,
++  ActRead,
++  Decided,
++  SaidBy,
++  StatedPart,
++  StatementProposal,
++} from "@civicsmith/substrate-office-acts";
+ import type { Event } from "@civicsmith/substrate-time";
+ import {
+   type Ask,
++  type AskedMemory,
++  type AskedRead,
+   act,
++  type Choice,
+   field,
+   form,
+   type Given,
+@@ -20,12 +30,15 @@ import {
+   link,
+   look,
+   type Missing,
++  NOTHING_ASKED,
++  type OpRef,
+   type Reading,
+   type ScreenView,
+   said,
+   state,
+   together,
+   type View,
++  type ViewPart,
+   withIcon,
+ } from "@civicsmith/ui-shell";
+ import type { TablesRead } from "./calculation-tables.ts";
+@@ -57,6 +70,14 @@ const USES = ["discretion", "waiver", "assessment"] as const;
+ type ActsAnswer = { readonly acts: readonly (ActRead | { readonly unread: true } | null)[] };
+ export type PowerRead = Named<Obligation> & { readonly beside: readonly Reading<NormRead>[] };
+ export type UsesRead = Named<Page<PowerUse> & Removed> & { readonly beside: readonly Reading<Named<ActsAnswer>>[] };
++/** A proposed statement, and what a member did with one on this page. */
++export type Held =
++  (typeof OPS)["openOfficeActsProposals"] extends OpRef<infer _A, infer T, infer _C, infer _N>
++    ? T extends Page<infer P>
++      ? P
++      : never
++    : never;
++export type DecidedOn = { readonly held: Held; readonly how: "taken" | "changed" | "aside" };
+ export type Memory = {
+   readonly turned: Turned;
+   readonly turnedEvents: Turned;
+@@ -76,6 +97,11 @@ export type Memory = {
+   readonly classColumn: string;
+   readonly table: Table | null;
+   readonly turnedTables: Turned;
++  readonly askedWork: AskedMemory;
++  readonly turnedProposed: Turned;
++  /** The proposal whose form of changes stands open, empty for none; and those decided on here. */
++  readonly changing: string;
++  readonly decided: readonly DecidedOn[];
+ };
+ export const BEGUN: Memory = {
+   turned: [],
+@@ -90,6 +116,10 @@ export const BEGUN: Memory = {
+   classColumn: "",
+   table: null,
+   turnedTables: [],
++  askedWork: NOTHING_ASKED,
++  turnedProposed: [],
++  changing: "",
++  decided: [],
+ };
+ export type Reads = {
+   readonly power: PowerRead;
+@@ -103,6 +133,9 @@ export type Reads = {
+   readonly powers?: Bundle<Page<Obligation> & Removed, Readonly<Record<string, unknown>>>;
+   readonly projects?: readonly ProjectStanding[];
+   readonly tables?: TablesRead;
++  /** The work asked for about this power, and what is proposed of its acts. */
++  readonly askedWork?: AskedRead;
++  readonly proposed?: Named<Page<Held>>;
+ };
+ export type PowerView = ScreenView<Reads, Memory>;
+ 
+@@ -150,12 +183,13 @@ type FormOf = "state" | "none";
+ export const formOf = (kind: FormOf, event: string): string => `${kind} ${event}`;
+ export const LINK = "link";
+ export const FREEZE = "freeze";
++export const ASK = "ask";
+ /** What is remembered once a form opens, closes or was sent. The form itself stays open after it was sent, with its act,
+  *  or the receipt would go with it. */
+ // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+ export const cleared = ({ made }: Memory): Partial<Memory> => ({
+   ...{ made: made + 1, part: "", ends: "", source: NOWHERE },
+-  ...{ classBy: "", classColumn: "", table: null, turnedTables: [] },
++  ...{ classBy: "", classColumn: "", table: null, turnedTables: [], changing: "" },
+ });
+ 
+ /** What an office can have decided, in the order it is asked and told in. */
+@@ -170,40 +204,77 @@ const partAsked = (view: PowerView, name: string, parts: readonly ActPart[]): Vi
+     (part) => view.remember({ part, ends: "" }),
+   );
+ 
++/** What the change of a proposal starts from. What isn't chosen anew stays as it was proposed. */
++export type StartsFrom = Pick<StatementProposal, "says" | "said" | "words" | "cites">;
++type At = (name: string) => string;
++type Stated = StartsFrom | Missing;
++
+ /** What is said of the part beside its words, from what the member chose; or what is missing. */
+-function partGiven(view: PowerView, { chosen, typed }: Given, at: (name: string) => string): object | Missing {
+-  const { part, ends } = view.memory;
++function partGiven(
++  view: PowerView,
++  { chosen, typed }: Given,
++  at: At,
++  part: string,
++  from: StartsFrom | null,
++): StatedPart | Missing {
++  const { ends } = view.memory;
+   if (part === "") return { missing: "screen.power.part-needed" };
+   if (part === "decision") {
+-    const decided = chosen(at("decided"));
+-    return decided ? { part, decided } : { missing: "screen.power.decided-needed" };
++    const decided = DECIDED.find((one) => one === chosen(at("decided")));
++    if (decided !== undefined) return { part, decided };
++    return from?.says ?? { missing: "screen.power.decided-needed" };
+   }
+-  if (part !== "expiry") return { part };
+-  if (ends === "") return { missing: "screen.power.ends-needed" };
++  if (part !== "expiry") return { part: part as "reason" | "scope" | "conditions" };
++  if (ends === "") return from?.says ?? { missing: "screen.power.ends-needed" };
+   if (ends === "none") return { part, on: null };
+   if (typed(at("day")) === "") return { missing: "screen.power.day-needed" };
+   // canon:5zvp8j — Every wait says by when; dates are written out, and times carry their zone
+   const place = zoneIn(atTimes(view.readings.zone));
+-  return "missing" in place ? place : { part, on: { value: typed(at("day")), precision: "day", zone: place.zone } };
++  return "missing" in place
++    ? (place as Missing)
++    : { part, on: { value: typed(at("day")), precision: "day", zone: place.zone } };
++}
++
++/** What a document tells of one part, from the fields below; or what is missing. */
++export function statementGiven(
++  view: PowerView,
++  given: Given,
++  at: At,
++  part: string,
++  from: StartsFrom | null = null,
++): Stated {
++  const says = partGiven(view, given, at, part, from);
++  if ("missing" in says) return says;
++  const cites = view.memory.source.chosen?.passage ?? from?.cites;
++  const words = given.typed(at("words")).trim();
++  const whose = SAID.find((one) => one === given.chosen(at("whose"))) ?? from?.said;
++  if (cites === undefined) return { missing: "screen.subject.source-needed" };
++  if (words === "") return { missing: "screen.power.words-needed" };
++  if (whose === undefined) return { missing: "screen.power.whose-needed" };
++  return { says, said: whose, words, cites };
+ }
+ 
+-/** Saying what a document tells of one part of an act: its own words, whose document it is, and of a decision which it is. */
++const AS_PROPOSED = { value: "", words: said("screen.calculation.as-proposed") };
++/** The fields that say what a document tells of one part of an act: its own words, whose document it is, and of a decision
++ *  which it is. Of a change they begin with what was proposed. */
+ // canon:xp48ts — What an office decided in a case is never told as whether a rule was followed
+ // canon:g666ab — The machine never names an unstated reason
+-export function stating(view: PowerView, power: string, event: string, one: ActRead): View {
++export function statementFields(view: PowerView, at: At, part: string, from: StartsFrom | null): ViewPart {
+   const { memory, remember, readings } = view;
+-  const at = (name: string): string => `${name} ${event} ${memory.part} ${memory.made}`;
+-  const { part, ends } = memory;
+-  return form(
+-    partAsked(view, `part ${event} ${memory.made}`, partsOf(one)),
++  const { ends } = memory;
++  const among = (all: readonly Choice[]) =>
++    from === null
++      ? ({ takes: { one: all }, choices: "plain" } as const)
++      : ({ takes: { one: [AS_PROPOSED, ...all] }, choices: "menu" } as const);
++  const day = from?.says.part === "expiry" && from.says.on?.precision === "day" ? from.says.on.value : "";
++  return [
+     part !== "decision"
+       ? null
+       : field({
+           name: at("decided"),
+           label: "screen.power.decided",
+           help: "screen.power.decided-help",
+-          takes: { one: DECIDED.map((value) => ({ value, words: said(codeWord("office-acts", value)) })) },
+-          choices: "plain",
++          ...among(DECIDED.map((value) => ({ value, words: said(codeWord("office-acts", value)) }))),
+         }),
+     part !== "expiry"
+       ? null
+@@ -211,16 +282,20 @@ export function stating(view: PowerView, power: string, event: string, one: ActR
+           field({
+             name: at("ends"),
+             label: "screen.power.ends",
+-            takes: {
+-              one: [
+-                { value: "day", words: said("screen.power.ends-day") },
+-                { value: "none", words: said("screen.power.ends-none") },
+-              ],
+-            },
+-            choices: "plain",
++            ...among([
++              { value: "day", words: said("screen.power.ends-day") },
++              { value: "none", words: said("screen.power.ends-none") },
++            ]),
+             atOnce: { stands: ends, choose: (value) => remember({ ends: value }) },
+           }),
+-          ends === "day" ? field({ name: at("day"), label: "screen.power.day", takes: "day" }) : null,
++          ends === "day"
++            ? field({
++                name: at("day"),
++                label: "screen.power.day",
++                takes: "day",
++                ...(day !== "" && { starts: day }),
++              })
++            : null,
+         ),
+     part === ""
+       ? null
+@@ -232,20 +307,32 @@ export function stating(view: PowerView, power: string, event: string, one: ActR
+             change: (source) => remember({ source }),
+             found: atTimes(readings.source),
+           }),
++          from === null || memory.source.chosen !== null ? null : note("screen.power.passage-stays"),
+           field({
+             name: at("words"),
+             label: "screen.power.words",
+             help: "screen.power.words-help",
+             takes: "lines",
+             most: 4000,
++            ...(from !== null && { starts: from.words }),
+           }),
+           field({
+             name: at("whose"),
+             label: "screen.power.whose-document",
+-            takes: { one: SAID.map((value) => ({ value, words: said(WHOSE[value]) })) },
+-            choices: "plain",
++            ...among(SAID.map((value) => ({ value, words: said(WHOSE[value]) }))),
+           }),
+         ),
++  ];
++}
++
++/** Saying what a document tells of one part of an act. */
++export function stating(view: PowerView, power: string, event: string, one: ActRead): View {
++  const { memory, remember } = view;
++  const { part } = memory;
++  const at = (name: string): string => `${name} ${event} ${part} ${memory.made}`;
++  return form(
++    partAsked(view, `part ${event} ${memory.made}`, partsOf(one)),
++    statementFields(view, at, part, null),
+     layout(
+       "acts",
+       act(OPS.stateOfAct, {
+@@ -253,17 +340,8 @@ export function stating(view: PowerView, power: string, event: string, one: ActR
+         label: "screen.power.do-state",
+         tone: "primary",
+         args: (given) => {
+-          const says = partGiven(view, given, at);
+-          const [source, words, whose] = [
+-            memory.source.chosen,
+-            given.typed(at("words")).trim(),
+-            given.chosen(at("whose")),
+-          ];
+-          if ("missing" in says) return says as Missing;
+-          if (source === null) return { missing: "screen.subject.source-needed" };
+-          if (words === "") return { missing: "screen.power.words-needed" };
+-          if (!whose) return { missing: "screen.power.whose-needed" };
+-          return { act: { power, event }, says, said: whose, words, cites: source.passage };
++          const stated = statementGiven(view, given, at, part);
++          return "missing" in stated ? stated : { act: { power, event }, ...stated };
+         },
+         then: () => remember(cleared(memory)),
+       }),
+diff --git a/packages/ui/subjects/src/power-proposed.ts b/packages/ui/subjects/src/power-proposed.ts
+new file mode 100644
+index 000000000..c24b596bd
+--- /dev/null
++++ b/packages/ui/subjects/src/power-proposed.ts
+@@ -0,0 +1,328 @@
++// What the assistant, or a member, is asked to read in one document of acts that used a power, and what is proposed of
++// them. Each proposal is told whole, apart from what is stated, and is then taken up as it is or with the member's
++// changes, or set aside.
++
++import { codeWord } from "@civicsmith/edge-words";
++import type { Page } from "@civicsmith/substrate-entities";
++import type { PowerUse } from "@civicsmith/substrate-obligations";
++import type { StatementProposal } from "@civicsmith/substrate-office-acts";
++import {
++  type Ask,
++  act,
++  called,
++  facts,
++  field,
++  fold,
++  form,
++  type Given,
++  layout,
++  link,
++  look,
++  machineWork,
++  moment,
++  press,
++  said,
++  section,
++  state,
++  together,
++  type View,
++  type ViewPart,
++  written,
++} from "@civicsmith/ui-shell";
++import { projectsOf } from "./calculation-asking.ts";
++import { chooseSource } from "./choosing.ts";
++import { OPS } from "./ops.ts";
++import {
++  after,
++  atTimes,
++  gapless,
++  inLine,
++  inOrder,
++  menu,
++  type Named,
++  type Names,
++  named,
++  note,
++  pager,
++  passageNamed,
++  type Turned,
++  timelineOf,
++  UNTOLD,
++} from "./parts.ts";
++import {
++  cleared,
++  type DecidedOn,
++  type Held,
++  linkedIn,
++  type PowerView,
++  statementFields,
++  statementGiven,
++  type UsesRead,
++} from "./power-page.ts";
++import { saidIn } from "./power-said.ts";
++import { eventSaid } from "./timeline-page.ts";
++
++// ---- asking for it ----
++
++/** The acts of this page of the list that can be shown, which alone are offered. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++export function shownIn({ given, names, beside: [acts] }: UsesRead): readonly { use: PowerUse; words: View }[] {
++  if (acts?.is !== "read") return [];
++  const { acts: said_ } = acts.value.given;
++  return linkedIn(given).flatMap((use, nth) => {
++    const event = names.event(use.event);
++    if (event === "unseen" || (said_[nth] ?? null) === null) return [];
++    const words = typeof event === "string" ? said(UNTOLD[event]) : eventSaid({ event, names: null });
++    return [{ use, words }];
++  });
++}
++
++/** Asking what one document says of the acts ticked, for a project or for none. Nothing is chosen for the member. */
++// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
++// canon:25zm7h — Extraction of facts is targeted, never a sweep of every reading
++// canon:3f1ekm — Every journey and screen is designed both ways, with and without the assistant
++export function asking(view: PowerView, power: string, acts: ReturnType<typeof shownIn>): View {
++  const { memory, remember, readings } = view;
++  // By the page of the list too: an act out of sight is never one that is sent.
++  const [which, project] = [`ask-acts-${memory.turned.length}-${memory.made}`, `ask-project-${memory.made}`];
++  const projects = atTimes(readings.projects);
++  const mine = projects?.is === "read" ? projectsOf(projects.value) : [];
++  return form(
++    note("screen.power.ask-says"),
++    field({
++      name: which,
++      label: "screen.power.ask-acts",
++      help: "screen.power.ask-acts-help",
++      takes: { any: acts.map(({ use, words }) => ({ value: use.event, words })) },
++      choices: "plain",
++    }),
++    chooseSource({
++      key: "source",
++      label: "screen.power.ask-document",
++      stands: memory.source,
++      change: (source) => remember({ source }),
++      found: atTimes(readings.source),
++    }),
++    note("screen.power.ask-document-help"),
++    projects?.is === "refused" || projects?.is === "unreached" ? note("screen.calculation.projects-unread") : null,
++    mine.length === 0
++      ? null
++      : menu(
++          project,
++          "screen.power.ask-project",
++          [{ value: "", words: said("screen.power.ask-project-none") }, ...mine],
++          "screen.power.ask-project-help",
++        ),
++    layout(
++      "acts",
++      act(OPS.askForOfficeActs, {
++        key: "ask",
++        tone: "primary",
++        args: ({ ticked, chosen }) => {
++          const events = ticked(which);
++          const document = memory.source.chosen?.passage.document;
++          if (events.length === 0) return { missing: "screen.power.ask-acts-needed" };
++          if (document === undefined) return { missing: "screen.power.ask-document-needed" };
++          return {
++            project: chosen(project) || null,
++            document,
++            acts: events.map((event) => ({ power, event })) as never,
++          };
++        },
++        then: () => remember(cleared(memory)),
++      }),
++    ),
++  );
++}
++
++// ---- what is proposed ----
++
++const PROPOSALS = 10;
++const eventOf = ({ act: of }: StatementProposal): string | null => ("event" in of ? of.event : null);
++/** A page of what is proposed of the acts of a power, the oldest first, with the names of what it and those decided on here
++ *  tell of. */
++export const askProposed = (power: string, turned: Turned, decided: readonly DecidedOn[]): Ask<Named<Page<Held>>> =>
++  named(
++    look(OPS.openOfficeActsProposals, { request: null, after: after(turned), limit: PROPOSALS, of: power }),
++    ({ items }) => {
++      const all = [...items, ...decided.map(({ held }) => held)].map(({ proposal }) => proposal);
++      return {
++        events: all.map(eventOf).filter((one) => one !== null),
++        documents: all.map(({ cites }) => cites.document),
++      };
++    },
++  );
++
++const howOf = ({ memory }: PowerView, { id }: Held): DecidedOn["how"] | null =>
++  memory.decided.find(({ held }) => held.id === id)?.how ?? null;
++/** This one as decided here. A form that stands open on another stays, with what was typed. */
++const decidedAs = ({ memory }: PowerView, held: Held, how: DecidedOn["how"]) => ({
++  ...(memory.changing === held.id && cleared(memory)),
++  decided: [...memory.decided, { held, how }],
++});
++
++/** What is proposed, whole: the act, the part and what is said of it, the words, whose they are and where, and why. */
++function whole(names: Names, proposal: StatementProposal): readonly ViewPart[] {
++  const { says, said: whose, words, cites, why } = proposal;
++  const event = eventOf(proposal);
++  const known = event === null ? "unseen" : names.event(event);
++  return [
++    event === null || known === "unseen"
++      ? said("screen.power.cant-show")
++      : link(
++          timelineOf([event]),
++          typeof known === "string" ? said(UNTOLD[known]) : eventSaid({ event: known, names: null }),
++        ),
++    facts([
++      [
++        codeWord("office-acts", says.part),
++        together(
++          saidIn(says),
++          layout("passage", written(words)),
++          layout("note", inLine(said(codeWord("office-acts", whose)), passageNamed(names, cites))),
++        ),
++      ],
++      ["screen.power.proposed-why", written(why)],
++    ]),
++  ];
++}
++
++/** Taking one up, as it stands (`changed` is `null`) or by what the member makes of it. One left as it was is taken up as
++ *  proposed; its act, its part and why it was proposed are never changed. */
++// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
++// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
++function takingUp(
++  view: PowerView,
++  held: Held,
++  changed: ((given: Given) => ReturnType<typeof statementGiven>) | null,
++): View {
++  const { id, proposal } = held;
++  const isDone = howOf(view, held) !== null;
++  return act(OPS.acceptOfficeActsProposal, {
++    key: changed === null ? id : `changed-${id}`,
++    label: changed === null ? "screen.power.take-up" : "screen.power.take-up-changed",
++    ...(changed !== null && { tone: "primary" }),
++    args: (given) => {
++      if (isDone) return { missing: "screen.power.proposal-decided" };
++      const made = changed === null ? proposal : changed(given);
++      if ("missing" in made) return made;
++      const content = { ...proposal, ...made };
++      const isSame = inOrder(content) === inOrder(proposal);
++      return {
++        proposal: id,
++        taken: isSame ? { uptake: "as_proposed" } : { uptake: "edited", content },
++      } as never;
++    },
++    then: () => view.remember(decidedAs(view, held, changed === null ? "taken" : "changed")),
++  });
++}
++
++/** The form in which one is changed before it is taken up. */
++function changing(view: PowerView, held: Held): View {
++  const { proposal } = held;
++  const { part } = proposal.says;
++  const at = (name: string): string => `${name} ${held.id} ${view.memory.made}`;
++  return form(
++    statementFields(view, at, part, proposal),
++    layout(
++      "acts",
++      takingUp(view, held, (given) => statementGiven(view, given, at, part, proposal)),
++    ),
++  );
++}
++
++/** Setting one aside, with why where the member wants to say. */
++function settingAside(view: PowerView, held: Held): View {
++  const { id } = held;
++  const isDone = howOf(view, held) !== null;
++  const why = `aside-${id}`;
++  return form(
++    isDone
++      ? null
++      : field({
++          name: why,
++          label: "screen.power.aside-why",
++          help: "screen.power.aside-help",
++          takes: "line",
++          ownWords: true,
++        }),
++    layout(
++      "acts",
++      act(OPS.setAsideOfficeActsProposal, {
++        key: id,
++        reason: "own",
++        args: ({ typed }) =>
++          isDone
++            ? { missing: "screen.power.proposal-decided" }
++            : ({ proposal: id, reason: typed(why).trim() || null } as never),
++        then: () => view.remember(decidedAs(view, held, "aside")),
++      }),
++    ),
++  );
++}
++
++/** One proposal, and what the member can do with it; once decided here, the act that they did, for its receipt. */
++// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
++function proposedRow(view: PowerView, names: Names, held: Held): View {
++  const { memory, remember } = view;
++  const { id, by, machine, at: when, proposal } = held;
++  const how = howOf(view, held);
++  const isOpen = how === null && memory.changing === id;
++  const body = [
++    ...whole(names, proposal),
++    how === "aside"
++      ? null
++      : layout(
++          "acts",
++          how === "changed" ? null : takingUp(view, held, null),
++          // Once taken up with changes, the act stays for its receipt, and its form goes.
++          how === "changed" ? takingUp(view, held, () => ({ missing: "screen.power.proposal-decided" })) : null,
++          how !== null || !view.offers(OPS.acceptOfficeActsProposal)
++            ? null
++            : press({
++                key: `change-${id}`,
++                label: isOpen ? "screen.power.change-close" : "screen.power.change",
++                means: isOpen ? "screen.power.change-close-means" : "screen.power.change-means",
++                tone: "quiet",
++                // The part is remembered for what is read for it: of a waiver's end, the zone.
++                does: () =>
++                  remember({
++                    ...cleared(memory),
++                    form: "",
++                    ...(!isOpen && { changing: id, part: proposal.says.part }),
++                  }),
++              }),
++        ),
++    isOpen ? changing(view, held) : null,
++    (how !== null && how !== "aside") || !view.offers(OPS.setAsideOfficeActsProposal)
++      ? null
++      : fold(`aside-${id}`, "screen.power.aside", settingAside(view, held)),
++  ];
++  const on = together(said("screen.power.proposed-on"), gapless, moment(when));
++  return machine ? machineWork(on, ...body) : layout("box", ...body, layout("small", inLine(on, called(by))));
++}
++
++/** What is proposed of this power's acts, apart from what is stated of them: an act on another page of the list has its
++ *  proposal here all the same. Nothing is drawn where nothing waits, nor is it said how many do. */
++// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
++// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
++export function proposedOn(view: PowerView): ViewPart {
++  const { readings, memory, remember } = view;
++  const read = atTimes(readings.proposed) ?? { is: "waiting" };
++  const isNone = read.is === "read" && read.value.given.items.length === 0;
++  if (isNone && memory.decided.length === 0 && memory.turnedProposed.length === 0) return null;
++  return section(
++    "screen.power.proposed",
++    state(read, ({ given: { items, next }, names }) => {
++      const listed = new Set(items.map(({ id }) => id));
++      const all = [...items, ...memory.decided.map(({ held }) => held).filter(({ id }) => !listed.has(id))];
++      return together(
++        note("screen.power.proposed-says"),
++        ...all.sort((one, other) => one.at.localeCompare(other.at)).map((held) => proposedRow(view, names, held)),
++        pager("proposed", memory.turnedProposed, next, (turnedProposed) =>
++          remember({ ...cleared(memory), form: "", decided: [], turnedProposed }),
++        ),
++      );
++    }),
++  );
++}
+diff --git a/packages/ui/subjects/src/power-said.ts b/packages/ui/subjects/src/power-said.ts
+index 7ca0deedb..a2b622412 100644
+--- a/packages/ui/subjects/src/power-said.ts
++++ b/packages/ui/subjects/src/power-said.ts
+@@ -2,7 +2,7 @@
+ // found to state none, or that nobody has looked yet. It is of any act, a use of a power or one time a duty fell due.
+ 
+ import { codeWord } from "@civicsmith/edge-words";
+-import type { ActPart, ActRead, NoneStated, PartRead, Statement } from "@civicsmith/substrate-office-acts";
++import type { ActPart, ActRead, NoneStated, PartRead, StatedPart, Statement } from "@civicsmith/substrate-office-acts";
+ import {
+   act,
+   called,
+@@ -52,8 +52,8 @@ const isStatement = (one: Statement | NoneStated): one is Statement => "said" in
+ const documentOf = (one: Statement | NoneStated): string =>
+   isStatement(one) && one.cites !== null ? one.cites.document : (one as { readonly document: string }).document;
+ 
+-/** What a statement says beside its words: which decision it is, or the day a waiver ends. */
+-const saidIn = (one: Statement): ViewPart =>
++/** What is said of a part beside the words: which decision it is, or the day a waiver ends. */
++export const saidIn = (one: StatedPart): ViewPart =>
+   one.part === "decision"
+     ? strong(said(codeWord("office-acts", one.decided)))
+     : one.part === "expiry"
+diff --git a/packages/ui/subjects/src/power.ts b/packages/ui/subjects/src/power.ts
+index c75e6b11c..81e0a43bf 100644
+--- a/packages/ui/subjects/src/power.ts
++++ b/packages/ui/subjects/src/power.ts
+@@ -4,12 +4,15 @@
+ import type { PowerUse } from "@civicsmith/substrate-obligations";
+ import {
+   act,
++  askAsked,
++  askedHere,
+   called,
+   facts,
+   fold,
+   heading,
+   layout,
+   link,
++  look,
+   type Phrase,
+   press,
+   type Reading,
+@@ -45,6 +48,7 @@ import {
+ } from "./parts.ts";
+ import { askFreezing, freezing } from "./power-freeze.ts";
+ import {
++  ASK,
+   askBehind,
+   askDone,
+   askPower,
+@@ -64,6 +68,7 @@ import {
+   statingNone,
+   type UsesRead,
+ } from "./power-page.ts";
++import { asking, askProposed, proposedOn, shownIn } from "./power-proposed.ts";
+ import { actSaid } from "./power-said.ts";
+ import { provision, recordedBy } from "./standard-page.ts";
+ import { eventSaid } from "./timeline-page.ts";
+@@ -248,6 +253,8 @@ const freezingButton = ({ memory, remember }: PowerView, office: string): View =
+ function adding(view: PowerView, { given }: PowerRead): ViewPart {
+   const { memory, remember } = view;
+   const { obligor } = given.fields;
++  const { uses } = view.readings;
++  const acts = uses.is === "read" ? shownIn(uses.value) : [];
+   // What was done by a power stands after it was withdrawn, and can still be compared.
+   if (given.withdrawn !== null)
+     return together(
+@@ -265,8 +272,12 @@ function adding(view: PowerView, { given }: PowerRead): ViewPart {
+         true,
+       ),
+       freezingButton(view, obligor),
++      acts.length === 0
++        ? null
++        : formButton(memory.form, (form) => remember({ ...cleared(memory), form }), ASK, "screen.power.ask"),
+     ),
+     memory.form === FREEZE ? freezing(view, given.id) : null,
++    memory.form === ASK && acts.length > 0 ? asking(view, given.id, acts) : null,
+     memory.form === LINK
+       ? linking(view, given.id, obligor)
+       : layout("links", link(timelineOf([obligor]), withIcon("timeline", said("screen.power.to-timeline")))),
+@@ -276,6 +287,7 @@ function adding(view: PowerView, { given }: PowerRead): ViewPart {
+ // canon:a1s848 — Power
+ export const power: Screen<Reads, Memory> = {
+   id: "power",
++  opens: ["power"],
+   at: AT.power,
+   frame: "working",
+   title: "screen.power.title",
+@@ -288,8 +300,11 @@ export const power: Screen<Reads, Memory> = {
+     return {
+       power: askPower(id, now),
+       uses: askUses(id, memory.turned),
++      askedWork: askAsked({ kind: "power", id }, memory.askedWork),
++      proposed: askProposed(id, memory.turnedProposed, memory.decided),
+       ...(kind === LINK && memory.office !== "" && { events: askDone(memory.office, memory.turnedEvents) }),
+       ...(kind === FREEZE && memory.office !== "" && askFreezing(memory, now)),
++      ...(kind === ASK && { projects: look(OPS.ownProjects, {}) }),
+       ...(kind === "none" && event !== undefined && { behind: askBehind(event) }),
+       ...(source.words !== "" && source.chosen === null && { source: lookForSource(source.words) }),
+       ...(memory.part === "expiry" && { zone: placeZone(now) }),
+@@ -312,11 +327,13 @@ export const power: Screen<Reads, Memory> = {
+         said("screen.power.says"),
+       ),
+       head(view, read.value),
++      proposedOn(view),
+       section(
+         "screen.power.acts",
+         together(
+           state(uses, (value) => usesOn(view, read.value, value)),
+           adding(view, read.value),
++          askedHere(view, ["office_acts"]),
+         ),
+         { means: "screen.power.acts-means" },
+       ),

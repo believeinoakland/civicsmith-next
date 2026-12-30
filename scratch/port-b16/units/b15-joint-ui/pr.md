@@ -2,6 +2,8 @@
 
 Four finished branches, landing together so that the suites above run once. The drawings were read blind before the code, and each unit's code by somebody other than its writer.
 
+Joined on today's main, the types of every package that rests on them were checked. That found one gap: the new page `project-aside` lacked its row in the list of screens of `app/plane`, so that no script could name it; it has it now.
+
 # Item 1249, parts 3a and 3b: what was set aside, on the page it belongs to
 
 By `docs/engineering/slices/port/owed/set-aside.md`. `ui/shell`, `ui/question`, `ui/ai`, `ui/document`, `ui/settings`, `ui/projects`, `edge/words`. The project's list (3c) and what is missing beneath it (3d) come later.

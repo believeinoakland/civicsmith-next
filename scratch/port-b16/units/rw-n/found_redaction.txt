@@ -1,0 +1,9 @@
+najfz6f92  flaw  redactFile  (open)
+  from: report by vm:9328 2026-12-30T01:54:45.185Z
+      The contract of `found/redaction` says under `program_data` that "the cells it kept of other workbooks" go from a covered copy. That is true of XLSX only: an OpenDocument sheet keeps the cells of another workbook as an ordinary sheet (`table:table-source`), which a program shows and which is read and searched as any other sheet, so it stays. Mend the sentence with the next change of the package: say which of the two formats it speaks of. No covered address leaves by it, since those cells are searched as all others.
+
+n29t204p9  flaw  vdyj3p  (open)
+  from: report by vm:16773 2026-12-30T02:06:06.986Z
+      A covered address in the published copy of a PDF can still be told by the width of its black, in layouts the copy doesn't list. What stays behind an address keeps its place, so the gap has the width of the words. `followed` lists such places where something stands less than about two letters' width behind, or where the line isn't level. It doesn't list lines set right, centered or justified, nor columns and boxes as wide as their longest line (the contract has these under "Not proved"), nor covered telephone numbers. Pull request 1288 closed `nam833n7m` with its remedy met in part: "the black ... doesn't tell how wide the words were". It goes against `vkn739` and `vdyj3p` in substance.
+      
+      To mend: the width is hidden in these layouts too, or each such place stands in `followed`, so that nobody publishes it unwarned. Item 1224 has what was decided so far. `ui/case` shows `followed` by `nv8y23w3r`.

@@ -1,0 +1,32 @@
+ny9m7gf7q  flaw  HomeDetailsPrinted  (open)
+  from: report by vm:1975 2026-12-29T20:53:44.689Z
+      On a docket nobody can say where anybody can get a document (item 1216, D; `6mfsp9`). `HomeDetailsPrinted` has the answers `none`, `covered`, `to_cover` and `private_list`, and a document that Civicsmith didn't itself fetch from an open address counts as not public there. So a public document that a member handed in, saved in their own browser or got at an office counter is held to what holds for one that wasn't public: its home addresses must be covered, and a list of private persons by race, sex, age or the like can't be put on the docket. Nothing that wasn't public leaves by it.
+      
+      Way round it today: have Civicsmith fetch the document at its open web address. For a paper that only an office gives there is none.
+      
+      Mend: an answer that says where anybody can get it (an address or an office, as `WhereToGet` of `slice/case-evidence`), shown with who said it to the owner before they sign, as the case's `public_by_word` is; `slice/docket-inbox`, `slice/docket-signing` and `ui/case` take it.
+
+nxc8sps1a  requirement  6mfsp9  A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't  (open)
+  change cdkaqbdxk: Harvest map §6 item 1204 (decided by the porting session that built it, under Bob's delegation, 29 December 2026; pull request 1266), on Bob's items 1207, 1216 and 1218: a published case and a review copy treat a document by whether it was public. What is built is no longer called unbuilt, and how the program tells what was public is said.
+  change cx9v8a1gp: Harvest map §6 item 1217 (decided by sessions under Bob's delegation, 30 December 2026; pull request 1288), on Bob's item 1216: a photo that was public is shown as it is, and of any other it is asked whether it shows a list of private persons. What is built is no longer called unbuilt.
+    body before:
+      Where a document that a published case carries lists private persons with their race, ethnicity, sex, age or the like, and the document was public, nothing in it is covered for that, neither the names nor the facts, whether or not they are material to the case. A person's home address or phone number that it prints stays in sight there too.
+      
+      Where it wasn't public, as when somebody gave it to the team or it is confidential, it isn't published, with names covered or without, and leaves with no review copy either. The case may name it as support for a finding, with nothing quoted from it. No finding rests on it alone. The program doesn't refuse such a list yet: that isn't built.
+      
+      A document was public where anybody could get it: its maker published it, it stands in a public register, it was released on a records request, anybody can open it online without signing in, or an archive holds it. Whoever put it there doesn't matter: a leak and a newspaper's copy count too. No member is asked to confirm it. Where a document isn't found so, the member who prepares the case may say where anybody can get it, and until then it counts as not public.
+    body now:
+      Where a document that a published case carries lists private persons with their race, ethnicity, sex, age or the like, and the document was public, nothing in it is covered for that, neither the names nor the facts, whether or not they are material to the case. A person's home address or phone number that it prints stays in sight there too.
+      
+      Where it wasn't public, as when somebody gave it to the team or it is confidential, it isn't published, with names covered or without, and leaves with no review copy either. The case may name it as support for a finding, by a fingerprint sealed with a secret that the team keeps, with nothing quoted from it. Nothing is worked out from it for the case: no figure, no event and no outcome of a rule. No finding rests on it alone, and a standard beside it isn't counted as other evidence. A case that does more with it is refused. A register's file that somebody gave with no address where it was published, or that was fetched signed in, counts as such a list.
+      
+      A document was public where anybody could get it: its maker published it, it stands in a public register, it was released on a records request, anybody can open it online without signing in, or an archive holds it. Whoever put it there doesn't matter: a leak and a newspaper's copy count too. No member is asked to confirm it.
+      
+      Civicsmith itself finds this only of what the team's copy fetched without signing in, at an address it keeps whole, or what came so in an archive file or with a page. It stays so when the page is gone. A link that holds a key, or by which somebody shares a file of theirs, doesn't show it by itself, since perhaps only those who were given it can find it.
+      
+      Where a document isn't found so, the member who prepares the case may say where anybody can get it: a web address, or an office that gives it to anybody who asks. It then counts as public. Civicsmith checks neither, and the case's owners are shown each such document before they sign, with who said it and where. Until then it counts as not public, and whoever looks through it says whether it lists private persons so. Nothing is preselected, no program guesses, and without an answer the look isn't kept. In a review copy nothing is quoted from a document of the case that wasn't public until a member has looked through it.
+      
+      A photo or a scan of such a list counts as one. Whoever checks a photo that wasn't public says whether it shows one, or where anybody can get it.
+      
+      Not built yet: on a case's docket nobody can say where anybody can get a document other than a photo, so one that isn't found public counts as not public there.
+  cited at: packages/slice/docket/contract.ts (PublicBySaid), packages/slice/docket/src/bars.ts (printedBar), packages/slice/docket/test/workers/reading.cases.ts (Cases.a filing says everything that keeps it from being published for what it states)
