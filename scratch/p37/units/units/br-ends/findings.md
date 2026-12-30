@@ -29,3 +29,25 @@ No. That no end is stated is no sign; a relation on another section, an earlier 
 - A section moved elsewhere, and then the *whole* law repealed or ended by its stated day: "not in force" for the section, as before. The same for a law moved whole is reader 1's and pegwa2's reading; a doubt here would unsettle the same path in the next version. It never makes a rule bind.
 - case-checks asks with the whole sight, so a law's repeal in a paper that may not go still moves a leg: `nb0k0387x`, open, names it.
 - The merge with 1268 and 1270: nothing asked twice. `aloneOn` stays the one place that takes a version's own answer; `saysHere` goes through it.
+
+# Second reading, by somebody new, 30 December 2026 (head f465873a2; mends 859789e57, 28ddc829f, 259a648fc)
+By reading alone; no test was run. Types pass (222 tasks), biome and package-keys clean.
+
+**`isOther` is right.** The adoption's own letter counts and says that another edition was adopted; only the day is unknown, so 1275 (3) gives "undetermined" from any day. An event counts only where every paper that gives it does, so the old reading dropped the sign even where the project's own letter told of it. It stopped one step short: the same letter tells of it where its act is a norm that doesn't count. Now that is a sign too, from the stated day.
+
+## Falsely firm still, and mended
+1. **A vote rescinded, where the adoption was recorded by its resolution** (norm-binding `takenBack`): only the event named as the act was asked for a reversal. An adoption by a held resolution, starting at the vote or enacted by it, read "binds" after that vote was reversed. This is 1275 (5) in its commoner recording. Now each of these events is asked (`madeAt`).
+2. **"Free of the rule" by another project's paper** (norm-answers `boundOn`): where only such a paper dates the repeal of the act that adopted the rule, the act was left out, the adoption with it, and an office recorded as outside read as free. The mend for an imposing section hadn't reached adoptions. Now not known (`isUndated`, `doubted`).
+3. **"Binds" where a later version of the law may have begun by what counts here** (norm-answers `saysHere`): the later version's text counts, and only another project's paper gives its start. The rule itself and an override were asked this; an imposing section and an adopting act weren't (`laterKnown`).
+
+## A case that would have failed
+success-records `provisions`: it expected a law's later version of 2025 among what a determination of June 2024 rests on. The code names one only where it had begun or may have. The case's versions now turn on 1 January 2024.
+
+## Walked and right
+Repeal, stated end, move, amendment and override of the section, of what holds it and of a part of it; corrections step after step; two editions on one day or at one event; an edition adopted again; one withdrawn; one that ended itself; editions of a body above; `ended` before an act's start; the edition in force once the last adoption ended (the older one doesn't come back). Form 8: every reader of the pins goes through `pinsOf`, an older case is void once with "check_fails" (a check can't be read), and determinations' pins from before read without the new field, so nothing else needs a step.
+The new cases of all nine files were read line by line; nothing else in them was untrue.
+
+## Looked at and left
+- A reversal whose own letter counts while the later vote's paper doesn't: raised as a flaw notice on `BindingTurnsOn` (`ncjgt67p4`); it needs a change of a contract.
+- An adoption of another edition by a vote that has no day (put off) is no sign, by paper-read 5.
+- determinations: where an office both adopted and relied on a rule, the event of a reversal is pinned among the reliance's; whoever sees the reliance could be told that something moved. Very rare.

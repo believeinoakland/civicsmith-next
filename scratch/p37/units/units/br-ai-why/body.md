@@ -11,7 +11,7 @@ Step 4 of harvest map §6 item 1261, the half of the main chain's packages: `sli
 
 **No copy.** A version of a letter kept why each sentence was pointed out, once a member resolved it, and everybody who sees the letter reads its versions. Why an AI pointed it out is copied into none any more; nothing read that copy.
 
-**Once something the run had read is expunged,** its words go for good from the suggestions, open, set aside or taken up; a suggestion that is those words goes whole. On the ground of confidentiality they are kept, hidden, while any litigation hold stands in the team. What went under a hold is told to its placer with every other such expunging.
+**Once something the run had read is expunged,** its words go for good from the suggestions, open, set aside or taken up; a suggestion that is those words goes whole. On the ground of confidentiality they are kept, hidden, while any litigation hold stands in the team. What went under a hold is told to its placer with every other such expunging; a team that was told of some before goes on from there.
 
 # Must act
 docs/engineering/slices/port/owed/br-ai-why.md: nobody.

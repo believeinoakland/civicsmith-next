@@ -1,10 +1,14 @@
 # br-installer: left
-Units 1 to 6a are on main (1311, 1312, 1317, ci green). **Unit 6b: branch claude/br-installer-6b, worktree /home/user/br-installer-6b, pushed, NO pull request:** somebody new reads 3aa2e56bf5 first (findings-6b.md), then opens it with body-6b.md. NO test of it was run; no Cloudflare account touched.
-Of 6a, 83139414d7 was merged; READ-6a.md says what it changed.
+Units 1 to 6b are on main (1311, 1312, 1317, 1320, ci green). Of 6b, de171571fe (its reader's mends) was read by nobody else: READ-6b.md.
+**Unit 7: branch claude/br-installer-7, worktree /home/user/br-installer-7, pushed, NO pull request:** somebody new reads ed0aa577d2 first (findings-7.md), then opens it with body-7.md. NO test of it was run.
 words-look.sh <file> reads the installer's sentences for the words that edge/words' own test refuses ("token", "data", "network" and others): use it for every new sentence. No key of the installer's words may end in `.title`.
 
-**For unit 7:** the installer's Worker may not import a value of `dist/bundler`'s contract as it is: that brings node's modules and esbuild with it (`openRelease` needs a way apart). The page's bundle is about 2 MB, 1.76 of it all the words of `edge/words`, since the installer's stand among those that a page is brought once it asks; a way to bring them alone would be a change of `edge/words`. `pageHtml` of `ui/shell` gives the page; the files of `ui/assets` go beside it. `installer` is `program(build, reach, {release, pages, makeImage, images})`; `releaseToEmbed` refuses a release for which `handedBy` is null.
-**For unit 8:** `ImageMaker`, `ImagesKept` (src/remove.ts); images are named by `imageOf`.
+**For unit 8 (images made in the account):**
+- src/images.ts is the stand-in to replace: it exports makeImage (ImageMaker, src/work/work.ts) and images (ImagesKept, src/remove.ts), and src/installer.ts takes them from there. Until then makeImage answers "failed" and images.names answers UNREAD, so a removal is refused.
+- Images are named by imageOf. The release's Dockerfiles and their files are its parts of kind image_source; release.read gives each, held to its signature, one at a time.
+- Whatever the helper Worker runs has to be carried too: a script built by buildWorker (src/build/built.ts), a module beside program.js. Nothing outside src/build may be Node's.
+- Choice 60 of dist.md, the line on images.ts in CLAUDE.md and its rule on Parts go or change with it.
+**Of 7, for whoever deploys:** wrangler.json is written from what is known of wrangler and never tried; whether Cloudflare holds a Worker to a size once it is compressed (carried files don't shrink again) has to be looked at in its limits; memory at a real size isn't measured, and is proposed to Bob first (447).
 
 **What stands in the way of a real install:** no release names the two credentials (OWED.md, "The probe's credential"); until then the program answers `release_refused`, and the page says so.
 Only a real account shows: what dist.md lists; that Cloudflare's addresses `https://dash.cloudflare.com/?to=/:account/...` in the four steps still lead where they should; that the pages where a line is put right do; the logs' place ("Analytics & Logs, Logpush"); beside what was named for units 4 and 5 (tags kept; PATCH of /settings with `inherit`, secrets and tags at once; PUT of /secrets right after an upload; paging by `cursor`; that an empty list comes as a list and not as `null`, which is now unread).

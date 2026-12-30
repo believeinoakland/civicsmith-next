@@ -23,3 +23,10 @@
 - 10:22 1261 step 4 WRITTEN claude/br-ai-why dd120f1d80 (on br-stale-sight; 9 notices). STARTED: its reader. DECIDED: ONE JOINT claude/br-joint-38 = br-ends + br-stale-sight + br-chapter + br-ai-why (all open determinations/norm-answers), each suite once. Port #37 at 31% at 10:15.
 - 10:23 br-stale-sight third reading: b0b19af7a4 (substrate/analysis too). STARTED: fourth reader.
 - 10:26 br-stale-sight READ TO THE END at d1053ff713 (last line read by Port #37, sound; findings.md commit apart). STARTED: installer: reader of 6b, opens its PR, builds unit 7 on claude/br-installer-7. NEXT free place: 1286.
+- 10:32 br-ai-why READ TO THE END (c2be3036d6 read by Port #37, sound). STARTED: 1286 on claude/br-hidden-end (from br-ends), notes units/br-hidden-end; joins the joint if ready.
+- 10:33 INSTALLER 6b = PR 1320; de171571fe read by Port #37, sound; merge26 runs. Unit 7 being built (claude/br-installer-7).
+- 10:35 1277 BUILT claude/br-chapter be4af5ea3c (+ flaw n7zjxhx41). STARTED: its reader. WEIGHS MORE: n2455b02g (ui/subjects, no page can record a section of a law or its repeal): without it 1276 and 1277 read undetermined on pages; Port B's list, ask Arch: before the walk?
+- 10:35 ARCH: n2455b02g = item 1287, before the walk, right after joint 38 (next free 1288). Build it on br-chapter when a place is free.
+- 10:36 1320 ON MAIN (installer 6b).
+- 10:36 br-ends SECOND READING: three false-firm mended (859789e57 28ddc829f 259a648fc), flaw ncjgt67p4 raised (rare). STARTED: third reader. 1287 at the next free place.
+- 10:42 INSTALLER unit 7 BUILT claude/br-installer-7 ed0aa577d2, unread, no PR; its reader next, then unit 8. STARTED: 1287 (n2455b02g) on claude/br-law-parts, from br-chapter.
