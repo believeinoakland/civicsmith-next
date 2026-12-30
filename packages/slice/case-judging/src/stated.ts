@@ -309,7 +309,8 @@ export type Figure = {
   readonly hedged?: Hedge | null;
   readonly place?: number | null;
 };
-type Hedge = "near" | "over" | "under";
+/** `near` it either way; `over` it; `under` it and close, as `nearly` is; or `below` it, which may be far. */
+type Hedge = "near" | "over" | "under" | "below";
 
 const SMALL =
   "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(
@@ -433,10 +434,9 @@ const HEDGED: readonly (readonly [Hedge, RegExp])[] = [
     "near",
     /(?<!\p{L})(?:about|around|roughly|approximately|approx\.?|close to|some|an? estimated|circa) (?:an? |the )?$|~ ?$/iu,
   ],
-  [
-    "under",
-    /(?<!\p{L})(?:nearly|almost|under|less than|fewer than|below|up to|at most|as (?:much|many) as) (?:an? |the )?$/iu,
-  ],
+  ["over", /(?<!\p{L})not? (?:less|fewer) than (?:an? |the )?$/iu],
+  ["under", /(?<!\p{L})(?:nearly|almost|up to|as (?:much|many) as) (?:an? |the )?$/iu],
+  ["below", /(?<!\p{L})(?:under|(?:less|fewer|not? more) than|below|at most) (?:an? |the )?$/iu],
   [
     "over",
     /(?<!\p{L})(?:more than|over|above|at least|upwards of|greater than|exceed(?:s|ed|ing)?|topp?(?:s|ed|ing)) (?:an? |the )?$/iu,
@@ -766,12 +766,14 @@ export function spanOf({ hedged = null, place = null }: Figure, { value: amount 
   const size = Math.abs(Number(amount));
   const grain = grainOf(amount);
   if (hedged === "over") return [size, size + grain];
-  // `less than 1%` is how anyone says a small part, however small.
-  if (hedged === "under") return [size <= 1 ? 0 : size - Math.min(grain, 0.15 * size), size];
+  // `less than 1%` is how anyone says a small part, however small, but not of nothing.
+  if (hedged === "below" && size <= 1) return [Math.min(LEAST, size), size];
+  if (hedged === "under" || hedged === "below") return [size - Math.min(grain, 0.15 * size), size];
   if (hedged === "near") return around(size, grain / 2);
   return place === null ? null : around(size, place / 2);
 }
 export type Span = readonly [number, number];
+const LEAST = 1e-6;
 const around = (size: number, half: number): Span => {
   const reach = Math.min(half, 0.1 * size);
   return [size - reach, size + reach];
@@ -812,17 +814,27 @@ const quotationHeld = (words: string, held: readonly Held[]): boolean => {
 };
 
 /** Another way evidence may write a name: in the plural or the singular; and one of capitals alone for the words they
- *  stand for, or those words for it. An office may stand there in small letters. Any other name keeps its capitals:
- *  `the bank` is no Mr. Banks, and `the` isn't short for Tom Henry Evans. */
+ *  stand for, or those words for it. An office, or a name of more words than one, may stand there in small letters. Any
+ *  other keeps its capitals: `the bank` is no Mr. Banks, and `the` isn't short for Tom Henry Evans. */
 function isWrittenSo(part: string, { texts, names, initials }: Held): boolean {
   const other = /s$/i.test(part) ? part.slice(0, -1) : `${part}s`;
-  const last = (part.split(" ").at(-1) as string).toLowerCase();
-  if (texts.holds(other)) return true;
-  if (OFFICES.has(last.replace(/s$/, "")) && names.holds(other.toLowerCase())) return true;
+  const one = part.toLowerCase().replace(/s$/, "");
+  if (!TWO_NAMES.has(one) && texts.holds(other)) return true;
+  if ((part.includes(" ") || OFFICES.has(one)) && names.holds(other.toLowerCase())) return true;
   if (/^\p{Lu}{3,8}$/u.test(part)) return initials().has(part);
   const short = initialsOf(part.split(" "));
-  return short.length >= 3 && !OPENERS.has(short.toLowerCase()) && texts.holds(short);
+  return short.length >= 3 && !OPENERS.has(short.toLowerCase()) && !SHORT_WORDS.has(short) && texts.holds(short);
 }
+/** Names that with an `s` are another's: Adam Chen is no Adams. */
+const TWO_NAMES: ReadonlySet<string> = new Set(
+  `adam andrew bank brook daniel david edward field henry jacob matthew michael peter phillip richard robert
+  roger samuel simon stephen steven william wood`.split(/\s+/),
+);
+/** Common words that a paper written in capitals has, and that are short for no name. */
+const SHORT_WORDS: ReadonlySet<string> = new Set(
+  `WAS WERE HAS HAD HAVE ARE BEEN CAN MAY DID DOES WILL GOT GET SAW SEE SAID SAY PAY PAID ACT TAX FEE DUE NEW OLD DAY WAY
+  PER SET PUT RAN MET MADE TERM DATE`.split(/\s+/),
+);
 const initialsOf = (words: readonly string[]): string =>
   words.flatMap((word) => (/^\p{Lu}/u.test(word) ? [word.slice(0, 1)] : [])).join("");
 /** What the capitals of each run of up to eight names in a row come to. */
