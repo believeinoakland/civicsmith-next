@@ -112,7 +112,7 @@ function worded(question: string): Readonly<Record<string, unknown>> {
   };
 }
 /** A draft whose case could be prepared by the member who made it: its document looked through, its publisher's credit
- *  chosen, every part written, and why it relies on the document said. */
+ *  chosen, every part written, why it relies on the document said, and how it is marked confirmed. */
 export async function draftReady(
   w: World,
   question: string,
@@ -143,6 +143,7 @@ export async function draftReady(
   if (want?.want !== "self_attested_acknowledged") throw new Error("the document isn't wanted");
   const says = { selfAttested: document, reason: "The Board publishes nothing else." };
   await w.done(who, acknowledgeForCase, { ...on, shown: want.shown as string, of: says });
+  await marked(w, draft, who);
   await w.settle();
   await w.pass(SECOND);
   return draft;
@@ -156,8 +157,20 @@ export async function ready(w: World) {
 }
 export const check = (w: World, draft: string, who: Who = "ann") =>
   w.done(who, C.checkCase, { project: TIPS, draft, opens: "closed" });
+/** Has whoever prepares a draft's case confirm how it is marked, where its words moved since they did. */
+// canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+async function marked(w: World, draft: string, who: Who): Promise<void> {
+  await pause();
+  const want = (await check(w, draft, who)).wants.find((one) => one.want === "marking_confirmed");
+  if (want?.want !== "marking_confirmed") return;
+  await pause();
+  const act = { project: TIPS, draft, shown: want.shown as string, of: { marking: true } } as const;
+  await w.done(who, acknowledgeForCase, act);
+  await pause();
+}
 /** Prepares a draft's case as it was just checked. */
 export async function prepare(w: World, draft: string, who: Who = "ann"): Promise<C.PreparedShown> {
+  await marked(w, draft, who);
   const { over } = await check(w, draft, who);
   await pause();
   const made = await w.done(who, C.prepareCase, {
