@@ -20,7 +20,7 @@ import {
 import type { Taken } from "./ops.ts";
 import { asked, asText, choicesOf, choosingAtOnce, joined, line, small, valueIn } from "./parts.ts";
 import { missing } from "./plan-parts.ts";
-import { type Listed, namedByListed, type PlanView } from "./plan-seen.ts";
+import { type Listed, type Matter, namedByListed, type PlanView } from "./plan-seen.ts";
 import { speaksOf } from "./standing.ts";
 import { eventTold, type Things, thingsOf, whenIt } from "./things.ts";
 
@@ -73,6 +73,10 @@ export const readsSaid = ({
 
 /** What was chosen, as a value of a field holds it. */
 const valueOf = (about: object): string => JSON.stringify(about);
+const actOf = (determination: unknown, { norm, portion }: Pick<Norm, "norm" | "portion">): object => ({
+  ...{ determination: String(determination), norm: String(norm) },
+  portion: portion === null ? null : String(portion),
+});
 const chosenIn = (value: string): { readonly question: string } | Extract<About, { readonly determination: string }> =>
   JSON.parse(value);
 
@@ -82,10 +86,7 @@ const actsToChoose = ({ readings }: PlanView): readonly { readonly value: string
   const things = thingsOf(read, namedByListed);
   return read.given.items.flatMap(({ determination, act, norms, withheld }) =>
     norms.map(({ norm, portion, reads, part }) => ({
-      value: valueOf({
-        ...{ determination: String(determination), norm: String(norm) },
-        portion: portion === null ? null : String(portion),
-      }),
+      value: valueOf(actOf(determination, { norm, portion })),
       words: together(
         actPlain(things, act),
         called(" · "),
@@ -117,11 +118,20 @@ const infractionIn = ({ chosen }: Given, of: string): boolean | null =>
   chosen(`infraction-${of}`) === null ? null : chosen(`infraction-${of}`) === "yes";
 
 /** Choosing one thing for a plan to be about: `of` tells the form from another. `question` is the one it is from the
- *  start, where a page names it. `actsOnly` leaves the questions out. What the form then gives is `about`. */
+ *  start, where a page names it. `actsOnly` leaves the questions out, and `without` what a plan is about already, which it
+ *  can't be about twice. What the form then gives is `about`. */
 export function choosingAbout(
   view: PlanView,
   of: string,
-  { question = null, actsOnly = false }: { readonly question?: string | null; readonly actsOnly?: boolean } = {},
+  {
+    question = null,
+    actsOnly = false,
+    without = [],
+  }: {
+    readonly question?: string | null;
+    readonly actsOnly?: boolean;
+    readonly without?: readonly Matter["about"][];
+  } = {},
 ): { readonly shown: View; readonly about: (given: Given) => About | Missing } {
   const { memory, readings, remember } = view;
   const [questions, acts] = [asked(readings.questions), asked(readings.determinations)];
@@ -134,12 +144,15 @@ export function choosingAbout(
     return infraction === null ? missing("screen.plan.infraction-needed") : { question: from, infraction };
   };
   if (question !== null) return { shown: infractionField(of), about };
+  const there = without.map((one) =>
+    "question" in one ? valueOf({ question: String(one.question) }) : valueOf(actOf(one.determination, one)),
+  );
+  const isNew = ({ value }: { readonly value: string }): boolean => !there.includes(value);
   const asQuestions = actsOnly
     ? []
-    : (valueIn(questions)?.items ?? []).map((one) => ({
-        value: valueOf({ question: String(one.question) }),
-        words: written(one.words),
-      }));
+    : (valueIn(questions)?.items ?? [])
+        .map((one) => ({ value: valueOf({ question: String(one.question) }), words: written(one.words) }))
+        .filter(isNew);
   const { beside, instead } = choicesOf(...(actsOnly ? [] : [[questions, valueIn(questions)?.next != null] as const]), [
     acts,
     valueIn(acts)?.given.next != null,
@@ -151,12 +164,22 @@ export function choosingAbout(
           ...{ name: `${name}-${of}`, label, all, stands },
           choose: (value) => remember({ choosing: { for: of, value } }),
         });
-  const byAct = actsToChoose(view);
+  const byAct = actsToChoose(view).filter(isNew);
+  const isAnyThere = (valueIn(questions)?.items.length ?? 0) + actsToChoose(view).length > 0;
   return {
     shown: layout(
       "stack",
       asQuestions.length + byAct.length === 0
-        ? (instead ?? small(said(actsOnly ? "screen.plan.no-acts" : "screen.plan.nothing-to-plan")))
+        ? (instead ??
+            small(
+              said(
+                actsOnly
+                  ? "screen.plan.no-acts"
+                  : isAnyThere
+                    ? "screen.plan.all-planned"
+                    : "screen.plan.nothing-to-plan",
+              ),
+            ))
         : together(
             choosing("question", "screen.plan.which-question", asQuestions),
             choosing("act", "screen.plan.which-act", byAct),

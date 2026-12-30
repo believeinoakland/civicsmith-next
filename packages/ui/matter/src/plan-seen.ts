@@ -58,10 +58,10 @@ export type Reads = {
   /** Its last review, with what was done to it since, once a member looks it over. */
   readonly since?: {
     readonly given: Answer<"planNotes">;
-    readonly each: readonly Reading<Answer<"planHistory">>[];
+    readonly each: readonly Reading<With<Answer<"planHistory">>>[];
   };
   readonly line?: OfLine;
-  readonly history?: Answer<"planHistory">;
+  readonly history?: With<Answer<"planHistory">>;
   readonly standing?: Answer<"whereItStands">;
   /** Of one that names a project or a question. */
   readonly listed?: Answer<"plans">;
@@ -150,9 +150,9 @@ export type Memory = {
   readonly choosing: { readonly for: string; readonly value: string } | null;
   /** The project a plan begun from a question is for, `none` for none, `""` while nobody chose. */
   readonly project: string;
-  /** Words of the plan that are being put in the place of those that stand (`rewording`): of what, what stood as the form
-   *  was opened, and `nth`, which tells its field from that of one opened earlier. */
-  readonly rewording: { readonly of: string; readonly began: string; readonly nth: number } | null;
+  /** Words of the plan that are being put in the place of those that stand (`rewording`), by what they are of: what stood as
+   *  the form was opened, and `nth`, which tells its field from that of one opened earlier. */
+  readonly rewording: Readonly<Record<string, { readonly began: string; readonly nth: number } | null>>;
   readonly writing: Writing | null;
   /** What a date being added to it still lacks, once its button was pressed. */
   readonly dateMissing: Phrase | null;
@@ -182,7 +182,7 @@ export type Memory = {
 export const BEGINS: Memory = {
   choosing: null,
   project: "",
-  rewording: null,
+  rewording: {},
   writing: null,
   dateMissing: null,
   count: 0,
@@ -269,6 +269,23 @@ export const namedBySuggested = ({ proposals }: Answer<"optionProposals">): Name
       ...all.flatMap(({ states: { lobbies } }) => (lobbies?.restores == null ? [] : [String(lobbies.restores)])),
     ],
     questions: from.filter((id) => ofKind(id) === "questions"),
+  };
+};
+type About = { readonly question: unknown } | { readonly determination: unknown; readonly norm: unknown };
+/** What the acts of the history name: earlier wordings among them, which may name what the plan names no more. */
+export const namedByHistory = ({ items }: Pick<Answer<"planHistory">, "items">): Named => {
+  const puts = items.flatMap(({ put }) => (put === null ? [] : [put]));
+  const options = puts.flatMap((put) => ("option" in put ? [put.option] : []));
+  const abouts = puts.flatMap((put): readonly (About | null)[] => ("was" in put ? [put.was] : []));
+  const phases = puts.flatMap((put) => ("phases" in put ? put.phases : []));
+  return {
+    labels: options.flatMap(({ to }) => subjectsOf(to?.is === "office" ? { ...to, heldBy: null } : to)),
+    norms: [
+      ...abouts.flatMap((one) => (one !== null && "norm" in one ? [String(one.norm)] : [])),
+      ...options.flatMap(({ lobbies }) => (lobbies?.restores == null ? [] : [String(lobbies.restores)])),
+    ],
+    questions: abouts.flatMap((one) => (one !== null && "question" in one ? [String(one.question)] : [])),
+    duties: phases.flatMap(({ starts }) => (starts?.on === "occurrence" ? [String(starts.obligation)] : [])),
   };
 };
 const namedByAct = ({ determination: { act, norms } }: Judged): Named => ({
@@ -359,9 +376,12 @@ function askPlan(plan: string, memory: Memory) {
     notes: look(OPS.planNotes, { plan, is: notes.is, after: pageAt(notes.on), limit: PAGE }),
     ...(since !== null && {
       since: each(look(OPS.planNotes, { plan, is: "review", after: null, limit: 1 }), ({ items }) => [
-        look(OPS.planHistory, {
-          ...{ plan, decisions: false, after: pageAt(since) ?? items[0]?.historyAt ?? null, limit: PAGE },
-        }),
+        withThings(
+          look(OPS.planHistory, {
+            ...{ plan, decisions: false, after: pageAt(since) ?? items[0]?.historyAt ?? null, limit: PAGE },
+          }),
+          namedByHistory,
+        ),
       ]),
     }),
     line: each(
@@ -375,9 +395,12 @@ function askPlan(plan: string, memory: Memory) {
         ]),
     ),
     ...(history !== null && {
-      history: look(OPS.planHistory, {
-        ...{ plan, decisions: history.decisions, after: pageAt(history.on), limit: PAGE },
-      }),
+      history: withThings(
+        look(OPS.planHistory, {
+          ...{ plan, decisions: history.decisions, after: pageAt(history.on), limit: PAGE },
+        }),
+        namedByHistory,
+      ),
     }),
     ...(standing && { standing: look(OPS.whereItStands, { plan }) }),
   };

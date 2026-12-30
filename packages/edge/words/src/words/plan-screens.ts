@@ -21,6 +21,9 @@ export const PLAN_SCREEN_WORDS = {
   "screen.plan.again-do": { en: "Keep the new wording" },
   "screen.plan.again-why": { en: "Why you change it" },
   "screen.plan.again-why-needed": { en: "Say why you change it first." },
+  "screen.plan.all-planned": {
+    en: "Every question and act that you can see here is on the plan already. Ask another question first.",
+  },
   "screen.plan.an-act": { en: "An act of an office, beside a rule" },
   "screen.plan.an-action": { en: "An action" },
   "screen.plan.an-earlier-plan": { en: "An earlier plan of this project" },

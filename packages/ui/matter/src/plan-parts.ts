@@ -133,13 +133,19 @@ export function rewording(
 ): View {
   const { of, was, opens, takes, why, does, change } = given;
   const { memory, remember } = view;
-  const open = memory.rewording;
-  if (open?.of !== of)
+  // Several may be open at once, each with what was typed in it.
+  const open = memory.rewording[of] ?? null;
+  const shut = (): void => remember({ rewording: { ...memory.rewording, [of]: null } });
+  if (open === null)
     return layout(
       "acts",
       press({
         ...{ key: `reword-${of}`, label: opens, means: "screen.plan.reword-means", tone: "quiet" },
-        does: () => remember({ count: memory.count + 1, rewording: { of, began: stands(was), nth: memory.count } }),
+        does: () =>
+          remember({
+            count: memory.count + 1,
+            rewording: { ...memory.rewording, [of]: { began: stands(was), nth: memory.count } },
+          }),
       }),
     );
   const name = `${of}-${open.nth}`;
@@ -152,12 +158,12 @@ export function rewording(
       ...{ key: of, label: does },
       ...(why !== undefined && { why }),
       change: ({ typed }) => (isStale ? missing("screen.plan.form-stale") : change(typed(name))),
-      then: () => remember({ rewording: null }),
+      then: shut,
     }),
     press({
       ...{ key: `reword-none-${of}`, label: "screen.plan.form-close", means: "screen.plan.form-close-means" },
       tone: "quiet",
-      does: () => remember({ rewording: null }),
+      does: shut,
     }),
   );
 }
