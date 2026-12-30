@@ -4,6 +4,7 @@
 import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
 import type { HeldDocument } from "@civicsmith/intake-review";
 import type { ExpungeGround } from "@civicsmith/kernel-store";
+import type { WhereToGet } from "@civicsmith/slice-renditions";
 import {
   act,
   called,
@@ -892,7 +893,7 @@ const refusedWhy = (why: string): View => {
 
 // ---- a photo ----
 
-const SHOWS = ["person", "plate", "staff"] as const;
+const SHOWS = ["person", "plate", "home_details", "staff"] as const;
 const SIDES = ["left", "top", "right", "bottom"] as const;
 const SIDE_WORDS = {
   left: "screen.document.area-left",
@@ -901,19 +902,85 @@ const SIDE_WORDS = {
   bottom: "screen.document.area-bottom",
 } as const;
 
-/** An area as the member typed it, or what is missing; none, where they say that there is nothing to cover. */
-export function areaTyped({ typed, chosen, ticked }: Given) {
+/** Where anybody can get the photo, by what was typed: an address goes before an office. */
+function whereTyped({ typed }: Given): WhereToGet | null {
+  const [address, office] = [typed("photo-public-at").trim(), typed("photo-public-office").trim()];
+  return address !== "" ? { address } : office !== "" ? { office } : null;
+}
+/** An area as the member typed it, or what is missing; none, where they say that there is nothing to cover, or need say
+ *  nothing (`free`), as where only the question on lists is left of a photo marked before, or nothing of it would be
+ *  covered. */
+export function areaTyped({ typed, chosen, ticked }: Given, free = false) {
   const sides = SIDES.map((side) => typed(`area-${side}`));
   const [shows, reason] = [SHOWS.find((one) => one === chosen("area-shows")), typed("area-why").trim()];
   if (ticked("photo-nothing").includes("nothing"))
     return reason === "" && sides.every((one) => one === "")
       ? []
       : ({ missing: "screen.document.area-or-nothing" } satisfies Missing);
+  if (free && shows === undefined && reason === "" && sides.every((one) => one === "")) return [];
   const [x0, y0, x1, y1] = sides.map(Number) as [number, number, number, number];
   if (sides.some((one) => one === "") || shows === undefined)
     return { missing: "screen.document.area-needed" } satisfies Missing;
   return [{ box: [x0, y0, x1, y1] as const, shows, reason: reason === "" ? null : reason }];
 }
+
+/** What a photo's page says of it as it stands. */
+function photoSays({ checked, publicBy, copy }: PhotoRead): View {
+  const none = copy.is === "cannot" ? copy.why : null;
+  return layout(
+    "stack",
+    // There is something to do where no copy can be made of one that was public.
+    publicBy?.by === "record" && none !== null
+      ? null
+      : publicBy !== null
+        ? paragraph(
+            said(publicBy.by === "record" ? "screen.document.photo-public" : "screen.document.photo-public-said"),
+          )
+        : paragraph(
+            said(codeWord("renditions", checked)),
+            space,
+            said(codeWord("renditions.photo-copy-stands.is", copy.is)),
+          ),
+    // canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
+    none === null
+      ? null
+      : paragraph(
+          said(codeWord("images", none as Parameters<typeof codeWord<"images">>[1])),
+          space,
+          said("screen.document.photo-other-file"),
+        ),
+  );
+}
+type PhotoRead = Answer<"photoMarks">;
+/** What a mark says of the photo beside its areas. */
+const saysOf = ({ lists, publicAt }: PhotoRead["marks"][number]): View | null =>
+  publicAt !== null
+    ? sentences(
+        said("screen.document.photo-gets"),
+        called("address" in publicAt ? String(publicAt.address) : String(publicAt.office)),
+      )
+    : lists === true
+      ? said("screen.document.photo-listed")
+      : null;
+
+/** An area to be covered, and why. */
+const areaFields = (): readonly View[] => [
+  field({
+    name: "area-shows",
+    label: "screen.document.area-shows",
+    takes: { one: SHOWS.map((value) => ({ value, words: said(codeWord("renditions", value)) })) },
+    choices: "plain",
+  }),
+  layout("small", said("screen.document.area-says")),
+  layout("columns", ...SIDES.map((side) => field({ name: `area-${side}`, label: SIDE_WORDS[side], takes: "number" }))),
+  field({
+    name: "area-why",
+    label: "screen.document.area-why",
+    help: "screen.document.area-why-help",
+    takes: "line",
+    ownWords: true,
+  }),
+];
 
 /** The places of a photo that a published copy covers, and marking more; nothing at all for what is no photo. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
@@ -924,27 +991,29 @@ function photo({ readings }: DocumentView, { document, mediaType }: HeldDocument
   return fold(
     "photo",
     "screen.document.photo",
-    state(read, ({ checked, marks, copy }) =>
-      layout(
+    state(read, (shown) => {
+      const { checked, marks, publicBy } = shown;
+      const hasMark = marks.some(({ withdrawn }) => withdrawn === null);
+      return layout(
         "stack",
         layout("note", said("screen.document.photo-says")),
         picture(fileAddress("picture", { document, place: WHOLE_DOCUMENT }), "screen.document.photo-picture"),
-        paragraph(
-          said(codeWord("renditions", checked)),
-          space,
-          said(codeWord("renditions.photo-copy-stands.is", copy.is)),
-        ),
+        photoSays(shown),
+        checked === "unchecked" && hasMark ? layout("small", said("screen.document.photo-before")) : null,
         marks.length === 0
-          ? empty("screen.document.photo-unmarked")
+          ? publicBy === null
+            ? empty("screen.document.photo-unmarked")
+            : null
           : layout(
               "sheet",
-              ...marks.map(({ mark, mine, areas, withdrawn }) =>
-                row({
+              ...marks.map((one) => {
+                const { mark, mine, areas, withdrawn } = one;
+                return row({
                   key: `mark-${mark}`,
                   mark: withIcon("withheld"),
                   words:
                     areas.length === 0
-                      ? said("screen.document.photo-nothing")
+                      ? (saysOf(one) ?? said("screen.document.photo-nothing"))
                       : list(
                           areas.map(({ box, shows, reason }) =>
                             line(
@@ -960,9 +1029,10 @@ function photo({ readings }: DocumentView, { document, mediaType }: HeldDocument
                           said({ key: "screen.document.photo-withdrawn", values: { member: withdrawn.by } }),
                           written(withdrawn.reason),
                         )
-                      : mine
-                        ? said("screen.document.photo-yours")
-                        : null,
+                      : sentences(
+                          areas.length === 0 ? null : saysOf(one),
+                          mine ? said("screen.document.photo-yours") : null,
+                        ),
                   ...(withdrawn === null && {
                     end: act(OPS.withdrawMark, {
                       on: mark,
@@ -970,44 +1040,68 @@ function photo({ readings }: DocumentView, { document, mediaType }: HeldDocument
                       args: ({ reason }) => ({ mark, reason }),
                     }),
                   }),
-                }),
-              ),
+                });
+              }),
             ),
-        form(
-          field({
-            name: "area-shows",
-            label: "screen.document.area-shows",
-            takes: { one: SHOWS.map((value) => ({ value, words: said(codeWord("renditions", value)) })) },
-            choices: "plain",
-          }),
-          layout("small", said("screen.document.area-says")),
-          layout(
-            "columns",
-            ...SIDES.map((side) => field({ name: `area-${side}`, label: SIDE_WORDS[side], takes: "number" })),
-          ),
-          field({
-            name: "area-why",
-            label: "screen.document.area-why",
-            help: "screen.document.area-why-help",
-            takes: "line",
-            ownWords: true,
-          }),
-          field({
-            name: "photo-nothing",
-            label: "screen.document.photo-or",
-            takes: { any: [{ value: "nothing", words: said("screen.document.photo-nothing-here") }] },
-            choices: "plain",
-          }),
-          act(OPS.markPhoto, {
-            on: document,
-            args: (given) => {
-              const areas = areaTyped(given);
-              return "missing" in areas ? areas : { document, areas };
-            },
-          }),
-        ),
-      ),
-    ),
+        publicBy !== null || checked === "private_list"
+          ? null
+          : form(
+              ...(hasMark
+                ? [fold("photo-more", "screen.document.photo-more", layout("stack", ...areaFields()))]
+                : [
+                    ...areaFields(),
+                    field({
+                      name: "photo-nothing",
+                      label: "screen.document.photo-or",
+                      takes: { any: [{ value: "nothing", words: said("screen.document.photo-nothing-here") }] },
+                      choices: "plain",
+                    }),
+                  ]),
+              // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+              checked !== "unchecked"
+                ? null
+                : field({
+                    name: "photo-lists",
+                    label: "screen.document.photo-lists",
+                    takes: {
+                      one: [
+                        { value: "yes", words: said("screen.document.photo-lists-yes") },
+                        { value: "no", words: said("screen.case.home-lists-no") },
+                      ],
+                    },
+                    choices: "plain",
+                  }),
+              fold(
+                "photo-anybody",
+                "screen.document.photo-anybody",
+                layout(
+                  "stack",
+                  layout("small", said("screen.document.photo-anybody-say")),
+                  field({
+                    name: "photo-public-at",
+                    label: "screen.case.home-public-at",
+                    help: "screen.case.home-public-at-help",
+                    takes: "line",
+                  }),
+                  field({ name: "photo-public-office", label: "screen.case.home-public-office", takes: "line" }),
+                ),
+              ),
+              act(OPS.markPhoto, {
+                on: document,
+                args: (given) => {
+                  const publicAt = whereTyped(given);
+                  const lists = { yes: true, no: false }[given.chosen("photo-lists") ?? ""] ?? null;
+                  const free = publicAt !== null || lists === true || (hasMark && checked === "unchecked");
+                  const areas = areaTyped(given, free);
+                  if ("missing" in areas) return areas;
+                  return publicAt !== null && areas.length > 0
+                    ? ({ missing: "screen.document.photo-anybody-area" } satisfies Missing)
+                    : { document, areas, lists, publicAt };
+                },
+              }),
+            ),
+      );
+    }),
   );
 }
 

@@ -61,7 +61,8 @@ export function calculationTexts(eyes: Eyes, id: Id<"CALC">): Texts | null {
 }
 
 /** What an occurrence of a duty says as it stands now: what was owed, by whom and to whom, what set it running, when it
- *  fell due and when it was met. */
+ *  fell due and when it was met. One whose event lies outside the duty's limits, by the amounts that the call sees, is none
+ *  to it, and nothing is said to be withheld, which would tell of an amount that it may not see. */
 // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
 export async function occurrenceTexts(
   eyes: Eyes,
@@ -73,6 +74,7 @@ export async function occurrenceTexts(
   const asOf = instantAt(clock.now(), "second");
   const read = (ctx: Eyes["ctx"]) => occurrenceAt(obligations, ctx, { obligation, occurrence, asOf });
   const mine = await read(eyes.ctx);
+  if (!mine.ok && "outside" in mine && mine.outside !== undefined) return null;
   const all = mine.ok ? mine : await read(whole());
   const held = given(eyes, mine, () => all);
   const duty = obligationOf(obligations, eyes.ctx, obligation, asOf.slice(0, 10));

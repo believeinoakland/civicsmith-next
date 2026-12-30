@@ -30,7 +30,7 @@ const areas = (a: AddressGiven, reader = PORT) => {
 };
 
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 test("an address gives its town, postal code, neighborhood and district, each area with its basis, and nothing of the street", () => {
   const read = PORT({ whole: "12 Quay St. Apt 4, Pt Ellery, QX 04999-1234" });
   assert.deepEqual(read, {
@@ -233,7 +233,7 @@ test("a street's last word that is a state's letters too is the street's, unless
   }
 });
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 test("no unit, street, part of a building or other contact is kept as a town, whichever field it stands in", () => {
   const oakland = localityReader(viewOf("oakland-alameda"));
   for (const text of [
@@ -406,7 +406,7 @@ test("a name that profiles give to different towns is told as neither, whichever
   }
 });
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 test("telephone numbers and street addresses are found in a text as they are written, and other numbers are not", () => {
   const finder = contactFinder(viewOf(TEST));
   assert.equal(finder.readsStreets, true);
@@ -574,7 +574,7 @@ test("telephone numbers and street addresses are found in a text as they are wri
   assert.deepEqual(without.in("APN 024-0481-012"), []);
 });
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 test("a number of any country is found by a word beside it, or by its shape, and digits that are something else are not", () => {
   const { in: find } = contactFinder(viewOf(TEST));
   const found = (text: string) => find(text).map(({ from, to }) => text.slice(from, to));
@@ -956,7 +956,7 @@ test("a profile's words of any sound pattern find what they name: escapes, class
   assert.equal(read({ whole: "12 Quay St, Old Camino Real, QX" }).town, null);
 });
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 test("a text is cut of every telephone number and street address, each leaving its mark, by which it is told", () => {
   const { readsStreets, cut } = contactCutter(viewOf(TEST));
   assert.equal(readsStreets, true);
@@ -976,7 +976,7 @@ test("a text is cut of every telephone number and street address, each leaving i
   }
 });
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 test("of a line of headings the telephone's are told, and none in a name or a sentence; and what a figure's own words say", () => {
   const { inLine, isTotal, isAnothers } = telephoneHeadings(viewOf("oakland-alameda"));
   for (const [line, ...headings] of [
@@ -1034,7 +1034,7 @@ test("of a line of headings the telephone's are told, and none in a name or a se
   for (const words of ["Ann Lee ", "Jimmy Page ", "Phone "]) assert.equal(isAnothers(words), false, words);
 });
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 test("a cell that names a value's kind says that the next is a telephone's only where its heading names nothing of its own", () => {
   const { inRows } = telephoneHeadings(viewOf("oakland-alameda"));
   const placed = (row: string) => new Map(row.split("|").map((cell, at) => [at, cell]));

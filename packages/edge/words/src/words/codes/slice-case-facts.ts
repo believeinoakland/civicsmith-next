@@ -94,7 +94,7 @@ export const caseFacts = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>
     member_document: "Document that a member supplied",
     observation: "A member's own account",
     whole: "The whole document",
-    photo_copy: "A copy of the photo with parts covered",
+    photo_copy: "A copy of the photo, without the camera's details",
     cleaned_copy: "A copy cleaned of hidden details",
     covered_copy: "A copy with something covered",
     home_address: "Where a person lives",

@@ -147,6 +147,7 @@ import type {
   NothingThere,
   PlacingBar,
   PositionMalformed,
+  PublicBySaid,
   TextMalformed,
   TodayReader,
 } from "@civicsmith/slice-docket";
@@ -644,6 +645,8 @@ export type PrepareRefused =
  *  - `supplied`: someone brought the file and it goes as they brought it, so that it may hold hidden details, such as
  *    who wrote it or where a photo was taken;
  *  - `cleaned`: which copy goes in place of the file, `null` where the file itself does;
+ *  - `publicBy`: who said that anybody can get the photo that goes, and where, so that nothing in it is covered; `null`
+ *    for anything else;
  *  - `printed`: what it prints of anyone's home, for a document of the team's own; `null` for a response and a
  *    statement, of which the filing says it (`HomeDetails`). */
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
@@ -654,6 +657,7 @@ export type CarriedCopyTold = {
   readonly signedIn: boolean;
   readonly supplied: boolean;
   readonly cleaned: EntryCopy["as"] | null;
+  readonly publicBy: PublicBySaid | null;
   readonly printed: HomeDetailsPrinted | null;
 };
 

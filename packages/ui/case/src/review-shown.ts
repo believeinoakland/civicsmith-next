@@ -361,6 +361,7 @@ export function whole(view: ReviewView, { copy }: Read): View {
         copy.edition === "first" ? null : part("what_changed", words.statements.what_changed),
         tensions(facts),
         peopleNamed(facts),
+        factsGiven(facts),
         words.relatedWork === null || words.relatedWork.length === 0
           ? null
           : subsection(
@@ -434,6 +435,23 @@ function peopleNamed(facts: Evidence | null): View | null {
     ? null
     : subsection(
         codeWord("case-document", "people"),
-        list(all.map(({ name, basis }) => line(written(name), said(codeWord("case-document", basis))))),
+        list(
+          all.map(({ name, basis, beside }) =>
+            line(
+              written(name),
+              said(codeWord("case-document", basis)),
+              beside == null ? null : sentences(said("screen.case.person-beside-is"), written(beside)),
+            ),
+          ),
+        ),
+      );
+}
+function factsGiven(facts: Evidence | null): View | null {
+  const all = facts?.personFacts ?? [];
+  return all.length === 0
+    ? null
+    : subsection(
+        codeWord("case-drafts", "person_facts"),
+        list(all.map(({ fact, why }) => line(written(fact), written(why)))),
       );
 }

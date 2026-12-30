@@ -59,7 +59,10 @@ function tellFiles({ manifest, document }: OpenCaseFile, files: Files, whose: Wh
     const { findings, calculations } = whose.file(entry);
     const to = (one: One): void => tell(one, findings, calculations);
     const material = "material" in entry ? materials.get(entry.material) : undefined;
-    const photo = entry.is === "copy" && material?.travels.as === "photo_copy" ? material.sha256 : null;
+    const photo =
+      entry.is === "copy" && material?.travels.as === "photo_copy" && material.travels.pixels !== null
+        ? material.sha256
+        : null;
 
     if (found.state === "missing") to({ missing: { code: "file_missing", path, entry, wanted, part } });
     else if (found.state === "unreadable")

@@ -168,7 +168,7 @@ const LISTED = `
   statement_missing tie_unattested sentence_framed sentence_unsupported sentence_fact_not_cited sentence_contradicted
   counsel_matter finding_moved contradiction_undisclosed material_not_in_use source_not_consented withheld_source_misstated
   self_attested_misstated withdrawal_waiting
-  person_without_basis acceptance_lapsed statement_repeated copy_outdated home_details_unchecked home_detail_told unpublished_reference independence_misstated
+  person_without_basis acceptance_lapsed statement_repeated copy_outdated home_details_unchecked home_detail_told person_fact_unsaid unpublished_reference independence_misstated
   edition_misstated tie_undisclosed standard_misstated stake_misstated extract_misstated calculation_misstated actions_misstated determination_misstated outcome_misstated lens_misstated
   searched_misstated machine_drafts_misstated framing_carried`;
 
@@ -1755,4 +1755,16 @@ test("many legs on one calculation, and a long line of findings, are checked in 
     assert.ok(checkCaseDocument(doc).length > 0);
     assert.ok(spent() < 15_000);
   }
+});
+
+// canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+// canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
+test("a fact about people has a reason and a finding, and nobody is named beside one in a case that gives none", () => {
+  const cites = [{ to: "finding", finding: "lease" }] as const;
+  const race = { fact: "Race", why: "The rule forbids refusing for it.", cites };
+  const people = [{ name: "Bo Chen", basis: "tie", beside: "He asked to be named.", cites }] as const;
+  clean("reference_unlisted", { people, personFacts: [race] });
+  has("reference_unlisted", { people }, {});
+  for (const wrong of [{ why: " " }, { cites: [] }, { cites: [{ to: "finding", finding: "none" }] }] as const)
+    has("reference_unlisted", { personFacts: [{ ...race, ...wrong }] }, {});
 });

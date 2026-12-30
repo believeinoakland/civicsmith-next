@@ -270,9 +270,9 @@ async function unrelate(parts: Parts, gone: ReadonlySet<string>): Promise<void> 
 /** What an identifier kept weighs in memory beside its letters, in bytes about. */
 const ID_WEIGHT = 80;
 
-// Which of `ids` stand somewhere in `source` between two quotation marks of a kind, gone through once however many
-// there are.
-function quotedIn(source: string, ids: ReadonlySet<string>): ReadonlySet<string> {
+/** Which of `ids` stand somewhere in `source` between two quotation marks of a kind, gone through once however many
+ *  there are. */
+export function quotedIn(source: string, ids: ReadonlySet<string>): ReadonlySet<string> {
   const longest = [...ids].reduce((n, id) => Math.max(n, id.length), 0);
   const out = new Set(
     [...ids].filter((id) => /["']/.test(id) && (source.includes(`"${id}"`) || source.includes(`'${id}'`))),

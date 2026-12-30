@@ -14,6 +14,10 @@
 //   JP2                 signature, ftyp, jp2h (ihdr, bpcc, pclr, cmap, cdef and an enumerated colr; an ICC colr is
 //                       replaced by the enumerated space it describes), the first jp2c without COM markers.
 //   J2K codestream      every marker but COM, the tile-part lengths adjusted; the packet data copied whole.
+//
+// A copy of a picture as it is shown (`Shown`) keeps besides what it can't be shown rightly without: its colour profile,
+// without what else that tells (`profile.ts`), a PNG's other words on its colours, and of a GIF or WebP that moves every
+// frame, with how often they are gone through.
 
 import type { Facts, Stripped } from "../../contract.ts";
 import { concat } from "../bytes.ts";
@@ -23,6 +27,11 @@ import { refusedAt } from "../refusal.ts";
 import { zlibExtent } from "./deflate.ts";
 import { checkCount, checkStride, orientationTiff } from "./geometry.ts";
 import { checkMarkers } from "./jpeg.ts";
+import { bareProfile } from "./profile.ts";
+
+/** That a copy is to be shown as the picture is: with the chunk of its profile, of a PNG that has one, which is deflated
+ *  and so was made before. */
+export type Shown = { readonly iccp: Uint8Array | null };
 
 // Each refusal's detail names the check that failed; its facts carry the format and what was measured.
 const truncated = (fmt: string, detail: string, facts: Facts = {}) =>
@@ -52,7 +61,23 @@ function segment(marker: number, body: Uint8Array): Uint8Array {
   return Uint8Array.from([0xff, marker, ...be16(body.length + 2), ...body]);
 }
 
-function stripJpeg(d: Uint8Array): Uint8Array {
+const ICC_NAME = "ICC_PROFILE\0";
+const ICC_PART = 65_519;
+
+// The segments of a JPEG's colour profile, whose parts each say which of how many they are; none where one is wanting.
+function profileSegments(parts: readonly Uint8Array[]): Uint8Array[] {
+  const inOrder = parts.toSorted((a, b) => a[12]! - b[12]!);
+  if (inOrder.some((part, i) => part[12] !== i + 1 || part[13] !== inOrder.length)) return [];
+  const bare = bareProfile(join(inOrder.map((part) => part.subarray(14))));
+  if (bare === null) return [];
+  const count = Math.ceil(bare.length / ICC_PART);
+  const name = Uint8Array.from(ICC_NAME, (c) => c.charCodeAt(0));
+  return Array.from({ length: count }, (_, i) =>
+    segment(0xe2, join([name, Uint8Array.of(i + 1, count), bare.subarray(i * ICC_PART, (i + 1) * ICC_PART)])),
+  );
+}
+
+function stripJpeg(d: Uint8Array, shown: Shown | null): Uint8Array {
   checkMarkers(d);
   const kept: Uint8Array[] = [];
   let p = 2;
@@ -61,6 +86,7 @@ function stripJpeg(d: Uint8Array): Uint8Array {
   let scans = 0;
   let jfif = false;
   let adobe: number | null = null;
+  const icc: Uint8Array[] = [];
   for (;;) {
     if (p >= d.length) throw truncated("JPEG", "file-ends-before-eoi");
     if (d[p] !== 0xff) throw corrupt("JPEG", "no-marker", { at: p });
@@ -87,6 +113,7 @@ function stripJpeg(d: Uint8Array): Uint8Array {
       if (!scans && m === 0xe0 && body.length >= 5 && ascii(body, 0, 5) === "JFIF\0") jfif = true;
       if (!scans && m === 0xee && adobe === null && body.length >= 12 && ascii(body, 0, 5) === "Adobe")
         adobe = body[11]!;
+      if (shown && !scans && m === 0xe2 && body.length > 14 && ascii(body, 0, 12) === ICC_NAME) icc.push(body);
     } else if (m === 0xfe) {
     } else if (m === 0xda) {
       if (!frame) throw corrupt("JPEG", "scan-before-frame-header");
@@ -136,11 +163,16 @@ function stripJpeg(d: Uint8Array): Uint8Array {
   if (adobe !== null)
     head.push(segment(0xee, Uint8Array.from([0x41, 0x64, 0x6f, 0x62, 0x65, 0, 100, 0, 0, 0, 0, adobe])));
   if (o !== 1) head.push(segment(0xe1, Uint8Array.from([0x45, 0x78, 0x69, 0x66, 0, 0, ...orientationTiff(o)])));
+  if (icc.length > 0) head.push(...profileSegments(icc));
   return join([...head, ...kept]);
 }
 
 const PNG_CHANNELS: Readonly<Record<number, number>> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
 const PNG_KEEP = new Set(["IHDR", "PLTE", "tRNS", "IDAT", "IEND"]);
+/** The most bytes that a palette's colours, and how far each is seen through, come to. */
+const PNG_LIST_MAX: Readonly<Record<string, number>> = { PLTE: 768, tRNS: 256 };
+/** What a PNG says of its colours in numbers alone, with the length of each. */
+const PNG_COLOURS: Readonly<Record<string, number>> = { gAMA: 4, cHRM: 32, sRGB: 1, cICP: 4 };
 
 // How many bytes a picture's rows are, each with its filter; of an interlaced one those of its seven passes.
 function rowBytes(ihdr: Uint8Array): number {
@@ -185,7 +217,13 @@ function endData(kept: Uint8Array[]): void {
   kept.splice(from, chunks.length, ...ended);
 }
 
-function stripPng(d: Uint8Array): Uint8Array {
+/** A PNG chunk. */
+export function pngChunk(type: string, body: Uint8Array): Uint8Array {
+  const said = join([Uint8Array.from(type, (c) => c.charCodeAt(0)), body]);
+  return join([Uint8Array.from(be32(body.length)), said, Uint8Array.from(be32(crc32(said)))]);
+}
+
+function stripPng(d: Uint8Array, shown: Shown | null): Uint8Array {
   const kept: Uint8Array[] = [];
   let p = 8;
   let first = true;
@@ -217,8 +255,13 @@ function stripPng(d: Uint8Array): Uint8Array {
         if (idat === "done") throw corrupt("PNG", "idat-not-consecutive");
         idat = true;
       } else if (idat) idat = "done";
-      kept.push(d.subarray(p, end));
-      if (type === "IEND") break;
+      if (type === "IEND") {
+        // It says nothing, and a decoder passes over what one says.
+        kept.push(len === 0 ? d.subarray(p, end) : pngChunk(type, new Uint8Array()));
+        break;
+      }
+      // As it does over a list of more colours than a palette can have.
+      if (len <= (PNG_LIST_MAX[type] ?? len)) kept.push(d.subarray(p, end));
     } else {
       if (idat) idat = "done";
       if (type.charCodeAt(0) < 0x61) throw notStrippable("png-unknown-critical-chunk", { chunk: type });
@@ -227,18 +270,18 @@ function stripPng(d: Uint8Array): Uint8Array {
         orientation = orientationOf(d.subarray(p + 8, p + 8 + len));
         if (!idat) exifAt = kept.length;
       }
+      if (shown && !idat && PNG_COLOURS[type] === len) kept.push(pngChunk(type, d.subarray(p + 8, p + 8 + len)));
     }
     p = end;
   }
   if (!idat) throw corrupt("PNG", "no-idat-chunk");
   endData(kept);
   if (orientation > 1) {
-    const body = orientationTiff(orientation);
-    const t = Uint8Array.from("eXIf", (c) => c.charCodeAt(0));
-    const chunk = Uint8Array.from([...be32(body.length), ...t, ...body, ...be32(crc32(join([t, body])))]);
+    const chunk = pngChunk("eXIf", orientationTiff(orientation));
     const at = exifAt >= 0 ? exifAt : kept.findIndex((k) => ascii(k, 4, 4) === "IDAT");
     kept.splice(at, 0, chunk);
   }
+  if (shown?.iccp) kept.splice(1, 0, shown.iccp);
   return join([d.subarray(0, 8), ...kept]);
 }
 
@@ -253,7 +296,10 @@ function subBlocks(d: Uint8Array, q: number, detail: string): number {
   }
 }
 
-function stripGif(d: Uint8Array): Uint8Array {
+/** The two names under which a GIF says how often its frames are gone through. */
+const GIF_LOOPS = new Set(["NETSCAPE2.0", "ANIMEXTS1.0"]);
+
+function stripGif(d: Uint8Array, shown: Shown | null): Uint8Array {
   if (d.length < 13) throw truncated("GIF", "file-ends-inside-screen-descriptor");
   const gct = d[10]! & 0x80 ? 3 << ((d[10]! & 7) + 1) : 0;
   let p = 13 + gct;
@@ -261,6 +307,7 @@ function stripGif(d: Uint8Array): Uint8Array {
   const kept = [d.subarray(0, p)];
   let gce: Uint8Array | null = null;
   let image = false;
+  let loops = false;
   let count = 0;
   for (;;) {
     checkCount(++count, "blocks");
@@ -274,12 +321,21 @@ function stripGif(d: Uint8Array): Uint8Array {
       if (p + 2 > d.length) throw truncated("GIF", "file-ends-inside-extension");
       const label = d[p + 1]!;
       const end = subBlocks(d, p + 2, "file-ends-inside-extension-data");
-      if (label === 0xf9) gce = d.subarray(p, end);
+      // Its one block of four bytes: a decoder passes over any other.
+      if (label === 0xf9)
+        gce = end - p === 8 || d[p + 2] !== 4 ? d.subarray(p, end) : join([d.subarray(p, p + 7), new Uint8Array(1)]);
+      // How a text is shown, which is left behind, is not how the next image is.
+      if (label === 0x01) gce = null;
+      if (shown && !loops && label === 0xff && end - p >= 19 && d[p + 2] === 11 && GIF_LOOPS.has(ascii(d, p + 3, 11)))
+        if (d[p + 14] === 3 && d[p + 15] === 1) {
+          loops = true;
+          kept.push(join([d.subarray(p, p + 18), new Uint8Array(1)]));
+        }
       p = end;
       continue;
     }
     if (b === 0x2c) {
-      if (image) throw animated("gif-frames");
+      if (image && !shown) throw animated("gif-frames");
       if (p + 10 > d.length) throw truncated("GIF", "file-ends-inside-image-descriptor");
       const lct = d[p + 9]! & 0x80 ? 3 << ((d[p + 9]! & 7) + 1) : 0;
       const at = p + 10 + lct;
@@ -314,7 +370,25 @@ function riffChunk(fourcc: string, body: Uint8Array): Uint8Array {
   ]);
 }
 
-function stripWebp(d: Uint8Array): Uint8Array {
+// A frame of a WebP that moves: where and how long it is shown, and its image, without any other chunk.
+function webpFrame(body: Uint8Array): Uint8Array {
+  const kept = [body.subarray(0, 16)];
+  let image = false;
+  for (let p = 16; p < body.length; ) {
+    const n = p + 8 > body.length ? Number.POSITIVE_INFINITY : le32(body, p + 4);
+    if (p + 8 + n > body.length) throw truncated("WebP", "chunk-past-frame", { at: p });
+    const fourcc = ascii(body, p, 4);
+    if (!image && (fourcc === "VP8 " || fourcc === "VP8L" || fourcc === "ALPH")) {
+      kept.push(riffChunk(fourcc, body.subarray(p + 8, p + 8 + n)));
+      image = fourcc !== "ALPH";
+    }
+    p += 8 + n + (n & 1);
+  }
+  if (!image) throw corrupt("WebP", "frame-without-image");
+  return riffChunk("ANMF", join(kept));
+}
+
+function stripWebp(d: Uint8Array, shown: Shown | null): Uint8Array {
   if (d.length < 12) throw truncated("WebP", "file-ends-inside-riff-header");
   const riffEnd = 8 + le32(d, 4);
   if (riffEnd > d.length) throw truncated("WebP", "riff-size-past-end", { size: riffEnd - 8 });
@@ -322,6 +396,7 @@ function stripWebp(d: Uint8Array): Uint8Array {
   let p = 12;
   let vp8x = -1;
   let image = false;
+  let icc = false;
   let orientation = 0;
   let count = 0;
   while (p < riffEnd) {
@@ -334,11 +409,17 @@ function stripWebp(d: Uint8Array): Uint8Array {
     const body = d.subarray(p + 8, p + 8 + n);
     if (fourcc === "VP8X") {
       if (p !== 12 || n < 10) throw corrupt("WebP", "vp8x-misplaced-or-short", { at: p, length: n });
-      if (body[0]! & VP8X_ANIM) throw animated("animated-webp");
+      if (body[0]! & VP8X_ANIM && !shown) throw animated("animated-webp");
       vp8x = kept.length;
-      kept.push(d.subarray(p, Math.min(end, riffEnd)));
+      kept.push(n === 10 ? d.subarray(p, end) : riffChunk(fourcc, body.subarray(0, 10)));
     } else if (fourcc === "ANIM" || fourcc === "ANMF") {
-      throw animated("animated-webp");
+      if (!shown) throw animated("animated-webp");
+      kept.push(fourcc === "ANIM" ? riffChunk(fourcc, body.subarray(0, 6)) : webpFrame(body));
+      if (fourcc === "ANMF") image = true;
+    } else if (fourcc === "ICCP" && shown && !icc && vp8x >= 0 && !image) {
+      const bare = bareProfile(body);
+      if (bare !== null) kept.push(riffChunk(fourcc, bare));
+      icc = bare !== null;
     } else if (fourcc === "VP8 " || fourcc === "VP8L" || fourcc === "ALPH") {
       if (!image) kept.push(d.subarray(p, Math.min(end, riffEnd)));
       if (fourcc !== "ALPH") image = true;
@@ -353,6 +434,7 @@ function stripWebp(d: Uint8Array): Uint8Array {
     const old = kept[vp8x]!;
     const flags = old[8]!;
     let next = flags & ~(VP8X_ICC | VP8X_EXIF | VP8X_XMP);
+    if (icc) next |= VP8X_ICC;
     if (orientation > 1) next |= VP8X_EXIF;
     if (next !== flags) {
       const x = Uint8Array.from(old);
@@ -582,7 +664,11 @@ function stripJp2(d: Uint8Array): Uint8Array {
 }
 
 // Each format's signature and its walk.
-const FORMATS: readonly (readonly [Stripped["format"], (d: Uint8Array) => boolean, (d: Uint8Array) => Uint8Array])[] = [
+const FORMATS: readonly (readonly [
+  Stripped["format"],
+  (d: Uint8Array) => boolean,
+  (d: Uint8Array, shown: Shown | null) => Uint8Array,
+])[] = [
   ["jpeg", (d) => d.length >= 3 && d[0] === 0xff && d[1] === 0xd8 && d[2] === 0xff, stripJpeg],
   [
     "png",
@@ -599,12 +685,18 @@ const FORMATS: readonly (readonly [Stripped["format"], (d: Uint8Array) => boolea
   ],
 ];
 
-/** An image's metadata stripped (its bytes' size already checked). Throws a refusal. */
-export function stripImage(d: Uint8Array): { bytes: Uint8Array; format: Stripped["format"]; changed: boolean } {
+const SHOWN: ReadonlySet<Stripped["format"]> = new Set(["jpeg", "png", "gif", "webp"]);
+
+/** An image's metadata stripped (its bytes' size already checked), or what is kept of it for a copy to be `shown`.
+ *  Throws a refusal. */
+export function stripImage(
+  d: Uint8Array,
+  shown: Shown | null,
+): { bytes: Uint8Array; format: Stripped["format"]; changed: boolean } {
   const f = FORMATS.find(([, is]) => is(d));
-  if (!f) throw notStrippable("unknown-format");
+  if (!f || (shown !== null && !SHOWN.has(f[0]))) throw notStrippable("unknown-format");
   const [format, , strip] = f;
-  const out = strip(d);
+  const out = strip(d, shown);
   const same = out.length === d.length && out.every((v, i) => v === d[i]);
   return { bytes: same ? Uint8Array.from(d) : out, format, changed: !same };
 }

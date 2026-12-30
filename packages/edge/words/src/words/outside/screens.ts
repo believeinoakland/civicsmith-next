@@ -908,6 +908,12 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.contradictions-unshown": {
     en: "The findings this case puts forward rest, directly or through others, on one or more findings that are not shown here. What those claim, and what they rest on, was not looked through for contradictions unless this case puts it forward itself, or a finding that it puts forward rests on it directly. So there may be contradictions that are not listed.",
   },
+  "screen.published.photo-covered": {
+    en: "Faces, plates and camera details removed for publication; the team holds the original. If the photo showed where a person lives or their telephone number, that is covered too.",
+  },
+  "screen.published.photo-as-taken": {
+    en: "Shown as it was taken, with only the camera details removed; the team holds the original.",
+  },
   "screen.published.copy-leaves-out": {
     en: "The copy leaves out some of the file's hidden details, since they could show what is covered.",
   },
@@ -1060,6 +1066,12 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "What the team says its case does not cover, so that nobody takes the gap for something the case settles.",
   },
   "screen.published.leg": { en: "Leg {n}" },
+  "screen.published.person-beside": {
+    en: "Why the case's owners name them beside their race, sex, age or the like:",
+  },
+  "screen.published.person-fact": {
+    en: "A fact about people that this case gives, since its owners say it matters to it:",
+  },
   "screen.published.leg-of": { en: "leg {n}" },
   "screen.published.leg-published": { en: "A finding of another published edition" },
   "screen.published.lens": { en: "The lens this case was produced under" },
