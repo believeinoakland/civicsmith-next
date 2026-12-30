@@ -111,6 +111,12 @@ export const Cases = casesObject({
       // By the follow neither: to him there is nothing that it was taken up from.
       assert.equal(await expunge(w, "bo", { follow }), "nothing_to_expunge");
       assert.equal(await expunge(w, "ann", { follow }), "accepted");
+      // The history doesn't tell him either that something went which he was told no word of.
+      const { items } = await w.done("bo", followHistory, { followed: follow, after: null, limit: 5 });
+      assert.deepEqual(
+        items.map(({ did }) => did),
+        ["made"],
+      );
       assert.deepEqual(w.keeps(FOLLOWING_PACKAGE, "Zanzibar"), []);
     },
 

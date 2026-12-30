@@ -19,7 +19,7 @@ import {
 import type { WordsForgetter } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { recordOf } from "./bundle.ts";
-import { isWordTold, leftOf, tellingTo } from "./free-words.ts";
+import { isToldToAll, isWordTold, leftOf, tellingTo } from "./free-words.ts";
 import { type HeldProposal, heldIn, proposalSeen } from "./proposals.ts";
 import { actRefused, enter, type KeptFollow, runIn, State, seenBy } from "./state.ts";
 import { DECIDED, OPEN, REASON, UNDER_HOLD } from "./tables.ts";
@@ -93,18 +93,20 @@ function followGone(of: Expunging, kept: KeptFollow) {
     isAny ||= done.value;
   }
   // An AI's words that the caller isn't told go along with the follow's own, and are never all that there is to take.
-  if (!isAny && !isAnyTold(state, ctx, id)) return refuse("nothing_to_expunge");
+  const beneath = state.rows(sql`SELECT * FROM ${DECIDED} WHERE bundle = ${id}`).map((row) => heldIn(row, false));
+  if (!isAny && !isAnyTold(state, ctx, beneath)) return refuse("nothing_to_expunge");
   const from = rowsGone(of, DECIDED, { bundle: id });
   if (!from.ok) return from;
-  enter(state, tx, id, "words_expunged", ctx.caller, { ground: ground.ground });
+  // To whoever was told no word of what went, a line of it would tell that some had stood there.
+  if (isAny || beneath.some(isToldToAll)) enter(state, tx, id, "words_expunged", ctx.caller, { ground: ground.ground });
   noteHold(of, project, heldBy(kept));
   return accept({ expunged: true as const, remains: null });
 }
 /** Whether the call is told any word of what a follow was taken up from. */
-const isAnyTold = (state: State, ctx: CallContext, follow: Id<string>): boolean => {
+const isAnyTold = (state: State, ctx: CallContext, beneath: readonly HeldProposal[]): boolean => {
   const tells = tellingTo(state, ctx);
-  return state.rows(sql`SELECT * FROM ${DECIDED} WHERE bundle = ${follow}`).some((row) => {
-    const told = tells(heldIn(row, false));
+  return beneath.some((held) => {
+    const told = tells(held);
     return told !== null && isWordTold(told);
   });
 };

@@ -59,6 +59,11 @@ export function leftOf(held: HeldProposal): HeldProposal | null {
   if (proposal === held.proposal && (aside?.reason ?? null) === null) return held;
   return { ...held, proposal, aside: aside === null ? null : { ...aside, reason: null } };
 }
+/** Whether whoever sees what a proposal names is told some word of it, whatever its run had read. */
+export function isToldToAll(held: HeldProposal): boolean {
+  const left = held.machine ? leftOf(held) : held;
+  return left !== null && isWordTold(left);
+}
 
 // ---- whose the words are, once one was taken up ----
 

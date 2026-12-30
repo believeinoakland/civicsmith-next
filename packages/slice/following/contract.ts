@@ -276,8 +276,8 @@ export type FollowUpkeepConsumer = "following-upkeep";
 /** Takes what following is given; fills `registerFollowed` of `slice/follow-readings`; registers with the record the
  *  focus of a follow, the kind of a policy watch's row and a judge that releases no follow; with time which bodies are
  *  followed over which days (`followReader`); with work what removes an AI's words for good
- *  (`WordsForgetter`); its consumer and the producers of `FOLLOWING_ITEMS`; provides every op below; and returns the handle, or refuses. Called once by the composition root, at startup, after
- *  `startFollowReadings` and before `slice/watches` starts, which fills `registerReliers`. The root then joins
+ *  (`WordsForgetter`); its consumer and the producers of `FOLLOWING_ITEMS`; provides every op below; and returns the
+ *  handle, or refuses. Called once by the composition root, at startup, after `startFollowReadings` and before `slice/watches` starts, which fills `registerReliers`. The root then joins
  *  `standingBehind` with that of `slice/standing-acts`. */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
 // canon:3ztv17 — The system creates a capture record only from named standing intent, and only as held
@@ -621,8 +621,8 @@ export type FollowWordsExpunged = { readonly expunged: true; readonly remains: F
  *
  *  Of a follow every earlier version goes whole, since the record can't tell which of them said it, and every reason in
  *  its history, to which this act is then added; the proposal it was taken up from goes with it, but is never all that
- *  there is to take where the caller is told no word of it. It is read on as it
- *  was, for whom it was. What it says now stays: what may be corrected of that is first corrected by `changeFollow`,
+ *  there is to take where the caller is told no word of it. Where all that went was an AI's words in that, which not
+ *  everybody is told, the history says nothing, since it would tell of them. It is read on as it was, for whom it was. What it says now stays: what may be corrected of that is first corrected by `changeFollow`,
  *  and this then removes what it was. No act takes out the address or the identifier that is followed: the follow is
  *  stopped, and they stay. What a source was asked stays too, in its looks and in `slice/looks`. A policy's
  *  watch holds no member's words. A proposal expunged goes whole, is open no more and is never taken up.
@@ -767,8 +767,8 @@ export const policyVersions: Op<
 
 // ---- proposals ----
 
-/** A follow as proposed: all that `followSubject` takes, and why, for which an AI may give a text of nothing. It is open until a member takes it up or sets it
- *  aside, and one set aside may be taken up later; neither puts it back among the open, and expunged in any of the three it is gone for good. */
+/** A follow as proposed: all that `followSubject` takes, and why, for which an AI may give a text of nothing. It is
+ *  open until a member takes it up or sets it aside, and one set aside may be taken up later; neither puts it back among the open, and expunged in any of the three it is gone for good. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
 export type FollowProposal = {
@@ -824,8 +824,8 @@ export const proposeFollow: Op<
 > = proposeFollowImpl;
 
 /** Takes a request (`null` for any), a position and a limit, and answers the proposals not yet decided, or with
- *  `aside` those set aside, newest first, to a call that sees the project and the standard each names, and is told of it; by `about`, those
- *  alone for projects, or of runs over questions, named. Admitted to a member's session and to the assistant. */
+ *  `aside` those set aside, newest first, to a call that sees the project and the standard each names, and is told of it;
+ *  by `about`, those alone for projects, or of runs over questions, named. Admitted to a member's session and to the assistant. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const openFollowProposals: Op<
