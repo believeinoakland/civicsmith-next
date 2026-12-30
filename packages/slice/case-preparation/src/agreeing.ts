@@ -41,7 +41,9 @@ const BY_THEIR_ACTS = () => false;
 
 // canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
 export async function agreeRun(state: State, ctx: CallContext, named: Named) {
-  // Taken before the door, so that nothing waits from there on.
+  // Asked before what waits, so that one who may not enter waits for no owner of a project they can't learn of, and after.
+  const first = askedDoor(state, ctx, named);
+  if (!first.ok) return first;
   const looks = await looksOf(state, named.project);
   const door = askedDoor(state, ctx, named);
   if (!door.ok) return door;
@@ -58,6 +60,8 @@ export async function agreeRun(state: State, ctx: CallContext, named: Named) {
 
 // canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
 export async function withholdRun(state: State, ctx: CallContext, args: Named & { readonly objection: string }) {
+  const first = askedDoor(state, ctx, args);
+  if (!first.ok) return first;
   const looks = await looksOf(state, args.project);
   const door = askedDoor(state, ctx, args);
   if (!door.ok) return door;

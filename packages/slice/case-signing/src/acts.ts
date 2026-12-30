@@ -178,7 +178,10 @@ export async function signRun(
   ctx: CallContext,
   args: C.PreparationNamed & { readonly signing: string; readonly signatures: C.Signatures },
 ) {
-  let looks = await looksAt(state, args.project as Id<string>);
+  // Asked before what waits too: one who may not enter waits for no owner of a project they can't learn of.
+  const entered = doorFor(state, ctx, args);
+  if (!entered.ok) return entered;
+  let looks = await looksAt(state, entered.value.project);
   const door = doorFor(state, ctx, args);
   if (!door.ok) return door;
   const named = door.value;
@@ -314,7 +317,9 @@ async function carryOut(state: State, ctx: CallContext, signing: Signing, { prep
 }
 
 export async function goOnRun(state: State, ctx: CallContext, args: C.PreparationNamed & { readonly stamp: string }) {
-  const looks = await looksAt(state, args.project as Id<string>);
+  const entered = doorFor(state, ctx, args);
+  if (!entered.ok) return entered;
+  const looks = await looksAt(state, entered.value.project);
   const door = doorFor(state, ctx, args);
   if (!door.ok) return door;
   const named = door.value;

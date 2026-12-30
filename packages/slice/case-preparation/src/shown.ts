@@ -102,8 +102,10 @@ export async function listRun(
   ctx: CallContext,
   { project, after, limit }: { readonly project: string; readonly after: string | null; readonly limit: number },
 ) {
-  const looks = await looksOf(state, project);
+  // Asked before what waits too, so that a project the caller can't learn of answers as soon as one that isn't there.
   if (!isSession(ctx)) return refuse("not_a_session");
+  if (positionIn(state, ctx, project) === null) return refuse("project_unknown");
+  const looks = await looksOf(state, project);
   if (positionIn(state, ctx, project) === null) return refuse("project_unknown");
   const from = actBefore(state, project, after);
   if (!from.ok) return from;
@@ -129,6 +131,8 @@ export async function readRun(
   ctx: CallContext,
   named: Named,
 ): Promise<Outcome<AnswerOf<typeof C.readPrepared>, "not_a_session" | "preparation_unknown">> {
+  const entered = reached(state, ctx, named);
+  if (!entered.ok) return entered;
   const looks = await looksOf(state, named.project);
   const door = reached(state, ctx, named);
   if (!door.ok) return door;
@@ -139,10 +143,11 @@ export async function readRun(
   if (text === null || kept === null || state.given.position(ctx, named.project as Id<string>) !== "owner")
     return accept({ ...first, text, ...untold });
   const judged = await judgeCase(state.given.checking, ctx, kept);
-  // Judging waited, so whether anything may be given is asked again.
+  const looksNow = await looksOf(state, named.project);
+  // That waited, so whether anything may be given is asked again.
   const again = reached(state, ctx, named);
   if (!again.ok) return again;
-  const shown = shownOf(state, ctx, again.value, looks);
+  const shown = shownOf(state, ctx, again.value, looksNow);
   const now = textFor(again.value, shown);
   if (now === null || state.given.position(ctx, named.project as Id<string>) !== "owner")
     return accept({ ...shown, text: now, ...untold });
