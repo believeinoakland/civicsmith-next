@@ -71,3 +71,8 @@
 - 8b+gate SOUND 2a9b66115 (57c889060 read by me): handed to Port, who joins + lands (1240). nzaxfgg19 raised. 1255's page not on main yet
 - Arch, for #16's prompt: open 304 requirement, 49 flaw, 22 contract notices (129 closed by Arch's worker). ~29 more look like paperwork (folds c5qs5pfj4 c3xr1tdrv c05k27r28 c1zsjq979 csafdxazd): check and close first by the PR that did the work. Then lowest layers; n29t204p9 (found/redaction, a covered address told by its width in PDFs) FIRST among flaws: it holds up publishing
 - picked-events flaw ng0zj11r1 MENDED b868a6e76 on sm-b15-comparison (read by me). Handover draft 4bc3453e1 on claude/sm-b15-handover; shown to Arch
+- Arch's 4 changes in (1788ba260); Arch has its list of waiting notices and OKs landing the page + prompt when states are filled. 1255's page is PR 1290
+- Arch's decisions on waiting notices in the page
+- nsqbx2hye BUILT 214675cea (sm-b15-noticed; passed); nggepjmh5, nnk499dd7 raised, open; READER going. 4th needless run told to Arch
+- 1287 ci FAILED: substrate/analysis, 7 cases, 'the power derives one occurrence' (log s2.log); worker mends on sm-b15-joint-low; restart lander after (ids in the bg call above: nzsa10zvv,n2j97jjcy + 3d's eight + nxx50srhd = p19/b15-*/ids.txt)
+- HANDOVER = PR 1291 (007ce54ae), waits for Arch's reading of the last commit. #15 at 50%: nothing new begins. Workers ending: 1287's cause, 5e's builder, nsqbx2hye's reader
