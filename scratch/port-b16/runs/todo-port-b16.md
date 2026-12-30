@@ -83,3 +83,5 @@ nhsc7w00f  flaw  changeSeen  (open)
 - Arch agreed: constant sentence on line ends; built on claude/sm-b16-line-ends (ui/document, edge/words), to merge into joint-low; read-4's worker or another reads it. ui/case: Port told of the key screen.document.copy-line-ends
 - joint-low: all seven units merged, types 220 passed, keys + biome clean, who-must-act stated. LEFT: read-4's mends (redaction) + claude/sm-b16-line-ends merged in, joinlow16.py, open16.sh joint-low, then bg.sh <pr> ids ONLY with Bob's word
 - 1264 SOUND fb3948293 (4 readers; last mends read by me); line-ends sentence corrected + a test line; both in joint-low. najfz6f92 STAYS OPEN: a new flaw (a form field loses letters, notice-field.md) was joined to it; ids.txt lacks it. NEXT: check ui/document+edge/words, open the PR
+- LOW JOINT = PR 1298, open, ci runs; ids in b16-joint-low/ids.txt; merge only with Bob's word
+- HANDOVER = PR 1299 (claude/sm-b16-handover). #16 STOPS at 50%. FOR #17: Bob's word on 1298 and on 1299 first; then the page

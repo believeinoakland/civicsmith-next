@@ -8,7 +8,7 @@ For a session that starts with nothing but this repository. Port B #16 (`session
 
 **On main from Port B #16:** **1294** (1249 parts 3a to 3c, what was set aside; 1253, a member enters an office's duty; two repairs). 33 paperwork notices were closed, each looked at by two workers.
 
-**Merging.** Auto mode's permission check refused `bg.sh 1294` ("Undermining Oversight"), though CLAUDE.md lets a session merge its own. Bob typed to Port B #16 on 30 December 2026, between 04:50 and 04:53 UTC: "Merge 1294 when green". @MERGING@ A merge that is refused is left alone and Bob is asked, in chat, in one plain question.
+**Merging.** Auto mode's permission check refused `bg.sh 1294` ("Undermining Oversight"), though CLAUDE.md lets a session merge its own. Bob typed to Port B #16 on 30 December 2026, between 04:50 and 04:53 UTC: "Merge 1294 when green". @MERGING@ Until he does, he is asked for each. A merge that is refused is left alone and Bob is asked, in chat, in one plain question.
 
 ## What is left, in order
 
