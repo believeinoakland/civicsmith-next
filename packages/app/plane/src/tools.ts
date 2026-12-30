@@ -14,7 +14,7 @@ import {
 } from "@civicsmith/intake-interpretation";
 import { heldDocument, linksOf, suggestHeldCapture } from "@civicsmith/intake-review";
 import { besideText, readText, unreadOf } from "@civicsmith/intake-text";
-import { flagForRedaction } from "@civicsmith/intake-withholding";
+import { FLAG_FREE_WORDS, flagForRedaction } from "@civicsmith/intake-withholding";
 import { type Id, type Instant, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { correspondence } from "@civicsmith/slice-action";
 import { actions, clocks, openActionProposals, proposeForAction, readAction } from "@civicsmith/slice-action-dates";
@@ -500,6 +500,8 @@ type Proposal = readonly [
     readonly byAi?: NonNullable<ProposesOf["byAi"]>;
     readonly ofAsk?: NonNullable<ProposesOf["ofAsk"]>;
     readonly worded?: string;
+    /** Where its owner says that the AI's own words stand, once it tells them by all that the run had read. */
+    readonly free?: NonNullable<ProposesOf["free"]>;
     /** The parts it is offered to, where not to all that have its use: those given what names a thing it takes; or
      *  none, for one that is offered with the work alone that it receives. */
     readonly parts?: readonly AiPart[];
@@ -683,6 +685,7 @@ const PROPOSALS: readonly Proposal[] = [
     // The places are in the document, and have no id of their own.
     {
       worded: 'Give a reason as what may be so, and nothing of what stands there: "It may be private."',
+      free: FLAG_FREE_WORDS,
       made: (answer, sent) => (at(answer, "flagged") === 0 ? null : ({ within: textAt(sent, "document") } as As)),
     },
   ],

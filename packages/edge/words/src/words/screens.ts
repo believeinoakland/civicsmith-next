@@ -4372,6 +4372,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.fingerprints-means": {
     en: "A short code computed from the exact file. Anybody with the same file gets the same code.",
   },
+  "screen.document.flag-needs-why": {
+    en: "No explanation is shown for this place. Type why it is covered first, below, and press again.",
+  },
   "screen.document.from-machine": { en: "first proposed by the assistant" },
   "screen.document.genuine-again": {
     en: "It is said again on the page of whoever gave the document. Where nobody has said yet who gave it, that comes first.",
@@ -4554,6 +4557,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "There is no AI account that can pay for this. Whoever looks after your team's AI can connect one.",
   },
   "screen.document.no-arrivals": { en: "Nothing is recorded of how it came in." },
+  "screen.document.no-explanation": { en: "No explanation is shown." },
   "screen.document.no-fingerprint": { en: "No file is held" },
   "screen.document.no-key-here": {
     en: "This browser keeps no key for you. Choose your key's file, or make a key first.",

@@ -85,6 +85,7 @@ import type {
   PackageStore,
   Randomness,
 } from "@civicsmith/kernel-store";
+import { bindWorkPackage, createWork, type WorkHold } from "@civicsmith/kernel-work";
 import type { Looks } from "@civicsmith/slice-looks";
 
 /** One package of the family, as a world is asked for its holds. */
@@ -99,6 +100,8 @@ export type CaptureFamilyGiven = {
   };
   readonly recordOf: (of: OfTheFamily, types: readonly BundleType[]) => RecordHold;
   readonly itemsOf: (of: OfTheFamily, kinds: readonly ItemKind<string>[]) => ItemHold;
+  /** Withholding's hold on work; where a world gives none, one on work of its own, by which no words of a machine are told. */
+  readonly work?: WorkHold;
   /** A package's own space of the files made from the captured ones. */
   readonly derivedOf: (of: OfTheFamily) => FileStore;
   /** The captured files. */
@@ -157,7 +160,7 @@ const bySight: ProjectFence = ({ sight: { projects } }, project) =>
 
 /** Starts the family over what a world gives, in the order the composition root starts it. */
 export function startCaptureFamily(given: CaptureFamilyGiven): CaptureFamily {
-  const { holds, recordOf, itemsOf, derivedOf, captured, ...rest } = given;
+  const { holds, recordOf, itemsOf, derivedOf, captured, work, ...rest } = given;
   const keeping = made(startCapturedFiles({ ...rest, ...holds(CAPTURED_FILES_PACKAGE), files: captured }));
   const files = fileHold(keeping);
   const capturing = made(
@@ -193,6 +196,7 @@ export function startCaptureFamily(given: CaptureFamilyGiven): CaptureFamily {
       fence: rest.fence ?? bySight,
       record: recordOf(WITHHOLDING_PACKAGE, []),
       items: itemsOf(WITHHOLDING_PACKAGE, WITHHOLDING_ITEMS),
+      work: work ?? made(bindWorkPackage(createWork(rest.randomness), WITHHOLDING_PACKAGE.name, [])),
       gathering,
       reviewing,
     }),

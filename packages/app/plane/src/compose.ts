@@ -1331,6 +1331,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...documents,
       record: recordOf(WITHHOLDING_PACKAGE),
       items: itemsOf(WITHHOLDING_PACKAGE, WITHHOLDING_ITEMS),
+      work: workOf(WITHHOLDING_PACKAGE, []),
       attesting,
       gathering,
       reviewing,
