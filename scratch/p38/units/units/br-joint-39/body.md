@@ -104,6 +104,8 @@ A later vote reversed or amended the one that enacted a policy. Whether it binds
 
 **For the canon:** to `2mgj7s`, one sentence: ""Undetermined" is answered, too, from the first day on which a later event may have reversed or amended the event by which the norm was enacted or at which it starts, or by which it was ended, naming that event; not where that event enacted the norm's next version, which then tells what became of it, nor where it was canceled. The next version of another law that ended the norm tells nothing of it."
 
+**How a rule ended is judged in one place.** `slice/norm-answers`, which reads a rule by what counts in one project, worked out by itself what had ended or moved it, and differed from the rule's owner in one combination after another. It asks the owner now, saying which papers count for nothing (`endOn` of `substrate/norms`). On its stated last day itself a law no longer reads there as perhaps ended. A case, too, leaves out a later version whose first day only another project's paper gives.
+
 **Must act:** `docs/engineering/slices/port/owed/br-joint-39.md`: nobody.
 
 **To undo it:** the reason `takenBackBy` goes, and `substrate/norm-binding` judges again by itself.

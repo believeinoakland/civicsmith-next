@@ -27,6 +27,25 @@ By reading alone; no test was run. All mends are in 334abd06a8.
 
 **The older commits:** be8fddf921, b6d427c8f5, 3206972a55, 7171796df8, a6dbb42518, 7b9e431cb3 were each read by a coordinator (todo-p37.md 11:33, 11:45; todo-p38.md 13:09, 13:36). Their changes were looked through here too; nothing found.
 
+# Reading of 2b6e8d39b0 by somebody new, and the second judgment taken away, 30 December 2026
+By reading alone; no test was run. Mends: 1561e7b03d, 2c77fa76a3.
+
+**norm-answers works out no end any more.** `turnsOf`, `endedOn` and `src/ended.ts` are gone. `endOn` of norms answers what had ended or moved a version, or a portion of it, from `endingOf`, the same judgment as `inForce`; the asker names what counts for nothing: relations, events, the paper of a stated end, and what took a vote back. norm-answers gathers those names (`endHere`). Source files of all packages: 42 lines fewer. Compared rule by rule, the old and the new agree (reach, days, moves, a section that a portion had left, the order, `isPart`), but for:
+- **On the stated last day itself** the old one held the end to have begun. By it a law that imposes a rule, or an act that adopted it, read as not known on that one day. Gained now.
+- **A stated end past, where only another project's move blocks it, and the whole record's answer is open for another reason:** "not in force" now, as it already was for an end by a repeal.
+- Of several ends the earliest is named, as the owner does.
+`takenBack` of a relation, and of `endOf`, had no reader left and went.
+
+**What norm-answers keeps:** `uncountedOf`, the list of what counts for nothing. That can't go to norms cheaply: what counts is asked through this package's per-call memory (`onceHeld`, `allCount`), and norms would have to gather papers, which is the unit described at the end of this file. Its two mends (the version between; what gives the later one's start) have cases now: "Harbour rules" 18 to 21. The third (one vote on several rules) can't come back: norms looks by the rule itself. `standingOver` and `cameHere` still weigh whether an override's end counts, on the owner's own answer; `isOfEnactment` only asks which vote was named.
+
+**Wrong in 2b6e8d39b0, mended:** slice/case-checks left out the version between, and not the later version whose first day only another project's paper gives: a leg could say firmly what the project's papers don't show. No case of its own there.
+
+**Right:** `endTakenBack`, `isSign`, `endedBy` (a norm that some see ended and others see taken back stays ended; one hidden end ends nothing), `boundOn`, `takeUndoing` (and `whom.ts`, whose list follows the superseding versions itself), analysis, success-records, norm-binding's `events`; the new cases line by line.
+
+**The table below as the code stands:** every row holds; in the norm-answers column "same" is now so by construction for each end. Two rows more: a stated last day itself, in force in both; what gives V3's start is another's, in a case: undetermined (was firm).
+
+**Known, left:** a vote B that was canceled *and* enacted V3, which has started, whose canceling only another project's paper tells, and which C took back: the project reads "not in force" though C leaves it open. The record contradicts itself there (a canceled vote enacted a version); telling it needs one more mark on `Undoing`.
+
 # Reading of 334abd06a8 by somebody new, 30 December 2026
 By reading alone; no test was run. E: the vote by which rule P (version 1) began or ended. B: a later vote that reversed or amended E. C: a later one that did so to B. V2, V3: later versions of P. "Own paper": by what counts in the project, or what the reader sees. All days are from the first on which the vote may have been; before that the earlier row holds.
 

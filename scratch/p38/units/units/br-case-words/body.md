@@ -29,7 +29,7 @@ docs/engineering/slices/port/owed/br-case-words.md: nobody.
 1. **A drafted account vanishes for whoever may not see all that was read.** *Tradeoff:* one limited paper that has nothing to do with the account hides all of it.
 2. **A sentence stays pointed out though why isn't told.** *Tradeoff:* now and then a sentence pointed out that nobody can explain.
 3. **One sentence changed leaves all the drafted sentences the AI's.** *Tradeoff:* a member who changed one word may no longer be told what the rest was in the list of what was set aside; the draft keeps what they wrote.
-4. **A suggestion that a member may not be told of can't be removed by them;** it answers as one not there.
+4. **A suggestion that a member may not be told of can't be removed by them;** it answers as one not there. Nor do they remove it with all that names something since gone, also where a member had taken it up as it was: why somebody else had set it aside before is kept from them, and would go with it. *Tradeoff:* it stays until somebody who may see all that the AI had read removes it.
 5. **On Case, suggestions against a claim are shown to owners by a way to the publishing page and not again,** said alike whether any waits. *Tradeoff:* one press more.
 6. **A member who is no owner sees what is connected against a claim, and isn't told there what the case leaves out;** what the case itself states of that stands with what it leaves out, as before.
 7. **An AI's suggestion taken up with a change before this stood is taken for the AI's words,** since it wasn't kept whether anything was left as it was; one taken up as proposed is the member's. *Tradeoff:* too much hidden, never too little; no real AI has worked for a team.

@@ -20,8 +20,10 @@ How counts are put together (src/ways-counted.ts, new): the same day by all stan
 
 So an answer is never earlier than today's, and is silent where it wasn't only for an unread walk.
 
-## `substrate/obligations`: no code changes
+## `substrate/obligations`
 Each reading's day is already counted by the lines it sees (1292), and kept with `governingLines`; both now carry the other ways. Between the days an occurrence is "undetermined" (`due_between_days`); after the last, overdue. A change recorded while the days are two has `derivation.dueDate` null, as for every uncertain day.
+
+Two things changed as it was built. A recorded change says truly why it came: `due_may_have_passed` (new in `obligation-forms`) as the first day passes, `due_passed` after the last; both read "What it rests on changed" before (`Rests.between`). And `standsOn` names what dates the lines passed over further up than the nearest office too, where a line to that isn't known to hold (`areSure` in src/lines.ts), since the date is then counted by those further up.
 
 What is recorded already is never rewritten. A duty called overdue by the earlier day that is now between the two is recorded "undetermined" at the next pass, and overdue again after the later: told twice, as canon `6t0dsw` has it for a day that moved. One pending or overdue by both is recorded nothing new. Rows keep the lines they were counted by.
 

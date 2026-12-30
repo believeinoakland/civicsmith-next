@@ -29,3 +29,8 @@
 - 14:14 1293 part 1 FIRST READING 4e7b4a9e5b 4046e21864. STARTED: second reader, short.
 - 14:19 JOINT 39 third reading: 2b6e8d39b0 a5e8e61bb3 (six faults, table made). STARTED: fourth reader, who first tries to let norm-answers ask norms' one judgment of ends.
 - 14:19 1293 part 1 READ TO THE END 260566328d (0f1cc58c6c, 260566328d by Port #38, sound): ready for joint 39 (raise notice-type1.md after nv6zyxj29 closes). STARTED: 1298 = U8 (question-keeping, inquiry, citing, steps) on claude/br-words-8.
+- 14:22 1296 BUILT claude/br-words-gone 64c9c63d19. STARTED: its reader.
+- 14:27 1296 FIRST READING 1f1d6f099c. STARTED: second reader, who also mends proposals_of_gone on claude/br-case-words (merge that branch AGAIN into the joint).
+- 14:30 1296 READ TO THE END 0a4afc4301; br-case-words febe5bdbfc (both by Port #38, sound): both INTO joint 39. Joint head 2c77fa76a3 (norms alone judges ends). STARTED: 1299 = U9 on claude/br-words-9.
+- 14:30 JOINT 39 fourth reading 1561e7b03d 2c77fa76a3 (one judge of ends). STARTED: its LANDER: reads those two, joins br-own-words, br-case-words, br-contra-words, br-words-gone, br-low-flaws, stops before the first run; Port #38 reads its merges, then it runs (tell Arch: freeze).
+- 14:31 1295 BUILT claude/br-due-lines 25b86714fe. STARTED: its reader. For the SECOND JOINT (40): 1295, 1297 (standsOn), 1298, 1299, U6 (nagh8xrps nb0k0387x), U7 (n3d4cwks4), U10, U11, U12 as ready.
