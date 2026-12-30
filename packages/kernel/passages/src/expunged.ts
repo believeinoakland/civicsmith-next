@@ -273,19 +273,18 @@ function takeRows(
   }
   const done = expunge(tx, table, { [column]: went.document }, act.ground, act.by, hold);
   if (!done.ok && done.code !== "nothing_to_expunge") must(done, "an expunging of a document's rows");
-  for (const { write_order: order, ...row } of stays) {
-    if (table.mode === "append-only") {
-      must(append(tx, table, row), `a row of ${table.name} again`);
-      continue;
-    }
-    const whole = Object.entries(order === undefined ? row : { ...row, write_order: order });
-    const names = whole.map(([name]) => name).join(", ");
-    const between = whole.slice(1).map(() => ", ");
-    runIn(
-      tx,
-      built(["INSERT INTO ", ` (${names}) VALUES (`, ...between, ")"], [table, ...whole.map(([, one]) => one)]),
-    );
+  for (const row of stays) addAgain(tx, table, row);
+}
+/** Adds a row again that was expunged, each column as it is given. */
+export function addAgain(tx: Transaction, table: TableDeclaration, { write_order: order, ...row }: Row): void {
+  if (table.mode === "append-only") {
+    must(append(tx, table, row), `a row of ${table.name} again`);
+    return;
   }
+  const whole = Object.entries(order === undefined ? row : { ...row, write_order: order });
+  const names = whole.map(([name]) => name).join(", ");
+  const between = whole.slice(1).map(() => ", ");
+  runIn(tx, built(["INSERT INTO ", ` (${names}) VALUES (`, ...between, ")"], [table, ...whole.map(([, one]) => one)]));
 }
 /** A statement whose columns are those that the table's own declaration or its rows name. */
 const built = (text: readonly string[], parts: Parameters<typeof sql>[1][]): Statement =>

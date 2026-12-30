@@ -1,9 +1,9 @@
 // Telling a machine's proposal: its free words, and why a member set it aside, only to a call that may see all that the
 // run which proposed it had read by then.
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
-import type { JsonValue } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { FreeWords, MadeBy, RunReads, SetAside, WorkHold } from "../contract.ts";
+import type { FreeWords, MadeBy, RunReads, SetAside, Uptake, WorkHold } from "../contract.ts";
 import { Hold } from "./kernel.ts";
 
 type Whole = { readonly proposal: JsonValue; readonly aside?: SetAside | null };
@@ -22,15 +22,18 @@ function at(value: JsonValue, place: readonly string[], leaves: (found: JsonValu
   );
 }
 
-/** Whether anything is said at a place: anything but `null`, a text of nothing, and nothing at all. */
-function says(proposal: JsonValue, place: string): boolean {
-  let isSaid = false;
-  at(proposal, place.split("."), (found) => {
-    if (found !== null && found !== "") isSaid = true;
-    return found;
+/** What stands at a place, wherever it is found there. */
+function standing(value: JsonValue, place: string): readonly JsonValue[] {
+  const found: JsonValue[] = [];
+  at(value, place.split("."), (one) => {
+    found.push(one);
+    return one;
   });
-  return isSaid;
+  return found;
 }
+/** Whether anything is said at a place: anything but `null`, a text of nothing, and nothing at all. */
+const says = (proposal: JsonValue, place: string): boolean =>
+  standing(proposal, place).some((found) => found !== null && found !== "");
 const emptied = (proposal: JsonValue, place: string): JsonValue =>
   at(proposal, place.split("."), (found) => {
     // Words told because their place was named wrongly would be found out by nobody.
@@ -39,19 +42,43 @@ const emptied = (proposal: JsonValue, place: string): JsonValue =>
     return found === null ? null : "";
   });
 
+/** The places where the words are still the AI's, once a member took the proposal up: those that they changed. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function ofTheAi({ whole, beside }: FreeWords, proposal: JsonValue, taken: Uptake<JsonValue> | null): FreeWords {
+  if (taken === null) return { whole, beside };
+  if (taken.uptake === "as_proposed") return { whole: [], beside: [] };
+  // What a member wrote in its place may have gone with a document it cited.
+  const content = taken.content ?? null;
+  const isChanged = (place: string) =>
+    canonicalJson(standing(proposal, place)) !== canonicalJson(standing(content, place));
+  return { whole: whole.filter(isChanged), beside: beside.filter(isChanged) };
+}
+
+export function withoutFreeWords<P extends JsonValue>(
+  free: FreeWords,
+  proposal: P,
+  taken: Uptake<P> | null = null,
+): P | null {
+  const { whole, beside } = ofTheAi(free, proposal, taken);
+  if (whole.some((place) => says(proposal, place))) return null;
+  const said = beside.filter((place) => says(proposal, place));
+  return said.length === 0 ? proposal : (said.reduce<JsonValue>(emptied, proposal) as P);
+}
+
 export function proposalsTold(
   hold: WorkHold,
   ctx: CallContext,
-  { whole, beside }: FreeWords,
-): <T extends Whole>(made: MadeBy, held: T) => T | null {
+  free: FreeWords,
+): <T extends Whole>(made: MadeBy, held: T, taken?: Uptake<JsonValue> | null) => T | null {
   const kernel = Hold.of(hold);
   let seen: ReturnType<RunReads["seen"]> | null = null;
-  return ({ by, machine, at: made }, held) => {
-    if (!machine || whole.length + beside.length === 0) return held;
+  return ({ by, machine, at: made }, held, taken = null) => {
+    if (!machine || free.whole.length + free.beside.length === 0) return held;
     seen ??= kernel.readsSeen(ctx);
     if (seen({ by, at: made })) return held;
-    if (whole.some((place) => says(held.proposal, place))) return null;
-    const told = { ...held, proposal: beside.reduce(emptied, held.proposal) };
+    const proposal = withoutFreeWords(free, held.proposal, taken);
+    if (proposal === null) return null;
+    const told = { ...held, proposal };
     return held.aside == null ? told : { ...told, aside: { ...held.aside, reason: null } };
   };
 }

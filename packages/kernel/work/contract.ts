@@ -44,7 +44,8 @@
 //      alone, after its own judging of what the proposal names; a position to read on from is judged likewise, or it
 //      would tell that something stands there; so are the acts that take one up and set one aside: what is taken up is
 //      what was told, a text of nothing among it, and one that is `null` is refused as one not held;
-//   3. it gives its `WordsForgetter` as it starts;
+//   3. it gives its `WordsForgetter` as it starts, which `forgetsWords` of `kernel/passages` makes of what takes its rows'
+//      words away;
 //   4. its op takes a text of nothing from a machine wherever words stand `beside`: an AI may give no reason, though it is
 //      asked for one, and if none could, a text left out would show that something is hidden. A screen says one and the
 //      same wherever no reason stands, whoever gave none: "No explanation is shown.";
@@ -93,7 +94,7 @@ import {
   wordsForgetters as wordsForgettersImpl,
 } from "./src/kernel.ts";
 import { declareWorkKind as declareWorkKindImpl } from "./src/kinds.ts";
-import { proposalsTold as proposalsToldImpl } from "./src/told.ts";
+import { proposalsTold as proposalsToldImpl, withoutFreeWords as withoutFreeWordsImpl } from "./src/told.ts";
 import { judgeUptake as judgeUptakeImpl } from "./src/uptake.ts";
 
 // ---- the work kernel ----
@@ -290,7 +291,10 @@ export const registerRunReads: (work: WorkKernel, reads: RunReads) => Outcome<tr
  *  and one whose run's reads the call may all see: the very same. Any other: `null` where something stands at a place of
  *  `whole`; else the same with a text of nothing at each place of `beside`, and with `null` for why it was set aside. A
  *  place that isn't there, or holds `null`, is passed over; one that holds no text is a defect of the constant, and
- *  throws. It judges nothing else: whether the call may see what the proposal names stays the package's to judge.
+ *  throws. It judges nothing else: whether the call may see what the proposal names stays the package's to judge. Of one
+ *  that a member took up it is given how (`taken`): what they took as proposed, and at each place what they left as it
+ *  was, is theirs and is told as it is held; what they changed is judged. Why it had been set aside before is judged
+ *  whichever way it was taken up.
  *
  *  A run that is told the words of another by it has read what those rest on, and what it proposes then rests on that
  *  too: that is kept by the package that keeps the runs, and no package here does anything for it. */
@@ -300,8 +304,22 @@ export const proposalsTold: (
   hold: WorkHold,
   ctx: CallContext,
   free: FreeWords,
-) => <T extends { readonly proposal: JsonValue; readonly aside?: SetAside | null }>(made: MadeBy, held: T) => T | null =
-  proposalsToldImpl;
+) => <T extends { readonly proposal: JsonValue; readonly aside?: SetAside | null }>(
+  made: MadeBy,
+  held: T,
+  taken?: Uptake<JsonValue> | null,
+) => T | null = proposalsToldImpl;
+
+/** Takes where the free words of an op's proposals stand, a proposal, and how a member took it up (`null`, or left out,
+ *  while none did), and returns what is left of it once the AI's words are gone: the very same where it says nothing at
+ *  those places, or a member made all that it says there their own, as `proposalsTold` has it; with a text of nothing at
+ *  each place of `beside`; or `null` where something stands at a place of `whole`. For a package's `WordsForgetter`. */
+// canon:2fvj3r — Expunging
+export const withoutFreeWords: <P extends JsonValue>(
+  free: FreeWords,
+  proposal: P,
+  taken?: Uptake<P> | null,
+) => P | null = withoutFreeWordsImpl;
 
 /** What a package gives to remove for good the free words of what one run proposed: takes by whom it was proposed, as
  *  `MadeBy` has it, and from when on, with the ground and the member of the expunging that this follows, and answers

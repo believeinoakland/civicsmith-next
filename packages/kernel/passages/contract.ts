@@ -1,7 +1,7 @@
 // The contract of `kernel/passages`: whether a passage of a document can be cited. What a passage names, whether it is
 // held and may be seen, and whether a newer document holds it; the two readers that answer it; what rests on documents
-// that are about to be limited to projects; how a package removes what it read out of a document that is expunged; and
-// what a member is told where something read in a letter that stays went.
+// that are about to be limited to projects; how a package removes what it read out of a document that is expunged, and
+// what an AI wrote that had read it; and what a member is told where something read in a letter that stays went.
 //
 // The bundle, its versions, who cites it and every write are `kernel/record`'s, which this package reads through and is
 // never a way around. It keeps no table and is not started: its two readers are registered with the record kernel, and
@@ -26,7 +26,10 @@ import type {
   Attribution,
   Clock,
   ExpungeGround,
+  GroundIncomplete,
   HoldAnswer,
+  HoldInPlace,
+  HoldUnknown,
   OneBundle,
   PackageName,
   PackageStore,
@@ -40,6 +43,7 @@ import {
   despiteHold as despiteHoldImpl,
   whenExpunged as whenExpungedImpl,
 } from "./src/expunged.ts";
+import { forgetsWords as forgetsWordsImpl } from "./src/forgotten.ts";
 import { passageStands as passageStandsImpl, readBefore as readBeforeImpl } from "./src/given-way.ts";
 import { registerNewerDocumentsReader as registerNewerDocumentsReaderImpl } from "./src/newer.ts";
 import {
@@ -600,6 +604,35 @@ export const removedNotes: (
   place: NotePlace,
   field: NotedField,
 ) => readonly RemovedNote[] = removedNotesImpl;
+
+// ---- what an AI wrote, once something its run had read is gone ----
+
+/** How a package removes rows for good as it forgets what an AI wrote: `take`, those of a key, if there are any; `put`, the
+ *  one row of a key, writing it again, as it was read, with other values in the columns named. Each leaves a tombstone. The
+ *  key is of columns that the table declares as its key. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export type ForgettingRows = {
+  readonly take: (table: TableDeclaration, key: Row) => void;
+  readonly put: (table: TableDeclaration, key: Row, row: Row, changed: Row) => void;
+};
+
+/** Takes a package's store, what its writes are attributed to and what takes its words away, and returns what it gives to
+ *  `kernel/work` as its `WordsForgetter`. `forget` is given by whom something was proposed and from which instant on, and
+ *  removes what it finds of that by `ForgettingRows`, all of it in one transaction; it waits for nothing, and finds
+ *  nothing where it ran before. The hold is asked of the whole store, since the rows are of whatever document or of none
+ *  and what went was another document: for a ground of confidentiality nothing goes while any hold stands, and it is
+ *  answered by what it was kept. A package that uses it names its tables in its feed of what went on under a hold
+ *  (`despiteHold`). */
+// canon:2fvj3r — Expunging
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const forgetsWords: (given: {
+  readonly store: PackageStore;
+  readonly producedBy: Attribution["producedBy"];
+  readonly forget: (tx: Transaction, of: { readonly by: string; readonly from: Instant }, rows: ForgettingRows) => void;
+}) => (
+  of: { readonly by: string; readonly from: Instant },
+  on: { readonly ground: ExpungeGround; readonly by: Attribution["actor"] },
+) => Promise<Outcome<boolean, GroundIncomplete | HoldInPlace | HoldUnknown>> = forgetsWordsImpl;
 
 /** One of a package's expungings that went on while a hold stood, or could not be asked: its position in the package's
  *  feed, what the hold was asked of (`null` for the whole store), the ground, by whom, when, and what was answered. */
