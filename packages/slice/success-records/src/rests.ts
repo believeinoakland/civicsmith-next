@@ -1,6 +1,7 @@
 // What a determination, or an outcome of one, rests on, by which `slice/case-checks` judges whether a reader outside the
 // team may be told of it. It is read by the sight of the whole record, says nothing of who may see any of it, and is
 // `null` where not all of it can be told.
+import { portionRelation } from "@civicsmith/found-passages";
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import { consequenceOf, cureOf } from "@civicsmith/slice-breach-effects";
 import type { RuleOf } from "@civicsmith/slice-case-check-forms";
@@ -22,6 +23,7 @@ import {
   normDocuments,
   normOf,
   overridesAt,
+  portionOf,
   relationsAt,
   roleKinds,
   versionInForce,
@@ -116,9 +118,12 @@ function statedRests(state: State, { id, period, basis, copy }: Norm): readonly 
     copy.currentThrough === null ? [] : papers(copy.currentThrough.cites),
   ]);
 }
-/** All that says whether a version was in force on the days of an act: what it states itself; each relation by which another
- *  norm begins, changes or ends it, or, of a portion, any part of it; each record that it was known in force through a later day;
- *  and, past the day its copy is current through, the later versions of its instrument. */
+/** The kinds of norm that are laws, whose sections are numbered apart: "5.1" isn't in "5". */
+const LAWS: readonly Norm["kind"][] = ["statute", "regulation", "ordinance"];
+/** All that says whether a version was in force on the days of an act: what it states itself; each relation by which
+ *  another norm begins, changes or ends it, or, of a portion, one that holds it or lies in it; each record that it was
+ *  known in force through a later day; and, past the day its copy is current through, the later versions of its
+ *  instrument. */
 function versionRests(
   state: State,
   norm: NormId,
@@ -131,9 +136,14 @@ function versionRests(
   const [read, relations] = [normOf(norms, whole, norm), relationsAt(norms, whole, norm, "temporal")];
   const on = daysAt(state, norm, portion, span).map((date) => versionInForce(norms, whole, { norm, date }));
   if (!read.ok || !relations.ok) return null;
-  // What was done to a portion may have been done to one that lies in it, or that it lies in, and paths don't tell that
-  // letter for letter: of a portion each relation on any part of its norm is told, since one too many does no harm.
-  const acting = relations.value.filter(({ to }) => to.norm === norm && (to.path === null || portion !== null));
+  // What was done to section 5 was done to 5(a) too, and nothing of it to section 6. Where the numbering doesn't say
+  // whether one lies in the other it is told, since a paper too many does no harm.
+  const isLaw = LAWS.includes(read.value.kind);
+  const acting = relations.value.filter(
+    ({ to }) =>
+      to.norm === norm &&
+      (to.path === null || (portion !== null && portionRelation(portion, to.path, isLaw) !== "apart")),
+  );
   return together([
     statedRests(state, read.value),
     ...acting.flatMap(({ from, cites, effective }) => [
@@ -150,12 +160,10 @@ function versionRests(
     ),
   ]);
 }
-/** The same of a norm as a determination names it, with each override of its portion that may have displaced it then:
- *  one that was over on each day, or itself out of force, leaves the answer as it would be without it; and with every
- *  other version of it that the answer names. */
+/** The same, with each override of the portion that may have displaced it then: one that was over on each day, or itself
+ *  out of force, leaves the answer as it would be without it. */
 // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
-function forceRests(state: State, { norm, portion, inForce }: NormShown, span: Span): readonly RestedOn[] | null {
-  if (inForce === null) return null;
+function stoodRests(state: State, norm: NormId, portion: NormShown["portion"], span: Span): readonly RestedOn[] | null {
   const { norms, whole } = state.given;
   const over =
     portion === null
@@ -164,13 +172,9 @@ function forceRests(state: State, { norm, portion, inForce }: NormShown, span: S
   const bearing = over
     .flatMap((all) => (all.ok ? all.value : []))
     .filter(({ own, ends }) => own !== "not_in_force" && !ends.some(({ ended }) => ended === "yes"));
-  const { reason } = inForce;
-  const named =
-    "versionsCover" in reason ? reason.versionsCover : "noVersionDecides" in reason ? reason.noVersionDecides : [];
   return together([
     ...(over.some(({ ok }) => !ok) ? [null] : []),
     versionRests(state, norm, portion, span),
-    ...named.filter((one) => one !== norm).map((one) => versionRests(state, one, null, span)),
     ...bearing.flatMap(({ override, ends }) => [
       papers(override.cites),
       versionRests(state, override.by.norm, override.by.path, span),
@@ -178,6 +182,20 @@ function forceRests(state: State, { norm, portion, inForce }: NormShown, span: S
         "event" in override.until ? eventRests(state, by) : versionRests(state, by as NormId, null, span),
       ),
     ]),
+  ]);
+}
+/** The same of a norm as a determination names it, and of every other version of it that the answer names, by the
+ *  portion too where that one holds it. */
+function forceRests(state: State, { norm, portion, inForce }: NormShown, span: Span): readonly RestedOn[] | null {
+  if (inForce === null) return null;
+  const { norms, whole } = state.given;
+  const { reason } = inForce;
+  const named =
+    "versionsCover" in reason ? reason.versionsCover : "noVersionDecides" in reason ? reason.noVersionDecides : [];
+  const isIn = (one: NormId): boolean => portion !== null && portionOf(norms, whole(), one, portion).ok;
+  return together([
+    stoodRests(state, norm, portion, span),
+    ...named.filter((one) => one !== norm).map((one) => stoodRests(state, one, isIn(one) ? portion : null, span)),
   ]);
 }
 

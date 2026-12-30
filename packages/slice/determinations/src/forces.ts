@@ -1,11 +1,13 @@
 // What bounds the norms by which another binds an office on the day of an act, and what of that was changed since a look:
 // told so closely that nothing counts by which the answer can't have been another for a while. A look pins what stood then,
 // since what was withdrawn or ended since is told of by no read; what stands now is read anew beside it.
+import { type PortionPath, portionRelation } from "@civicsmith/found-passages";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { daysToAsk } from "@civicsmith/substrate-norm-binding";
 import {
   inForceTurns,
   knownThroughOf,
+  type Norm,
   type NormId,
   normOf,
   type Relation,
@@ -40,7 +42,7 @@ const isSeveral = (day: ActDay): boolean => day !== "undated" && day.first !== d
  *  place in a list that such days make moves with each record. */
 function turningDates({ given: { norms, whole } }: State, norm: NormId, path: Portion, day: ActDay): readonly string[] {
   if (day === "undated" || !isSeveral(day)) return datesOf(day);
-  const turns = inForceTurns(norms, whole(), { norm, path: path as Parameters<typeof inForceTurns>[2]["path"] });
+  const turns = inForceTurns(norms, whole(), { norm, path: path as PortionPath | null });
   return daysToAsk(day, turns.ok ? [turns.value] : []);
 }
 /** The events by which a norm's own period begins and ends. */
@@ -51,12 +53,22 @@ function periodEvents(state: State, norm: NormId, ctx: CallContext): readonly st
   return [start, end].flatMap((bound) => (bound.stated && "event" in bound ? [bound.event] : []));
 }
 
+/** The kinds of norm that are laws, whose sections are numbered apart: "5.1" isn't in "5". */
+const LAWS: readonly Norm["kind"][] = ["statute", "regulation", "ordinance"];
+/** Whether what is done to a portion of a norm, or, for `null`, to the whole of it, is done to the one at `path` too: to
+ *  one that holds it, or lies in it, or of which the numbering doesn't say; and never to one beside it. */
+// canon:xhmky6 — Portion, of an instrument
+export function reaching({ given: { norms, whole } }: State, norm: string, path: Portion): (other: Portion) => boolean {
+  if (path === null) return (other) => other === null;
+  const held = normOf(norms, whole(), norm as NormId);
+  const isLaw = held.ok && LAWS.includes(held.value.kind);
+  return (other) => other === null || portionRelation(path as PortionPath, other as PortionPath, isLaw) !== "apart";
+}
 /** The standing temporal relations that act on a version, or on the portion of it. */
 export function actingOn(state: State, norm: NormId, path: Portion, ctx: CallContext): readonly Relation[] {
   const relations = relationsAt(state.given.norms, ctx, norm, "temporal");
-  return (relations.ok ? relations.value : []).filter(
-    ({ to }) => to.norm === norm && (to.path === null || to.path === path),
-  );
+  const reaches = reaching(state, norm, path);
+  return (relations.ok ? relations.value : []).filter(({ to }) => to.norm === norm && reaches(to.path));
 }
 /** Both are read by the whole record's sight, for what is so. */
 export function ownOf(state: State, norm: NormId, path: Portion, day: ActDay): Own {

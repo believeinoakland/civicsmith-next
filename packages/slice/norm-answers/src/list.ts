@@ -13,6 +13,7 @@ import {
   type Norm,
   type NormId,
   normsOfKinds,
+  roleKinds,
   type VersionInForce,
 } from "@civicsmith/substrate-norms";
 import { type Line, type LineId, seededOffice } from "@civicsmith/substrate-organisations";
@@ -300,25 +301,36 @@ function displacedOn(state: State, within: CallContext | null, rule: Rule, date:
     : { answer: "undetermined", reason: { noVersionDecides: [on.by.norm] }, version: null };
 }
 /** Whether the portion itself was ended by a day, by the relations on it alone that count here, which no answer on the
- *  whole norm tells of; `null` where none did. One whose event has no day by what counts here leaves it undetermined. */
+ *  whole norm tells of; `null` where none did. One whose event has no day by what counts here leaves it undetermined. One
+ *  that moved it, or the whole, to another place ends nothing, nor does an end that may have come with the move: from
+ *  then on it isn't known here whether it stands. */
 // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
 function portionEnded(state: State, within: CallContext | null, rule: Rule, date: string): InForceAnswer | null {
   const { project, norm, portion } = rule;
   const read = portion === null ? null : boundsHeld(state, norm);
   const counts = (documents: readonly string[]) => allCount(state, within, project, documents);
-  const ends = (read?.ok ? read.value : []).flatMap(({ id, to, cites, effective }) => {
-    if (to.norm !== norm || to.path !== portion || effective === null || !counts(documentsIn(cites))) return [];
-    if (!("event" in effective)) return [{ id, first: effective.date, last: effective.date }];
+  const { renumbers, recodifies } = roleKinds(state.given.norms);
+  const all = (read?.ok ? read.value : []).flatMap(({ id, kind, to, cites, effective }) => {
+    const isMove = kind === renumbers || kind === recodifies;
+    if (to.norm !== norm || (to.path !== portion && !(isMove && to.path === null))) return [];
+    if (effective === null || !counts(documentsIn(cites))) return [];
+    if (!("event" in effective)) return [{ id, isMove, first: effective.date, last: effective.date }];
     const event = counts(eventDocuments(state, effective.event)) ? eventHeld(state, effective.event) : null;
     const when = event?.ok ? dateGiven(event.value) : null;
-    return [{ id, ...(when === null ? { first: null, last: null } : endsOf(when, when.zone)) }];
+    return [{ id, isMove, ...(when === null ? { first: null, last: null } : endsOf(when, when.zone)) }];
   });
-  const over = ends.find(({ last }) => last !== null && date >= last);
+  type Turn = (typeof all)[number];
+  const [moves, ends] = [all.filter(({ isMove }) => isMove), all.filter(({ isMove }) => !isMove)];
+  const isBefore = (one: Turn, other: Turn) => one.last !== null && other.first !== null && one.last < other.first;
+  const mayBeOne = (one: Turn, other: Turn) =>
+    (other.first !== null || other.last !== null) && !isBefore(one, other) && !isBefore(other, one);
+  const over = ends.find((one) => one.last !== null && date >= one.last && !moves.some((move) => mayBeOne(one, move)));
   if (over !== undefined)
     return { answer: "not_in_force", reason: { excludedBy: "end", boundBy: over.id }, version: null };
-  return ends.some(({ first }) => first === null || date >= first)
-    ? { answer: "undetermined", reason: { boundNotStated: "end" }, version: null }
-    : null;
+  const hasBegun = ({ first }: Turn) => first === null || date >= first;
+  const moved = moves.find(hasBegun);
+  if (moved !== undefined) return { answer: "undetermined", reason: { movedBy: moved.id }, version: null };
+  return ends.some(hasBegun) ? { answer: "undetermined", reason: { boundNotStated: "end" }, version: null } : null;
 }
 /** What a norm's own answer on a day comes to, by what counts here, for the office. Another version or an override that
  *  doesn't count here is as none, and so are what ended one and an override that doesn't hold for the office: the version
@@ -508,8 +520,9 @@ const dayBefore = (day: string): string =>
   new Date(Date.parse(`${day}T00:00:00Z`) - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 /** The days of an act on which it is asked how a rule stood for the office: whether it was in force, or overridden, may turn
  *  between the first and the last too, and so may whether a norm that overrides it binds the office (`daysToAsk`). Where
- *  there is one, the day before each is asked too: an adoption of it, whose start is no such day, only ever begins to bind,
- *  and so shows at the end of the stretch it falls in. They tell of what others may not see: none is kept, or told, nor how many there are. */
+ *  there is one, the day before each is asked too: an adoption of it, whose start is no such day, only ever begins to
+ *  bind, and so shows at the end of the stretch it falls in. They tell of what others may not see: none is kept or told,
+ *  nor how many there are. */
 // canon:84kats — An imprecise date is held as a band, graded, and never guessed
 // canon:2fvj3r — Expunging
 export function daysInForce(state: State, rule: Omit<Rule, "project">, days: Days): readonly string[] {
