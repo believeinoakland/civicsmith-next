@@ -15,7 +15,7 @@ export const INSTALL_SCREEN_WORDS = {
   "screen.install.purpose": { en: "Puts a Civicsmith of your team's own into your team's own Cloudflare account." },
   "screen.install.back": { en: "Back" },
   "screen.install.back-means": { en: "Goes back one page. Nothing you chose is lost." },
-  "screen.install.nothing-made": { en: "Nothing was created." },
+  "screen.install.nothing-made": { en: "Nothing was created or changed by this." },
   "screen.install.cloudflare-said": { en: "Cloudflare said:" },
   "screen.install.unreached": { en: "The installer didn't answer. Check that you are online, then try again." },
   "screen.install.release-refused": {
@@ -432,7 +432,7 @@ export const INSTALL_SCREEN_WORDS = {
     en: "A security scanner on your organization's own private network can't be connected yet.",
   },
   "screen.install.unbound.key_store": {
-    en: "Your team can't store an AI key in its Civicsmith yet. Members can still connect accounts of their own.",
+    en: "Your team can't store an AI key in its Civicsmith yet.",
   },
   "screen.install.unbound.declined": {
     en: "No AI, and no web search by a key, since you declined leave for the way to AI. An update can add it.",

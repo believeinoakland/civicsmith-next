@@ -73,7 +73,7 @@ function copySaid(flow: Flow, copy: Copy): View {
   const { name, address, version, finished, begun } = copy;
   const canGoOn = begun?.known === true && begun.value.do === "install";
   return layout(
-    "box",
+    "stack",
     layout(
       "sheet",
       row({
