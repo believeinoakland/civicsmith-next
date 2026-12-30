@@ -189,6 +189,8 @@ Then for money, once `run.ts --new-ledger` was run on this machine:
 
 **To begin with `gpt-6.2-sol`, a few items of a test at a time, on a new machine.** On 30 December 2026 the store's tests are of the gate before 34.1, whose rules this branch has: from this branch as it is, 38 of the 39 tests below are refused, since their marks differ. The commit before that change asks them as they stand, with this branch's `model.ts`:
 
+**Not by the older commit** (Arch #33, 30 December 2026). `9219165f1c`, named below, asks without the sentence on quotation marks that Bob added to the rules that day (harvest map item 1267), so its answers wouldn't count for the tests as they are now, and would have to be paid for again. First the tests to be asked are registered with gate 34.1 (`register.ts`, then the commands it prints) and confirmed by somebody else, which costs nothing; then the same commands are run from this branch's head.
+
 ```sh
 git fetch origin claude/ai-tests-answers
 git worktree add --detach ../ai-asks 9219165f1c && cd ../ai-asks
