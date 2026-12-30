@@ -25,6 +25,7 @@ import { heldSeen, heldWhole } from "./once.ts";
 import {
   type Carried,
   carriedHeld,
+  cureLaid,
   evidenceOf,
   isShownNoMore,
   outcomeRefused,
@@ -603,6 +604,25 @@ class Answering {
     if (isSeen) this.#waiting.push({ carried });
     else this.unseen = true;
   }
+  /** The determinations that an outcome names are ones that the case would state. */
+  #namesOf({ of }: Carried): void {
+    const named = of.kind === "success" ? null : subjectOf(this.state, of);
+    for (const its of [named?.breach, named?.curedBy]) if (its != null) this.#toState.add(its.determination);
+  }
+  /** What the case shows an outcome by, each once; none where it carries nothing that does, or for a success only the
+   *  team's own acts. */
+  // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+  // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
+  #shown({ of }: Carried, shownBy: readonly Evidence[]): readonly ShownBy[] {
+    const isOwnAct = (by: ShownBy): boolean =>
+      "to" in by && (by.to === "action" || (by.to === "timeline" && by.lane === "we_did"));
+    const isShowing = (by: ShownBy): boolean => !("notCarried" in by || (of.kind === "success" && isOwnAct(by)));
+    const each = (all: readonly Evidence[]): readonly ShownBy[] => [
+      ...new Map(this.stated.shownBy(all).map((by) => [JSON.stringify(by), by])).values(),
+    ];
+    const named = each(shownBy);
+    return named.some(isShowing) ? named : each(cureLaid(this.state, of)).filter(isShowing);
+  }
   #goes(one: Carried, showing: Showing, isSeen: () => boolean): void {
     const { state, stated } = this;
     const { carried } = one;
@@ -616,29 +636,30 @@ class Answering {
         const made = of === null ? null : this.#determining.of(of.determination);
         return made !== null && isMade(made) && of !== null && readsIn(made, of)?.waits === true;
       });
-      if (isStated === true)
-        for (const its of [named.breach, named.curedBy]) if (its !== null) this.#toState.add(its.determination);
-      if (isStated === true && isWaiting) this.#speaksOf(one);
+      if (isStated === true && isWaiting) {
+        this.#namesOf(one);
+        this.#speaksOf(one);
+      }
       if (isStated !== true || isWaiting) return;
     }
     const shownBy = outcomeShownBy(state, one.of);
     if (this.#isKept(one, shownBy, showing)) {
       this.unseen = true;
+      this.#namesOf(one);
       this.#speaksOf(one);
       return;
     }
+    const shown = this.#shown(one, shownBy);
+    // An act that only this outcome would bring isn't stated either: nothing in the case would say why it is there.
+    if (shown.length === 0) {
+      this.#uncarried.push(carried);
+      this.#speaksOf(one);
+      return;
+    }
+    this.#namesOf(one);
     const what = this.#what(one);
     const says = writtenIn(state, carried)("says");
     if (what === null || says === null || says.words === null) return;
-    const shown = [...new Map(stated.shownBy(shownBy).map((by) => [JSON.stringify(by), by])).values()];
-    // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
-    // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
-    const isOwnAct = (by: ShownBy): boolean =>
-      "to" in by && (by.to === "action" || (by.to === "timeline" && by.lane === "we_did"));
-    if (shown.every((by) => "notCarried" in by || (what.is === "success" && isOwnAct(by)))) {
-      this.#uncarried.push(carried);
-      return;
-    }
     this.#began("outcomes", says.drafted);
     this.#carried.push(carried);
     this.#outcomes.push({
