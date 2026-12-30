@@ -96,3 +96,24 @@ All technical, looked for in his rulings (harvest map §6, the old rulings and D
 | Change words that Bob approved (DEC-148)? | Only where the canon already differs or a step would be untrue: the photo step shorter, the set time left out, the screens of ground.md. The list goes to him with the walk |
 
 `ezwtwp`, who may be granted the editor by hand, is truly his, but nothing here waits for it and nobody asked for the editor: not raised.
+
+
+## 9. Read blind and changed as part A was built (30 December 2026)
+
+Read against the canon (`nedvj6`, `9c19n5`, the 23 wizards), DEC-148 as ground.md reports it, and the code of each screen. Each act was followed from the screen's own `draw`, declaration by declaration, to the `OPS` it presses (`acts2.py` here): **all 76 pairs that ground.md gives as there are there**, the plan's included. The three it calls missing are missing: the hunch on Timeline, `remind_me` on Matter, the key on Set up.
+
+| The paper | Changed to | Why |
+|---|---|---|
+| §3.5 A side trip starts by itself | The step stands with "Start it" and Next | `5j3f8a`, `tjp1gf`, `3vtepq` say "Optional … or skip": begun by itself, nobody reads that |
+| §3.2 With none open, lists projects "or the questions" | Projects are listed; for anything else it says where it is found and leads there | A list of questions or documents is a screen's work, and nobody asked for one in the dock |
+| §3 The walk held in the guide's closure | In the memory of the guide's panel, which ends with the session | Else the next to sign in would find it |
+| §6 `open` answers whether it could | It answers nothing | Nothing would do anything with it: a screen's id is held by its type, and a team's script by the server |
+| §6 The shell's two additions | A third: `onScreen` tells what the screen is about; and it is told of the page the interface was opened at | The guide can't know otherwise "what the member last had open"; found in the pictures: on a page opened by its address the guide said "This step is on another page" |
+| §6 The kit's `walked` | It takes a step's `words` in the dock | It drew a page's heading alone |
+| §1 Acts typed by `opRef` | Names, held by a test to the acts that `edge/words` has words for, which its own test holds to the real ops | `opRef` would make some 35 packages dependencies of this one |
+| §2 "Finished by 14 members" in the drawing | "Finished 14 times" | The count names nobody and counts times |
+| §2 A line on copying, "none yet" for the team's | Neither until part B | Nothing here makes one yet |
+| Set up: 16 steps | 12 | The first four are the installer's, and no screen here has them |
+| "As myself" (`g2jwjn`) | Left out | Neither ui/action nor slice/action offers the choice; `30y5b7` puts it in a member's own notes |
+| §7 C waits for A and P | The five are in A | They need nothing more than A gives |
+| Not in the paper | `fvygmn`, `7c01j6`: "or say in your own words why it stands"; `26zd6r`: "the rule it was under"; `6y940q`: no reply owed is said at the start; `hehpdr`, `dfs8d1`, `bgtmr9` | What the screens do; 990, 991, 995. Listed in `owed/ui-wizards.md` |

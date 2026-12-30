@@ -13,6 +13,9 @@ The action plan has its screen (`mfsxfm`, `ypnn56`; harvest map §6 item 1255): 
 
 - Decided by the session: a reminder is offered to those who take part in the project, not to whoever only sees an open one (`q6hw3s`).
 
+- **Another team's work** that a determination rests on is named on the matter's page: the team, its case, the edition, whether it is shown to be theirs, and the stake it declares (`hy2tqr`; notice nrt61pq9r).
+- Decided by the session: no press opens a form in the place of one that is open, so what was typed isn't lost (*tradeoff:* the open form is closed first); of a duty's times, one that is owed no more isn't offered.
+
 Still owed (`owed/ui-plans.md`): the link from Question, and "Help me write this".
 
 For the canon: `ui/matter` implements `mfsxfm`.

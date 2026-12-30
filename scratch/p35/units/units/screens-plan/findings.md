@@ -22,3 +22,11 @@ Found while mending
 9. An act to choose from was told without its published number, other party or larger event (`actPlain`), so two of one day read alike (`s4een1`).
 
 All nine are mended in the reader's commit. The two test files ran twice by the reader: 9 was found after the first run had begun, so that first run was needless.
+
+# Second blind reading (of d08f85235) and pictures
+1. History: an option's or scenario's earlier wording fell apart, a phrase to a line; and its addressee, duty, rule and question that the plan names no more read "somebody" or "a duty". Its dates' days, offer, requirement and hostile phase weren't told.
+2. Opening one text's form closed another's with what was typed; so did "Write it again", "Write it" and "Lay it out again".
+3. A duty's times: met and owed-no-more ones stood beside pending ones by day alone; undated ones were left out.
+4. "Add a matter" offered what is on the plan.
+5. Matter's page: another team's work wasn't named; who accepted it fell apart into lines.
+Accepted: a dependency date's reason is not listed by itself among words to remove, since the read gives no act for it; it goes with the act that wrote it.

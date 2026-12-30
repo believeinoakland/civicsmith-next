@@ -39,3 +39,9 @@
 03:37:22 ended: 13 of 31 passed; failed slice/case-checks
 03:42:12 slice/case-checks begins
 03:43:30 slice/case-checks once passed
+03:55:34 slice/case-checks check passed
+03:55:34 slice/case-preparation begins
+03:57:10 slice/case-preparation once passed
+04:03:07 slice/case-preparation check passed
+04:03:07 slice/determinations begins
+04:05:30 slice/determinations once passed
