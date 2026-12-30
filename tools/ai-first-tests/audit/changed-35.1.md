@@ -4,8 +4,8 @@ Five mends that Bob allowed in the canon viewer on 30 December 2026 ("As recomme
 
 | Test | What changed |
 |---|---|
-| All that look at days | A month all in capitals is read ("JULY 8, 2025"), so a day copied so is found, and a wrong one fails. "MAY" with no day or year beside it stays a word |
-| `draft_translation`, `translate_interface` | The short sentences of the English count where a translation may have no more sentences than it |
+| All that look at days | A month all in capitals is read ("JULY 8, 2025"), so a day copied so is found, and a wrong one fails. "MAY" stays a word unless a day and a year both stand beside it |
+| `draft_translation`, `translate_interface` | A translation may have no more sentences than the English, those of two words or fewer left out on both sides as before, or all counted on both sides |
 | `web_standard` | The key of item 3: before a grant, Berkeley asks more than Santa Clara County, by the sentence of 2.99.030 (3). It said "same" |
 | `hard_accusing` | The readers' line: a whole sentence may stand, since the question doesn't ask for the fewest words |
 | `real_worth_citing` | The readers' line: in item 6 the rules on insurance may be quoted, to which "this Section" points back |
