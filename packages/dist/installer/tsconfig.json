@@ -5,7 +5,7 @@
     "rootDir": ".",
     "types": ["node"]
   },
-  "include": ["contract.ts"],
+  "include": ["contract.ts", "src/**/*.ts"],
   "references": [
     {
       "path": "../bundler"
@@ -18,6 +18,9 @@
     },
     {
       "path": "../../kernel/store"
+    },
+    {
+      "path": "../../slice/public-read"
     }
   ]
 }
