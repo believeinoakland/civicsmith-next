@@ -50,7 +50,7 @@ In each package's folder first the files named, by `pnpm -w once test/<file>`; t
 | 12 | slice/question-reading | none (test/workers/support.ts changed) |
 | 13 | slice/steps | free-words.test.ts |
 | 13a | slice/case-drafts | free-words.test.ts |
-| 13b | slice/review-copies | the test file that runs removing.cases.ts |
+| 13b | slice/review-copies | review-copies.test.ts |
 | 14 | slice/citing | kept.test.ts, free-words.test.ts |
 | 15 | slice/understanding | kept.test.ts, free-words.test.ts |
 | 16 | slice/project-stances | kept.test.ts |
