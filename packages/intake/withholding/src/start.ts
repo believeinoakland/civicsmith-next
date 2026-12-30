@@ -5,13 +5,14 @@ import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { arm, registerConsumer } from "@civicsmith/kernel-scheduler";
+import { registerWordsForgetter } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { clearConsumer } from "./clearing.ts";
 import { handRun, limitedRun, openRun, shareRun } from "./confiding.ts";
 import * as D from "./declare.ts";
 import { producer } from "./items.ts";
 import { limitRun } from "./limiting.ts";
-import { approveRun, flagRun, passOverRun, redactionsRun, redactRun } from "./redacting.ts";
+import { approveRun, flagRun, forgetFlagWords, passOverRun, redactionsRun, redactRun } from "./redacting.ts";
 import { expungeRun } from "./removing.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
@@ -24,6 +25,7 @@ export const startWithholding: typeof C.startWithholding = (start) => {
   const registrations: readonly (readonly [string, () => Registered])[] = [
     ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, clearConsumer(state))],
+    ["kernel/work", () => registerWordsForgetter(start.work, forgetFlagWords(state))],
   ];
   for (const [name, register] of registrations) {
     const done = register();

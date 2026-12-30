@@ -145,12 +145,10 @@ export type RegistrationRefused = "registration_refused";
 /** Takes what the core is given; registers the norm bundle's checks with the record (only the core's own acts write
  *  one, a declaration is never revised, and a norm is superseded at most once), `FACT_ID` as a row kind (a call holds a
  *  fact only while it may see its norms and its passage's document, a restriction included), what the file `norm.json`
- *  names (every passage and event it rests on, the norm it supersedes and the inquiry it was declared from: the record
- *  gives the file only to a call that sees them all, and the core only to one that may read the norm's text and see its
- *  proposal), and the reader of the projects a hold on which covers a norm (those whose confidential material it was
- *  captured from, released since or not; none for any other norm); provides every op below; and returns the handle,
- *  open for the layers' kinds. Called once, at startup, before the layers and `substrate/norm-binding`
- *  start. */
+ *  names (the record gives it only to a call that sees all of that), and the reader of the projects a hold on which
+ *  covers a norm (those whose confidential material it was captured from, released since or not; none for any other
+ *  norm); provides every op below; and returns the handle, open for the layers' kinds. Called once, at startup, before
+ *  the layers and `substrate/norm-binding` start. */
 // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
 // canon:w039b7 — A norm is superseded by at most one norm
 // canon:3ztqd4 — Each fact has one owner, and the one-owner rule is a check at the record's gate
@@ -1113,8 +1111,7 @@ export type OverrideHeld = {
 };
 
 /** Takes the handle, the context, a norm, a path and a date, and answers every standing override of that portion the
- *  call may see, oldest first, whether or not it displaces it then. For a package that keeps an answer of `inForce`,
- *  which may have been another for a while. */
+ *  call may see, oldest first, whether or not it displaces it then. */
 // canon:7twzkr — The in-force read writes nothing
 export const overridesAt: (
   norms: Norms,
@@ -1200,11 +1197,13 @@ export const knownThroughOf: (
   norm: NormId,
 ) => Outcome<readonly KnownThrough[], NormUnknown> = reads.knownThroughOf;
 
-/** Why an in-force answer is what it is: for in force, the period that covers the date or the known-through record; for
- *  not in force, the stated bound that excludes the date; for overridden, the overriding norm and portion; for
+/** Why an in-force answer is what it is: for in force, the period that covers the date or the known-through record;
+ *  for not in force, the stated bound that excludes the date; for overridden, the overriding norm and portion; for
  *  undetermined, the bound not stated, the bounding event with no date (one put off, until its new day is known, or
- *  canceled), the two versions that both cover the date, no version deciding, the text not held, or a date past a
- *  codifier's current-through date with no later version held. */
+ *  canceled), the relation by which the law asked of was renumbered or moved by then, or may have been (it goes on at
+ *  the relation's `from`, so neither that nor an end that comes with it makes it "not in force"), the two versions
+ *  that both cover the date, no version deciding, the text not held, or a date past a codifier's current-through date
+ *  with no later version held. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:z17m3g — "In force on this date?" has four answers, each with its reason
 // canon:zdjt3n — "Not in force" is answered only when a stated bound excludes the date
@@ -1219,6 +1218,7 @@ export type InForceReason =
   | { readonly overriddenBy: { readonly norm: NormId; readonly path: PortionPath } }
   | { readonly boundNotStated: "start" | "end" }
   | { readonly eventUndated: EventId }
+  | { readonly movedBy: FactId }
   | { readonly versionsCover: readonly NormId[] }
   | { readonly noVersionDecides: readonly NormId[] }
   | { readonly textNotHeld: HeldState }
@@ -1464,12 +1464,13 @@ export type TextsRead = {
  *  until then no document is known by its text, and no mark is kept. */
 export const registerTextsRead: (norms: Norms, texts: TextsRead) => Outcome<true, SlotClosed> = marks.registerTextsRead;
 
-/** How a norm stands on a date, whoever may see it: its kind, who declared it, the documents its text is in, each once,
- *  in the text's order (none where its text isn't held; one no longer held is left out), and the norm that supersedes
- *  it. `ended` is whether the latest day on which its stated end, or an adopted relation that ends the whole of it, may
- *  leave it in force is before the date: `versionInForce`'s answer by the end, given also where the start excludes the
- *  date. It is `false` where no end is stated, or only by a document no longer held; where the event it ends by gives
- *  no date; within an end known only as a band; and where its text isn't held. */
+/** How a norm stands on a date, whoever may see it: its kind, who declared it, the documents its text is in, each
+ *  once, in the text's order (none where its text isn't held; one no longer held is left out), and the norm that
+ *  supersedes it. `ended` is whether the latest day on which its stated end, or an amendment or repeal of the whole
+ *  of it (none that comes with a move), may leave it in force is before the date: `versionInForce`'s answer by the
+ *  end, given also where the start excludes the date. It is `false` where no end is stated, or only by a document no
+ *  longer held; where the event it ends by gives no date; within an end known only as a band; and where its text
+ *  isn't held. */
 // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
 // canon:zdjt3n — "Not in force" is answered only when a stated bound excludes the date
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member

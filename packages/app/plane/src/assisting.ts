@@ -16,7 +16,7 @@ import { type CallContext, type Ops, registerAssistantGate } from "@civicsmith/k
 import { type Provenance, registerActReader } from "@civicsmith/kernel-provenance";
 import { heldAndVisible, originalsGone, type RecordHold } from "@civicsmith/kernel-record";
 import type { Clock } from "@civicsmith/kernel-store";
-import { registerRoute, type WorkKernel } from "@civicsmith/kernel-work";
+import { registerRoute, registerRunReads, type WorkKernel } from "@civicsmith/kernel-work";
 import { correspondence, createAction } from "@civicsmith/slice-action";
 import { ACTION_WORK, askAboutAction, clocks, readAction } from "@civicsmith/slice-action-dates";
 import { actionOf, type HeldActions } from "@civicsmith/slice-action-keeping";
@@ -32,6 +32,7 @@ import {
   replyRuns,
   runMandate,
   runMember,
+  runReads,
   runSeen,
   runsUnderLens,
   standingReading,
@@ -457,6 +458,8 @@ export const assistantReaders = (assistant: Assistant, given: Beneath) =>
     // canon:kh3511 — The assistant's fences are admission rules on its caller class, stated once in the kernel
     () => registerAssistantGate(given.ops, assistantGate(assistant)),
     () => registerRoute(given.work, assistantRoute(assistant)),
+    // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+    () => registerRunReads(given.work, runReads(assistant)),
     () => registerStandingReader(given.standing, standingReading(assistant)),
     () => registerReplyRuns(given.planReplies, replyRuns(assistant)),
     // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld

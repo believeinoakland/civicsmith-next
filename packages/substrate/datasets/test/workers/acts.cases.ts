@@ -299,7 +299,7 @@ export const Cases = casesObject({
       const calculation = "CALC-2026-0001" as Id<string>;
       w.fakes.calculations.set(calculation, ({ caller }) => caller !== actor("bo"));
       const grade = { scale: "capture", letter: "B" } as const;
-      const measured = [{ calculation, when: day("2026-02-05"), grade, current: true }] as never;
+      const measured = [{ calculation, when: day("2026-02-05"), grade, current: true, meets: true }] as never;
       w.fakes.evidence.read = (_ctx, ask) => ({
         ok: true,
         value: { evidence: "trigger" in ask && ask.trigger.ref === counted.award ? measured : [], removed: [] },

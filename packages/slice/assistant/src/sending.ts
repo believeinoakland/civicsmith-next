@@ -9,7 +9,7 @@ import type { ProposedAs } from "@civicsmith/slice-run-kinds";
 import { type AtWork, holdsBack, settlesCheck } from "./composed.ts";
 import { enters, stillAt } from "./entering.ts";
 import { carryOn, owe } from "./owed.ts";
-import { rest } from "./read.ts";
+import { lostFrom, rest } from "./read.ts";
 import type { Run } from "./runs.ts";
 import { leftOf, spend } from "./spent.ts";
 import { alone, runIn, type State } from "./state.ts";
@@ -106,7 +106,8 @@ async function looksFor(
     if (found !== null) return isTold ? found : { as: "not_known" };
     asked = nextOf(asked, answered.value);
   }
-  return "none";
+  // Its own words aren't given back to an AI that may no longer have all it read, so none may read alike though held.
+  return tool.proposes.free !== undefined && lostFrom(state, run) !== null ? "unasked" : "none";
 }
 /** What asks for the page after one, or `null` where nothing follows: by the position a page answers, or, where a whole
  *  page is a list alone, by the last id on it. */

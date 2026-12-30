@@ -1,7 +1,7 @@
 // The tables. No statement applies a call's sight, so every read does (`runs.ts`, `read.ts`). Every other row names its
 // run by `n`, since a run has a row before it has an id, and carries the project the run is over, by which a purge clears
-// it and a litigation hold covers it. What travels with a team's copy is `run`, `spent`, `draft` and `find` with its
-// words; a run that travels without its row of `work` had not ended, and reads as ended (`stands` of `runs.ts`).
+// it and a litigation hold covers it. What travels with a team's copy is `run`, `rests`, `spent`, `draft` and `find` with
+// its words; a run that travels without its row of `work` had not ended, and reads as ended (`stands` of `runs.ts`).
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 import { declareTable, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./values.ts";
@@ -34,7 +34,8 @@ const TRAVELS = { exportClass: "administrators_only" } as const;
 /** A run, what it was formed under and what it was allowed, for good; and its end, once it has one, which `move` alone
  *  writes. `run` is `null` until its credential has opened it. `shown` is the random name of the quote it was started
  *  by. `moved` is when it last moved. `cut_short` is 1 once it was ended as it was being opened, and 2 once the
- *  credential that had opened it is revoked too. `false_alarms` is what `Chosen.falseAlarms` said.
+ *  credential that had opened it is revoked too. `caller` is the name that its calls are made by, under which others keep
+ *  what it proposed, `null` until the first of them. `false_alarms` is what `Chosen.falseAlarms` said.
  *  Which account's setting or limit ended it stands with the answer it was at (`came`), and doesn't travel.
  *  `finished` numbers the runs in the order they ended. No word that was asked, read or answered stands here, nor an
  *  address. */
@@ -47,6 +48,12 @@ export const RUN = table(
     sql`CREATE INDEX ${t}_by_request ON ${t} (request)`,
   ],
   { ...TRAVELS, key: ["n"] },
+  (t) => [
+    sql`ALTER TABLE ${t} ADD COLUMN caller TEXT`,
+    // By that name `kernel/credentials` had each act until then.
+    sql`UPDATE ${t} SET caller = 'ai:' || credential WHERE credential IS NOT NULL`,
+    sql`CREATE INDEX ${t}_by_caller ON ${t} (caller)`,
+  ],
 );
 /** How far a run has come that has not ended, one row for each, which `move` alone writes as to its state. The row goes
  *  with the end. `answer` is the one it works toward. `stretch` names the live stretch, `begun` and `bearer_ends` its
@@ -92,8 +99,12 @@ export const PROPOSAL = table("proposal", (t) => [
   sql`CREATE TABLE ${t} (n INTEGER NOT NULL, answer INTEGER NOT NULL, id TEXT NOT NULL, project TEXT, op TEXT NOT NULL, state TEXT NOT NULL, held_as TEXT, held_id TEXT, code TEXT, at TEXT NOT NULL, PRIMARY KEY (n, id))`,
 ]);
 /** What the words of a use, of a find or what a proposal names are of (`WordsOf` of `slice/run-kinds`): a row for each
- *  thing, by which it is judged who may see them. `sort` is `document`, `thing` or `work`, with the project of the last.
- *  `at` is when it was read, or sent: what was read in a letter's file that gave way is told by that alone. */
+ *  thing, by which it is judged who may see them. `sort` is `document`, `thing` or `work`, with the project of the last in
+ *  `within`; of a document or a thing that another run had read, of whose words this one was told, `within` is that run's
+ *  number. The id of what was read in such a run's turn, given back, is that of no use of a tool: `turn/` and the run;
+ *  and that of what a package's request names is `request`. `at` is when it was read, or sent: what was read in a
+ *  letter's file that gave way is told by that alone. It travels, ids alone, since by it go who may see what a run
+ *  proposed, and what is removed once a document goes. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const RESTS = table(
   "rests",
@@ -101,7 +112,7 @@ export const RESTS = table(
     sql`CREATE TABLE ${t} (n INTEGER NOT NULL, answer INTEGER NOT NULL, role TEXT NOT NULL, id TEXT NOT NULL, project TEXT, sort TEXT NOT NULL, what TEXT NOT NULL, within TEXT NOT NULL, PRIMARY KEY (n, role, id, sort, what, within))`,
     sql`CREATE INDEX ${t}_by_what ON ${t} (what, sort)`,
   ],
-  {},
+  { ...TRAVELS, key: ["n", "role", "id", "sort", "what", "within"] },
   // What was kept before there was an instant counts as read before any.
   (t) => [sql`ALTER TABLE ${t} ADD COLUMN at TEXT NOT NULL DEFAULT '1970-01-01T00:00:00.000Z'`],
 );

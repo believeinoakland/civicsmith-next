@@ -3,7 +3,7 @@
 // beside it, or above it, what the whole is of.
 
 import type { JsonValue } from "@civicsmith/kernel-grammar";
-import { keysOf } from "./figures.ts";
+import { isAmong, keysOf } from "./figures.ts";
 import { formed, plainly, wordsOf } from "./form.ts";
 import type { WordLists } from "./lists/index.ts";
 import { parsed, type Token } from "./parsed.ts";
@@ -297,7 +297,11 @@ export function told(tokens: readonly Token[], cells: readonly ReadCell[], lists
       const kind = kindOf(number.stem);
       const alike = fits.filter(({ keys }) => [...keys].some((key) => kindOf(key) === kind));
       const has = ({ keys }: ReadCell): boolean =>
-        number.number?.is === "figure" ? number.number.keys.every((key) => keys.has(key)) : keys.has(number.stem);
+        number.number?.is === "figure"
+          ? number.number.keys.every((key) => keys.has(key))
+          : number.number === null
+            ? keys.has(number.stem)
+            : isAmong(keys, number.number);
       // "The payment" of an amount and a tax is the amount: a field that is named otherwise is told of by its name.
       const isUnsaid = (stem: string): boolean =>
         !generic.has(stem) && !its.some((one) => one.stem === stem) && !alike.every(({ path }) => path.has(stem));

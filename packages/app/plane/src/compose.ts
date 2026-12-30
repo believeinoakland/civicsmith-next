@@ -224,7 +224,7 @@ import {
   registerHoldCheck,
   writesSoFar,
 } from "@civicsmith/kernel-store";
-import { registerRoute, registerRunQuestions } from "@civicsmith/kernel-work";
+import { registerRoute, registerRunQuestions, wordsForgetters } from "@civicsmith/kernel-work";
 import { ACTION_ITEMS, ACTION_PACKAGE, actionKindReader, startActions } from "@civicsmith/slice-action";
 import {
   ACTION_DATES_ITEMS,
@@ -1332,6 +1332,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...documents,
       record: recordOf(WITHHOLDING_PACKAGE),
       items: itemsOf(WITHHOLDING_PACKAGE, WITHHOLDING_ITEMS),
+      work: workOf(WITHHOLDING_PACKAGE, []),
       attesting,
       gathering,
       reviewing,
@@ -2810,6 +2811,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         (ctx, project, ask) => analysisWorkStands(analysisProposals, ctx, project, ask),
         plannedOf(plans),
       ),
+      wordsForgetters: () => wordsForgetters(bound.work),
     }),
   );
   assistantMade = assistant;

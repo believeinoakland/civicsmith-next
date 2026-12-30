@@ -66,7 +66,7 @@ import {
 } from "./parts.ts";
 import { documentsFound, type Finds } from "./picking.ts";
 import type { PiecesRead, With } from "./seen.ts";
-import { acts, asksToDiffer } from "./settling.ts";
+import { acts, asksToDiffer, recommendedAside } from "./settling.ts";
 import { unseenConflict } from "./unseen.ts";
 
 export type Candidate = Answer<"readCandidate">;
@@ -463,6 +463,8 @@ function standing(view: TensionView, candidate: Candidate): View {
             space,
             joined(waitsFor.map((one) => projectNamed(one, standingsIn(view)))),
           ),
+      // While the page asks how the two differ they stand there.
+      asksToDiffer(candidate) ? null : recommendedAside(candidate),
     ),
     { means: "screen.contradiction.stands-means" },
   );

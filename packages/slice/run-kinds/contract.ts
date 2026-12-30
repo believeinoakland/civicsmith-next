@@ -23,7 +23,7 @@ import type { AiPart } from "@civicsmith/found-ai-gate";
 import type { RunContext } from "@civicsmith/kernel-credentials";
 import type { Id, JsonValue, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { Nature, Op, RunId } from "@civicsmith/kernel-ops";
-import type { WorkKind, WorkProposalId } from "@civicsmith/kernel-work";
+import type { FreeWords, WorkKind, WorkProposalId } from "@civicsmith/kernel-work";
 import type { ReadInRun } from "@civicsmith/slice-answer-check";
 import type { LookGiven } from "@civicsmith/slice-looks";
 import { ASKED_PARTS as ASKED_PARTSImpl, PART_USES as PART_USESImpl, runKind as runKindImpl } from "./src/kinds.ts";
@@ -121,7 +121,10 @@ export type ProposedAs =
  *    own fields, with no example that states what may not be so. `byAi` puts the AI that answered, by its id and its
  *    model, in place of whatever it wrote where the op takes who proposes: an AI isn't asked which it is. `ofAsk` puts
  *    what the work was asked for, by what was asked, in place of whatever the AI wrote, where the op receives work for
- *    one thing alone, such as a plan: so no run proposes for another.
+ *    one thing alone, such as a plan: so no run proposes for another. `free` is the owner's own constant that says where the
+ *    AI's own words stand in what is proposed (`FreeWords` of `kernel/work`, and the rule of its head): by it a proposal
+ *    that is those words is counted to whoever may see all that they rest on alone. It is left out for an owner that tells
+ *    them still by what the proposal names.
  *
  *  `parts` are those whose steps are offered it, `null` for every part that has its use, and none for one that comes with
  *  its work alone: a tool is told to an AI at
@@ -169,6 +172,7 @@ type ProposesOf = {
   readonly byAi?: (sent: JsonValue, by: { readonly function: string; readonly version: string }) => JsonValue;
   readonly ofAsk?: (sent: JsonValue, ask: JsonValue) => JsonValue;
   readonly worded?: string;
+  readonly free?: FreeWords;
   readonly names: (sent: JsonValue) => WordsOf;
   readonly open: {
     readonly op: OpOf<"look">;

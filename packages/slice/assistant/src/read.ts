@@ -1,13 +1,17 @@
 // What a run read and what its proposals name, kept beside each as the ids it is of, and judged anew at every showing and
 // in every count by the call's own sight (rule: what a call may see of a run). The ids stand apart from the words, which
 // they outlive.
+//
+// What a run was told of another run, in a turn of a conversation given back or by a look at what that one proposed, may
+// tell of anything that one had read. So the ids of that stand among what this run read too, each marked by the run it
+// was read in and with the instant at which that one read it.
 import type { Bound } from "@civicsmith/fleet-agent";
 import { documentFacts } from "@civicsmith/intake-capture";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext, OpName, RunId } from "@civicsmith/kernel-ops";
 import { readBefore } from "@civicsmith/kernel-passages";
 import { originalsOf } from "@civicsmith/kernel-record";
-import { sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { ReadInRun } from "@civicsmith/slice-answer-check";
 import { gate, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import type { WordsOf } from "@civicsmith/slice-run-kinds";
@@ -15,6 +19,7 @@ import { overSeen, type Run } from "./runs.ts";
 import { spentBy } from "./spent.ts";
 import { runIn, type State } from "./state.ts";
 import { ANSWER, PROPOSAL, RESTS, RUN, USED } from "./tables.ts";
+import { proposes, toolNamed } from "./tools.ts";
 import { asText, orNothing } from "./values.ts";
 import { allWordsOf } from "./words.ts";
 
@@ -39,37 +44,82 @@ export function rest(
   of: WordsOf,
   read: Instant,
 ) {
-  const rows = [
-    ...of.documents.map((what) => ["document", what, ""]),
-    ...of.things.map((what) => ["thing", what, ""]),
-    ...of.work.map(({ project, what }) => ["work", what, project]),
-  ];
-  for (const [sort = "", what = "", within = ""] of rows)
-    runIn(
-      tx,
-      sql`INSERT INTO ${RESTS} (n, answer, role, id, project, sort, what, within, at) VALUES (${run.n}, ${answer}, ${at.role}, ${at.id}, ${run.project}, ${sort}, ${what}, ${within}, ${read}) ON CONFLICT DO NOTHING`,
-    );
+  restAs(tx, run, answer, at, [
+    ...of.documents.map((what) => ({ sort: "document", what, within: "", at: read }) as const),
+    ...of.things.map((what) => ({ sort: "thing", what, within: "", at: read }) as const),
+    ...of.work.map(({ project, what }) => ({ sort: "work", what, within: project, at: read }) as const),
+  ]);
 }
 
-/** What a use, a find or a proposal is of, with when that was read, and whether a document of it was read in a file that
+/** A thing that was read, as its row has it: `within` is the project of a piece of its work; and of a document or a thing
+ *  the number of the run it was read in, where that is another than the one whose row it is, else blank. */
+export type ReadRow = {
+  readonly sort: "document" | "thing" | "work";
+  readonly what: string;
+  readonly within: string;
+  readonly at: Instant;
+};
+const rowFrom = (row: Row): ReadRow => ({
+  sort: asText(row.sort) as ReadRow["sort"],
+  what: asText(row.what),
+  within: asText(row.within),
+  at: asText(row.at) as Instant,
+});
+/** Keeps such rows, each with its own instant; of two that are one, the earlier, since what was read first may be what
+ *  gave way. */
+export function restAs(
+  tx: Transaction,
+  run: Pick<Run, "n" | "project">,
+  answer: number,
+  { role, id }: At,
+  rows: readonly ReadRow[],
+) {
+  for (const { sort, what, within, at } of rows)
+    runIn(
+      tx,
+      sql`INSERT INTO ${RESTS} (n, answer, role, id, project, sort, what, within, at) VALUES (${run.n}, ${answer}, ${role}, ${id}, ${run.project}, ${sort}, ${what}, ${within}, ${at}) ON CONFLICT (n, role, id, sort, what, within) DO UPDATE SET at = min(at, excluded.at)`,
+    );
+}
+/** All that a run has read for any of its answers, with what it was told of other runs' reads. */
+export const rowsRead = (state: State, run: Pick<Run, "n">): readonly ReadRow[] =>
+  state
+    .rows(sql`SELECT sort, what, within, at FROM ${RESTS} WHERE n = ${run.n} AND role = 'read' ORDER BY rowid`)
+    .map(rowFrom);
+/** What rows are of, by which it is judged who may see them. */
+export const wordsOfRows = (rows: readonly ReadRow[]): WordsOf => {
+  const of = (sort: ReadRow["sort"]) => rows.filter((row) => row.sort === sort);
+  return {
+    documents: [...new Set(of("document").map(({ what }) => what as Id<string>))],
+    things: [...new Set(of("thing").map(({ what }) => what as Id<string>))],
+    work: of("work").map(({ what, within }) => ({ project: within as Id<string>, what })),
+  };
+};
+/** The documents, and the things too, that a run read itself, and wasn't only told of by what another had made of them. */
+export const readItself = (
+  { rows }: Pick<Rests, "rows">,
+  sorts: readonly ReadRow["sort"][] = ["document"],
+): readonly Id<string>[] =>
+  rows.filter(({ sort, within }) => sorts.includes(sort) && within === "").map(({ what }) => what as Id<string>);
+
+/** What a use, a find or a proposal is of, with each row of it, and whether a document of it was read in a file that
  *  gave way since: then its words are answered to nobody and given to no AI, whoever sees the document. */
-export type Rests = WordsOf & { readonly read: Instant; readonly old: boolean };
+export type Rests = WordsOf & { readonly rows: readonly ReadRow[]; readonly old: boolean };
 /** What each use, or each proposal, of an answer is of, by its id; one that names nothing is not among them. */
 export function restsOf(state: State, run: Pick<Run, "n">, answer: number, role: Role): ReadonlyMap<string, Rests> {
-  type Being = { documents: Id<string>[]; things: Id<string>[]; work: WordsOf["work"][number][] };
-  const by = new Map<string, Being & { read: Instant; old: boolean }>();
+  const by = new Map<string, ReadRow[]>();
   for (const row of state.rows(
     sql`SELECT id, sort, what, within, at FROM ${RESTS} WHERE n = ${run.n} AND answer = ${answer} AND role = ${role}`,
   )) {
-    const read = asText(row.at) as Instant;
-    const of = by.get(asText(row.id)) ?? { documents: [], things: [], work: [], read, old: false };
-    by.set(asText(row.id), of);
-    if (row.sort === "document" && isOld(state, asText(row.what), read)) of.old = true;
-    if (row.sort === "work") of.work.push({ project: asText(row.within) as Id<string>, what: asText(row.what) });
-    else (row.sort === "document" ? of.documents : of.things).push(asText(row.what) as Id<string>);
+    const rows = by.get(asText(row.id)) ?? [];
+    rows.push(rowFrom(row));
+    by.set(asText(row.id), rows);
   }
-  return by;
+  return new Map([...by].map(([id, rows]) => [id, { ...wordsOfRows(rows), rows, old: rows.some(isOldRow(state)) }]));
 }
+const isOldRow =
+  (state: State) =>
+  ({ sort, what, at }: ReadRow): boolean =>
+    sort === "document" && isOld(state, what, at);
 
 /** What a run read toward an answer, as the check goes by it, of the uses that `keeps` lets stand: nothing of the open web. */
 // canon:ej0xnp — The assistant answers only from what the team holds
@@ -89,7 +139,14 @@ export function readingsOf(
   );
   return allWordsOf(state, run, answer, "used").flatMap(({ id, value }) =>
     reads.has(id) && keeps(id)
-      ? [{ documents: rests.get(id)?.documents ?? [], own: value.own, answered: value.answer, looked: value.looked }]
+      ? [
+          {
+            documents: readItself(rests.get(id) ?? { rows: [] }),
+            own: value.own,
+            answered: value.answer,
+            looked: value.looked,
+          },
+        ]
       : [],
   );
 }
@@ -123,6 +180,44 @@ export function seeing(state: State, ctx: CallContext, run: Run): (of: WordsOf |
     }
     return thingSeen([...of.documents, ...of.things]) && of.work.every(workSeen);
   };
+}
+
+/** Whether a project's work that was read is open to the context's own sight, which may be a project's and not its
+ *  caller's. */
+export const isWorkOpen = ({ sight: { projects } }: CallContext, { work }: Pick<WordsOf, "work">): boolean =>
+  work.every(({ project }) => projects === "all" || (projects as readonly string[]).includes(project));
+
+/** All that a run had read, as one call may see it: from which instant on it had read something that the call may not see,
+ *  the blank one where that is what the run is over; and from which something in a file that gave way since. `null` for
+ *  none. */
+export type Had = { readonly rows: readonly ReadRow[]; readonly unseen: string | null; readonly old: string | null };
+const firstOf = (rows: readonly ReadRow[]): string | null =>
+  rows.reduce<string | null>((first, { at }) => (first === null || at < first ? at : first), null);
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export function hadRead(state: State, ctx: CallContext, run: Run): Had {
+  const rows = rowsRead(state, run);
+  const sees = seeing(state, ctx, run);
+  const isSeen = (of: WordsOf): boolean => sees(of) && isWorkOpen(ctx, of);
+  const { project } = run;
+  const isOverSeen = sees(undefined) && (project === null || isWorkOpen(ctx, { work: [{ project, what: project }] }));
+  // Asked once of all, and one by one only where something isn't seen.
+  const unseen = !isOverSeen
+    ? ""
+    : rows.length === 0 || isSeen(wordsOfRows(rows))
+      ? null
+      : firstOf(rows.filter((row) => !isSeen(wordsOfRows([row]))));
+  return { rows, unseen, old: firstOf(rows.filter(isOldRow(state))) };
+}
+/** Whether nothing that a run had read by an instant is out of the call's sight, or was read in a file that gave way. */
+export const isAllSeen = ({ unseen, old }: Pick<Had, "unseen" | "old">, at: string): boolean =>
+  (unseen === null || at < unseen) && (old === null || at < old);
+/** From which instant on a run had read something that its AI may not have any more: gone, limited since, kept from AI, or
+ *  read in a file that gave way. */
+// canon:hjk254 — The assistant never reads material under a keep-away limit
+export function lostFrom(state: State, run: Pick<Run, "n" | "project">): string | null {
+  const rows = rowsRead(state, run).filter(({ sort }) => sort === "document");
+  const may = aiMayHave(state, run, wordsOfRows(rows).documents);
+  return firstOf(rows.filter((row) => !may.has(row.what) || isOldRow(state)(row)));
 }
 
 /** The bounds that count what a run looked at and proposed, each of which a call is told of what it may see alone. */
@@ -160,13 +255,21 @@ export function counted(state: State, ctx: CallContext, run: Run, answer: number
     .rows(sql`SELECT id, use, state, pages FROM ${USED} WHERE n = ${run.n} AND answer = ${answer}`)
     .filter((row) => (COUNTS as readonly string[]).includes(asText(row.state)));
   const unseen = new Set(uses.map(({ id }) => asText(id)).filter((id) => !sees(read.get(id))));
-  const old = new Set([...read].flatMap(([id, one]) => (one.old ? [id] : [])));
+  const old = new Set(uses.map(({ id }) => asText(id)).filter((id) => read.get(id)?.old === true));
   const looks = uses.filter((row) => row.use === "read" && !unseen.has(asText(row.id)));
+  // A proposal that is an AI's own words is none to whoever may not see all that these rest on.
+  let had: Had | null = null;
+  const isTold = (row: Row): boolean => {
+    const tool = toolNamed(state.given.tools, asText(row.op));
+    if (tool === null || !proposes(tool) || (tool.proposes.free?.whole.length ?? 0) === 0) return true;
+    had ??= hadRead(state, ctx, run);
+    return isAllSeen(had, asText(row.at));
+  };
   const proposals = state
     .rows(
-      sql`SELECT id, op, state, held_as, held_id FROM ${PROPOSAL} WHERE n = ${run.n} AND answer = ${answer} AND state != 'refused' ORDER BY rowid`,
+      sql`SELECT id, op, state, held_as, held_id, at FROM ${PROPOSAL} WHERE n = ${run.n} AND answer = ${answer} AND state != 'refused' ORDER BY rowid`,
     )
-    .filter((row) => sees(names.get(asText(row.id))))
+    .filter((row) => sees(names.get(asText(row.id))) && isTold(row))
     .map((row) => {
       const held = orNothing(row.held_id, asText);
       return {
@@ -228,6 +331,18 @@ export function webIsOld(state: State, run: Pick<Run, "n">): boolean {
 /** Under which name it is kept up to which file of a letter what the web had of it went. */
 export const webGoneOf = (document: string): string => `web/${document}`;
 
+/** Every run that had read a document, or was told what one that had read it made of it, with when it first was; with
+ *  `until`, that had read it no later than then. One that came with a team's copy is among them. */
+export const runsOver = (
+  state: State,
+  document: string,
+  until: Instant | null,
+): readonly { readonly n: number; readonly from: Instant }[] =>
+  state
+    .rows(
+      sql`SELECT n, min(at) AS first FROM ${RESTS} WHERE what = ${document} AND sort = 'document' AND role = 'read' AND (${until} IS NULL OR at <= ${until}) GROUP BY n ORDER BY n`,
+    )
+    .map((row) => ({ n: Number(row.n), from: asText(row.first) as Instant }));
 /** Every answer of a run that had read a document, or proposed something that names it, for whoever removes it; or those
  *  that had read it no later than an instant, at which a file of it gave way. */
 export const answersOver = (

@@ -1,10 +1,11 @@
 // What was in force on a date: each version read against its stated period, the events that bound it, the adopted
-// temporal relations that end it, the captures its start rests on, a member's known-through record, a codifier's
-// current-through date and the overrides of a portion; and an instrument's versions read together, two that both
-// cover the date answered undetermined, naming both. Writes nothing. Dates are compared as local days, each bound in
-// its own zone; an imprecise bound is read as its band of days and never guessed.
+// temporal relations that end it or move it to another place, the captures its start rests on, a member's known-
+// through record, a codifier's current-through date and the overrides of a portion; and an instrument's versions read
+// together, two that both cover the date answered undetermined, naming both. Writes nothing. Dates are compared as
+// local days, each bound in its own zone; an imprecise bound is read as its band of days and never guessed.
 import type { DateTime } from "@civicsmith/found-civil-time";
 import { type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
+import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
@@ -69,10 +70,17 @@ const notWithdrawn = (state: NormsState, id: unknown) =>
   state.rows(sql`SELECT fact FROM ${WITHDRAWAL} WHERE fact = ${text(id)}`).length === 0;
 
 /** A temporal relation's end of a version: the band of last days it may leave the version in force (`first` the
- *  earliest, `last` the latest, `null` where the band is open), or the event with no date it rests on. */
+ *  earliest, `last` the latest, `null` where the band is open), or the event with no date it rests on. One that `moves` it
+ *  ends nothing: the version goes on at another place, and from then on it can't be told here whether it stands. */
 type RelationEnd =
-  | { readonly id: string; readonly first: string | null; readonly last: string | null }
+  | { readonly id: string; readonly moves: boolean; readonly first: string | null; readonly last: string | null }
   | { readonly id: string; readonly undated: EventId };
+
+/** Whether a relation is of a kind that moves a law to another place and ends nothing. */
+function isMove(state: NormsState, row: Row): boolean {
+  const role = state.kindInfo.get(text(row.kind) as RelationshipKindName)?.role;
+  return role === "renumbers" || role === "recodifies";
+}
 
 const dayBefore = (day: string | null): string | null => (day === null ? null : addDays(day, -1));
 
@@ -89,15 +97,15 @@ function relationEnds(state: NormsState, ctx: Asker, norm: string, path: string 
     const toPath = textOrNull(row.to_path);
     if (toPath !== null && toPath !== path) continue;
     if (!notWithdrawn(state, row.id) || !relationSeen(state, ctx, row)) continue;
-    const id = text(row.id);
+    const [id, moves] = [text(row.id), isMove(state, row)];
     const effective = row.effective === null ? null : json<{ date?: string; event?: EventId }>(row.effective);
     if (effective?.date !== undefined) {
       const last = addDays(effective.date, -1);
-      out.push({ id, first: last, last });
+      out.push({ id, moves, first: last, last });
     } else if (effective?.event !== undefined) {
       const days = eventDays(state, ctx, effective.event);
       if (days === null || (days.earliest === null && days.latest === null)) out.push({ id, undated: effective.event });
-      else out.push({ id, first: dayBefore(days.earliest), last: dayBefore(days.latest) });
+      else out.push({ id, moves, first: dayBefore(days.earliest), last: dayBefore(days.latest) });
     }
   }
   return out;
@@ -106,7 +114,8 @@ function relationEnds(state: NormsState, ctx: Asker, norm: string, path: string 
 /** What ends a version, or a portion of it: its period's end as read, the relations that end it, and over both the band
  *  of last days they may leave it in force (`first` the earliest, `last` the latest, `null` where none is known), whether
  *  one of them is a band with no earliest day, so that it may have ended on any day before (`open`), and the relation
- *  that gives the latest, `null` where the period's end does. */
+ *  that gives the latest, `null` where the period's end does. A move gives a first day and never a last; nor does an end
+ *  that may come with a move, since a law that is recodified is repealed where it stood on the day it goes on elsewhere. */
 type Ending = {
   readonly stated: Read;
   readonly relations: readonly RelationEnd[];
@@ -121,13 +130,24 @@ type Ending = {
 function endingOf(state: NormsState, ctx: Asker, row: Row, path: string | null): Ending {
   const stated = readBound(state, ctx, boundSeen(state, ctx, json<PeriodHeld>(row.period).end, madeAt(row)));
   const relations = relationEnds(state, ctx, text(row.id), path);
-  let last: string | null = "days" in stated ? stated.days.latest : null;
+  /** Whether an end, by the band of its last days, may be that of a move. */
+  const isOfMove = (from: string | null, to: string | null): boolean =>
+    relations.some(
+      (one) =>
+        "first" in one &&
+        one.moves &&
+        (from === null || one.last === null || from <= one.last) &&
+        (to === null || one.first === null || one.first <= to),
+    );
+  // A source may give as its last day the very day of the move.
+  const isMoved = "days" in stated && isOfMove(dayBefore(stated.days.earliest), stated.days.latest);
+  let last: string | null = "days" in stated && !isMoved ? stated.days.latest : null;
   let first: string | null = "days" in stated ? stated.days.earliest : null;
   let open = "days" in stated && first === null;
   let boundBy: string | null = null;
   for (const one of relations)
     if ("first" in one) {
-      if (one.last !== null && (last === null || one.last < last)) {
+      if (one.last !== null && (last === null || one.last < last) && !isOfMove(one.first, one.last)) {
         last = one.last;
         boundBy = one.id;
       }
@@ -244,6 +264,8 @@ function boundedAt(state: NormsState, ctx: CallContext, row: Row, path: string |
   if (answer === null && undatedEnd !== undefined && "undated" in undatedEnd)
     answer = decided("undetermined", { eventUndated: undatedEnd.undated }, null);
   if (answer === null && "undated" in end) answer = decided("undetermined", { eventUndated: end.undated }, null);
+  const moved = ending.relations.find((one) => "first" in one && one.moves && (one.first === null || date > one.first));
+  if (answer === null && moved !== undefined) answer = decided("undetermined", { movedBy: moved.id as C.FactId }, null);
   if (answer === null && (ending.open || (first !== null && date > first)))
     answer = decided("undetermined", { boundNotStated: "end" }, null);
   if (answer === null && first === null) {
@@ -535,16 +557,22 @@ const answersAt = (
   });
 
 /** The one answer of an instrument's competing versions on a date, from each one's own. A version in force that holds
- *  no such portion doesn't decide of it: the portion may stand there unrecorded. */
+ *  no such portion doesn't decide of it: the portion may stand there unrecorded. `asked` is the version asked of, where
+ *  one is. */
 // canon:9zvv73 — Two versions that both cover a date are answered undetermined, naming both, and the later is not preferred
 // canon:2mgj7s — "Undetermined" is answered whenever a needed bound, an event's date or a single deciding version is missing
-function amongVersions(answers: readonly VersionAnswer[]): C.InForceAnswer {
+function amongVersions(answers: readonly VersionAnswer[], asked: string | null = null): C.InForceAnswer {
   const [only] = answers;
   if (answers.length === 1 && only !== undefined) return only.answer;
   const covering = answers.filter((one) => one.answer.answer === "in_force" || one.answer.answer === "overridden");
   const unsure = answers.filter((one) => one.answer.answer === "undetermined");
   const [one] = covering;
   if (covering.length === 1 && unsure.length === 0 && one?.holds) return one.answer;
+  // A law that was moved says so, though earlier versions of it are held, or nobody would learn where it went. Asked of
+  // another version, the answer names the one that was moved, since the relation alone doesn't.
+  const [open] = unsure;
+  if (covering.length === 0 && unsure.length === 1 && open?.id === asked && "movedBy" in open.answer.reason)
+    return open.answer;
   if (covering.length > 1) return decided("undetermined", { versionsCover: covering.map((v) => v.id) }, null);
   if (covering.length + unsure.length > 0)
     return decided("undetermined", { noVersionDecides: [...covering, ...unsure].map((v) => v.id) }, null);
@@ -602,7 +630,8 @@ export function inForceOf(
   const holding = path === null ? rows : rows.filter((row) => holdsPortion(state, ctx, row, path));
   if (path !== null && holding.length === 0) return refuse("portion_unknown");
   const competing = competingOf(rows);
-  const answer = amongVersions(answersAt(state, ctx, competing, path, holding, ask.date));
+  const asked = "norm" in ask ? ask.norm : null;
+  const answer = amongVersions(answersAt(state, ctx, competing, path, holding, ask.date), asked);
   return accept(withRemoved(state, ctx, () => bearingOn(state, ctx, competing, path, ask.date), answer));
 }
 

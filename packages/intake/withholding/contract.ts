@@ -97,6 +97,7 @@ import type {
   Randomness,
   Transaction,
 } from "@civicsmith/kernel-store";
+import type { FreeWords, WorkHold } from "@civicsmith/kernel-work";
 import type { Looks } from "@civicsmith/slice-looks";
 import {
   heldInConfidence as heldInConfidenceImpl,
@@ -132,6 +133,7 @@ import {
   removePassage as removePassageImpl,
 } from "./src/passages.ts";
 import { WITHHOLDING_READINGS as WITHHOLDING_READINGSImpl } from "./src/readings.ts";
+import { FLAG_FREE_WORDS as FLAG_FREE_WORDSImpl } from "./src/redacting.ts";
 import {
   registerDocumentForgetter as registerDocumentForgetterImpl,
   registerPublishedReader as registerPublishedReaderImpl,
@@ -169,8 +171,8 @@ export type WithholdingActs = Branded<object, "WithholdingActs">;
 export type KnownDemand = (kind: string) => boolean;
 
 /** What this package is given at startup: its store handle; its holds on ops, the record (of no bundle type, to read
- *  by), the scheduler and the catalog of what is put before members, bound with `WITHHOLDING_ITEMS`; the handles of
- *  provenance, attestations and the log of looks; the hold on the captured files (`fileHold` of
+ *  by), the scheduler and the catalog of what is put before members, bound with `WITHHOLDING_ITEMS`; its hold
+ *  on work, bound with no kind; the handles of provenance, attestations and the log of looks; the hold on the captured files (`fileHold` of
  *  `intake/captured-files`), capture's handle with its hold (`captureHold` of `intake/capture`), and the handles of
  *  gathering and review; the readers of the contribute capability, of active members, of whether a member has joined a
  *  project, of every project, and of which demands are lawful; the maker of redacted copies, `null` where the runtime
@@ -186,6 +188,7 @@ export type WithholdingStart = {
   readonly record: RecordHold;
   readonly scheduler: SchedulerHold;
   readonly items: ItemHold;
+  readonly work: WorkHold;
   readonly provenance: Provenance;
   readonly attesting: Attesting;
   readonly looks: Looks;
@@ -209,7 +212,8 @@ export type WithholdingStart = {
 };
 
 /** Takes what this package is given; registers the producers of `WITHHOLDING_ITEMS`, the consumer `withholding-clear`
- *  and what arms it (`registerWake` of `intake/capture`); provides every op below; and returns the handle, or refuses.
+ *  and what arms it (`registerWake` of `intake/capture`), and what removes a machine's reasons for flagged places
+ *  (`registerWordsForgetter` of `kernel/work`); provides every op below; and returns the handle, or refuses.
  *  Called once by the composition root, at startup, after `startReview` of `intake/review`; the packages it names in
  *  `forgetters` and `resting` register themselves as each starts.
  *
@@ -785,12 +789,13 @@ export type RedactorCode =
   | "still_shown";
 
 /** What the redactor says of a copy it made, for the member who looks at it, as `found/redaction` states each: what
- *  the copy leaves out that nobody marked; which removals had words that were not looked for in the rest of it; where a
- *  removed passage still shows, which the member allowed; and where it may show words that could not be read, so that a
+ *  the copy leaves out that nobody marked; which removals had words that were not looked for in the rest of it, and of which its
+ *  page still shows, or may, how wide the words were (`followed`; of a copy of a PDF made before that was told, each
+ *  place of words); where a removed passage still shows, which the member allowed; and where it may show words that could not be read, so that a
  *  person must look; the last two each by its extent. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
-export type CopyTold = Pick<Redacted, "leftOut" | "unsought"> & {
+export type CopyTold = Pick<Redacted, "leftOut" | "unsought" | "followed"> & {
   readonly stillShown: readonly JsonValue[];
   readonly unread: readonly JsonValue[];
 };
@@ -822,7 +827,8 @@ export type Redactor = (
 /** Takes a document, places that may need redacting, 1 to 1,000, each with its class and why, all of them together at
  *  most 500,000 bytes as JSON in UTF-8, and flags them as candidates, for a member to look at: nothing is removed. A
  *  place is flagged once while it stands, a machine doesn't bring up again one that a member took or passed over, and
- *  `flagged` counts what is new. Admitted to a member's session and to the assistant. */
+ *  `flagged` counts what is new. A machine may leave a reason empty, and a member never does: another is refused
+ *  `words_malformed`. Admitted to a member's session and to the assistant. */
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 export const flagForRedaction: Op<
   { readonly document: string; readonly removals: readonly Removal[] },
@@ -830,6 +836,11 @@ export const flagForRedaction: Op<
   ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | WordsMalformed,
   "propose"
 > = flagForRedactionImpl;
+
+/** Where a machine's own words stand in a place it flags, each place being a proposal (`FreeWords` of `kernel/work`): its
+ *  reason. The place and its class are told by the document alone. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const FLAG_FREE_WORDS: FreeWords = FLAG_FREE_WORDSImpl;
 
 /** A redaction's id. */
 export type RedactionId = Branded<string, "RedactionId">;
@@ -868,7 +879,9 @@ export type CopyRefused = {
 
 /** Takes a document, and answers the places flagged on it that no member has taken up or passed over, whether each was
  *  flagged by the assistant; its redactions, newest first; and why the redactor refused the caller's own last try to
- *  have a copy made here, `null` where it did not, whatever else that try ended in. Admitted to a member's session. */
+ *  have a copy made here, `null` where it did not, whatever else that try ended in. The reason of a place that the
+ *  assistant flagged is empty where it gave none, where its run had read something that the caller may not see, and once
+ *  something it had read was expunged; which of these it is, isn't told. Admitted to a member's session. */
 // canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 export const redactionsOf: Op<
@@ -1053,7 +1066,8 @@ export const expungeDocument: Op<
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the expungings made while
  *  a litigation hold covered the document, or could not be asked, one for each act though its tombstones are many, and
- *  each passage taken so out of a document that stays (`removePassage`), which is told as that document's, for
+ *  each passage taken so out of a document that stays (`removePassage`), and each time that a machine's reasons for
+ *  places flagged on one that stays went so, both told as that document's, for
  *  the package that keeps the holds, which alone can tell the hold's placer and the administrators. Internal: it
  *  applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it

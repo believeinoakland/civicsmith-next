@@ -45,7 +45,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.assistant.answer-untold": {
     en: "Nothing it answered is kept here. If it answered before it ended, that is on the device where you read it, if you kept it there.",
   },
-  "screen.assistant.aside": { en: "Set aside by" },
   "screen.assistant.aside-published": {
     en: "The assistant judges that this speaks against the question's claim. If a case with this question is published, the case may name what you set aside, with your reason.",
   },
@@ -3781,6 +3780,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.question.run": { en: "run" },
   "screen.question.said-before": { en: "It said:" },
   "screen.question.said-beside": { en: "To be said beside it:" },
+  "screen.question.said-not-against": { en: "Doesn't speak against the claim of “{version}”" },
   "screen.question.say-how": { en: "Say which it is" },
   "screen.question.says-nothing": { en: "it says nothing" },
   "screen.question.second-look": { en: "Needs a second look" },
@@ -3911,6 +3911,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.question.suggested": { en: "Something waiting to be looked over may bear on this question: {count}" },
   "screen.question.suggested-by": { en: "suggested by" },
+  "screen.question.suggested-held": { en: "Held documents suggested for this question" },
   "screen.question.suggested-says": {
     en: "A machine noticed these. Nothing is cited or approved by it: open one, look it over, and judge for yourself.",
   },
@@ -4248,7 +4249,13 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.contradicts-why-help": { en: "In your own words." },
   "screen.document.contradicts-why-needed": { en: "Say how they disagree first." },
   "screen.document.copy-approved": { en: "{member} approved this copy. It is a document of its own:" },
+  "screen.document.copy-followed": {
+    en: "These are covered, but the page may still show how long the words were. Someone who suspects a few addresses could check which one fits. To hide that, cover the whole table or page:",
+  },
   "screen.document.copy-left-out": { en: "The copy also leaves out:" },
+  "screen.document.copy-line-ends": {
+    en: "In running text, where a line ends can still show roughly how long the covered words were. To hide that, cover the whole passage or the page.",
+  },
   "screen.document.copy-look": { en: "Look at the copy" },
   "screen.document.copy-look-first": {
     en: "Look at the copy before you approve it, and check that everything is covered. Once you approve it, it gets a page of its own.",
@@ -4375,6 +4382,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.fingerprints": { en: "Fingerprints" },
   "screen.document.fingerprints-means": {
     en: "A short code computed from the exact file. Anybody with the same file gets the same code.",
+  },
+  "screen.document.flag-needs-why": {
+    en: "No explanation is shown for this place. Type why it is covered first, below, and press again.",
   },
   "screen.document.from-machine": { en: "first proposed by the assistant" },
   "screen.document.genuine-again": {
@@ -4558,6 +4568,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "There is no AI account that can pay for this. Whoever looks after your team's AI can connect one.",
   },
   "screen.document.no-arrivals": { en: "Nothing is recorded of how it came in." },
+  "screen.document.no-explanation": { en: "No explanation is shown." },
   "screen.document.no-fingerprint": { en: "No file is held" },
   "screen.document.no-key-here": {
     en: "This browser keeps no key for you. Choose your key's file, or make a key first.",
@@ -6870,15 +6881,14 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.themes.placed-least": { en: "Placed: {count} or more" },
   "screen.themes.purpose": { en: "Your team's themes, and what belongs in each." },
-  "screen.themes.rejected-by": { en: "Rejected by {member}" },
   "screen.themes.search": { en: "Search themes" },
   "screen.themes.search-means": { en: "Lists the themes whose name or test holds the words you typed." },
   "screen.themes.take-out": { en: "Take it out" },
   "screen.themes.taken-out": { en: "Taken out" },
   "screen.themes.taken-out-by": { en: "Taken out by {member}" },
-  "screen.themes.taken-out-cut": { en: "More was taken out than is shown here. These are the latest." },
+  "screen.themes.taken-out-cut": { en: "More may have been taken out than is shown here. These are the latest." },
   "screen.themes.taken-out-means": {
-    en: "What a member took out of this theme, and the hunches a member rejected, latest first, with who did it, when and why. Documents you can't see are left out.",
+    en: "What a member took out of this theme, latest first, with who did it, when and why. Documents you can't see are left out.",
   },
   "screen.themes.taken-out-no-reason": { en: "No reason was given." },
   "screen.themes.test-help": {
@@ -6887,6 +6897,54 @@ const INSIDE_SCREEN_WORDS = {
   "screen.themes.test-needed": { en: "Say what belongs in it first." },
   "screen.themes.title": { en: "Themes" },
   "screen.themes.words": { en: "Words in a theme's name or test" },
+  "screen.project-aside.analysis": { en: "Calculations and tables" },
+  "screen.project-aside.bias": { en: "Declared bias" },
+  "screen.project-aside.conflicts": { en: "How two sources differ" },
+  "screen.project-aside.counts-nothing": { en: "Nothing here counts for the project." },
+  "screen.project-aside.dates": { en: "Dates and events" },
+  "screen.project-aside.deadline": { en: "A deadline worked out by a rule" },
+  "screen.project-aside.documents": { en: "Readings of documents" },
+  "screen.project-aside.duties": { en: "Duties and powers" },
+  "screen.project-aside.figures": { en: "Figures" },
+  "screen.project-aside.finds": { en: "What exploring found" },
+  "screen.project-aside.finds-uncounted": { en: "What was cited since isn't marked here." },
+  "screen.project-aside.follows": { en: "Things to follow" },
+  "screen.project-aside.guides": { en: "Guides" },
+  "screen.project-aside.guide-procedure": { en: "How to do something" },
+  "screen.project-aside.guide-reading": { en: "How to read a kind of document" },
+  "screen.project-aside.held": { en: "Held documents" },
+  "screen.project-aside.hunches": { en: "Hunches" },
+  "screen.project-aside.inclusion": { en: "Counting a figure in a money trail" },
+  "screen.project-aside.kind-count": { en: "{kind}: {count}" },
+  "screen.project-aside.match": { en: "Whether another record is of the same person or body:" },
+  "screen.project-aside.more-questions": {
+    en: "There are more questions than one page takes. Each page lists what was set aside on its own questions.",
+  },
+  "screen.project-aside.no-page": { en: "These can't be taken up on any page yet." },
+  "screen.project-aside.no-page-some": { en: "One without a link can't be taken up on any page yet." },
+  "screen.project-aside.none": { en: "Nothing else that you can see was set aside in this project." },
+  "screen.project-aside.none-here": { en: "Nothing on these questions." },
+  "screen.project-aside.not-listed": {
+    en: "Not listed here yet: drafts of a case's account, dates of an action, comparisons.",
+  },
+  "screen.project-aside.of-a-rule": { en: "Something said of a rule that your team holds" },
+  "screen.project-aside.offices": { en: "What an office said" },
+  "screen.project-aside.open-there": { en: "Open it where it stands" },
+  "screen.project-aside.options": { en: "Options of a plan" },
+  "screen.project-aside.people": { en: "People and offices" },
+  "screen.project-aside.purpose": { en: "Suggestions that members set aside in this project, to look back at." },
+  "screen.project-aside.readings": { en: "Suggested readings" },
+  "screen.project-aside.registers": { en: "Public registers" },
+  "screen.project-aside.responses": { en: "Responses to a case" },
+  "screen.project-aside.rules": { en: "Rules" },
+  "screen.project-aside.scripts": { en: "Wizard walk-throughs" },
+  "screen.project-aside.standing": { en: "Addresses, requests and sweeps to watch" },
+  "screen.project-aside.steps": { en: "Steps" },
+  "screen.project-aside.themes": { en: "Placements in a theme" },
+  "screen.project-aside.theories": { en: "Theories for counsel" },
+  "screen.project-aside.title": { en: "What was set aside" },
+  "screen.project-aside.unread": { en: "Couldn't be read:" },
+  "screen.project-aside.watches": { en: "Sources to watch" },
   "screen.project-dashboard.actions-means": {
     en: "The actions that go on: those that wait for this team first, then those that wait for somebody else.",
   },
@@ -7925,6 +7983,61 @@ const INSIDE_SCREEN_WORDS = {
   "screen.person.documents": { en: "Documents that name them" },
   "screen.person.documents-it": { en: "Documents that name it" },
   "screen.person.documents-none": { en: "No document you can see was matched here yet." },
+  "screen.person.duties": { en: "Obligations" },
+  "screen.person.duties-means": { en: "What a law, an order, a policy, a report or a contract asks of them." },
+  "screen.person.duties-none": { en: "No obligation that you can see is held here yet." },
+  "screen.person.duty-by-rule": { en: "By a deadline rule of your places" },
+  "screen.person.duty-by-rule-means": {
+    en: "The law gives the time, and your places list it. Civicsmith counts as that rule says.",
+  },
+  "screen.person.duty-clause": { en: "The words that ask it" },
+  "screen.person.duty-clause-needed": { en: "Copy the words that ask it." },
+  "screen.person.duty-days": { en: "So many days after it" },
+  "screen.person.duty-days-closed": {
+    en: "If the days on which the office is closed aren't known, nothing counted this way ever reads “Overdue”.",
+  },
+  "screen.person.duty-days-means": { en: "The rule gives a number of days, and every day counts." },
+  "screen.person.duty-due": { en: "By when" },
+  "screen.person.duty-due-help": {
+    en: "As the rule says it. A time in months or hours, or before the event, can be entered only by a deadline rule of your places.",
+  },
+  "screen.person.duty-due-needed": { en: "Say by when it has to be done." },
+  "screen.person.duty-each": { en: "It is asked each time an event of this kind is recorded that concerns them:" },
+  "screen.person.duty-event": { en: "What sets it off" },
+  "screen.person.duty-event-help": { en: "One kind of event. If the rule names two, enter an obligation for each." },
+  "screen.person.duty-event-needed": { en: "Choose what sets it off." },
+  "screen.person.duty-limits": {
+    en: "If the rule asks it only from some amount on, or up to one, state that on the page that opens next. If it asks it of only some of these events for any other reason, don't enter it: every one of them would count.",
+  },
+  "screen.person.duty-many": { en: "How many days" },
+  "screen.person.duty-many-needed": { en: "Write how many days, as a whole number from 1 to 3,650." },
+  "screen.person.duty-open": { en: "So many business days after it" },
+  "screen.person.duty-open-closed": {
+    en: "If the days on which the office is closed aren't known, no due date can be worked out this way.",
+  },
+  "screen.person.duty-open-means": {
+    en: "The rule gives a number of days, and only those on which the office is open count.",
+  },
+  "screen.person.duty-part": { en: "Which part of the rule asks it" },
+  "screen.person.duty-part-help": {
+    en: "Leave it open where the rule asks it as a whole, or where the part isn't listed.",
+  },
+  "screen.person.duty-past": {
+    en: "Events of the past year count too. One whose due day has passed reads “Overdue” until a member says what met it. That is a question to look into. It doesn't say that anyone broke a rule.",
+  },
+  "screen.person.duty-rule": { en: "The rule that asks it" },
+  "screen.person.duty-same": { en: "On the same day" },
+  "screen.person.duty-same-means": { en: "The rule asks it on the day of the event itself." },
+  "screen.person.duty-source": { en: "The passage that says by when" },
+  "screen.person.duty-standard": {
+    en: "A standard's time is neither a law's nor the office's own word. Choose the law or the policy that makes the office follow it, or a deadline rule of your places.",
+  },
+  "screen.person.duty-what": { en: "What has to be done" },
+  "screen.person.duty-what-help": {
+    en: "In your own words, such as: publish the reason for the award. Say what the rule asks, not whether it was done. What a rule forbids can't be entered here.",
+  },
+  "screen.person.duty-what-needed": { en: "Say what has to be done." },
+  "screen.person.enter-duty": { en: "Enter an obligation" },
   "screen.person.enter-power": { en: "Enter a power" },
   "screen.person.event-by-date": { en: "from a date that a document states" },
   "screen.person.event-concerns": { en: "It concerns them. No part that they took is stated." },
@@ -8960,6 +9073,8 @@ const INSIDE_SCREEN_WORDS = {
   "screen.due-date.met-all": { en: "Every event with a day that you can see is listed, up to today." },
   "screen.due-date.met-by": { en: "What met it" },
   "screen.due-date.met-by-calculation": { en: "A calculation of when it was done" },
+  "screen.due-date.worked-out": { en: "Worked out for it" },
+  "screen.due-date.worked-out-unjudged": { en: "A calculation, which doesn't say whether it is enough" },
   "screen.due-date.met-by-exception": { en: "An exception that the duty itself states" },
   "screen.due-date.met-by-payment": { en: "A payment" },
   "screen.due-date.met-changed": {
@@ -9052,6 +9167,9 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.due-date.set-by-dependency": { en: "It has to come before something else. It is no deadline the law sets." },
   "screen.due-date.set-by-law": { en: "A law or an order sets this deadline." },
+  "screen.due-date.source-moved": {
+    en: "because by then the rule was, or may have been, renumbered or moved to another place in the code. Its own page says where it went. No page can change yet what is recorded here to rest on it there.",
+  },
   "screen.due-date.started-by": { en: "What started it" },
   "screen.due-date.starts-received": { en: "Received by the office on" },
   "screen.due-date.starts-sent": { en: "Sent on" },
@@ -10081,11 +10199,25 @@ const INSIDE_SCREEN_WORDS = {
   "screen.standard.mode": { en: "How was it adopted?" },
   "screen.standard.mode-needed": { en: "Say how it was adopted." },
   "screen.standard.more-passages": { en: "Further passages of its text: {count}" },
+  "screen.standard.moved-by": {
+    en: "because by then it was, or may have been, renumbered or moved to another place in the code. If it is also listed as repealed then, that is part of the move. Cite it in its new place. Where it went:",
+  },
+  "screen.standard.moved-elsewhere": {
+    en: "because by then it was, or may have been, renumbered or moved to another place in the code. If it is also listed as repealed then, that is part of the move. Its own page lists where it went, with what changed it: cite it there.",
+  },
+  "screen.standard.moved-provision": {
+    en: "A provision can be cited there only if that rule's page lists it: no page can add one yet.",
+  },
+  "screen.standard.moved-text": {
+    en: "If your team holds only another day's text of that place, add the text of the day, and record that the later text amends the earlier one, whole, from the day it changed. One doesn't settle it without the other.",
+  },
   "screen.standard.new": { en: "Enter a rule" },
   "screen.standard.no-end-says": {
     en: "Its source states no end. Unless a member records a day it was still in force, it can't be told whether it still is.",
   },
-  "screen.standard.no-version": { en: "because no version your team holds settles it" },
+  "screen.standard.no-version": {
+    en: "because no version your team holds settles it. If one is a law that replaced another whole, its page can record that it amends it:",
+  },
   "screen.standard.not-public": { en: "Not public" },
   "screen.standard.not-public-says": {
     en: "Only the owners of the project it was found in can release it to the team.",
@@ -12303,7 +12435,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.home-close-means": { en: "Closes this without saving anything." },
   "screen.case.home-of": { en: "In" },
   "screen.case.home-say": {
-    en: "A published case never shows where a person lives or their telephone number. All that was found is covered unless you say that it is nobody's. The search misses some, so open the document and look through it yourself before you save.",
+    en: "Where a person lives and their telephone number are published only in a document that anybody could get. In this one, all that was found is covered unless you say that it is nobody's. The search misses some, so open the document and look through it yourself before you save.",
   },
   "screen.case.home-public": {
     en: "Civicsmith got this document from a page that anybody can open without signing in, so the case carries it as it is. There is nothing you have to do. You can still mark a place to be covered.",
@@ -13278,7 +13410,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.public-means": { en: "Everyone can read these. Each opens as the public sees it." },
   "screen.docket.publish": { en: "Publish it on the docket" },
   "screen.docket.publish-look": {
-    en: "Read the document through first. No person's home address or phone number may be published.",
+    en: "Read the document through first. No person's home address or phone number may be published, except in a document that anybody could get, which goes as it is.",
   },
   "screen.docket.publish-means": { en: "An owner of the project lists it, with a signing key of their own." },
   "screen.docket.publish-not-yet": { en: "It can't be listed as it stands. What keeps it is above." },

@@ -615,6 +615,23 @@ const UNTOLD = new Set(["SigFlags", "NeedsRendering"]);
 // canon:pwc60v — A Worker has a 128 MB memory ceiling
 const AGAIN_MOST = 32 * 1024 * 1024;
 
+/** What of a file's structure says how large something on a page is, which may be as wide as its words. */
+const MEASURES = new Set("BBox Width Height StartIndent EndIndent TextIndent ColumnWidths ColumnGap".split(" "));
+/** A place to go to on a page without how far from its sides that is, or null where it says none of that. */
+function withoutSides(g: Graph, [page = null, kind = null, ...at]: readonly PdfValue[]): readonly PdfValue[] | null {
+  switch (g.name(kind)) {
+    case "XYZ":
+      return g.get(at[0]) === null ? null : [page, kind, null, ...at.slice(1)];
+    case "FitV":
+    case "FitBV":
+      return g.get(at[0]) === null ? null : [page, kind, null];
+    case "FitR":
+      return [page, name("FitH"), at[3] ?? null];
+    default:
+      return null;
+  }
+}
+
 /** What a copy keeps, gone through once from its catalog. */
 export class Kept {
   readonly g: Graph;
@@ -820,6 +837,10 @@ export class Kept {
       }
       case "arr": {
         const of = sort.items ?? sort;
+        // How far from the side of a changed page something is to be shown may be where words behind those gone began.
+        const isAimed = sort === TO_PAGE && this.changed.has(refOf(o.items[0]) ?? -1);
+        const aimed = isAimed ? withoutSides(this.g, o.items) : null;
+        if (aimed) return this.inside(list(aimed), { items: of }, key);
         let isSame = true;
         const items: PdfValue[] = [];
         for (const x of o.items) {
@@ -865,7 +886,9 @@ export class Kept {
       } else if (describes && /^(?:ActualText|Alt|E|T)$/.test(k)) this.leftOut.add("text_descriptions");
       // Nor in which language or by which sounds something there was said, or how large it was.
       else if (describes && /^(?:Lang|Phoneme|PhoneticAlphabet)$/.test(k)) left = undefined;
-      else if (sort === LOOSE && k === "BBox" && this.changed.size > 0) left = undefined;
+      else if (sort === LOOSE && this.changed.size > 0 && MEASURES.has(k)) left = undefined;
+      else if (sort === BEAD && k === "R" && this.changed.has(refOf(d.P) ?? -1))
+        left = this.g.inherited(refOf(d.P)!, "MediaBox");
       else left = this.fit(v, of, k);
       const to = own || isType ? k : this.names.of(k);
       isSame &&= left === v && to === k;

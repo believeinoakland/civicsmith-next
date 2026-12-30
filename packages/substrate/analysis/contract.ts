@@ -307,8 +307,8 @@ export const registerAccountTest: (analysis: Analysis, test: (id: Id<string>) =>
 
 /** Takes the handle, and answers the source `substrate/obligations`' `registerOccurrenceEvidence` is filled with,
  *  under the name `analysis`: the accepted calculations that name the occurrence as what they measure, each with the
- *  date its terms state it measures, its grade and whether it is stale; one with any input the call may not see is
- *  absent; and in `removed`, what went (`Staled`). */
+ *  date its terms state it measures, its grade, whether it is stale, and whether it is a target met by the rule asked
+ *  about; one with any input the call may not see is absent; and in `removed`, what went (`Staled`). */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export const occurrenceEvidence: (analysis: Analysis) => OccurrenceEvidence = handle.occurrenceEvidence;
