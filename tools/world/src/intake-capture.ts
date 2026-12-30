@@ -30,7 +30,7 @@ export const captureFamilyOf = starter("intake-capture", (w) => {
     holds: (of) => w.holds(of),
     recordOf: (of, types) => w.holds(of).record(types),
     itemsOf: (of, kinds) => w.holds(of).items(kinds),
-    workOf: (of) => w.holds(of).work([]),
+    workOf: (of, kinds) => w.holds(of).work(kinds),
     derivedOf: (of) => w.files("derived", of.name),
     captured: w.files("captured"),
     provenance: provenanceOf(w),

@@ -101,7 +101,7 @@ export type CaptureFamilyGiven = {
   readonly recordOf: (of: OfTheFamily, types: readonly BundleType[]) => RecordHold;
   readonly itemsOf: (of: OfTheFamily, kinds: readonly ItemKind<string>[]) => ItemHold;
   /** A package's hold on work; where a world gives none, one on work of its own, by which no words of a machine are told. */
-  readonly workOf?: (of: OfTheFamily) => WorkHold;
+  readonly workOf?: (of: OfTheFamily, kinds: readonly never[]) => WorkHold;
   /** A package's own space of the files made from the captured ones. */
   readonly derivedOf: (of: OfTheFamily) => FileStore;
   /** The captured files. */
@@ -187,7 +187,7 @@ export function startCaptureFamily(given: CaptureFamilyGiven): CaptureFamily {
       ...beneath,
       ...holds(REVIEW_PACKAGE),
       record: recordOf(REVIEW_PACKAGE, []),
-      work: toWork(REVIEW_PACKAGE),
+      work: toWork(REVIEW_PACKAGE, []),
       derived: derivedOf(REVIEW_PACKAGE),
       gathering,
     }),
@@ -199,7 +199,7 @@ export function startCaptureFamily(given: CaptureFamilyGiven): CaptureFamily {
       fence: rest.fence ?? bySight,
       record: recordOf(WITHHOLDING_PACKAGE, []),
       items: itemsOf(WITHHOLDING_PACKAGE, WITHHOLDING_ITEMS),
-      work: toWork(WITHHOLDING_PACKAGE),
+      work: toWork(WITHHOLDING_PACKAGE, []),
       gathering,
       reviewing,
     }),
