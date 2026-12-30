@@ -9,6 +9,7 @@ import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { joinTransaction, type Row, sql } from "@civicsmith/kernel-store";
 import {
+  isMadeAbout,
   judgeUptake,
   newProposalId,
   type ProposalSetAside,
@@ -496,14 +497,13 @@ export async function proposalsRun(
   }
   const rows = (
     about !== null
-      ? state.rows(
-          sql`SELECT * FROM ${PROPOSAL} WHERE project IN (SELECT value FROM json_each(${canonical(about)})) AND seq > ${position} ORDER BY seq`,
-        )
+      ? state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE seq > ${position} ORDER BY seq`)
       : project === null
         ? state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE project IS NULL AND seq > ${position} ORDER BY seq`)
         : state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE project = ${project} AND seq > ${position} ORDER BY seq`)
   ).filter((row) => {
-    if (!proposalSeen(state, ctx, row)) return false;
+    const made = { by: text(row.proposer), project: textOrNull(row.project) };
+    if (!isMadeAbout(state.given.work, ctx, made, about) || !proposalSeen(state, ctx, row)) return false;
     const { adoptedAs, setAside } = proposalFrom(state, ctx, row);
     // One set aside and adopted since is both, with both acts told.
     if (which === "set_aside") return setAside !== null;

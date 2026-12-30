@@ -72,7 +72,14 @@ import type {
   Randomness,
   Transaction,
 } from "@civicsmith/kernel-store";
-import type { OpenProposal, ProposalsAsked, SetAside, WorkProposalId, WorkRequestId } from "@civicsmith/kernel-work";
+import type {
+  OpenProposal,
+  ProposalsAsked,
+  SetAside,
+  WorkHold,
+  WorkProposalId,
+  WorkRequestId,
+} from "@civicsmith/kernel-work";
 import type { Citing } from "@civicsmith/slice-citing";
 import type { Contents, PieceAsked, PieceNamed, WordsAbsent } from "@civicsmith/slice-content";
 import type {
@@ -1121,13 +1128,14 @@ export const holdRecommendation: (
   },
 ) => Outcome<{ readonly proposal: WorkProposalId }, CandidateUnknown | TextMalformed, OffendingItems> =
   holdRecommendationImpl;
-/** Takes the hold, the call's context and what is asked of proposals, and returns the recommendations no member
- *  has decided on, in the order made, on candidates the call may see that are neither closed nor taken up; or, however
- *  their candidates stand, those set aside. One is about the project its run was over, and what a side is of. */
+/** Takes the holds, the call's context and what is asked of proposals, and returns the recommendations no member
+ *  has decided on, in the order made, on candidates the call may see, neither closed nor taken up; or, however
+ *  those stand, those set aside. One is about what its run was over, and what a side is of. */
 export const recommendationsOpen: (
   acting: CandidatesHold,
   ctx: CallContext,
   asked: ProposalsAsked,
+  work: WorkHold,
 ) => readonly OpenProposal<{
   readonly candidate: CandidateId;
   readonly respects: RecommendationShown["respects"];

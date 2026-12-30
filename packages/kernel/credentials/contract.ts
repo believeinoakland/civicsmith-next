@@ -101,6 +101,7 @@ import {
   exploringRuns as exploringRunsImpl,
   registerQuestionCheck as registerQuestionCheckImpl,
   runBearers as runBearersImpl,
+  runSubjectOf as runSubjectOfImpl,
   sessionReader as sessionReaderImpl,
   startCredentials as startCredentialsImpl,
 } from "./src/start.ts";
@@ -1061,6 +1062,12 @@ export type ExploringRuns = {
  *  runs the assistant and to no other; no op opens a run without a member's session. */
 // canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
 export const exploringRuns: (root: CredentialsRoot) => ExploringRuns = exploringRunsImpl;
+
+/** Takes credentials' hold and the name an act was done under, and returns what the one run of that AI credential is
+ *  over, closed or not; `null` for a member's name, another machine's, and a credential that opened no run. Internal: it
+ *  applies no sight, and who asks for a call tells nothing of it but what that call may see. */
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
+export const runSubjectOf: (root: CredentialsRoot, caller: string) => RunContext | null = runSubjectOfImpl;
 
 /** A bearer issued: what the assistant presents, answered this once, and when it ends. */
 export type BearerIssued = { readonly bearer: RunBearer; readonly ends: Instant };

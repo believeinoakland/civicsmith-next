@@ -8,6 +8,7 @@ import {
   type Acceptance,
   askForWork,
   declareWorkKind,
+  isMadeAbout,
   judgeUptake,
   newProposalId,
   type OpenProposal,
@@ -163,9 +164,8 @@ export async function openRun(state: State, ctx: CallContext, asked: ProposalsAs
     const batch = rows.map((row) => heldIn(row, !aside));
     found.push(
       ...batch.filter(
-        ({ proposal }) =>
-          (about === null || (proposal.project !== null && about.includes(proposal.project))) &&
-          seesAll(state, ctx, proposal),
+        ({ proposal, by }) =>
+          isMadeAbout(state.given.work, ctx, { by, project: proposal.project }, about) && seesAll(state, ctx, proposal),
       ),
     );
     n = batch.length < BATCH ? null : (batch.at(-1)?.n ?? null);

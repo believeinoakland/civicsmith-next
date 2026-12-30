@@ -173,7 +173,7 @@ export const Cases = casesObject({
       assert.deepEqual(await open("bo"), [false, []]);
       const asking = { request: null, after: null, limit: 5 };
       const proposals = async (who: CallerName) =>
-        C.recommendationsOpen(w.acting, await w.as(who), asking).map((each) => each.id);
+        C.recommendationsOpen(w.acting, await w.as(who), asking, w.work).map((each) => each.id);
       assert.deepEqual([await proposals("ann"), await proposals("bo")], [[recommended], []]);
       const respects = [{ respect: "scope", accepted: recommended, shownBy: [] }] as const;
       value(await w.act(candidate, { ...DIFFERS, respects, words: null }));
@@ -399,7 +399,7 @@ export const Cases = casesObject({
             ),
           ),
           open: [null, recommendation].map((after) =>
-            C.recommendationsOpen(w.acting, ctx, { ...asked, after: after as never }),
+            C.recommendationsOpen(w.acting, ctx, { ...asked, after: after as never }, w.work),
           ),
           all: C.candidatesToTell(w.acting, ctx, null, 50),
           read: [

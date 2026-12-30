@@ -1704,7 +1704,7 @@ export const proposeToMoney: Op<
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
  *  of the proposals not yet decided, or with `aside` of those set aside, oldest first, each labeled with who proposed
  *  it and whether it is machine work; one that names anything the call may not see is neither listed nor counted. By
- *  `about`, those alone of runs over projects named. An inclusion that a member has since decided by an act of their
+ *  `about`, those alone of runs over ids named. An inclusion that a member has since decided by an act of their
  *  own in the trail is not among the undecided. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up

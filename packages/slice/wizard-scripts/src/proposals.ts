@@ -7,6 +7,7 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
   askForWork,
+  isMadeAbout,
   judgeUptake,
   newProposalId,
   newRequestId,
@@ -178,7 +179,8 @@ export async function openRun(state: State, ctx: CallContext, asked: ArgsOf<type
     for (const row of batch) {
       const { id, proposal } = kept(row);
       if (proposal === null || !isSeen(ctx, row)) continue;
-      if (about !== null && !about.includes(String(row.project))) continue;
+      const made = { by: String(row.by_actor), project: row.project === null ? null : String(row.project) };
+      if (!isMadeAbout(state.given.work, ctx, made, about)) continue;
       const last = items.at(-1);
       if (last !== undefined && items.length === asked.limit) return accept({ items, next: last.id });
       items.push({

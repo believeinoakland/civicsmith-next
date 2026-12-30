@@ -1522,7 +1522,7 @@ export const proposeToObligations: Op<
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
  *  of the proposals not yet decided, or with `aside` of those set aside, oldest first, each labeled with who proposed
  *  it and whether it is machine work; one that names anything the call may not see is neither listed nor counted. By
- *  `about`, those alone of runs over projects named. */
+ *  `about`, those alone of runs over ids named. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
