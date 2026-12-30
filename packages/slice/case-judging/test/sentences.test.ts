@@ -232,7 +232,37 @@ test("the number of an edition answers for that edition and for no amount, share
     [published, "It took 200% more.", "200%"],
     [published, "It cost 2 dollars.", "2 dollars"],
   ] as const)
-    assert.deepEqual(on(cite, text), [what], text);
+    assert.deepEqual(
+      on(cite, text).filter((one) => one !== null),
+      [what],
+      text,
+    );
+});
+
+// canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
+test("what a member wrote shows what the team says, and nothing that happened", () => {
+  const theirs: Evidence = { texts: [], membersWords: ["An invoice for $2 million"], claim: null, role: null };
+  const beside = held(["The Port was asked for its invoices."]);
+  const on = (text: string, over: Partial<Sentence> = {}) =>
+    checkSentences([said(text, { cites: [at("theirs")], ...over })], {
+      of: (cite) => (cite.to === "leg" ? beside : theirs),
+      names: [],
+    }).map(({ code }) => code);
+  assert.deepEqual(on("There is an invoice for $2 million."), ["sentence_unsupported", "sentence_fact_not_cited"]);
+  assert.deepEqual(on("It was paid."), ["sentence_unsupported"]);
+  assert.deepEqual(on("There is an invoice for $2 million.", { as: "opinion" }), ["sentence_fact_not_cited"]);
+  assert.deepEqual(on("Our city said it was $2 million."), ["sentence_unsupported", "sentence_fact_not_cited"]);
+  for (const text of [
+    "We left out an invoice for $2 million.",
+    "This case says nothing of an invoice for $2 million that we didn't get.",
+    "An invoice for $2 million was left out.",
+  ])
+    assert.deepEqual(on(text), [], text);
+  // Beside evidence it adds nothing to what that shows.
+  assert.deepEqual(on("The Port was asked.", { cites: [at("theirs"), leg(0)] }), []);
+  assert.deepEqual(on("The Port was asked for $2 million.", { cites: [at("theirs"), leg(0)] }), [
+    "sentence_fact_not_cited",
+  ]);
 });
 
 test("a name is found where it stands, in its parts where a sentence joins two, and never inside another word", () => {
@@ -336,7 +366,10 @@ test("a finding's claim is no more denied by citing a leg that rests on the find
     { to: "finding", finding: "dredging" },
     { to: "leg", finding: "lease", leg: 5 },
   ] as const) {
-    const on = (text: string) => checkSentences([said(text, { cites: [cite] })], evidence).map(({ code }) => code);
+    const on = (text: string) =>
+      checkSentences([said(text, { cites: [cite] })], evidence).flatMap(({ code }) =>
+        code === "sentence_contradicted" ? [code] : [],
+      );
     assert.deepEqual(on("The dredging did not cost nine million dollars."), ["sentence_contradicted"], cite.to);
     assert.deepEqual(on("The dredging cost nine million dollars."), [], cite.to);
   }

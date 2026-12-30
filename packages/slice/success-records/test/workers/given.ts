@@ -64,6 +64,9 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
   /** What the call that reads may not see, by a test. */
   const hidden = new Set<string>();
   const brought = new Set<string>([document]);
+  /** Whether findings of the case cite whatever shows an outcome or a cause, by a test; and what they cite so. */
+  const cites = { all: false };
+  const cited = new Set<string>();
   const askedOf = new Set<string>();
   const digestOf = (one: string) => (one === document ? paper.sha256 : sha256(one));
   const mayGo = (one: D, rule?: RuleOf) =>
@@ -94,6 +97,11 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
       all.map((one) => {
         if ("piece" in one && brought.has(one.piece.document))
           return { to: "material", material: digestOf(one.piece.document) };
+        if (cites.all && "piece" in one) {
+          cited.add(one.piece.document);
+          return { to: "material", material: digestOf(one.piece.document) };
+        }
+        if (cites.all) return { to: "finding", finding: key };
         return "question" in one && one.question === question ? { to: "finding", finding: key } : { notCarried: true };
       }),
     finding: (one, digest) => (one === question && (digest === null || digest === text) ? key : null),
@@ -141,7 +149,7 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
   };
   /** What the case's own checks find in what it is given, stated in its next edition. */
   const faults = ({ determinations, outcomes, leftOut = null }: Facts) => {
-    const materials = [...brought].map((one) => ({ ...paper, sha256: digestOf(one) }));
+    const materials = [...new Set([...brought, ...cited])].map((one) => ({ ...paper, sha256: digestOf(one) }));
     const told = leftOut === null ? {} : { rulesLeftOut: leftOut };
     return checkCaseDocument({ ...signed, materials, edition: signed.edition + 1, determinations, outcomes, ...told })
       .filter(({ determination, outcome }) => determination !== null || outcome !== null)
@@ -171,6 +179,7 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
     slot,
     of,
     chosen,
+    cites,
     stated,
     key,
     kept,

@@ -654,7 +654,7 @@ test("a harm is of a rule that reads not followed", () => {
     how: null,
     on: "2026-08-01",
     says: "The board said sorry",
-    shownBy: [{ notCarried: true }],
+    shownBy: [{ to: "finding", finding: "lease" }],
     carriedBy: ANA,
     carriedAt: instant(),
   };

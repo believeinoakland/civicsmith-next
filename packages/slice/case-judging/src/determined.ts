@@ -211,10 +211,10 @@ export const overstatedDeterminations = ({ determinations }: CaseDocument): read
 
 // ---- outcomes ----
 
-/** Whether all that shows something is the team's own acts. */
+/** Whether all that the case carries to show something is the team's own acts. */
 // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
 const isOwnActsAlone = (by: readonly ShownBy[]): boolean =>
-  by.every((one) => isCarried(one) && (one.to === "action" || (one.to === "timeline" && one.lane === "we_did")));
+  by.filter(isCarried).every((one) => one.to === "action" || (one.to === "timeline" && one.lane === "we_did"));
 
 function isOutcomeSound(doc: CaseDocument, one: CaseOutcome, resolves: Resolves): boolean {
   const judged = ({ determination, norm }: JudgedRef) => {
