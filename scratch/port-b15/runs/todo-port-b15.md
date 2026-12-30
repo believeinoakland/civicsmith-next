@@ -34,3 +34,13 @@
 - 1285 MERGED (1244)
 - FOR ARCH #33 when it writes: 1278, 1282 (1243), 1285 (1244) merged; 12mkqr narrowed; 1235 r.1 stands but for a member's answer of ANOTHER claim; a member's answer with NO claim counts by its legs again (departs from what #32 confirmed in (c)); a thing held against another claim no longer decides on this one; 1248, 1249 ours
 - duties step 2 BUILT 519c8eaf5 (1248), blind reader going. One NEEDLESS run told by its builder (obligations' suite: reran before reading all failures): rule added to worker.md; tell Bob plainly
+- Arch #33 = session_012hdw2UzW88ENrdk9TnxQ8e, told of all merges, numbers and three notes; next free 1250, numbers from Arch again
+- 3a+3b BUILT 96e491ff6 (sm-b15-aside-screens, main+1285 in; checks passed), blind reader going; then PR (item 1249). Then 3c builder (needs 3d)
+- 3d BUILT a4bd19472 (21 packages' checks passed), blind reader going. joint-low = claude/sm-b15-joint-low (small + duty-days + aside-beneath), merged locally; opens when both readers are done
+- Arch #33: flaw on ui/question (q0306b) to close with 1249's screens; tell it that PR's number so it folds q0306b. 1286 records our three merges. next free 1250
+- 3d SOUND 4e017c182 (page only). joint-low waits for duties' reader alone; description by joinlow.py. 3c BUILDER going on claude/sm-b15-aside-list (screens + beneath)
+- 8b findings-2 + nz5rje4tv MENDED b11d1a226 (c328e4855 2d491d2bb 993924338 6984b3ac4 to be read by somebody new, together with case-checks); waits for br-joint-34. SORTER of new notices going (p19/b15-notices). NEXT slot: 5c builder without its gate (claude/sm-b15-comparison)
+- joint-low = PR 1287 (1248 + 3d of 1249 + nxx50srhd); lander runs. 4b907cd88 read by me. nsqbx2hye widened by taking back (told on the owed page), stays open
+- 5c BUILDER (without its gate) going on claude/sm-b15-comparison (from joint-low)
+- 3a+3b SOUND 31ef0dae1; its PR opens AFTER 1287 is in (joined with 3c if that's ready). Tell Arch its number: folds q0306b (drop 'and not yet where they set aside another answer...')
+- Arch #33 on 1191: read new tests before first run; gather mends (reader's too) before a package runs; report any needless run to Arch in one line. In worker.md

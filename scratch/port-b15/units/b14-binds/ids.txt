@@ -12,3 +12,7 @@ njqbhzm8w m2h4y2 analysis
 n72a0thfv
 # m2h4y2 is cited by its new title in obligations now
 n9s40my49
+# flaw, mended by c328e4855 (closed by whoever merges, not yet closed)
+nz5rje4tv
+# flaw, older than this unit, stays open
+n98e54kzd

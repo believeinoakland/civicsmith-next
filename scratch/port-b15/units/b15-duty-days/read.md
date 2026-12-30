@@ -32,3 +32,10 @@ Left, described:
 - Calendar days with no closed days held never come overdue. What would mend it is holding offices' closed days, not a guess.
 - Between the page's asking and the act another match may be made, and is then what is taken back; it is named and kept (ruling 8).
 - The canon folds on the page (`43wr4h`, `f1g411`, `nee22w`, beside `xpbt1b`) are Arch's, asked through the coordinator.
+
+# First reader of the code, 30 December 2026
+
+SOUND, with one mend.
+1. **Mended: a withdrawn duty could still be told as late.** What was still to come at the withdrawal stood as "pending", but a match or a measured calculation dated after its day made it "met late" (`deriveOccurrence`), though nobody asked it any more. Now it stands as it did at the withdrawal, with the match shown; what was met in time reads met, and what was overdue by then stays late. One assertion in the case of the withdrawn obligation.
+2. **Told, not mended (`nsqbx2hye`):** a member takes back F, which they see, while a later match E hidden from them stands over it. Their page says "Overdue"; nothing is recorded or noticed for them, and their recorded changes end at "met". From that difference a hidden match can be inferred. The consumer can't record it with one sight: the row would tell whoever sees E that the duty is overdue. It needs the readings that notice asks for. pr.md said that the flaw isn't widened: corrected, and the owed page says it.
+3. Read and right: own days (closed last day, days not held, a band as the day counted from, the order in `overdueOn`), `countedOn`'s reason in the walks of what stands overdue, facts due; the one reader of matches in every caller; F, E, E taken back in any order with the consumer's passes between; an amount that can't be told between; exceptions; evidence that counts again; two at once; rows of an older or restored copy (`taken_back` null is a match); expunged rows keep it; datasets, plans, filings, understanding, question-reading and case checks are answered as where nobody matched; `slice/action-dates` and `slice/norm-answers` ask nothing that changed; the words.

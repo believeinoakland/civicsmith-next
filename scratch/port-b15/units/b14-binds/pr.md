@@ -30,10 +30,16 @@
 
 15. That a body above the office and the one that made or adopted a rule came to be read as one, or ceased to, is a change of the rule, told to whoever hears of the line there and sees that the rule is that body's. *Why:* the rule comes to bind by it, and no feed tells of a correction.
 
-**Contract changes beyond the drawings:** `BindingFact.allOf`, and among the facts of `bindingTurnsOn` each adoption by a body all of whose rules an office is outside of, though no line leads there; `BindingTurnsOn.lines` has the lines to an office above that is outside too; the reason's order; `removed` tells of an adoption above; `AnalysisStart.lineSeenBy`, since analysis can't ask `substrate/organisations`; `NormShown.changed` (ruling 7).
+16. The first and the last day of a record of an office as outside are held as the passage has them: a day, a month or a year (`Outside.from`, `to`; the flaw `nz5rje4tv`). On a day on which the record may hold or not, whether the office is bound is `date_undetermined`, unless something else decides it. *Why:* the member had to work out one day by hand, and that day decided between "not followed" and not known. *Cost:* an act of 2023 beside "since 2023" stays open until somebody records the day.
+17. A benchmark that rests on a member's declaration names no record of an office as outside but one that shows the norm not to bind: so another's law, which the city only adopted, reads "not known" there, as without the declaration.
+18. That a body which an office is outside all of came to be read as the one that made or adopted a rule, or ceased to, is a change of the rule, told to whoever may hear of that record; and any such turn, of a body above too, that was taken back ends a prepared case.
+
+**Contract changes beyond the drawings:** `outsideAll` (each standing record that an office is outside all of a body, which a keeper of answers compares with who made a rule); `BindingTurnsOn.days` has the day before such a record begins, so that each stretch between is asked at both its ends; `BindingFact.allOf`, and among the facts of `bindingTurnsOn` each adoption by a body all of whose rules an office is outside of, though no line leads there; `BindingTurnsOn.lines` has the lines to an office above that is outside too; the reason's order; `removed` tells of an adoption above; `AnalysisStart.lineSeenBy`, since analysis can't ask `substrate/organisations`; `NormShown.changed` (ruling 7).
 
 **For Arch when it lands:** the last line of `3va9ag` ("Not built yet...") goes.
 
 **Also:** the page of a rule says who isn't recorded as having adopted it, no longer that nothing says whom it binds, which was untrue beside a reliance. A test of norm-binding searched whole rows for "1987", which a random id may hold; it searches for words now.
 
-**Checks:** see left.md.
+`ui/subjects`: the two days that an office is outside are typed as a day, a month or a year; any other form is refused beside the act.
+
+**Mended here:** the flaw `nz5rje4tv` on `Outside` of `substrate/norm-binding`. **Checks:** see left.md.
