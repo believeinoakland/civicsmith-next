@@ -29,7 +29,8 @@ import { OPS } from "./ops.ts";
 import { atTimes, DATE, dateGiven, ELSEWHERE, findInDocument, inLine, note, wentApart, zoneIn } from "./parts.ts";
 import { eventSaid, type FormName, isEvent, knownIn, recorded, restsOn, type TimelineView } from "./timeline-page.ts";
 
-const KINDS = {
+/** Every kind of event there is, for a field that offers them. */
+export const KINDS = {
   meeting: true,
   vote: true,
   adoption: true,

@@ -3881,6 +3881,75 @@ test("a power is entered on the office's page with its rule, its words and what 
   assert.deepEqual(gone, ['"/app/power/DUT-7"']);
 });
 
+/** The page of an office on which a duty is being entered, with what is chosen of it. */
+const enteringDuty = (duty: object, readings: object = {}, source: object = CHOSEN, held: object = page()) => {
+  const more = { duties: yes({ given: held, more: {} }) };
+  const page = about({ id: "ENT-2", kind: "office", label: "City Clerk" }, more, readings, {
+    duty: { ...person.memory.duty, ...duty },
+    source: { ...person.memory.source, duty: source },
+  });
+  return { ...page, enter: offered(page.view).find(({ options: { key } }) => key === "duty")?.options };
+};
+const lawOf = (kind: string) => ({ words: "", chosen: { id: "NRM-1", citation: "§ 4", kind, keepsText: false } });
+const DUTY_TYPED = { "duty-clause": "within five days of the award", "duty-what": "Post the contract" };
+
+// canon:27322k — Person
+// canon:f1g411 — Every due date carries its basis kind from the start
+// canon:fgdedr — Only a rule may be called a deadline the law sets
+// canon:7x50zn — Members see "obligation" for a duty or a prohibition, and "power" for what an office may do
+test("a duty is entered on the office's page by a law or by a policy, each as whose days they are, and then opened", () => {
+  const isRead = { dutyRule: yes(RULE) };
+  const typed = { ...DUTY_TYPED, "duty-many": "5" };
+  const entered = (kind: string, due: string) => enteringDuty({ law: lawOf(kind), event: "award", due }, isRead).enter;
+  const sent = (kind: string, due: string) =>
+    entered(kind, due)?.args(typing(typed, { "duty-part-NRM-1": "§ 4" })) as {
+      readonly clause: string;
+      readonly fields: Readonly<Record<string, unknown>>;
+    };
+  const law = sent("ordinance", "days");
+  assert.deepEqual(
+    [law.clause, law.fields.modality, law.fields.obligor, law.fields.source, law.fields.trigger, law.fields.due],
+    [
+      ...[typed["duty-clause"], "duty", "ENT-2", { kind: "norm", norm: "NRM-1", path: "§ 4" }, AWARD],
+      { basis: "rule", statedBy: "law", norm: null, after: { days: 5, count: "calendar" }, cites: FROM },
+    ],
+  );
+  assert.deepEqual(sent("policy", "open").fields.due, {
+    ...{ basis: "commitment", after: { days: 5, count: "business" }, cites: FROM },
+  });
+  assert.deepEqual(sent("policy", "same").fields.due, { basis: "commitment", date: null, cites: FROM });
+  // None after it is the same day, which is a choice of its own.
+  for (const many of ["", "0", "2.5", "3651"])
+    assert.deepEqual(entered("policy", "days")?.args(typing({ ...typed, "duty-many": many })), {
+      missing: "screen.person.duty-many-needed",
+    });
+  // A standard's day is nobody's word that a due date can be told as.
+  assert.deepEqual(entered("standard", "days")?.args(typing(typed)), { missing: "screen.person.duty-standard" });
+  // What a rule forbids is told apart in the list, or it would read as what has to be done.
+  const forbidden = { ...POWER, id: "DUT-3", fields: { ...POWER.fields, modality: "prohibition" }, uses: null };
+  const { text, keys, enter, gone } = enteringDuty({}, {}, CHOSEN, page(forbidden));
+  assert.ok(text.includes("/app/due-date/DUT-3") && keys.includes("obligations.prohibition"));
+  // What a report only recommends is told as that.
+  const source = { kind: "recommendation", cites: FROM, by: null };
+  const advised = { ...forbidden, fields: { ...POWER.fields, modality: "duty", source } };
+  assert.ok(enteringDuty({}, {}, CHOSEN, page(advised)).keys.includes("obligations.recommendation"));
+  enter?.then?.({ written: { obligation: "DUT-7" } });
+  assert.deepEqual(gone, ['"/app/due-date/DUT-7"']);
+});
+
+// canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+test("a duty due by a deadline rule of the places is sent by that rule's key, and nothing of a duty is chosen beforehand", () => {
+  const law = lawOf("policy");
+  const asked = (duty: object, source: object = person.memory.source.duty) =>
+    enteringDuty({ law, ...duty }, { dutyRule: yes(RULE) }, source).enter?.args(typing(DUTY_TYPED));
+  assert.deepEqual(asked({}), { missing: "screen.person.duty-event-needed" });
+  assert.deepEqual(asked({ event: "award" }), { missing: "screen.person.duty-due-needed" });
+  assert.deepEqual(asked({ event: "award", due: "same" }), { missing: "screen.subject.source-needed" });
+  assert.deepEqual(asked({ event: "award", due: "rule" }), { missing: "screen.due-date.rule-needed" });
+  const { fields } = asked({ event: "award", due: "rule", rule: "records_answer" }) as { readonly fields: object };
+  assert.deepEqual((fields as { readonly due: unknown }).due, { basis: "rule", rule: "records_answer", office: null });
+});
+
 // canon:0qkhff — That an office stated no reason is a member's word on a document they read
 test("a document is said to state none only where it is cited for the act, and what one says is sent with whose it is", () => {
   const acts = [{ one: actOf({ is: "not_looked_for" }) }];
