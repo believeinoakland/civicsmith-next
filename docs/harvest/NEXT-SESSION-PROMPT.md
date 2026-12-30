@@ -83,7 +83,7 @@ The order of work is item 1255, which Bob decided on 30 December, typed to Arch 
 2. Beside it: the installer's unit 8 (claude/br-installer-8) [FILL: or on main], and app/browser-tool (claude/br-browser-tool, 1284), which nobody but its writer has read.
 3. The case, as one stack and one landing: 13 part C (claude/br-13c, read by nobody yet), then 6c with nypft64td (units/br-6c/design.md), then 15, and with them unit 3 of units/notices/sorted-37.md.
 4. n7q1fpjg1, and what is left before the walk of Port B's list, while Port B isn't running: the handoff's "Port B's list". Ask Arch which come first.
-5. The first internal walk of the screens covers all but the case, its AI steps by a stand-in; the case follows when it is ready. No new feature before that walk: the proposed determination, and poor pages and tables, wait, and so does the rest of like cases and of what a government is held to. Before the trial installation or a real install, and before all else that item 1160, reading 4, names, Bob is told.
+5. The first internal walk of the screens covers all but the case, its AI steps by a stand-in; the case follows when it is ready. No new feature before that walk: the proposed determination, and poor pages and tables, wait, and so does the rest of like cases and of what a government is held to. Before the trial installation, a real install, or anything of money or accounts, Bob is told (item 1160, reading 4).
 A finished step leads into the next without a stop. A report, or an open question that blocks nothing, is no reason to end your turn.
 
 Limits:
