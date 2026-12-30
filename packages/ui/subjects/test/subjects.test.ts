@@ -3923,10 +3923,16 @@ test("a duty is entered on the office's page by a law or by a policy, each as wh
     assert.deepEqual(entered("policy", "days")?.args(typing({ ...typed, "duty-many": many })), {
       missing: "screen.person.duty-many-needed",
     });
+  // A standard's day is nobody's word that a due date can be told as.
+  assert.deepEqual(entered("standard", "days")?.args(typing(typed)), { missing: "screen.person.duty-standard" });
   // What a rule forbids is told apart in the list, or it would read as what has to be done.
   const forbidden = { ...POWER, id: "DUT-3", fields: { ...POWER.fields, modality: "prohibition" }, uses: null };
   const { text, keys, enter, gone } = enteringDuty({}, {}, CHOSEN, page(forbidden));
   assert.ok(text.includes("/app/due-date/DUT-3") && keys.includes("obligations.prohibition"));
+  // What a report only recommends is told as that.
+  const source = { kind: "recommendation", cites: FROM, by: null };
+  const advised = { ...forbidden, fields: { ...POWER.fields, modality: "duty", source } };
+  assert.ok(enteringDuty({}, {}, CHOSEN, page(advised)).keys.includes("obligations.recommendation"));
   enter?.then?.({ written: { obligation: "DUT-7" } });
   assert.deepEqual(gone, ['"/app/due-date/DUT-7"']);
 });

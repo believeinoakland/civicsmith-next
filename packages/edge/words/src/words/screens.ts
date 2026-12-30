@@ -7907,7 +7907,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.person.duty-event-help": { en: "One kind of event. If the rule names two, enter an obligation for each." },
   "screen.person.duty-event-needed": { en: "Choose what sets it off." },
   "screen.person.duty-limits": {
-    en: "If the rule asks it only from some amount on, or up to one, state that on the page that opens next.",
+    en: "If the rule asks it only from some amount on, or up to one, state that on the page that opens next. If it asks it of only some of these events for any other reason, don't enter it: every one of them would count.",
   },
   "screen.person.duty-many": { en: "How many days" },
   "screen.person.duty-many-needed": { en: "Write how many days, as a whole number from 1 to 3,650." },
@@ -7929,6 +7929,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.person.duty-same": { en: "On the same day" },
   "screen.person.duty-same-means": { en: "The rule asks it on the day of the event itself." },
   "screen.person.duty-source": { en: "The passage that says by when" },
+  "screen.person.duty-standard": {
+    en: "A standard's time is neither a law's nor the office's own word. Choose the law or the policy that makes the office follow it, or a deadline rule of your places.",
+  },
   "screen.person.duty-what": { en: "What has to be done" },
   "screen.person.duty-what-help": {
     en: "In your own words, such as: publish the reason for the award. Say what the rule asks, not whether it was done. What a rule forbids can't be entered here.",

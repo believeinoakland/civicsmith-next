@@ -44,7 +44,7 @@ Drawn by Port B #14, 29 December 2026, on units 5a and 5b as built (`claude/sm-b
 ## For the canon
 
 - `43wr4h`, acts: Say what met this duty; Withdraw this duty, with a reason; and with part 2 Take back what was said to have met it. Must show: which event met it, who said so, when and why. Never: that a rule was followed or broken.
-- `27322k`, with part 3: "Enter an obligation" is built, of an office or a body. Must show: what is asked of them, by which rule, and a prohibition told as one. Never: whether it was done. What a rule forbids isn't entered there.
+- `27322k`, with part 3: "Enter an obligation" is built, of an office or a body. Must show: what is asked of them, by which rule or, where none asks it, that it is a recommendation, a clause, practice or a dependency; and a prohibition told as one. Never: whether it was done. What a rule forbids isn't entered there.
 - `f1g411`, with part 2: a law, an order, the body, a report or a contract may say how many days after an event something is due, and it is told as whose it is. Where the last of them is a closed day, and it isn't known whether the text lets it move, the due date is uncertain between that day and the next open one. Where the closed days aren't known, it may be that day or any later one, and nothing reads overdue by it.
 - `nee22w`, with part 2: a match may be taken back, with a reason, and is kept. Whoever may not see what it named learns neither of it nor of its being taken back.
 - Beside `xpbt1b`, with part 2: what a duty had set off and was still to come when it was withdrawn never comes overdue after that; it stands as it did.

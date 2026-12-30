@@ -89,9 +89,10 @@ export function dutiesOn(part: Part): ViewPart {
                     beneath: [
                       // What is forbidden would else read as what has to be done.
                       modality === "prohibition" ? said(codeWord("obligations", modality)) : null,
+                      // canon:0r5d1h — An obligation from practice or a dependency is always labeled as such
                       "norm" in source
                         ? inLine(normIn({ is: "read", value: read }, source.norm), provision(source.path))
-                        : null,
+                        : said(codeWord("obligations", source.kind)),
                       forceSaid(inForce),
                     ],
                   }),
@@ -118,7 +119,8 @@ const MANY = "duty-many";
 /** The most days that `DueBasis` takes. */
 const MOST = 3650;
 
-/** When it is due, as the rule says itself: the law's or an order's where the rule is one, else the body's own word. */
+/** When it is due, as the rule says itself: the law's or an order's where the rule is one, else the body's own word, as a
+ *  policy or a public commitment is. */
 // canon:f1g411 — Every due date carries its basis kind from the start
 // canon:fgdedr — Only a rule may be called a deadline the law sets
 function dueBy(kind: Law["kind"], cites: CitedPassage, after: Extract<DueBasis, { after: unknown }>["after"] | null) {
@@ -153,12 +155,15 @@ function entering({ entity, more, view }: Part): View {
     },
   });
   const isCounted = duty.due === "days" || duty.due === "open";
+  // A day of a standard is neither the law's nor the body's own word, and nothing tells it as the standard's.
+  const isNobodys = duty.law.chosen?.kind === "standard" && duty.due !== "" && duty.due !== "rule";
   const due = (typed: (name: string) => string): object | Missing => {
     if (duty.due === "") return { missing: "screen.person.duty-due-needed" };
     if (duty.due === "rule")
       return duty.rule === null
         ? { missing: "screen.due-date.rule-needed" }
         : { basis: "rule", rule: duty.rule, office: null };
+    if (isNobodys) return { missing: "screen.person.duty-standard" };
     const [many, source] = [typed(MANY).trim(), memory.source.duty.chosen];
     const days = /^\d+$/.test(many) ? Number(many) : 0;
     if (isCounted && (days < 1 || days > MOST)) return { missing: "screen.person.duty-many-needed" };
@@ -192,7 +197,7 @@ function entering({ entity, more, view }: Part): View {
       },
       atOnce: { stands: duty.due, choose: (value) => change({ due: value as DutyDraft["due"] }) },
     }),
-    duty.due === "days" || duty.due === "open"
+    (duty.due === "days" || duty.due === "open") && !isNobodys
       ? field({ name: MANY, label: "screen.person.duty-many", help: CLOSED[duty.due], takes: "number" })
       : null,
     duty.due === ""
@@ -204,7 +209,9 @@ function entering({ entity, more, view }: Part): View {
             duty.rule,
             (rule) => change({ rule }),
           )
-        : sourceIn(view, "duty", "screen.person.duty-source"),
+        : isNobodys
+          ? note("screen.person.duty-standard")
+          : sourceIn(view, "duty", "screen.person.duty-source"),
     note("screen.person.duty-past"),
     note("screen.person.duty-limits"),
     layout(
