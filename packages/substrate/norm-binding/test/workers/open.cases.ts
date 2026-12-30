@@ -1,6 +1,6 @@
 // What the record leaves open of a law that a member recorded as in force: that a later version of it may have begun, or
 // that its correction says that it had ended; of an edition whose follower was adopted at a meeting of no known day; of what
-// was enacted by a vote that was taken back; and of an adoption or a reliance of which only the day counts for nothing.
+// was enacted by a vote that was taken back; and of an adoption or a line of which only the day counts for nothing.
 import assert from "node:assert/strict";
 import { type Norm, roleKinds, writeRelation } from "@civicsmith/substrate-norms";
 import { relateEvents } from "@civicsmith/substrate-time";
@@ -178,5 +178,26 @@ export const Cases = casesObject({
       await wrote(w, recordOutside, outside);
       const answers = [[], [vote.id], [id]].map((without) => told(w, its, board, "2024-01-01", without));
       assert.deepEqual(answers, ["binds", "date_undetermined", "benchmark"]);
+    },
+
+  // canon:bze10j — That an office is part of a body on a day is shown by the record, on that day or on both sides of it
+  "a line that says that an office left the body at an event of which nothing that counts gives the day leaves it open whether the office was part of it, though others show it before and after":
+    async (s) => {
+      const { w, board, made } = await harbour(s);
+      const port = await entity(w, "body", "Port office");
+      const policy = await made("policy", "HSO 4/21", STANDS, { issuer: { entity: board } });
+      const line = (name: string, to: object | null, shownOn: string | null) =>
+        w.parts.push({
+          from: port,
+          line: { line: name as never, of: board, valid: { valid: { from: null, to } } as never, shownOn },
+        });
+      line("L1", null, "2020-01-01");
+      line("L2", null, "2028-01-01");
+      const at = { value: "2019-06-01", precision: "day", zone: "America/Halifax" };
+      line("L3", { event: "EVT-2019-1-merger", at }, null);
+      const answers = [[], ["EVT-2019-1-merger"], ["L3"]].map((without) =>
+        told(w, policy.norm, port, "2024-01-01", without),
+      );
+      assert.deepEqual(answers, ["binds", "part_undetermined", "binds"]);
     },
 });

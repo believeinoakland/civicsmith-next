@@ -602,7 +602,7 @@ function saysHere(
  *  and the norms that lead to it, by their own and by what shows that they do; and so is one of the norms, that one among
  *  them, which stood otherwise on the day by what counts here (`aloneOn`), or whose section that says so did (`saysHere`).
  *  What a letter that counts tells of an act or an event that is left out, its day alone being unknown, the owner has by
- *  itself (`bindsWithout`): an adoption, a reliance, another edition's, or that a vote was taken back. */
+ *  itself (`bindsWithout`): an adoption, a reliance, a line, another edition's adoption, or that a vote was taken back. */
 export function boundOn(
   state: State,
   within: CallContext | null,
@@ -633,14 +633,22 @@ export function boundOn(
   const norms = new Set(leads.value.flatMap((lead) => [lead.norm, ...lead.laws]));
   const held = [...norms].filter((one) => counts(documentsOf(state, one)) && !isLeft(one));
   const doubted = held.filter((one) => !isTold(one));
+  // A line counts by the document it was read in: of one whose event doesn't, only the day isn't known.
+  const seen = new Map(
+    leads.value.flatMap(({ lines }) => lines.map((line) => [line, lineSeenHeld(state, line as LineId)] as const)),
+  );
+  const events = new Set([
+    ...leads.value.flatMap((lead) => lead.events as readonly string[]),
+    ...[...seen.values()].flatMap((by) => by?.events ?? []),
+  ]);
   const without = new Set<string>([
     ...[...norms].filter((one) => !held.includes(one)),
     ...doubted,
-    ...leads.value.flatMap(({ facts, lines, events, reversals }) => [
+    ...[...seen].flatMap(([line, by]) => (by !== null && counts(by.documents) ? [] : [line])),
+    ...[...events].filter((event) => !counts(eventDocuments(state, event))),
+    ...leads.value.flatMap(({ facts, reversals }) => [
       ...facts.filter(({ document }) => !counts([document])).map(({ fact }) => fact),
       ...reversals.filter(({ documents }) => !counts(documents)).map(({ relation }) => relation),
-      ...lines.filter((line) => !lineCounts(state, within, project, line as LineId)),
-      ...events.filter((event) => !counts(eventDocuments(state, event))),
     ]),
   ]);
   const read = boundHeld(state, { norm, body: office, date }, without);

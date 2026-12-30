@@ -972,7 +972,7 @@ export const bodiesBound: (
  *  learns whether something that stood unmoved bound the body all the while.
  *  A letter that isn't left out still tells what it does of an event or an act that is, and only when is not known: so by
  *  an adoption that starts at such an event or was made by such an event or norm, and by a reliance for such a decision, it
- *  can't be told whether the norm binds; and an adoption of another edition, or a relation by which a vote was taken back,
+ *  can't be told whether the norm binds; a line that begins or ends at such an event may do so on any day; and an adoption of another edition, or a relation by which a vote was taken back,
  *  stays a sign, from any day where it is by such an event. */
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 export const bindsWithout: (

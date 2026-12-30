@@ -1,4 +1,5 @@
 // The bodies that a body is part of, at any remove: the one walk of the lines `part_of`, from a body upward.
+import type { ValidityBound } from "@civicsmith/found-civil-time";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
@@ -41,6 +42,16 @@ function grouped<T>(all: readonly T[], bodyOf: (one: T) => EntityId): ReadonlyMa
   return by;
 }
 
+/** A line as it reads where an event that bounds it counts for nothing: it still says that it began or ended there, and the
+ *  event gives no day. */
+// canon:bze10j — That an office is part of a body on a day is shown by the record, on that day or on both sides of it
+function lineWithout(line: C.PartLine, without: ReadonlySet<string>): C.PartLine {
+  const { from, to } = line.valid.valid;
+  const dayless = (bound: ValidityBound): ValidityBound =>
+    typeof bound === "object" && bound?.event != null && without.has(bound.event) ? { ...bound, at: null } : bound;
+  return { ...line, valid: { ...line.valid, valid: { ...line.valid.valid, from: dayless(from), to: dayless(to) } } };
+}
+
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
 export function walked(
   state: BindingState,
@@ -59,7 +70,7 @@ export function walked(
     const parts = partsOf(ctx, from);
     removed.push(...parts.removed);
     const between = grouped(
-      parts.lines.filter(({ line }) => !without.has(line)),
+      parts.lines.filter(({ line }) => !without.has(line)).map((line) => lineWithout(line, without)),
       (line) => readAs(line.of),
     );
     for (const [to, lines] of between) {
