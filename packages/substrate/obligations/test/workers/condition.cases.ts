@@ -314,15 +314,8 @@ export const Cases = casesObject({
       const dated = (datedFactOf(w.time, w.ctx.ann, letter) ?? assert.fail("Ann sees the letter")).passage.document;
       const all = [...answer, award.id, readFrom(figure), readFrom(limit), filed.id, dated];
       assert.deepEqual([met?.state, on(met ?? null)], [m, all.sort()]);
-      const against = async (ctx: CallContext) =>
-        value(await occurrenceAt(w.obligations, ctx, { obligation: id, occurrence, asOf: "2026-06-21T12:00:00Z" }))
-          .amounts.map(({ isLimit, grade, document }) => [isLimit, grade.letter, document])
-          .sort();
-      const least = [true, "C", readFrom(limit)];
-      assert.deepEqual(await against(w.ctx.ann), [[false, "C", readFrom(figure)], least]);
       // To Bo, who sees neither the amount nor when it was filed, it stands by less.
       const [his] = (await read(w, id, w.ctx.bo)).occurrences;
-      assert.deepEqual(await against(w.ctx.bo), [least]);
       assert.deepEqual(
         [his?.state, on(his ?? null, w.ctx.bo)],
         [u, [...answer, award.id, readFrom(limit), filed.id].sort()],

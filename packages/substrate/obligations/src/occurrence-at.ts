@@ -20,7 +20,6 @@ import type {
   SourceUnread,
   StartedOccurrences,
 } from "../contract.ts";
-import { amountsRead } from "./condition-read.ts";
 import { forceReader } from "./force.ts";
 import { fieldsOf, type Held, seenHeld } from "./held.ts";
 import { itemOf, itemTrigger, triggerNamed } from "./named.ts";
@@ -139,7 +138,6 @@ export async function occurrenceAtRun(
     occurrence: derived.occurrence,
     trigger: triggerGround(state, ctx, held, trigger),
     source: sourceGround(state, ctx, held),
-    amounts: amountsRead(state, ctx, fieldsOf(held), trigger, found.resting),
     unread: derived.unread,
   });
 }
