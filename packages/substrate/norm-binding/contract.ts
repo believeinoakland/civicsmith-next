@@ -1025,7 +1025,8 @@ export type ProposalText = "why";
  *  `event_unknown`. A `why`, or a relation's reason, that a member gives and that begins with a web address is
  *  `text_malformed`, here and where a proposal is taken up edited; the assistant's own is taken. Whatever the assistant
  *  proposes in a run over a project is made for that project, and in any other for none; it may give no `why`; and a
- *  body that it names by an id is one the call sees, and a relation's date a day, else `arguments_malformed`. */
+ *  body that it names by an id, and a portion by its path, is one held that the call sees, and a relation's date a day,
+ *  else `arguments_malformed`. */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 // canon:b3280c — The machine proposes laws with their captured text, and never states the law

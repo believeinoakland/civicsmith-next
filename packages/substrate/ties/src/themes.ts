@@ -24,6 +24,7 @@ import {
   type Proposed,
   type SettingAside,
   type Uptake,
+  uptakeKept,
   type WorkProposalId,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
@@ -373,7 +374,11 @@ function hunchOf(state: TiesState, ctx: CallContext, proposal: string, which: "o
 }
 
 /** A hunch being taken up, and what the member places in its stead. */
-type Taken = { readonly hunch: Row; readonly placed: Omit<ThemeProposal, "note"> & { readonly note: string | null } };
+type Taken = {
+  readonly hunch: Row;
+  readonly placed: Omit<ThemeProposal, "note"> & { readonly note: string | null };
+  readonly kept: Uptake<ThemeProposal>;
+};
 
 /** Takes a proposal up as the member's act: as proposed, edited, or in the member's own words. The content is placed,
  *  and how the proposal was taken up is kept on the row it was held in, in the same transaction: a hunch at the
@@ -416,18 +421,20 @@ export async function acceptRun(
     if (hunch === null) return refuse("proposal_unknown");
     // What is taken up is what the member was told, a note that they weren't told among it.
     const note = text(wordsTold(state, ctx)(hunch).proposal_note);
-    const sent: ThemeProposal = content ?? {
+    const told: ThemeProposal = {
       theme: text(hunch.theme),
       target: JSON.parse(text(hunch.target)) as CitedPassage,
       note,
     };
+    const kept = uptakeKept({ ...told, note: text(hunch.proposal_note) }, told, uptake);
+    const sent = content ?? told;
     if (sent.note === "" && note !== "") return refuse("arguments_malformed");
     // The note becomes the member's reason, as proposed too: a hunch may be held from before such a one was refused.
     if (sent.note !== "" && memberReason(sent.note) === null)
       return refuse("text_malformed", textTold("theme_note", sent.note));
     const placed = { ...sent, note: sent.note === "" ? null : sent.note };
     if (themeRow(state, placed.theme) === null) return refuse("theme_unknown");
-    return state.sees(ctx, placed.target.document) ? accept({ hunch, placed }) : refuse("passage_unknown");
+    return state.sees(ctx, placed.target.document) ? accept({ hunch, placed, kept }) : refuse("passage_unknown");
   };
   const first = read();
   if (!first.ok) return first;
@@ -438,13 +445,15 @@ export async function acceptRun(
   // Read again, since the hunch may have been taken up while its passage was read.
   const now = read();
   if (!now.ok) return now;
-  const { hunch, placed } = now.value;
+  const { hunch, placed, kept } = now.value;
   return transact(state.store, state.attribution(ctx), (tx) => {
     if (placed.theme === hunch.theme && keyOf(placed.target) === hunch.target_key)
-      return accept(placeIn(tx, state, ctx, placed.theme, placed.target, placed.note, unchecked, { uptake, hunch }));
+      return accept(
+        placeIn(tx, state, ctx, placed.theme, placed.target, placed.note, unchecked, { uptake: kept, hunch }),
+      );
     runIn(
       tx,
-      sql`UPDATE ${PLACEMENT} SET uptake = ${JSON.stringify(uptake)}, aside = ${asideKept(hunch)}, ended_reason = NULL, ended = 'taken_up', ended_by = ${ctx.caller}, ended_at = ${state.readAt(placed.target.document)} WHERE seq = ${Number(hunch.seq)}`,
+      sql`UPDATE ${PLACEMENT} SET uptake = ${JSON.stringify(kept)}, aside = ${asideKept(hunch)}, ended_reason = NULL, ended = 'taken_up', ended_by = ${ctx.caller}, ended_at = ${state.readAt(placed.target.document)} WHERE seq = ${Number(hunch.seq)}`,
     );
     return accept(placeIn(tx, state, ctx, placed.theme, placed.target, placed.note, unchecked));
   });

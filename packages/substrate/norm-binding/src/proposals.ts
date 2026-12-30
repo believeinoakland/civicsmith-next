@@ -15,6 +15,7 @@ import {
   type ProposalSetAside,
   parseProposed,
   parseSettingAside,
+  uptakeKept,
 } from "@civicsmith/kernel-work";
 import { type CitedPassage, entityOf, type PositionMalformed } from "@civicsmith/substrate-entities";
 import {
@@ -38,6 +39,7 @@ import {
   PASSAGES_MAX,
   type PassageUnknown,
   type ProposalId,
+  portionOf,
   type RelationKindUnregistered,
   type RelationWrite,
   relationToPropose,
@@ -48,7 +50,7 @@ import type * as C from "../contract.ts";
 import { FORCES, NORMS_WORK_KIND, parseAcceptance, parseProposals, parseReadProposal } from "./declare.ts";
 import { recordAdoptionRun, recordImpositionRun } from "./facts.ts";
 import { accept, refuse } from "./outcome.ts";
-import { named, proposalRow, proposalsSeen } from "./proposal-sight.ts";
+import { named, proposalHeld, proposalRow, proposalsSeen } from "./proposal-sight.ts";
 import { textRefused } from "./refusals.ts";
 import {
   CITATION_MAX,
@@ -285,8 +287,8 @@ export async function proposeToNormsRun(
   return actCiting(state.given.norms, ctx, () => proposalJudged(state, ctx, given));
 }
 
-/** Whether a proposal's date is one, and each body it names by its id is one that the call sees: any other text there
- *  would be a machine's own words, told as if they were none. */
+/** Whether a proposal's date is one, and each body it names by its id, and each portion by its path, is one that the call
+ *  sees: any other text there would be a machine's own words, told as if they were none. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 function areNamesOfThings(state: BindingState, ctx: CallContext, proposal: C.NormsProposal): boolean {
   const isHeld = (entity: unknown) => entityOf(state.given.entities, ctx, entity).ok;
@@ -294,10 +296,13 @@ function areNamesOfThings(state: BindingState, ctx: CallContext, proposal: C.Nor
     const { issuer } = proposal.norm;
     return issuer === null || "name" in issuer || isHeld(issuer.entity);
   }
-  if ("imposition" in proposal) return isHeld(proposal.imposition.body);
+  const isPortion = ({ norm, path }: RelationWrite["from"]) =>
+    path === null || portionOf(state.given.norms, ctx, norm, path).ok;
+  if ("force" in proposal) return isPortion(proposal.force);
+  if ("imposition" in proposal) return isHeld(proposal.imposition.body) && isPortion(proposal.imposition.by);
   if (!("relation" in proposal)) return true;
-  const { effective } = proposal.relation.write;
-  return effective === null || !("date" in effective) || calendarDate(effective.date);
+  const { effective, from, to } = proposal.relation.write;
+  return (effective === null || !("date" in effective) || calendarDate(effective.date)) && [from, to].every(isPortion);
 }
 
 type ProposalCodes = Judged | EventUnknown | RelationKindUnregistered | DetailRefused | DetailNotTaken;
@@ -321,13 +326,13 @@ function proposalJudged(
   const isMachine = ctx.class !== "interface";
   const read = judged(state, ctx, args.value.proposal, isMachine);
   if (!read.ok) return read;
-  if (isMachine && !areNamesOfThings(state, ctx, read.value)) return refuse("arguments_malformed");
   const { proposal, project } = heldFor(ctx, read.value);
   const words = isMachine ? read : memberWords(proposal, null);
   if (!words.ok) return words;
   const parts =
     "relation" in proposal ? relationToPropose(state.given.norms, ctx, proposal.relation.write) : accept([]);
   if (!parts.ok) return parts;
+  if (isMachine && !areNamesOfThings(state, ctx, proposal)) return refuse("arguments_malformed");
   const names = named(proposal, parts.value);
   // Held with an event its proposer can't see, or that nobody holds, it would be answered to nobody, them included.
   if (!names.events.every((one) => state.seesEvent(ctx, one))) return refuse("event_unknown");
@@ -381,7 +386,8 @@ export async function acceptNormsProposalRun(
   if (Object.keys(content)[0] !== Object.keys(held)[0]) return refuse("arguments_malformed");
   const words = memberWords(content, held);
   if (!words.ok) return words;
-  const taking: Taking = { id: text(row.id) as ProposalId, uptake: uptake.value as unknown as JsonValue };
+  const kept = uptakeKept(proposalHeld(state, text(row.id)), held, uptake.value);
+  const taking: Taking = { id: text(row.id) as ProposalId, uptake: kept as unknown as JsonValue };
   const reason = args.value.reason;
   const d = fieldsOf(args.value.declaration);
   const inNorms = (makes: NormTaking<ProposalClosed>["makes"]) =>

@@ -70,6 +70,9 @@ export const Cases = casesObject({
       const why = async (ctx: CallContext) => (await listed(w, ctx, "set_aside")).map((one) => one.setAside?.reason);
       assert.deepEqual([await why(w.ctx.ann), await why(w.ctx.bo)], [["The letter says another."], [null]]);
       value(await accept(w, first, undefined, w.ctx.bo));
+      // What they weren't told is not theirs, and is told to nobody by their taking up the rest.
+      const given = async (ctx: CallContext) => value(await act(w, readProposal, { proposal: first }, ctx)).proposal;
+      assert.deepEqual([await given(w.ctx.ann), await given(w.ctx.bo)], [{ force }, { force: { ...force, why: "" } }]);
       // What a member took as it was is theirs, and what they changed is still the machine's.
       const [taken, edited] = [
         value(await accept(w, second)).written.made,
@@ -83,7 +86,9 @@ export const Cases = casesObject({
     },
 
   // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
-  "a machine may give no reason, and a member never does; and what stands for a body or a day is one": async (s) => {
+  "a machine may give no reason, and a member never does; and what stands for a body or a portion is one": async (
+    s,
+  ) => {
     const w = await world(s);
     const doc = captured(w);
     const board = await entity(w);
@@ -94,7 +99,8 @@ export const Cases = casesObject({
     const byMember = { request: null, proposal: imposing(board, "") };
     refusedWith(await act(w, proposeToNorms, byMember), "text_malformed");
     await propose(w, imposing(board, ""));
-    for (const wrong of [imposing("Pat Smith", "So."), proposed(doc, { issuer: { entity: "Pat Smith" } })])
+    const force = { norm: law.id, path: "what Pat Smith owes", force: "requires", cites: whole(doc), why: "" };
+    for (const wrong of [imposing("Pat Smith", "So."), proposed(doc, { issuer: { entity: "Pat Smith" } }), { force }])
       refusedWith(
         await act(w, proposeToNorms, { request: null, proposal: wrong }, w.ctx.assistant),
         "arguments_malformed",

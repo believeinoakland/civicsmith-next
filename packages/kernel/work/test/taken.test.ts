@@ -8,6 +8,7 @@ import {
   type MadeBy,
   proposalsTold,
   type SetAside,
+  uptakeKept,
   withoutFreeWords,
 } from "../contract.ts";
 import { contexts, kernel, pkg, value } from "./support.ts";
@@ -38,6 +39,17 @@ test("what a member took as proposed, or left as it was, is theirs, and only wha
     proposal: { ...PROPOSED, steps: [{ why: "" }, { why: "" }] },
   });
   assert.equal(told(BY, held, { uptake: "edited", content: { ...PROPOSED, name: "A lease" } }), null);
+});
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+test("words that a member wasn't told are not theirs, though they took the rest as proposed", () => {
+  const told = { ...PROPOSED, why: "" };
+  const kept = uptakeKept(PROPOSED, told, { uptake: "as_proposed" });
+  assert.deepEqual(kept, { uptake: "edited", content: told });
+  assert.deepEqual(withoutFreeWords(FREE, PROPOSED, kept), told);
+  assert.deepEqual(uptakeKept(PROPOSED, { ...PROPOSED }, { uptake: "as_proposed" }), { uptake: "as_proposed" });
+  const own = { uptake: "own_words", content: { ...PROPOSED, name: "A lease" } } as const;
+  assert.equal(uptakeKept(PROPOSED, told, own), own);
 });
 
 // canon:2fvj3r — Expunging

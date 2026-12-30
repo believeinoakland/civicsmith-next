@@ -90,6 +90,12 @@ export function proposalsSeen(state: BindingState, ctx: CallContext): (row: Row)
   };
 }
 
+/** What was proposed, as it is held of one that a call was told, whatever of it the call wasn't. */
+export function proposalHeld(state: BindingState, id: string): C.NormsProposal {
+  const [row] = state.rows(sql`SELECT proposal FROM ${PROPOSAL} WHERE id = ${id}`);
+  return json(row?.proposal);
+}
+
 /** The proposal's row, as the viewer may be told it, where one is held under the id and they may see it, else `null`:
  *  hidden and absent alike. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see

@@ -18,6 +18,7 @@ import {
   proposalsTold,
   type SetAside,
   type Uptake,
+  uptakeKept,
   type WorkProposalId,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
@@ -165,19 +166,25 @@ const isMachine = (ctx: CallContext): 0 | 1 => (ctx.class === "interface" ? 0 : 
 const projectOfRun = (ctx: CallContext): string | null =>
   ctx.class === "assistant" && ctx.run?.context.kind === "project" ? ctx.run.context.item : null;
 
-/** Whether a proposed fact's amount is one: a figure that reads, each axis of its closed list, and a period. Any other text
- *  there would be the machine's own words, told as if they were none. */
+/** Why a proposed fact's amount is none, or `null` where it is one: a figure that reads, each axis of its closed list, and
+ *  a period. Any other text there would be the machine's own words, told as if they were none. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
-function isAmount(state: MoneyState, ctx: CallContext, { figure, kind, phase, stage, basis, period }: ProposedFact) {
-  const read = figure.length > NAME_MAX ? null : parseFigure(figure);
-  return (
-    read?.ok === true &&
-    oneOf(MONEY_KINDS, kind) &&
-    oneOf(PHASES, phase) &&
-    (stage === null || oneOf(STAGES, stage)) &&
-    oneOf(BASES, basis) &&
-    !refused(readPeriod(state, ctx, period))
-  );
+function amountRefused(
+  state: MoneyState,
+  ctx: CallContext,
+  { figure, kind, phase, stage, basis, period }: ProposedFact,
+) {
+  const parts = [
+    ["figure", figure.length <= NAME_MAX && parseFigure(figure).ok],
+    ["kind", oneOf(MONEY_KINDS, kind)],
+    ["phase", oneOf(PHASES, phase)],
+    ["stage", stage === null || oneOf(STAGES, stage)],
+    ["basis", oneOf(BASES, basis)],
+  ] as const;
+  const wrong = parts.find(([, isOne]) => !isOne)?.[0] ?? null;
+  if (wrong !== null) return refuse("arguments_malformed", tells(field(wrong)));
+  const read = readPeriod(state, ctx, period);
+  return refused(read) ? refuse("arguments_malformed", tells(field("period"), ...(read.facts ?? []))) : null;
 }
 
 /** What tells each proposal of one answer to a call: `null` where that may not see what it names, or what its machine's
@@ -214,7 +221,8 @@ export async function proposeToMoneyRun(
   if (refused(proposal)) return proposal;
   if (ctx.class === "interface" && addressed(proposal, null)) return refuse("text_malformed", tells(field("reason")));
   if ("fact" in proposal) {
-    if (isMachine(ctx) === 1 && !isAmount(state, ctx, proposal.fact)) return refuse("arguments_malformed");
+    const wrong = isMachine(ctx) === 1 ? amountRefused(state, ctx, proposal.fact) : null;
+    if (wrong !== null) return wrong;
     const cited = await citePassage(state, ctx, proposal.fact.passage);
     if (!cited.ok) return cited;
     const standing = await readProposed(state, ctx, proposal.fact.standing, isMachine(ctx) === 1);
@@ -348,7 +356,8 @@ export async function acceptMoneyProposalRun(
   const content = judged(state, ctx, uptake.value.uptake === "as_proposed" ? held : uptake.value.content, isSilent);
   if (refused(content)) return content;
   if (addressed(content, held)) return refuse("text_malformed", tells(field("reason")));
-  const taking = { id: args.value.proposal, uptake: uptake.value as unknown as Taking["uptake"], reason };
+  const kept = uptakeKept(heldIn(row), held, uptake.value);
+  const taking = { id: args.value.proposal, uptake: kept as unknown as Taking["uptake"], reason };
   if ("fact" in content) {
     const fact = await judgeProposed(state, ctx, content.fact);
     if (!fact.ok) return fact;

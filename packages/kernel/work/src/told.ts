@@ -65,6 +65,12 @@ export function withoutFreeWords<P extends JsonValue>(
   return said.length === 0 ? proposal : (said.reduce<JsonValue>(emptied, proposal) as P);
 }
 
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const uptakeKept = <P extends JsonValue>(held: P, told: P, taken: Uptake<P>): Uptake<P> =>
+  taken.uptake !== "as_proposed" || canonicalJson(told) === canonicalJson(held)
+    ? taken
+    : { uptake: "edited", content: told };
+
 export function proposalsTold(
   hold: WorkHold,
   ctx: CallContext,

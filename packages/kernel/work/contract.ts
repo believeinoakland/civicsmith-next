@@ -43,7 +43,8 @@
 //   2. every read that tells a proposal, the list and each other, asks `proposalsTold` with that constant for one answer
 //      alone, after its own judging of what the proposal names; a position to read on from is judged likewise, or it
 //      would tell that something stands there; so are the acts that take one up and set one aside: what is taken up is
-//      what was told, a text of nothing among it, and one that is `null` is refused as one not held;
+//      what was told, a text of nothing among it, and is kept so (`uptakeKept`), and one that is `null` is refused as one
+//      not held;
 //   3. it gives its `WordsForgetter` as it starts, which `forgetsWords` of `kernel/passages` makes of what takes its rows'
 //      words away;
 //   4. its op takes a text of nothing from a machine wherever words stand `beside`: an AI may give no reason, though it is
@@ -94,7 +95,11 @@ import {
   wordsForgetters as wordsForgettersImpl,
 } from "./src/kernel.ts";
 import { declareWorkKind as declareWorkKindImpl } from "./src/kinds.ts";
-import { proposalsTold as proposalsToldImpl, withoutFreeWords as withoutFreeWordsImpl } from "./src/told.ts";
+import {
+  proposalsTold as proposalsToldImpl,
+  uptakeKept as uptakeKeptImpl,
+  withoutFreeWords as withoutFreeWordsImpl,
+} from "./src/told.ts";
 import { judgeUptake as judgeUptakeImpl } from "./src/uptake.ts";
 
 // ---- the work kernel ----
@@ -309,6 +314,13 @@ export const proposalsTold: (
   held: T,
   taken?: Uptake<JsonValue> | null,
 ) => T | null = proposalsToldImpl;
+
+/** Takes a proposal as it is held, as `proposalsTold` told it to the member who takes it up, and how they do, and returns
+ *  what the package keeps of that: the same; but of one taken as proposed by a member who wasn't told all its words, an
+ *  edit whose content is what they were told. Kept as proposed, words that they never saw would count as theirs, be told
+ *  to everybody and outlive what they rest on. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const uptakeKept: <P extends JsonValue>(held: P, told: P, taken: Uptake<P>) => Uptake<P> = uptakeKeptImpl;
 
 /** Takes where the free words of an op's proposals stand, a proposal, and how a member took it up (`null`, or left out,
  *  while none did), and returns what is left of it once the AI's words are gone: the very same where it says nothing at

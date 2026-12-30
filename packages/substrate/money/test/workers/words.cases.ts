@@ -82,6 +82,10 @@ export const Cases = casesObject({
         (await looked(w, readSet, { set, at: null })).included.map(({ reason, by }) => [reason, by]),
         [["It is so.", "bo"]],
       );
+      // What they weren't told is not theirs, and is told to nobody by their taking up the rest.
+      const why3 = async (ctx: CallContext) =>
+        (await told(w, ctx, true)).map(({ proposal }) => "inclusion" in proposal && proposal.inclusion.reason);
+      assert.deepEqual([await why3(w.ctx.ann), await why3(w.ctx.bo)], [[why], [""]]);
     },
 
   // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
@@ -93,13 +97,19 @@ export const Cases = casesObject({
     refusedWith(await act(w, proposeToMoney, { request: null, proposal: silent }), "arguments_malformed");
     await propose(w, silent);
     const whole = { ...AXES, period: day("2026-03-01"), standing: UNREAD, passage: onPage(doc, 3) };
-    for (const wrong of [{ figure: "Paid to Pat Smith" }, { kind: "a gift to Pat" }, { basis: "as Pat said" }]) {
+    const words = { period: { value: "when Pat was paid", precision: "day", zone: "UTC" }, fiscal: null };
+    for (const wrong of [
+      { figure: "Paid to Pat Smith" },
+      { kind: "a gift to Pat" },
+      { basis: "as Pat said" },
+      { period: words },
+    ]) {
       const proposal = { fact: { ...whole, ...wrong } };
-      refusedWith(
-        await act(w, proposeToMoney, { request: null, proposal }, w.ctx.assistant),
-        "arguments_malformed",
-        Object.keys(wrong)[0],
-      );
+      const refused = await act(w, proposeToMoney, { request: null, proposal }, w.ctx.assistant);
+      refusedWith(refused, "arguments_malformed");
+      // The machine is told which of them it has to put right.
+      const [first] = (refused as { readonly facts?: readonly { readonly code?: string }[] }).facts ?? [];
+      assert.equal(first?.code, Object.keys(wrong)[0]);
     }
     await propose(w, { fact: { ...whole, standing: { standing: "final", words: "", passage: onPage(doc, 4) } } });
     assert.equal((await told(w, w.ctx.ann)).length, 2);
