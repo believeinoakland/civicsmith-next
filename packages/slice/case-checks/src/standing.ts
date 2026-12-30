@@ -7,10 +7,11 @@ import type { Acknowledged } from "@civicsmith/slice-case-check-forms";
 import { type How, keptUnder, type State } from "./state.ts";
 import { ACKNOWLEDGED, ACKNOWLEDGED_SALT, ACKNOWLEDGED_WORDS, CLOSED } from "./tables.ts";
 
-/** One thing an owner may acknowledge, in one draft: the conflict with its finding, the document, or, with an
- *  empty `thing`, the member's own matter or what may give a fact about a person. */
+/** One thing an owner may acknowledge, in one draft: the conflict with its finding, the document, how the case is marked
+ *  by the owner whose word it is, or, with an empty `thing`, the member's own matter or what may give a fact about a
+ *  person. */
 export type Thing = {
-  readonly kind: "conflict" | "self_attested" | "own_matter" | "person_facts";
+  readonly kind: "conflict" | "self_attested" | "own_matter" | "person_facts" | "marking";
   readonly thing: string;
   readonly finding: string;
 };

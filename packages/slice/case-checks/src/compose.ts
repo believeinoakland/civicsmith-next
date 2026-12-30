@@ -31,6 +31,7 @@ import { type Heads, headsOf } from "./feeds.ts";
 import { groundsPinned } from "./grounds.ts";
 import { type LeftOutMade, leftOutStated } from "./left-out.ts";
 import type { Making } from "./making.ts";
+import { markingAsked } from "./marking.ts";
 import { materialsStated } from "./materials.ts";
 import { thinkingStated, tiesStated } from "./opened.ts";
 import { ownMatterStated } from "./own-matter.ts";
@@ -58,6 +59,7 @@ const STATED_STILL: ReadonlySet<Wanted["want"]> = new Set([
   "own_matter_stated",
   "person_facts_said",
   "act_told_apart",
+  "marking_confirmed",
 ]);
 
 /** What a case composed was made of, which judging it goes by: all that was read and gathered; the findings with their
@@ -360,6 +362,7 @@ async function composedOn(
   if (prepared === null) personFactsSaid(making, whole);
   // A case already prepared is judged by its own words, by whoever holds them.
   if (prepared === null) ownMatterStated(making, document ?? (facts as unknown as Partial<CaseDocument>));
+  if (document !== null) markingAsked(making, document);
   const text = document === null ? null : writeCaseDocument(document);
   if (text !== null && bytesIn(text) > CASE_LIMITS.documentBytes) return null;
 

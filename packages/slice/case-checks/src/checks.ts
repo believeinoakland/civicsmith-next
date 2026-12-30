@@ -419,6 +419,9 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
       ),
     ];
   },
+  // How it is marked is wanted of whoever prepares it, and so is no fault beside it.
+  // canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+  marking_unconfirmed: () => [],
   // These three are judged of the moment and the words a case is prepared with, which are stated from the record as it
   // is composed; a sentence no case may carry is wanted out.
   searched_misstated: () => [],

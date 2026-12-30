@@ -55,6 +55,7 @@ export const TOLD_WANT: Readonly<Record<Wanted["want"], MissingToldTo>> = {
   genuine_stated: "owners",
   own_matter_stated: "owners",
   person_facts_said: "owners",
+  marking_confirmed: "owners",
   act_told_apart: "owners",
   acceptance_words: "readers",
   in_your_sight: "owners",
