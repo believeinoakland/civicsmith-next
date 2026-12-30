@@ -9,7 +9,7 @@ What a case states is held to the evidence it carries (item 1086). A finding's c
 2. "About $2 million" is borne out by a paper that says $2,013,455.
 3. What a case lists as left out may name a paper that the case doesn't have; the owner is shown each name and figure in it, and it is never refused for one.
 4. What a claim takes from another published case is shown to the owner and not refused, since this case doesn't state what that one claims.
-5. A finding whose evidence has no grade that can be told counts as having none, and isn't published.
+5. A finding whose evidence has no grade that can be told counts as having none, and isn't published. *How far it reaches:* Civicsmith has measured no reading of a text yet, so a passage counts only once a member has compared its text with the page and said that they match. Until then no case goes out unless each of its findings has one such passage, or something else that counts, as a calculation or a photo cited as itself. The owner is told what to do. *Tradeoff:* one step more for each finding, also where the text is plainly right; the other way is to tell the owner and refuse nothing, and then a case may rest on words that the page doesn't have.
 6. A calculation that differs stops the case even where no finding rests on it. A workbook that was worked out again only in part doesn't.
 7. Whoever is named beside their race, age or the like, a public official too, needs a cited passage of a document, a member's own account not counting; the owner judges that it states the fact.
 8. What an earlier edition said is the team's word, and shows nothing by itself.

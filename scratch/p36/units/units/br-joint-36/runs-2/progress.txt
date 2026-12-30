@@ -27,3 +27,26 @@
 06:41:44 slice/docket begins
 06:42:13 slice/case-drafts once writing passed
 06:43:40 slice/case-drafts once case-drafts passed
+06:44:51 slice/docket check passed
+06:45:46 slice/case-drafts check passed
+06:45:46 slice/review-copies begins
+06:46:02 slice/review-copies once word-alone passed
+06:46:38 slice/review-copies once copies passed
+06:48:18 slice/review-copies check passed
+06:48:18 slice/case-evidence begins
+06:48:34 slice/case-evidence once reach-amounts passed
+06:48:49 slice/case-evidence once hidden-limit passed
+06:51:11 slice/case-evidence check passed
+06:51:11 slice/case-check-forms begins
+06:51:32 slice/case-check-forms check passed
+06:51:32 slice/case-checks begins
+06:51:50 slice/case-checks once turned passed
+06:52:12 slice/case-checks once telling passed
+06:52:30 slice/case-checks once told-left-out passed
+06:52:50 slice/case-checks once named-in-accounts passed
+06:53:26 slice/case-checks once left-out passed
+06:53:43 slice/case-checks once supported passed
+06:54:25 slice/case-checks once chosen passed
+06:55:49 slice/case-checks once moved passed
+06:57:21 slice/case-checks once judging FAILED 1
+06:57:21 stopped

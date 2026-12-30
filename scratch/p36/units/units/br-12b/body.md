@@ -13,6 +13,8 @@
 
 **What the pages show.** On Case, its owners see beside each event whether it bears on a finding, with "Leave out" and "Put back", and what the case says of each left out; anybody else sees the timeline alone. The ceremony shows the owners the same, without the buttons. "Confirm it for this edition" stands above words from before the last edition; where nothing is written, what the last edition said stands beside the empty field, with "Say the same again". The published page, another team's case, a draft and the file of a review copy say of a cited duty that its law or order ended, and name the events and the ends, in the words of the signed text. Wherever the case would say that a record it doesn't show contradicts a finding, the owner is told: "This sentence could point to a source. You can leave the finding out instead." The docket says the like of what an owner writes there.
 
+**A copy for review, which may be read before anybody has looked through a paper,** gives no event left out and no last day of a law that only such a paper shows; and while what was determined can't be read, it names as left out those events alone that are known to bear on a claim.
+
 ## For Arch
 - The entry of `slice/case-words` stands (jy9404).
 - `f2amss`: take "its fixed words" out, and say that they are `slice/case-words`'.
@@ -25,3 +27,4 @@ In docs/engineering/slices/port/owed/br-12b.md, on the branch.
 Those of questions.md, and: an event left out is named even where its words hold a name kept inside, then by its kind alone.
 Design.md §13, 3 to 6 and 8: a law's end is told only by papers that may be told of; an event that was said to meet a cited duty bears on a claim; a calculation that counts events makes none bear; a rule whose name has a word of a name kept inside is told of by no name.
 Of part 3: an owner alone is offered the choice of events, though the op takes any writer; a member who is no owner isn't told that one was left out, but by what the case states. Said again, a sentence of the last edition is written without a cite that the member may not see, or that names an exclusion of the last draft: it may then rest on nothing, which the page says.
+A duty may be "shown by" a document that the case only states by its fingerprint or its passages: the case says of that document that it isn't included.
