@@ -245,6 +245,28 @@ test("a delimited file's cells go with their quotes, and every other cell keeps 
   assert.deepEqual(r.unsought, [1]);
 });
 
+const inCell = (sheet: string, cell: string, ...chars: readonly [number, number]): Place => ({
+  at: "extent",
+  extent: { kind: "sheet-cell", ref: `${sheet}!${cell}`, sheet, cell },
+  chars,
+});
+
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+test("some characters of a delimited file's cell go, one mark for those that touch, and the rest of it stays in its quotes", async () => {
+  const at = [inCell("csv", "A2", 0, 3), inCell("csv", "A2", 3, 5), inCell("csv", "C2", 8, 12)];
+  const r = copied(await redactFile(utf8(table), at, as("text/csv")));
+  assert.equal(textOf(r.bytes), `name,phone,note\n"${MARK}, Peter",510-555-0147,"he said ${MARK}"\nLee,,x\n`);
+  // A place that takes all of the cell takes what another leaves of it.
+  const whole = copied(await redactFile(utf8(table), [cells("csv", "A2"), ...at], as("text/csv")));
+  assert.match(textOf(whole.bytes), new RegExp(`\\n${MARK},510`));
+  for (const [place, detail] of [
+    [inCell("csv", "A2", 6, 99), "place_absent"],
+    [inCell("csv", "A2", 6, 7), "place_empty"],
+    [{ ...cells("csv", "A2:B2"), chars: [0, 1] } as Place, "place_kind"],
+  ] as const)
+    assert.equal(refused(await redactFile(utf8(table), [place], as("text/csv"))), `place_unknown/${detail}/0`);
+});
+
 test("a cell's words in another cell are named by that cell", async () => {
   const no = await redactFile(utf8(`${table}"Peter Marsh / Marsh, Peter",,\n`), [cells("csv", "A2")], as("text/csv"));
   assert.ok(!no.ok && no.detail === "still_shown");
