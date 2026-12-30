@@ -821,10 +821,16 @@ export type CaseNotice =
   /** An outcome that a member carried to this case is left out, by the act that carried it: it holds no more (`over`),
    *  until whoever carried it withdraws it or it holds again; or the case doesn't state that the rule was not followed, or,
    *  of a cure, that the later act followed it on every part that was broken (`breach_not_stated`), and it stays carried: so it is too where the owners
-   *  put that rule into no case, since an outcome brings none in by itself. That what showed it was removed for good is
+   *  put that rule into no case, since an outcome brings none in by itself; or
+   *  nothing that the case carries shows it, though the record holds what does (`not_carried`), and it stays carried: a
+   *  finding of the case that cites one of the papers that show it brings it in. That what showed it was removed for good is
    *  told by `shown_no_more`. */
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
-  | { readonly notice: "outcome_left_out"; readonly carried: string; readonly why: "over" | "breach_not_stated" }
+  | {
+      readonly notice: "outcome_left_out";
+      readonly carried: string;
+      readonly why: "over" | "breach_not_stated" | "not_carried";
+    }
   /** Of this rule the case says that no outcome is stated, and gives this reason, which could point to a source; or it has
    *  no list, and the case says that its words are not given, which they may not be. The owners publish with it, or take
    *  the rule out of the draft and publish the facts alone. It is told alike to each of them, and never what is behind it,

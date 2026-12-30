@@ -81,6 +81,8 @@ const ELSEWHERE = {
     "answer_words_differ",
     "list_not_ours",
     "words_accuse",
+    "claim_not_shown",
+    "words_not_shown",
     "sentence_unsupported",
     "sentence_fact_not_cited",
     "sentence_contradicted",

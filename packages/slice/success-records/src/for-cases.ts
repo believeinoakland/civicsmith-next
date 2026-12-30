@@ -270,6 +270,8 @@ class Answering {
   readonly #unstated: Read["unstated"][number][] = [];
   readonly #unmentioned: Read["unmentioned"][number][] = [];
   readonly #unbroken: string[] = [];
+  /** The outcomes that nothing the case carries shows. */
+  readonly #uncarried: string[] = [];
   readonly #acts: Read["acts"][number][] = [];
   readonly #causeless: Id<string>[] = [];
   readonly #shownNoMore: Read["shownNoMore"][number][] = [];
@@ -628,12 +630,18 @@ class Answering {
     const what = this.#what(one);
     const says = writtenIn(state, carried)("says");
     if (what === null || says === null || says.words === null) return;
+    const shown = [...new Map(stated.shownBy(shownBy).map((by) => [JSON.stringify(by), by])).values()];
+    // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+    if (shown.every((by) => "notCarried" in by)) {
+      this.#uncarried.push(carried);
+      return;
+    }
     this.#began("outcomes", says.drafted);
     this.#carried.push(carried);
     this.#outcomes.push({
       on: this.#dayOf(one),
       says: says.words,
-      shownBy: [...new Map(stated.shownBy(shownBy).map((by) => [JSON.stringify(by), by])).values()],
+      shownBy: shown,
       carriedBy: stated.credit(one.by),
       carriedAt: stated.moment(one.at),
       ...what,
@@ -662,6 +670,7 @@ class Answering {
       against: this.#against,
       unmentioned: this.#unmentioned,
       unbroken: this.#unbroken,
+      unshown: this.#uncarried,
       acts: this.#acts,
       causeless: this.#causeless,
       shownNoMore: this.#shownNoMore,

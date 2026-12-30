@@ -89,7 +89,7 @@ import {
   statesNotFollowed as statesNotFollowedImpl,
 } from "./src/determinations.ts";
 import { writeCompleteEdition as writeCompleteEditionImpl } from "./src/edition.ts";
-import { caseEvidence as caseEvidenceImpl } from "./src/evidence.ts";
+import { caseEvidence as caseEvidenceImpl, textsHeld as textsHeldImpl } from "./src/evidence.ts";
 import { capturesOf as capturesOfImpl, chainFacts as chainFactsImpl, listsOf as listsOfImpl } from "./src/facts.ts";
 import { writeFinding as writeFindingImpl } from "./src/finding.ts";
 import {
@@ -187,7 +187,8 @@ export type Sentence = {
  *  whether it is adopted; for a leg, its role; and for a determination alone, what it is called by each rule:
  *  compliant, noncompliant or unclear, and nothing by one that reads otherwise or of which no outcome is stated. A text
  *  that is one number and nothing else is read as a value whose unit is not stated, so an edition's number is given as
- *  `edition 2`. */
+ *  `edition 2`. `membersWords`, where there are any, are what a member wrote there: they show only a sentence that says
+ *  what the team says, sought or left out, and never one about what happened. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 export type Evidence = {
   readonly texts: readonly string[];
@@ -195,11 +196,14 @@ export type Evidence = {
   readonly role: LegRole | null;
   // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
   readonly determined?: readonly NormJudged["outcome"][];
+  // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
+  readonly membersWords?: readonly string[];
 };
 
 /** What sentences are checked against: a reader of what each cite holds, `null` for one that names nothing; and the
- *  names any sentence may use, whatever it cites, which for a case are its title, its team's slug and the people it
- *  names. `names` answers for a name alone, never for a figure, a date or a quotation. */
+ *  names any sentence may use, whatever it cites, which for a case are its title, itself held to its evidence
+ *  (`textsHeld`), its team's slug, the people it names, and the offices, parties and things of the acts it tells.
+ *  `names` answers for a name alone, never for a figure, a date or a quotation. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 export type SentenceEvidence = {
   readonly of: (cite: Cite) => Evidence | null;
@@ -229,7 +233,8 @@ export type CaseFinding = {
 // ---- what the team determined, and what came of it ----
 
 /** What shows something that a determination or an outcome states: a part of this case, or something in the team's
- *  record that the case does not carry, which is said to be so and no more. Nothing is carried for the sake of either:
+ *  record that the case does not carry, which is said to be so and no more, and never bears out words by itself: an
+ *  outcome, a cause or an effect is stated only where the case carries what shows it. Nothing is carried for the sake of either:
  *  a document crosses only as evidence that a finding rests on. */
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
 export type ShownBy =
@@ -947,7 +952,10 @@ export const chainFacts: (document: CaseDocument) => ChainFacts = chainFactsImpl
 /** Takes a case document and returns what its sentences are checked against, read from the document alone, so that
  *  whoever prepares a case and whoever checks it get one answer. Each cite holds:
  *
- *  - a finding: its question and claim, its form where it is against an office, and its strength in the format's words;
+ *  - a finding: what its legs hold and what the documents they are of say of themselves, which show its claim, and its
+ *    strength in the format's words; its claim and its form against an office are members' words, and its question is
+ *    nobody's evidence. The claim is held too where a leg rests on another edition, whose own claim the case doesn't
+ *    state;
  *  - a leg: its passages' words, or all it states of what it rests on, and its role; and where that is a finding of the
  *    case, that finding's claim;
  *  - a material: its title, its named author and source, or why its source is withheld, how they know and what shows it
@@ -955,13 +963,15 @@ export const chainFacts: (document: CaseDocument) => ChainFacts = chainFactsImpl
  *    that any leg of the case quotes or that a rule is worked out from; and for a register's rows, their cells, the
  *    register and its address, where their file came from and when, and since when a row no longer stands. The rest of
  *    its text is not in the document, and a sentence that leans on it needs a leg or a passage that quotes it;
- *  - a calculation: its question, terms and period, what was chosen of its figures among them, the figures it was given
+ *  - a calculation: its terms and period, what was chosen of its figures among them, the figures it was given
  *    and what it came to, as printed, with how many figures counted, of what standing, and which days they reach, how
  *    many were left out, how many rows were set aside, how many each step left out of the periods asked for and why,
  *    and how many withdrawn money facts were left out, where any were, and that it was given transfers between funds
  *    where it was; a workbook's results being the values of the cells it names;
  *  - a timeline item, an outward act, a determination, an outcome, a level's answer, a search, an exclusion, a bias
- *    statement, a contradiction or the edition before: all the document states of it; of a rule its words, Civicsmith's
+ *    statement, a contradiction or the edition before: all the document states of it, what a search
+ *    looked for, an exclusion, a bias statement, the publisher's words on a contradiction and the edition before as
+ *    members' words; of a rule its words, Civicsmith's
  *    sentences, what an earlier edition is said to have read, what each question asks and quotes, and the words of every passage laid, those of a look and of a
  *    keeper among them, but none that a machine read and nobody checked, which count for nothing in an outcome; and what
  *    was left out of the case though it points the other way (`RulesLeftOut`). */
@@ -969,6 +979,32 @@ export const chainFacts: (document: CaseDocument) => ChainFacts = chainFactsImpl
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
 export const caseEvidence: (document: CaseDocument) => SentenceEvidence = caseEvidenceImpl;
+
+/** A text of members' that stands in a case by itself and cites nothing: a finding's claim, by its key; the title; an
+ *  exclusion or the publisher's words on a contradiction, by its place; or what is said of a calculation. */
+export type HeldText =
+  | "title"
+  | { readonly claim: string }
+  | { readonly exclusion: number }
+  | { readonly contradiction: number }
+  | { readonly calculation: Id<"CALC"> };
+/** One of them, with what shows it and the names it may use besides. */
+export type TextHeld = {
+  readonly is: HeldText;
+  readonly text: string;
+  readonly texts: readonly string[];
+  readonly names: readonly string[];
+};
+/** Takes a case document and returns every such text with what it is held to: a claim to its own legs, as a citation of
+ *  the finding is; the title to the claims of the relied-on findings and their legs; an exclusion to all that the case
+ *  holds; words on a contradiction to its sides and its findings; and words on a calculation to that and to what its
+ *  inputs were read from. A claim with a leg on another edition is left out, since the case doesn't state what that
+ *  claims. A title each of whose longer words begins with a capital may use every name in it, since no name can be told
+ *  there. */
+// canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
+// canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
+// canon:kz6rn4 — The disclosure is stated and attributed
+export const textsHeld: (document: CaseDocument) => readonly TextHeld[] = textsHeldImpl;
 
 // ---- the complete edition ----
 

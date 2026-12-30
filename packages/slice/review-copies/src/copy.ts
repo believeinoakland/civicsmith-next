@@ -27,6 +27,8 @@ const nowhere = {
   determination: null,
   outcome: null,
   axis: null,
+  exclusion: null,
+  contradiction: null,
   hour: null,
 } as const;
 

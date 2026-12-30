@@ -543,7 +543,12 @@ function sentencesTelling(document: CaseDocument, days: ReadonlySet<string>): re
   const isTold = ({ text, cites }: Sentence): boolean => {
     const times = timesBeside(ownWords(text), days);
     if (times.length === 0) return false;
-    const held = new Set(cites.flatMap((cite) => (evidence.of(cite)?.texts ?? []).flatMap(timesOf)));
+    const held = new Set(
+      cites.flatMap((cite) => {
+        const { texts = [], membersWords = [] } = evidence.of(cite) ?? {};
+        return [...texts, ...membersWords].flatMap(timesOf);
+      }),
+    );
     return times.some((one) => !held.has(one));
   };
   const parts = [["account", document.account], ...Object.entries(document.statements)] as readonly [

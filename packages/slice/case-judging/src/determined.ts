@@ -24,7 +24,8 @@ type Resolves = (cite: Cite) => boolean;
 const same = (one: string, other: string): boolean => plain(one).toLowerCase() === plain(other).toLowerCase();
 
 const isCarried = (one: ShownBy): one is Extract<ShownBy, { readonly to: unknown }> => !("notCarried" in one);
-/** Whether something is shown at all, and by nothing the case names and does not have. */
+/** Whether something is shown at all, if only by what the case does not carry, and by nothing it names and does not
+ *  have. */
 const isShown = (by: readonly ShownBy[], resolves: Resolves): boolean =>
   by.length > 0 && by.every((one) => !isCarried(one) || resolves(one));
 const isStated = ({ says, shownBy }: SaidAndShown, resolves: Resolves): boolean =>
@@ -231,7 +232,8 @@ function isOutcomeSound(doc: CaseDocument, one: CaseOutcome, resolves: Resolves)
           : { isBreach: by.outcome === "noncompliant", isKept: by.outcome === "compliant", ...by };
     return one === null ? null : { ...one, office: made.act.office, part: stated?.part ?? null };
   };
-  if (blank(one.says) || !isShown(one.shownBy, resolves)) return false;
+  // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+  if (blank(one.says) || !isShown(one.shownBy, resolves) || !one.shownBy.some(isCarried)) return false;
   if (one.is === "success") return !isOwnActsAlone(one.shownBy);
   // canon:b7ns0f — Consequences belong to breaches only, and a success record is never a consequence
   const breach = judged(one.breach);
@@ -272,6 +274,8 @@ export function unsupportedOutcomes(doc: CaseDocument, resolves: Resolves): read
 export type Worded = SaidAndShown & {
   readonly at: { readonly determination: number } | { readonly outcome: number };
   readonly names: readonly string[];
+  /** Whether what the case doesn't carry may bear them out too: only of a rule, of which that is said there. */
+  readonly beyond: boolean;
 };
 
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
@@ -284,20 +288,26 @@ export function wordedIn({ determinations, outcomes }: CaseDocument): readonly W
     ...determinations.flatMap(({ norms, rules = [], cause, effect = null }, determination) =>
       [
         ...rules.flatMap(({ rows, title, citedAs }) =>
-          rows.flatMap(({ did }) => (did === null ? [] : [{ one: did, beside: [title, citedAs] }])),
+          rows.flatMap(({ did }) => (did === null ? [] : [{ one: did, beside: [title, citedAs], beyond: true }])),
         ),
-        ...(effect === null ? [] : [{ one: effect, beside: [] }]),
+        ...(effect === null ? [] : [{ one: effect, beside: [], beyond: false }]),
         ...norms.flatMap(({ asked, done, title, citedAs }) =>
-          [asked, ...(done === null ? [] : [done])].map((one) => ({ one, beside: [title, citedAs] })),
+          [asked, ...(done === null ? [] : [done])].map((one) => ({ one, beside: [title, citedAs], beyond: true })),
         ),
-        ...(cause === "not_established" ? [] : [{ one: cause, beside: [] }]),
-      ].map(({ one, beside }) => ({ ...one, at: { determination }, names: [...namesOf(determination), ...beside] })),
+        ...(cause === "not_established" ? [] : [{ one: cause, beside: [], beyond: false }]),
+      ].map(({ one, beside, beyond }) => ({
+        ...one,
+        at: { determination },
+        names: [...namesOf(determination), ...beside],
+        beyond,
+      })),
     ),
     ...outcomes.map((one, outcome) => ({
       says: one.says,
       shownBy: one.shownBy,
       at: { outcome },
       names: breachesOf(one).flatMap(({ determination }) => namesOf(determination)),
+      beyond: false,
     })),
   ];
 }

@@ -11966,6 +11966,8 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.case.exclusion-why-needed": { en: "Say why it is left out." },
   "screen.case.explain": { en: "Explain it" },
+  "screen.case.in-conflict-words": { en: "What you say of conflict {n}" },
+  "screen.case.in-exclusion": { en: "Left out, number {n}" },
   "screen.case.explain-help": {
     en: "For whoever reads the case. If the case can't show the other side, name neither that record nor who holds it.",
   },

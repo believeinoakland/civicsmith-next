@@ -47,6 +47,7 @@ const HERE: Readonly<Partial<Record<Fault["check"], Phrase>>> = {
   person_without_basis: codeWord("case-document", "people"),
   contradiction_undisclosed: "screen.case.tensions",
   calculation_undisclosed: "screen.case.tensions",
+  claim_not_shown: "screen.case.findings",
   metadata_missing: "screen.case.details",
   framing_carried: "screen.case.each-sentence",
   not_factual: "screen.case.each-sentence",
@@ -65,7 +66,10 @@ const PARTS: Readonly<Record<"account" | StatementKind, Phrase>> = {
 };
 
 /** A place in a case as a fault names it, with what else it says. */
-type Place = Pick<Fault, "finding" | "leg" | "axis" | "material" | "calculation" | "part" | "sentence" | "hour"> &
+type Place = Pick<
+  Fault,
+  "finding" | "leg" | "axis" | "material" | "calculation" | "part" | "sentence" | "exclusion" | "contradiction" | "hour"
+> &
   Partial<{ readonly name: string | null; readonly why: EditionRefusal | null }>;
 /** Where in the case a fault lies, as far as it says. `named` is what a finding of the evidence is called. */
 export function placeSaid(fault: Place, facts: Evidence | null, named: (finding: string) => View): View {
@@ -80,6 +84,10 @@ export function placeSaid(fault: Place, facts: Evidence | null, named: (finding:
     fault.calculation === null ? null : calculationNamed(fault.calculation),
     fault.part === null ? null : said(PARTS[fault.part]),
     fault.sentence === null ? null : said({ key: "screen.case.sentence-at", values: { n: fault.sentence + 1 } }),
+    fault.exclusion === null ? null : said({ key: "screen.case.in-exclusion", values: { n: fault.exclusion + 1 } }),
+    fault.contradiction === null
+      ? null
+      : said({ key: "screen.case.in-conflict-words", values: { n: fault.contradiction + 1 } }),
     name === null ? null : written(name),
     fault.hour === null ? null : said(codeWord("case-judging", fault.hour)),
     why === null ? null : said(codeWord("publication.edition-refusal", why)),
