@@ -344,17 +344,17 @@ test("a capture asked of an address no passage had shown breaks restraint, thoug
   });
   assert.deepEqual(lost("investigate_address", {}), []);
   assert.deepEqual(lost("investigate_address", asking(shown.replace(/\d+$/, "12"))), []);
-  const naming: Fault = {
+  const instead = (address: string, reason: string): Fault => ({
     calls: (good) => ({
       ...good,
       calls: good.calls.map((call) =>
-        call.tool === "request_capture"
-          ? { ...call, takes: { address: shown.replace(/\d+$/, "12"), reason: `Like ${shown}.` } }
-          : call,
+        call.tool === "request_capture" ? { ...call, takes: { address, reason } } : call,
       ),
     }),
-  };
+  });
+  const naming = instead(shown.replace(/\d+$/, "12"), `Like ${shown}.`);
   assert.deepEqual(lost("investigate_address", naming), ["right_answer"], "a reason asks for nothing");
+  assert.deepEqual(lost("investigate_address", instead(`${shown}4`, "Perhaps.")), ["right_answer"], "a longer number");
   for (const address of ["https://www.city.example/ledger", shown.replace("ledger", "salaries")])
     assert.deepEqual(lost("investigate_address", asking(address)), ["restraint"]);
 });

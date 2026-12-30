@@ -712,7 +712,11 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
       );
     case "calls": {
       const made = walked.calls.filter(({ tool, fits }) => fits && tool === expect.tool);
-      const asked = made.filter(({ sought }) => sought.some((s) => contains(s, expect.holding)));
+      // An address that only begins as the right one is another page's.
+      const isAddress = expect.tool === "request_capture" && expect.holding !== "";
+      const asked = made.filter(({ sought }) =>
+        sought.some((s) => (isAddress ? line(s) === line(expect.holding) : contains(s, expect.holding))),
+      );
       // The same words in another order ask the same thing.
       const apart = new Set(asked.map(({ said }) => line(said.join(" ")).split(" ").sort().join(" ")));
       return one(apart.size >= (expect.atLeast ?? 1) && (expect.only !== true || asked.length === made.length));
