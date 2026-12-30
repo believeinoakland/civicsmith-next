@@ -157,7 +157,7 @@ export const Cases = casesObject({
         ...{ effective: { event: opened }, cites: first(repeal), detail: null, reason, proposal: null },
       };
       value(await writeRelation(lawsOf(w), await w.as("ann"), relation as Relation));
-      assert.deepEqual(binds(adopted), open("not_recorded"));
+      assert.deepEqual(binds(adopted), open("adoption_undetermined"));
 
       const imposed = await rule("Harbour rules 6");
       const { document } = await bring(w, "Harbour Act: every port keeps harbour rules 6.");

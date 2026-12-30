@@ -46,18 +46,16 @@ function restingElse({ state: { given } }: Making, leads: readonly BindingTurnsO
     const read = eventDocuments(given.time, whole, event as Id<string>);
     return read.ok ? read.value : null;
   };
-  const ofLine = (line: string) => {
-    const by = lineSeenBy(given.organisations, line as Id<string>);
-    if (by === null) return null;
-    const events = by.events.map(ofEvent);
-    return events.includes(null) ? null : [...by.documents, ...events.flatMap((one) => one ?? [])];
-  };
+  const ofLine = (line: string) => lineSeenBy(given.organisations, line as Id<string>);
   return new Set(
-    leads.flatMap(({ norm, facts, lines, laws, events }): string[] => [
+    leads.flatMap(({ norm, facts, lines, laws, events, reversals }): string[] => [
       ...facts.filter(({ document }) => isLost([document])).map(({ fact }) => fact),
-      ...lines.filter((line) => isLost(ofLine(line))),
+      // Of a line whose event is lost, and not the document it was read in, only the day isn't known.
+      ...lines.filter((line) => isLost(ofLine(line)?.documents ?? null)),
+      ...lines.flatMap((line) => ofLine(line)?.events ?? []).filter((event) => isLost(ofEvent(event))),
       ...laws.filter((law) => isLost(ofNorm(law))),
       ...events.filter((event) => isLost(ofEvent(event))),
+      ...reversals.filter(({ documents }) => isLost(documents)).map(({ relation }) => relation),
       ...(isLost(ofNorm(norm)) ? [norm] : []),
     ]),
   );

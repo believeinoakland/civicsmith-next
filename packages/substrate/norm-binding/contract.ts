@@ -56,6 +56,9 @@
 // `registerEditionsReader` calls one), though that one ended since; nor from that of an event that the record says reversed
 // or amended an event by which it was made, at which it starts, or by which the norm that made it was enacted, but one that
 // was canceled. That nothing states an end is no sign of one.
+// From the day of such an event on it can't be told either whether any other norm still holds that it enacted, or that
+// starts at it: the norm asked about itself, a law that imposes one or a norm that takes one in (`in_force_undetermined`,
+// or `adoption_undetermined` of the last), but where that event enacted its next version, by which it is then told.
 // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
 // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
 //
@@ -111,7 +114,7 @@
 
 import type { Validity } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
-import type { DimensionsReader } from "@civicsmith/kernel-dimension";
+import type { DimensionsReader, RelationshipId } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type {
   CallContext,
@@ -196,7 +199,6 @@ import type {
   Withdrawal,
 } from "@civicsmith/substrate-norms";
 import type { ChangesSeen, EventId, Time } from "@civicsmith/substrate-time";
-import { takenBackBy as takenBackByImpl } from "./src/adoption-ends.ts";
 import {
   adoptionsFor as adoptionsForImpl,
   adoptionsOf as adoptionsOfImpl,
@@ -243,6 +245,7 @@ import {
   registerEditionsReader as registerEditionsReaderImpl,
   startNormBinding as startNormBindingImpl,
 } from "./src/start.ts";
+import { takenBackBy as takenBackByImpl } from "./src/taken-back.ts";
 
 // ---- ids ----
 
@@ -297,10 +300,17 @@ export type PartsReader = (
   body: EntityId,
 ) => { readonly lines: readonly PartLine[]; readonly removed: readonly RemovedNote[] };
 
-/** Takes a call's context and an event, and answers at once each event that a standing relation the call may see says
- *  reversed or amended it. */
+/** That a later event reversed or amended another: the standing relation that says so, the later event, and the documents
+ *  that the relation's own attestation cites, none for a member's testimony, by which whoever counts by documents tells
+ *  whether it counts. */
 // canon:cjj2j1 — Relations between events are a closed, cited list, with no generic "related"
-export type TakenBackReader = (ctx: CallContext, event: EventId) => readonly EventId[];
+export type TakenBack = {
+  readonly relation: RelationshipId;
+  readonly event: EventId;
+  readonly documents: readonly Id<string>[];
+};
+/** Takes a call's context and an event, and answers at once each such relation to it that the call may see. */
+export type TakenBackReader = (ctx: CallContext, event: EventId) => readonly TakenBack[];
 
 /** Takes time's handle and the dimensions' reader, and answers that reader over them, for the composition root. */
 export const takenBackBy: (time: Time, dimensions: DimensionsReader) => TakenBackReader = takenBackByImpl;
@@ -928,10 +938,10 @@ export type BindingFact = {
  *  begun meanwhile makes of it shows on the later (`daysToAsk`); `laws`, each that imposes it so, and each act by which an
  *  adoption named was made, on whose own force that rests; `provisions`, of each imposition, each adoption by a norm and
  *  each relation that takes the norm in, the portion by which it does (rule: by which section), `null` where none held is
- *  known to, so that what was done to any part of that norm bears: ask of it `asRule`; and `events`, each at which such an
- *  adoption starts or by which it was made, each that reversed or amended one of those or the enactment of the norm that
- *  made it, or that is the decision of such a
- *  reliance. How a norm, a law, a line or an event stands is their owners' to tell, and nothing of it is said here. What takes in another part than
+ *  known to, so that what was done to any part of that norm bears: ask of it `asRule`; `events`, each at which such an
+ *  adoption starts or by which it was made, that is the decision of such a reliance, or by which one of `reversals` was
+ *  done; and `reversals`, each relation by which a later event reversed or amended one by which such an adoption was made
+ *  or starts, or by which the norm or one of `laws` was enacted. How a norm, a law, a line or an event stands is their owners' to tell, and nothing of it is said here. What takes in another part than
  *  the one judged is among these too. A day may tell of what others may not see: none is ever kept or shown, nor how many there are. */
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 export type BindingTurnsOn = {
@@ -942,6 +952,7 @@ export type BindingTurnsOn = {
   readonly laws: readonly NormId[];
   readonly provisions: readonly { readonly norm: NormId; readonly path: PortionPath | null }[];
   readonly events: readonly EventId[];
+  readonly reversals: readonly TakenBack[];
 };
 
 /** Takes the handle and the call's context, and answers at once each standing record that an office is outside all of a
@@ -1006,12 +1017,14 @@ export const bodiesBound: (
 ) => Outcome<readonly BodyBound[], NormUnknown> = bodiesBoundImpl;
 
 /** Answers as `binds` does, but as though each thing named in `without` put nothing in force for the body: an adoption,
- *  an imposition or a reliance; what records one as outside, or a line, each then as though it were not recorded; an event,
- *  with each adoption that starts at it or was made by it, and each reliance for it, but that an adoption of another
- *  edition stays a sign that the one before it may have ended though its act counts for nothing, from any day where it
- *  starts at such an event; a law or a norm that leads to
- *  the one asked about; or a body, with all that was issued by it or recorded for it under that id. What it finds to bind is bound by the rest alone, so whoever names all that moved since a day
- *  learns whether something that stood unmoved bound the body all the while. */
+ *  an imposition or a reliance; what records one as outside, a line, or one of `reversals`, each then as though it were not
+ *  recorded; an event, which then gives no day; a law or a norm that leads to the one asked about, which then says nothing;
+ *  or a body, with all that was issued by it or recorded for it under that id. What it finds to bind is bound by the rest alone, so whoever names all that moved since a day
+ *  learns whether something that stood unmoved bound the body all the while.
+ *  A letter that isn't left out still tells what it does of an event or an act that is, and only when is not known: so by
+ *  an adoption that starts at such an event or was made by such an event or norm, and by a reliance for such a decision, it
+ *  can't be told whether the norm binds; a line that begins or ends at such an event may do so on any day; and an adoption of another edition, or a relation by which a vote was taken back,
+ *  stays a sign, from any day where it is by such an event. */
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 export const bindsWithout: (
   bindings: NormBindings,

@@ -284,7 +284,7 @@ function bindingRests(
   const { incorporates } = roleKinds(norms);
   const leading = new Set<NormId>(turns.value.map(({ norm: one }) => one));
   return together(
-    turns.value.flatMap(({ norm: by, facts, laws, provisions, events }) => {
+    turns.value.flatMap(({ norm: by, facts, laws, provisions, events, reversals }) => {
       const adoptions = adoptionsOf(bindings, given.whole(), by);
       if (!adoptions.ok) return [null];
       const its = adoptions.value.flatMap(({ adoption }) =>
@@ -310,6 +310,8 @@ function bindingRests(
         its.flatMap(({ act }) => ("norm" in act ? [standard(act.norm)] : [])),
         papers(...facts),
         ...events.map((event) => eventRests(state, event)),
+        // That a vote was taken back is said by a letter of its own.
+        reversals.flatMap(({ documents }) => documents.map((document) => ({ document }))),
       ];
     }),
   );

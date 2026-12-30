@@ -16,6 +16,7 @@ import type * as C from "../contract.ts";
 import { must } from "./outcome.ts";
 import { within } from "./shapes.ts";
 import type { BindingState } from "./state.ts";
+import { enactmentTakenBack, isUndone } from "./taken-back.ts";
 
 /** Where a norm says something of another: the norm, the portion that a fact or a relation names, or `null`, and the
  *  passage that it cites. */
@@ -62,7 +63,8 @@ function saysBy({ answer: { answer, reason }, ended }: VersionInForce, isAct: bo
 }
 
 /** How the norms that one answer turns on stood on its day, each asked once: a version by itself; and what one says of
- *  another. A norm that counts for nothing was not in force and says nothing. */
+ *  another. A norm that counts for nothing was not in force and says nothing. Of one whose enactment a later vote took
+ *  back, neither is known from that vote on, though nothing else says that it ended. */
 export type Force = {
   readonly version: (norm: NormId) => InForceAnswer["answer"];
   readonly says: (said: Said, isAct: boolean) => Says;
@@ -78,15 +80,26 @@ export function forceOn(state: BindingState, ctx: CallContext, date: string, wit
     asked.set(key, known);
     return known;
   };
+  const undone = new Map<NormId, boolean>();
+  const isTakenBack = (norm: NormId): boolean => {
+    const known = undone.get(norm) ?? isUndone(enactmentTakenBack(state, ctx, norm), date, without);
+    undone.set(norm, known);
+    return known;
+  };
   return {
-    version: (norm) => (without.has(norm) ? "not_in_force" : read(norm, { norm }).answer.answer),
+    version: (norm) => {
+      if (without.has(norm)) return "not_in_force";
+      const { answer } = read(norm, { norm }).answer;
+      return answer === "in_force" && isTakenBack(norm) ? "undetermined" : answer;
+    },
     says: (said, isAct) => {
       if (without.has(said.norm)) return "gone";
       const each = provisionsOf(state, ctx, said).map(({ norm, path }) =>
         saysBy(read(`${norm} ${path ?? ""}`, { norm, path, asRule: true }), isAct),
       );
       const [first] = each;
-      return first !== undefined && each.every((one) => one === first) ? first : "not_known";
+      if (first === undefined || each.some((one) => one !== first)) return "not_known";
+      return first === "holds" && isTakenBack(said.norm) ? "not_known" : first;
     },
     removed: () => [...asked.values()].flatMap(({ answer }) => answer.removed ?? []),
   };
