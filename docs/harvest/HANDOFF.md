@@ -59,7 +59,7 @@ All 149 open notices are sorted in `units/notices/sorted-38.md`. Its group A has
 | Whose | What |
 |---|---|
 | **Port B's** (settled by Arch), 18 | 1261 in `substrate/office-acts`, in `slice/plans`, `plan-replies`, `counsel-packets` (with `nzwg3fyp6`) and `assistant` (U10), in `register-imports` and `wizard-scripts` (U11); `nagh8xrps`, `nb0k0387x` and `n9405thrp` after joint 39; `n3d4cwks4` after joint 40 |
-| **To be ordered by Arch,** 1 | `nxy87nzpv`: a provision entered wrongly can't be withdrawn. About 15 packages; what is decided first: `units/br-joint-39/design.md`. Ask too when the rest of `nv6zyxj29` (older fonts, Type 1) is built |
+| **Port's,** 1 | `nxy87nzpv`: a provision entered wrongly can't be withdrawn. After 1304, in the small form that Arch #35 set: [`ARCH-HANDOFF.md`](ARCH-HANDOFF.md), "Settled by Arch #35", with the older fonts and the case's stack |
 
 **Then Port #39 prepares the walk:** all screens but the case, its AI steps by a stand-in, within the limits of the trial installation ([1255](rulings/1255.md), [454](rulings/454.md), [457](rulings/457.md), [459](rulings/459.md)).
 
@@ -161,7 +161,7 @@ Earlier ones, in the same section: 1318 and joint 38, `git show 28fae298c9:docs/
 **Open in the viewer** at 16:30 UTC on 30 December: `qnn2jttnj` alone, on the AIs, Arch's. None of our work hangs on one. Answered that day: `qmv4v144q` (item 1300) and `qjgj4ejj1` (section 6). To look: `NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli/canon.mjs questions`. That something waits for him is written only with his own words, and where he typed them (item 1160).
 
 - **Before the trial installation** he is told first (item 1160, reading 4); so before a real install, or anything else that item names.
-- **Only he can do:** allow `www.calhr.ca.gov` and `grandjury.acgov.org` in the environment's network settings (item [1104](rulings/1104.md): "As recommended."; then `nnnrew9xp` is a small job); and [`OWED.md`](../engineering/slices/port/OWED.md), "Only Bob can do".
+- **Only he can do:** [`OWED.md`](../engineering/slices/port/OWED.md), "Only Bob can do". The two hosts of item [1104](rulings/1104.md) answer now, so `nnnrew9xp` is a small job, Port B's.
 - **Who keeps the rule lists,** that is, who writes, checks and defends them, isn't decided (item [994](rulings/994.md)).
 - **Mentioned to him, not decided:** files handed in at the doorbell are limited to 8 megabytes; whether clearing one's own standing question for good asks the password (462 says yes); where he sees the marks against AIs on the published list; whether one reading for what can't be undone is made across all packages before a first team.
 - **Reserved by him:** the browser tool: "shouldn't be listed in the browser stores until I've confirmed that it's ready for general release" (in the viewer, 22 December, item [377](rulings/377.md)). Secret scanning by GitHub: "Extensive experience indicates that no scanning is needed." (to Port #7, 23 December, item [422](rulings/422.md)).
