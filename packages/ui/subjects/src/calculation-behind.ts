@@ -133,7 +133,7 @@ export function countedOn({ all, counted, apart, beside }: ActsCounted): View {
           ...apart.map(({ why, acts }) =>
             row({
               key: why,
-              mark: withIcon("finding"),
+              mark: withIcon("timeline"),
               words: said(codeWord("like-cases", why)),
               end: said({ key: "screen.calculation.measure-acts", values: { count: acts } }),
             }),
@@ -270,7 +270,7 @@ export function madeOf(
                 const cells = groupCells(alike, group);
                 return row({
                   key: JSON.stringify(group.values),
-                  mark: withIcon("finding"),
+                  mark: withIcon("timeline"),
                   words: groupNamed(naming, cells, heading),
                   end: said({ key: "screen.calculation.measure-acts", values: { count: group.acts } }),
                   beneath: [
@@ -304,7 +304,7 @@ export function madeOf(
           ...all.map(({ value, part, of }) =>
             row({
               key: value,
-              mark: withIcon("finding"),
+              mark: withIcon("timeline"),
               words: cellNamed(naming, column, value),
               end: partsSaid({ part: String(part), whole: String(of) }),
             }),

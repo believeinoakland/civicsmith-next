@@ -8,6 +8,7 @@ import {
   act,
   called,
   facts,
+  gap,
   layout,
   link,
   look,
@@ -15,19 +16,19 @@ import {
   said,
   section,
   state,
+  strong,
   table as tableShown,
   together,
-  undetermined,
   type View,
   type ViewPart,
 } from "@civicsmith/ui-shell";
 import { askCells, type CellAt, cellNamed, columnNamed, type WithCells } from "./acts-cells.ts";
 import { cellSaid } from "./calculation-draw.ts";
 import type { CalculationView } from "./calculation-page.ts";
+import { daysSaid } from "./calculation-tables.ts";
 import { OPS } from "./ops.ts";
 import {
   after,
-  dateShown,
   entityNamed,
   inLine,
   type Named,
@@ -104,7 +105,7 @@ const classedBy = ({ classBy }: OfUses): View =>
       : said(CLASSED[classBy.by]);
 
 function ofWhat(frozen: OfUses, of: Reading<ActsMore["of"]> | undefined): View {
-  const { powers, office, from, to } = frozen;
+  const { powers, office } = frozen;
   const waits = said(UNTOLD[of === undefined || of.is === "waiting" ? "waiting" : "unread"]);
   const isNamed = of?.is === "read";
   return facts([
@@ -129,12 +130,7 @@ function ofWhat(frozen: OfUses, of: Reading<ActsMore["of"]> | undefined): View {
           ? entityNamed(of.value.names, office)
           : waits,
     ],
-    [
-      "screen.calculation.acts-days",
-      from === null && to === null
-        ? said("screen.calculation.acts-days-any")
-        : dateShown(`${from ?? ".."}/${to ?? ".."}`),
-    ],
+    ["screen.calculation.acts-days", daysSaid(frozen)],
     ["screen.calculation.acts-class", classedBy(frozen)],
   ]);
 }
@@ -183,12 +179,12 @@ function standsSaid(
 
 /** Why a cell is empty. The table lists only the first of them; of the others the cell beside it tells why. */
 // canon:8ghvb1 — Undetermined is a first-class answer
+// canon:0qkhff — That an office stated no reason is a member's word on a document they read
 function emptyWhy(table: Table, row: ActRow, column: string): View {
   if (column === "subject") return said("screen.calculation.acts-no-subject");
   const beside = column === "reason" || column === "decision" ? cellIn(table, row, `${column}_said`) : null;
-  return beside === "none_stated" || beside === "not_looked_for"
-    ? undetermined(said(codeWord("acts-table", beside)))
-    : cellSaid(table, row.row, column, null);
+  if (beside === "none_stated") return said(codeWord("acts-table", beside));
+  return beside === "not_looked_for" ? gap("nobody") : cellSaid(table, row.row, column, null);
 }
 
 function rowsOn(table: Table, frozen: OfUses, read: WithCells<RowsAnswer>): View {
@@ -211,11 +207,13 @@ function rowsOn(table: Table, frozen: OfUses, read: WithCells<RowsAnswer>): View
         heading: codeWord("acts-table", "event"),
         cell: (row) => {
           const event = names.event(cellIn(table, row, "event") ?? "");
-          return event === "unseen"
-            ? said("screen.power.cant-show")
-            : typeof event === "string"
-              ? said(UNTOLD[event])
-              : eventSaid({ event, names: null });
+          return strong(
+            event === "unseen"
+              ? said("screen.power.cant-show")
+              : typeof event === "string"
+                ? said(UNTOLD[event])
+                : eventSaid({ event, names: null }),
+          );
         },
       },
       ...SHOWN.slice(0, 4).map(column),

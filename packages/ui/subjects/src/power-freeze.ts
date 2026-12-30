@@ -85,7 +85,7 @@ function classing(view: PowerView): ViewPart {
       (chosen) => remember({ classBy: chosen, classColumn: "", table: null, turnedTables: [] }),
       "screen.power.table-class-help",
     ),
-    classBy === "table" ? chooseTable(view, "screen.power.table-which") : null,
+    classBy === "table" ? chooseTable(view, "screen.power.table-which", ({ capture }) => capture !== null) : null,
     classBy !== "table" || table === null
       ? null
       : menuAtOnce(
