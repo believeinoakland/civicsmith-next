@@ -26,7 +26,7 @@ import {
   column,
   day,
   fireOnce,
-  heldUses,
+  heldDuty,
   issued,
   later,
   looked,
@@ -80,7 +80,7 @@ export const Cases = casesObject({
     async (s) => {
       const w = await world(s);
       const t = value(await table(w, CSV, COLUMNS)).written;
-      const obligation = (await heldUses(w, ["waiver"])).power;
+      const { obligation } = await heldDuty(w);
       const occurrence = await occurrenceOf(w, obligation);
       const made = value(
         await count(w, { table: t.key }, { focus: PROJECT_A, evidenceOf: [{ obligation, occurrence }] }),
@@ -169,7 +169,7 @@ export const Cases = casesObject({
     const w = await world(s);
     const { bo, ann } = w.ctx;
     const vintage = { key: "closed", valid: VALID };
-    const obligation = (await heldUses(w, ["waiver"])).power;
+    const { obligation } = await heldDuty(w);
     const occurrence = await occurrenceOf(w, obligation);
     const t = value(await table(w, CSV, COLUMNS, { vintage, capture: await issued(w, CSV, "2025-02-03") }, bo)).written;
     const made = value(await count(w, { table: t.key }, { evidenceOf: [{ obligation, occurrence }] }, bo)).written;

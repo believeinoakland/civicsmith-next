@@ -30,6 +30,15 @@ const period = (description: string) =>
     ),
   });
 
+const ownDays = () =>
+  record("How many days after the trigger it is due, where the text says that and no day.", {
+    days: whole("How many, the day after the trigger's being the first.", { least: 1, most: 3650 }),
+    count: word("calendar for every day; business for those alone on which the office is open.", [
+      "calendar",
+      "business",
+    ]),
+  });
+
 const obligation = text("The obligation's id.");
 const norm = text("The norm's id.");
 const path = orNull(text("The portion's path; null for the whole norm."));
@@ -239,9 +248,28 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
                 cites: passage("The passage of the law or the order that states it."),
               },
             ),
+            record(
+              "How many days after the trigger a law or an order says itself that it is due: the one it rests on, or another held one that is named.",
+              {
+                basis: word("Always rule.", ["rule"]),
+                statedBy: word("Always law.", ["law"]),
+                norm: orNull(
+                  text(
+                    "The id of the held law or order that states it; null where it is the source, a law or an order.",
+                  ),
+                ),
+                after: ownDays(),
+                cites: passage("The passage of the law or the order that states it."),
+              },
+            ),
             record("The body's own stated date.", {
               basis: word("Always commitment.", ["commitment"]),
               date: orNull(dateTime("The date; null for the trigger's.")),
+              cites: passage("The passage that states it."),
+            }),
+            record("How many days after the trigger the body itself says that it is due.", {
+              basis: word("Always commitment.", ["commitment"]),
+              after: ownDays(),
               cites: passage("The passage that states it."),
             }),
             record("A day that a report recommends or a contract states, which no law sets.", {
@@ -251,6 +279,15 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
                 "contract",
               ]),
               date: orNull(dateTime("The day; null for the trigger's.")),
+              cites: passage("The passage of the report or the contract that states it."),
+            }),
+            record("How many days after the trigger a report or a contract says that it is due, which no law sets.", {
+              basis: word("Always commitment.", ["commitment"]),
+              statedBy: word("report only for a source that is a recommendation; contract only for a clause.", [
+                "report",
+                "contract",
+              ]),
+              after: ownDays(),
               cites: passage("The passage of the report or the contract that states it."),
             }),
             record("The team's own date.", {

@@ -658,7 +658,7 @@ export const proposeStanding: Op<
 
 /** Takes a request (`null` for any), a position and a limit, and answers the proposals not yet decided, or with
  *  `aside` those set aside, newest first, to a call that sees the project and the document each names; by `about`, those
- *  alone for projects named. Admitted to a member's session and to the assistant. */
+ *  alone for projects, or of runs over questions, named. Admitted to a member's session and to the assistant. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const openStandingProposals: Op<

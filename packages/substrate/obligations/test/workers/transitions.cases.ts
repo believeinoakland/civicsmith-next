@@ -14,7 +14,7 @@ import {
 } from "@civicsmith/kernel-store";
 import { factsDue } from "@civicsmith/substrate-calendar";
 import type { Page } from "@civicsmith/substrate-entities";
-import { attest, chooseGoverning, setStatus } from "@civicsmith/substrate-time";
+import { attest, chooseGoverning, holdEvent, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   changeLimits,
@@ -602,11 +602,106 @@ export const Cases = casesObject({
       value(liveDeadlines(w.obligations)(w.ctx.ann)).map((one) => one.deadline),
       [(await all(w, { obligation: respond }))[0]?.occurrence],
     );
-    assert.deepEqual(value(liveDeadlines(w.obligations)(w.ctx.bo)), []);
+    assert.deepEqual(
+      value(liveDeadlines(w.obligations)(w.ctx.bo)).map((one) => one.deadline),
+      [key],
+      "the payment hidden from Bo doesn't take the deadline from him",
+    );
     // A position naming a transition Bo may not see is not one made for him.
     refusedWith(overdueNoticed(w.obligations, w.ctx.bo, feed.next, 500), "position_malformed");
     assert.deepEqual(value(overdueNoticed(w.obligations, w.ctx.ann, feed.next, 500)).items, []);
   },
+
+  // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
+  "a match taken back leaves a duty as it stood, told to whoever saw the match, and nothing of either act to whoever didn't":
+    async (s) => {
+      const w = await world(s);
+      const { early, late } = await twoDuties(w);
+      const { id: hidden } = await wrote(w, holdEvent, {
+        kind: "communication",
+        status: "scheduled",
+        attestation: { datedFact: await hiddenFact(w, "2026-02-25"), passage: null },
+        where: null,
+        concerns: [],
+        within: null,
+      });
+      const read = async (obligation: string, asOf: string, ctx = w.ctx.ann) => {
+        const { occurrences } = await looked(w, occurrencesOf, { obligation, asOf, from: null, to: null }, ctx);
+        return occurrences[0] ?? assert.fail("no occurrence");
+      };
+      const seenByBo = async (obligation: string, asOf: string) => ({
+        occurrence: await read(obligation, asOf, w.ctx.bo),
+        changes: await all(w, { obligation }, w.ctx.bo),
+        noticed: value(overdueNoticed(w.obligations, w.ctx.bo, null, 500)).items,
+        live: value(liveDeadlines(w.obligations)(w.ctx.bo)),
+      });
+      const states = async (obligation: string) => (await all(w, { obligation })).map((t) => [t.state, t.cause]);
+      const matching = (obligation: string, occurrence: string) => {
+        const call = { obligation, occurrence, exception: null, payment: null };
+        return {
+          matched: { ...call, event: hidden, reason: "answered by letter" },
+          back: { ...call, event: null, reason: "that letter answered another report" },
+        };
+      };
+
+      // Taken back once its day had passed.
+      await fireOnce(w);
+      at(w, "2026-03-04T16:00:00Z");
+      await fireOnce(w);
+      const asOf = "2026-03-05T16:00:00Z";
+      const before = await seenByBo(early, asOf);
+      const { key } = before.occurrence;
+      const { matched, back } = matching(early, key);
+      refusedWith(await act(w, matchOccurrence, back), "nothing_matched");
+      at(w, "2026-03-04T17:00:00Z");
+      const match = await wrote(w, matchOccurrence, matched);
+      await fireOnce(w);
+      assert.equal((await read(early, asOf)).state, "met");
+      assert.deepEqual(await seenByBo(early, asOf), before);
+      refusedWith(await act(w, matchOccurrence, back, w.ctx.bo), "nothing_matched");
+      at(w, "2026-03-04T18:00:00Z");
+      const taken = await wrote(w, matchOccurrence, back);
+      assert.deepEqual(taken, { match, reason: back.reason, by: "ann", at: "2026-03-04T18:00:00Z" });
+      await fireOnce(w);
+      await fireOnce(w);
+      const now = await read(early, asOf);
+      assert.deepEqual([now.state, now.match, now.matchTakenBack], ["overdue", null, taken]);
+      assert.deepEqual(await states(early), [
+        ["pending", "first_derived"],
+        ["overdue", "due_passed"],
+        ["met", "matched"],
+        ["overdue", "source_changed"],
+      ]);
+      assert.deepEqual(await seenByBo(early, asOf), before);
+      refusedWith(await act(w, matchOccurrence, back), "nothing_matched");
+
+      // Taken back before its day: Bo is told once, as that passes.
+      const pending = await seenByBo(late, asOf);
+      const other = matching(late, pending.occurrence.key);
+      await wrote(w, matchOccurrence, other.matched);
+      await fireOnce(w);
+      at(w, "2026-03-04T19:00:00Z");
+      await wrote(w, matchOccurrence, other.back);
+      await fireOnce(w);
+      assert.deepEqual(await seenByBo(late, asOf), pending);
+      at(w, "2026-03-22T16:00:00Z");
+      await fireOnce(w);
+      await fireOnce(w);
+      const passed = await seenByBo(late, "2026-03-22T16:00:00Z");
+      assert.deepEqual(
+        passed.changes.map((t) => [t.state, t.cause]),
+        [
+          ["pending", "first_derived"],
+          ["overdue", "due_passed"],
+        ],
+      );
+      assert.deepEqual(
+        passed.noticed.map((t) => t.obligation),
+        [early, late],
+      );
+    },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen

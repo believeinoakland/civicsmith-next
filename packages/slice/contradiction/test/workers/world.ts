@@ -1071,6 +1071,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     start,
     contradictions,
     acting,
+    /** The hold of whoever keeps the acts, by which it is told which proposals are about what. */
+    work: value(bindWorkPackage(work, ABOVE.name, [])),
     opener: family.openerOf(ABOVE.name),
     inquiries,
     laws,

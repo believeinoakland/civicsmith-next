@@ -68,7 +68,8 @@ export const VERSION = table(
 
 /** Every member's match of an occurrence, numbered per obligation in the order made: the occurrence, the version
  *  current when it was made, the event, the exception's index or the money facts (as JSON) it names, the reason, who
- *  made it and when. The latest as known on a date governs; the earlier are kept. */
+ *  made it and when. The latest as known on a date governs; the earlier are kept. One that names none of the three takes
+ *  back an earlier one, by its number (`taken_back`), and is no match. */
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
 export const MATCH = table(
   "match",
@@ -79,7 +80,7 @@ export const MATCH = table(
     sql`CREATE TABLE ${t} (obligation TEXT NOT NULL, seq INTEGER NOT NULL, occurrence TEXT NOT NULL, version INTEGER NOT NULL, event TEXT, exception INTEGER, payment TEXT, reason TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_occurrence ON ${t} (obligation, occurrence, seq)`,
     sql`CREATE INDEX ${t}_by_event ON ${t} (event)`,
-  ]),
+  ]).concat(adding(2, (t) => [sql`ALTER TABLE ${t} ADD COLUMN taken_back INTEGER`])),
 );
 
 /** Every recorded change of an occurrence's state, appended by the consumer alone and never rewritten: the obligation

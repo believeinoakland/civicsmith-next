@@ -3,7 +3,7 @@
 // an assumed weekend.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Reason, runtimeVersions } from "../contract.ts";
+import { type OwnDays, type Reason, runtimeVersions } from "../contract.ts";
 import {
   compare,
   day,
@@ -589,6 +589,50 @@ test("a day that an order states is a rule's with its citation and nothing count
     [unread.refused, unread.basisKind, unread.lawSet, unread.statedBy],
     ["date_invalid", "rule", true, "law"],
   );
+});
+
+// canon:f1g411 — Every due date carries its basis kind from the start
+// canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
+test("a number of days that a text itself gives is told as whose it is; a last day that is closed, or may be, leaves a later one open, with no end where the closed days aren't held", () => {
+  const five = { days: 5, count: "calendar" } as const;
+  const [report, law] = [
+    { basis: "commitment", statedBy: "report" } as const,
+    { basis: "rule", statedBy: "law" } as const,
+  ];
+  const own = (set: typeof report | typeof law | { basis: "commitment" }, from: string, after: OwnDays = five) =>
+    due({ ...set, after, from: day(from, LA), citation: "Section 4", jurisdiction: first(), office: "City Council" });
+  const told = (one: any) => [one.basisKind, one.lawSet, one.statedBy, one.trace.statedBy ?? null];
+  const days = (one: any) => ("candidates" in one.due ? one.due.candidates : [one.due]).map((d: any) => d.value);
+  const notes = (one: any) => one.trace.notes.map((n: any) => [n.code, n.fills.from, n.fills.to]);
+
+  // Monday 26 October: Saturday the 31st, or Monday.
+  const closed = own({ basis: "commitment" }, "2026-10-26");
+  assert.deepEqual(days(closed), ["2026-10-31", "2026-11-02"]);
+  assert.deepEqual(notes(closed), [["last_day_closed", "2026-10-31", "2026-11-02"]]);
+  assert.deepEqual([told(closed), closed.trace.roll], [["commitment", false, "body", "body"], []]);
+  const open = own(report, "2026-10-28");
+  assert.deepEqual(
+    [days(open), notes(open), told(open)],
+    [["2026-11-02"], [], ["commitment", false, "report", "report"]],
+  );
+
+  // The council's closed days of 2027 aren't held.
+  const unknown = own(law, "2026-12-31");
+  assert.deepEqual(days(unknown), ["2027-01-05", "2027-01-06/.."]);
+  assert.deepEqual(notes(unknown), [["last_day_unknown", "2027-01-05", "2027-01-06"]]);
+  assert.deepEqual(told(unknown), ["rule", true, "law", "law"]);
+  const by = (at: string) => overdueOn({ due: unknown, at, side: "body" });
+  assert.equal(by("2027-01-06T07:00:00Z"), "not_overdue", "still the last day where the office is");
+  assert.deepEqual(
+    [by("2028-01-06T20:00:00Z").code, by("2028-01-06T20:00:00Z").why.code],
+    ["due_undetermined", "due_open_end"],
+  );
+
+  // Thursday 24 December: Friday is a holiday, so Monday, Tuesday and Wednesday.
+  const business = own(law, "2026-12-24", { days: 3, count: "business" });
+  assert.deepEqual([days(business), notes(business)], [["2026-12-30"], []]);
+  const uncovered = own(law, "2026-12-31", { days: 3, count: "business" });
+  assert.deepEqual([uncovered.undetermined, uncovered.statedBy, uncovered.lawSet], [true, "law", true]);
 });
 
 // canon:jfns9s — Something is overdue on the local day, never on the day in universal time

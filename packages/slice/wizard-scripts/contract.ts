@@ -677,8 +677,8 @@ export const proposeScript: Op<
 > = proposeScriptImpl;
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
  *  of the proposals not yet decided, or with `aside` of those set aside, that the caller may see, oldest first; by
- *  `about`, those alone that came from runs over projects named. Admitted to a member's session and to the assistant's
- *  class. */
+ *  `about`, those alone that came from runs over projects or questions named. Admitted to a member's session and to
+ *  the assistant's class. */
 // canon:3c03sk — Proposal
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const openScriptProposals: Op<

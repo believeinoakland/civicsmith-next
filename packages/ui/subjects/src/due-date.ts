@@ -69,6 +69,7 @@ import {
   metBy,
   NO_MEETING,
   sayingWhatMet,
+  takingMatchBack,
   withdrawing,
   withdrawnSaid,
 } from "./due-met.ts";
@@ -77,6 +78,7 @@ import {
   answerSaid,
   basisSaid,
   type DueTold,
+  daysSaid,
   dayTold,
   dueInLine,
   endedSaid,
@@ -189,9 +191,12 @@ const STATES = { met: "good", met_late: "attention", overdue: "attention" } as c
 /** How it stands, as a fact: what is overdue raises a question, and says no more. */
 // canon:ttasb2 — The member later sees the date marked met, met late or overdue
 // canon:5wvpvb — "Overdue" raises a question, shown as "Noticed" with its derivation, and never asserts a violation
-const standing = ({ state: at, reason }: Occurrence): View =>
+const standing = ({ state: at, reason }: Occurrence, isWithdrawn: boolean): View =>
   together(
-    tag(codeWord("obligations", at), { as: at in STATES ? STATES[at as keyof typeof STATES] : "plain" }),
+    // Its day may be long past by now, and nothing falls due under a duty that was withdrawn.
+    tag(at === "pending" && isWithdrawn ? "screen.due-date.not-due-at-withdrawal" : codeWord("obligations", at), {
+      as: at in STATES ? STATES[at as keyof typeof STATES] : "plain",
+    }),
     reason === null ? null : together(gapless, said(codeWord("obligations", reason))),
   );
 
@@ -204,8 +209,10 @@ const limitKey = (limit: string): string => `limit ${limit}`;
 const answerKey = (nth: number): string => `answer ${nth}`;
 /** The law or order that states a duty's day, where it isn't the one the duty rests on. */
 const lawOfDay = ({ due }: Obligation["fields"]): string | null => ("norm" in due ? due.norm : null);
-/** The day that a duty states itself, where it is one day: a day that an event or a recurrence gives is each time's own. */
+/** The day that a duty states itself, where it is one day: a day that an event or a recurrence gives is each time's own,
+ *  and the day that so many days are counted from isn't the one on which it is due. */
 function dayStated({ due, trigger }: Obligation["fields"]): string | null {
+  if ("after" in due) return null;
   const date = ("date" in due ? due.date : null) ?? (trigger.kind === "date" ? trigger.date : null);
   return date === null ? null : (/^\d{4}-\d{2}-\d{2}(?=T|$)/.exec(date.value)?.[0] ?? null);
 }
@@ -417,23 +424,25 @@ function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed:
   const { given, names } = duty;
   const { due: basis } = given.fields;
   const lies = liesSaid(one, one.labels);
+  const windows = [{ from: null, to: null }, windowOf(given.fields.trigger, view.now)];
   const dayLaw = besideOf(view, DAY_LAW_HELD);
   const dayLawWent = dayLaw?.is === "read" && "inForce" in dayLaw.value ? (dayLaw.value.inForce.removed ?? []) : [];
   return together(
     layout(
       "acts",
-      standing(one),
+      standing(one, given.withdrawn !== null),
       met === null ? null : together(said("screen.due-date.met-on"), gapless, dayTold(met)),
     ),
     doubtBeside(one),
     endedSaid(derivation.sourceEnded),
     one.state === "overdue" && given.withdrawn === null ? noticed() : null,
     metBy(one),
+    takingMatchBack(view, given, one, windows),
     sayingWhatMet(
       { ...view, remember: (some) => view.remember({ ...NONE_QUOTED, ...NO_LIMITS, isQuoting: false, ...some }) },
       duty,
       one,
-      [{ from: null, to: null }, windowOf(given.fields.trigger, view.now)],
+      windows,
       atTimes(view.readings.happened),
     ),
     removedSaid([...removed, ...wentOf(one), ...given.passagesRemoved, ...dayLawWent], view.liking.language),
@@ -454,6 +463,7 @@ function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed:
           ],
           ...(lies === null ? [] : [["screen.due-date.amount", lies] as const]),
           ...("cites" in basis ? [["screen.due-date.stated-in", passageNamed(names, basis.cites)] as const] : []),
+          ...("after" in basis ? [["screen.due-date.own-days", daysSaid(basis.after)] as const] : []),
           ...lawOfDaySaid(view, given.fields),
           ["screen.due-date.looked-in", said(codeWord("dimension", derivation.level))],
         ]),
@@ -557,7 +567,8 @@ function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
         cut,
       );
     }
-    const coming = all.filter(({ state: at }) => at === "pending").slice(COMING);
+    // Of one withdrawn, nothing is still to come.
+    const coming = isWithdrawn ? [] : all.filter(({ state: at }) => at === "pending").slice(COMING);
     const shown = all.filter((one) => !coming.includes(one));
     const apart = shown.filter(isAmountUntold);
     const others = shown.filter((one) => !apart.includes(one));
@@ -578,7 +589,7 @@ function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
         mark: withIcon("clock"),
         words: link(dueDateOf(id, each.key), dueInLine(each.due)),
         ...(beneath.length > 0 && { beneath }),
-        end: standing(each),
+        end: standing(each, isWithdrawn),
       });
     };
     return section(

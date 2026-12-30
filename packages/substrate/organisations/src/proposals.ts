@@ -6,6 +6,7 @@ import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { parseActor, type Row, sql } from "@civicsmith/kernel-store";
 import {
+  isMadeAbout,
   judgeUptake,
   newProposalId,
   type OpenProposal,
@@ -203,6 +204,9 @@ export async function proposeToOrganisationsRun(
   });
 }
 
+/** By whom a proposal was sent, and the project it is held for. */
+const madeBy = (row: Row) => ({ by: text(row.proposer), project: textOrNull(row.project) });
+
 /** A page of the proposals not yet decided, or of those set aside, oldest first, each only where the call may see all
  *  it names. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
@@ -215,8 +219,6 @@ export async function openOrganisationsProposalsRun(
   const args = parseProposalsAsked(given);
   if (!args.ok) return args;
   const { request, after, limit, aside, about } = args.value;
-  // Nothing is proposed on a question here, so an id that is no project the call sees finds nothing.
-  const projects = about?.filter((project) => seesProject(ctx, project)) ?? null;
   let position = 0;
   if (after !== null) {
     const [row] = state.rows(sql`SELECT seq, proposal, project, made_at FROM ${PROPOSAL} WHERE id = ${after}`);
@@ -228,7 +230,7 @@ export async function openOrganisationsProposalsRun(
   );
   const items: OpenProposal<OrganisationsProposal>[] = [];
   for (const row of rows) {
-    if (projects !== null && !projects.includes(String(row.project))) continue;
+    if (!isMadeAbout(state.work, ctx, madeBy(row), about)) continue;
     if (!seen(state, ctx, row)) continue;
     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
     items.push({

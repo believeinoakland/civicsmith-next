@@ -6,6 +6,7 @@ import { factOf } from "@civicsmith/substrate-money";
 import { setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  declareObligation,
   matchOccurrence,
   type Occurrence,
   type Occurrences,
@@ -265,7 +266,6 @@ export const Cases = casesObject({
       ...over,
     });
     refusedWith(await act(w, matchOccurrence, args({ exception: 0 })), "arguments_malformed");
-    refusedWith(await act(w, matchOccurrence, args({ event: null })), "arguments_malformed");
     refusedWith(await act(w, matchOccurrence, args(), w.ctx.sessionless), "not_a_member");
     refusedWith(await act(w, matchOccurrence, args(), w.ctx.assistant), "assistant_fenced");
     refusedWith(await act(w, matchOccurrence, args({ reason: "  " })), "text_malformed");
@@ -278,6 +278,7 @@ export const Cases = casesObject({
     refusedWith(await act(w, matchOccurrence, args({ event: "EVT-2026-nothing" })), "event_unknown");
     refusedWith(await act(w, matchOccurrence, args({ event: null, exception: 3 })), "exception_unknown");
     refusedWith(await act(w, matchOccurrence, args({ event: null, payment: ["MNY-x"] })), "not_a_pay_obligation");
+    refusedWith(await act(w, matchOccurrence, args({ event: null })), "nothing_matched");
     const fact = await payment(w, clerk, group);
     const pay = await declared(
       w,
@@ -540,6 +541,41 @@ export const Cases = casesObject({
       }
     },
 
+  // canon:f1g411 — Every due date carries its basis kind from the start
+  "a policy's own five days after an award are counted from each award, as the body's; a law's form is refused for a policy":
+    async (s) => {
+      const w = await world(s);
+      const clerk = await entity(w);
+      const policy = await norm(w, { kind: "policy" });
+      const cites = page(captured(w));
+      const after = { days: 5, count: "calendar" };
+      const [first, second] = [
+        await event(w, "award", "2026-03-02", [clerk]),
+        await event(w, "award", "2026-03-06", [clerk]),
+      ];
+      const due = { basis: "commitment", after, cites };
+      const given = (over: Record<string, unknown>) =>
+        fields(clerk, policy, { trigger: { kind: "event", eventKind: "award", entity: clerk }, due, ...over });
+      const id = await declared(w, given({}));
+      const posted = await event(w, "publication", "2026-03-05", []);
+      const { key } = byRef(await occurrences(w, id))[first.id] as Occurrence;
+      const met = { obligation: id, occurrence: key, event: posted.id, exception: null, payment: null };
+      await wrote(w, matchOccurrence, { ...met, reason: "posted on the third day" });
+      const read = byRef(await occurrences(w, id));
+      const told = (one: Occurrence | undefined) => [
+        one?.state,
+        one?.derivation.dueDate?.value,
+        one?.derivation.lawSet,
+        one?.derivation.statedBy,
+      ];
+      assert.deepEqual(told(read[first.id]), ["met", "2026-03-07", false, "body"]);
+      assert.deepEqual(told(read[second.id]), ["pending", "2026-03-11", false, "body"]);
+      const refused = async (its: Record<string, unknown>, code: string) =>
+        refusedWith(await act(w, declareObligation, { fields: given({ due: its }), clause: "§ 4" }), code);
+      await refused({ ...due, basis: "rule", statedBy: "law", norm: null }, "stated_day_refused");
+      await refused({ ...due, date: null }, "arguments_malformed");
+    },
+
   "a recurrence derives an occurrence per instance, each with its own key; a window's own date its commitment's":
     async (s) => {
       const w = await world(s);
@@ -595,6 +631,14 @@ export const Cases = casesObject({
     await wrote(w, withdrawObligation, { obligation: id, reason: "the duty was repealed" });
     const read = byRef(await occurrences(w, id));
     assert.deepEqual(Object.keys(read).sort(), [e.req1, e.req2].sort());
+    // Their answers weren't due yet when it was withdrawn, and nothing falls due under it since.
+    const since = byRef(await occurrences(w, id, LATER));
+    assert.deepEqual([since[e.req1]?.state, since[e.req2]?.state], ["pending", "pending"]);
+    // Nor does an answer of a later day make one late that was asked no more.
+    const met = { obligation: id, occurrence: since[e.req1]?.key, event: e.answer2, exception: null, payment: null };
+    const match = await wrote(w, matchOccurrence, { ...met, reason: "answered all the same" });
+    const answered = byRef(await occurrences(w, id, LATER))[e.req1];
+    assert.deepEqual([answered?.state, answered?.met, answered?.match], ["pending", null, match]);
   },
   // canon:rqr2w3 — A pay obligation cites money facts, and its discharge is recorded
   // canon:vvsgb4 — An occurrence is dated from an event's own date, never from when the team captured a document

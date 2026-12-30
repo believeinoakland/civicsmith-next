@@ -90,7 +90,7 @@ export const Cases = casesObject({
     assert.deepEqual(first.map((t) => t.occurrence).sort(), [keys.get(early.id), keys.get(late.id)].sort());
     const live = value(liveDeadlines(w.obligations)(w.ctx.ann));
     assert.deepEqual(live.map((one) => one.deadline).sort(), [...keys.values()].sort());
-    for (const one of live) assert.ok(one.ask.basis === "rule" && "event" in one.ask.anchor);
+    for (const one of live) assert.ok("anchor" in one.ask && "event" in one.ask.anchor);
     at(w, "2026-03-04T16:00:00Z");
     await fireOnce(w);
     const noticed = value(overdueNoticed(w.obligations, w.ctx.ann, null, 10)).items;

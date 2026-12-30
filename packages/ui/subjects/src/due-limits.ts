@@ -144,7 +144,8 @@ export const askTimes = (
   return taken(
     each(look(OPS.occurrencesOf, args), (times): readonly Ask<Beside>[] => {
       const ids = amounts(times);
-      const event = [...times.occurrences, ...times.undated].find(({ key }) => key === shown)?.match?.event ?? null;
+      const one = [...times.occurrences, ...times.undated].find(({ key }) => key === shown);
+      const event = one?.match?.event ?? one?.matchTakenBack?.match.event ?? null;
       return [
         ...(ids.length === 0
           ? []
