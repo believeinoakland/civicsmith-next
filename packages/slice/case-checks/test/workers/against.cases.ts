@@ -10,12 +10,14 @@ import type { QuestionId } from "@civicsmith/slice-inquiry";
 import { carryLook, type LookGiven } from "@civicsmith/slice-looks";
 import { drawCaseId } from "@civicsmith/slice-publication";
 import { createEntity, type EntityId } from "@civicsmith/substrate-entities";
+import { recordOutside, recordReliance } from "@civicsmith/substrate-norm-binding";
 import { holdPortion } from "@civicsmith/substrate-norms";
 import { OBLIGATIONS_PACKAGE } from "@civicsmith/substrate-obligations";
-import { correctOffice, declareTie } from "@civicsmith/substrate-organisations";
+import { confirmOffices, correctOffice, declareTie, recordLine } from "@civicsmith/substrate-organisations";
+import { holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, SECOND, TIPS, value, type World } from "@civicsmith/world";
-import { capture } from "@civicsmith/world/intake-capture";
+import { bring, capture } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { looksOf } from "@civicsmith/world/slice-looks";
 import { publicationOf } from "@civicsmith/world/slice-publication";
@@ -54,13 +56,22 @@ async function findingOn(w: World, port: string, about: readonly string[]) {
     await w.pass(SECOND);
     return composed(w, draft, { as }, "ann", worded(question));
   };
-  return { question: question as QuestionId, beneath: beneath as QuestionId, made };
+  return { question: question as QuestionId, beneath: beneath as QuestionId, made, norm, minutes: document };
 }
 /** Against whom each finding's leg on a standard is measured, those of the finding chosen first, and what comes of it. */
 const measured = (of: C.CaseComposed) =>
   (of.evidence.facts.chain ?? assert.fail(wants(of).join())).flatMap(({ legs }) =>
     legs.flatMap((leg) => ("standard" in leg ? [[leg.standard.binding.body, leg.standard.binding.answer]] : [])),
   );
+/** What the finding chosen says of whether its standard binds, and why. */
+function said(of: C.CaseComposed): readonly unknown[] {
+  const [, leg] = of.evidence.facts.chain?.[0]?.legs ?? assert.fail(wants(of).join());
+  assert.ok(leg !== undefined && "standard" in leg);
+  const { body, answer, because } = leg.standard.binding;
+  return [body, answer, because.replace(/^as of \d{4}-\d\d-\d\d, /, "today: ").replace(ACTED, "then: ")];
+}
+const ACTED = "when it did what this case sets beside a rule on this finding, ";
+const UNTOLD = "today: what this case carries doesn't show it";
 
 export const Cases = casesObject({
   // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
@@ -75,7 +86,9 @@ export const Cases = casesObject({
       const slots = slotsOf(w);
       const judgedOn = (findings: readonly QuestionId[], ...offices: readonly string[]) => {
         slots.offices = () =>
-          offices.map((one, n) => ({ determination: `DTM-${n}` as Id<string>, office: one as EntityId, findings }));
+          offices.map((one, n) => ({
+            ...{ determination: `DTM-${n}` as Id<string>, office: one as EntityId, findings, acted: null },
+          }));
       };
       const [its, unrecorded] = [
         ["Port Office", "undetermined"],
@@ -117,6 +130,114 @@ export const Cases = casesObject({
       assert.deepEqual((await judged(w, untold)).concerns, []);
     },
 
+  // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+  // canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
+  // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+  // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "a leg is measured on the days of the acts judged on its finding, with what the office was part of then, where what shows either may go; and whatever changes that ends the case":
+    async (state, env) => {
+      const w = world(state, env);
+      const [city, board, pier] = [await office(w, "Port Ellery"), await office(w, "Board"), await office(w, "Pier")];
+      const { question, made, norm, minutes } = await findingOn(w, city, [board]);
+      const inJune = { first: "2020-06-01", last: "2020-06-30" };
+      const [open, closed] = [
+        { ...inJune, shownBy: [minutes] },
+        { ...inJune, last: "2021-06-30", shownBy: [minutes] },
+      ];
+      const letter = await bring(w, "It was done in June, as I was told.", { limitedTo: [TIPS] });
+      const acts = (its: string, ...acted: readonly (typeof open | null)[]) => {
+        slotsOf(w).offices = () =>
+          acted.map((one, n) => ({
+            ...{ determination: `DTM-${n}` as Id<string>, office: its as EntityId, findings: [question], acted: one },
+          }));
+      };
+      // The policy ended in January 2021, so that whoever made it is bound by it no more.
+      const [own, none] = [
+        ["Port Ellery", "binds", "then: it issued this itself"],
+        ["Port Ellery", "undetermined", UNTOLD],
+      ];
+      acts(city, open);
+      assert.deepEqual(said(await made()), own);
+      for (const other of [null, closed, { ...open, shownBy: [minutes, letter.document] }]) {
+        acts(city, open, other);
+        assert.deepEqual(
+          said(await made()),
+          none,
+          "one act with no day, or that no policy covers, or shown by a letter",
+        );
+      }
+
+      acts(board, open);
+      const line = async (document: string) => {
+        await w.done("ann", recordLine, {
+          ...{ kind: "part_of", from: board, to: city, role: null, capacity: null, title: null },
+          valid: { valid: { from: "2010-01-01", to: "2030-12-31", precision: "day", zone: "America/Halifax" } },
+          basis: { passage: { document, extent: paragraph(0) } },
+        } as never);
+      };
+      const listed = await bring(w, "The Board is an office of Port Ellery, as I was told.", { limitedTo: [TIPS] });
+      await line(listed.document);
+      assert.deepEqual(said(await made()), ["Board", "undetermined", UNTOLD], "a line whose paper may not go");
+      const { document: list } = await capture(
+        w,
+        "https://port.example.gov/offices",
+        "Offices of Port Ellery: the Board.",
+      );
+      await line(list);
+      const part = ["Board", "binds", "then: it is part of a body that issued or adopted this"];
+      let prepared = await made();
+      assert.deepEqual(said(prepared), part);
+      const causes = () => C.whatMoved(checksOf(w), kept(prepared), null).causes;
+      assert.deepEqual(causes(), []);
+      const { document: older } = await capture(w, "https://port.example.gov/offices-2019", "Port Ellery has a Board.");
+      await line(older);
+      assert.deepEqual(causes(), ["standard_changed"], "no feed tells of a line");
+
+      const { document: charter } = await capture(w, "https://port.example.gov/charter", "The Board stands apart.");
+      const outside = async (allOf: string) => {
+        await w.done("ann", recordOutside, {
+          ...{ of: { allOf, kinds: null }, body: board, from: null, to: null, reason: "It says so." },
+          cites: { document: charter, extent: paragraph(0) },
+        } as never);
+      };
+      prepared = await made();
+      await outside(pier);
+      assert.deepEqual(causes(), ["standard_changed"]);
+      // It bound the Board no more while the pier was read as the city, though that was taken back.
+      prepared = await made();
+      assert.deepEqual([said(prepared), causes()], [part, []]);
+      await w.done("ann", correctOffice, { office: pier, to: city });
+      await w.done("ann", confirmOffices, { offices: [pier] });
+      assert.deepEqual(causes(), ["finding_moved"]);
+      await outside(city);
+      assert.deepEqual(said(await made()), [
+        ...["Board", "benchmark", "then: the record holds that it, or a body it is part of, is outside this"],
+      ]);
+
+      const { document: vote } = await capture(
+        w,
+        "https://port.example.gov/vote",
+        "By the policy, the Board voted no.",
+      );
+      const passage = { document: vote, extent: paragraph(0) };
+      const on = { value: "2020-03-02", precision: "day", zone: "America/Halifax" };
+      const { id: decision } = await w.done("ann", holdEventFound, {
+        ...{ kind: "vote", status: "scheduled", passage, directness: "direct", where: null, concerns: [board] },
+        ...{ within: null, date: { passage, kind: "meeting", value: on, method: "read" } },
+      } as never);
+      await w.done("ann", recordReliance, {
+        norm,
+        body: board,
+        decision,
+        cites: passage,
+        reason: "It says so.",
+      } as never);
+      assert.deepEqual(said(await made()), [
+        ...["Board", "binds", "then: the record holds that it relied on this for a decision of its own"],
+      ]);
+    },
+
   // canon:1ttscf — A case concerning the tied entity discloses the tie at the attribution level the member chooses
   // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
   // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
@@ -137,7 +258,7 @@ export const Cases = casesObject({
 
       // The second is judged by what an outcome alone names, on none of the case's findings.
       const act = (one: string, findings: readonly QuestionId[]) => ({
-        ...{ determination: `DTM-${one}` as Id<string>, office: one as EntityId, findings },
+        ...{ determination: `DTM-${one}` as Id<string>, office: one as EntityId, findings, acted: null },
       });
       slotsOf(w).offices = () => [act(port, [question]), act(other, [])];
       const first = await made();

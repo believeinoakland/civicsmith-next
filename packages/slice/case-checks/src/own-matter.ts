@@ -14,7 +14,8 @@ export function saidBy(document: Partial<CaseDocument>): unknown {
     ties: ties?.map(({ at, ...tie }) => (tie.signs ? tie : { ...tie, at })) ?? null,
     acknowledgments: acknowledgments === undefined ? null : { ...acknowledgments, draft: null },
   };
-  // On which day a standard was found to bind a body is the day of the look (`bindingStated`).
+  // The day on which a standard was found to bind a body is that of the look, unless it was read as of the body's acts, of
+  // which no day is given (`ASKED_ON` of `said.ts`).
   return JSON.parse(
     JSON.stringify(said, (key, value: unknown) =>
       key === "because" && typeof value === "string" ? value.replace(/^as of \d{4}-\d\d-\d\d, /, "") : value,

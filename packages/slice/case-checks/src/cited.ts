@@ -21,15 +21,17 @@ import type {
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { daysGiven } from "@civicsmith/slice-norm-answers";
 import { entityOf } from "@civicsmith/substrate-entities";
-import { type BindingBasis, binds, bodiesBound } from "@civicsmith/substrate-norm-binding";
+import { type BindingBasis, binds } from "@civicsmith/substrate-norm-binding";
 import { NORM_ID, type Norm, type NormId, normDocuments, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { type Obligation, obligationOf, obligationRests, occurrenceAt } from "@civicsmith/substrate-obligations";
 import { dateGiven, eventListed } from "@civicsmith/substrate-time";
-import { boundAs } from "./bound.ts";
+import { boundOver, type Span, turnsOn } from "./bound.ts";
 import type { At } from "./legs.ts";
 import type { Making, Stated } from "./making.ts";
+import { measuredPin } from "./measured.ts";
 import { addressGiven, asCarried } from "./quoted.ts";
 import {
+  ASKED_ON,
   BINDING_NOW,
   BODIES_SEVERAL,
   BODY_UNTOLD,
@@ -167,11 +169,23 @@ const passageOf = ({ stated }: Stated, extent: Extent, quoted: string): CitedPas
   address: contentAddress(stated, extent, null, sha256),
 });
 
-/** Whether a standard binds the body measured against it, on the day the case is prepared. The body is the office whose
- *  act the case's determinations on this finding are of (`offices`, each as it is read), where they name one alone; the
- *  one of them that the question is about, where they name several; and where there is none, the one the question is
- *  about, if that is one alone. Nothing else in the record says which one a leg measures. It is told by what counts in the
- *  project and may go alone, so that a leg tells nothing that a rule doesn't (rule: the rules of a case). */
+/** The acts that a case's determinations on a finding are of: the offices, each as it is read, and when each act was,
+ *  `null` where that isn't known of every one. */
+export type Acts = {
+  readonly offices: readonly string[];
+  readonly acted: readonly (Span & { readonly shownBy: readonly Id<string>[] })[] | null;
+};
+/** When the one office acted, where all that shows it may go: each paper is asked of, also after one was refused. */
+const spansOf = (making: Making, { offices, acted }: Acts): readonly Span[] | null => {
+  if (offices.length !== 1 || acted === null || acted.length === 0) return null;
+  return acted.flatMap(({ shownBy }) => shownBy).filter((one) => !making.mayGo(one)).length > 0 ? null : acted;
+};
+/** Whether a standard binds the body measured against it. The body is the office whose act the case's determinations on
+ *  this finding are of, where they name one alone; the one of them that the question is about, where they name several; and
+ *  where there is none, the one the question is about, if that is one alone. Nothing else in the record says which one a
+ *  leg measures. It is asked on the days of those acts where they are of this one office, and told of them where the answer
+ *  is the same on each; else on the day the case is prepared. It is told by what counts in the project and may go alone, so
+ *  that a leg tells nothing that a rule doesn't (rule: the rules of a case). */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -179,8 +193,9 @@ export function bindingStated(
   making: Making,
   norm: Of<"standard">["norm"],
   at: At,
-  offices: readonly string[],
+  acts: Acts,
 ): StandardBinding | null {
+  const { offices } = acts;
   const { given } = making.state;
   const asked = questionOf(given.inquiries, making.ctx, at.question);
   if (!asked.ok) return null;
@@ -195,21 +210,28 @@ export function bindingStated(
   const [body] = bodies;
   if (body === undefined || bodies.length > 1)
     return { answer: "undetermined", ...(isSeveral ? BODIES_SEVERAL : BODY_UNTOLD) };
-  const date = dayOf(making);
-  const bound = binds(given.bindings, making.ctx, { norm, body: body.id, date });
-  const named = bodiesBound(given.bindings, making.ctx, norm);
-  const told = boundAs(making, { norm, body: body.id, date });
-  if (!bound.ok || !named.ok || told === null) return null;
-  // They are kept, so that a correction by which the norm may bind otherwise is found.
-  making.rests.measured.push({ body: body.id, by: named.value.map((one) => one.body) });
+  const day = dayOf(making);
+  const ask = { norm, body: body.id };
+  const bound = binds(given.bindings, making.ctx, { ...ask, date: day });
+  const leads = turnsOn(making.state, ask);
+  const pin = leads === null ? null : measuredPin(making.state, making.project, norm, body.id, leads);
+  if (!bound.ok || leads === null || pin === null) return null;
+  // It is kept, so that whatever makes the norm bind otherwise is found.
+  if (!making.rests.measured.some((one) => one.norm === pin.norm && one.body === pin.body))
+    making.rests.measured.push(pin);
   // What went is told to the owner as their own sight has it, and is no part of the case.
   legLeft(making, at, bound.value.removed);
-  const { answer, restsOn } = told;
-  if (answer === "undetermined")
-    return { answer: "undetermined", body: body.label, because: `as of ${date}, ${UNTOLD_HERE}` };
-  for (const basis of restsOn) if ("incorporatedBy" in basis) making.rests.norms.push(basis.incorporatedBy.norm);
-  const because = [...new Set(restsOn.flatMap((basis) => basisWords(making, basis)))].join("; ");
-  return { answer, body: body.label, because: `as of ${date}, ${because}` };
+  const spans = spansOf(making, acts);
+  const then = spans === null ? null : boundOver(making, ask, leads, { acts: spans });
+  const isThen = then !== null && then.answer !== "undetermined";
+  const told = isThen ? then : boundOver(making, ask, leads, { day });
+  if (told === null) return null;
+  const when = isThen ? ASKED_ON.acts : ASKED_ON.today(day);
+  if (told.answer === "undetermined")
+    return { answer: "undetermined", body: body.label, because: `${when}${UNTOLD_HERE}` };
+  for (const basis of told.by) if ("incorporatedBy" in basis) making.rests.norms.push(basis.incorporatedBy.norm);
+  const because = [...new Set(told.by.flatMap((basis) => basisWords(making, basis)))].join("; ");
+  return { answer: told.answer, body: body.label, because: `${when}${because}` };
 }
 const BODIES: ReadonlySet<string> = new Set(["institution", "office", "body"]);
 /** A ground in words; none for what is no ground. */
