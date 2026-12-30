@@ -46,9 +46,9 @@ test("of every covered copy of a PDF it is said that where a line ends can still
     };
     const home = yes({ ...shown, publicBy: null, copy: { ...copy, digest: "a".repeat(64) } });
     const { keys } = at({ standing: standing("owner"), check: beside(checked({ wants: [want] })), home }, { looking });
-    return keys.filter((key) => /home-copy-(?:line-ends|followed)/.test(key));
+    return keys.filter((key) => /copy-(?:line-ends|followed)/.test(key));
   };
-  const always = "screen.case.home-copy-line-ends";
+  const always = "screen.document.copy-line-ends";
   assert.deepEqual(says("pdf", []), [always]);
   const both = says("pdf", listed);
   assert.deepEqual([both[0], both.length], [always, 3]);
