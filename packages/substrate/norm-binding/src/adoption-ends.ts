@@ -28,11 +28,15 @@ type Asked = { readonly date: string; readonly without: ReadonlySet<string>; rea
 export const isCounted = (row: Row, without: ReadonlySet<string>): boolean =>
   ![row.id, row.body, row.act_norm, ...adoptionEvents(row)].some((one) => one !== null && without.has(text(one)));
 
-/** Where an adoption's act says so, of an act that is a held norm; else `null`. */
+/** Where an adoption's act says so, of an act that is a held norm: the section named, where one is; else `null`. */
 export const actSaid = (row: Row): Said | null =>
   row.act_norm === null
     ? null
-    : { norm: text(row.act_norm) as NormId, path: null as PortionPath | null, cites: json(row.cites) };
+    : {
+        norm: text(row.act_norm) as NormId,
+        path: json<{ path?: PortionPath }>(row.act).path ?? null,
+        cites: json(row.cites),
+      };
 
 // ---- another edition adopted later ----
 

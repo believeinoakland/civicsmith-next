@@ -46,7 +46,14 @@ const WHOM = {
 function saidOn(items: readonly object[], path = "", reason: object = { movedBy: "NRF-1" }): readonly string[] {
   const readings = {
     read: yes({
-      given: { norm: law("STD-1", "OMC 2.20.030"), portions: [], forces: [], whom: WHOM, knownThrough: [] },
+      given: {
+        norm: law("STD-1", "OMC 2.20.030"),
+        portions: [],
+        forces: [],
+        overrides: [],
+        whom: WHOM,
+        knownThrough: [],
+      },
       names: NAMES,
     }),
     temporal: yes({ given: { items, next: null }, more: { "STD-9": yes(law("STD-9", "OMC 2.21.010")) } }),
@@ -63,7 +70,7 @@ function saidOn(items: readonly object[], path = "", reason: object = { movedBy:
 }
 
 // canon:z17m3g — "In force on this date?" has four answers, each with its reason
-test("a rule moved by the day names its new place, or where that is told, and what settles it; and of a provision, that no page can add one", () => {
+test("a rule moved by the day names its new place, or where that is told, and what settles it; and of a provision, that its page has to list it", () => {
   const told = saidOn([MOVE]);
   assert.ok(told.includes("screen.standard.moved-by") && told.includes("screen.standard.moved-text"));
   assert.ok(!told.includes("screen.standard.moved-elsewhere") && !told.includes("screen.standard.moved-provision"));

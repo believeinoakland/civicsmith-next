@@ -157,11 +157,12 @@ export type Source = {
   readonly excerpt: PassageHit["excerpt"] | null;
 };
 
-export const lookForSource = (words: string): Ask<SearchAnswer> =>
+/** Looks for a passage: in the whole record, or in the documents named alone. */
+export const lookForSource = (words: string, documents: readonly string[] | null = null): Ask<SearchAnswer> =>
   look(OPS.search, {
     ask: {
       query: words,
-      within: { in: "whole", from: null },
+      within: documents === null ? { in: "whole", from: null } : { in: "documents", documents },
       only: null,
       lanes: ["passages", "documents"],
       on: null,
@@ -205,13 +206,14 @@ const cut = ({ lanes, unread }: SearchAnswer): boolean =>
 export const chooseSource = (given: {
   readonly key: string;
   readonly label: Phrase;
+  readonly help?: Phrase;
   readonly stands: Looking<Source>;
   readonly change: (stands: Looking<Source>) => void;
   readonly found: Reading<SearchAnswer> | undefined;
 }): View =>
   choosing<Source, SearchAnswer>({
     ...given,
-    help: "screen.subject.source-help",
+    help: given.help ?? "screen.subject.source-help",
     placeholder: "screen.subject.source-words",
     shown: ({ passage, document, excerpt }) =>
       together(

@@ -42,7 +42,6 @@ import {
   placed,
   removedSaid,
 } from "./parts.ts";
-import { sourceIn, whomIn } from "./standard-forms.ts";
 import {
   asWithdrawal,
   type Bundled,
@@ -53,6 +52,7 @@ import {
   type StandardView,
   sent,
 } from "./standard-page.ts";
+import { sourceIn, whomIn } from "./standard-parts.ts";
 import { eventSaid } from "./timeline-page.ts";
 
 /** The kinds of rule that an office can be outside of: a court's or an agency's decision holds for no parts. */

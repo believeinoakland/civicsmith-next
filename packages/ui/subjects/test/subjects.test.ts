@@ -2275,7 +2275,15 @@ const rule = (more: object = {}, given: object = {}, memory: object = {}, readin
     subject: "STD-1",
     memory,
     readings: {
-      read: named({ norm: norm(more), portions: [], forces: [], whom: WHOM, knownThrough: [], ...given }),
+      read: named({
+        norm: norm(more),
+        portions: [],
+        forces: [],
+        overrides: [],
+        whom: WHOM,
+        knownThrough: [],
+        ...given,
+      }),
       ...readings,
     },
   });

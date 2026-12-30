@@ -175,6 +175,7 @@ import type {
   Norms,
   NormUnknown,
   NotAMember,
+  Override,
   PassageUnknown,
   PeriodInverted,
   PlaceUndetermined,
@@ -434,7 +435,7 @@ export type PartTaken = { readonly whole: true } | { readonly whole: false; read
 export const partTaken: (value: unknown) => PartTaken | null = partTakenImpl;
 
 /** A body's adoption of a norm: its id, the body (the adopting act's issuer when the act is a norm), the adopting act
- *  (a held norm or a dated event), the passage of the act that states it, when it starts (a date or an event), how much of
+ *  (a held norm, with the portion of it that adopts where one was named, or a dated event), the passage of the act that states it, when it starts (a date or an event), how much of
  *  the norm it takes in (as not recorded, of one from before that was asked), its
  *  kind's detail (a standard's edition, local amendments and mode), the member, the instant, the reason, the proposal
  *  it takes up (`null` too to a viewer who may not see that proposal), and its withdrawal or `null`. */
@@ -444,7 +445,7 @@ export type Adoption = {
   readonly id: BindingFactId;
   readonly norm: NormId;
   readonly body: EntityId;
-  readonly act: { readonly norm: NormId } | { readonly event: EventId };
+  readonly act: { readonly norm: NormId; readonly path?: PortionPath | null } | { readonly event: EventId };
   readonly cites: CitedPassage;
   readonly from: { readonly date: string } | { readonly event: EventId };
   readonly takes: PartTaken;
@@ -458,7 +459,8 @@ export type Adoption = {
 };
 
 /** The adopting act is neither a held norm nor an event the record holds with a date, neither put off nor canceled, or
- *  its passage is not part of the act: of a norm's held text, or of a document an event's attestations cite. */
+ *  its passage is not part of the act: of a norm's held text, or of the portion of it that is named, or of a document an
+ *  event's attestations cite. */
 export type AdoptingActRefused = "adopting_act_refused";
 
 /** What `recordAdoption` takes in its fields of type `unknown`: the adopting act, its passage, how much of the norm it takes
@@ -1279,7 +1281,8 @@ export const proposals: Op<
 // ---- reads ----
 
 /** A norm as `readNorm` answers it: the norm, its portions, its provisions' forces (withdrawn ones included, each
- *  marked), whom it binds, and the days through which it was recorded as known in force (the latest day first,
+ *  marked), the standing overrides of its portions that the call may see, the first recorded first, whether or not one
+ *  displaces anything today, whom it binds, and the days through which it was recorded as known in force (the latest day first,
  *  withdrawn ones included, each marked; one whose source the caller may not see, or lies in a text kept from them, is
  *  left out). */
 // canon:zpzwpr — A member may record that a held version is known to be in force through a date
@@ -1287,6 +1290,7 @@ export type NormRead = {
   readonly norm: Norm;
   readonly portions: readonly HeldPortion[];
   readonly forces: readonly ProvisionForce[];
+  readonly overrides: readonly Override[];
   readonly whom: WhomItBinds;
   readonly knownThrough: readonly KnownThrough[];
 };

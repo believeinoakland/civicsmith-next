@@ -1,7 +1,7 @@
 // What a member records of a rule: that it was still in force on a day, that a body adopted it, that a law imposes it on
 // one, that it is a benchmark for one, and how it stands to a law; and entering a rule, or taking up a proposed one.
 
-import { codeWord, type WordKey } from "@civicsmith/edge-words";
+import { codeWord } from "@civicsmith/edge-words";
 import type { NormsProposal, PartTaken } from "@civicsmith/substrate-norm-binding";
 import type { CopyKind, HeldPortion, Norm } from "@civicsmith/substrate-norms";
 import type { AdoptionMode } from "@civicsmith/substrate-standards";
@@ -19,61 +19,11 @@ import {
   type View,
   type ViewPart,
 } from "@civicsmith/ui-shell";
-import { chooseLaw, chooseSource, chooseWhom } from "./choosing.ts";
 import { OPS } from "./ops.ts";
 import { atTimes, DATE, menu, menuAtOnce, note, standardAt, zoneIn } from "./parts.ts";
-import {
-  BODIES,
-  isKind,
-  KINDS,
-  LAWS,
-  type LawKey,
-  type SourceKey,
-  type StandardView,
-  sent,
-  type WhomKey,
-} from "./standard-page.ts";
-import { eventSaid } from "./timeline-page.ts";
+import { isKind, KINDS, LAWS, type StandardView, sent } from "./standard-page.ts";
+import { doneBy, doneTo, eventIn, lawIn, PART, partOf, sourceIn, UNTOLD, WHOLE, whomIn } from "./standard-parts.ts";
 
-export const sourceIn = ({ memory, remember, readings }: StandardView, key: SourceKey, label: Phrase): View =>
-  chooseSource({
-    key: `source-${key}`,
-    label,
-    stands: memory.source[key],
-    change: (stands) => remember({ source: { ...memory.source, [key]: stands } }),
-    found: atTimes(readings[`source-${key}`]),
-  });
-/** What may be looked for in each place. */
-export const kindsOf = (key: WhomKey) => (key === "proceeding" ? (["proceeding"] as const) : BODIES);
-export const whomIn = ({ memory, remember, readings }: StandardView, key: WhomKey, label: Phrase, help: Phrase): View =>
-  chooseWhom({
-    key: `whom-${key}`,
-    label,
-    help,
-    stands: memory.whom[key],
-    change: (stands) => remember({ whom: { ...memory.whom, [key]: stands } }),
-    found: atTimes(readings[`whom-${key}`]),
-    kinds: kindsOf(key),
-    but: null,
-  });
-const lawIn = (
-  { memory, remember, readings }: StandardView,
-  key: LawKey,
-  label: Phrase,
-  help: Phrase,
-  kinds: readonly Norm["kind"][] | null,
-  but: string | null,
-): View =>
-  chooseLaw({
-    key: `law-${key}`,
-    label,
-    help,
-    stands: memory.law[key],
-    change: (stands) => remember({ law: { ...memory.law, [key]: stands } }),
-    found: atTimes(readings[`law-${key}`]),
-    kinds,
-    but,
-  });
 export const dayField = (name: string, label: Phrase, help?: Phrase): View =>
   field({ name, label, ...(help !== undefined && { help }), takes: "day" });
 
@@ -105,7 +55,6 @@ export function stillInForce(view: StandardView, norm: string): View {
 
 /** The provisions of a rule that are held, one of which may be all that was taken in. */
 type Held = readonly Pick<HeldPortion, "path">[];
-const [WHOLE, UNTOLD, PART] = ["whole", "untold", "part "] as const;
 /** How much of the rule was taken in: all of it, one provision held, or what can't be named here. Nothing is taken for the
  *  whole but what a member says is. */
 // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
@@ -127,8 +76,7 @@ const takesIn = (name: string, label: Phrase, held: Held): View =>
 /** What was chosen, as its act takes it, or `null` where nothing was. */
 const takesGiven = (chosen: string | null | undefined): PartTaken | null => {
   if (!chosen) return null;
-  if (chosen === WHOLE) return { whole: true };
-  return { whole: false, path: (chosen === UNTOLD ? null : chosen.slice(PART.length)) as HeldPortion["path"] | null };
+  return chosen === WHOLE ? { whole: true } : { whole: false, path: partOf(chosen) };
 };
 
 const MODES = ["by_reference", "voluntary", "by_accreditation"] as const satisfies readonly AdoptionMode[];
@@ -161,6 +109,10 @@ export function adopted(view: StandardView, norm: Norm, held: Held): View {
   // By the body: what one did is never taken for another's.
   const eventOf = at(`event-${memory.whom.adopt.chosen?.id ?? ""}`);
   const edition = editionOf(norm);
+  const section = doneBy(view, "adopt", "adopt", {
+    label: "screen.standard.part-adopting",
+    passage: "screen.standard.adopting-source",
+  });
   return form(
     menuAtOnce(
       at("by"),
@@ -178,22 +130,12 @@ export function adopted(view: StandardView, norm: Norm, held: Held): View {
     by === "event" ? whomIn(view, "adopt", "screen.standard.body", "screen.standard.body-help") : null,
     by !== "event" || memory.whom.adopt.chosen === null
       ? null
-      : state(atTimes(readings.events) ?? { is: "waiting" }, ({ given: { items, more }, names }) =>
-          items.length === 0
-            ? note("screen.money.moved-none")
-            : together(
-                menu(
-                  eventOf,
-                  "screen.standard.adopting-event",
-                  items.map((event) => ({ value: event.id, words: eventSaid({ event, names }) })),
-                ),
-                more ? note("screen.money.moved-more") : null,
-              ),
-        ),
+      : eventIn(eventOf, "screen.standard.adopting-event", atTimes(readings.events)),
+    by === "rule" ? section.fields : null,
     dayField(at("from"), "screen.standard.adopted-from"),
     takesIn(at("takes"), "screen.standard.takes-adopted", held),
     modeIn(at("mode"), edition),
-    sourceIn(view, "adopt", "screen.subject.source"),
+    by === "rule" ? null : sourceIn(view, "adopt", "screen.subject.source"),
     layout(
       "acts",
       act(OPS.recordAdoption, {
@@ -203,18 +145,24 @@ export function adopted(view: StandardView, norm: Norm, held: Held): View {
           const [event, mode, from] = [chosen(eventOf), chosen(at("mode")), typed(at("from"))];
           const takes = takesGiven(chosen(at("takes")));
           const { chosen: law } = memory.law.adopt;
-          const { chosen: source } = memory.source.adopt;
           if (by === "" || (by === "rule" ? law === null : !event)) return { missing: "screen.standard.act-needed" };
           // One that happened gives its own day; a rule's start is stated.
           if (by === "rule" && from === "") return { missing: "screen.standard.day-needed" };
           if (takes === null) return { missing: "screen.standard.takes-needed" };
           if (edition !== null && !mode) return { missing: "screen.standard.mode-needed" };
-          if (source === null) return { missing: "screen.subject.source-needed" };
+          const source = memory.source.adopt.chosen;
+          const said =
+            by === "rule"
+              ? section.given()
+              : source === null
+                ? { missing: "screen.subject.source-needed" as const }
+                : { path: null, cites: source.passage };
+          if ("missing" in said) return said;
           return {
             norm: norm.id,
             body: by === "event" ? (memory.whom.adopt.chosen?.id ?? null) : null,
-            act: by === "rule" ? { norm: law?.id ?? "" } : { event: event ?? "" },
-            cites: source.passage,
+            act: by === "rule" ? { norm: law?.id ?? "", path: said.path } : { event: event ?? "" },
+            cites: said.cites,
             from: from === "" ? { event: event ?? "" } : { date: from },
             takes,
             detail: adoptionDetail(edition, mode),
@@ -230,11 +178,15 @@ export function adopted(view: StandardView, norm: Norm, held: Held): View {
 export function imposed(view: StandardView, norm: string, held: Held): View {
   const { memory, remember } = view;
   const name = `impose-takes-${memory.made.impose}`;
+  const section = doneBy(view, "impose", "impose", {
+    label: "screen.standard.part-imposing",
+    passage: "screen.standard.imposing-source",
+  });
   return form(
     whomIn(view, "impose", "screen.standard.body", "screen.standard.body-help"),
     lawIn(view, "impose", "screen.standard.imposing-law", "screen.standard.imposing-law-help", LAWS, norm),
+    section.fields,
     takesIn(name, "screen.standard.takes-law", held),
-    sourceIn(view, "impose", "screen.standard.imposing-source"),
     layout(
       "acts",
       act(OPS.recordImposition, {
@@ -242,16 +194,13 @@ export function imposed(view: StandardView, norm: string, held: Held): View {
         tone: "primary",
         args: ({ chosen, reason }) => {
           const takes = takesGiven(chosen(name));
-          const [body, law, source] = [
-            memory.whom.impose.chosen,
-            memory.law.impose.chosen,
-            memory.source.impose.chosen,
-          ];
+          const [body, law] = [memory.whom.impose.chosen, memory.law.impose.chosen];
           if (body === null) return { missing: "screen.standard.body-needed" };
           if (law === null) return { missing: "screen.standard.law-needed" };
+          const by = section.given();
+          if ("missing" in by) return by;
           if (takes === null) return { missing: "screen.standard.takes-needed" };
-          if (source === null) return { missing: "screen.subject.source-needed" };
-          return { norm, body: body.id, by: { norm: law.id, path: null }, takes, cites: source.passage, reason };
+          return { norm, body: body.id, by: { norm: law.id, path: by.path }, takes, cites: by.cites, reason };
         },
         then: () => remember(sent(memory, "impose")),
       }),
@@ -281,8 +230,11 @@ export function benchmark(view: StandardView, norm: string): View {
 
 const ROLES = ["amends", "repeals", "renumbers", "recodifies", "refers_to", "defines", "excepts"] as const;
 const TEMPORAL: readonly string[] = ["amends", "repeals", "renumbers", "recodifies"];
+/** Those by which the other rule, or a provision of it, goes on at a place in this one. */
+const MOVES: readonly string[] = ["renumbers", "recodifies"];
 /** How it stands to a law, by the act its kind has for it: a law relates to a rule; a policy carries one out; and a law
- *  takes a standard in. */
+ *  takes a standard in. Which provision of each is asked too, and which can't be told is never recorded as the whole. */
+// canon:61zmpc — Amendment, repeal, renumbering and recodification are relations from captured enactments, adopted by a member where they change an answer
 export function related(view: StandardView, norm: Norm, held: Held): ViewPart {
   const { memory, remember } = view;
   const { kind } = norm;
@@ -291,18 +243,38 @@ export function related(view: StandardView, norm: Norm, held: Held): ViewPart {
   const isPolicy = kind === "policy" || kind === "commitment";
   const edition = editionOf(norm);
   if (!isLaw && !isPolicy && edition === null) return note("screen.standard.relate-decision");
-  const given = () => {
-    const [law, source] = [memory.law.relate.chosen, memory.source.relate.chosen];
-    if (law === null) return { missing: "screen.standard.law-needed" as const };
-    if (source === null) return { missing: "screen.subject.source-needed" as const };
-    return { law: { norm: law.id, path: null }, cites: source.passage };
-  };
+  const isOwn = isLaw || isPolicy;
+  // What this rule does, and to what of the other; or, of a standard, what the law does that takes it in.
+  const doing = isOwn
+    ? doneBy(
+        view,
+        "own",
+        "relate",
+        {
+          label: isLaw ? "screen.standard.part-own" : "screen.standard.part-own-policy",
+          passage: "screen.standard.relate-own",
+        },
+        true,
+      )
+    : doneBy(view, "relate", "relate", {
+        label: "screen.standard.part-taking-in",
+        passage: "screen.standard.imposing-source",
+      });
+  const done = doneTo(view, "relate", isLaw ? "screen.standard.part-other" : "screen.standard.part-other-policy");
+  const law = memory.law.relate.chosen;
   const options = {
     label: "screen.standard.relate",
     tone: "primary",
     then: () => remember(sent(memory, "relate")),
   } as const;
-  const own = { norm: norm.id, path: null };
+  /** Both ends, and the passage that shows it. */
+  const ends = () => {
+    if (law === null) return { missing: "screen.standard.law-needed" as const };
+    const [by, to] = [doing.given(), done.given()];
+    if ("missing" in by) return by;
+    if ("missing" in to) return to;
+    return { own: { norm: norm.id, path: by.path }, other: { norm: law.id, path: to.path }, cites: by.cites };
+  };
   return form(
     note(
       isLaw
@@ -318,17 +290,19 @@ export function related(view: StandardView, norm: Norm, held: Held): ViewPart {
           ROLES.map((value) => ({ value, words: said(codeWord("norms", value)) })),
         )
       : null,
+    // One provision of a law may do it to another of the same law.
     lawIn(
       view,
       "relate",
       "screen.standard.other",
       "screen.standard.law-help",
-      isPolicy || isLaw ? null : LAWS,
-      norm.id,
+      isOwn ? null : LAWS,
+      isLaw && held.length > 0 ? null : norm.id,
     ),
-    isLaw || isPolicy ? null : takesIn(at("takes"), "screen.standard.takes-law", held),
+    isOwn ? done.fields : null,
+    doing.fields,
+    isOwn ? null : takesIn(at("takes"), "screen.standard.takes-law", held),
     isLaw ? dayField(at("effective"), "screen.standard.effective", "screen.standard.effective-help") : null,
-    sourceIn(view, "relate", isLaw || isPolicy ? "screen.standard.relate-own" : "screen.standard.imposing-source"),
     layout(
       "acts",
       isLaw
@@ -336,15 +310,18 @@ export function related(view: StandardView, norm: Norm, held: Held): ViewPart {
             ...options,
             args: ({ chosen, typed, reason }) => {
               const [role, effective] = [chosen(at("role")), typed(at("effective"))];
-              const rest = given();
               if (!role) return { missing: "screen.standard.role-needed" };
-              if ("missing" in rest) return { missing: rest.missing as WordKey };
+              // Where it went is this rule or a provision of it: one that isn't listed can't be named as the new place.
+              if (MOVES.includes(role) && memory.part.own === UNTOLD)
+                return { missing: "screen.standard.part-new-place" };
+              const both = ends();
+              if ("missing" in both) return both;
               if (TEMPORAL.includes(role) && effective === "") return { missing: "screen.standard.day-needed" };
               return {
                 role,
-                from: own,
-                to: rest.law,
-                cites: rest.cites,
+                from: both.own,
+                to: both.other,
+                cites: both.cites,
                 effective: TEMPORAL.includes(role) ? { date: effective } : null,
                 reason,
               };
@@ -354,20 +331,28 @@ export function related(view: StandardView, norm: Norm, held: Held): ViewPart {
           ? act(OPS.recordImplements, {
               ...options,
               args: ({ reason }) => {
-                const rest = given();
-                return "missing" in rest
-                  ? { missing: rest.missing as WordKey }
-                  : { policy: own, implemented: rest.law, cites: rest.cites, reason };
+                const both = ends();
+                return "missing" in both
+                  ? both
+                  : { policy: both.own, implemented: both.other, cites: both.cites, reason };
               },
             })
           : act(OPS.incorporate, {
               ...options,
               args: ({ chosen, reason }) => {
-                const rest = given();
-                if ("missing" in rest) return { missing: rest.missing as WordKey };
+                if (law === null) return { missing: "screen.standard.law-needed" };
+                const by = doing.given();
+                if ("missing" in by) return by;
                 const takes = takesGiven(chosen(at("takes")));
                 if (takes === null) return { missing: "screen.standard.takes-needed" };
-                return { law: rest.law, standard: norm.id, edition: edition ?? "", takes, cites: rest.cites, reason };
+                return {
+                  law: { norm: law.id, path: by.path },
+                  standard: norm.id,
+                  edition: edition ?? "",
+                  takes,
+                  cites: by.cites,
+                  reason,
+                };
               },
             }),
     ),

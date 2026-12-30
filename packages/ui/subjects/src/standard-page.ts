@@ -39,14 +39,22 @@ import type { ActsRead } from "./standard-acts.ts";
 import { type EventsRead, eventSaid } from "./timeline-page.ts";
 
 /** The places of the page where a passage, somebody, or another rule is chosen: one for each form. */
-export type SourceKey = "through" | "adopt" | "impose" | "relate" | "declare" | "rely" | "outside";
-export type WhomKey = "adopt" | "impose" | "benchmark" | "issuer" | "proceeding" | "rely" | "outside";
-export type LawKey = "adopt" | "impose" | "relate" | "supersedes";
-export type FormKey = SourceKey | "benchmark" | "day";
+export type SourceKey = "through" | "adopt" | "impose" | "relate" | "declare" | "rely" | "outside" | "portion";
+export type WhomKey = "adopt" | "impose" | "benchmark" | "issuer" | "proceeding" | "rely" | "outside" | "override";
+export type LawKey = "adopt" | "impose" | "relate" | "supersedes" | "override";
+/** The rules of which a provision is chosen: each chosen on the page, and, as `own`, the one that the page is about. */
+export type PartKey = Exclude<LawKey, "supersedes"> | "own";
+export type FormKey = SourceKey | "benchmark" | "day" | "override";
 export type Memory = {
   readonly source: Readonly<Record<SourceKey, Looking<Source>>>;
   readonly whom: Readonly<Record<WhomKey, Looking<Whom>>>;
   readonly law: Readonly<Record<LawKey, Looking<Law>>>;
+  /** Which provision of each rule, or how much of it: the choice's value; empty for none made. */
+  readonly part: Readonly<Record<PartKey, string>>;
+  /** Until what an override lasts: something that happens, or a later version. */
+  readonly until: string;
+  /** The documents that the page's rule is read in, where a passage of it alone is looked for. */
+  readonly within: readonly string[];
   /** How many times each form was sent, so that its fields begin blank for the next. */
   readonly made: Readonly<Record<FormKey, number>>;
   /** The day it is asked about; empty for none. */
@@ -84,6 +92,7 @@ export const BEGUN: Memory = {
     declare: NOWHERE,
     rely: NOWHERE,
     outside: NOWHERE,
+    portion: NOWHERE,
   },
   whom: {
     adopt: NOWHERE,
@@ -93,9 +102,16 @@ export const BEGUN: Memory = {
     proceeding: NOWHERE,
     rely: NOWHERE,
     outside: NOWHERE,
+    override: NOWHERE,
   },
-  law: { adopt: NOWHERE, impose: NOWHERE, relate: NOWHERE, supersedes: NOWHERE },
-  made: { through: 0, adopt: 0, impose: 0, relate: 0, declare: 0, benchmark: 0, day: 0, rely: 0, outside: 0 },
+  law: { adopt: NOWHERE, impose: NOWHERE, relate: NOWHERE, supersedes: NOWHERE, override: NOWHERE },
+  part: { adopt: "", impose: "", relate: "", override: "", own: "" },
+  until: "",
+  within: [],
+  made: {
+    ...{ through: 0, adopt: 0, impose: 0, relate: 0, declare: 0, benchmark: 0, day: 0, rely: 0, outside: 0 },
+    ...{ portion: 0, override: 0 },
+  },
   day: "",
   path: "",
   adoptedBy: "",
@@ -127,7 +143,9 @@ export const sent = (memory: Memory, form: FormKey): Partial<Memory> => ({
     ...(form in memory.law && { [form]: NOWHERE }),
     ...(form === "declare" && { supersedes: NOWHERE }),
   },
+  part: { ...memory.part, ...(form in memory.part && { [form]: "" }), ...(form === "relate" && { own: "" }) },
   ...(form === "adopt" && { adoptedBy: "" }),
+  ...(form === "override" && { until: "" }),
   ...(form === "rely" && { turnedDecisions: {} }),
   ...(form === "declare" && { kind: "", held: "", proposal: "" }),
 });
@@ -146,6 +164,8 @@ export type Reads = {
   readonly versions?: Bundle<NormRead, { readonly all: readonly Norm[] }>;
   readonly inForce?: Bundle<InForceAnswer, Beside>;
   readonly events?: EventsRead;
+  /** What happened that somebody took part in, among which is what ends an override. */
+  readonly ends?: EventsRead;
   /** What happened that an office took part in, among which is its decision that relied on the rule. */
   readonly decisions?: EventsRead;
   readonly acts?: ActsRead;
@@ -156,7 +176,10 @@ export type Reads = {
   readonly projects?: readonly ProjectStanding[];
 } & { readonly [K in SourceKey as `source-${K}`]?: SearchAnswer } & {
   readonly [K in WhomKey as `whom-${K}`]?: Page<import("@civicsmith/substrate-entities").Entity>;
-} & { readonly [K in LawKey as `law-${K}`]?: Page<Norm> };
+} & { readonly [K in LawKey as `law-${K}`]?: Page<Norm> } & {
+  /** Each other rule chosen, as it was read, for the provisions that its page lists. */
+  readonly [K in LawKey as `parts-${K}`]?: Named<NormRead>;
+};
 export type StandardView = ScreenView<Reads, Memory>;
 
 /** Who can issue, adopt or be bound by a rule. */
