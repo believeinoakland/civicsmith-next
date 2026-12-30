@@ -138,7 +138,7 @@ export const action = async (w: World, office: string, project: Id<string> | nul
   const states: ActionAsked = {
     ...{ project, kind: "records_request", name: words("The lease of the pier"), asks: null },
     to: { is: "office", office },
-    ...{ rests: [], claimsBreach: false, override: null, replyOwed: null },
+    ...{ rests: [], replyOwed: null },
     ...{ follows: null, forStep: null },
   };
   return (await w.done(who, createAction, states)).action.action;

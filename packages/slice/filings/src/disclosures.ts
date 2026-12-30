@@ -32,14 +32,13 @@ function ofFinding(eyes: Eyes, rests: RestsOnHeld): readonly C.FaceDisclosure[] 
   if (rests.from === "accepted") return [anotherTeams(eyes.state, rests.finding)];
   return eyes.sees(rests.finding) ? [{ discloses: "checked_not_published", checkedAt: rests.checkedAt }] : [];
 }
-/** What an action itself discloses, but why a member claimed a breach: no text says such a claim. What it discloses is so whoever asks, so whatever of that the call isn't shown is
+/** What an action itself discloses. It is so whoever asks, so whatever of that the call isn't shown is
  *  withheld from it. */
 function ofAction(eyes: Eyes, action: string): readonly C.FaceDisclosure[] {
   const { state, ctx } = eyes;
   const mine = actionSeen(state, ctx, action)?.discloses ?? [];
   const seen = new Set(mine.map(same));
   return actionWhole(state, action).discloses.flatMap((one: DisclosureHeld): readonly C.FaceDisclosure[] => {
-    if (one.discloses === "override") return [];
     if (!seen.has(same(one))) {
       eyes.withheld = true;
       return [];

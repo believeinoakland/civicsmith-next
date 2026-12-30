@@ -532,7 +532,7 @@ export const Cases = casesObject({
     const words = (text: string) => ({ words: text, drafted: null });
     const { action } = await does<{ action: { action: string } }>("create_action", {
       ...{ project: null, kind: "records_request", name: words("The lease of the pier"), asks: null, rests: [] },
-      ...{ to: { is: "office", office: entity }, claimsBreach: false, override: null, replyOwed: null },
+      ...{ to: { is: "office", office: entity }, replyOwed: null },
       ...{ follows: null, forStep: null },
     });
     const { text } = await does<{ text: { text: string; seen: string } }>("prepare_text", {
