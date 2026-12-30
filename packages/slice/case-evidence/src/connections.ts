@@ -10,7 +10,7 @@ import type { Actor } from "@civicsmith/kernel-store";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import { factOf, MONEY_FACT_ID } from "@civicsmith/substrate-money";
 import { NORM_ID, type NormId, normDocuments } from "@civicsmith/substrate-norms";
-import { obligationKinds, obligationRests } from "@civicsmith/substrate-obligations";
+import { type OccurrenceRead, obligationKinds, obligationOf, obligationRests } from "@civicsmith/substrate-obligations";
 import { connectionFrom } from "@civicsmith/substrate-ties";
 import { eventDocuments } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
@@ -137,6 +137,25 @@ function behind(state: State, who: CallContext, obligation: Id<string>, event: I
     ...(told.value.length > 0 ? [] : (["event"] as const)),
   ];
   return { documents: unique([...documents, ...(told.value as readonly Id<string>[])]), undocumented };
+}
+/** The documents that hold the amounts of an occurrence's event and the limits of its duty they were held against, by
+ *  which alone it is told whether the event set the duty running; none where the duty states no limits, and `null`
+ *  where one can't be told to the call. */
+// canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
+export function amountsBehind(
+  state: State,
+  who: CallContext,
+  { obligation, asOf, occurrence }: OccurrenceRead,
+): Documents {
+  const { heldAgainst } = occurrence.derivation;
+  if (heldAgainst === undefined) return [];
+  const held = obligationOf(state.given.obligations, who, obligation, asOf.slice(0, 10));
+  if (!held.ok) return null;
+  const { trigger } = held.value.fields;
+  const { from = null, upTo = null } = (trigger.kind === "event" ? trigger.onlyWhere : undefined) ?? {};
+  const limits = [from, upTo].flatMap((one) => (one === null ? [] : [one.limit]));
+  const all = unique([...heldAgainst.facts, ...limits]).map((id) => documentsOf(state, who, id as Id<string>));
+  return all.every((one) => one !== null) ? unique(all.flat() as Id<string>[]) : null;
 }
 /** The documents behind one thing a duty rests on: a norm's text, what a money fact was read from, or itself. */
 function documentsOf({ given }: State, who: CallContext, id: Id<string>, passed: readonly string[] = []): Documents {
