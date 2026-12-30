@@ -24,7 +24,7 @@ import { rulePlain } from "./plan-about.ts";
 import { datesMade, datesOf } from "./plan-dates.ts";
 import { lookedFor } from "./plan-looking.ts";
 import { matterPlain } from "./plan-matters.ts";
-import { missing, reasonOf, someWithheld, worded } from "./plan-parts.ts";
+import { missing, reasonOf, someWithheld, staleSaid, worded } from "./plan-parts.ts";
 import {
   type Category,
   type Known,
@@ -219,6 +219,7 @@ export function writingForm(view: PlanView, known: Known): View | null {
   const { nth, option, category, serves, takesUp } = writing;
   const was = plan.options.find((one) => String(one.option) === option);
   const remake: Remake = (change) => remember({ writing: { ...writing, ...change } });
+  const isStale = optionStated(was) !== writing.began;
   const words = (name: string, label: Phrase, starts: string | null | undefined, lines: boolean, help?: Phrase): View =>
     field({
       ...{ name: `${name}-${nth}`, label, takes: lines ? "lines" : "line", most: lines ? 8_000 : 200, ownWords: true },
@@ -231,6 +232,7 @@ export function writingForm(view: PlanView, known: Known): View | null {
     form(
       strong(said(option === null ? "screen.plan.option-add" : "screen.plan.option-again")),
       small(said(option === null ? "screen.plan.option-new-says" : "screen.plan.option-again-says")),
+      staleSaid(isStale),
       takesUp === null
         ? null
         : together(
@@ -285,7 +287,7 @@ export function writingForm(view: PlanView, known: Known): View | null {
         ...{ key: "write", tone: "primary" },
         ...(option !== null && { label: "screen.plan.again-do" as const }),
         args: (given) => {
-          if (optionStated(was) !== writing.began) return missing("screen.plan.form-stale");
+          if (isStale) return missing("screen.plan.form-stale");
           const states = statesOf(writing, was, given);
           if ("missing" in states) return states;
           const reason = option === null ? null : reasonOf(given.typed(`why-${nth}`));

@@ -8,8 +8,8 @@ import {
   field,
   fold,
   form,
-  gap,
   layout,
+  lit,
   type Phrase,
   press,
   row,
@@ -24,51 +24,14 @@ import {
 } from "@civicsmith/ui-shell";
 import { lastDayOf } from "./clocks.ts";
 import { OPS } from "./ops.ts";
-import { byWhom, courtBefore, joined, line, lineApart, small, space, wordsOf } from "./parts.ts";
-import { optionNamed, phaseOf } from "./plan-going.ts";
+import { byWhom, courtBefore, line, lineApart, small, space, wordsOf } from "./parts.ts";
+import { optionNamed, startsSaid } from "./plan-going.ts";
 import { beginLaying, layingForm } from "./plan-laying.ts";
-import { matterById } from "./plan-matters.ts";
 import { isMe, missing, reasonOf, someWithheld, todayAt, withWhom } from "./plan-parts.ts";
 import type { Known, Phase, PlanView, Scenario } from "./plan-seen.ts";
-import { dutyNamed } from "./things.ts";
 
 type Checkpoint = NonNullable<Phase["checkpoint"]>;
 
-/** What a phase's start hangs on, in words. */
-// canon:7px9v2 — Details of the action plan from its draft design: dispositions, one active plan per focus, two kinds of time, branches, flags
-function startsSaid(view: PlanView, known: Known, { phases }: Scenario, { starts }: Phase): View {
-  if (starts === null) return together(said("screen.plan.starts-on"), space, gap("withheld"));
-  const other = (words: Phrase, key: unknown): View => together(said(words), space, phaseOf(phases, String(key)));
-  switch (starts.on) {
-    case "start":
-      return said("screen.plan.starts-with");
-    case "after":
-      return other("screen.plan.starts-after", starts.phase);
-    case "judged":
-      return other(starts.met ? "screen.plan.starts-met" : "screen.plan.starts-not-met", starts.phase);
-    case "matter": {
-      const { matter, reaches } = starts;
-      const isPlain = reaches === "acting" || reaches === "stopped" || reaches === "fixed" || reaches === "ended";
-      return joined(
-        [
-          said("screen.plan.starts-matter"),
-          matterById(view, known, String(matter)),
-          said(isPlain ? codeWord("plans", reaches) : codeWord("escalation", reaches)),
-        ],
-        " · ",
-      );
-    }
-    case "occurrence":
-      return joined(
-        [
-          said(starts.occurrence === null ? "screen.plan.starts-duty" : "screen.plan.starts-duty-once"),
-          dutyNamed(known.things, String(starts.obligation)),
-          said(codeWord("obligations", starts.state)),
-        ],
-        " · ",
-      );
-  }
-}
 /** Whether it started, and on which day; that it can't be told; or that what it waits for is owed no more. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
@@ -198,12 +161,12 @@ function phaseRow(view: PlanView, known: Known, of: Scenario, phase: Phase, nth:
   const opened = plan.marks.filter(
     (one) => one.marks === "phase_opened" && one.scenario === of.scenario && one.phase === key,
   );
-  return row({
+  const shown = row({
     key: String(key),
     mark: strong(said({ key: "screen.plan.phase-nth", values: { nth: nth + 1 } })),
     words: strong(wordsOf(name)),
     end: answersHostile ? tag("screen.plan.answers-hostile", { as: "plain" }) : null,
-    beneath: line(startsSaid(view, known, of, phase), startedSaid(phase)),
+    beneath: line(startsSaid(view, known, of.phases, phase.starts), startedSaid(phase)),
     says: layout(
       "stack",
       options.length === 0
@@ -226,6 +189,8 @@ function phaseRow(view: PlanView, known: Known, of: Scenario, phase: Phase, nth:
       checkpoint === null ? null : checkpointShown(view, known, of, phase, checkpoint, mayAct),
     ),
   });
+  const isLit = of.aside === null && view.memory.litPhase === String(key);
+  return isLit ? lit(shown, { brings: "keyboard" }) : shown;
 }
 
 /** Setting a scenario aside, or taking it up again: it is kept whole either way. */
@@ -291,7 +256,7 @@ export function scenariosShown(view: PlanView, known: Known, mayAct: boolean): V
           : tabs({
               ...{ name: "scenarios", label: "screen.plan.scenarios", stands: String(shown.scenario) },
               tabs: inUse.map((one, nth) => ({ value: String(one.scenario), words: tabOf(one, nth) })),
-              choose: (scenario) => remember({ scenario }),
+              choose: (scenario) => remember({ scenario, litPhase: null }),
               body: scenarioShown(view, known, shown, mayAct),
             }),
       aside.length === 0

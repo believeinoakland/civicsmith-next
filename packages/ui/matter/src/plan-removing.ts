@@ -1,7 +1,7 @@
 // Removing for good words that members wrote in a plan, or that a proposal for it states. Who did what and when stays.
 
 import { act, field, fold, form, layout, said, type View } from "@civicsmith/ui-shell";
-import { OPS } from "./ops.ts";
+import { type Answer, OPS } from "./ops.ts";
 import { joined, small, valueIn, wordsOf } from "./parts.ts";
 import type { Known, Option, PlanView } from "./plan-seen.ts";
 import { groundOf, grounds } from "./removing.ts";
@@ -9,7 +9,9 @@ import { groundOf, grounds } from "./removing.ts";
 type Text = { readonly act: unknown; readonly words: string | null; readonly gone: string | null };
 const TEXTS = "plan-texts";
 
-const whomIn = (to: Option["to"]): readonly (Text | null)[] =>
+/** Whom an option would address, now or in an earlier wording. */
+type Whom = Exclude<Option["to"], { readonly is: "office" }> | { readonly is: "office" };
+const whomIn = (to: Whom): readonly (Text | null)[] =>
   to === null || to.is === "office"
     ? []
     : to.is === "audience"
@@ -19,6 +21,20 @@ const whomIn = (to: Option["to"]): readonly (Text | null)[] =>
         : to.is === "press"
           ? [to.role, to.name]
           : [to.role];
+
+/** What an act of the history put in the place of what stood: an earlier wording is told there alone. */
+function putBy(put: Answer<"planHistory">["items"][number]["put"]): readonly (Text | null)[] {
+  if (put === null) return [];
+  if ("title" in put) return [put.title];
+  if ("wants" in put) return [put.wants];
+  if ("option" in put) {
+    const { summary, detail, to, dates } = put.option;
+    return [summary, detail, ...whomIn(to), ...dates.map(({ says }) => says)];
+  }
+  return "name" in put
+    ? [put.name, ...put.phases.flatMap(({ name, checkpoint }) => [name, checkpoint?.condition ?? null])]
+    : [];
+}
 
 /** The words that stand on the page, each once, under the act that wrote them: those of one act go together. Earlier ones
  *  are among them once the history or the notes that hold them are shown. */
@@ -45,7 +61,7 @@ function textsOf({ readings }: PlanView, { plan }: Known): ReadonlyMap<string, r
       aside?.why ?? null,
     ]),
     ...(valueIn(readings.notes)?.items ?? []).map(({ says }) => says),
-    ...history.map(({ wrote }) => wrote),
+    ...history.flatMap(({ wrote, put }) => [...putBy(put), wrote]),
   ];
   const by = new Map<string, readonly Text[]>();
   for (const one of all) {

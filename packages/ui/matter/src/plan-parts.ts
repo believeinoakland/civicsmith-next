@@ -4,7 +4,9 @@
 import {
   act,
   called,
+  type FieldOptions,
   field,
+  form,
   type Given,
   layout,
   type Missing,
@@ -105,6 +107,60 @@ export function changing(
 /** A field for why, where nothing asks for it. */
 export const whyField = (name: string): View =>
   field({ name, label: "screen.question.why-optional", takes: "lines", most: 2_000, ownWords: true });
+
+/** That a form can't be sent, since a colleague changed what it began from. What was typed stands until it is closed. */
+// canon:343836 — A write over a stale base is never silently applied
+export const staleSaid = (isStale: boolean): View | null =>
+  isStale ? layout("note", said("screen.plan.form-stale")) : null;
+
+const stands = (was: Plan["title"] | null): string => (was === null ? "" : JSON.stringify([was.act, was.words]));
+/** Putting words in the place of those that stand, such as the title. The form is opened by a press and begins with what
+ *  stands then, for a field keeps what it was first drawn with: were it always there, a colleague's newer words would be
+ *  put back to the older ones by whoever pressed its button. */
+// canon:343836 — A write over a stale base is never silently applied
+export function rewording(
+  view: PlanView,
+  plan: Pick<Plan, "plan" | "seen">,
+  given: {
+    readonly of: string;
+    readonly was: Plan["title"] | null;
+    readonly opens: Phrase;
+    readonly takes: Omit<FieldOptions, "name" | "starts" | "ownWords">;
+    readonly why?: string;
+    readonly does: Phrase;
+    readonly change: (words: string) => Change | Missing;
+  },
+): View {
+  const { of, was, opens, takes, why, does, change } = given;
+  const { memory, remember } = view;
+  const open = memory.rewording;
+  if (open?.of !== of)
+    return layout(
+      "acts",
+      press({
+        ...{ key: `reword-${of}`, label: opens, means: "screen.plan.reword-means", tone: "quiet" },
+        does: () => remember({ count: memory.count + 1, rewording: { of, began: stands(was), nth: memory.count } }),
+      }),
+    );
+  const name = `${of}-${open.nth}`;
+  const isStale = stands(was) !== open.began;
+  return form(
+    staleSaid(isStale),
+    field({ ...takes, name, ownWords: true, ...(was !== null && was.words !== null && { starts: was.words }) }),
+    why === undefined ? null : whyField(why),
+    changing(view, plan, {
+      ...{ key: of, label: does },
+      ...(why !== undefined && { why }),
+      change: ({ typed }) => (isStale ? missing("screen.plan.form-stale") : change(typed(name))),
+      then: () => remember({ rewording: null }),
+    }),
+    press({
+      ...{ key: `reword-none-${of}`, label: "screen.plan.form-close", means: "screen.plan.form-close-means" },
+      tone: "quiet",
+      does: () => remember({ rewording: null }),
+    }),
+  );
+}
 
 // ---- pages of a list ----
 

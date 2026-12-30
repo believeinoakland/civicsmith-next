@@ -150,6 +150,9 @@ export type Memory = {
   readonly choosing: { readonly for: string; readonly value: string } | null;
   /** The project a plan begun from a question is for, `none` for none, `""` while nobody chose. */
   readonly project: string;
+  /** Words of the plan that are being put in the place of those that stand (`rewording`): of what, what stood as the form
+   *  was opened, and `nth`, which tells its field from that of one opened earlier. */
+  readonly rewording: { readonly of: string; readonly began: string; readonly nth: number } | null;
   readonly writing: Writing | null;
   /** What a date being added to it still lacks, once its button was pressed. */
   readonly dateMissing: Phrase | null;
@@ -158,6 +161,8 @@ export type Memory = {
   readonly sorted: Sorted;
   /** The one option that a check led to. */
   readonly alone: string | null;
+  /** The phase that a check led to, by its key, of the scenario shown. */
+  readonly litPhase: string | null;
   readonly listedOn: Turned;
   readonly aheadOnly: boolean;
   readonly lineOn: Turned;
@@ -177,11 +182,13 @@ export type Memory = {
 export const BEGINS: Memory = {
   choosing: null,
   project: "",
+  rewording: null,
   writing: null,
   dateMissing: null,
   count: 0,
   sorted: "category",
   alone: null,
+  litPhase: null,
   listedOn: [],
   aheadOnly: true,
   lineOn: [],
@@ -276,13 +283,15 @@ export const namedByListed = ({ items }: Listed): Named => ({
 });
 
 /** What an option or a scenario states, to be compared with what a form began from: where a colleague changed it meanwhile,
- *  the form can't be sent, or it would put its older words in the place of theirs. */
+ *  the form can't be sent, or it would put its older words in the place of theirs. Who holds an office is no part of it,
+ *  since that changes by itself. */
 // canon:343836 — A write over a stale base is never silently applied
 export const optionStated = (one: Option | undefined): string =>
   one === undefined
     ? ""
     : JSON.stringify([
-        ...[one.summary, one.detail, one.category, one.serves, one.to, one.tier, one.lobbies, one.takesUp],
+        ...[one.summary, one.detail, one.category, one.serves, one.tier, one.lobbies, one.takesUp],
+        one.to?.is === "office" ? one.to.office : one.to,
         one.dates.map(({ date, says, basis }) => [date, says, basis]),
       ]);
 export const scenarioStated = (one: Scenario | undefined): string =>
@@ -430,8 +439,9 @@ function askWriting(writing: Writing | null) {
   };
 }
 
-/** What is looked for as a scenario is laid out: who owes something, their duties, and the times one falls due from that day
- *  on for a year. */
+/** What is looked for as a scenario is laid out: who owes something, their duties, and the times one falls due. Those
+ *  begun already are among them, since a phase may wait for an answer that is owed now: the days asked for are those on
+ *  which something set the time running, up to a year ahead. */
 function askLaying(laying: Laying | null) {
   if (laying === null) return {};
   const { sought, owes, phases, choosing, since } = laying;
@@ -448,7 +458,7 @@ function askLaying(laying: Laying | null) {
       }),
     }),
     ...(duty !== null && {
-      times: look(OPS.occurrencesOf, { obligation: duty.id, asOf: since, from: today, to: inAYear }),
+      times: look(OPS.occurrencesOf, { obligation: duty.id, asOf: since, from: null, to: inAYear }),
     }),
   };
 }

@@ -22,7 +22,7 @@ import { asked, asText, choicesOf, choosingAtOnce, joined, line, small, valueIn 
 import { missing } from "./plan-parts.ts";
 import { type Listed, namedByListed, type PlanView } from "./plan-seen.ts";
 import { speaksOf } from "./standing.ts";
-import { type Things, thingsOf, whenIt, whichEvent } from "./things.ts";
+import { eventTold, type Things, thingsOf, whenIt } from "./things.ts";
 
 export type About = Taken<"openPlan">["matters"][number]["about"];
 type Item = Listed["items"][number];
@@ -42,15 +42,13 @@ export const rulePlain = (things: Things, { norm, portion }: Pick<Norm, "norm" |
 // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
 export function actPlain(things: Things, { event, office }: Item["act"]): View {
   const read = event === null ? null : valueIn(things.read("event", String(event)));
-  const about = event === null ? null : valueIn(things.read("about", String(event)));
-  const labels = about?.each.flatMap((one) => (one.is === "read" && one.value.of === "labels" ? one.value.is : []));
   const label = valueIn(things.read("labels"))?.find(({ id }) => String(id) === String(office))?.label ?? null;
   return line(
     event === null
       ? gap("withheld")
       : read === null
         ? said("screen.explore.an-event")
-        : whichEvent(read, labels ?? null, String(office)),
+        : eventTold(read, things.read("about", String(event)), String(office)),
     label === null ? said("screen.matter.an-office") : called(label),
     read === null ? null : whenIt(read),
   );
