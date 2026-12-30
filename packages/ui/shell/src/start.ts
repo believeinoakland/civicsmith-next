@@ -241,6 +241,8 @@ class Running {
       },
       ring: (op, again = false) => this.#ringed(op, again),
     });
+    // The page the interface was opened at stood before the guide began.
+    this.#tellScreen();
   }
 
   end(): void {
@@ -868,10 +870,13 @@ class Running {
     this.#arriving = true;
     this.#redraw();
     this.#drawNow();
-    if (opened !== null) {
-      const { subject, within } = opened.address;
-      this.#onScreen(opened.screen.id, { subject, within });
-    }
+    this.#tellScreen();
+  }
+  /** Tells the wizard's guide which screen is before the member, and what it is about. */
+  #tellScreen(): void {
+    if (this.#here === null) return;
+    const { subject, within } = this.#here.address;
+    this.#onScreen(this.#here.screen.id, { subject, within });
   }
 
   #followed(event: MouseEvent): void {

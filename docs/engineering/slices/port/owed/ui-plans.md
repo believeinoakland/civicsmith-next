@@ -13,4 +13,3 @@
 - Action plan: opened about one matter; the op takes several at once, and more are added on the plan.
 - Action plan: a matter that arose from a reply (`arose`) can't be said here to have; it belongs beside the reply (`ui/action`).
 - Action plan: an office that the record lacks can't be entered in the form of an option, as it can where an action is started; the option says that it isn't determined yet, with why.
-- `ui/interface`, `ui/wizards`: the five scripts that begin at `plan`.

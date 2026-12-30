@@ -168,7 +168,7 @@ const stepsShown = (steps: readonly Step[], faults: ReadonlyMap<number, Phrase> 
   section(
     "screen.wizards.steps",
     layout(
-      "sheet",
+      "box",
       list(
         steps.map((step, at) => stepShown(step, faults.get(at + 1) ?? null)),
         { numbered: true },
@@ -227,10 +227,7 @@ export const wizards: Screen<Reads, Memory> = {
   title: "screen.wizards.title",
   place: "settings",
   opens: ["wizard_script"],
-  path: ({ address }) => [
-    { words: said("screen.settings.title"), to: "/app/settings" },
-    ...(address.subject === null ? [] : [{ words: said("screen.wizards.title"), to: pageOf(null) }]),
-  ],
+  path: ({ address }) => (address.subject === null ? [] : [{ words: said("screen.wizards.title"), to: pageOf(null) }]),
   named: ({ address: { subject }, readings: { script } }: WizardsView) => {
     const found = LIBRARY.find(({ wizard }) => wizard === subject);
     if (found !== undefined) return said(found.name);

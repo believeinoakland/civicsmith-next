@@ -192,7 +192,6 @@ export const WIZARD_SCREEN_WORDS = {
     en: "Walks you from a body's reply, or its silence, to the next stage or to stopping.",
   },
   "screen.wizards.find-it": { en: "Find it" },
-  "screen.wizards.find-it-means": { en: "Opens a page where you can choose it. The guide stays beside it." },
   "screen.wizards.finished-none": { en: "Not finished yet." },
   "screen.wizards.finished-once": { en: "Finished once." },
   "screen.wizards.finished-times": { en: "Finished {count} times." },
@@ -671,7 +670,6 @@ export const WIZARD_SCREEN_WORDS = {
     en: "Walks you through your first visit: where you are, two marks to know, and a first step.",
   },
   "screen.wizards.where": { en: "Show me where" },
-  "screen.wizards.where-it-starts": { en: "It starts at {screen}." },
   "screen.wizards.where-keys": { en: "Alt+Shift+W" },
   "screen.wizards.where-means": {
     en: "Brings you to the button of this step and draws a ring around it. Only you press it.",
