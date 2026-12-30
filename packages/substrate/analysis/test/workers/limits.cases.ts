@@ -241,19 +241,18 @@ export const Cases = casesObject({
 
   // canon:yb0qf8 — A norm not in force for the calculation's period is refused as a threshold, or stated undetermined with the reason
   // canon:34dfr0 — A threshold is a value, or a held norm cited at its version
-  "a target of a policy that was corrected since is told with the doubt, and that of its correction as it is": async (
-    s,
-  ) => {
-    const w = await world(s);
-    const harbour = await entity(w, "body", "Harbour Board");
-    const measured = await measuring(w);
-    const misread = await pledged(w, harbour, "Harbour Pledge 7");
-    const anew = await pledged(w, harbour, "Harbour Pledge 7", false, { supersedes: misread.id, corrects: true });
-    assert.deepEqual((await measured(misread)).target?.reading, {
-      binds: "undetermined",
-      comparison: "below",
-      why: "in_force_undetermined",
-    });
-    assert.deepEqual((await measured(anew)).target?.reading, NOT_MET);
-  },
+  "a target of a policy in whose place another was declared from its first day is told with the doubt, and that of the other as it is":
+    async (s) => {
+      const w = await world(s);
+      const harbour = await entity(w, "body", "Harbour Board");
+      const measured = await measuring(w);
+      const misread = await pledged(w, harbour, "Harbour Pledge 7");
+      const anew = await pledged(w, harbour, "Harbour Pledge 7", false, { supersedes: misread.id });
+      assert.deepEqual((await measured(misread)).target?.reading, {
+        binds: "undetermined",
+        comparison: "below",
+        why: "in_force_undetermined",
+      });
+      assert.deepEqual((await measured(anew)).target?.reading, NOT_MET);
+    },
 });
