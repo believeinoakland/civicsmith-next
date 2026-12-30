@@ -1,0 +1,7 @@
+# Left (third, short reading)
+found/images: `pnpm check` passed on 29 December after the third reader's mends, main (ce5defe06) in; not to be run again. The third reader changed words alone in edge/words, slice/case-document and tool/case-checker, whose checks stand below.
+fdjans: a session's reading, stated in body.md with the text to fold; no question raised. Before these mends: All other changed packages, with slice/import-keeping, slice/publication, app/plane and e2e/journeys, typecheck.
+1. Y (item 1204, claude/br-public) isn't on origin/main. When it is: fetch, merge main (keep both sides against br-material and br-after-x), then from the root of /home/user/br-photos, in the background, no time limit:
+   `pnpm check` of slice/case-facts, slice/case-document, slice/public-docket, slice/renditions, slice/case-evidence, slice/case-check-forms, slice/case-judging, slice/case-checks, slice/docket, slice/docket-signing, tool/case-checker, edge/words, ui/case, ui/document, ui/published (packages/<name>; the case's one at a time). New cases that have never run: renditions photos.cases (the public GIF), case-document covered.test (pixels null), public-docket entry-format, case-checker check.test (a photo whose pixels aren't stated).
+2. biome on the changed files, `canon package-keys --check --since origin/main`, `canon merged --dry-run` (raised none on 29 December), body.md, the pull request (ready, no auto-merge, unsubscribe).
+3. ids.txt: all 21 notices are met, wzpvt6's but for a public HEIC and the like; close by the pull request.

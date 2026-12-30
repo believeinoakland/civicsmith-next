@@ -1,0 +1,55 @@
+(node:9354) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts once test/act-told.test.ts test/for-cases.test.ts test/said.test.ts
+
+▶ act-told.cases.ts
+  ✔ an act is told apart from what else its project sees, and another that comes to fit what is said voids what was prepared (17164.440622ms)
+▶ for-cases.cases.ts
+  ✔ a case is given each determination on its findings, whatever it found, and its own checks find no fault in it (31714.12637ms)
+  ✔ a hidden project's paper moves nothing in the case of another, whether its owner may see that project or not (14634.27868ms)
+  ✔ an adoption that an open paper shows and a confidential one too leaves the case as it is without the second (13786.883328ms)
+  ✔ a day, a kind or a name that only a paper which may not go gives, or a copy covers, stands nowhere in a case (21080.295896ms)
+  ✔ a case is given what was carried to it and holds, with the breach it is of; once an edition states it, it waits no more (38287.649287ms)
+  ✔ what says of which bodies an office is part is asked about for a rule without a list too, since a copy rests on it (13059.874469ms)
+  ✔ what rests on a held finding waits, and is neither stated nor told as moved until its case is published (23703.59833ms)
+  ✔ that a rule binds the office as a part of another, not since it stands outside, or since it relied on the rule, is said in the case with that reason alone, by papers that may go (16495.988783ms)
+  ✔ a case can't be given what its preparer may not read, and is told that something is out of their sight (14868.760729ms)
+  ✔ where the outcomes of two rules go by other days, the act is told without any (23530.216369ms)
+  ✔ a cure that another project found is stated and told of to who may read that project, and the case waits for anybody else (33781.306073ms)
+  ✔ what a determination or an outcome rests on is told whole, by which a reader outside may be told of it (36396.512769ms)
+  ✔ what says when a norm was in force is among what a determination rests on, and counts for nothing once another project alone holds it (14626.589403ms)
+  ✔ an outcome rests on what showed its cure, though a later judgment of that act finds otherwise (28189.840449ms)
+✔ for-cases.cases.ts (229380.369568ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 230323.640992
+  ✔ once what showed an act, a cause, a cure or a harm put right was purged, it is stated from what shows it still, or left out and said to be (110611.433849ms)
+✔ act-told.cases.ts (238464.678409ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 239638.10876
+ran and passed: packages/slice/success-records/test/for-cases.test.ts
+✔ a rule binds by the ground that makes it, of each day by its own, and never by one looked at before it (0.851854ms)
+✔ a rule that the office is outside of says whose record shows it, of each day by its own (0.208734ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 106.088781
+ran and passed: packages/slice/success-records/test/act-told.test.ts
+ran and passed: packages/slice/success-records/test/said.test.ts

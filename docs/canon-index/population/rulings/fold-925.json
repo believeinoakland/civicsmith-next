@@ -1,5 +1,0 @@
-{"reason": "Harvest map §6 item 925 (decided by Arch #16, 26 December 2026, under Bob's delegation, items 208 and 243; technical, and none of it Bob's words): what an expunging may leave by which the content could be recognized again. It says beside d5kpaf what items 521 (4) and 921 (1) read in it.", "source": "docs/harvest/rulings/925.md", "ops": [
-{"op": "add", "ref": "nofingerprint", "kind": "rule", "standing": "settled", "parent": "hh252g", "title": "An expunging leaves no fingerprint of the content that somebody outside the team's copy could test", "body": "After an expunging no fingerprint of the content is kept that somebody outside the team's copy could test. What must still be recognized is kept as a mark that only the team's own copy can read. The fingerprint of a letter that the team sent is the exception.", "why": "A plain fingerprint would let whoever has the file show that the team had held it."},
-{"op": "source", "key": "@nofingerprint", "document": "docs/harvest/rulings/925.md", "locator": "item 925"},
-{"op": "link", "src": "@nofingerprint", "rel": "see", "dst": "xr88q9"}
-]}

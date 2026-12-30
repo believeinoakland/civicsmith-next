@@ -1,0 +1,20 @@
+(node:22532) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-14b
+> node --no-warnings tools/build-cache/src/cli.ts once test/timeline-out.test.ts
+
+▶ timeline-out.cases.ts
+  ✔ an event left out that bears on a claim is named as left out, and of one that bears on none the case says nothing (4664.973667ms)
+  ✔ an event told in the words of another that stays isn't named, and one that is the act of a determination bears on a claim (4028.742813ms)
+  ✔ a copy for review says nothing of an event left out that only a paper nobody looked through dates (3064.464286ms)
+✔ timeline-out.cases.ts (14264.39475ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14639.788203
+ran and passed: packages/slice/case-checks/test/timeline-out.test.ts

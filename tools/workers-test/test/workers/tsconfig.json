@@ -1,9 +1,0 @@
-{
-  "extends": "../../../../tsconfig.base.json",
-  "compilerOptions": {
-    "outDir": "../../dist/workers",
-    "rootDir": "../..",
-    "types": ["@cloudflare/workers-types", "node"]
-  },
-  "include": ["*.ts", "../../cases.ts", "../../copies.ts"]
-}

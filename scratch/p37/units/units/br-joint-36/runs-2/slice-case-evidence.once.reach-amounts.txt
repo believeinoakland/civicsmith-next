@@ -1,0 +1,18 @@
+(node:1803) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/reach-amounts.test.ts
+
+▶ reach-amounts.cases.ts
+  ✔ a case that rests on a duty with limits takes in the papers of its event's amount and of the limit, and waits where one can't be told of (4196.579366ms)
+✔ reach-amounts.cases.ts (6642.498028ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7123.854295
+ran and passed: packages/slice/case-evidence/test/reach-amounts.test.ts

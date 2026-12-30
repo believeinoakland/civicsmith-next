@@ -1,0 +1,22 @@
+
+> civicsmith@ once /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts once test/send.test.ts
+
+✔ what Civicsmith states in a letter stands beside what it states now, and words that accuse have no way of standing (15.062894ms)
+✔ where counsel files, nothing is prepared, approved or given to send, and what went before can still be recorded (3.562749ms)
+✔ a letter made from a starter template that no lawyer reviewed says so first, and can be approved all the same (2.027578ms)
+✔ a blank left open says what it is of and why, and keeps the letter from being approved (5.709555ms)
+✔ whoever approved it takes the file away and records that they sent it, and nobody else does (1.995959ms)
+✔ where something it rests on moved since, that is said, and the member may approve it anew or keep it anew (10.974585ms)
+✔ one that was sent says what the document sent shows, and is changed, approved and sent no more (1.435989ms)
+✔ an option of a plan says what its action will say, asks why it goes first, and can be started (5.552501ms)
+✔ what was said of a sentence goes on only while the words have it, and a reason that came since is looked at again (1.172253ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1081.095522
+ran and passed: packages/ui/action/test/send.test.ts
