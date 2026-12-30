@@ -12,7 +12,7 @@ import {
 } from "@civicsmith/found-formats-pdf";
 import { decodePng, imagePixels } from "@civicsmith/found-images";
 import { findPlaces, type Place, redactFile } from "../contract.ts";
-import { area, bytesOf, copied, fixture, holds, line, pages, refused } from "./support.ts";
+import { area, bytesOf, copied, fixture, holds, line, pages, refused, squares } from "./support.ts";
 
 async function read(b: Uint8Array): Promise<PdfReading> {
   const r = await readPdf(b);
@@ -864,7 +864,7 @@ test("a font carried in a real file no longer tells the letters that went, and t
   assert.ok(maps.some((m) => m.includes("\0h")) && !maps.some((m) => m.includes("\0z")));
 });
 
-test("a compact font numbered by codes keeps its numbers and loses the glyphs of letters removed", async () => {
+test("a compact font numbered by codes is numbered anew and loses the glyphs of letters removed", async () => {
   const program = fixture("letters.bin");
   const hex = (codes: readonly number[]): string => codes.map((c) => c.toString(16).padStart(4, "0")).join("");
   // Glyphs 1 to 3 are written once, in the area; 4 to 6 stay.
@@ -897,7 +897,13 @@ test("a compact font numbered by codes keeps its numbers and loses the glyphs of
     const now = Buffer.from((await doc.streamDecoded(kept[0]!))!);
     assert.ok(now.length < program.length / 2);
     const glyph = (n: number): Buffer => compactGlyphs(Buffer.from(program))[n]!;
-    assert.deepEqual(compactGlyphs(now), [glyph(0), glyph(4), glyph(5), glyph(6)]);
+    // Each states its own width, in three bytes, and is drawn as it was.
+    const drawn = compactGlyphs(now).map((one) => one.subarray(3).toString("latin1"));
+    assert.equal(drawn.length, 4);
+    for (const [i, n] of [0, 4, 5, 6].entries()) {
+      const was = glyph(n).toString("latin1");
+      assert.ok(was.endsWith(drawn[i]!) && was.length - drawn[i]!.length <= 3);
+    }
   }
 });
 
@@ -973,47 +979,6 @@ test("a font's list of widths ends where its letters now end", async () => {
   assert.match(holds(r.bytes), /\/LastChar 108/);
 });
 
-/** A TrueType program of a square for each place of its one map: the glyph after the first is one unit wide, and so on. */
-function squares(platform: number, encoding: number, places: readonly number[]): Buffer {
-  const u16 = (...all: number[]): Buffer => Buffer.from(all.flatMap((n) => [(n >> 8) & 255, n & 255]));
-  const glyph = (n: number): Buffer =>
-    Buffer.concat([u16(1, 0, 0, n, n, 3, 0), Buffer.from([1, 1, 1, 1]), u16(0, n, 0, -n, 0, 0, n, 0)]);
-  const count = places.length + 1;
-  const glyphs = Array.from({ length: count }, (_, i) => glyph(i + 1));
-  const size = glyphs[0]!.length;
-  const by = [...places.entries()].sort((a, b) => a[1] - b[1]);
-  const n = by.length + 1;
-  const map =
-    platform === 1
-      ? Buffer.concat([u16(0, 262, 0), Buffer.from(Array.from({ length: 256 }, (_, c) => places.indexOf(c) + 1))])
-      : Buffer.concat([
-          u16(4, 16 + 8 * n, 0, 2 * n, 0, 0, 0, ...by.map(([, c]) => c), 0xffff, 0, ...by.map(([, c]) => c), 0xffff),
-          u16(...by.map(([i, c]) => i + 1 - c), 1, ...Array.from({ length: n }, () => 0)),
-        ]);
-  const head = Buffer.alloc(54);
-  head.writeUInt16BE(1000, 18);
-  const hhea = Buffer.alloc(36);
-  hhea.writeUInt16BE(count, 34);
-  const tables: [string, Buffer][] = [
-    ["cmap", Buffer.concat([u16(0, 1, platform, encoding, 0, 12), map])],
-    ["glyf", Buffer.concat(glyphs)],
-    ["head", head],
-    ["hhea", hhea],
-    ["hmtx", u16(...glyphs.flatMap(() => [600, 0]))],
-    ["loca", u16(...Array.from({ length: count + 1 }, (_, i) => (i * size) / 2))],
-    ["maxp", u16(1, 0, count)],
-  ];
-  let at = 12 + 16 * tables.length;
-  const list = tables.map(([name, d]) => {
-    const entry = Buffer.alloc(16);
-    entry.write(name, "latin1");
-    entry.writeUInt32BE(at, 8);
-    entry.writeUInt32BE(d.length, 12);
-    at += d.length;
-    return entry;
-  });
-  return Buffer.concat([u16(1, 0, tables.length, 0, 0, 0), ...list, ...tables.map(([, d]) => d)]);
-}
 /** The widths of the squares a copy's program shows for places of its first map; 0 where it shows none. */
 async function squaresAt(b: Uint8Array, places: readonly number[]): Promise<number[]> {
   const doc = (await openPdf(b))!;
@@ -1058,7 +1023,8 @@ test("each letter that stays keeps its glyph, by whichever map its font's progra
   const content = "BT /F1 10 Tf 131.1 700 Td (JB) Tj 0 -100 Td (A\\222\\351) Tj ET";
   const older = own("/WinAnsiEncoding", squares(1, 0, [0x4a, 0x42, 0x41, 0xd5, 0x8e, 0x92]));
   const mac = copied(await redactFile(pages([{ content }], older), [NAME]));
-  assert.deepEqual(await squaresAt(mac.bytes, [0x41, 0xd5, 0x8e, 0x4a]), [4, 5, 6, 0]);
+  // The copy's program has one map, by the letters.
+  assert.deepEqual(await squaresAt(mac.bytes, [0x41, 0x2019, 0xe9, 0x4a]), [4, 5, 6, 0]);
   const newer = own("/WinAnsiEncoding", squares(3, 1, [0x4a, 0x42, 0x41, 0x2019, 0xe9]));
   const windows = copied(await redactFile(pages([{ content }], newer), [NAME]));
   assert.deepEqual(await squaresAt(windows.bytes, [0x41, 0x2019, 0xe9, 0x4a]), [4, 5, 6, 0]);
@@ -1072,9 +1038,9 @@ test("a letter that went is in no program of a font that names none, though its 
   const fonts = own("", squares(1, 0, [0x21, 0x22, 0x23]), map);
   const anew = copied(await redactFile(pages([{ content: content("2122", "23") }], fonts), [NAME]));
   assert.deepEqual(await squaresAt(anew.bytes, [1, 0x21, 0x22]), [4, 0, 0]);
-  // So where the codes came in no order, and stay.
+  // So where the codes came in no order.
   const kept = copied(await redactFile(pages([{ content: content("2221", "23") }], fonts), [NAME]));
-  assert.deepEqual(await squaresAt(kept.bytes, [0x21, 0x22, 0x23]), [0, 0, 4]);
+  assert.deepEqual(await squaresAt(kept.bytes, [1, 0x21, 0x22, 0x23]), [4, 0, 0, 0]);
 });
 
 test("a letter that went is in no program of a font that names its letters, though its place is the code of one that stays", async () => {
@@ -1082,7 +1048,7 @@ test("a letter that went is in no program of a font that names its letters, thou
   const content = "BT /F1 10 Tf 131.1 700 Td (J\\355) Tj 0 -100 Td (A\\222\\351) Tj ET";
   const fonts = own("/WinAnsiEncoding", squares(1, 0, [0x41, 0x4a, 0x92, 0xd5, 0x8e]));
   const r = copied(await redactFile(pages([{ content }], fonts), [NAME]));
-  assert.deepEqual(await squaresAt(r.bytes, [0x41, 0x4a, 0x92, 0xd5, 0x8e]), [2, 0, 0, 5, 6]);
+  assert.deepEqual(await squaresAt(r.bytes, [0x41, 0x4a, 0x92, 0x2019, 0xe9]), [2, 0, 0, 5, 6]);
 });
 
 test("a font numbered anew names the letters that its encoding had by their codes alone, and a joined letter keeps its glyph", async () => {

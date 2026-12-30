@@ -198,6 +198,8 @@ export class Walk {
   /** The pictures and drawn groups met, and those still painted as they were, by their object. */
   readonly met = new Set<number>();
   readonly painted = new Set<number>();
+  /** The parts of fonts that were written anew or left out, by their object, once that is done. */
+  readonly spent = new Set<number>();
   /** Whether a content could not be read, so that what it paints is not known. */
   partial = false;
   /** What the contents that are being walked, one in another, may still hold. */

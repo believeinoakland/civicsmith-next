@@ -362,6 +362,8 @@ export async function redactPdf(
   removeFields(g, fields, passages);
   const recoded = new Map<number, NonNullable<ReturnType<Recoded["get"]>>>();
   const fonts = await cutFonts(g, walk.fonts, leftOut, recoded, named);
+  for (const n of fonts.spent) walk.spent.add(n);
+  for (const n of fonts.painted) walk.painted.add(n);
   await recodeContents(g, walk, recoded, annotationsDrawn(g), rest, {
     contentOf: (page) => contentOf(g, page),
     setContent: async (page, plain) => {
@@ -380,7 +382,7 @@ export async function redactPdf(
       }),
     placeOn: (i) => cuts.get(i)?.areas[0]?.place ?? null,
   });
-  for (const n of [...gone, ...fonts.gone]) g.objects.delete(n);
+  for (const n of [...gone, ...fonts.gone, ...fonts.spent]) g.objects.delete(n);
   await rest();
   const changed = new Set([...cuts.keys()].map((i) => g.pages[i]!));
   const annotations = (page: number): readonly PdfValue[] => annotationsOf(g, page);

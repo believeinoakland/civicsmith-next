@@ -152,7 +152,8 @@ export class Font {
   /** By which map of the file's own its codes lead to its glyphs. */
   readonly encoding: CodeMap | null;
   private readonly widths: (code: number) => number | null;
-  private readonly named: (code: number) => string | null;
+  /** The letter that a code of a simple font shows by its encoding. */
+  readonly named: (code: number) => string | null;
 
   private constructor(dict: Dict, parts: Omit<Font, "codes" | "told" | "cid" | "dict"> & Record<string, unknown>) {
     this.dict = dict;
@@ -164,7 +165,7 @@ export class Font {
     this.weight = parts.weight + pdfWeight({ t: "dict", map: dict }) + (parts.toUnicode?.weight ?? 0);
     this.encoding = parts.encoding;
     this.widths = parts.widths as (code: number) => number | null;
-    this.named = parts.named as (code: number) => string | null;
+    this.named = parts.named;
   }
 
   /** Reads a font's dictionary. */
