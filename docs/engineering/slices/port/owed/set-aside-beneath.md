@@ -12,6 +12,7 @@ Item 1229, part 3d, of Bob's item [1228](../../../../harvest/rulings/1228.md) (`
 
 - `slice/bias` `openStatementProposals` -> none: the answer has the same shape, and by a question it finds more. The project's list, part 3c of the unit, asks it.
 - `slice/contradiction` `recommendationsOpen` -> none: `slice/contradiction-acts`, which alone calls it, gives its work hold here.
+- `slice/contradiction-acts` `openRecommendations` -> none: as that of `slice/bias`.
 - `slice/counsel-packets` `openTheories` -> none: as that of `slice/bias`.
 - `slice/following` `openFollowProposals` -> none: as that of `slice/bias`.
 - `slice/guides` `openGuideProposals` -> none: as that of `slice/bias`.
