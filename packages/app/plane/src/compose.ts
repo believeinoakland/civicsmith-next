@@ -151,12 +151,13 @@ import {
   startCredentials,
 } from "@civicsmith/kernel-credentials";
 import { dimensionsReader } from "@civicsmith/kernel-dimension";
-import { type Id, type Instant, parseId } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, parseId, parseTeamSlug } from "@civicsmith/kernel-grammar";
 import {
   INSTANCE_PACKAGE,
   installInstance,
   PLACE_ITEMS,
   profilesReader,
+  recordTeamAtClaim,
   registerPlaceItems,
   startInstance,
   teamDefaultBarReader,
@@ -181,6 +182,7 @@ import {
   registerConfidentialReader,
   registerDemandKinds,
   registerDepartureWatcher,
+  registerFoundingAct,
   registerMemberSecrets,
   registerPauseReader,
   startMembers,
@@ -993,6 +995,13 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   kept(registerSourceKey(ops, env.SOURCE_KEY));
   kept(registerPasswordCheck(ops, credentials.confirmPassword));
   kept(registerMemberSecrets(members, credentials.secrets));
+  // The team is the short name it was installed under, recorded as its founder claims the copy. Never at a start: until
+  // then a copy holds nothing, so that a team's copy can be put back into it, and an update never records it.
+  // canon:462r48 — Where an older copy still owes recording which team produces its record, an update says so and never performs the act
+  const installedAs = kept(parseTeamSlug(env.STORE_NAME));
+  kept(
+    registerFoundingAct(members, (claiming, founder) => recordTeamAtClaim(instance, claiming, installedAs, founder)),
+  );
   // Nothing works by itself until every package has started.
   let works = (): boolean => false;
   bound.schedule(credentials.scheduler, () => works());

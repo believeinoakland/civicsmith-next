@@ -130,7 +130,6 @@ async function begun(state: DurableObjectState, env: CasesEnv) {
   };
   await asks("claim", { oneTime: CLAIM, handle: "fay", password: PASSWORD });
   await asks("sign_in", { handle: "fay", password: PASSWORD });
-  await asks("record_team", { team: "cases" });
   await asks("agree_to_ai_recipient", CLOUD);
   await asks("choose_assistant", { reach: "team" });
   const again = async () => {

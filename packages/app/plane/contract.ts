@@ -51,8 +51,9 @@ export type Release = {
  *  refuses by its own package's code, and everything else works. One that is not is needed to start, and without it the
  *  program answers `not_started` to every request.
  *
- *  - `STORE`, the namespace of the class `mainConfiguration.storeClass`; `STORE_NAME`, the name of the team's store; and
- *    its place, `STORE_LOCATION` and `STORE_GENERATION`, as `kernel/store`'s `storagePlace` reads them.
+ *  - `STORE`, the namespace of the class `mainConfiguration.storeClass`; `STORE_NAME`, the name of the team's store,
+ *    which is the short name chosen at the install and which the founder's claim records as the team; and the store's
+ *    place, `STORE_LOCATION` and `STORE_GENERATION`, as `kernel/store`'s `storagePlace` reads them.
  *  - `CAPTURES` and `PUBLISHED`, the two buckets; `ASSETS`, the interface's files.
  *  - Secrets, each drawn by the installation, of 32 random characters or more, kept the same across releases and shared
  *    with no other program: `SEAL_KEY`, which outside secrets are sealed under; `SOURCE_KEY`, which callers' addresses
