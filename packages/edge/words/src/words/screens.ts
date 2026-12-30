@@ -45,7 +45,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.assistant.answer-untold": {
     en: "Nothing it answered is kept here. If it answered before it ended, that is on the device where you read it, if you kept it there.",
   },
-  "screen.assistant.aside": { en: "Set aside by" },
   "screen.assistant.aside-published": {
     en: "The assistant judges that this speaks against the question's claim. If a case with this question is published, the case may name what you set aside, with your reason.",
   },
@@ -3123,6 +3122,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.question.as-of": { en: "as of" },
   "screen.question.as-published": { en: "As edition {edition} of {case} published it" },
   "screen.question.as-the-team": { en: "The question is shown as the whole team has it." },
+  "screen.question.aside-cite": { en: "To use it, cite it on this page." },
   "screen.question.aside-defer": { en: "Put it off: come back to it later" },
   "screen.question.aside-dismiss": { en: "Dismiss it: it is not worth pursuing" },
   "screen.question.aside-drawn-on": {
@@ -3133,6 +3133,8 @@ const INSIDE_SCREEN_WORDS = {
   "screen.question.aside-here-says": {
     en: "The project alone decides this. The question stays as it is, nobody else's view of it changes, and nothing is deleted.",
   },
+  "screen.question.aside-look": { en: "Look at it again" },
+  "screen.question.aside-look-means": { en: "Shows what it rests on, and the way to accept it." },
   "screen.question.aside-rested-on": {
     en: "Another question rests on this one, so it can be put off, but not dismissed.",
   },
@@ -3715,7 +3717,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.question.reinstate": { en: "Reinstate" },
   "screen.question.reject-reading": { en: "Reject this reading" },
   "screen.question.reject-published": {
-    en: "This suggestion says that something speaks against the claim. If a case with this question is published, the case may name what you set aside, with your reason.",
+    en: "If a case with this question is published, the case may name what you set aside, with your reason.",
   },
   "screen.question.reject-suggestion": { en: "Set this suggestion aside" },
   "screen.question.relies": { en: "What relies on this" },
@@ -10711,6 +10713,13 @@ const INSIDE_SCREEN_WORDS = {
   "screen.home.you-decide": { en: "These are the places it can go. You decide which, and nothing is started for you." },
   "screen.more.purpose": { en: "The other places in Civicsmith." },
   "screen.more.says": { en: "The places that the tabs at the foot of a phone don't hold." },
+  "screen.shell.aside": { en: "Set aside" },
+  "screen.shell.aside-by": { en: "Set aside by" },
+  "screen.shell.aside-count": { en: "Set aside: {count}" },
+  "screen.shell.aside-more": { en: "There may be more than these." },
+  "screen.shell.aside-no-reason": { en: "No reason is given here." },
+  "screen.shell.aside-says": { en: "These count for nothing here." },
+  "screen.shell.aside-taken": { en: "Taken up since by" },
   "screen.shell.asked-anothers": { en: "Another member has it." },
   "screen.shell.asked-besides": { en: "Work asked for about this" },
   "screen.shell.asked-copies": {
