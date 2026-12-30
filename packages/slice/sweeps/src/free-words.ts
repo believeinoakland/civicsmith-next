@@ -1,0 +1,190 @@
+// Where an AI's own words stand in what it proposes, what a call is told of them, whose they are once a member took one up,
+// and their removal for good once something that the AI's run had read is expunged, with the feed of those that went under a
+// litigation hold.
+import { canonicalJson, type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import {
+  type Actor,
+  askHold,
+  type ExpungeGround,
+  expunge,
+  type GroundIncomplete,
+  type HoldInPlace,
+  type HoldUnknown,
+  type Row,
+  sql,
+  type Transaction,
+} from "@civicsmith/kernel-store";
+import {
+  freeWordsOf,
+  proposalsTold,
+  type SetAside,
+  type Uptake,
+  type WordsForgetter,
+  withoutFreeWords,
+} from "@civicsmith/kernel-work";
+import type * as C from "../contract.ts";
+import { accept, refuse } from "./outcome.ts";
+import { runIn, SweepsState } from "./state.ts";
+import { PROPOSAL, UNDER_HOLD } from "./tables.ts";
+import { isSet, json, limitOf, textOrNull } from "./values.ts";
+
+/** What a request or a sweep says is what is proposed. An address and a path are judged by their form alone, so a machine
+ *  may have any from what it read. A document to watch is held to what the team holds. */
+// canon:3c03sk — Proposal
+export const STANDING_FREE_WORDS: typeof C.STANDING_FREE_WORDS = freeWordsOf<C.StandingProposal>({
+  "fields.title": "whole",
+  "fields.description": "whole",
+  "fields.addresses.*": "whole",
+  "fields.scope.*": "whole",
+  "fields.pages.*": "whole",
+  "fields.terms.*": "whole",
+  "fields.paths.*": "whole",
+  why: "beside",
+  of: null,
+  document: null,
+  project: null,
+  page: null,
+  archiveSave: null,
+  until: null,
+  "fields.weighing.classification": null,
+  "fields.weighing.criticality": null,
+  "fields.cadence": null,
+  "fields.page": null,
+  "fields.archiveSave": null,
+  "fields.formats.*": null,
+});
+
+/** What a proposal says, by its row, and who set it aside, when and why, `null` where nobody did; or the same as a call is
+ *  told it. */
+export type Said = { readonly proposal: C.StandingProposal; readonly aside: SetAside | null };
+const saidIn = (row: Row): Said => ({
+  proposal: json<C.StandingProposal>(row.body),
+  aside:
+    row.aside_by == null
+      ? null
+      : {
+          by: String(row.aside_by) as SetAside["by"],
+          at: String(row.aside_at) as Instant,
+          reason: textOrNull(row.aside_reason),
+        },
+});
+
+/** What tells each proposal of one answer to a call that may see what it names: `null` where it is an AI's own words and
+ *  the call may not see all that these rest on, and to it there is none; else without why, and without why another member
+ *  set it aside, where the call may not see all of that. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export function tellingTo(state: SweepsState, ctx: CallContext): (row: Row) => Said | null {
+  const tells = proposalsTold(state.given.work, ctx, STANDING_FREE_WORDS);
+  return (row) => {
+    const said = saidIn(row);
+    const made = { by: String(row.proposer), machine: isSet(row.machine), at: String(row.made_at) as Instant };
+    return tells(made, said, howTaken(said.proposal, row));
+  };
+}
+/** Whether any word stands in a proposal as it is told: what the proposer wrote, or why it was set aside. */
+export const isWordTold = ({ aside, proposal }: Said): boolean =>
+  withoutFreeWords<JsonValue>(STANDING_FREE_WORDS, proposal) !== proposal || (aside?.reason ?? null) !== null;
+
+// ---- whose the words are, once one was taken up ----
+
+/** Where words may stand, each by the field of a request or a sweep that it is in, but for `why`. */
+const FIELDS = ["title", "description", "addresses", "scope", "pages", "terms", "paths", "why"] as const;
+type Field = (typeof FIELDS)[number];
+const wordsAt = (one: C.StandingProposal, field: Field): JsonValue => {
+  if (field === "why") return one.why;
+  return one.of === "watch" ? null : (((one.fields as Readonly<Record<string, unknown>>)[field] as JsonValue) ?? null);
+};
+/** Which of the words proposed whoever took them up was told and left as they were, as the row of that keeps it. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export function theirsIn(
+  held: C.StandingProposal,
+  told: C.StandingProposal,
+  taken: Uptake<C.StandingProposal>,
+): string | null {
+  if (taken.uptake === "as_proposed") return null;
+  const same = (one: C.StandingProposal, field: Field) =>
+    canonicalJson(wordsAt(one, field)) === canonicalJson(wordsAt(held, field));
+  return JSON.stringify(FIELDS.filter((field) => same(told, field) && same(taken.content, field)));
+}
+/** How it was taken up, by what its row keeps, `null` while it wasn't: with nothing in the place of each text that the
+ *  member changed. Of one from before that was kept every word counts as changed. */
+function howTaken(held: C.StandingProposal, { uptake, theirs }: Row): Uptake<JsonValue> | null {
+  if (uptake == null) return null;
+  if (uptake === "as_proposed") return { uptake };
+  const left = theirs == null ? [] : json<readonly string[]>(theirs);
+  const fields = Object.fromEntries(
+    FIELDS.filter((field) => field !== "why" && left.includes(field)).map((field) => [field, wordsAt(held, field)]),
+  );
+  const content = { fields, why: left.includes("why") ? held.why : null };
+  return { uptake: uptake === "own_words" ? "own_words" : "edited", content };
+}
+
+// ---- once something the run had read is expunged ----
+
+/** Puts a proposal back with what is left of it, its place in the lists the same. */
+function putBack(tx: Transaction, row: Row, proposal: C.StandingProposal): void {
+  const { seq = null, id = null, request = null, proposer = null, machine = null, run = null } = row;
+  const { project = null, document = null, made_at = null, uptake = null, taken_by = null, taken_at = null } = row;
+  const { act = null, aside_by = null, aside_at = null, theirs = null } = row;
+  runIn(
+    tx,
+    sql`INSERT INTO ${PROPOSAL} (seq, id, request, proposer, machine, run, project, document, body, made_at, uptake, taken_by, taken_at, act, aside_by, aside_at, aside_reason, theirs) VALUES (${seq}, ${id}, ${request}, ${proposer}, ${machine}, ${run}, ${project}, ${document}, ${canonicalJson(proposal as unknown as JsonValue)}, ${made_at}, ${uptake}, ${taken_by}, ${taken_at}, ${act}, ${aside_by}, ${aside_at}, NULL, ${theirs})`,
+  );
+}
+/** Removes for good the words of an AI's of all that one run proposed from an instant on, but for what a member made
+ *  theirs, and why each was set aside, by the hold's answer for the whole team, since what they rest on is another thing.
+ *  One that was those words goes whole; of any other, that it was proposed and decided, by whom and when stays, and the act
+ *  that came of it. */
+// canon:2fvj3r — Expunging
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const forgetProposedWords =
+  (state: SweepsState): WordsForgetter =>
+  ({ by, from }, { ground, by: member }) =>
+    askHold(state.given.store, { form: "whole" }, (hold) =>
+      state.commit<boolean, GroundIncomplete | HoldInPlace | HoldUnknown>(null, (tx) => {
+        let went = false;
+        for (const row of state.rows(
+          sql`SELECT * FROM ${PROPOSAL} WHERE machine = 1 AND proposer = ${by} AND made_at >= ${from} ORDER BY seq`,
+        )) {
+          const { aside, proposal } = saidIn(row);
+          const how = howTaken(proposal, row) as Uptake<C.StandingProposal> | null;
+          const left = withoutFreeWords<C.StandingProposal>(STANDING_FREE_WORDS, proposal, how);
+          if (left === proposal && (aside?.reason ?? null) === null) continue;
+          const gone = expunge(tx, PROPOSAL, { id: String(row.id) }, ground, member, hold);
+          if (!gone.ok) {
+            const { code } = gone;
+            if (code === "ground_incomplete" || code === "hold_in_place" || code === "hold_unknown")
+              return refuse(code);
+            throw new TypeError(`sweeps: the removal of an AI's words was refused (${code})`);
+          }
+          if (left !== null) putBack(tx, row, left);
+          went = true;
+        }
+        if (went && hold.stands !== false)
+          runIn(
+            tx,
+            sql`INSERT INTO ${UNDER_HOLD} (position, ground, by, at, hold) SELECT max(ifnull(max(position), 0) + 1, ${state.now()}), ${ground.ground}, ${member}, ${state.instant()}, ${hold.stands === null ? "unknown" : "in_place"} FROM ${UNDER_HOLD}`,
+          );
+        return accept(went);
+      }),
+    );
+
+export function proposedWordsExpungedUnderHold(
+  sweeping: C.Sweeps,
+  after: C.ProposedWordsPosition | null,
+  limit: number,
+): ReturnType<typeof C.proposedWordsExpungedUnderHold> {
+  const expunged = SweepsState.of(sweeping)
+    .rows(sql`SELECT * FROM ${UNDER_HOLD} WHERE position > ${after ?? 0} ORDER BY position LIMIT ${limitOf(limit)}`)
+    .map((row) => ({
+      position: Number(row.position) as C.ProposedWordsPosition,
+      over: null as Id<string> | null,
+      ground: String(row.ground) as ExpungeGround["ground"],
+      by: String(row.by) as Actor,
+      at: String(row.at) as Instant,
+      hold: String(row.hold) as "in_place" | "unknown",
+    }));
+  return { expunged, next: expunged.at(-1)?.position ?? after };
+}

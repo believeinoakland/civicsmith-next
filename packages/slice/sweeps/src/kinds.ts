@@ -27,8 +27,9 @@ import type { SweepFields } from "../contract.ts";
 import { backlogOf } from "./backlog.ts";
 import { sweepRuns } from "./declare.ts";
 import { sweepFaults } from "./fields.ts";
+import { isWordTold } from "./free-words.ts";
 import { accept } from "./outcome.ts";
-import { seesProposal } from "./proposing.ts";
+import { proposalSeen } from "./proposing.ts";
 import { fieldsOf } from "./sight.ts";
 import type { SweepsState } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
@@ -98,8 +99,9 @@ export function registerKind(state: SweepsState): Outcome<true, SlotFilled> {
   const proposals = registerWords(hold.value, {
     of: "proposal",
     find: (ctx, { proposal }) => {
-      const row = state.row(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${proposal}`);
-      return row === null || !seesProposal(state, ctx, row) ? null : proposalHeld(state, row);
+      const seen = proposalSeen(state, ctx, proposal);
+      // Nobody removes by itself what they are told no word of.
+      return seen === null || !isWordTold(seen.told) ? null : proposalHeld(state, seen.row);
     },
     under: (act) =>
       state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE act = ${act} ORDER BY seq`).map((row) => proposalHeld(state, row)),

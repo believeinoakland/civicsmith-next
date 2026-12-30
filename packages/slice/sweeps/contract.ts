@@ -6,6 +6,16 @@
 // and what a look found are `slice/operations`'.
 // It lives in the corpus. A sweep is seen only by those who see its project, and every read below answers a call that
 // may not see one as though it had never been made.
+//
+// Rule: whose words an AI's are, and who is told them. What an AI writes of its own as it proposes something rests on all
+// that its run had read by then (rule: on what a machine's words rest, of `kernel/work`), so it is told only to a call that
+// may see all of that. What a request or a sweep says, its addresses among it, is such words, and is what is proposed: to
+// any other call there is none, in any list, act or refusal. Of a document to watch such a call is told all but why, a text
+// of nothing standing there as where the AI gave none; and `null` for why another member set it aside. What a member took
+// as it was proposed, or left as it was, is theirs; what they weren't told isn't. Nobody expunges by itself a proposal of
+// which they are told no word. Once something that the run had read is expunged, the words of an AI's that are left go for
+// good, with why one was set aside, by a litigation hold on anything in the team: one that was those words goes whole. The
+// act that came of one stays.
 
 import type { FormatKey } from "@civicsmith/found-formats";
 import type { Capturing, DocumentUnknown, InformationId } from "@civicsmith/intake-capture";
@@ -44,6 +54,7 @@ import type {
   Actor,
   Clock,
   CorpusScope,
+  ExpungeGround,
   OwnerReadings,
   OwnerRebuild,
   PackageDeclaration,
@@ -52,6 +63,7 @@ import type {
 } from "@civicsmith/kernel-store";
 import type {
   Acceptance,
+  FreeWords,
   OpenProposal,
   ProposalHeld,
   ProposalSetAside,
@@ -111,6 +123,10 @@ import {
   sweepRuns as sweepRunsImpl,
   sweeps as sweepsImpl,
 } from "./src/declare.ts";
+import {
+  proposedWordsExpungedUnderHold as proposedWordsExpungedUnderHoldImpl,
+  STANDING_FREE_WORDS as STANDING_FREE_WORDSImpl,
+} from "./src/free-words.ts";
 import { SWEEPS_ITEMS as SWEEPS_ITEMSImpl } from "./src/items.ts";
 import { SWEEPS_READINGS as SWEEPS_READINGSImpl, sweepsRebuild as sweepsRebuildImpl } from "./src/readings.ts";
 import { startSweeps as startSweepsImpl } from "./src/start.ts";
@@ -202,7 +218,7 @@ export type SweepsConsumer =
 /** Takes what is given; registers with `slice/standing-acts` the kind `sweep` and the words of a proposal; with fetch
  *  what a sweep covers; with provenance and the log who may see a sweep; with withholding a forgetter
  *  (`registerDocumentForgetter`), by which each run that names a document expunged names it no longer, and keeps no
- *  words of one whose file alone goes; registers its
+ *  words of one whose file alone goes; with work what removes an AI's words for good (`WordsForgetter`); registers its
  *  consumers (`SweepsConsumer`) and the producers of `SWEEPS_ITEMS`; provides every op below; and returns the handle,
  *  or refuses. Called once by the composition root, at startup, after `startOperations` of `slice/operations`. Nothing
  *  here fetches, writes or stops anything in a call made for a member who is away.
@@ -587,7 +603,7 @@ export const dueSlate: Op<
 
 /** What may be proposed, by the assistant or by a member for others to look at: a document's address to watch, a
  *  request to plant or a sweep to draft. Taking one up is a member's own act, as though they had written it, and a
- *  sweep taken up is still unratified. */
+ *  sweep taken up is still unratified. An AI may give a text of nothing for why. */
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
 // canon:yx4j66 — The division of labor: the instance executes, a session discovers, people decide
 export type StandingProposal =
@@ -602,6 +618,11 @@ export type StandingProposal =
     }
   | { readonly of: "request"; readonly fields: RequestFields; readonly project: string | null; readonly why: string }
   | { readonly of: "sweep"; readonly fields: SweepFields; readonly project: string; readonly why: string };
+
+/** Where a machine's own words stand in what it proposes (`FreeWords` of `kernel/work`): what a request or a sweep says is
+ *  what is proposed, and why stands beside it. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const STANDING_FREE_WORDS: FreeWords = STANDING_FREE_WORDSImpl;
 
 /** What a member asks for when they want one written: which of the two, for which project, which a sweep always has,
  *  and in their words what should be gathered. */
@@ -657,8 +678,8 @@ export const proposeStanding: Op<
 > = proposeStandingImpl;
 
 /** Takes a request (`null` for any), a position and a limit, and answers the proposals not yet decided, or with
- *  `aside` those set aside, newest first, to a call that sees the project and the document each names; by `about`, those
- *  alone for projects, or of runs over questions, named. Admitted to a member's session and to the assistant. */
+ *  `aside` those set aside, newest first, to a call that sees the project and the document each names, and is told of it; by
+ *  `about`, those alone for projects, or of runs over questions, named. Admitted to a member's session and to the assistant. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const openStandingProposals: Op<
@@ -669,7 +690,7 @@ export const openStandingProposals: Op<
 > = openStandingProposalsImpl;
 
 /** No proposal of that id is held, it is taken up, or set aside where the act would set it aside, or the call may not see
- *  all it names; they answer alike. */
+ *  all it names, or isn't told of it (rule: whose words an AI's are); they answer alike. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** What is taken up names another project than the proposal's, or one where the proposal names none. It says nothing of
@@ -719,6 +740,31 @@ export const declineStanding: Op<
   ArgumentsMalformed | NotASession | CapabilityMissing | ProposalUnknown | NotJoined,
   "authored"
 > = declineStandingImpl;
+
+/** A position in the feed below. Positions only increase, and are no count. */
+export type ProposedWordsPosition = Branded<number, "ProposedWordsPosition">;
+/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns each time that an AI's words in
+ *  what it had proposed went, once something its run had read was expunged, while a litigation hold stood, or could not be
+ *  asked, in order, once however many it took, for the package that keeps the holds: what the hold was asked of (`over`,
+ *  `null`, since any hold in the team covers them), the ground, by whom and when. What a member expunges of a proposal
+ *  `standingWordsExpungedUnderHold` of `slice/standing-acts` tells. `next` is the position to read after: the one given
+ *  where nothing followed. Internal: it applies no sight. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const proposedWordsExpungedUnderHold: (
+  sweeping: Sweeps,
+  after: ProposedWordsPosition | null,
+  limit: number,
+) => {
+  readonly expunged: readonly {
+    readonly position: ProposedWordsPosition;
+    readonly over: Id<string> | null;
+    readonly ground: ExpungeGround["ground"];
+    readonly by: Actor;
+    readonly at: Instant;
+    readonly hold: "in_place" | "unknown";
+  }[];
+  readonly next: ProposedWordsPosition | null;
+} = proposedWordsExpungedUnderHoldImpl;
 
 // ---- for the packages above ----
 
