@@ -204,8 +204,9 @@ export const entitiesOf = ({ concerns, participants }: Pick<Event, "concerns" | 
 ];
 const numbersIn = ({ identifiers }: Entity): readonly string[] => identifiers.map(({ value }) => value);
 type OfEvent = { readonly labels: readonly Label[] } | { readonly larger: Event } | { readonly entity: Entity };
+/** An event with what tells it from another; `nth` is its place among those asked for at once. */
 // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
-const askEvent = (id: string, nth: number): Ask<EventHeld> =>
+export const askEvent = (id: string, nth: number): Ask<EventHeld> =>
   nth >= EVENTS_TOLD
     ? taken(look(OPS.readEvent, { event: id }), (event) => ({ ...event, told: null }))
     : taken(

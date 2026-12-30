@@ -29,6 +29,12 @@ export const citingNarrowerPartBecause = vocabulary<Codes<At<Citing.NarrowerPart
   marked_by_member: "Marked by a member",
 });
 
+/** Which kind of suggestion speaks against a question's claim, before a case is signed. */
+export const citingAgainstFrom = vocabulary<Codes<Citing.AgainstFrom>>()({
+  suggested_version: "A suggested answer",
+  exploring: "Found while the assistant explored",
+});
+
 export const citingLegInIn = vocabulary<Codes<At<Citing.LegIn, "in">>>()({
   version: "A version",
   live: "The answer as it stands",

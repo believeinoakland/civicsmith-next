@@ -39,11 +39,13 @@ export const person: AnyScreen = defineScreen(personImpl);
 // canon:e9kx2j — Timeline
 export const timeline: AnyScreen = defineScreen(timelineImpl);
 
-/** How a due date was worked out: what sets it, the day it is counted from, the days counted, passed over and moved, and,
- *  where that leaves the day open, each day it may be. `/app/due-date/<obligation>/<occurrence>` is of one time a duty
- *  falls due, and `/app/due-date/<obligation>` lists each; `/app/due-date`, or `/app/due-date/<event>` with the event it
- *  is counted from, works one out as the member asks, and records nothing. It lists the holidays, hours and zones that a
- *  live due date is counted on and somebody has to confirm. It opens what a view names as an `obligation`. */
+/** How a due date was worked out: what sets it, the day it is counted from, the days counted, passed over and moved,
+ *  and, where that leaves the day open, each day it may be. `/app/due-date/<obligation>/<occurrence>` is of one time a
+ *  duty falls due, and `/app/due-date/<obligation>` lists each; `/app/due-date`, or `/app/due-date/<event>` with the
+ *  event it is counted from, works one out as the member asks, and records nothing. A member says there which event
+ *  met a duty, of which it says who said so, when and why, and withdraws a duty; whether it was in time is worked out,
+ *  and nobody is asked. It lists the holidays, hours and zones that a live due date is counted on and somebody has to
+ *  confirm. It opens what a view names as an `obligation`. */
 // canon:43wr4h — How this date was worked out
 export const dueDate: AnyScreen = defineScreen(dueDateImpl);
 
