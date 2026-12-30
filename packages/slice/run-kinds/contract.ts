@@ -120,8 +120,9 @@ export type ProposedAs =
  *    what the AI is told, beside what the op says of itself, of how words sent to it pass the check: true of that op's
  *    own fields, with no example that states what may not be so. `byAi` puts the AI that answered, by its id and its
  *    model, in place of whatever it wrote where the op takes who proposes: an AI isn't asked which it is. `ofAsk` puts
- *    what the work was asked for, by what was asked, in place of whatever the AI wrote, where the op receives work for
- *    one thing alone, such as a plan: so no run proposes for another.
+ *    what the work was asked for, by what was asked, in place of whatever the AI wrote, or nothing in place of what
+ *    wasn't asked for, where the op receives work for one thing alone, such as a plan, or for things that a member named:
+ *    so no run proposes for another.
  *
  *  `parts` are those whose steps are offered it, `null` for every part that has its use, and none for one that comes with
  *  its work alone: a tool is told to an AI at

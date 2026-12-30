@@ -130,6 +130,7 @@ import { MONEY_WORK_KINDS, readFact } from "@civicsmith/substrate-money";
 import { bindsAt, NORMS_WORK_KIND, readNorm } from "@civicsmith/substrate-norm-binding";
 import { normsIn } from "@civicsmith/substrate-norms";
 import { OBLIGATIONS_WORK_KINDS, occurrencesOf, readObligation } from "@civicsmith/substrate-obligations";
+import { OFFICE_ACTS_WORK_KIND, readOfficeActs } from "@civicsmith/substrate-office-acts";
 import { holderAt, ORGANISATIONS_WORK_KINDS } from "@civicsmith/substrate-organisations";
 import { THEME_PLACEMENT_WORK } from "@civicsmith/substrate-ties";
 import { readEvent, TIME_WORK_KIND } from "@civicsmith/substrate-time";
@@ -182,6 +183,12 @@ export const WORK_TAKEN: readonly WorkTaken[] = [
     ...[heldDocument, subjectsNamed, readEntity, holderAt, readEvent, readQuestion, restingOn, strengthOf, readProject],
     ...[readDetermination, readNormAnswers, readNorm, normsIn, bindsAt, readProvision, readObligation, occurrencesOf],
     ...[readAction, correspondence, clocks, readOutgoing, procedureGuides],
+  ),
+  // What a document says of an office's acts: it reads the document and the acts that were named, and searches nothing.
+  // canon:25zm7h — Extraction of facts is targeted, never a sweep of every reading
+  within(
+    ...(["extract", OFFICE_ACTS_WORK_KIND, readText, besideText, unreadOf, heldDocument] as const),
+    ...[readEntity, readEvent, readObligation, readOfficeActs],
   ),
   // In analysis what is suggested comes from what a member brought or chose: from what the request and what the run is
   // over name, and what those name. So none of it searches, lists what is held, or looks beyond the record.
@@ -392,7 +399,7 @@ export function explorersOf(given: {
 /** Whether a request may be handed over now, to a run that sees one project alone or none, and nothing that is limited
  *  to a project whose material is kept from AI too: something is suggested in analysis only for a member whose own
  *  suggestions are on, which no call of the run's could tell, and from what they chose, which must be there for the run
- *  (`stands`); what is to be judged must be there for it, and a document to be read, with the question it is read for;
+ *  (`stands`); so must a document and the acts of an office that it is read for (`said`); what is to be judged must be there for it, and a document to be read, with the question it is read for;
  *  and a plan must not be closed, and the member one who may act on it, or all proposed for it would be refused.
  *  Every other package's request concerns the very thing its work is of, which the assistant judges itself. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -407,6 +414,7 @@ export const handOverJudge =
     suggestions: SuggestionsReader,
     stands: (ctx: CallContext, project: Id<string> | null, ask: unknown) => Promise<boolean>,
     planned: (ctx: CallContext, plan: string) => PlanAt | null,
+    said: (ctx: CallContext, project: Id<string> | null, ask: unknown) => Promise<boolean>,
   ): AssistantStart["mayHandOver"] =>
   async (ctx, { kind, ask }, project) => {
     if (kind === PLAN_WORK.name) {
@@ -418,6 +426,7 @@ export const handOverJudge =
     const under = (sight: object) => ({ ...ctx, sight: { ...sight, keptAway } }) as unknown as CallContext;
     if (ANALYSIS_WORK_KINDS.some(({ name }) => name === kind))
       return suggestions(ctx.caller) && stands(under(ctx.sight), project, ask);
+    if (kind === OFFICE_ACTS_WORK_KIND.name) return said(under(ctx.sight), project, ask);
     if (kind === JUDGMENT_WORK.name || kind === RECOMMENDATION_WORK.name)
       return mayHandOver(acts, under(ctx.sight), project, ask as unknown as Parameters<typeof mayHandOver>[3]);
     if (kind !== READING_WORK.name) return true;
