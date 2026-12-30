@@ -2147,6 +2147,10 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1282** [Every owner reads a case that another owner prepared, and agrees to it or says what they object to](rulings/1282.md). 30 December, a session, under Bob's delegation
 - **1283** [That a calculation went stale is told to each from the day on which it did for them](rulings/1283.md). 30 December, a session, under Bob's delegation
 - **1286** [An end of a duty's law that only a paper not open to all the project shows is stated in the case as a conflict with a record not shown](rulings/1286.md). 30 December, a session, under Bob's delegation
+- **1300** [On a case's docket a document that only a member calls public goes with its home addresses covered](rulings/1300.md). 30 December, Bob
+- **1301** [The team itself makes the lasting Cloudflare key by which its AI keys are stored, when it first pastes one](rulings/1301.md). 30 December, Bob
+- **1302** [Five flaws of the AI tests are mended, although some answers then count as right that didn't](rulings/1302.md). 30 December, Bob
+- **1303** [No AI model is tried now](rulings/1303.md). 30 December, Bob
 
 ### Leaning, not yet firm
 
