@@ -109,3 +109,11 @@ test("the rule that may have displaced another is named where it was read, and e
   assert.ok(!unread.includes("screen.due-date.other-rule") && unread.includes("screen.due-date.source-displaced"));
   assert.deepEqual(said(yes(law("STD-2", "HSO 4/21"))), [...unread, "screen.due-date.other-rule"]);
 });
+
+// canon:z17m3g — "In force on this date?" has four answers, each with its reason
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a rule whose enactment a later decision took back says so and names that one; and so does a duty under it", () => {
+  const told = saidOn([], "", { takenBackBy: "EVT-1" });
+  for (const one of ["screen.standard.taken-back", "screen.explore.an-event"]) assert.ok(told.includes(one), one);
+  assert.equal(whyUntold({ takenBackBy: "EVT-1" as never }), "screen.due-date.source-taken-back");
+});
