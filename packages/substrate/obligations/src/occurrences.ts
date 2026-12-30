@@ -16,7 +16,7 @@ import {
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type ForeignCode } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
-import { type Row, sql } from "@civicsmith/kernel-store";
+import { sql } from "@civicsmith/kernel-store";
 import { type DueDate, dueDate } from "@civicsmith/substrate-calendar";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
@@ -26,7 +26,6 @@ import {
   dateGiven,
   EVENTS_CONCERNING_MAX,
   type Event,
-  type EventId,
   type EventKind,
   type EventStatus,
   eventIdsConcerning,
@@ -57,8 +56,9 @@ import { heldAgainst, type Lies, liesOf } from "./condition-read.ts";
 import { type Days as Band, type ForceReader, forceReader } from "./force.ts";
 import { fieldsOf, type Held } from "./held.ts";
 import { matchesRemoved, oneEach } from "./matched.ts";
+import { type Governing, governingOf } from "./matches.ts";
 import { type DatedBy, datedBy, entityIds, matchRests, namesEntity, type Rests, transitionSight } from "./rests.ts";
-import { addDays, dayBand, json, LIST_MAX, secondOf, text, textOrNull } from "./shapes.ts";
+import { addDays, dayBand, LIST_MAX, secondOf, text, textOrNull } from "./shapes.ts";
 import { type ObligationsState } from "./state.ts";
 import { MATCH, TRANSITION } from "./tables.ts";
 
@@ -429,6 +429,15 @@ export function dueOf(
 export const dueValue = (answer: DueDate) =>
   "nothingOwed" in answer || "undetermined" in answer || "refused" in answer ? null : answer.due;
 
+/** Whether the latest day that a due date may be has no end, as where the office's closed days aren't known: nothing comes
+ *  overdue by such a one. */
+// canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
+export function isEndless(due: ReturnType<typeof dueValue>): boolean {
+  const last = due !== null && typeof due === "object" && "candidates" in due ? due.candidates.at(-1) : undefined;
+  const span = last === undefined ? null : bounds(last);
+  return span !== null && !("refused" in span) && span.latest === null;
+}
+
 /** The moment at which a due date comes, in milliseconds: the start of the date, or of the earliest day it may fall on;
  *  `null` where it is none. */
 export function comesAt(answer: DueDate): number | null {
@@ -461,8 +470,8 @@ function metState(
   if (onTime === "not_overdue") return { state: "met", reason: null };
   const late = overdueOn({ due, at: secondOf(Date.parse(span.earliest)), side: "body" });
   if (late === "overdue") return { state: "met_late", reason: null };
-  const candidates = typeof due === "object" && "candidates" in due;
-  return { state: "undetermined", reason: candidates ? "due_between_days" : "order_unsettled" };
+  if (typeof due !== "object" || !("candidates" in due)) return { state: "undetermined", reason: "order_unsettled" };
+  return { state: "undetermined", reason: isEndless(due) ? "due_not_computed" : "due_between_days" };
 }
 
 /** A date something is met on, with the events it was read from and what each read rests on. */
@@ -507,46 +516,28 @@ export function matchDate(state: ObligationsState, ctx: CallContext, match: Matc
   return event.ok ? { when: placeOf(event.value), from: [datedBy(event.value)] } : { when: null, from: [] };
 }
 
-/** A match row as answered. */
-function matchOf(row: Record<string, unknown>): Match {
-  return {
-    occurrence: text(row.occurrence) as OccurrenceKey,
-    version: Number(row.version),
-    event: textOrNull(row.event) as EventId | null,
-    exception: row.exception === null ? null : Number(row.exception),
-    payment: row.payment === null ? null : json<MoneyFactId[]>(row.payment),
-    reason: text(row.reason),
-    by: text(row.author) as Match["by"],
-    at: text(row.made_at) as Instant,
-  };
-}
-
 /** Whether the call may see what a match names: its event, or every money fact it pays with. */
-function matchSeen(state: ObligationsState, ctx: CallContext, match: Match): boolean {
+export function matchSeen(state: ObligationsState, ctx: CallContext, match: Match): boolean {
   if (match.event !== null) return eventOf(state.time, ctx, match.event).ok;
   if (match.payment !== null) return match.payment.every((fact) => factOf(state.money, ctx, fact).ok);
   return true;
 }
 
-/** The match governing an occurrence as known at the instant: the latest made on or before it that the call may see; and
- *  the rows gone through to find it, itself the last, or all where none governs. */
+/** What governs an occurrence as known at the instant (`governingOf`), of the matches made on or before it. */
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
-export function governingMatch(
+export const governingMatch = (
   state: ObligationsState,
   ctx: CallContext,
   obligation: string,
   key: string,
   asOf: string,
-): { readonly match: Match | null; readonly read: readonly Row[] } {
-  const rows = state.rows(
-    sql`SELECT * FROM ${MATCH} WHERE obligation = ${obligation} AND occurrence = ${key} AND made_at <= ${asOf} ORDER BY seq DESC`,
+): Governing =>
+  governingOf(
+    state.rows(
+      sql`SELECT * FROM ${MATCH} WHERE obligation = ${obligation} AND occurrence = ${key} AND made_at <= ${asOf} ORDER BY seq DESC`,
+    ),
+    (match) => matchSeen(state, ctx, match),
   );
-  for (const [i, row] of rows.entries()) {
-    const match = matchOf(row);
-    if (matchSeen(state, ctx, match)) return { match, read: rows.slice(0, i + 1) };
-  }
-  return { match: null, read: rows };
-}
 
 /** An occurrence's recorded transitions that the call may see, in the order recorded. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -682,7 +673,8 @@ export type Standing = {
  *  Where it can't be told whether the source was in force that day it stands as its dates and what met it say, and its
  *  derivation says beside it that it can't, with why: a deadline is never dropped for want of a record of its source, since "overdue" only asks. Where the
  *  source is known to have ended before the due date, on every day that this may be, and by the instant, nothing is owed
- *  any more, and the derivation says the last day it was in force; but what was met stays met. */
+ *  any more, and the derivation says the last day it was in force; but what was met stays met. Once the obligation is
+ *  withdrawn, nothing falls due after that: whether it is overdue, or its source ended first, is asked of that instant. */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -696,6 +688,7 @@ export function deriveOccurrence(
   asOf: Instant,
   force: SourceForce,
   resting: EventRests | null,
+  withdrawnAt: string | null,
 ): {
   readonly occurrence: Occurrence;
   readonly none: Standing["none"];
@@ -705,10 +698,13 @@ export function deriveOccurrence(
   readonly by: (force: SourceForce, lies: Lies | null) => Standing;
   readonly unread: readonly SourceUnread[];
   readonly rests: Rests;
+  /** What the match taken back named, where none governs for that, and whether it stood over another (`Governing`). */
+  readonly takenBack: { readonly match: Rests["match"]; readonly isOver: boolean } | null;
 } {
+  const until = withdrawnAt !== null && Date.parse(withdrawnAt) < Date.parse(asOf) ? (withdrawnAt as Instant) : asOf;
   const key = occurrenceKeyOf(obligation as ObligationId, trigger.kind, trigger.ref);
   const { due, reason: dueReason } = dueOf(state, ctx, fields, trigger, resting);
-  const { match, read: matches } = governingMatch(state, ctx, obligation, key, asOf);
+  const { match, takenBack, isOver, read: matches } = governingMatch(state, ctx, obligation, key, asOf);
   const { evidence, removed, read, unread } = evidenceFor(state, ctx, obligation, version, key, trigger, due);
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
   let state_: { readonly state: OccurrenceState; readonly reason: UndeterminedReason | null } | null =
@@ -740,7 +736,7 @@ export function deriveOccurrence(
     const value = dueValue(due);
     if (value === null) state_ = { state: "undetermined", reason: dueReason ?? "due_not_computed" };
     else {
-      const over = overdueOn({ due: value, at: asOf, side: "body" });
+      const over = overdueOn({ due: value, at: until, side: "body" });
       if (over === "not_overdue") state_ = { state: "pending", reason: null };
       // An evidence source that could not be read might hold what meets it, so it is not said to be overdue.
       else if (over === "overdue")
@@ -766,7 +762,7 @@ export function deriveOccurrence(
     const holds = days === null ? "yes" : held;
     const none = lies?.lies === "outside" ? "outside" : holds === "no" ? "source" : null;
     const why = lies?.lies === "undetermined" && !("nothingOwed" in due) ? lies.why : null;
-    const ended = none !== null || dueFrom === null ? null : reader.ended(dueFrom, today);
+    const ended = none !== null || dueFrom === null ? null : reader.ended(dueFrom, dayOf(state, until));
     // What was met in time stays so, or would be so, if its amount were told to lie within.
     const wasMet = dates.state === "met";
     return {
@@ -808,6 +804,7 @@ export function deriveOccurrence(
       reason: state_.state === "undetermined" ? state_.reason : null,
       met,
       match,
+      ...(takenBack === null ? {} : { matchTakenBack: takenBack }),
       evidence,
       derivation,
       transitions: transitionsFor(state, ctx, obligation, key),
@@ -816,6 +813,7 @@ export function deriveOccurrence(
     lies,
     by,
     unread,
+    takenBack: takenBack === null ? null : { match: matchRests(takenBack.match), isOver },
     rests: {
       triggerSource: fields.trigger.kind === "source" ? fields.trigger.source : null,
       concerning: fields.trigger.kind === "event" ? fields.trigger.entity : null,
@@ -883,7 +881,7 @@ export function deriveAll(
   for (const trigger of items) {
     const rests = resting.get(trigger.ref) ?? null;
     if (afterWithdrawal(state, ctx, fields, trigger, rests, withdrawnAt)) continue;
-    const one = deriveOccurrence(state, ctx, id, version, fields, trigger, asOf, force, rests);
+    const one = deriveOccurrence(state, ctx, id, version, fields, trigger, asOf, force, rests, withdrawnAt);
     if (seen.has(one.occurrence.key)) continue;
     seen.add(one.occurrence.key);
     if (one.none === "outside") {

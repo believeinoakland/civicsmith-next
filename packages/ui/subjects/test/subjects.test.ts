@@ -4020,6 +4020,35 @@ test("a member says which event met a duty, of those up to today, and nothing is
   });
   assert.ok(met.keys.includes("screen.due-date.met-says") && met.text.includes("Stamped."));
   assert.ok(met.keys.includes("screen.due-date.met-say-other"));
+  // It can be taken back, while it is the word shown; then who did and why stand beside what had been said.
+  const back = met.act(OPS.matchOccurrence);
+  const none3 = { event: null, exception: null, payment: null };
+  const taking = back?.args(typing()) as Sent;
+  assert.deepEqual(taking, {
+    ...{ obligation: "DUT-1", occurrence: "OCC-1", ...none3 },
+    reason: "Because the minutes say so.",
+  });
+  assert.deepEqual(await back?.first?.(taking, typing(), asIs(REPORT, MATCHED)), taking);
+  assert.deepEqual(await back?.first?.(taking, typing(), asIs(REPORT, null)), changed);
+  const matchTakenBack = {
+    match: { ...MATCHED, reason: "Stamped." },
+    ...{ by: "cy", at: "2026-12-02T10:00:00Z", reason: "It answers another." },
+  };
+  const taken = oneTime(REPORT, { ...TIME, matchTakenBack });
+  assert.ok(taken.keys.includes("screen.due-date.met-taken-back-by") && taken.text.includes("It answers another."));
+  assert.ok(taken.text.includes("Stamped.") && taken.act(OPS.matchOccurrence) === undefined);
+  // A duty that says itself how many days it gives, whose last day may move.
+  const after = { days: 5, count: "calendar" };
+  const own = { ...REPORT, fields: { ...REPORT.fields, due: { basis: "commitment", after, cites: FROM } } };
+  const notes = [{ code: "last_day_closed", fills: { from: "2026-03-07", to: "2026-03-09" } }];
+  const trace = {
+    ...{ amount: 5, count: "calendar", units: "days", direction: "forward", starts: "act", rule: null, citation: FROM },
+    ...{ anchor: day("2026-03-02"), skipped: [], roll: [], notes },
+  };
+  const due = { due: { candidates: [day("2026-03-07"), day("2026-03-09")] }, statedBy: "body", trace };
+  const counted = oneTime(own, { ...TIME, due: { ...due, basisKind: "commitment", lawSet: false } });
+  assert.ok(counted.keys.includes("screen.due-date.own-days") && counted.keys.includes("screen.due-date.uncertain"));
+  assert.ok(!counted.keys.includes("screen.due-date.basis"));
 });
 
 // canon:43wr4h — How this date was worked out
@@ -4035,6 +4064,7 @@ test("a duty is withdrawn with a reason, and then says who did and why, and asks
   assert.ok(keys.includes("screen.due-date.withdrawn") && text.includes("Held twice."));
   for (const op of [OPS.withdrawObligation, OPS.matchOccurrence]) assert.ok(!acts.includes(op.name));
   assert.ok(!keys.includes("screen.subject.overdue-asks") && !keys.includes("screen.due-date.met-say"));
+  assert.ok(oneTime(gone, { ...TIME, state: "pending" }).keys.includes("screen.due-date.not-due-at-withdrawal"));
   // Withdrawn before its day it has no time, and that isn't said to have been corrected.
   assert.ok(!oneTime(gone, null).keys.includes("screen.due-date.no-occurrence"));
   assert.ok(oneTime(REPORT, null).keys.includes("screen.due-date.no-occurrence"));

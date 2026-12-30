@@ -9,7 +9,7 @@ import { attestedIn, daysFrom, factIn } from "./behind.ts";
 import { liesOf } from "./condition-read.ts";
 import { type Days, forceBehind, forceReader } from "./force.ts";
 import { fieldsOf, seenHeld } from "./held.ts";
-import { countedOf, dueOf, eventRests, eventTrigger, matchDate, setOffOn } from "./occurrences.ts";
+import { countedOf, dueOf, eventRests, eventTrigger, governingMatch, matchDate, setOffOn } from "./occurrences.ts";
 import type { DatedBy } from "./rests.ts";
 import type { ObligationsState } from "./state.ts";
 
@@ -69,11 +69,17 @@ export function standsOnRead(
     if (setOn !== null) takeAnswer(forceReader(state, ctx, fields)(setOn).read, setOn, false);
   }
   if (occurrence !== null) {
-    const { trigger, derivation, match, evidence } = occurrence;
+    const { key, trigger, derivation, match, matchTakenBack, evidence } = occurrence;
     const due = occurrence.due as unknown as DueDate;
     takeAnswer(derivation.sourceInForce, setOffOn(trigger, due) ?? days, derivation.sourceEnded !== undefined);
     if (trigger.kind === "source") take([trigger.ref]);
     take(daysFrom(state, ctx, obligation, fields, occurrence, { governing, triggerSource }));
+    // Whoever sees an earlier match, and not the one taken back, reads that the earlier one stands.
+    if (matchTakenBack !== undefined && governingMatch(state, ctx, obligation, key, matchTakenBack.at).isOver) {
+      const { event, payment } = matchTakenBack.match;
+      if (event !== null) take([event]);
+      takeFacts(payment ?? []);
+    }
     if (match !== null) {
       matchDate(state, ctx, match).from.forEach(takeDated);
       if (match.event !== null) take([match.event]);

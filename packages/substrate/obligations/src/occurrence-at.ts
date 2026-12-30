@@ -98,8 +98,9 @@ function derivedOf(
 ) {
   const fields = fieldsOf(held);
   const force = forceReader(state, ctx, fields);
-  const version = Number(held.row.version);
-  return deriveOccurrence(state, ctx, text(held.row.id), version, fields, trigger, asOf, force, resting);
+  const { id, version, withdrawn_at } = held.row;
+  const withdrawnAt = textOrNull(withdrawn_at);
+  return deriveOccurrence(state, ctx, text(id), Number(version), fields, trigger, asOf, force, resting, withdrawnAt);
 }
 
 /** Takes an obligation, an occurrence's key and the instant, and answers the occurrence with what it rests on. */

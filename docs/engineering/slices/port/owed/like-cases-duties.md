@@ -1,6 +1,6 @@
 # Like cases, unit 5d: the duties
 
-Drawn by Port B #14, 29 December 2026, on units 5a and 5b as built (`claude/sm-b14-acts`). No code; nothing run but the types. It takes the place of 5d in [`like-cases-screens.md`](like-cases-screens.md). The contracts: [`like-cases-duties.diff`](../../contracts/like-cases-duties.diff).
+Drawn by Port B #14, 29 December 2026, on units 5a and 5b as built (`claude/sm-b14-acts`). No code; nothing run but the types. It takes the place of 5d in [`like-cases-screens.md`](like-cases-screens.md). Part 2 was drawn anew by Port B #15 the same day, after its first reading, and is built (item 1248).
 
 **What a member gets.** They say which event met a duty, and withdraw a duty entered by mistake. Then they enter what a law or a policy asks of an office each time something happens. Civicsmith alone works out whether that was in time, and nowhere says that a rule was broken.
 
@@ -16,8 +16,8 @@ Drawn by Port B #14, 29 December 2026, on units 5a and 5b as built (`claude/sm-b
 
 ## In parts, each a pull request of its own
 
-1. **What met it, and withdrawing** (`n6fm377m1`; `ui/subjects`, `edge/words`). No contract beneath changes and nothing moves in the store. For duties held on `main` today.
-2. **A rule's own number of days** (`nzsa10zvv`; `found/civil-time`, `substrate/calendar`, `substrate/obligation-forms`, `substrate/obligations`), and taking back a match (`matchOccurrence`, the flaw raised with this page). It needs nothing of 1 and may go beside it, but for what it adds to that page.
+1. **What met it, and withdrawing** (`n6fm377m1`; `ui/subjects`, `edge/words`). Built, item 1242.
+2. **A rule's own number of days** (`nzsa10zvv`; `found/civil-time`, `substrate/calendar`, `substrate/obligation-forms`, `substrate/obligations`), taking back a match (`matchOccurrence`, `n2j97jjcy`), and what a duty still asks once it is withdrawn, which 3 needs. Built, item 1248.
 3. **Entering a duty,** on the page of an office or a body, with the list of what it owes. After 2, since a form without the days would be used with a wrong one. Before unit 9b, which counts by such a duty.
 4. **The reason given, the table of a duty's acts, its measures.** After 5c, whose gate they need.
 
@@ -30,25 +30,15 @@ Drawn by Port B #14, 29 December 2026, on units 5a and 5b as built (`claude/sm-b
 - An act on a duty that was changed since the page was read isn't sent. What was typed stays, and the page then shows the change; where the duty was withdrawn, the forms go.
 - "No event that you can see" is said, and never that none happened.
 
-## What a builder of parts 2 to 4 must know
+## What a builder of parts 3 and 4 must know
 
-Read against the code by the first reader of part 1, 29 December 2026.
+**What stands since part 2.** The rules of a match taken back, of a rule's own days and of a duty withdrawn stand in the contracts (`Match`, `MatchTakenBack`, `Occurrence`, `DueBasis` of `substrate/obligation-forms`; `DueQuery` of `found/civil-time`) and in `substrate/obligations`' `CLAUDE.md`. For the form of part 3:
 
-**Taking back (part 2).**
+- `DueBasis` takes `after` in the place of `date`: a whole number of days from 1 to 3,650, and whether every day counts or only those the office is open. `null` for `date` is the trigger's own day, and never "after no days".
+- A form says beforehand that where the office's closed days aren't known, nothing under calendar days ever comes overdue, and business days give no due date.
+- Whoever can't see a matched event isn't told as "Noticed" that the duty came overdue while the match stands: `nsqbx2hye`, open. Taking the match back doesn't tell them either; its last sentence, that it does, no longer holds.
 
-- **What is recorded after it can tell of a hidden event.** `recordPart` (`src/transitions.ts` of `substrate/obligations`) then records a second "overdue", which rests on no match, so everybody sees it: whoever couldn't see the event would read that something changed, though for them nothing did. That change must rest on the match taken back, so that only those who see its event see the change. One case proves it: for whoever can't see the event, what was recorded and what the page says are the same before the match, after it and after it is taken back.
-- **Who took it back, when and why must be told** (`nee22w`), or a reason is asked for that nobody ever reads. The contract as drawn has no place for it: the occurrence (`Occurrence` of `obligation-forms`) says it, `null` for whoever can't see what the match named, since it would tell them of it.
-- **Every reader of `MATCH` goes by one function:** from the latest back; a row that takes back is passed over, and so is one whose event the caller can't see; the first they see governs, unless it was taken back, and then none does. It serves `governingMatch` and `metBy` (`src/neighbours.ts`), which today looks at the latest alone. `relationshipsRemoved` (`src/removed.ts`) takes the latest that names an event, and nothing of one taken back.
-- With none matched, a calculation that the duty is measured by counts again.
-- The page asks first whether the match still is the one shown, as for a new one (`first` in `due-met.ts`): the act beneath takes back whichever the caller sees as it comes. `screen.due-date.met-no-way-back` goes.
-
-**A rule's own days (part 2).** Counted forward from the day after, on the calendar of whoever owes it. Business days end on an open day, so one day comes out. Calendar days are counted twice, without the move to the next open day and with it: where they differ, both days are kept with `last_day_open`, and what was done between them is undetermined; where the closed days aren't known, the due date is undetermined, with why. Beside what the types point to:
-
-- `factsDueRun` (`src/due.ts` of `substrate/calendar`) passes over whatever has `cites`, and no type error says so: the holidays behind such a duty would never be listed to confirm.
-- `workedOut` (`due-working.ts` of `ui/subjects`) takes whatever has `statedBy` for a stated day, and no type error says so: it would tell none of the days counted. `last_day_open` joins its `READINGS`, or the page says that the day may be any between the two.
-- The words of `statedBy` ("A law or an order states this day") are untrue of a number of days. An answer that is undetermined has no trace to tell the two apart by, so either they say what is true of both, or `DueSetBy` tells which it is.
-
-**Entering a duty (part 3).** A duty withdrawn between what set it off and the day it is due still gives that time (`afterWithdrawal`), which reads "pending" and, once the day has passed, "overdue". No duty entered today can come to that, since its day sets it off. Once an event does, such a time must stand as it did when the duty was withdrawn, or say that nothing is asked any more: `xpbt1b` says the same of a source that ended. It is mended in `substrate/obligations` before the form is there.
+**Entering a duty (part 3)** waits for nothing more.
 
 **What rests on them (part 4)** needs only 5c.
 
@@ -56,19 +46,15 @@ Read against the code by the first reader of part 1, 29 December 2026.
 
 - `43wr4h`, acts: Say what met this duty; Withdraw this duty, with a reason; and with part 2 Take back what was said to have met it. Must show: which event met it, who said so, when and why. Never: that a rule was followed or broken.
 - `27322k`, with part 3, act: Enter an obligation. Must show: what the office owes, by which rule.
-- `f1g411`, with part 2: a law, an order, the body, a report or a contract may say how many days after an event something is due, and it is told as whose it is. Where the last of them is a closed day, and it isn't known whether the text lets it move, the due date is undetermined between the two days.
-- `nee22w`, with part 2: a match may be taken back, with a reason, and is kept.
+- `f1g411`, with part 2: a law, an order, the body, a report or a contract may say how many days after an event something is due, and it is told as whose it is. Where the last of them is a closed day, and it isn't known whether the text lets it move, the due date is uncertain between that day and the next open one. Where the closed days aren't known, it may be that day or any later one, and nothing reads overdue by it.
+- `nee22w`, with part 2: a match may be taken back, with a reason, and is kept. Whoever may not see what it named learns neither of it nor of its being taken back.
+- Beside `xpbt1b`, with part 2: what a duty had set off and was still to come when it was withdrawn never comes overdue after that; it stands as it did.
 
 ## Must act
 
-Of part 1:
-
-- `ui/subjects` `dueDate` -> none: no other package reads what the page shows.
-- `edge/words` * -> none: words added, and the act's own changed.
-
-Part 2 states here, in the form above and in its own pull request, whom it tells. Until then nothing of it has changed. By the contracts as drawn, all in that pull request:
-
-1. The new ask and answers of `found/civil-time` (`DueQuery`, `DueAnswer`, `DueSetBy`, `NoteCode`, `OwnDays`, `OwnDaysFrom`, `OwnDaysTrace`): `substrate/calendar`, `edge/words` and `ui/subjects`. No other asks for such a count, so none is answered with one.
-2. Those of `substrate/calendar` (`OwnDaysAsk`, `dueDate`, `LiveDeadline`): `substrate/obligation-forms` and `substrate/obligations`. `DueAsk` stays as it is, so the clocks of `slice/action-dates` do too.
-3. Those of `substrate/obligation-forms` (`DueBasis`, `dueAsked`, `Match`): `substrate/obligations` and `ui/subjects`.
-4. Those of `substrate/obligations` (`matchOccurrence`, `NothingMatched`): `edge/words` and `ui/subjects`.
+- `found/civil-time` * -> none: only `substrate/calendar`, in this pull request, asks for a count of `OwnDays`, so nobody else is answered with one or with its two notes; `overdueOn` answers sooner, and otherwise as before, for a due date whose latest day has no end, which nobody else makes.
+- `substrate/calendar` * -> none: `DueAsk` stays as it is, so the clocks of `slice/action-dates` do too; only an owner of duties asks by `OwnDaysAsk`.
+- `substrate/obligation-forms` * -> none: `substrate/obligations` and `ui/subjects` are brought into step here, and whoever else reads an occurrence is answered as before: with a match taken back, `match` is `null`, as where nobody matched anything.
+- `substrate/obligations` * -> none: only `ui/subjects` sends `matchOccurrence`, and what the others read promises the same.
+- `ui/subjects` * -> none: no other package reads what the page shows.
+- `edge/words` * -> none: words added, and four reworded to be true of a number of days too.
