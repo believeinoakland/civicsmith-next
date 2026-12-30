@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readPdf } from "@civicsmith/found-formats-pdf";
 import { findPlaces, type Redacted, redactFile } from "../contract.ts";
-import { type Body, copied, HELVETICA, holds, line, type PageSpec, pages } from "./support.ts";
+import { type Body, copied, fixture, HELVETICA, holds, line, type PageSpec, pages } from "./support.ts";
 
 const [SHORT, LONG] = ["4 Elm St", "4 Magnolia St"] as const;
 /** How wide words are in 10-point Helvetica. */
@@ -22,7 +22,10 @@ type By = (address: string, wide: number) => string | Layout;
 async function copyOf(by: By, address: string): Promise<Redacted> {
   const made = by(address, wideOf(address));
   const { more = {}, catalog = "", ...page } = typeof made === "string" ? { content: made } : made;
-  const file = pages([page], more, catalog);
+  return without(pages([page], more, catalog), address);
+}
+/** A copy of a file without an address, found as a program finds it. */
+async function without(file: Uint8Array, address: string): Promise<Redacted> {
   // A program that sets each letter by itself writes no blanks, and a line may hold the address twice.
   const sought = new RegExp(address.replaceAll(" ", "\\s*"), "g");
   const all = await findPlaces(file, (words) =>
@@ -274,4 +277,15 @@ test("an accent stays over its letter, and pale words are read where their groun
   );
   assert.deepEqual(pale.leftOut, ["drawings"]);
   assert.doesNotMatch(holds(pale.bytes), /1 g\n\/Set/);
+});
+
+test("a font that a program made for a file's letters says nothing of those that went", async () => {
+  // "S P A C E D 4 Elm St, Oakland" and the same of another address, written by LibreOffice, which states in a font how large
+  // the largest of its letters is.
+  const [one, other] = [
+    await without(fixture("line-short.pdf"), SHORT),
+    await without(fixture("line-long.pdf"), "1482 Magnolia St"),
+  ];
+  assert.equal(await wordsIn(one), "S P A C E D , Oakland");
+  assert.deepEqual(one.bytes, other.bytes);
 });
