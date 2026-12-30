@@ -721,7 +721,7 @@ const keptInTeam = ({ frozen, capture }: Table): ViewPart =>
     people: frozen?.classBy?.by === "table" && frozen.classBy.ofPeople,
     ofActs: capture === null,
   });
-/** Whether a calculation is over a table of acts, whichever recipe it goes by, or that can't be read. */
+/** Whether a calculation is over acts, of a table or picked, whichever recipe it goes by, or that can't be read. */
 const isOverActs = (view: CalculationView, is: Calculation): boolean => {
   const tells = atTimes(view.readings.tells);
   if (isMeasure(view, is)) return true;
