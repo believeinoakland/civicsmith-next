@@ -74,6 +74,14 @@ export const Cases = casesObject({
     assert.deepEqual(awaited(w, preparation), ["bo", "cy"]);
     for (const who of ["bo", "cy"]) assert.deepEqual(await itemsOf(w, who), [["agreement_asked", "ann", ["bo", "cy"]]]);
     assert.deepEqual(await itemsOf(w, "ann"), []);
+    // It is answered by either act, with the case to be read beside them.
+    const [asked] = await w.items("bo", PACKAGE);
+    const names = (acts: unknown) =>
+      (acts as readonly { readonly op: { readonly name: string } }[]).map((one) => one.op.name);
+    assert.deepEqual(
+      [names(asked?.door), names(asked?.options)],
+      [["agree_to_case", "withhold_agreement"], ["read_prepared"]],
+    );
 
     assert.equal(await w.refused("cy", C.withholdAgreement, { ...named, objection: " " }), "text_malformed");
     const long = await w.ask("cy", C.withholdAgreement, { ...named, objection: "a".repeat(2001) });
