@@ -12235,7 +12235,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.home-close-means": { en: "Closes this without saving anything." },
   "screen.case.home-of": { en: "In" },
   "screen.case.home-say": {
-    en: "A published case never shows where a person lives or their telephone number. All that was found is covered unless you say that it is nobody's. The search misses some, so open the document and look through it yourself before you save.",
+    en: "Where a person lives and their telephone number are published only in a document that anybody could get. In this one, all that was found is covered unless you say that it is nobody's. The search misses some, so open the document and look through it yourself before you save.",
   },
   "screen.case.home-public": {
     en: "Civicsmith got this document from a page that anybody can open without signing in, so the case carries it as it is. There is nothing you have to do. You can still mark a place to be covered.",
@@ -13112,7 +13112,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.public-means": { en: "Everyone can read these. Each opens as the public sees it." },
   "screen.docket.publish": { en: "Publish it on the docket" },
   "screen.docket.publish-look": {
-    en: "Read the document through first. No person's home address or phone number may be published.",
+    en: "Read the document through first. No person's home address or phone number may be published, except in a document that anybody could get, which goes as it is.",
   },
   "screen.docket.publish-means": { en: "An owner of the project lists it, with a signing key of their own." },
   "screen.docket.publish-not-yet": { en: "It can't be listed as it stands. What keeps it is above." },
