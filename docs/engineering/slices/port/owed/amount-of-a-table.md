@@ -4,4 +4,4 @@
 
 ## Must act
 
-- `substrate/money` `documentUnder` -> none: `substrate/obligations` alone asks it, and does so here.
+- `substrate/money` `*` -> none: `documentUnder` is new, and `substrate/obligations` alone asks it, here; every other item says the same as before, in fewer words, so that the contract stays within its size.
