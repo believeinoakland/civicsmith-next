@@ -27,7 +27,8 @@
 //
 // Rule: on what a machine's words rest. What a proposal names, cites and chooses goes by that alone, as above. Its free
 // words, those that are the AI's own, may draw on anything that its run had read by then, and so may why a member set it
-// aside, which may quote them. So a package tells them to a call that may see all of that, and to no other:
+// aside, which may quote them, and which that member themselves is always told. So a package tells them to a call that
+// may see all of that, and to no other:
 //
 //   the words are                 a call that may not see all of it
 //   beside what is proposed       is told the proposal with a text of nothing in their place
@@ -294,7 +295,7 @@ export const registerRunReads: (work: WorkKernel, reads: RunReads) => Outcome<tr
  *  Given by what a proposal was made and what holds it, as an `OpenProposal` or any object with its `proposal` and, once
  *  it was set aside, its `aside`, it answers what the call is to be told of it. A member's, one that has no free words,
  *  and one whose run's reads the call may all see: the very same. Any other: `null` where something stands at a place of
- *  `whole`; else the same with a text of nothing at each place of `beside`, and with `null` for why it was set aside. A
+ *  `whole`; else the same with a text of nothing at each place of `beside`, and with `null` for why another set it aside. A
  *  place that isn't there, or holds `null`, is passed over; one that holds no text is a defect of the constant, and
  *  throws. It judges nothing else: whether the call may see what the proposal names stays the package's to judge. Of one
  *  that a member took up it is given how (`taken`): what they took as proposed, and at each place what they left as it
@@ -318,7 +319,8 @@ export const proposalsTold: (
 /** Takes a proposal as it is held, as `proposalsTold` told it to the member who takes it up, and how they do, and returns
  *  what the package keeps of that: the same; but of one taken as proposed by a member who wasn't told all its words, an
  *  edit whose content is what they were told. Kept as proposed, words that they never saw would count as theirs, be told
- *  to everybody and outlive what they rest on. */
+ *  to everybody and outlive what they rest on. A package that tells how one was taken up tells such an edit as taken as
+ *  proposed, to a call whose telling of the proposal is that content: else the edit would tell that words were hidden. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const uptakeKept: <P extends JsonValue>(held: P, told: P, taken: Uptake<P>) => Uptake<P> = uptakeKeptImpl;
 
@@ -598,7 +600,8 @@ export type SettingAside = { readonly proposal: WorkProposalId; readonly reason:
 
 /** What the record keeps of a proposal set aside, beside the proposal, and what the act answers: the proposal, the
  *  member who set it aside, when, and the reason they gave or `null`. The reason may quote what was proposed, so it is
- *  shown only to a caller who may see everything the proposal names, and all that a machine's words rest on (rule). */
+ *  shown only to a caller who may see everything the proposal names, and all that a machine's words rest on (rule); to
+ *  whoever gave it, by the first alone. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export type ProposalSetAside = {
   readonly proposal: WorkProposalId;

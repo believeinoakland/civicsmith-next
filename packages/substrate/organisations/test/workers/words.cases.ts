@@ -33,6 +33,14 @@ export const Cases = casesObject({
       const doc = document(w);
       const [pat, office] = [await entity(w, "person", "Pat Lee"), await entity(w, "office", "Town Clerk")];
       const person = await propose(w, { person: { label: "Jo Park", passage: onPage(doc) } });
+      // The author of a member's own word is a text that nothing holds to a member.
+      const kim = await entity(w, "person", "Kim Roe");
+      const earns = { scale: "testimony", letter: "D", author: "The letter says that Pat is Kim" };
+      const match = { a: pat, candidate: { person: kim, fields: ["names"], earns } };
+      refusedWith(
+        await act(w, proposeToOrganisations, { request: null, proposal: { match } }, w.ctx.assistant),
+        "arguments_malformed",
+      );
       const line = await propose(w, {
         line: { kind: "holds", from: pat, to: office, role: null, capacity: "appointed", passage: onPage(doc) },
       });

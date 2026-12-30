@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Instant } from "@civicsmith/kernel-grammar";
+import type { Actor } from "@civicsmith/kernel-store";
 import {
   bindWorkPackage,
   type FreeWords,
@@ -16,7 +17,7 @@ import { contexts, kernel, pkg, value } from "./support.ts";
 const ctx = (await contexts()).interface;
 const AT = "2026-12-30T04:00:00.000Z" as Instant;
 const BY: MadeBy = { by: "ai:1", machine: true, at: AT };
-const ASIDE: SetAside = { by: ctx.caller, at: AT, reason: "It says what the letter says." };
+const ASIDE: SetAside = { by: "bo" as Actor, at: AT, reason: "It says what the letter says." };
 const FREE: FreeWords = { whole: ["name"], beside: ["why", "steps.*.why"] };
 const PROPOSED = { name: "The lease", why: "The letter tells of it.", steps: [{ why: "First." }, { why: "Then." }] };
 

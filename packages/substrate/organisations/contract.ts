@@ -1245,7 +1245,8 @@ export const linesListed: (
 
 /** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
  *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none, and the same
- *  sent twice is held twice. The assistant's is told only to a call that sees the project its run is over. Members'
+ *  sent twice is held twice. The assistant's is told only to a call that sees the project its run is over, and no match of
+ *  its earns the grade of a member's own word (`arguments_malformed`). Members'
  *  ties, source links and a hidden project's rows are never in what the assistant reads. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read

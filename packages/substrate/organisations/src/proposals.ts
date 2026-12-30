@@ -83,6 +83,12 @@ const isInLists = ({ kind, role, capacity }: Extract<OrganisationsProposal, { li
   (role === null || oneOf(LINE_ROLES[kind] ?? [], role)) &&
   (capacity === null || oneOf(CAPACITIES, capacity));
 
+/** Whether a match earns what a member's own word would, whose author is a name that nothing here holds to anybody: from a
+ *  machine a text of its own there would be told as if it were none. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+const isTestimony = (proposal: OrganisationsProposal): boolean =>
+  "match" in proposal && proposal.match.candidate.earns.scale === "testimony";
+
 /** A proposal from outside or as held, judged by what the call may see alone, so one held is still read once a document
  *  it cites is out of use: a person named at a passage the call may see; a line between entities the call
  *  reads, from such a passage; or a match between two records, by the fields it rests on. Of one held, `readAt` is when it
@@ -212,6 +218,7 @@ export async function proposeToOrganisationsRun(
   const read = judged(state, ctx, args.value.proposal);
   if (!read.ok) return read;
   if ("line" in read.value && !isInLists(read.value.line)) return refuse("arguments_malformed");
+  if (isMachine(ctx) === 1 && isTestimony(read.value)) return refuse("arguments_malformed");
   const cited = await citedProposal(state, ctx, read.value);
   if (!cited.ok) return cited;
   if (!cited.value.isOfNow()) return proposeToOrganisationsRun(state, ctx, given);

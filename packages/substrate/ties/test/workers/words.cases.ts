@@ -82,6 +82,11 @@ export const Cases = casesObject({
       // The note they weren't told is not theirs, and is told to nobody by their placing it.
       const before = async (ctx: CallContext) => (await open(w, ctx, true)).map(({ proposal: one }) => one.note);
       assert.deepEqual([await before(w.ctx.ann), await before(w.ctx.bo)], [[note], [""]]);
+      // Whoever set one aside is told why they did: its going would tell them that something is hidden.
+      const reason = "It is no pump.";
+      const { proposal: other } = value(await propose(w, theme, onPage(document, 2), note));
+      value(await act(w, setAsideThemeProposal, { proposal: other, reason }, w.ctx.bo));
+      assert.deepEqual((await read(w.ctx.bo)).out[0], ["", reason]);
     },
 
   // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites

@@ -60,7 +60,7 @@ export function wordsTold(state: TiesState, ctx: CallContext): (row: Row) => Row
     return {
       ...row,
       proposal_note: one.proposal.note,
-      ...(isRejected ? { ended_reason: null } : one.aside && { aside: JSON.stringify(one.aside) }),
+      ...(isRejected ? { ended_reason: one.aside?.reason ?? null } : one.aside && { aside: JSON.stringify(one.aside) }),
     };
   };
 }
