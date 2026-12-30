@@ -25,6 +25,7 @@ import {
   breachStands,
   type DeterminationHeld,
   determinationOf,
+  determinationsMark,
   type FindingAsked,
   type FindingRefused,
   judgeFinding,
@@ -307,6 +308,29 @@ export const Cases = casesObject({
       assert.deepEqual(await marked(third), [true, false]);
       await w.done("ann", withdrawLine, { line: alone, reason: "It was read wrong." });
       assert.deepEqual(await marked(third), [true, false]);
+      // Nor, by a record that he can't see, that the office is outside all of a body which came to be read as the one that
+      // made the policy.
+      const [quay, pier] = [await entity(w, "office", "Port Quay"), await entity(w, "office", "The Pier")];
+      const last = await norm(w, "LP 606", undefined, quay);
+      await line({}, quay);
+      const letter = await bring(w, "The board is outside the pier's rules.", { limitedTo: [DUES] });
+      await w.done("ann", recordOutside, {
+        ...{ of: { allOf: pier, kinds: ["policy"] }, body: office, from: null, to: null, reason: "It says so." },
+        cites: { document: letter.document, extent: paragraph(0) },
+      } as never);
+      const fourth = await determined(w, { event: act, office, findings: [asked], norms: [{ ...last }] });
+      const binds = async () => (await held(w, fourth)).norms[0]?.binds?.answer;
+      assert.deepEqual([await binds(), await marked(fourth)], ["binds", [false, false]]);
+      const corrects = () => w.done("ann", correctOffice, { office: pier, to: quay });
+      await corrects();
+      assert.deepEqual([await binds(), await marked(fourth)], ["benchmark", [true, false]]);
+      // canon:4v8k5m — A held check is void as soon as anything it covered changes
+      const mark = () => determinationsMark(determinationsOf(w), [fourth as never]);
+      const before = mark();
+      await w.done("ann", confirmOffices, { offices: [pier] });
+      await corrects();
+      assert.equal(await binds(), "benchmark");
+      assert.notDeepEqual(mark(), before, "it bound the office for a while");
     },
 
   // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
@@ -586,13 +610,23 @@ export const Cases = casesObject({
     };
     const paper = async (words: string) => (await bring(w, words)).document as string;
     // The day of the board's meeting, by which it adopted one; what an adoption of another cites; and both ends of a third.
-    const [met, cited, both] = [
+    const [met, sat, cited, both] = [
       await paper("The board met."),
+      await paper("The city's council met."),
       await paper("LP 303."),
       await paper("From 2020 to 2030."),
     ];
     const [byEvent, byPaper] = [await norm(w, "LP 202"), await norm(w, "LP 303")];
     await adopts(w, byEvent, office, { event: (await eventOn(w, met, "2020-06-05")).id });
+    // And the day by which a body that the office is part of adopted one.
+    const [city, byCity] = [await entity(w, "body", "Port Ellery"), await norm(w, "LP 606")];
+    const list = { document: await paper("Offices of the city: the board."), extent: paragraph(0) };
+    await w.done("ann", recordLine, {
+      ...{ kind: "part_of", from: office, to: city, role: null, capacity: null, title: null },
+      valid: { valid: { from: "2010-01-01", to: "2030-12-31", precision: "day", zone: "America/Halifax" } },
+      basis: { passage: list },
+    } as never);
+    await adopts(w, byCity, city, { event: (await eventOn(w, sat, "2020-06-05")).id });
     const held = await eventOn(w, cited, "2020-06-05");
     await w.done("ann", attest, {
       event: held.id,
@@ -605,6 +639,7 @@ export const Cases = casesObject({
     const bounded = await begins(w, "LP 404", (await eventOn(w, both, "2020-06-05")).id, both);
     for (const [one, document, was, now] of [
       [byEvent, met, ["in_force", "binds"], ["in_force", "undetermined"]],
+      [byCity, sat, ["in_force", "binds"], ["in_force", "undetermined"]],
       [byPaper, cited, ["in_force", "binds"], ["in_force", "undetermined"]],
       [bounded, both, ["in_force", "undetermined"], ["undetermined", "undetermined"]],
     ] as const) {

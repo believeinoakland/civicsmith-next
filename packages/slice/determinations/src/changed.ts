@@ -5,11 +5,11 @@
 // may hear it.
 import { canonicalJson, type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type BindingPosition, bindingChangesSeen } from "@civicsmith/substrate-norm-binding";
+import { type BindingPosition, bindingChangesSeen, outsideAll } from "@civicsmith/substrate-norm-binding";
 import { type NormsPosition, normChangesSeen } from "@civicsmith/substrate-norms";
 import { eventMovesSeen } from "@civicsmith/substrate-time";
 import { heardOf, hearsLine as hearsLineOf, type Upward, upwardOf } from "./above.ts";
-import { bodiesOf, isAnySince, readSince, turnedAbove, unsteadyBodies } from "./bodies.ts";
+import { bodiesOf, isAnySince, readSince, turnedSince, unsteadyBodies } from "./bodies.ts";
 import type { Eyes } from "./eyes.ts";
 import type { NormChanges } from "./forms.ts";
 import { goneFacts, isNews } from "./gone.ts";
@@ -25,7 +25,8 @@ import { readAs } from "./values.ts";
  *  part of a body was recorded, withdrawn or shown on another day is told by no feed: it is about the line, and has no
  *  place. That the office came to be read
  *  as another, or a body that the norm was recorded for did, is told by no feed: its place is that of the act, and of
- *  such a body it is about the norm with it, and with the body above the office that the two were compared for. */
+ *  such a body it is about the norm with it, and with the body that the two were compared for: one above the office, or,
+ *  with the record that says so after it, one all of whose norms the office or one above it is outside of. */
 type Change = Entry & { readonly feed: ChangeFeed };
 const FEEDS = ["norms", "incorporations", "bindings", "benchmarks", "dates"] as const satisfies readonly Feed[];
 type ChangeFeed = (typeof FEEDS)[number] | "offices" | "bodies" | "gone" | "lines";
@@ -78,8 +79,10 @@ function turning(
     dates: (thing) => events.has(thing),
     offices: () => true,
     bodies: (thing) => {
-      const [lead = "", , body] = thing.split(" ");
-      return leads.has(lead) && (body === undefined || upward.lines.some(({ to }) => to === body));
+      const [lead = "", , body, fact] = thing.split(" ");
+      return (
+        leads.has(lead) && (body === undefined || fact !== undefined || upward.lines.some(({ to }) => to === body))
+      );
     },
     gone: (thing) => facts.has(thing),
     lines: (thing) => lines.has(thing),
@@ -125,7 +128,8 @@ function hearing(state: State, ctx: CallContext, ever: () => Sinces): (fact: str
         .slice(0, 1)
         .map((one) => ({ ...one, feed })),
     );
-    const hears = heard(state, ctx, recorded.slice(0, 1), () => false).length > 0;
+    const nothing = { hears: () => false, hearsLine: () => false };
+    const hears = heard(state, ctx, recorded.slice(0, 1), nothing).length > 0;
     known.set(fact, hears);
     return hears;
   };
@@ -140,7 +144,7 @@ function heard(
   state: State,
   ctx: CallContext,
   changes: readonly Change[],
-  hearsLine: (line: string) => boolean,
+  { hears, hearsLine }: Readonly<Record<"hears" | "hearsLine", (thing: string) => boolean>>,
 ): readonly Change[] {
   const { norms, bindings, time } = state.given;
   const among = (feeds: readonly ChangeFeed[]) => changes.filter(({ feed }) => feeds.includes(feed));
@@ -185,10 +189,10 @@ function heard(
     ...among(["lines"]).filter(({ thing }) => hearsLine(thing)),
     ...among(["offices"]),
     ...among(["bodies"]).filter(({ thing }) => {
-      const [norm = "", body = "", above] = thing.split(" ");
-      return above === undefined
+      const [norm = "", body = "", compared, fact] = thing.split(" ");
+      return compared === undefined
         ? bodiesOf(state, ctx, norm).some((one) => one.body === body)
-        : holdersOf(state, ctx, norm).includes(body);
+        : (fact === undefined || hears(fact)) && holdersOf(state, ctx, norm).some((one) => one.body === body);
     }),
   ];
 }
@@ -237,22 +241,23 @@ function bearing(eyes: Eyes, kept: DeterminationKept): ReadonlyMap<number, reado
     ];
     const gone = goneOf(state, kept, pin.grounds);
     const isSameUpward = canonicalJson(pin.grounds.upward) === canonicalJson(upward);
-    // A body above, or the one that made the norm, may have been corrected to the other.
-    const isRead = pin.grounds.upward.lines.length > 0 && isAnySince(state, pin.offices.act);
+    // The one that made the norm may have been corrected to a body above, or to one that something here is outside all of.
+    const isRead =
+      isAnySince(state, pin.offices.act) &&
+      (pin.grounds.upward.lines.length > 0 || outsideAll(state.given.bindings, ctx).length > 0);
     if (isStill && isSameUpward && !isRead && left.length === 0 && read.length === 0 && gone.length === 0) continue;
     const now = groundsOf(state, ctx, norm, kept.office);
     const then = opened(pin.grounds, norm.norm, open);
     const by = joined(now, then);
     const turns = turning(state, kept, by, pin.gone);
     const lines = isSameUpward && isStill ? [] : linesMoved(pin.grounds.upward, then, now);
-    const above = new Set(isRead ? then.upward.lines.map(({ to }) => to) : []);
-    const turned = turnedAbove(state, isRead ? holdersOf(state, ctx, norm.norm) : [], above, pin.offices.act).flatMap(
-      (one) =>
-        one.acts.map(
-          (act): Change => ({
-            ...{ feed: "bodies", thing: `${norm.norm} ${one.body} ${one.above}`, position: act, at: "" },
-          }),
-        ),
+    const above = new Set(then.upward.lines.map(({ to }) => to));
+    const holders = () => holdersOf(state, ctx, norm.norm);
+    const turned = turnedSince(eyes, kept.office, above, holders, pin.offices.act).flatMap((one) =>
+      one.acts.map((act): Change => {
+        const thing = [norm.norm, one.body, one.with, ...(one.fact === null ? [] : [one.fact])].join(" ");
+        return { feed: "bodies", thing, position: act, at: "" };
+      }),
     );
     const found = [...turns.find(feeds), ...read, ...turned, ...lines, ...gone.filter(turns.has)].map((change) => ({
       change,
@@ -267,7 +272,7 @@ function bearing(eyes: Eyes, kept: DeterminationKept): ReadonlyMap<number, reado
         state,
         ctx,
         [...again, ...found].map(({ change }) => change),
-        open.hearsLine,
+        open,
       ),
     );
     const bears = new Map(

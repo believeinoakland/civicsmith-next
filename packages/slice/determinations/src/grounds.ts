@@ -9,6 +9,7 @@ import { adoptionsOf, bindingTurnsOn } from "@civicsmith/substrate-norm-binding"
 import { type Norm, type NormId, normOf, overridesAt } from "@civicsmith/substrate-norms";
 import { lineSeenBy } from "@civicsmith/substrate-organisations";
 import { aboveOf, heardOf, type Upward, upwardOf } from "./above.ts";
+import type { Holder } from "./bodies.ts";
 import { actingOn } from "./forces.ts";
 import type { NormKept } from "./kept.ts";
 import { declared, EVER, imposing, lastOf, since, versionOf } from "./moves.ts";
@@ -58,21 +59,22 @@ const NOT_CARRIED: readonly string[] = ["standard", "court", "agency"];
  *  one that incorporates it. */
 // canon:nyrt0k — A policy holds for the whole of the body that issued it, its departments included
 // canon:kbbgga — A law that a body passed and a standard that it adopted hold for its departments too, on the same terms as its policies
-export function holdersOf(state: State, ctx: CallContext, norm: string): readonly string[] {
+export function holdersOf(state: State, ctx: CallContext, norm: string): readonly Holder[] {
   const { norms, bindings } = state.given;
-  const holders = new Set<string>();
+  const holders = new Map<string, Holder>();
+  const add = (body: string, kind: Norm["kind"]) => holders.set(`${kind} ${body}`, { body, kind });
   const leading = new Set([norm as NormId]);
   // Those found on the way are gone through too: a set gives what is added to it while it is read.
   for (const id of leading) {
     const its = normOf(norms, ctx, id);
     if (!its.ok) continue;
     const { kind, issuer } = its.value;
-    if ("entity" in issuer && !NOT_CARRIED.includes(kind)) holders.add(issuer.entity);
+    if ("entity" in issuer && !NOT_CARRIED.includes(kind)) add(issuer.entity, kind);
     const adopted = kind === "court" || kind === "agency" ? null : adoptionsOf(bindings, ctx, id);
-    for (const { adoption } of adopted?.ok ? adopted.value : []) holders.add(adoption.body);
+    for (const { adoption } of adopted?.ok ? adopted.value : []) add(adoption.body, kind);
     for (const { from } of incorporationsOf(state, id, ctx)) leading.add(from.norm);
   }
-  return [...holders];
+  return [...holders.values()];
 }
 /** An override is listed by its owner whether or not it displaces the portion on the day asked. */
 const ANY_DAY = "2000-01-01";
