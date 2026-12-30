@@ -521,10 +521,7 @@ export type GroupingRefused = LegUnknown | LegTwiceGrouped | CuttingLegInGround 
  *  - a passage: on capture, what `slice/content` answers; on connection, the edge (`ConnectedThrough`);
  *  - a law, policy or standard: on capture, its held text; on connection, none;
  *  - a calculation: on capture, its inputs; on connection, none;
- *  - an occurrence of an obligation: on capture, the held text of its rule and its trigger, which takes in the amounts
- *    and the limits by which its event set the duty running (`OccurrenceRead.amounts`): the reading of each and the
- *    capture of its document. Only those count that everybody sees who may read the leg, and with no amount left, or a
- *    limit that is left out or held no more, the trigger can't be told; on connection, none;
+ *  - an occurrence of an obligation: on capture, the held text of its rule and its trigger; on connection, none;
  *  - a derived connection: on capture, none; on connection, its assertion and its weaker end;
  *  - another question, or a finding of a published case or of another team: none on either, since it takes that
  *    finding's strength, which a letter stated on connection can only lower. */

@@ -69,7 +69,7 @@ export const judgeLeg = (async (
   } else target = leg.leg.target;
   const held = leg.as === "cited" ? null : leg.leg;
   const about: readonly Subject[] = "id" in on ? on.about.map((one) => one.subject) : on.about;
-  const earns = await earnsOf(look, target, about, on.limitedTo);
+  const earns = await earnsOf(look, target, about);
   if (leg.as !== "standing") {
     const refused = refusalNow(state, ctx, {
       target,

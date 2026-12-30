@@ -160,9 +160,6 @@ export function limitOf(state: State, target: LegTarget, startedBy: Id<string> |
   };
   return own === "purged" ? own : targetLimit(state.given.held, both);
 }
-/** To whom a document is limited. */
-export const documentLimit = (state: State, document: Id<string>): TargetLimit =>
-  targetLimit(state.given.held, { kind: "content", document, address: "" } as unknown as LegTarget);
 /** Whether everybody who may see a question may see a thing: a question limited to several projects is seen by the
  *  members of each. */
 // canon:wtjztg — The evidence stays shared, with named exceptions

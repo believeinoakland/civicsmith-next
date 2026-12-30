@@ -30,19 +30,13 @@ export type LegRead = {
 
 /** What of a leg read is enough to tell what it comes from. */
 export type LegTraced = Pick<LegRead, "held"> & {
-  readonly earns: Pick<Earns, "now" | "rows" | "allRows" | "startedBy">;
+  readonly earns: Pick<Earns, "now" | "rows" | "startedBy">;
   readonly facts: Pick<LegFacts, "inherits">;
 };
 
 /** Reads a leg: what it earns, what became of what it names, and so the facts it is graded by. */
-export async function readLeg(
-  look: Look,
-  held: HeldLeg,
-  about: readonly Subject[],
-  limitedTo: readonly Id<string>[] | null,
-  asked: For,
-): Promise<LegRead> {
-  const earns = await earnsOf(look, held.target, about, limitedTo);
+export async function readLeg(look: Look, held: HeldLeg, about: readonly Subject[], asked: For): Promise<LegRead> {
+  const earns = await earnsOf(look, held.target, about);
   const conditions = raisedOn(look.state, held, earns.now, earns.occurrence);
   return { held, earns, facts: factsOf(look, held, earns, asked), conditions };
 }
@@ -185,7 +179,7 @@ function documentsUnder(
   if (target.kind === "content")
     return { documents: parseId(OBSERVATION_ID, target.document).ok ? [] : [target.document], whole: true };
   const isText = target.kind === "standard" || target.kind === "occurrence";
-  return { documents: isText ? earns.rows.filter((row) => row !== earns.startedBy) : [], whole: earns.allRows };
+  return { documents: isText ? earns.rows.filter((row) => row !== earns.startedBy) : [], whole: true };
 }
 
 /** The level at which whoever stands behind a leg is credited. Where a source is withheld and nobody vouches for them,
