@@ -48,7 +48,9 @@ const period = (doc: string, start: string | null, end: string | null) => ({
 });
 
 const bound = (w: World, n: Norm, body: string, date: string) => {
-  const { removed, ...answered } = value(binds(w.bindings, w.ctx.ann, { norm: n.id, body: body as never, date }));
+  const { removed, ...answered } = value(
+    binds(w.bindings, w.ctx.ann, { path: null, norm: n.id, body: body as never, date }),
+  );
   assert.deepEqual(removed, []);
   return answered;
 };
@@ -136,7 +138,8 @@ export const Cases = casesObject({
       });
       const law = await norm(w, { period: period(doc, "2020-01-01", "2030-12-31") }, doc);
       for (const { id } of [policy, law]) {
-        const answer = () => value(binds(w.bindings, w.ctx.ann, { norm: id, body: board, date: "2022-01-01" }));
+        const answer = () =>
+          value(binds(w.bindings, w.ctx.ann, { path: null, norm: id, body: board, date: "2022-01-01" }));
         const declared = await wrote(w, declareBenchmark, { norm: id, body: board, reason: "Compared against it." });
         assert.deepEqual(answer(), { answer: "benchmark", restsOn: [{ benchmark: declared.id }], removed: [] });
         await wrote(w, withdrawBinding, { fact: declared.id, reason: "No longer compared." });
@@ -158,6 +161,7 @@ export const Cases = casesObject({
       );
       const resolution = await norm(w, { issuer: { entity: board }, citation: "Harbour notice 2" }, actDoc);
       const adoption = await wrote(w, recordAdoption, {
+        takes: { whole: true },
         norm: code.id,
         body: null,
         act: { norm: resolution.id },
@@ -176,6 +180,7 @@ export const Cases = casesObject({
       assert.equal(later.answer === "undetermined" && later.why, "not_recorded");
       const undated = await event(w, null, "vote");
       const second = await wrote(w, recordAdoption, {
+        takes: { whole: true },
         norm: code.id,
         body: null,
         act: { norm: resolution.id },
@@ -202,6 +207,7 @@ export const Cases = casesObject({
     const code = await norm(w, { kind: "standard", citation: "MHS 100", detail: {} });
     const vote = await attestedEvent(w, actDoc, "2025-01-01", "vote");
     const adopting = {
+      takes: { whole: true },
       norm: code.id,
       body: board,
       act: { event: vote.id },
@@ -241,6 +247,7 @@ export const Cases = casesObject({
     );
     const vote = await attestedEvent(w, actDoc, "2025-01-01", "vote");
     const adoption = await wrote(w, recordAdoption, {
+      takes: { whole: true },
       norm: code.id,
       body: board,
       act: { event: vote.id },
@@ -270,6 +277,7 @@ export const Cases = casesObject({
     const code = await standard("MHS 100");
     const by = await event(w, { value: "../2020-06-01", precision: "edtf", zone: "America/Halifax" } as never, "vote");
     await wrote(w, recordAdoption, {
+      takes: { whole: true },
       norm: code.id,
       body: null,
       act: { norm: bylaw.id },
@@ -303,6 +311,7 @@ export const Cases = casesObject({
       lawDoc,
     );
     const imposed = await wrote(w, recordImposition, {
+      takes: { whole: true },
       norm: code.id,
       body: board,
       by: { norm: law.id, path: null },
@@ -352,14 +361,14 @@ export const Cases = casesObject({
     const board = await entity(w);
     const n = await norm(w);
     refusedWith(
-      binds(w.bindings, w.ctx.ann, { norm: "STD-2026-9999" as never, body: board, date: "2025-01-01" }),
+      binds(w.bindings, w.ctx.ann, { path: null, norm: "STD-2026-9999" as never, body: board, date: "2025-01-01" }),
       "norm_unknown",
     );
     refusedWith(
-      binds(w.bindings, w.ctx.ann, { norm: n.id, body: "ENT-2026-9999" as never, date: "2025-01-01" }),
+      binds(w.bindings, w.ctx.ann, { path: null, norm: n.id, body: "ENT-2026-9999" as never, date: "2025-01-01" }),
       "entity_unknown",
     );
-    refusedWith(binds(w.bindings, w.ctx.ann, { norm: n.id, body: board, date: "soon" }), "date_malformed");
+    refusedWith(binds(w.bindings, w.ctx.ann, { path: null, norm: n.id, body: board, date: "soon" }), "date_malformed");
     const answered = value(await act(w, bindsAt, { norm: n.id, body: board, date: "2025-01-01" }, w.ctx.assistant));
     assert.equal(answered.answer, "undetermined");
     refusedWith(await act(w, bindsAt, { norm: n.id, body: board }), "arguments_malformed");
@@ -381,6 +390,7 @@ export const Cases = casesObject({
         actDoc,
       );
       const adoption = await wrote(w, recordAdoption, {
+        takes: { whole: true },
         norm: code.id,
         body: null,
         act: { norm: resolution.id },
@@ -390,6 +400,7 @@ export const Cases = casesObject({
         reason: "Adopted.",
       });
       const imposition = await wrote(w, recordImposition, {
+        takes: { whole: true },
         norm: code.id,
         body: board,
         by: { norm: resolution.id, path: null },
@@ -454,6 +465,7 @@ export const Cases = casesObject({
       hidden,
     );
     await wrote(w, recordAdoption, {
+      takes: { whole: true },
       norm: code.id,
       body: null,
       act: { norm: policy.id },
@@ -477,6 +489,7 @@ export const Cases = casesObject({
     await wrote(w, withdrawBinding, { fact: first.adoption.id, reason: "Recorded in error." });
     assert.deepEqual(value(adoptionsOf(w.bindings, w.ctx.ann, code.id)), []);
     await wrote(w, recordAdoption, {
+      takes: { whole: true },
       norm: code.id,
       body: null,
       act: { norm: policy.id },
@@ -486,7 +499,7 @@ export const Cases = casesObject({
       reason: "Adopted by the confidential order.",
     });
     assert.equal(bound(w, code, board, "2025-06-01").answer, "binds");
-    const toBo = value(binds(w.bindings, w.ctx.bo, { norm: code.id, body: board, date: "2025-06-01" }));
+    const toBo = value(binds(w.bindings, w.ctx.bo, { path: null, norm: code.id, body: board, date: "2025-06-01" }));
     assert.deepEqual(toBo, {
       answer: "undetermined",
       why: "not_recorded",
@@ -528,6 +541,7 @@ export const Cases = casesObject({
     const [cites] = untold.held.state === "text" ? untold.held.text : [];
     const undated = await event(w, null, "vote");
     const adoption = await wrote(w, recordAdoption, {
+      takes: { whole: true },
       norm: ended.id,
       body: null,
       act: { norm: untold.id },
@@ -536,7 +550,14 @@ export const Cases = casesObject({
       detail: null,
       reason: "Adopted at a meeting not yet dated.",
     });
-    const imposed = { norm: ended.id, body: board, by: { norm: untold.id, path: null }, cites, reason: "It says so." };
+    const imposed = {
+      takes: { whole: true },
+      norm: ended.id,
+      body: board,
+      by: { norm: untold.id, path: null },
+      cites,
+      reason: "It says so.",
+    };
     const imposition = await wrote(w, recordImposition, imposed);
     const relation = await takesIn(w, untold, ended);
     assert.deepEqual(bound(w, ended, board, "2022-01-01"), {
@@ -606,11 +627,19 @@ export const Cases = casesObject({
     const law = await norm(w, its, doc);
     const [cites, reason] = [whole(doc), "It says so."];
     const by = { norm: law.id, path: null };
-    const imposed = await wrote(w, recordImposition, { norm: far.id, body: board, by, cites, reason });
+    const imposed = await wrote(w, recordImposition, {
+      takes: { whole: true },
+      norm: far.id,
+      body: board,
+      by,
+      cites,
+      reason,
+    });
     const { id: start } = await attestedEvent(w, doc, "2024-02-01");
     const { id: vote } = await attestedEvent(w, doc, "2024-01-10", "vote");
     const adopted = (norm: Norm, body: string) =>
       wrote(w, recordAdoption, {
+        takes: { whole: true },
         norm: norm.id,
         body,
         act: { event: vote },
@@ -625,7 +654,7 @@ export const Cases = casesObject({
       value(bindingTurnsOn(w.bindings, w.ctx.ann, asked.id, (body) => bodies.includes(body), []));
     type Ids = readonly string[];
     type Fact = { readonly id: string; readonly body: string; readonly imposed?: true };
-    const on = ({ id }: Norm, facts: readonly Fact[] = [], laws: Ids = [], events: Ids = []) => ({
+    const on = ({ id }: Norm, takenBy: Norm, facts: readonly Fact[] = [], laws: Ids = [], events: Ids = []) => ({
       norm: id,
       facts: facts.map(({ id: fact, body, imposed: is }) => ({
         ...{ fact, is: is === undefined ? "adoption" : "imposition", body, allOf: null, document: doc },
@@ -637,23 +666,26 @@ export const Cases = casesObject({
         ...["2009-12-31", "2010-01-01", "2030-12-31", "2031-01-01"],
       ],
       laws,
+      // No portion of any is held, so each says it by the whole.
+      provisions: [...laws, takenBy.id].map((by) => ({ norm: by, path: null })),
       events,
+      reversals: [],
     });
-    const boards = [on(near, [own], [], [start, vote]), on(far, [{ ...imposed, imposed: true }], [law.id])];
-    assert.deepEqual(turns(board), [on(asked), ...boards]);
-    const adoptedElsewhere = on(asked, [elsewhere], [], [start, vote]);
-    assert.deepEqual(turns(other), [adoptedElsewhere, on(near), on(far)]);
+    const boards = [on(near, far, [own], [], [start, vote]), on(far, asked, [{ ...imposed, imposed: true }], [law.id])];
+    assert.deepEqual(turns(board), [on(asked, near), ...boards]);
+    const adoptedElsewhere = on(asked, near, [elsewhere], [], [start, vote]);
+    assert.deepEqual(turns(other), [adoptedElsewhere, on(near, far), on(far, asked)]);
     assert.deepEqual(turns(board, other), [adoptedElsewhere, ...boards]);
 
     // By the adoption alone, by the imposition alone, and by neither.
     const without = (...left: Ids) => {
-      const ask = { norm: asked.id, body: board, date: "2024-06-03" };
+      const ask = { path: null, norm: asked.id, body: board, date: "2024-06-03" };
       return value(bindsWithout(w.bindings, w.ctx.ann, ask, new Set(left))).answer;
     };
     assert.deepEqual([without(), without(own.id), without(vote), without(law.id)], Array(4).fill("binds"));
     for (const left of [[own.id, imposed.id], [vote, law.id], [near.id]]) assert.notEqual(without(...left), "binds");
     await wrote(w, withdrawBinding, { fact: elsewhere.id, reason });
-    assert.deepEqual(turns(board, other), [on(asked), ...boards]);
+    assert.deepEqual(turns(board, other), [on(asked, near), ...boards]);
 
     const [away, astray] = [await entity(w), await entity(w)];
     await wrote(w, declareBenchmark, { norm: asked.id, body: away, reason });
@@ -686,10 +718,24 @@ export const Cases = casesObject({
       const law = await of({ kind: "statute", citation: "Harbour Act s. 4", issuer: { entity: former } }, letter);
       const [adopted, imposed, compared] = [await standard("MHS 1"), await standard("MHS 2"), await standard("MHS 3")];
       const [cites, reason] = [whole(letter), "It says so."];
-      const adopting = { act: { norm: law.id }, cites, from: { date: "2025-01-01" }, detail: null, reason };
+      const adopting = {
+        takes: { whole: true },
+        act: { norm: law.id },
+        cites,
+        from: { date: "2025-01-01" },
+        detail: null,
+        reason,
+      };
       const own = await wrote(w, recordAdoption, { norm: adopted.id, body: null, ...adopting });
       const by = { norm: law.id, path: null };
-      const its = await wrote(w, recordImposition, { norm: imposed.id, body: former, by, cites, reason });
+      const its = await wrote(w, recordImposition, {
+        takes: { whole: true },
+        norm: imposed.id,
+        body: former,
+        by,
+        cites,
+        reason,
+      });
       await wrote(w, declareBenchmark, { norm: compared.id, body: former, reason });
       const answers = (body: string) =>
         [issued, adopted, imposed, compared].map((one) => bound(w, one, body, "2026-06-01").answer);
@@ -703,7 +749,7 @@ export const Cases = casesObject({
 
       w.corrected.set(former, office);
       assert.deepEqual([answers(former), answers(office)], [counted, counted]);
-      const ask = { norm: adopted.id, body: office, date: "2026-06-01" };
+      const ask = { path: null, norm: adopted.id, body: office, date: "2026-06-01" };
       for (const left of [own.id, former])
         assert.equal(value(bindsWithout(w.bindings, w.ctx.ann, ask, new Set([left]))).answer, "undetermined");
       const byIssue = { ...ask, norm: issued.id };

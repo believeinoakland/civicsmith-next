@@ -124,13 +124,14 @@ export const PROPOSAL = kept(
     ],
   },
 );
-/** What it proposes, as JSON in the contract's shape, and why it was set aside. A row that is gone was expunged, or its
- *  proposal was taken up while it was open, whose words are then the member's; it is open to nobody. */
+/** What it proposes, as JSON in the contract's shape; why it was set aside; and of one taken up after that, how a member
+ *  did, with what they made of it (`Uptake`). A row that is gone was expunged, or its proposal was taken up while it was
+ *  open, whose words are then the member's; it is open to nobody. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const PROPOSED = kept(
   "proposed",
   (t) => [sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, action TEXT NOT NULL, content TEXT NOT NULL, why TEXT)`],
-  { key: ["proposal"] },
+  { key: ["proposal"], migrations: [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN made TEXT`] }] },
 );
 /** The feed: the place of each act in what others read. */
 export const FEED = table(

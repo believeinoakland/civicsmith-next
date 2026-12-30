@@ -27,10 +27,10 @@ import {
   wrote,
 } from "./support.ts";
 
-/** A body's adopting ordinance, its issuer the body, its text a fresh document. */
+/** A body's adopting resolution, its issuer the body, its text a fresh document, and each cited as one of its own. */
 async function ordinance(w: World, body: string) {
   const doc = captured(w);
-  return { act: await norm(w, { issuer: { entity: body } }, doc), doc };
+  return { act: await norm(w, { issuer: { entity: body }, citation: `Resolution of ${doc}` }, doc), doc };
 }
 
 /** Records the act's adoption of the standard's edition from the start given. */
@@ -42,6 +42,7 @@ function adopt(
   edition = (code.detail as { edition: string }).edition,
 ) {
   return wrote(w, recordAdoption, {
+    takes: { whole: true },
     norm: code.id,
     body: null,
     act: { norm: by.act.id },
@@ -159,6 +160,7 @@ export const Cases = casesObject({
     const attestation = { testimony: { basis: "I was there.", date: "2024-02-01" } };
     await wrote(w, attest, { event: voted.id, attestation });
     await wrote(w, recordAdoption, {
+      takes: { whole: true },
       ...{ norm: later.id, body: board, act: { event: voted.id }, cites: page(letter, 0) },
       ...{ from: { date: "2024-03-01" }, reason: "The board voted it in." },
       detail: { edition: "2023", localAmendments: [], mode: "by_reference" },
@@ -321,6 +323,7 @@ export const Cases = casesObject({
     const code = await standard(w);
     const meeting = await attestedEvent(w, minutes, "2022-01-01", "meeting", [board]);
     const adopted = await wrote(w, recordAdoption, {
+      takes: { whole: true },
       norm: code.id,
       body: board,
       act: { event: meeting.id },
@@ -337,6 +340,7 @@ export const Cases = casesObject({
     );
     refusedWith(
       await act(w, recordAdoption, {
+        takes: { whole: true },
         norm: code.id,
         body: board,
         act: { event: meeting.id },

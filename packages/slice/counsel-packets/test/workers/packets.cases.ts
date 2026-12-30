@@ -79,7 +79,14 @@ async function judgedBy(w: World, one: OneOfEach, words: string) {
   const through = new Date(w.clock.now()).toISOString().slice(0, 10);
   await w.done("ann", recordKnownThrough, { norm, through, source: cites, reason: "It was read that day." });
   const by = { norm, path: null };
-  await w.done("ann", recordImposition, { norm, body: one.office, by, cites, reason: "It names the office." });
+  await w.done("ann", recordImposition, {
+    takes: { whole: true },
+    norm,
+    body: one.office,
+    by,
+    cites,
+    reason: "It names the office.",
+  });
   const findings = [{ from: "held", ...HELD, finding: one.question }] as const;
   return judged(w, { event: one.event, office: one.office, findings, rule: { norm, document } }, "noncompliant");
 }

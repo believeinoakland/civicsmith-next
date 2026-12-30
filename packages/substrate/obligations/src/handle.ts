@@ -229,10 +229,10 @@ export const startedBy: typeof C.startedBy = (obligations, ctx, source, item, as
   startedByRun(ObligationsState.of(obligations).serve(), ctx, source, item, asOf);
 
 export const normEnded: typeof C.normEnded = (obligations, ctx, norm, due, today) =>
-  forceReader(ObligationsState.of(obligations).serve(), ctx, { source: { kind: "norm", norm, path: null } }).ended(
-    due,
-    today,
-  );
+  forceReader(ObligationsState.of(obligations).serve(), ctx, {
+    source: { kind: "norm", norm, path: null },
+    obligor: null,
+  }).ended(due, today);
 
 export const dutyEnded: typeof C.dutyEnded = (obligations, ctx, obligation, today) =>
   dutyEndedRead(ObligationsState.of(obligations).serve(), ctx, obligation, today);

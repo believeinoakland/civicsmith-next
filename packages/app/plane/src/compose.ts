@@ -752,6 +752,7 @@ import {
   type PartsReader,
   registerCommitmentsReader,
   startNormBinding,
+  takenBackBy,
 } from "@civicsmith/substrate-norm-binding";
 import {
   inForceResolver,
@@ -1682,6 +1683,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       norms,
       entities,
       time,
+      takenBackBy: takenBackBy(time, dimensions),
       partsOf,
       readAs: (body) => officeReadAs(organisations, body),
     }),

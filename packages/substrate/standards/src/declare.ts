@@ -127,6 +127,7 @@ export const parseIncorporate = parser<Args<typeof C.incorporate>>({
   law: "any",
   standard: "text",
   edition: "text",
+  takes: "any",
   cites: "any",
   reason: "text",
 });

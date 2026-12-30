@@ -32,7 +32,7 @@ import {
 } from "@civicsmith/substrate-obligations";
 import { dateGiven, eventListed } from "@civicsmith/substrate-time";
 import { boundOver, type Span, turnsOn } from "./bound.ts";
-import { endedStated } from "./ended.ts";
+import { endedStated, endOwn } from "./ended.ts";
 import type { At } from "./legs.ts";
 import type { Making, Stated } from "./making.ts";
 import { measuredPin } from "./measured.ts";
@@ -56,6 +56,7 @@ import {
   UNTOLD_HERE,
   WITHDRAWN,
 } from "./said.ts";
+import { ownSight } from "./seen.ts";
 import type { State } from "./state.ts";
 import { accessOf, passagesOnly } from "./unfree.ts";
 import { asJson } from "./values.ts";
@@ -187,7 +188,8 @@ const spansOf = (making: Making, { offices, acted }: Acts): readonly Span[] | nu
   if (offices.length !== 1 || acted === null || acted.length === 0) return null;
   return acted.flatMap(({ shownBy }) => shownBy).filter((one) => !making.mayGo(one)).length > 0 ? null : acted;
 };
-/** Whether a standard binds the body measured against it. The body is the office whose act the case's determinations on
+/** Whether a standard, or the portion of it that the leg is on, binds the body measured against it: a part of it may be all
+ *  that was taken in. The body is the office whose act the case's determinations on
  *  this finding are of, where they name one alone; the one of them that the question is about, where they name several; and
  *  where there is none, the one the question is about, if that is one alone. Nothing else in the record says which one a
  *  leg measures. It is asked on the days of those acts where they are of this one office and what may go gives them, and
@@ -199,7 +201,7 @@ const spansOf = (making: Making, { offices, acted }: Acts): readonly Span[] | nu
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function bindingStated(
   making: Making,
-  norm: Of<"standard">["norm"],
+  { norm, portion }: Pick<Of<"standard">, "norm" | "portion">,
   at: At,
   acts: Acts,
 ): StandardBinding | null {
@@ -219,7 +221,7 @@ export function bindingStated(
   if (body === undefined || bodies.length > 1)
     return { answer: "undetermined", ...(isSeveral ? BODIES_SEVERAL : BODY_UNTOLD) };
   const day = dayOf(making);
-  const ask = { norm, body: body.id };
+  const ask = { norm, path: portion, body: body.id };
   const bound = binds(given.bindings, making.ctx, { ...ask, date: day });
   const leads = turnsOn(making.state, ask);
   const pin = leads === null ? null : measuredPin(making.state, making.project, norm, body.id, leads);
@@ -275,9 +277,9 @@ const forceLeft = (read: Obligation["inForce"]): readonly RemovedNote[] =>
 
 // ---- an occurrence ----
 
-/** One occurrence of an obligation, read as of the instant the case is prepared. One whose law or order ended first never
- *  fell due: no day is given of it, as of one whose event was canceled, and that it ended is said with what shows it. One
- *  that was excused keeps the day it was due. */
+/** One occurrence of an obligation, read as of the instant the case is prepared. One whose law or order ended first, by
+ *  what is open to all the project, never fell due: no day is given of it, as of one whose event was canceled, and that it
+ *  ended is said with what shows it. One that was excused keeps the day it was due. */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
 export async function occurrenceStated(
@@ -306,18 +308,18 @@ export async function occurrenceStated(
   );
   const [owedBy, owedTo] = [labelOf(making, obligor), obligee === null ? null : labelOf(making, obligee)];
   if (heldIn === null || owedBy === null || (owedTo === null && obligee !== null)) return null;
-  const { sourceEnded } = derivation;
-  derivedPinned(making, target, at, sourceEnded !== undefined);
+  const duty = held.withdrawn === null ? performance.act : `${performance.act} (${WITHDRAWN})`;
+  const own = await endOwn(making, target, at, asOf, read.value.occurrence, { source: held.fields.source, duty });
+  derivedPinned(making, target, at, own !== null);
   if (by.kind === "event") making.eventsBehind.add(by.ref);
   if (match?.event != null) making.eventsBehind.add(match.event);
-  const ended =
-    sourceEnded === undefined ? {} : await endedStated(making, target, at, asOf, sourceEnded, held.fields.source);
+  const ended = own === null ? {} : endedStated(making, at, own, held.fields.source);
   // An uncertain day, between several, is no one day.
   return {
-    duty: held.withdrawn === null ? performance.act : `${performance.act} (${WITHDRAWN})`,
+    duty,
     owedBy,
     owedTo,
-    due: sourceEnded === undefined && "due" in due && !("candidates" in due.due) ? due.due : null,
+    due: own === null && "due" in due && !("candidates" in due.due) ? due.due : null,
     heldIn,
     ...ended,
   };
@@ -433,17 +435,18 @@ function derivedPinned(
 }
 /** A mark over all that a case states of a connection or an occurrence that can be told at once: another once it is
  *  derived no more, rests on other documents, or its duty or its event reads otherwise, or, of a duty said to have ended
- *  (`ended`), on what day; `null` where that can't be told. It is made under the project's secret: days are few, and
- *  could be tried against a plain digest. What went of it with a letter's old file is no part of it: that is one call's. */
+ *  (`ended`), on what day, by what is open to all the project; `null` where that can't be told. It is made under the
+ *  project's secret: days are few, and could be tried against a plain digest. What went of it with a letter's old file is
+ *  no part of it: that is one call's. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 export function derivedMark(
   state: State,
-  project: string,
+  project: Id<string>,
   { target, ended }: { readonly target: Of<"derived_connection" | "occurrence">; readonly ended: boolean },
 ): Sha256Hex | null {
   const { given } = state;
-  const whole = given.whole();
+  const [whole, own] = [given.whole(), ownSight(state, project)];
   const today = instantAt(given.clock.now(), "second").slice(0, 10);
   const marked = (value: unknown) => state.under(project, `derived ${canonicalJson(asJson(value))}`);
   const dutyStands = (id: string) => {
@@ -452,7 +455,7 @@ export function derivedMark(
   };
   if (target.kind === "occurrence") {
     const { obligation } = target;
-    return marked([dutyStands(obligation), ended ? dutyEnded(given.obligations, whole, obligation, today) : null]);
+    return marked([dutyStands(obligation), ended ? dutyEnded(given.obligations, own, obligation, today) : null]);
   }
   const read = connectionBehind(given.evidencing, whole, target);
   if (!read.ok) return read.code === "connection_underived" ? marked(null) : null;

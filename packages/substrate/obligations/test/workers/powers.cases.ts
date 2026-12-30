@@ -383,7 +383,8 @@ export const Cases = casesObject({
     const clerk = await entity(w);
     const target = await inForceNorm(w, { citation: "Harbour notice 11" });
     await portion(w, target, "2");
-    const order = await inForceNorm(w, { kind: "policy", citation: "HSO 4/21" });
+    // The office's own order, which binds it.
+    const order = await inForceNorm(w, { kind: "policy", citation: "HSO 4/21", issuer: { entity: clerk } });
     await portion(w, order, "1");
     const power = await declared(
       w,

@@ -102,6 +102,7 @@ export const Cases = casesObject({
         w,
         recordAdoption,
         {
+          takes: { whole: true },
           norm: n.id,
           body: null,
           act: { norm: resolution.id },

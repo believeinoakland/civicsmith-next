@@ -3,10 +3,11 @@
 
 import type { DateTime } from "@civicsmith/found-civil-time";
 import { isCalendarDate, parseEdtf } from "@civicsmith/found-civil-time";
-import { type Passage, passageWithin, readExtent } from "@civicsmith/found-passages";
+import { type Passage, parsePortionPath, passageWithin, readExtent } from "@civicsmith/found-passages";
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import type { AsJson, CitedPassage, DocumentId } from "@civicsmith/substrate-entities";
+import type { PartTaken } from "../contract.ts";
 
 type Loose = { readonly [key: string]: unknown };
 export const isObject = (value: unknown): value is Loose =>
@@ -59,6 +60,17 @@ export function passage(value: unknown): CitedPassage | null {
   const read = readExtent(value.extent);
   if (!read.ok) return null;
   return { document, extent: read.extent } as unknown as CitedPassage;
+}
+
+/** How much of a norm was taken in, from outside, or `null` where that isn't said. */
+// canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+export function partTaken(value: unknown): PartTaken | null {
+  if (!isObject(value)) return null;
+  if (value.whole === true) return keysAre(value, ["whole"]) ? { whole: true } : null;
+  if (value.whole !== false || !keysAre(value, ["whole", "path"])) return null;
+  if (value.path === null) return { whole: false, path: null };
+  const path = parsePortionPath(value.path);
+  return path.ok ? { whole: false, path: path.path } : null;
 }
 
 /** A list of passages from outside, or `null` where it is not a list or any is not a passage. */

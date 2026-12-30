@@ -20,6 +20,7 @@ export const Cases = casesObject({
     const standard = await norm(w, { kind: "standard", citation: "MHS 101" });
     await wrote(w, declareBenchmark, { norm: law.id, body: school, reason: "Compared against it." });
     await wrote(w, recordImposition, {
+      takes: { whole: true },
       norm: standard.id,
       body: board,
       by: { norm: law.id, path: null },
@@ -53,6 +54,7 @@ export const Cases = casesObject({
       );
       const standard = await norm(w, { kind: "standard", citation: "MHS 101" });
       const adoption = await wrote(w, recordAdoption, {
+        takes: { whole: true },
         norm: standard.id,
         body: null,
         act: { norm: order.id },

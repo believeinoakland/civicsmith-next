@@ -290,6 +290,7 @@ export const Cases = casesObject({
       // That the city adopted another's policy is told by a paper that bo can't see, and by the record of the office neither.
       const [league, by] = [await norm(w, "LP 404"), await norm(w, "Resolution 9", undefined, city, DUES)];
       await w.done("ann", recordAdoption, {
+        takes: { whole: true },
         ...{ norm: league.norm, body: null, act: { norm: by.norm }, from: { date: "2020-01-01" }, detail: null },
         ...{ cites: { document: by.document, extent: paragraph(0) }, reason: "The city adopted it." },
       } as never);
@@ -496,6 +497,7 @@ export const Cases = casesObject({
       const adoptedUnseen = async () =>
         (
           await w.done("ann", recordAdoption, {
+            takes: { whole: true },
             ...{ norm: other.norm, body: null, act: { norm: secret.norm }, detail: null },
             ...{ cites: { document: secret.document, extent: paragraph(0) }, from: { date: "2020-01-01" } },
             reason: "The board adopted it behind closed doors.",
@@ -636,6 +638,7 @@ export const Cases = casesObject({
       attestation: { testimony: { basis: "I was there.", date: day("2020-06-05") } },
     } as never);
     await w.done("ann", recordAdoption, {
+      takes: { whole: true },
       ...{ norm: byPaper.norm, body: office, act: { event: held.id }, detail: null, reason: "The board adopted it." },
       ...{ cites: { document: cited, extent: paragraph(0) }, from: { date: "2020-07-01" } },
     } as never);

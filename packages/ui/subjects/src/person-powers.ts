@@ -22,7 +22,7 @@ import {
   type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { forceSaid } from "./due-working.ts";
+import { displacedBy, forceSaid } from "./due-working.ts";
 import { OPS } from "./ops.ts";
 import {
   after,
@@ -39,7 +39,7 @@ import {
 } from "./parts.ts";
 import { type More, type Part, type PersonView, turning } from "./person-page.ts";
 import { byRule } from "./person-rule.ts";
-import { citations, normIn, provision } from "./standard-page.ts";
+import { citations, normIn, otherRule, provision } from "./standard-page.ts";
 
 const POWERS = 25;
 export type PowersRead = Page<Obligation> & Removed;
@@ -57,9 +57,12 @@ export const askPowers = (
       ...{ after: after(turned), limit },
     }),
     ({ items }) =>
-      citations(items.flatMap(({ fields: { source } }) => ("norm" in source ? [source.norm] : []))) as Readonly<
-        Record<string, Ask<unknown>>
-      >,
+      citations(
+        items.flatMap(({ fields: { source }, inForce }) => [
+          ...("norm" in source ? [source.norm] : []),
+          ...displacedBy(inForce),
+        ]),
+      ) as Readonly<Record<string, Ask<unknown>>>,
   );
 
 // canon:s45pxs — Discretion is followed through the powers an office holds and the events that use them, and patterns across those events are calculations
@@ -88,7 +91,7 @@ export function powersOn({ entity, more, view }: Part): ViewPart {
                       "norm" in source
                         ? inLine(normIn({ is: "read", value: read }, source.norm), provision(source.path))
                         : null,
-                      forceSaid(inForce),
+                      forceSaid(inForce, (norm) => otherRule({ is: "read", value: read }, norm)),
                       uses === null ? null : said({ key: "screen.person.power-used", values: { count: String(uses) } }),
                     ],
                     says: removedSaid(usesRemoved, liking.language),

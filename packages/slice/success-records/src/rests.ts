@@ -17,6 +17,7 @@ import {
   daysToAsk,
 } from "@civicsmith/substrate-norm-binding";
 import {
+  inForce,
   inForceTurns,
   type Norm,
   type NormId,
@@ -92,9 +93,10 @@ function daysAt(
   norm: NormId,
   portion: NormShown["portion"],
   span: Span,
+  asRule: boolean,
 ): readonly string[] {
   if (span === null) return [];
-  const turns = span.first === span.last ? null : inForceTurns(norms, whole(), { norm, path: portion });
+  const turns = span.first === span.last ? null : inForceTurns(norms, whole(), { norm, path: portion, asRule });
   return daysToAsk(span, turns?.ok ? [turns.value] : []);
 }
 const standard = (norm: NormId): RestedOn => ({ kind: "standard", norm, portion: null });
@@ -123,18 +125,19 @@ const LAWS: readonly Norm["kind"][] = ["statute", "regulation", "ordinance"];
 /** All that says whether a version was in force on the days of an act: what it states itself; each relation by which
  *  another norm begins, changes or ends it, or, of a portion, one that holds it or lies in it; each record that it was
  *  known in force through a later day; and, past the day its copy is current through, the later versions of its
- *  instrument. */
+ *  instrument. `asRule`: something is judged by the whole, so what was done to any portion counts (`InForceAsk`). */
 function versionRests(
   state: State,
   norm: NormId,
   portion: NormShown["portion"],
   span: Span,
+  asRule = false,
 ): readonly RestedOn[] | null {
   const { given } = state;
   const { norms } = given;
   const whole = given.whole();
   const [read, relations] = [normOf(norms, whole, norm), relationsAt(norms, whole, norm, "temporal")];
-  const on = daysAt(state, norm, portion, span).map((date) => versionInForce(norms, whole, { norm, date }));
+  const on = daysAt(state, norm, portion, span, asRule).map((date) => versionInForce(norms, whole, { norm, date }));
   if (!read.ok || !relations.ok) return null;
   // What was done to section 5 was done to 5(a) too, and nothing of it to section 6. Where the numbering doesn't say
   // whether one lies in the other it is told, since a paper too many does no harm.
@@ -142,7 +145,7 @@ function versionRests(
   const acting = relations.value.filter(
     ({ to }) =>
       to.norm === norm &&
-      (to.path === null || (portion !== null && portionRelation(portion, to.path, isLaw) !== "apart")),
+      (to.path === null || (portion === null ? asRule : portionRelation(portion, to.path, isLaw) !== "apart")),
   );
   return together([
     statedRests(state, read.value),
@@ -160,7 +163,7 @@ function versionRests(
     ),
   ]);
 }
-/** The same, with each override of the portion that may have displaced it then: one that was over on each day, or itself
+/** The same, with each override of the portion, or of any of a whole `asRule`, that may have displaced it then: one that was over on each day, or itself
  *  out of force, leaves the answer as it would be without it, unless a paper that doesn't count in the project is among
  *  what says so: by what counts there it may have displaced it. */
 // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
@@ -170,12 +173,11 @@ function stoodRests(
   norm: NormId,
   portion: NormShown["portion"],
   span: Span,
+  asRule: boolean,
 ): readonly RestedOn[] | null {
   const { norms, whole } = state.given;
-  const over =
-    portion === null
-      ? []
-      : daysAt(state, norm, portion, span).map((date) => overridesAt(norms, whole(), { norm, path: portion, date }));
+  const dates = portion === null && !asRule ? [] : daysAt(state, norm, portion, span, asRule);
+  const over = dates.map((date) => overridesAt(norms, whole(), { norm, path: portion, date }));
   const bearing = over
     .flatMap((all) => (all.ok ? all.value : []))
     .map(({ override, own, ends }) => {
@@ -193,7 +195,7 @@ function stoodRests(
     });
   return together([
     ...(over.some(({ ok }) => !ok) ? [null] : []),
-    versionRests(state, norm, portion, span),
+    versionRests(state, norm, portion, span, asRule),
     ...bearing,
   ]);
 }
@@ -220,10 +222,10 @@ function forceRests(state: State, of: DeterminationHeld, shown: NormShown, span:
   const named = [...new Set([inForce, ...here].flatMap(leavingOpen))];
   const isIn = (one: NormId): boolean => portion !== null && portionOf(norms, whole(), one, portion).ok;
   return together([
-    stoodRests(state, project, norm, portion, span),
+    stoodRests(state, project, norm, portion, span, portion === null),
     ...named
       .filter((one) => one !== norm)
-      .map((one) => stoodRests(state, project, one, isIn(one) ? portion : null, span)),
+      .map((one) => stoodRests(state, project, one, isIn(one) ? portion : null, span, portion === null)),
   ]);
 }
 
@@ -239,13 +241,38 @@ const factsNamed = (restsOn: readonly BindingBasis[]): readonly string[] =>
     if ("outside" in one) return [one.outside.fact];
     return "incorporatedBy" in one ? factsNamed(one.incorporatedBy.restsOn ?? []) : [];
   });
-/** What puts a norm in force for the office: every norm that takes it in and every law that imposes one, each with what
- *  says when it was in force, and what shows each fact: an adoption, by a body that the office is part of too, an imposition, a reliance, and that one is
+/** The later versions and the corrections of a law, or of an act of adoption, by which it may not say on an act's days what
+ *  it said: each that superseded it, and what its instrument comes to on these days. */
+// canon:9zvv73 — Two versions that both cover a date are answered undetermined, naming both, and the later is not preferred
+function followedBy({ given: { norms, whole } }: State, norm: NormId, days: readonly string[]): readonly NormId[] {
+  const found = new Set<NormId>([norm]);
+  // Those found on the way are gone through too: a set gives what is added to it while it is read.
+  for (const one of found) {
+    const read = normOf(norms, whole(), one);
+    if (read.ok && read.value.supersededBy !== null) found.add(read.value.supersededBy);
+  }
+  for (const date of days) {
+    const read = inForce(norms, whole(), { norm, path: null, date });
+    if (!read.ok) continue;
+    for (const one of [read.value.version ?? [], leavingOpen(read.value)].flat()) found.add(one);
+  }
+  found.delete(norm);
+  return [...found];
+}
+/** What puts a norm in force for the office: every norm that takes it in, every law that imposes one and every act by which
+ *  one was adopted, each with what says when it was in force, and of the section by which it does so what was done to that,
+ *  what displaced it and what followed it; and what shows each fact: an adoption, by a body that the office is part of too, an imposition, a reliance, and that one is
  *  outside. What shows a line by which it is part of another is told with what says how the rule stood (`answersRests`).
  *  An answer that names something found for no body of that id
  *  was made of an office that was corrected since, and what shows it can't be told here. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
-function bindingRests(state: State, office: string, norm: NormShown, span: Span): readonly RestedOn[] | null {
+function bindingRests(
+  state: State,
+  project: Id<string>,
+  office: string,
+  norm: NormShown,
+  span: Span,
+): readonly RestedOn[] | null {
   const { given } = state;
   const { bindings, norms } = given;
   const above = bodiesAbove(bindings, given.whole(), { body: office as EntityId, date: null });
@@ -257,7 +284,7 @@ function bindingRests(state: State, office: string, norm: NormShown, span: Span)
   const { incorporates } = roleKinds(norms);
   const leading = new Set<NormId>(turns.value.map(({ norm: one }) => one));
   return together(
-    turns.value.flatMap(({ norm: by, facts, laws, events }) => {
+    turns.value.flatMap(({ norm: by, facts, laws, provisions, events, reversals }) => {
       const adoptions = adoptionsOf(bindings, given.whole(), by);
       if (!adoptions.ok) return [null];
       const its = adoptions.value.flatMap(({ adoption }) =>
@@ -266,6 +293,12 @@ function bindingRests(state: State, office: string, norm: NormShown, span: Span)
       const taking = relationsAt(norms, given.whole(), by, "referential");
       return [
         ...[by, ...laws].map((one) => versionRests(state, one, null, span)),
+        ...provisions.flatMap(({ norm: one, path }) => [
+          stoodRests(state, project, one, path, span, path === null),
+          ...followedBy(state, one, daysAt(state, one, path, span, path === null)).map((other) =>
+            versionRests(state, other, null, span),
+          ),
+        ]),
         // The norms it takes in are among those told of here, and the passage that does so is its own.
         taking.ok
           ? papers(
@@ -277,6 +310,10 @@ function bindingRests(state: State, office: string, norm: NormShown, span: Span)
         its.flatMap(({ act }) => ("norm" in act ? [standard(act.norm)] : [])),
         papers(...facts),
         ...events.map((event) => eventRests(state, event)),
+        // That a vote was taken back is said by a letter of its own.
+        reversals.flatMap(({ documents }) => documents.map((document) => ({ document }))),
+        // Where the vote that did so enacted the next version, this tells what became of the one before.
+        ...reversals.map(({ next }) => (next === null ? [] : versionRests(state, next, null, span))),
       ];
     }),
   );
@@ -347,7 +384,7 @@ export function determinationRests(
     ...norms.flatMap((norm) => [
       answersRests(state, read, norm),
       inProject(forceRests(state, read, norm, spanOf(state, read, norm))),
-      inProject(bindingRests(state, act.office, norm, spanOf(state, read, norm))),
+      inProject(bindingRests(state, own.project, act.office, norm, spanOf(state, read, norm))),
       norm.questions.map((inquiry) => ({ kind: "inquiry", inquiry }) as const),
       norm.rows.flatMap(({ requires, did }): readonly RestedOn[] => [
         { document: requires.document },

@@ -574,7 +574,8 @@ export type ConnectedThrough = {
 //   norm_superseded                            when the norm that took its place was declared, where the call may see that
 //   obligation_revised, obligation_withdrawn   the obligation's version; its withdrawal
 //   occurrence_moved                           the transition recorded; `null` where none was
-//   stale                                      when it was marked (`staleSince` of `substrate/analysis`)
+//   stale                                      when it became so to this call (`staleSince` of `substrate/analysis` in
+//                                              its own sight); told where that is after the leg cited it
 //   underived                                  `null`: its owner tells that it is so, and not since when
 
 /** What has become of what a leg names, a closed list, each with what the leg then counts for. */
@@ -621,7 +622,7 @@ export type LegConditionCode =
    *  rule and its trigger now earn. One whose event lies outside its duty's limits, as an amount read since says, is
    *  `gone`. */
   | "occurrence_moved"
-  /** An input of the calculation changed: it counts as computed. */
+  /** An input of the calculation changed, by papers that the call may see: it counts as computed. */
   | "stale"
   /** The connection no longer derives: it is undetermined. */
   | "underived";
@@ -637,7 +638,8 @@ export type LegMove = Branded<string, "LegMove">;
  *  stays as it was written, and only a member's act moves it. A leg that counts for nothing or is undetermined says so
  *  in every strength, and each condition is said beside each strength that was read through it. One that would tell of
  *  something the call may not see, such as a later policy, or an amount by which a duty's event lies within its limits or
- *  outside, is left out for that call. */
+ *  outside, is left out for that call; and that a calculation went stale is told to each with the day on which it did
+ *  for them, which its `move` too is made of, so that it may differ from one reader to another. */
 // canon:zj8j2j — The obligation is derived on read from facts about the target
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted

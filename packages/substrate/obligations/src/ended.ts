@@ -2,6 +2,7 @@
 // amended, renumbered, recodified, renewed or superseded has not ended. Practice, a dependency and a recommendation hold no
 // end; and a contract's period, past its end, takes nothing back either: what a clause asks may be due after the term, and a
 // renewal or a termination is an event that the period is read beside. It stands in the derivation.
+import { portionRelation } from "@civicsmith/found-passages";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   inForce,
@@ -61,9 +62,14 @@ function normsOfKind(state: ObligationsState, ctx: CallContext, kind: Norm["kind
   }
 }
 
-/** Whether a relation ends or changes the norm, the whole of it or the portion named. */
-export const actsOn = ({ to }: Relation, norm: NormId, path: NormSource["path"]): boolean =>
-  to.norm === norm && (to.path === null || to.path === path);
+/** The kinds of norm whose sections are numbered apart, so that "5.1" isn't in "5". */
+const LAWS: readonly Norm["kind"][] = ["statute", "regulation", "ordinance"];
+
+/** Whether a relation ends or changes the norm, or a portion of it that has a part in what is named, or may (`null` for the
+ *  whole). */
+export const actsOn = ({ to }: Relation, { id, kind }: Norm, path: NormSource["path"]): boolean =>
+  to.norm === id &&
+  (to.path === null || path === null || portionRelation(to.path, path, LAWS.includes(kind)) !== "apart");
 
 /** Whether the answer is that the end came before the day. An override by another norm is no end. */
 const isPast = ({ answer, reason }: Answer): boolean =>
@@ -96,8 +102,8 @@ export function endReader(
   };
   const isSame = (one: Norm): boolean => canonical(one.instrument) === canonical(all().get(norm)?.instrument);
   const answerOf = (id: NormId, date: string): Answer => {
-    const part = inForce(state.norms, ctx, { norm: id, path, date });
-    const read = part.ok ? part : inForce(state.norms, ctx, { norm: id, path: null, date });
+    const part = inForce(state.norms, ctx, { norm: id, path, date, asRule: true });
+    const read = part.ok ? part : inForce(state.norms, ctx, { norm: id, path: null, date, asRule: true });
     return read.ok ? read.value : { answer: "undetermined", reason: { noVersionDecides: [id] }, version: null };
   };
   const isOver = (day: string): boolean => {
@@ -130,11 +136,13 @@ export function endReader(
   const wentOn = (last: string): boolean => {
     const { repeals } = roleKinds(state.norms);
     const isAfter = (day: string | null): boolean => day === null || day > last;
-    return [...all().values()].some(({ id, period: { start } }) => {
+    return [...all().values()].some((norm) => {
+      const { id, period } = norm;
+      const { start } = period;
       if (start.stated && isAfter(latestOf(start))) return true;
       const relations = relationsAt(state.norms, ctx, id, "temporal");
       return (relations.ok ? relations.value : []).some((one) => {
-        if (one.kind === repeals || !actsOn(one, id, path)) return false;
+        if (one.kind === repeals || !actsOn(one, norm, path)) return false;
         const { effective } = one;
         if (effective === null) return true;
         return isAfter("date" in effective ? effective.date : latestOf(effective));

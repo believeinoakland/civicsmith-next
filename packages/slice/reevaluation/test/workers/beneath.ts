@@ -103,6 +103,7 @@ import { CALENDAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar"
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
 import { ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
 import {
+  factsOutside,
   MONEY_PACKAGE,
   MONEY_WORK_KINDS,
   registerLineReader,
@@ -958,6 +959,10 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
     },
     containers: (files) => files.map((one) => here.archives.get(one) ?? []),
   });
+  const wholeNow = (): CallContext => {
+    if (whole.ctx === null) throw new Error("the whole object is not started yet");
+    return whole.ctx;
+  };
   const { inquiries, reading, citing, ...family } = startQuestionFamily({
     holds,
     recordOf: meaning,
@@ -993,10 +998,8 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
     jurisdiction,
     clock,
     randomness,
-    whole: () => {
-      if (whole.ctx === null) throw new Error("the whole object is not started yet");
-      return whole.ctx;
-    },
+    whole: wholeNow,
+    rows: { MNY: (asked) => factsOutside(money, wholeNow, asked) },
   });
   for (const name of QUESTION_FAMILY_RESTING) value(registerRestingReader(withholding, name, family.resting));
   value(registerQuestionCheck(credentials.root, family.questionCheck));
@@ -1011,10 +1014,6 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
   };
   value(registerAuthority(looks, "run", seesRun));
 
-  const wholeNow = (): CallContext => {
-    if (whole.ctx === null) throw new Error("the whole object is not started yet");
-    return whole.ctx;
-  };
   const { acts: standing } = startStandingActsFamily({
     holds,
     recordOf: corpus,
