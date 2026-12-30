@@ -3,7 +3,7 @@ import type { ProgramName, ReleasedFile } from "@civicsmith/dist-bundler";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { bindingsIn } from "../account.ts";
 import { at, type Failed, type Said } from "../cloudflare/call.ts";
-import { containersOf, nameOf, tagsOf } from "../cloudflare/names.ts";
+import { containersOf, nameOf, othersTags, tagsOf } from "../cloudflare/names.ts";
 import { base64url, digestOf, type Fields, isFields, listIn } from "../read.ts";
 import { differs, type Ended, FINISHED, taken } from "../work/ends.ts";
 import type { MadeImage, Work } from "../work/work.ts";
@@ -106,7 +106,8 @@ async function prepared(work: Work, program: ProgramName, held: Fields | null): 
     draw: () => base64url(work.reach.random(SECRET_BYTES)),
   });
   const containers = containersNamed(work, program);
-  const marks = tagsOf({ copy: work.plan.name, part: program, release: work.release.version, finished: null });
+  const own = tagsOf({ copy: work.plan.name, part: program, release: work.release.version, finished: null });
+  const marks = [...own, ...othersTags(listIn(held?.["tags"]))];
   // What the containers are started from is told by no reading of a Worker's settings, so the Worker says it itself.
   const images = containers.flatMap((one) => (one.images === undefined ? [] : [one]));
   const tags = images.length === 0 ? marks : [...marks, `civicsmith:images=${await digestOf(JSON.stringify(images))}`];
@@ -135,7 +136,7 @@ async function upload(work: Work, program: ProgramName, { form, secrets }: Prepa
     ...{ method: "PUT", body, secrets: [...secrets, ...(assets === null || assets === "kept" ? [] : [assets.jwt])] },
   });
   if (!put.ok) return put;
-  work.changed();
+  work.didPut(program);
   return FINISHED;
 }
 

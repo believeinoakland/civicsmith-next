@@ -36,6 +36,8 @@ test("a new copy is put up step by step, as its release says", async () => {
     ...{ CAPTURES: "harbor-captured", PUBLISHED: "harbor-published", SEAL_KEY: "secret_text" },
     ...{ SEARCH_GATEWAY: "harbor-search", AGENT: "harbor-agent", BROWSER: "harbor-browser" },
     ...{ FILE_SCANNER: "harbor-file-scanner", KEYHOLDER: "harbor-keyholder", ASSETS: "assets" },
+    ...{ AI_TESTER: "harbor-ai-tester", ARCHIVE_WORKER: "harbor-archive-worker" },
+    ...{ OCR_WORKER: "harbor-ocr-worker", PDF_WORKER: "harbor-pdf-worker" },
   });
   assert.deepEqual(main.files, ["/index.html", "/program/app.js"]);
   assert.deepEqual([main.isOpen, main.hasPreviews, main.schedules], [true, false, ["* * * * *"]]);

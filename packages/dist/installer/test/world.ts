@@ -8,7 +8,17 @@ import { Permission } from "../src/cloudflare/call.ts";
 import { type Marks, tagsOf } from "../src/cloudflare/names.ts";
 import { isFields, textIn } from "../src/read.ts";
 import { gives, refuses } from "./answers.ts";
-import { filesBegun, filesTaken, type Holds, madeIn, ofWorker, uploaded, type Worker } from "./platform.ts";
+import {
+  filesBegun,
+  filesListed,
+  filesTaken,
+  goneFrom,
+  type Holds,
+  madeIn,
+  ofWorker,
+  uploaded,
+  type Worker,
+} from "./platform.ts";
 
 export { gives, refuses } from "./answers.ts";
 
@@ -33,7 +43,7 @@ export function world() {
   let now = Date.UTC(2026, 11, 30, 9, 30);
   let drawn = 0;
   const accounts = new Map<string, Account>();
-  const pages = new Map<string, () => Response | Promise<Response>>();
+  const pages = new Map<string, (request: Request) => Response | Promise<Response>>();
   const images = new Set<string>();
   const faults: (() => Response)[] = [];
   const asked: Request[] = [];
@@ -77,6 +87,8 @@ export function world() {
     if (worker === undefined) return refuses(404, 10007, "This Worker does not exist on your account.");
     if (request.method === "DELETE") {
       workers.delete(name);
+      // Its objects go with it.
+      holds.spaces.splice(0, holds.spaces.length, ...holds.spaces.filter(([, worker]) => worker !== name));
       return gives(null);
     }
     return there(await ofWorker(request, { name, of }, worker, workers));
@@ -85,6 +97,10 @@ export function world() {
   /** What it answers of all else in an account. */
   async function other(request: Request, rest: string, holds: Holds, asks: URLSearchParams): Promise<Response> {
     const { stores, gateways, spaces, containers, made, providers } = holds;
+    if (request.method === "DELETE") return goneFrom(rest, holds);
+    const [, store] = /^r2\/buckets\/([\w-]+)\/objects$/.exec(rest) ?? [];
+    if (store !== undefined) return filesListed(holds.files.get(store) ?? [], asks);
+    if (rest === "logpush/jobs") return gives(holds.jobs);
     const answered = rest.startsWith("workers/") ? null : await madeIn(request, rest, holds);
     if (answered !== null) return answered;
     if (rest === "r2/buckets") {
@@ -154,8 +170,7 @@ export function world() {
       waited.push(ms);
       now += ms;
       // Whatever has an answer gives it before the wait is over.
-      await new Promise((resolve) => setImmediate(resolve));
-      await new Promise((resolve) => setImmediate(resolve));
+      for (let turns = 0; turns < 6; turns += 1) await new Promise((resolve) => setImmediate(resolve));
     },
     fetch: async (request) => {
       asked.push(request.clone());
@@ -167,7 +182,7 @@ export function world() {
       if (url.hostname.endsWith(".docker.io")) return registry(request, url);
       const page = pages.get(request.url);
       if (page === undefined) throw new TypeError("nobody answers there");
-      return page();
+      return page(request);
     },
   };
 
@@ -191,7 +206,7 @@ export function world() {
       const holds: Holds = {
         ...{ isPaid: true, hasFiles: true, address: "port" },
         ...{ stores: [], gateways: [], spaces: [], containers: [], providers: [], rollouts: [] },
-        ...{ made: new Map(), sessions: new Map() },
+        ...{ made: new Map(), sessions: new Map(), files: new Map(), jobs: [] },
       };
       accounts.set(id, { name, workers: hidden ?? workers, holds });
       return {
@@ -213,6 +228,10 @@ export function world() {
     /** Has a copy show its team's page, or whatever else is given. */
     shows(address: string, page: JsonValue | (() => Response | Promise<Response>)) {
       pages.set(`${address}/?as=data`, typeof page === "function" ? page : () => Response.json(page));
+    },
+    /** What an address answers to whoever asks there. */
+    answers(address: string, answer: (request: Request) => Response | Promise<Response>) {
+      pages.set(address, answer);
     },
     /** Somebody at Cloudflare's own page, who allows all that is asked but for what is named. Answers the address that
      *  their browser is sent back to. */
