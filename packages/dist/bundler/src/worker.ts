@@ -64,7 +64,9 @@ export async function workerOf(
     platform: "neutral",
     target: "es2023",
     conditions: ["workerd", "worker", "import"],
-    external: ["cloudflare:*", "node:*"],
+    // `openRelease` stands in one contract with what makes a release, which names the bundler. A Worker that opens one
+    // carries nothing of that, and one that used it would have an import that isn't met.
+    external: ["cloudflare:*", "node:*", "esbuild"],
     minify: true,
     charset: "ascii",
     supported: { "template-literal": false },

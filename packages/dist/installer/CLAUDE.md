@@ -1,6 +1,6 @@
 # `dist/installer`
 
-The contract is `contract.ts`; it is this package's only export. What is built is bound there; an item still only declared (`export declare`) waits for its unit. It is the program a founder opens in a browser to install a release into their team's own Cloudflare account, and to update or remove it. Why each choice was made, what its code needs and what others owe it is in `docs/engineering/slices/contracts/dist.md`.
+The contract is `contract.ts`; it is this package's only export. It is the program a founder opens in a browser to install a release into their team's own Cloudflare account, and to update or remove it. Why each choice was made, what its code needs and what others owe it is in `docs/engineering/slices/contracts/dist.md`.
 
 ## Keys this package implements
 
@@ -55,13 +55,19 @@ Six rules its code must keep.
 | `work/hand-over.ts`                                 | The end of the work: what a founder is shown once, the mark "finished", what the page hears   |
 | `remove.ts`                                         | What removing a copy deletes, and removing it, a part for each request                        |
 | `program.ts`                                        | Which address answers what, and that only the installer's own page is answered                |
-| `pages.ts`                                          | Serving the page and its files, with what a browser holds them to                             |
+| `pages.ts`, `kinds.ts`                              | Serving the page and its files, with what a browser holds them to; what a file is served as   |
+| `installer.ts`, `images.ts`                         | The program put together; no maker of images yet, and what that means meanwhile               |
+| `embed.ts`, `configuration.ts`                      | Which release the installer takes in; how it is deployed, with nothing bound                  |
+| `worker.ts`, `carried.ts`                           | The Worker, with the platform's network, clock and chance; carried files, unpacked one by one |
+| `build/{built,page,command}.ts`                     | The installer built for one release; its page bundled; the one line of a program that does it |
 | `page/{start,screen}.ts`                            | The page in the founder's browser: `ui/shell` started with one screen, and nobody signed in   |
 | `page/{flow,kept,asks}.ts`                          | Which page comes after which; what the browser keeps; asking the installer                    |
 | `page/{before,account,working}.ts`, `page/parts.ts` | What each page of an install shows; its words are `screen.install.*` of `edge/words`          |
 | `page/{remove,update}.ts`                           | What removing a copy deletes and leaves, before and after; the pages that an update alone has |
 
 - What `page/` imports goes to a browser: no value of `dist/bundler`, which would bring its whole program (types alone).
+- Of `dist/bundler` the Worker uses `openRelease` alone. `buildWorker` leaves out all else, and refuses a script that still names the bundler. Nothing outside `build/` may be Node's.
+- What the build embeds is what `releaseToEmbed` read as it accepted the release, and no other file of its folder. A field added to `wrangler.json` (`deployedAs`) is held by the test that nothing is bound.
 - One tab alone does the work or a removal (`ONE_TAB` of `page/flow.ts`). No password is kept, nor anything else of `Finished` but the address and whether nothing failed.
 - Nothing is deleted but by `Flow.removes`, on a name typed since the last reading of what goes: no page that opens, comes back or goes on by itself calls it. A page says that a thing went only where `Removed.gone` named it, and names what no answer told of.
 - The installer's first page and that of updates are one program with a store each in the browser (`Kept.does`).
@@ -71,13 +77,19 @@ Six rules its code must keep.
 - A name is written down (`Work.willMake`) before anything of that name is made, and only once nothing has it. That note, a mark or a binding is what makes a thing the copy's.
 - A secret that is sent goes into `Asking.secrets` too, so that no refusal repeats it.
 - A removal takes what carries no mark first, and the Workers that prove whose it is last, the main program at the very end; it shuts the copy before either.
-- `program` is put together from the pages, the maker of images and the registry (`Parts`), which other units bring; `installer` of the contract is it with these.
+- `program` is put together from the release, the pages, the maker of images and the registry (`Parts`); `installer` of the contract is it with these. Until `images.ts` holds a real maker, no image is made and a removal is refused, since the registry isn't read.
 - What is not known is `undetermined`: a list that can't be read whole is no list, and never an empty one.
+
+## Building it
+
+`pnpm --filter @civicsmith/dist-installer installer <release> <version> <client> <address> <folder>` writes the installer for a completed release into an empty folder: `worker.js`, `program.js`, the carried files, and `wrangler.json`, by which whoever deploys it does so. It deploys nothing and reads no key.
 
 ## Tests
 
-In Node, against Cloudflare as `test/world.ts` and `test/platform.ts` keep it in memory, whose waits take no time, and a release made up in `test/release.ts`; `test/putting.ts` has the work done as the page does, and holds the copy that answers what it serves. No test reaches a real account or the network. The suite counts the machine's programs (`CHECK_HOST` in `turbo.json`), since its later parts run in workerd and Chromium, and is left to `ci`.
+In Node, against Cloudflare as `test/world.ts` and `test/platform.ts` keep it in memory, whose waits take no time, and a release made up in `test/release.ts`; `test/putting.ts` has the work done as the page does, and holds the copy that answers what it serves. No test reaches a real account or the network. `test/signed.ts` has that release as a folder, signed by a key of its own, and `test/built.test.ts` runs the installer built with it in workerd. The suite counts the machine's programs (`CHECK_HOST` in `turbo.json`), and is left to `ci`.
 
 ## Dependencies
 
-`dist/bundler` (what a release is, and opening one), `app/plane` (the type of the address where a copy is asked), `found/jurisdictions` and `kernel/store` (types: a profile's id, a place's hint), `kernel/grammar`; `slice/public-read`, for the type of the page by which a copy shows its team's name. `edge/words` and `ui/shell`, by which the pages are said and drawn. No third-party dependency.
+`dist/bundler` (what a release is, and opening one), `app/plane` (the type of the address where a copy is asked), `found/jurisdictions` and `kernel/store` (types: a profile's id, a place's hint), `kernel/grammar`; `slice/public-read`, for the type of the page by which a copy shows its team's name. `edge/words`, `ui/shell` and `ui/assets`, by which the pages are said and drawn. For the tests, `found/signatures`.
+
+Third-party: `esbuild` 0.28.2, by which the page is bundled, as a release's interface is by `dist/bundler`. For the tests only: `miniflare`, the version `tools/workers-test` pins.
