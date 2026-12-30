@@ -65,3 +65,5 @@
 - 01:56 ARCH: fdjans yes (a session's reading). Next free 1255. Bob WEIGHS finishing ui/action and ui/wizards first, then the notices from the bottom up, towards an internal walk of the screens; NOT DECIDED: go on in the present order.
 - 01:57 UNIT 11 WHOLE (4299ce629; 23 notices; eight readings for Bob in units/br-11x/body.md). 2nd READER STARTED.
 - 01:58 ARCH: I'm at 42%: BEGIN NO NEW UNIT, land what is ready, hand over by 50%, start Port #35 myself (1137), tell Arch its id. The prompt says: next free item 1255, asked of Arch #33; Bob weighs the order, undecided; every last reading and mend gathered before one run. As the first worker ends: the HANDOVER is drafted by a worker (claude/p34-handoff).
+- 02:00 ARCH's worker closes ~65 requirement notices from 1288's folds (cx9v8a1gp, c86yc4732): not ours; wait for its word if one bars a merge. HANDOFF rows and next free item (1255) are mine to update.
+- 02:00 ui/action (THE JOINT, with 8b to come) at 44647bf0d3; unread that commit alone; known flaw: ui/case src/case-seen.ts suggestedAside needs 'refreshed' (its lander mends it). HANDOVER WORKER STARTED (claude/p34-handoff).
