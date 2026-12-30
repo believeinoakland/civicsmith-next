@@ -269,7 +269,7 @@ export const Cases = casesObject({
       assert.deepEqual([recompute.outcome, checks.map(({ outcome }) => outcome)], ["not_recomputed_here", ["agrees"]]);
       const { faults } = await judged(w, made);
       assert.deepEqual(
-        faults.filter(({ check, calculation: at }) => at !== null && check !== "calculation_undisclosed"),
+        faults.filter(({ check, calculation: at }) => at !== null && check !== "calculation_not_borne_out"),
         [],
       );
     },

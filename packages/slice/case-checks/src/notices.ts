@@ -1,9 +1,11 @@
 // What an owner is shown before they prepare and before they sign, one function for each. None of it refuses the case.
 
 import type { Id } from "@civicsmith/kernel-grammar";
+import { call } from "@civicsmith/kernel-ops";
 import { debtOf } from "@civicsmith/slice-bias";
 import type { CaseNotice, OnlyAReader, RuleOf } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
+import { openDraftings } from "@civicsmith/slice-case-drafts";
 import { type CaseDay, dayOf, type Travels } from "@civicsmith/slice-case-facts";
 import { recordsNamed, wordsToCheck } from "@civicsmith/slice-case-judging";
 import { MARKED_MAX, tensionsOn } from "@civicsmith/slice-contradiction";
@@ -29,7 +31,29 @@ export type Noticing = {
   readonly document: CaseDocument;
   readonly now: Composition;
   readonly stances: ReadonlyMap<string, StanceRead | null>;
+  /** The open flags on the account, `null` where they can't be read. */
+  readonly flags: readonly Flag[] | null;
 };
+type Flag = Pick<Of<"flag_open">, "sentence" | "says" | "machine">;
+/** The open flags on the account of a case's draft, as it stands there, which must be waited for. */
+// canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
+export async function flagsOf({ making }: Composition): Promise<Noticing["flags"]> {
+  const { ctx, project, asked } = making;
+  const { draft, parts } = asked.draft;
+  const page = (after: string | null) =>
+    call(making.state.given.ops, ctx, openDraftings, { project, request: null, after, limit: 200 });
+  const flags: Flag[] = [];
+  for (let after: string | null = null; ; ) {
+    const read = await page(after);
+    if (!read.ok) return null;
+    for (const { proposal, machine } of read.value)
+      if (proposal.is === "flags" && proposal.draft === draft && proposal.over === parts.account.stamp)
+        flags.push(...proposal.flags.map(({ sentence, why }) => ({ sentence, says: why, machine })));
+    const last = read.value.at(-1);
+    if (read.value.length < 200 || last === undefined) return flags;
+    after = last.id;
+  }
+}
 /** The stances the notices go by, which must be waited for. */
 export async function stancesOf({ making, pins }: Composition): Promise<Noticing["stances"]> {
   const stances = new Map<string, StanceRead | null>();
@@ -248,6 +272,11 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
       return [{ ...NOWHERE, ...is, says }];
     });
   },
+  // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
+  flag_open: ({ flags }) => {
+    if (flags === null) throw new Error("the flags can't be read");
+    return flags.map((flag) => ({ ...NOWHERE, part: "account", ...flag }));
+  },
   left_out: (noticing) =>
     stated(noticing).flatMap(({ material, leftOut }) => leftOut.map((what) => ({ document: material, what }))),
   // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
@@ -444,6 +473,7 @@ const NOTICE_OF: Readonly<Partial<Record<CaseNotice["notice"], EvidencePart>>> =
   calculation_inputs_moved: "calculations",
   name_in_small_letters: "people",
   words_to_check: "chain",
+  flag_open: "chain",
   person_facts: "people",
   bar_not_set: "bar",
   timeline_left_out: "timeline",

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type { CaseFault } from "@civicsmith/slice-case-check-forms";
-import { nameDraft } from "@civicsmith/slice-case-drafts";
+import { nameDraft, proposeDrafting, setDraftingAside } from "@civicsmith/slice-case-drafts";
 import { readyEvidence } from "@civicsmith/slice-case-evidence";
 import { recordObservation } from "@civicsmith/slice-content";
 import { sayHowTheyDiffer } from "@civicsmith/slice-contradiction-acts";
@@ -381,6 +381,38 @@ export const Cases = casesObject({
     for (const one of ["came_in_today", "no_timestamp_to_show"]) assert.ok(told.includes(one as never), one);
     assert.doesNotMatch(JSON.stringify([notices, faults]), /clerk at the counter/);
   },
+
+  // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
+  "an owner is told of each open flag on the account, and of what no program can tell; neither refuses the case":
+    async (state, env) => {
+      const w = world(state, env);
+      const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      const question = await finding(w, [{ document, place: paragraph(0) }]);
+      const draft = await drafted(w, [question], [document]);
+      const words = worded(question);
+      const exclusions = [{ key: null, what: "A letter of the Harbor Union", why: "It is of another lease" }];
+      const left_out = { ...(words["left_out"] as object), exclusions };
+      await written(w, draft, { ...words, left_out });
+      const { stamp } = (await composed(w, draft)).asked.draft.parts.account;
+      const why = "The minutes don't say that nobody voted.";
+      const flags = { project: TIPS, draft, is: "flags", over: stamp, flags: [{ sentence: 0, why }] };
+      const { proposal } = await w.done("bo", proposeDrafting, { request: null, proposal: flags } as never);
+      const told = async () => {
+        const { notices, faults } = await judged(w, await composed(w, draft));
+        assert.ok(!faults.some(({ check }) => check === "words_not_shown"));
+        return notices.flatMap((one) =>
+          one.notice === "flag_open"
+            ? [[one.part, one.sentence, one.says, one.machine]]
+            : one.notice === "words_to_check"
+              ? [[one.exclusion, one.says]]
+              : [],
+        );
+      };
+      const named = [0, "Harbor Union"];
+      assert.deepEqual(await told(), [named, ["account", 0, why, false]]);
+      await w.done("ann", setDraftingAside, { project: TIPS, proposal, reason: null } as never);
+      assert.deepEqual(await told(), [named]);
+    },
 
   // canon:0pq0q9 — The check covers every place a case names someone
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
