@@ -114,7 +114,7 @@ No plain digest of what went stays but of the version that is sent. As words go,
 
 Whenever words of a version go, what was said of the sentences that held them loses their keys, which are digests, with why they were pointed out and what a proposal said of them (`forgetSentences`, `src/expunge.ts`).
 
-A proposal keeps each sentence by its key, never its words, so that a version that is expunged leaves none of them in one.
+A proposal keeps each sentence by its key, never its words, so that a version that is expunged leaves none of them in one. Why an AI proposed it is told by `sayingTo` (`src/sight.ts`) alone, by all that its run had read, and no version copies it (`covered`), so `forgetFilingsWords` (`src/expunge.ts`) finds it with the proposal alone. No removal here tells of that, so `filingsExpungedUnderHold` reads the tombstones after its own lines, by a second place in its position.
 
 What another package answers of an action, a determination or a date is asked once in a moment (`State.once`): until something is waited for, a transaction begins or ends, or this package is asked again. Whoever reads after another package wrote in the same moment calls `State.moved` first.
 

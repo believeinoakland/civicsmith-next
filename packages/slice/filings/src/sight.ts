@@ -4,15 +4,16 @@ import { INFORMATION_ID } from "@civicsmith/intake-capture";
 import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
+import { proposalsTold } from "@civicsmith/kernel-work";
 import { type ActionHeld, actionOf, ENTRY_ID, placeOf, sightOf } from "@civicsmith/slice-action";
 import { OBSERVATION_ID } from "@civicsmith/slice-content";
 import { IMPORTED_EDITION_ID } from "@civicsmith/slice-import";
 import { gate, openToAll, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
-import { TEXT_ID } from "./declare.ts";
+import { FILINGS_FREE_WORDS, TEXT_ID } from "./declare.ts";
 import { fillsHeld, type ProposalKept, passagesIn, said, type TextHeld, textHeld, type VersionHeld } from "./held.ts";
 import { type State, sessionRefused } from "./state.ts";
-import { accept, refuse } from "./values.ts";
+import { accept, asJson, refuse } from "./values.ts";
 
 /** An action as a call sees it, `null` for none. */
 export const actionSeen = (state: State, ctx: CallContext, action: unknown): ActionHeld | null =>
@@ -126,6 +127,18 @@ export class Eyes {
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 export const isToldOf = ({ sight }: CallContext, { project }: Pick<ProposalKept, "project">): boolean =>
   project === null || sight.projects === "all" || sight.projects.includes(project);
+
+/** What tells what each proposal says, by its keys, of one answer to a call: `null` where that isn't told of it, or it was
+ *  expunged; and why a machine proposed a sentence only where the call may see all that its run had read. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export function sayingTo(state: State, ctx: CallContext): (one: ProposalKept) => C.FilingsProposal | null {
+  const told = proposalsTold(state.given.work, ctx, FILINGS_FREE_WORDS);
+  return (one) => {
+    if (one.says === null || !isToldOf(ctx, one)) return null;
+    const says = told(one, { proposal: asJson(one.says) });
+    return says === null ? null : (says.proposal as unknown as C.FilingsProposal);
+  };
+}
 
 /** A text as a call reaches it: the only way to one, so that a text of an action it may not see is not there for it. */
 export type TextSeen = { readonly text: TextHeld; readonly eyes: Eyes };

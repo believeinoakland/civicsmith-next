@@ -20,7 +20,7 @@ import { questionsExpungedUnderHold } from "@civicsmith/slice-citing";
 import { observationsExpungedUnderHold } from "@civicsmith/slice-content";
 import { contradictionsExpungedUnderHold } from "@civicsmith/slice-contradiction";
 import { type CounselPackets, packetsExpungedUnderHold } from "@civicsmith/slice-counsel-packets";
-import { determinationsExpungedUnderHold } from "@civicsmith/slice-determinations";
+import { comparisonWordsExpungedUnderHold, determinationsExpungedUnderHold } from "@civicsmith/slice-determinations";
 import { docketExpungedUnderHold } from "@civicsmith/slice-docket";
 import { docketInboxExpungedUnderHold } from "@civicsmith/slice-docket-inbox";
 import { signingExpungedUnderHold } from "@civicsmith/slice-docket-signing";
@@ -128,6 +128,18 @@ export const source =
       })),
       next: last === undefined ? after : JSON.stringify(last.position),
     };
+  };
+
+/** Two feeds of one package as one, the second after the first: both positions together are the position. */
+const both =
+  (first: RemovedUnderHoldSource, second: RemovedUnderHoldSource): RemovedUnderHoldSource =>
+  (after, limit) => {
+    const [from, since]: readonly (string | null)[] = after === null ? [null, null] : JSON.parse(after);
+    const one = first(from ?? null, limit);
+    const left = limit - one.removed.length;
+    const other = left > 0 ? second(since ?? null, left) : { removed: [], next: since ?? null };
+    const removed = [...one.removed, ...other.removed];
+    return { removed, next: removed.length === 0 ? after : JSON.stringify([one.next, other.next]) };
   };
 
 /** The same of a package that keeps its feed by project: every project is gone through, each by a position of its own,
@@ -285,7 +297,10 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "slice/reevaluation": source(reevaluationExpungedUnderHold, given.reevaluating),
   "slice/project-stances": byProject(projectsExpungedUnderHold, given.stances, given.projects),
   "slice/projects": byProject(projectWorkExpungedUnderHold, given.pursued, given.projects),
-  "slice/determinations": source(determinationsExpungedUnderHold, given.determining),
+  "slice/determinations": both(
+    source(determinationsExpungedUnderHold, given.determining),
+    source(comparisonWordsExpungedUnderHold, given.determining),
+  ),
   "slice/success-records": source(successesExpungedUnderHold, given.successes),
   "slice/review-copies": byProject(draftsExpungedUnderHold, given.copies, given.projects),
   "slice/case-evidence": byProject(evidenceExpungedUnderHold, given.evidencing, given.projects),

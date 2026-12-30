@@ -6,6 +6,7 @@ import {
   act,
   called,
   day,
+  explained,
   facts,
   field,
   fold,
@@ -27,7 +28,6 @@ import {
   together,
   undetermined,
   type View,
-  written,
 } from "@civicsmith/ui-shell";
 import { basisSaid, dueInLine, lastDayOf } from "./clocks.ts";
 import { OPS } from "./ops.ts";
@@ -95,7 +95,7 @@ export function dateSaid({ says, basis, due, sourceEnded, onClock }: OptionDate)
     due === null ? gap("withheld") : dueInLine(due),
     small(
       due === null ? null : isOwn ? said("screen.plan.date-own") : basisSaid(due),
-      basis?.basis === "dependency" ? written(basis.why) : null,
+      basis?.basis === "dependency" ? explained(basis.why) : null,
       sourceEnded === null ? null : together(lastDayOf(sourceEnded), space, day(sourceEnded.lastDay)),
       onClock === null ? null : said("screen.plan.date-on-clock"),
     ),

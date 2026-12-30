@@ -294,7 +294,10 @@ const suggested = (
       serves: ["MATTER-1"],
       to: { is: "undetermined" },
       dates: [
-        { says: "Before the committee meets", basis: { basis: "dependency", precedes: "EVT-1", lead: 14 } },
+        {
+          says: "Before the committee meets",
+          basis: { basis: "dependency", precedes: "EVT-1", lead: 14, why: "The committee reads it first." },
+        },
         { says: "Our own day", basis: { basis: "window", date: DAY } },
       ],
       tier: null,

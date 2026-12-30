@@ -10,7 +10,7 @@ import { type ArgsOf, FILINGS_WORK } from "./declare.ts";
 import { type ProposalKept, proposalHeld, proposalsAfter, versionsHeld } from "./held.ts";
 import { reasonKey } from "./pointing.ts";
 import { type SentenceRead, sentencesRead } from "./sentences.ts";
-import { actOnText, isToldOf, type TextSeen, textSeen } from "./sight.ts";
+import { actOnText, isToldOf, sayingTo, type TextSeen, textSeen } from "./sight.ts";
 import { closedNow } from "./standing.ts";
 import { proposalState } from "./stands.ts";
 import type { State } from "./state.ts";
@@ -56,7 +56,8 @@ function judged(state: State, ctx: CallContext, { text, version, sentences }: C.
   if (twice.length > 0) return refuse("too_many", { facts: [{ name: "field", code: "sentences" }, ...facts(twice)] });
   const says: C.FilingsProposal["sentences"][number][] = [];
   for (const one of sentences) {
-    const why = wordsOf(one.why, "why", LONG());
+    // A machine may give no reason.
+    const why = one.why === "" && ctx.class === "assistant" ? accept("") : wordsOf(one.why, "why", LONG());
     if (!why.ok) return why;
     says.push({ sentence: sentenceKey(one.sentence), for: one.for, why: why.value });
   }
@@ -78,11 +79,11 @@ export async function proposeForFilingsRun(state: State, ctx: CallContext, args:
 function opened(
   state: State,
   { text, eyes }: TextSeen,
-  held: ProposalKept,
+  { proposal, version }: ProposalKept,
+  says: C.FilingsProposal | null,
   read: (version: number) => readonly SentenceRead[],
 ): C.FilingsProposal | null {
-  const { proposal, says, version } = held;
-  if (says === null || !isToldOf(eyes.ctx, held) || eyes.tells(proposal)) return null;
+  if (says === null || eyes.tells(proposal)) return null;
   const latest = read(versionsHeld(state, text.text).at(-1)?.version ?? version);
   const unresolved = latest.some(({ mark, pointed }) => {
     const covered = new Set(mark?.resolved == null ? [] : mark.covered.map(reasonKey));
@@ -110,13 +111,14 @@ export async function openFilingsProposalsRun(
   // One that the call may not see is answered as one that isn't held: nothing follows it.
   if (after !== null && (start === null || !isToldOf(ctx, start) || textSeen(state, ctx, start.text) === null))
     return accept([]);
+  const saying = sayingTo(state, ctx);
   const open: OpenProposal<C.FilingsProposal>[] = [];
   const texts = new Map<string, ReturnType<typeof readerOf> | null>();
   for (const held of proposalsAfter(state, after, request)) {
     if (open.length === limit) break;
     if (!texts.has(held.text)) texts.set(held.text, readerOf(state, ctx, held.text));
     const reader = texts.get(held.text) ?? null;
-    const says = reader === null ? null : opened(state, reader.seen, held, reader.read);
+    const says = reader === null ? null : opened(state, reader.seen, held, saying(held), reader.read);
     if (says === null) continue;
     const { proposal: id, by, machine, at } = held;
     open.push({ id, request: held.request as WorkRequestId | null, proposal: says, by, machine, at });

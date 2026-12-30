@@ -136,7 +136,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
-import type { RemovedNote } from "@civicsmith/kernel-passages";
+import type { DespiteHold, RemovedNote } from "@civicsmith/kernel-passages";
 import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -157,6 +157,7 @@ import type {
 } from "@civicsmith/kernel-store";
 import type {
   DraftMark,
+  FreeWords,
   OpenProposal,
   ProposalHeld,
   ProposalSetAside,
@@ -219,6 +220,7 @@ import * as determining from "./src/determining.ts";
 import { expungeFromDeterminations as expungeOp } from "./src/expunging.ts";
 import * as feed from "./src/feed.ts";
 import * as above from "./src/for-above.ts";
+import * as freeWords from "./src/free-words.ts";
 import { DETERMINATIONS_ITEMS as ITEMS } from "./src/items.ts";
 import { determinations as listOp } from "./src/listing.ts";
 import * as reading from "./src/reading.ts";
@@ -1026,6 +1028,10 @@ export type ComparisonShown = Omit<ComparisonProposal, "norms"> & {
   readonly withheld: boolean;
   readonly removed: readonly RemovedNote[];
 };
+/** Where a machine's own words stand in one (`FreeWords` of `kernel/work`): a row's note and a question unanswered, each
+ *  left out for a call that may not see all that its run had read, as if there were none. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const COMPARISON_FREE_WORDS: FreeWords = freeWords.COMPARISON_FREE_WORDS;
 /** What a comparison is asked for. */
 type ComparisonAsked = {
   readonly project: string;
@@ -1439,6 +1445,14 @@ export const determinationsExpungedUnderHold: (
   }[];
   readonly next: DeterminationsPosition | null;
 } = feed.determinationsExpungedUnderHold;
+/** The same of the machine's own words in comparisons that went since something their run had read was expunged. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const comparisonWordsExpungedUnderHold: (
+  determinations: Determinations,
+  after: number | null,
+  limit: number,
+) => { readonly expunged: readonly DespiteHold<number>[]; readonly next: number | null } =
+  freeWords.comparisonWordsExpungedUnderHold;
 
 // ---- for what a breach did, and what cured it ----
 

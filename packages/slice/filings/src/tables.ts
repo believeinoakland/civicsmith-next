@@ -130,7 +130,7 @@ export const CITE = table(
   { key: ["outgoing", "version", "mark", "cite"], bundleColumn: "outgoing" },
 );
 /** A reason that stood as a sentence was resolved, by which it is told whether one came later. Its phrase is a slot of
- *  the version's act, but of a proposal that is one project's; `proposal` is the one it came by, which a copy put back
+ *  the version's act, but of a machine's proposal; `proposal` is the one it came by, which a copy put back
  *  holds no more. */
 export const COVERED = table(
   "covered",

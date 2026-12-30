@@ -5,6 +5,7 @@ import {
   act,
   askedHere,
   called,
+  explained,
   field,
   fold,
   layout,
@@ -156,7 +157,7 @@ function proposal(view: CounselView, draft: Draft, change: Change, more: More, o
             ),
           ),
         ),
-    paragraph(small(said("screen.brief-counsel.proposed-why"), space, written(given.why))),
+    paragraph(small(said("screen.brief-counsel.proposed-why"), space, explained(given.why))),
     small(said(isIn ? "screen.brief-counsel.proposed-in" : "screen.brief-counsel.proposed-not-yet")),
     isIn
       ? null
