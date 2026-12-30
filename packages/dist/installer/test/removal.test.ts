@@ -21,7 +21,7 @@ const IMAGES = ["harbor-browser-browser", "harbor-keyholder-codex"];
 const GATEWAYS = ["harbor-ai", "harbor-search"];
 const STORES = ["harbor-captured", "harbor-published"];
 
-/** The registry of an account as unit 8 will reach it. */
+/** The registry of an account, as a removal asks it. */
 function kept(names: string[]): ImagesKept {
   return {
     names: async () => ({ ok: true, value: [...names] }),
@@ -29,6 +29,7 @@ function kept(names: string[]): ImagesKept {
       names.splice(names.indexOf(name), 1);
       return { ok: true, value: null };
     },
+    clear: async () => ({ ok: true, value: null }),
   };
 }
 const removes = async (by: ByLeave): Promise<Pick<Removed, "gone" | "left">> => {

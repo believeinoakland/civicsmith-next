@@ -49,18 +49,25 @@ async function putImage(
   work: Work,
   { program, ...image }: MadeImage & { readonly program: ProgramName },
 ): Promise<Ended> {
-  const { permission, reach, release, plan } = work;
-  const made = await work.makeImage({ permission, reach, release, plan, program, image });
+  const { permission, reach, release, plan, credential } = work;
+  const what = keyOf("image", image.name);
+  // What an earlier request of this work asked for, and is there by now, is done now.
+  const isWaitedFor = work.state.waits?.for === what;
+  const before = isWaitedFor ? await work.waitedFor(what) : null;
+  if (before?.ok === false) return before;
+  const waited = before?.value ?? 0;
+  const made = await work.makeImage({ permission, reach, release, plan, program, image, waited, credential });
   if ("ok" in made) return made;
   if (made.is === "failed") return { is: "without", why: "image" };
   if (made.is === "working") {
-    const waited = await work.waitedFor(keyOf("image", image.name));
-    if (!waited.ok) return waited;
-    return { is: "working", progress: { waits_for: "image", seconds: waited.value, most: made.most } };
+    const now = await work.waitedFor(what);
+    if (!now.ok) return now;
+    return { is: "working", progress: { waits_for: "image", seconds: now.value, most: made.most } };
   }
-  if (made.is === "done") work.changed();
+  const is = isWaitedFor ? "done" : made.is;
+  if (is === "done") work.changed();
   const noted = await work.note({ images: { ...work.state.images, [image.name]: made.address } });
-  return noted.ok ? { is: made.is } : noted;
+  return noted.ok ? { is } : noted;
 }
 
 /** Puts one member up, its containers with it. One that Cloudflare refuses is left out, and the work goes on. */

@@ -11,6 +11,7 @@ const [PERMISSION, WORK] = ["__Host-civicsmith-permission", "__Host-civicsmith-w
 const images = {
   names: async () => ({ ok: true, value: [] }) as const,
   takeAway: async () => ({ ok: true, value: null }) as const,
+  clear: async () => ({ ok: true, value: null }) as const,
 };
 
 /** The program before an account that is ready, and a browser with its page open. */

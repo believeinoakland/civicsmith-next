@@ -40,13 +40,16 @@ import { PERMISSIONS as PERMISSIONSImpl } from "./src/permission.ts";
 
 /** What the build of the installer fixes: how the release embedded in it is read, and the keys it may be signed by,
  *  which are `RELEASE_KEYS` of `found/signatures` where none are given; how its own page is read, which is `index.html`,
- *  and beside it each file that the page asks for, by its address without the first slash; the id Cloudflare gave Civicsmith for asking a
+ *  and beside it each file that the page asks for, by its address without the first slash; how the two programs are read
+ *  by which images are made in an account, `worker.js`, put up there while one is made, and `container.js`, which its
+ *  container runs; the id Cloudflare gave Civicsmith for asking a
  *  person's permission, which is public; and the installer's own address, `https://` and a host. */
 // canon:15dxk7 — The installer carries the release embedded in it
 export type InstallerBuild = {
   readonly release: ReadFile;
   readonly keys?: readonly string[];
   readonly page: ReadFile;
+  readonly maker: ReadFile;
   readonly client: string;
   readonly address: string;
 };

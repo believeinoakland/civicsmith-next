@@ -18,8 +18,12 @@ const REACH: InstallerReach = {
 export function installerWorker(
   release: Packed,
   page: Packed,
+  maker: Packed,
   fixed: Pick<InstallerBuild, "client" | "address" | "keys">,
 ): { readonly fetch: (request: Request) => Promise<Response> } {
-  const { fetch } = installer({ ...fixed, release: unpacked(release), page: unpacked(page) }, REACH);
+  const { fetch } = installer(
+    { ...fixed, release: unpacked(release), page: unpacked(page), maker: unpacked(maker) },
+    REACH,
+  );
   return { fetch: (request) => fetch(request) };
 }

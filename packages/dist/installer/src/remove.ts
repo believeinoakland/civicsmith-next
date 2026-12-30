@@ -26,6 +26,8 @@ export type ImagesKept = {
   readonly names: (asks: Asks) => Promise<Said<readonly string[]>>;
   /** Takes one away. One that is gone already is as well as one that goes now. */
   readonly takeAway: (asks: Asks, name: string) => Promise<Said<null>>;
+  /** Takes away what makes images, should work that was broken off have left it there. */
+  readonly clear: (asks: Asks) => Promise<Said<null>>;
 };
 
 export type ByLeave = {
@@ -324,6 +326,8 @@ export async function remove(
   // An install or an update that was checked under this lock doesn't go on by it once a removal has begun.
   const noted = lock.value.checked === null ? null : await noteChecked(permission, reach, account, holder, null);
   if (noted?.ok === false) return answer(refusalOf(noted, null, false));
+  const cleared = await by.images.clear({ permission, reach, account });
+  if (!cleared.ok) return answer(refusalOf(cleared, null, false));
 
   const of = { account, name };
   const own = await ownOf(by, of);

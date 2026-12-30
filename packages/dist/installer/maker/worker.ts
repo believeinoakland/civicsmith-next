@@ -8,6 +8,7 @@ type Container = {
   readonly running: boolean;
   start(options: { readonly entrypoint: readonly string[]; readonly enableInternet: boolean }): void;
   monitor(): Promise<void>;
+  destroy(): Promise<void>;
   setInactivityTimeout(ms: number): Promise<void>;
   getTcpPort(port: number): { fetch(address: string, how: RequestInit): Promise<Response> };
 };
@@ -60,8 +61,11 @@ export class Maker {
     for (let tried = 0; tried < STARTS; tried += 1) {
       const answer = await this.#ask(container, "/program", program);
       if (answer !== null) return answer.ok;
+      if (!container.running) return false;
       await new Promise((resolve) => setTimeout(resolve, AGAIN));
     }
+    // One without the program would never do anything: the next to ask starts another.
+    await container.destroy().catch(() => {});
     return false;
   }
 
