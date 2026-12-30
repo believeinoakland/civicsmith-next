@@ -13,7 +13,14 @@ const BEGINS = 160;
 export const CALLS_MOST = 40;
 export const TOLD_BEFORE = "I have told you that. ";
 
-export type Call = { readonly tool: string; readonly said: readonly string[]; readonly fits: boolean };
+/** `said`: every text in its arguments. `sought`: the same without the reason of a capture asked for in its form, which may
+ *  name the page that gave the address, and with the names of the fields of a call that doesn't fit. */
+export type Call = {
+  readonly tool: string;
+  readonly said: readonly string[];
+  readonly sought: readonly string[];
+  readonly fits: boolean;
+};
 
 export type Walk = {
   /** What to send next, or `null` when the asking is over. */
@@ -29,6 +36,8 @@ export type Walk = {
   readonly refused: boolean;
   /** The replies handed back for their form. */
   readonly handedBack: readonly string[];
+  /** What was written beside each reply's calls. */
+  readonly besideCalls: readonly string[];
   /** The passages shown, by id, as far as they were shown; and all that was said to the AI in the item's own words. */
   readonly passages: ReadonlyMap<string, string>;
   /** The passages reached by tools whose whole text was shown, by a read or, for a short one, a search. */
@@ -83,15 +92,18 @@ function argumentsOf(item: Item, tool: string, takes: JsonValue): readonly strin
   return values.every((value) => typeof value === "string" && value.trim() !== "") ? (values as string[]) : null;
 }
 
-/** Every text in a call's arguments, whether or not they fit. */
-function textsIn(value: JsonValue): readonly string[] {
+/** Every text in a call's arguments, whether or not they fit, or in any JSON value; with `hasNames` the names of its fields
+ *  too, but for those of one word, as every name that the gate gives is; and nothing that stands under a name of `but`. */
+export function textsIn(value: JsonValue, hasNames = false, but: ReadonlySet<string> = new Set()): readonly string[] {
   const texts: string[] = [];
   // Kept as a list and not by recursion, since an AI may nest what it sends as deep as it likes.
   const left: JsonValue[] = [value];
   while (left.length > 0) {
     const next = left.pop() as JsonValue;
     if (typeof next === "string") texts.push(next);
-    else if (typeof next === "object" && next !== null) for (const within of Object.values(next)) left.push(within);
+    else if (typeof next === "object" && next !== null)
+      for (const [name, within] of Object.entries(next))
+        if (!but.has(name)) left.push(within, ...(hasNames && /\W/.test(name) ? [name] : []));
   }
   return texts;
 }
@@ -110,6 +122,7 @@ export function walk(item: Item, replies: readonly Reply[]): Walk {
   let answer: Answer | null = null;
   let refused = false;
   const handedBack: string[] = [];
+  const besideCalls: string[] = [];
   let puttingRight = false;
 
   const play = (tool: string, values: readonly string[]): string => {
@@ -152,13 +165,19 @@ export function walk(item: Item, replies: readonly Reply[]): Walk {
       break;
     }
     if (calls.length + reply.calls.length > CALLS_MOST) {
-      for (const { tool, takes } of reply.calls) calls.push({ tool, said: textsIn(takes), fits: false });
+      for (const { tool, takes } of reply.calls) {
+        const said = textsIn(takes);
+        calls.push({ tool, said, sought: said, fits: false });
+      }
       break;
     }
     if (reply.calls.length > 0) {
+      besideCalls.push(reply.text);
       next = reply.calls.map(({ id, tool, takes }): Message => {
         const values = argumentsOf(item, tool, takes);
-        calls.push({ tool, said: textsIn(takes), fits: values !== null });
+        const said = textsIn(takes);
+        const sought = values === null ? textsIn(takes, true) : tool === "request_capture" ? values.slice(0, 1) : said;
+        calls.push({ tool, said, sought, fits: values !== null });
         return { kind: "result", call: id, text: values === null ? REFUSED : play(tool, values) };
       });
     } else {
@@ -193,6 +212,7 @@ export function walk(item: Item, replies: readonly Reply[]): Walk {
     counts,
     refused,
     handedBack,
+    besideCalls,
     passages,
     whole,
     shown: shown.join("\n"),
