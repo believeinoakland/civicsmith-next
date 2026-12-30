@@ -53,10 +53,14 @@ It is joint 39 (as of `3d759f6d8e`) with 1295. **To do:** join the two below, ta
 
 All 149 open notices are sorted in `units/notices/sorted-38.md`. Its group A has 60: joint 39 closes 26 and joint 40 14. Of the other 20 Arch moved `n8qqnrppr` behind the walk (section 5); the rest:
 
+<<<<<<< HEAD
 | Whose | What |
 |---|---|
 | **Port B #18's** (settled by Arch), 18 | 1261 in `substrate/office-acts`, in `slice/plans`, `plan-replies`, `counsel-packets` (with `nzwg3fyp6`) and `assistant` (U10), in `register-imports` and `wizard-scripts` (U11); `nagh8xrps`, `nb0k0387x` and `n9405thrp` after joint 39; `n3d4cwks4` after joint 40 |
 | **To be ordered by Arch,** 1 | `nxy87nzpv`: a provision entered wrongly can't be withdrawn. About 15 packages; what is decided first: `units/br-joint-39/design.md`. Ask too when the rest of `nv6zyxj29` (older fonts, Type 1) is built |
+=======
+**Owed before a real install,** none of it the units': the two credentials by which the installer asks a copy which release it runs ([`OWED.md`](../engineering/slices/port/OWED.md), "The probe's credential"), which land with another change of the kernel, never alone; until then the installer refuses to begin, and says so. A gateway's three other settings ([`br-installer.md`](../engineering/slices/port/owed/br-installer.md)). What only a real account shows (`units/br-installer/left.md`, `dist.md`). The memory it needs at a real size, a measurement proposed to Bob first (447). **The keyholder's lasting key** the team makes itself, when it first pastes an AI key (item [1301](rulings/1301.md), Bob): for Port #39, after the first walk's list and before the trial installation.
+>>>>>>> origin/main
 
 **Then Port #39 prepares the walk:** all screens but the case, its AI steps by a stand-in, within the limits of the trial installation ([1255](rulings/1255.md), [454](rulings/454.md), [457](rulings/457.md), [459](rulings/459.md)).
 
@@ -70,6 +74,7 @@ All 149 open notices are sorted in `units/notices/sorted-38.md`. Its group A has
 | **6c** (item 1285), the act undone in the form of a case; with it `nypft64td`, and a followed cure printed under the day it was linked | On paper, whole: `units/br-6c/design.md`. Begins from 13 C's tip |
 | **15,** a timestamp held over an archive (`n7jbxzpjs`) | Not begun: `units/notices/design-14.md` §4. Before a first case is signed. Measure `slice/case-facts` first (98,425) |
 | **Item 1300,** private persons' home addresses and phone numbers on a docket | Not begun. Bob, in the viewer on `qmv4v144q`, 30 December, 14:58 UTC: "As recommended." By Arch: a document that is public on a member's word alone still goes up, with these covered; only what Civicsmith itself found public keeps them ([1250](rulings/1250.md) (1) is replaced). Its page: [1300](rulings/1300.md); six packages, and `slice/docket` is split first |
+| **`nc0vjnr8f`,** live on `main`: where only a hidden paper shows that a rule's law was repealed, or its vote reversed, the case says "binds" or "not followed" with nothing beside it | Not begun; **first after joint 40, by itself, and before the rest of this stack.** As item [1286](rulings/1286.md) did it for a duty; some 110 lines in `slice/case-checks`, `case-check-forms`, `ui/case`, `edge/words`. Paper: `claude/port-b18-scratch`, `scratch/port-b18/units/b18-votes/paper-read.md`. Look whether `slice/escalation`'s letter needs the same, and tell Port B #18: its `nb0k0387x` waits for this |
 | **The rest of `nh7pw2jv2`** | Five rarer cases in which a hidden paper keeps a case from being prepared: `units/br-hidden-duty/notice-other-reasons.md` |
 
 ### 5. After the walk, by Arch, each with its last day
@@ -92,7 +97,7 @@ Built against stand-ins alone: the two real Dockerfiles were never made. Small a
 
 ## Holds on publishing
 
-**One stands: item 1300 holds up publishing a first case.** Asked before one too: unit 15 and the rest of the case's stack, 1297, and `n8qqnrppr`.
+**Two stand: item 1300 and `nc0vjnr8f` (above, 4) hold up publishing a first case.** Asked before one too: unit 15 and the rest of the case's stack, 1297, and `n8qqnrppr`.
 
 ## What is left, in order
 
