@@ -8,7 +8,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { Actor } from "@civicsmith/kernel-store";
 import type { LegTarget } from "@civicsmith/slice-basis";
-import { factOf, MONEY_FACT_ID } from "@civicsmith/substrate-money";
+import { factOf, MONEY_FACT_ID, statesOf } from "@civicsmith/substrate-money";
 import { NORM_ID, type NormId, normDocuments } from "@civicsmith/substrate-norms";
 import { type OccurrenceRead, obligationKinds, obligationOf, obligationRests } from "@civicsmith/substrate-obligations";
 import { connectionFrom } from "@civicsmith/substrate-ties";
@@ -154,7 +154,10 @@ export function amountsBehind(
   const { trigger } = held.value.fields;
   const { from = null, upTo = null } = (trigger.kind === "event" ? trigger.onlyWhere : undefined) ?? {};
   const limits = [from, upTo].flatMap((one) => (one === null ? [] : [one.limit]));
-  const all = unique([...heldAgainst.facts, ...limits]).map((id) => documentsOf(state, who, id as Id<string>));
+  // A limit corrected since is held against by its other states too, each read elsewhere.
+  const states = statesOf(state.given.money, who, limits).held.flatMap((one) => one?.states ?? []);
+  const facts = unique([...heldAgainst.facts, ...limits, ...states.map(({ fact }) => fact)]);
+  const all = facts.map((id) => documentsOf(state, who, id as Id<string>));
   return all.every((one) => one !== null) ? unique(all.flat() as Id<string>[]) : null;
 }
 /** The documents behind one thing a duty rests on: a norm's text, what a money fact was read from, or itself. */
