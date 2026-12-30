@@ -26,6 +26,7 @@ import { calculationsStated } from "./calculations.ts";
 import { type ChainMade, chainStated } from "./chain.ts";
 import { declaredMark, declaredTies } from "./concerned.ts";
 import { contradictionsStated } from "./conflicts.ts";
+import { withEnds } from "./ended.ts";
 import { type Heads, headsOf } from "./feeds.ts";
 import { groundsPinned } from "./grounds.ts";
 import { type LeftOutMade, leftOutStated } from "./left-out.ts";
@@ -42,6 +43,7 @@ import { isSession, State } from "./state.ts";
 import { stillOf } from "./still.ts";
 import { barStated, lensStated, peopleStated, previousStated, stakesMark, stakesStated, teamStated } from "./team.ts";
 import { timelineStated } from "./timeline.ts";
+import { type EventsTold, eventsLeftOut, eventsOut } from "./timeline-out.ts";
 import { textsOfNamed } from "./unfree.ts";
 import { accept, bytesIn, orElse, refuse } from "./values.ts";
 import { citesOf, commentsStated, exclusionsStated, readersStated, STATEMENTS, sentencesStated } from "./words.ts";
@@ -70,6 +72,8 @@ export type Composition = {
   readonly ofRules: OfRules | null;
   /** What of the record against its claims it leaves out, `null` where that couldn't be told. */
   readonly left: LeftOutMade | null;
+  /** What its owners are told of each event of what they did. */
+  readonly events: EventsTold;
 };
 type Composed = { readonly value: C.CaseComposed; readonly of: Composition };
 const MADE_OF = Symbol("what a case was made of");
@@ -120,8 +124,8 @@ function doorOf(state: State, ctx: Parameters<typeof C.composeCase>[1], { draft 
   return held.aside ? "draft_aside" : null;
 }
 
-/** What the record gives now for a case already prepared, by the findings, the versions and the rules it pins: all but what was judged
- *  of the moment and the words it was prepared with, its sentences, what was searched and what was opened. */
+/** What the record gives now for a case already prepared, by the findings, the versions, the rules and the events left out
+ *  that it pins: all but what was judged of the moment and the words it was prepared with, its sentences, what was searched and what was opened. */
 export async function composedAgain(
   state: State,
   ctx: Parameters<typeof C.composeCase>[1],
@@ -151,6 +155,10 @@ export async function composedAgain(
         ...wordless,
         findings: { ...parts.findings, words: findings },
         rules: { ...parts.rules, words: pins.rules.map((rule, place) => ({ key: String(place), rule })) },
+        timeline_out: {
+          ...parts.timeline_out,
+          words: pins.eventsOut.map((event, place) => ({ key: String(place), event })),
+        },
       },
       comments: [],
       began: [],
@@ -336,12 +344,14 @@ async function composedOn(
     ),
   ];
   const without = documentOf(making, drawn, exclusions, withheld, publisher, ties);
+  const events = eventsLeftOut(making, chain, slots.events);
   // Of a case whose findings can't be stated nothing is said to be left out; what can't be told of the rest is wanted.
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
   const left = making.undrawn.has("chain")
     ? null
-    : await leftOutStated(making, chain, without, slots.rulesLeftOut).catch(() => making.unread("chain"));
-  const says = left === null || left.stated === null ? {} : { leftOut: left.stated };
+    : await leftOutStated(making, chain, without, slots.rulesLeftOut, events.named).catch(() => making.unread("chain"));
+  const legs = left === null || left.named.length === 0 ? {} : { chain: withEnds(without.chain, left.named) };
+  const says = { ...legs, ...(left === null || left.stated === null ? {} : { leftOut: left.stated }) };
   const facts: Facts = { ...drawn, ...says, ...(making.undrawn.has("chain") ? { chain: null } : {}) };
   const whole: CaseDocument = { ...without, ...says };
   const isStated =
@@ -357,7 +367,7 @@ async function composedOn(
   const evidencePins: readonly EvidencePins[] = [told.pins, creditOf(given.evidencing, draft, credited.of).pins];
   const all: Omit<Pins, "namedTexts"> = {
     ...making.rests,
-    form: 6,
+    form: 7,
     ...(making.judged?.pins(making) ?? { heldBack: [], judgedAlone: [], givenAlone: [] }),
     format: CASE_FORMAT,
     checks: CHECKS_VERSION,
@@ -370,6 +380,7 @@ async function composedOn(
     stands: [...stands],
     findings: chain.pins,
     rules: of.rules,
+    eventsOut: eventsOut(asked),
     concerned: chain.concerned,
     grounds: chain.pins.some(({ origins }) => origins === null) ? grounds : null,
     materials: making.materialPins(),
@@ -403,7 +414,13 @@ async function composedOn(
     pins: pinned(pins),
     evidencePins,
   };
-  return { value, of: { making, chain, document: whole, undrawn: making.undrawn, pins, ofRules: slots.ofRules, left } };
+  return {
+    value,
+    of: {
+      ...{ making, chain, document: whole, undrawn: making.undrawn, pins, ofRules: slots.ofRules, left },
+      events: events.told,
+    },
+  };
 }
 
 /** The document as it stands, with an empty part for each that can't be stated. The sentences come first: one that no
@@ -552,6 +569,7 @@ function withoutMaterial({ value: made, of }: Composed): Composed {
       // The case says nothing of its rules, so nobody is told what it says of them.
       ofRules: null,
       left: null,
+      events: [],
     },
   };
 }

@@ -30,7 +30,14 @@ import type {
   LeavesOut,
   WhereToGet,
 } from "@civicsmith/slice-case-evidence";
-import type { CaseDay, HomeDetail, ShownGenuine, StandardAccess, WhyNoneStated } from "@civicsmith/slice-case-facts";
+import type {
+  CaseDay,
+  HomeDetail,
+  ShownGenuine,
+  StandardAccess,
+  TimelineItem,
+  WhyNoneStated,
+} from "@civicsmith/slice-case-facts";
 import type {
   CheckFault,
   DocumentCheck,
@@ -172,7 +179,9 @@ export type ActAndRule = {
 
 /** What a case says of a conflict in the record: in tension and not yet resolved; explained, and not yet shown; held
  *  irreconcilable by the team; or that the finding rests on a side in conflict with a record not shown, which is
- *  highlighted, and is said where the owner, or not every member, may see the other side. */
+ *  highlighted, and is said where the owner, or not every member, may see the other side. That last sentence could point
+ *  to a source: whoever shows an owner that the case would say it, or says it, tells them so, and that they may leave the
+ *  finding out instead. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:cg6zej — Publication ceremony
 export type ConflictStated = Exclude<ToDisclose["standing"], "unseen"> | "record_not_shown";
@@ -634,7 +643,7 @@ export type OnlyAReader =
         | "shown_genuine";
       readonly document: Id<string>;
     }
-  | { readonly in: "timeline" | "determination"; readonly item: number }
+  | { readonly in: "timeline" | "event_left_out" | "determination"; readonly item: number }
   | { readonly in: "claim"; readonly finding: QuestionId }
   | { readonly in: "case_title" | "searches" };
 
@@ -816,7 +825,8 @@ export type CaseNotice =
   /** A conflict in the record that an owner acknowledged and the case states: what it says of it, `record_not_shown`
    *  being highlighted there; whether the other side is one the owner may not see; whether more stands, or may, in a side they
    *  may see than was read; and who acknowledged it. Beside a
-   *  record not shown, only the owner can judge that the publisher's words name neither it nor who holds it. */
+   *  record not shown, only the owner can judge that the publisher's words name neither it nor who holds it; and they are
+   *  told that this sentence could point to a source, and that they may leave the finding out instead. */
   // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
   // canon:kz6rn4 — The disclosure is stated and attributed
   // canon:cg6zej — Publication ceremony
@@ -995,6 +1005,45 @@ export type CaseNotice =
   /** Events of the timeline were left out, since no finding rests on what states them; how many. */
   // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
   | { readonly notice: "timeline_left_out"; readonly events: number }
+  /** Each event that the case tells of what they did, or would tell had its owners not left it out, in the order of its
+   *  days, so that they choose which stay (`timeline_out` of `slice/case-drafts`) knowing what follows: by its id; as the
+   *  timeline tells it; whether it bears on a claim, whichever way: a leg cites a place that touches one by which it is
+   *  held, or the whole of that document; it set a cited duty running, was said to meet it or is an end of a cited
+   *  connection; it is the act of a determination of the case; or that can't be told. And where it stands: in the timeline
+   *  (`in`); left out, and `named` so in the case since it bears on a claim, by its kind alone where its words have a word
+   *  of a name kept inside; left out though it bears on one, and the case says no more, since another event that it tells
+   *  in the very same words stays in (`alike`); or left out and bearing on none, of which the case says nothing (`out`).
+   *  Those that no document of the case dates are `timeline_left_out`. */
+  // canon:1xppq4 — Case
+  // canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
+  | {
+      readonly notice: "timeline_events";
+      readonly events: readonly {
+        readonly event: Id<string>;
+        readonly item: AsData<TimelineItem>;
+        readonly bears: boolean;
+        readonly stands: "in" | "named" | "alike" | "out";
+      }[];
+    }
+  /** The law or the order behind a duty that this leg cites ended before the duty fell due, so that it was no longer owed:
+   *  the last day in force, `exact` or the latest it may be; what shows it, by the id of what its page opens by, `null`
+   *  where nothing found does; `thing`, what the case calls it, `null` where it doesn't; and what the case says: that it
+   *  ended and by which of its documents (`shown`); that it ended and what shows it, `named` as left out; or only that
+   *  something was left out (`others`), since what shows it can't be named, or nothing does. An owner brings it in by
+   *  connecting it to the question. It is of what is open to the whole project alone, and told alike to each owner: of an
+   *  end that only something limited shows them nothing is said. */
+  // canon:xpbt1b — What would fall due after its source ended is no longer owed
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  | {
+      readonly notice: "duty_ended";
+      readonly finding: QuestionId;
+      readonly leg: number;
+      readonly lastDay: string;
+      readonly exact: boolean;
+      readonly of: Id<string> | null;
+      readonly thing: AsData<LeftOutThing> | null;
+      readonly stated: "shown" | "named" | "others";
+    }
   /** These parts began as the assistant's draft, which the case says. */
   // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
   | { readonly notice: "machine_drafted"; readonly parts: readonly MachineDraft[] }

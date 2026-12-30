@@ -370,8 +370,9 @@ export type CopyMaterial = Material extends infer One
 
 /** The evidence of a case as a publication would state it, but for what a contradiction or a withheld source may still
  *  lack, and the parts that could not be composed, each `null` and named in `undrawn`, since some may be `null` in a case
- *  too. `leftOut` is no part of its own: it is there only where something was left out, and its `rules` only where
- *  `determinations` is drawn;
+ *  too. `leftOut` is no part of its own: it is there only where something was left out, its `rules` only where
+ *  `determinations` is drawn, its `events` only where `timeline` is, and its `ends`, each of a duty that a leg there says
+ *  had ended, only where `chain` is;
  *  nor is `personFacts`, which goes with `people`, and is there only where the draft calls such a fact material. */
 // canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
 export type CopyEvidence = {

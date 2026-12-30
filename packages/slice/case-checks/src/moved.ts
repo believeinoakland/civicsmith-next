@@ -535,8 +535,8 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null, withi
     if (!markStands(looking, after, `calculation ${calculation}`, mark, now))
       looking.move("calculation_misstated", "calculation_changed", { calculation: calculation as Id<"CALC"> });
   }
-  for (const { question, leg, target, mark } of pins.derived) {
-    const now = looking.ask(() => derivedMark(state, target), null);
+  for (const { question, leg, target, ended, mark } of pins.derived) {
+    const now = looking.ask(() => derivedMark(state, project, { target, ended }), null);
     if (!markStands(looking, after, `derived ${question} ${leg}`, mark, now))
       looking.moveOf("finding_moved", "finding_moved", question);
   }

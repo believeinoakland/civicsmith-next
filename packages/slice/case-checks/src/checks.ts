@@ -76,9 +76,9 @@ const leftOutDiffers = ({ document, now, kept }: Judging): boolean =>
 /** What else a case prepared before says was left out, otherwise than it comes out now. */
 function othersDiffer({ document, now, kept }: Judging): boolean {
   if (kept === null || now.left === null || now.undrawn.has("determinations")) return false;
-  const { rules: _, ...rest } = document.leftOut ?? NOTHING_OUT;
-  const { rules: __, ...is } = now.document.leftOut ?? NOTHING_OUT;
-  return !same(rest, is);
+  const { rules: _, events: were, ...rest } = document.leftOut ?? NOTHING_OUT;
+  const { rules: __, events, ...is } = now.document.leftOut ?? NOTHING_OUT;
+  return !same(rest, is) || (!now.undrawn.has("timeline") && !same(were, events));
 }
 const NOTHING_OUT = {
   ...{ rules: [], evidence: [], suggestions: [], events: [], ends: [] },

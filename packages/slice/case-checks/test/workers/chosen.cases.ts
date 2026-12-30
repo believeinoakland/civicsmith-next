@@ -202,7 +202,7 @@ export const Cases = casesObject({
       // An outcome of an act that what is said of it doesn't tell from another holds the case; without one it is only told.
       const alike = ["EVT-another" as Id<string>];
       const fits = { determination: DETERMINED as Id<string>, lacks: ["number"] as const, alike, mayBeMore: false };
-      const acts = [{ determination: DETERMINED as Id<string>, from: [], zone: "America/Halifax", fits }];
+      const acts = [{ determination: DETERMINED as Id<string>, event: null, from: [], zone: "America/Halifax", fits }];
       const toldApart = async (its: typeof determinations) => {
         slots.determined = { ...NOTHING_DETERMINED, determinations: its, acts };
         const now = await compose(asNew(w));

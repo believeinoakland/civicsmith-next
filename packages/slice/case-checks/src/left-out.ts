@@ -2,7 +2,9 @@
 // against one of them, and each suggestion against one that was set aside. All of it is worked out in the sight of the
 // project itself (`ownSight`), so that it comes out alike whoever asks, and of what isn't open to all the project not even
 // a word is said. What may not be named stands behind one sentence for evidence and one for suggestions. What somebody
-// connected in support of a claim and the case leaves out is shown to the owners, and the case says nothing of it.
+// connected in support of a claim and the case leaves out is shown to the owners, and the case says nothing of it. With
+// these stand what shows that the law behind a cited duty ended, where the case doesn't carry it, and each event left out
+// of the timeline that bears on a claim (`timeline-out.ts`).
 
 import { type Extent, extentRelation } from "@civicsmith/found-passages";
 import { heldDocument } from "@civicsmith/intake-review";
@@ -21,26 +23,18 @@ import { unlawfulOver } from "@civicsmith/slice-public-docket";
 import { type EvidenceHeld, evidenceOn } from "@civicsmith/slice-question-reading";
 import { factOf } from "@civicsmith/substrate-money";
 import { normOf } from "@civicsmith/substrate-norms";
-import type { ChainMade } from "./chain.ts";
+import { type ChainMade, findingKey } from "./chain.ts";
+import type { EndFound, withEnds } from "./ended.ts";
 import { addressOf } from "./legs.ts";
 import type { Making } from "./making.ts";
 import { contactsTold } from "./person-facts.ts";
 import { hasNameInside, namedWithoutBasis } from "./persons.ts";
-import { addressGiven } from "./quoted.ts";
+import { addressGiven, standsCarried } from "./quoted.ts";
+import { ownSight } from "./seen.ts";
 import type { State } from "./state.ts";
 import { statedParts } from "./stated.ts";
 import { accessOf, tellsUnfree } from "./unfree.ts";
 import { asJson } from "./values.ts";
-
-/** The sight of a project itself, which is no caller's: what is limited to nobody, or to this project, and nothing that
- *  whoever asks sees besides, as an administrator or by a place of theirs in another project. */
-// canon:yw3b6b — A hidden project answers as an id that names nothing
-const ownSight = ({ given }: State, project: Id<string>): CallContext =>
-  ({
-    ...given.whole(),
-    class: "interface",
-    sight: { projects: [project], skeleton: [], administers: false },
-  }) as unknown as CallContext;
 
 type Claim = { readonly question: string; readonly version: string };
 /** What stands against a claim, by the leg or the suggestion that brought it: a leg names a thing whole, of a suggestion
@@ -315,6 +309,35 @@ class Naming {
     const extent = isWhole ? null : (place as Extract<LeftOutThing, { readonly is: "document" }>["place"]);
     return { is: "document", title, sha256: here.stated, place: extent };
   }
+  /** What shows that the law behind a duty ended, as the case would name it, or `null` where it may not: the rule that
+   *  ended it, or the paper that gives its end. Of each paper that shows it the day may be told, by a document of the case
+   *  in what travels of it, or by one that could be named and whose words could be given. */
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  async end({ by, from }: EndFound): Promise<LeftOutThing | null> {
+    for (const { document, extent } of from) {
+      const one = this.#making.stated(document);
+      if (one !== null && standsCarried(this.#making, one, extent)) continue;
+      const here = one === null ? await this.#document(document).catch(() => null) : null;
+      if (here === null || isUnquoted(here)) return null;
+    }
+    const outside = from.find(({ document }) => this.#making.stated(document) === null);
+    const thing =
+      by !== null
+        ? this.#rule(by, null)
+        : outside === undefined
+          ? null
+          : await this.thing({ opens: outside.document, place: null });
+    if (thing === null || !this.mayName(thing)) return null;
+    const isListed = thing.is === "document" && this.#whole.materials.some(({ sha256 }) => sha256 === thing.sha256);
+    return isListed ? null : thing;
+  }
+  /** Whether what the case would call a thing it leaves out may stand there: a document by the same as the publisher's own
+   *  words, and a rule unless its name has a word of a name that is kept inside. */
+  // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+  mayName(thing: LeftOutThing): boolean {
+    if (thing.is === "rule") return !hasNameInside(this.#making.telling, [thing.title, thing.citedAs]);
+    return this.mayStand(thing.is === "document" ? [thing.title] : []);
+  }
   /** How much the case's checks find that would keep words out of it, were these among the publisher's own: a person with
    *  no basis, a home's details, that somebody broke a rule, or an hour that would tell of a source. */
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
@@ -358,6 +381,10 @@ export type LeftOutMade = {
   readonly contradicted: readonly string[];
   readonly told: readonly Told[];
   readonly support: readonly ToldOf<"support_left_out">[];
+  /** The duties whose law or order it says had ended with what shows that `named` as left out, each by its finding's key,
+   *  which their legs then say (`withEnds`); and what the owners are told of every one whose law or order did. */
+  readonly named: Parameters<typeof withEnds>[1];
+  readonly ended: readonly ToldOf<"duty_ended">[];
   /** The documents and rules that what it says names, or may quote; and the suggestions whose words it gives. */
   readonly out: readonly Id<string>[];
   readonly said: readonly SaidMark[];
@@ -435,7 +462,8 @@ const contradictedBy = (
 function byKey<T>(all: readonly T[]): readonly T[] {
   return [...new Map(all.map((one) => [canonicalJson(asJson(one)), one])).values()];
 }
-/** What a composed case leaves out, by the document as it stands without it. */
+/** What a composed case leaves out, by the document as it stands without it. `events` are those left out of the timeline
+ *  that it names. */
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 // canon:2jr8tk — A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
 export async function leftOutStated(
@@ -443,6 +471,7 @@ export async function leftOutStated(
   chain: ChainMade,
   whole: CaseDocument,
   ofRules: RulesLeftOut | null,
+  events: LeftOutOfCase["events"],
 ): Promise<LeftOutMade> {
   const { state, project } = making;
   const own = ownSight(state, project);
@@ -478,7 +507,8 @@ export async function leftOutStated(
     for (const { thing, from } of out) {
       const named = await naming.thing(thing);
       if (named !== null && isStatedBy(named, "cuts_against", stated)) continue;
-      const isNamed = named !== null && naming.mayStand(named.is === "document" ? [named.title] : []);
+
+      const isNamed = named !== null && naming.mayName(named);
       if (isNamed && !naming.isOwn(opensBy(thing))) names.add(opensBy(thing));
       if (isNamed) evidence.push({ finding, thing: named });
       else others = true;
@@ -498,7 +528,7 @@ export async function leftOutStated(
       if (isRested(making, own, target, "supports", against)) continue;
       const named = await naming.thing(target).catch(() => null);
       if (named !== null && isStatedBy(named, "supports", stated)) continue;
-      const isNamed = named !== null && naming.mayStand(named.is === "document" ? [named.title] : []);
+      const isNamed = named !== null && naming.mayName(named);
       const thing = (isNamed ? named : null) as Told["thing"];
       supported.push({ finding: pin.question as Told["finding"], of: opensBy(target), thing, from });
     }
@@ -518,8 +548,9 @@ export async function leftOutStated(
       const its = isElse ? one.claim : null;
       const titles = things.map(({ thing }) => (thing.is === "document" ? thing.title : null));
       const words = [its, reason, ...titles, ...things.map(({ says: note }) => note)].filter((text) => text !== null);
-      if (!isTold || things.length === 0 || words.some((text) => text.trim() === "") || !naming.mayStand(words))
-        othersAside = true;
+      const isBlank = words.some((text) => text.trim() === "");
+      const mayBe = isTold && things.length > 0 && !isBlank && things.every(({ thing }) => naming.mayName(thing));
+      if (!mayBe || !naming.mayStand(words)) othersAside = true;
       else {
         for (const id of one.names) if (!naming.isOwn(id)) names.add(id);
         said.push(saidMark(state, project, one));
@@ -527,10 +558,31 @@ export async function leftOutStated(
       }
     }
   }
+  const ends: LeftOutOfCase["ends"][number][] = [];
+  const named: LeftOutMade["named"][number][] = [];
+  const ended: ToldOf<"duty_ended">[] = [];
+  for (const { question, leg, lastDay, exact, found, shownIn } of making.ended) {
+    const its = { finding: question as unknown as Told["finding"], leg, lastDay, exact };
+    const [shown] = shownIn;
+    const thing = shown === undefined && found !== null ? await naming.end(found).catch(() => null) : null;
+    const of = shown?.id ?? found?.by ?? found?.from[0].document ?? null;
+    const stated = shown !== undefined ? "shown" : thing !== null ? "named" : "others";
+    ended.push({ ...its, of, thing: thing as Told["thing"], stated });
+    if (stated === "others") others = true;
+    if (thing === null || found === null) continue;
+    const finding = findingKey(question);
+    ends.push({ finding, leg, thing });
+    named.push({ finding, leg, lastDay, exact });
+    // Whichever of these goes or is limited, the case may say it no more.
+    const papers = found.from.flatMap(({ document }) => (making.stated(document) === null ? [document] : []));
+    for (const id of found.by === null ? papers : [found.by, ...papers]) names.add(id);
+  }
   const rules = ofRules?.named ?? [];
-  const isAny = rules.length + evidence.length + suggestions.length > 0 || others || othersAside;
+  const isAny =
+    rules.length + evidence.length + suggestions.length + events.length + ends.length > 0 || others || othersAside;
   return {
-    stated: isAny ? { rules, evidence: byKey(evidence), suggestions, events: [], ends: [], others, othersAside } : null,
+    stated: isAny ? { rules, evidence: byKey(evidence), suggestions, events, ends, others, othersAside } : null,
+    ...{ named, ended },
     contradicted: [...contradicted],
     told: byKey(told),
     support: byKey(supported),

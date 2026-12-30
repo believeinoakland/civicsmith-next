@@ -19,13 +19,16 @@ import {
 } from "@civicsmith/substrate-time";
 import type { ChainMade } from "./chain.ts";
 import { daySaid, isTime } from "./cited.ts";
-import type { Stated } from "./making.ts";
+import type { EventHere, Stated } from "./making.ts";
 import { citeKey, type Making } from "./making.ts";
 import { standsCarried } from "./quoted.ts";
 import { EVENT_STANDS, EVENTS, PUT_OFF, publishedSaid } from "./said.ts";
+import { eventsOut } from "./timeline-out.ts";
 
 type Timeline = CaseDocument["timeline"];
 type Placed = { readonly id: string; readonly day: string | null; readonly item: TimelineItem };
+const inOrder = (a: Omit<Placed, "item">, b: Omit<Placed, "item">): number =>
+  (a.day ?? "~").localeCompare(b.day ?? "~") || a.id.localeCompare(b.id);
 
 /** The first day a date-time may lie on, `null` where its start is open or unknown. */
 function firstDay({ value, precision }: DateTime): string | null {
@@ -68,7 +71,20 @@ function statedBy(making: Making, { attestations, kindBy, statusBy }: Event): St
   return by(kindBy) === null || by(statusBy) === null ? null : documentOf(attestations.find(({ governs }) => governs));
 }
 
-/** Both lanes, each in the order of its days, what has none last; or `null` where they can't be read. */
+/** Every place of a document of the case by which an event is held: where a paper gives its day, and where it states what
+ *  happened. */
+const heldAt = (making: Making, { attestations }: Event): EventHere["from"] =>
+  attestations.flatMap(({ by }) => {
+    const fact = "datedFact" in by ? datedFactOf(making.state.given.time, making.ctx, by.datedFact) : null;
+    if (fact === null || !("datedFact" in by)) return [];
+    return [fact.passage, ...(by.passage === null ? [] : [by.passage])].flatMap(({ document, extent }) => {
+      const one = making.stated(document);
+      return one === null ? [] : [{ document: String(document), capture: one.stated, extent: extent as Extent }];
+    });
+  });
+
+/** Both lanes, each in the order of its days, what has none last; or `null` where they can't be read. What its owners left
+ *  out of what they did isn't in it, and is kept beside the rest (`Making.events`). */
 // canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
 // canon:brye5m — A timeline is read over a stated set; bands are shown as bands, and an undated item as "placed nowhere"
 export function timelineStated(making: Making, chain: ChainMade): Timeline | null {
@@ -97,34 +113,41 @@ export function timelineStated(making: Making, chain: ChainMade): Timeline | nul
       if (entity.value.kind !== "person") one.names.add(entity.value.label);
     }
   }
-  const theyDid: Placed[] = [];
+  const out = new Set(eventsOut(making.asked).map(making.eventNow));
+  const theyDid: (Placed & { readonly here: EventHere })[] = [];
   for (const { event, names } of events.values()) {
     making.restsOnLeft({ event: event.id }, event.removed);
     const document = event.status === null ? null : statedBy(making, event);
     if (event.status === null || document === null) making.rests.leftOut.events += 1;
     else {
       const when = dateGiven(event) as DateTime | null;
-      const what = [EVENTS[event.kind], ...(names.size > 0 ? [`concerning ${[...names].join(", ")}`] : [])].join(", ");
+      const kind = EVENTS[event.kind];
+      const what = [kind, ...(names.size > 0 ? [`concerning ${[...names].join(", ")}`] : [])].join(", ");
       const stands = event.putOff ? PUT_OFF : EVENT_STANDS[event.status];
       const item = { when, what: `${what}${stands}.`, source: { material: document.stated } };
       theyDid.push({
         id: event.id,
         day: when === null ? null : isTime(when) ? daySaid(making, when) : firstDay(when),
         item,
+        here: {
+          ...{ id: event.id, item, plain: `${kind}${stands}.` },
+          ...{ isOut: out.has(event.id), from: heldAt(making, event) },
+        },
       });
     }
   }
   const weDid = publishedOf(making, [...about]);
   if (weDid === null) return null;
   const placed = (lane: "they_did" | "we_did", items: readonly Placed[]): readonly TimelineItem[] =>
-    items
-      .toSorted((a, b) => (a.day ?? "~").localeCompare(b.day ?? "~") || a.id.localeCompare(b.id))
-      .map(({ id, item }, at) => {
-        const key = citeKey({ to: "timeline", occurrence: id as never });
-        if (!making.places.has(key)) making.places.set(key, { to: "timeline", lane, item: at });
-        return item;
-      });
-  return { theyDid: placed("they_did", theyDid), weDid: placed("we_did", weDid) };
+    items.toSorted(inOrder).map(({ id, item }, at) => {
+      const key = citeKey({ to: "timeline", occurrence: id as never });
+      if (!making.places.has(key)) making.places.set(key, { to: "timeline", lane, item: at });
+      return item;
+    });
+  making.events.push(...theyDid.toSorted(inOrder).map(({ here }) => here));
+  // A sentence that cites one left out cites it no more, as it does nothing else that the case doesn't state.
+  const staying = theyDid.filter(({ here }) => !here.isOut);
+  return { theyDid: placed("they_did", staying), weDid: placed("we_did", weDid) };
 }
 
 /** What the team already published of this case, and of any other whose finding this one rests on, by the day alone:

@@ -933,7 +933,8 @@ export type RulesHad = {
  *    state as having followed the rule;
  *    `unshown`, the outcomes left out since the case carries nothing that shows them, though the record holds what does;
  *    `acts`, of each determination stated, the documents that give what is told of its act beside its kind and day, for
- *    whoever has a document's words left out of a copy; the zone in which its days are told, that of its outcome, `null`
+ *    whoever has a document's words left out of a copy; the event that its act is, by which one left out of the timeline
+ *    is known to bear on a claim, `null` where it is none that counts in the project; the zone in which its days are told, that of its outcome, `null`
  *    for none; and what of it would fit another act too (`ActFits`), `null` where
  *    nothing does: whichever other act it is, that one fits is told alike to every call;
  *    `causeless`, the determinations of which a cause is stated that the case can't show, though the record holds what
@@ -1034,6 +1035,7 @@ export type DeterminationsForCases = {
     readonly unshown: readonly string[];
     readonly acts: readonly {
       readonly determination: Id<string>;
+      readonly event: Id<string> | null;
       readonly from: readonly Id<string>[];
       readonly zone: string | null;
       readonly fits: ActFits | null;

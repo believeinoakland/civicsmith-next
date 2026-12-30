@@ -108,6 +108,7 @@ function onlyAReader(noticing: Noticing): readonly OnlyAReader[] {
   return [
     ...of,
     ...document.timeline.theyDid.map((_, item) => ({ in: "timeline", item }) as const),
+    ...(document.leftOut?.events ?? []).map((_, item) => ({ in: "event_left_out", item }) as const),
     ...document.determinations.map((_, item) => ({ in: "determination", item }) as const),
     ...seenOf(noticing).map(({ question }) => ({ in: "claim", finding: asQuestion(question) }) as const),
     { in: "case_title" },
@@ -443,6 +444,10 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
       : (["capture", "connection"] as const).flatMap((axis) => (bar?.[axis] == null ? [{ axis }] : [])),
   // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
   timeline_left_out: ({ now: { pins } }) => (pins.leftOut.events === 0 ? [] : [{ events: pins.leftOut.events }]),
+  // canon:1xppq4 — Case
+  timeline_events: ({ now: { events } }) => (events.length === 0 ? [] : [{ events }]),
+  // canon:xpbt1b — What would fall due after its source ended is no longer owed
+  duty_ended: ({ now: { left } }) => left?.ended ?? [],
   // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
   machine_drafted: ({ document: { machineDrafts: parts } }) => (parts.length === 0 ? [] : [{ parts }]),
   // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
@@ -489,6 +494,8 @@ const NOTICE_OF: Readonly<Partial<Record<CaseNotice["notice"], EvidencePart>>> =
   person_facts: "people",
   bar_not_set: "bar",
   timeline_left_out: "timeline",
+  timeline_events: "timeline",
+  duty_ended: "chain",
   machine_drafted: "chain",
   opens_weeks: "team",
   credited_to_the_team: "people",

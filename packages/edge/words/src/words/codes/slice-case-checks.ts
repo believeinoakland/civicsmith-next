@@ -36,6 +36,9 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     explained: "The case says that the two have been explained, and that the explanation isn't shown yet.",
     held_irreconcilable: "The case says that the team holds the two to be irreconcilable.",
     record_not_shown: "The case says that the finding is contradicted by a record it doesn't show.",
+    shown: "The case says that it ended, and which of its documents shows that.",
+    named: "The case says that it ended, and names what shows that as left out.",
+    others: "The case says only that something was left out, and not what.",
     open: "Nobody has looked at the finding again since the declared bias changed.",
     not_compared: "It hasn't been compared with the declared bias yet.",
     undetermined: "It can't be told whether it was concluded under the declared bias.",
@@ -76,6 +79,7 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     how_they_know: "How the source came to learn it",
     shown_genuine: "What shows the document to be genuine",
     timeline: "The timeline",
+    event_left_out: "An event named as left out of the timeline",
     determination: "A determination",
     claim: "What a finding claims",
     case_title: "The title of the case",
@@ -219,6 +223,10 @@ export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "noti
     "Something this calculation was given reads otherwise now. The case states what it came to then.",
   bar_not_set: "The project set no bar here, and the case says so.",
   timeline_left_out: "Some events of the timeline are left out, since no finding rests on what tells of them.",
+  timeline_events:
+    "These are the events that the case can tell of what they did. An owner can leave each out. One that bears on a claim is still named, as left out. Of one that bears on none the case says nothing.",
+  duty_ended:
+    "The law or the order behind this duty ended before the duty fell due, so it was no longer owed. The case says so where what shows it is in the case or can be named. Otherwise it says only that something was left out.",
   machine_drafted: "These parts began as the assistant's draft, and the case says so.",
   credited_to_the_team: "Some members chose nothing, so what they did is credited to the team.",
   opens_weeks: "Publishing the case opens these weeks of work to the public.",

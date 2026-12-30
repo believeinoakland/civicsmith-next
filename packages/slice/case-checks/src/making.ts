@@ -19,12 +19,14 @@ import {
   type materialOf,
   momentOf,
 } from "@civicsmith/slice-case-evidence";
-import type { AcceptedWork, CaseMoment, Credit, Travels } from "@civicsmith/slice-case-facts";
+import type { AcceptedWork, CaseMoment, Credit, TimelineItem, Travels } from "@civicsmith/slice-case-facts";
 import type { SideShown } from "@civicsmith/slice-contradiction";
 import type { EvidencePart, MissingToldTo } from "@civicsmith/slice-review-copies";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import { officeReadAs } from "@civicsmith/substrate-organisations";
+import { eventListed } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import type { EndedDuty } from "./ended.ts";
 import type { MaterialPin, Pins } from "./pins.ts";
 import { readsAs } from "./quoted.ts";
 import { opensOf } from "./seen.ts";
@@ -108,6 +110,15 @@ export type TeamsWork = {
   readonly work: AcceptedWork;
   readonly publisherRemoved: boolean;
 };
+/** An event of what they did that a document of the case dates: by its id, as the timeline tells it, and by its kind
+ *  alone; whether its owners left it out; and each place of a document of the case by which it is held. */
+export type EventHere = {
+  readonly id: Id<string>;
+  readonly item: TimelineItem & { readonly source: { readonly material: Sha256Hex } };
+  readonly plain: string;
+  readonly isOut: boolean;
+  readonly from: readonly { readonly document: string; readonly capture: Sha256Hex; readonly extent: Extent }[];
+};
 /** One thing an owner may acknowledge, as it stands; and of a document whether what confirms it was asked for again. */
 export type Acknowledgeable = How & { readonly asked: boolean };
 export const thingKey = ({ kind, thing, finding }: Thing): string => JSON.stringify([kind, thing, finding]);
@@ -175,6 +186,14 @@ export class Making {
   readonly lookedIn = new Set<string>();
   /** The documents in which the details told of each act were read, beside its kind and day, by its determination. */
   readonly actsFrom = new Map<string, ReadonlySet<string>>();
+  /** What each cited duty whose law or order ended rests on for that (`ended.ts`). */
+  readonly ended: EndedDuty[] = [];
+  /** The events of what they did, those left out among them, in the order of their days; and each event that a cited duty
+   *  or connection rests on. */
+  readonly events: EventHere[] = [];
+  readonly eventsBehind = new Set<string>();
+  /** The id an event has now, that it was merged into another since included. */
+  eventNow = (id: string): string => eventListed(this.state.given.time, this.ctx, id as Id<string>)?.id ?? id;
   readonly #credits = new Map<string, { readonly of: ContributionIn; readonly held: CreditHeld | null }>();
   readonly project: Id<string>;
   readonly state: State;

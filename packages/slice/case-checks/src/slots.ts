@@ -44,6 +44,8 @@ export type SlotsRead = Readonly<
   /** Of each of them, by what the act that the case tells is asked for again (`Pins.actsBy`). */
   readonly actsBy: Pins["actsBy"];
   readonly carried: readonly string[];
+  /** The events that the acts of the determinations stated are, `null` where what was determined is unread. */
+  readonly events: readonly string[] | null;
   /** What the second slot left out: what reads undetermined, what holds no more, and what waits. It gives only what
    *  the call may see, and none of it keeps the case from being stated, so it is wanted of nobody: the owner who
    *  prepares is told by a notice, and nobody else is. */
@@ -131,6 +133,7 @@ export async function slotsStated(making: Making, chain: ChainMade, of: OfCase):
       ) ?? [],
     actsBy: (read?.acts ?? []).map(({ determination, zone, fits }) => ({ determination, zone, fitted: fits !== null })),
     carried: read?.carried ?? [],
+    events: read?.acts.flatMap(({ event }) => event ?? []) ?? null,
     leftOut: { undetermined: read?.undetermined ?? [], ended: read?.ended ?? [], waiting: read?.waiting ?? [] },
     ofRules: read,
   };
