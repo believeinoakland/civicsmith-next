@@ -180,6 +180,7 @@ export const Cases = casesObject({
         laws: [],
         provisions: [],
         events: [decision.id],
+        reversals: [],
       });
       const ofCode = turns(code)?.facts.map(({ is, body }) => [is, body]);
       assert.deepEqual(ofCode, [
@@ -267,8 +268,8 @@ export const Cases = casesObject({
       const { id } = await wrote(w, recordReliance, relying);
       const on = (...days: Ids) => days.map((day) => told(w, policy, port, day)[0]);
       assert.deepEqual(on("2020-02-01", DAY, "2031-01-01"), ["binds", "binds", "not_recorded"]);
-      for (const without of [id, decision.id])
-        assert.deepEqual(told(w, policy, port, DAY, [without]), ["not_recorded", "kindDefault"]);
+      assert.deepEqual(told(w, policy, port, DAY, [id]), ["not_recorded", "kindDefault"]);
+      assert.deepEqual(told(w, policy, port, DAY, [decision.id]), ["date_undetermined", "reliance"]);
       await stated(w, decision.id, "canceled");
       assert.deepEqual(told(w, policy, port), ["date_undetermined", "reliance"]);
     },

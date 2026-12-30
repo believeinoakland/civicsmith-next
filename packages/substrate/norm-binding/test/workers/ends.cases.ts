@@ -381,11 +381,17 @@ export const Cases = casesObject({
       const its = await code("MHS 100");
       const { vote, adoption } = await byVote(its);
       const later = await event(w, DAY, "vote");
-      await reversed(vote, later);
+      const { id: relation } = await reversed(vote, later);
       const { own } = turnsOf(w, its, board);
+      assert.deepEqual(own.reversals, [{ relation, event: later.id, documents: [] }]);
       assert.deepEqual([...own.events].sort(), [vote.id, later.id].sort());
       for (const day of [EVE, DAY]) assert.ok(own.days.includes(day), day);
-      assert.equal(told(w, its, board, DAY, [later.id]), BINDS, "it counts for nothing");
+      assert.equal(told(w, its, board, DAY, [relation]), BINDS, "what says so counts for nothing");
+      assert.deepEqual(
+        [EVE, DAY].map((date) => told(w, its, board, date, [later.id])),
+        [ADOPTION, ADOPTION],
+        "it is told by a letter that counts, and only its day by one that doesn't",
+      );
       const ask = { norm: its.id, body: board };
       const ended = (date: string) =>
         value(adoptionsFor(w.bindings, w.ctx.ann, { ...ask, date })).map((one) => [one.adoption.id, one.ended]);
@@ -478,14 +484,14 @@ export const Cases = casesObject({
     },
 
   // canon:gak90s — The adopting act is a held norm or a dated event the record holds, and the adoption starts at a date or an event
-  "an adopting act is among the laws and by its section among the provisions; one that counts for nothing makes the adoption none, for the body and its parts; and one that ended is left out of those that hold":
+  "an adopting act is among the laws and by its section among the provisions; one that counts for nothing leaves the adoption open, for the body and its parts; and one that ended is left out of those that hold":
     async (s) => {
       const { w, board, pier, code, done, holds, byAct } = await harbour(s);
       const its = await code("MHS 400");
       const { act, adoption } = await byAct(its);
       const { own } = turnsOf(w, its, board);
       assert.deepEqual([own.laws, own.provisions], [[act.norm.id], [{ norm: act.norm.id, path: null }]]);
-      for (const body of [board, pier]) assert.equal(told(w, its, body, DAY, [act.norm.id]), NOTHING);
+      for (const body of [board, pier]) assert.equal(told(w, its, body, DAY, [act.norm.id]), ADOPTION);
       await holds(act, [["3", 2]]);
       await done("repeals", act.norm, "3");
       assert.equal(told(w, its, board, DAY), ADOPTION, "the act as a whole adopts it, and a part of it went");
