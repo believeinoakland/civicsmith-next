@@ -359,7 +359,7 @@ export const CHECKER = {
   "check.outcome_unsupported": "An outcome is told with nothing that shows it.",
   "check.hour_told": "The case tells at what hour an unnamed source gave something.",
   "check.calculation_not_borne_out":
-    "A calculation comes out otherwise than the case gives it, or is tied to no source.",
+    "A calculation gives another result than the case says, or uses numbers tied to no source.",
   "check.searched_inconsistent": "What the case says was searched does not fit together.",
   "check.lens_inconsistent": "What the case says of its declared bias does not fit together.",
   "check.machine_drafts_inconsistent": "What the case says of machine drafts does not fit its text.",
@@ -371,10 +371,9 @@ export const CHECKER = {
   "check.statement_missing": "One of the statements every case makes about itself is missing.",
   "check.tie_unattested": "A tie is told that nobody vouched for.",
   "check.sentence_framed": "A sentence is framed by the declared bias.",
-  "check.claim_not_shown":
-    "What a finding claims has a quotation, date, figure or name that nothing it rests on holds.",
+  "check.claim_not_shown": "A finding's claim gives a quotation, date, figure or name that none of its evidence has.",
   "check.words_not_shown":
-    "The title, or words on a conflict or a calculation have a quotation, date, figure or name that nothing they speak of holds.",
+    "The title, or what the team says of a conflict or a calculation, gives a quotation, date, figure or name that the evidence for it doesn't have.",
   "check.sentence_unsupported":
     "A sentence states a fact and cites nothing that shows it: nothing at all, something that isn't there, or only what a member wrote.",
   "check.sentence_fact_not_cited": "A quotation, date, figure or name in a sentence is in nothing it cites.",
