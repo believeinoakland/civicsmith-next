@@ -137,12 +137,18 @@ const mustBeListed = (kind: FilingKind, who: Who | null): boolean => isOutside(k
 /** The search and the choice of one form, apart from any other's. */
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
 const finderIn = (view: DocketView, at: string): Parameters<typeof findingDocument>[0] => {
-  const { looked, documents } = view.memory;
+  const { looked, documents, stating } = view.memory;
   return {
     readings: view.readings,
     memory: { looked: looked?.at === at ? looked.words : "", document: documents[at] ?? null },
     remember: (to) =>
-      view.remember({ looked: { at, words: to.looked }, documents: { ...documents, [at]: to.document } }),
+      view.remember({
+        ...{ looked: { at, words: to.looked }, documents: { ...documents, [at]: to.document } },
+        // What was said of one document, as that anybody can get it, says nothing of another.
+        ...(to.document?.id !== documents[at]?.id && {
+          stating: { ...stating, [at]: { ...stating[at], printed: "" } },
+        }),
+      }),
   };
 };
 

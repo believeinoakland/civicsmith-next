@@ -777,8 +777,8 @@ export type Signed<Asked extends EntryAsked> = {
 
 /** The text is not what is prepared for what was asked, on its own day, which is none before the day of the docket's
  *  last entry and none to come: what it rests on has changed, as the day a response was withdrawn may, or it was
- *  altered, or another copy of the document it carries would go now than was signed. It is prepared and signed again.
- *  */
+ *  altered, or another copy of the document it carries would go now than was signed; or what goes would go by another
+ *  word that anybody can get it than its signer was told of. It is prepared and signed again. */
 export type EntryDiffers = "entry_differs";
 
 /** Why a signed entry is not placed. */
@@ -805,7 +805,9 @@ export type Placed = { readonly placing: PlacingId; readonly case: Id<"CASE">; r
 /** What an act that never waits answers (rule: what never waits). */
 export type PlacedAtOnce = Extract<Placed, { readonly state: "placed" }>;
 
-/** Takes a listing an owner signed, and places it on the case's public docket, answering it. The signer is the caller,
+/** Takes a listing an owner signed, with whose word they were told of that anybody can get what goes (`publicBy` of
+ *  `CarriedCopyTold`), which is left out or `null` where they were told of none: no text says it, so where another holds
+ *  by now the listing is refused (`EntryDiffers`). It places it on the case's public docket, answering it. The signer is the caller,
  *  and the record keeps both who signed and the session that delivered it; the public docket says only the key. A
  *  filing placed says so, as one being placed does and one whose entry stopped. The same signed entry sent again is
  *  answered as its placing stands; where that one stopped, it is signed anew, judged whole and with a placing of its
@@ -817,8 +819,9 @@ export type PlacedAtOnce = Extract<Placed, { readonly state: "placed" }>;
 // canon:5x14zt — The case changes only through evidence, and a member's act puts a relevant reply on the docket at once
 // canon:13rwhh — After publication the world responds without changing the case, on a docket that grows beside it
 // canon:1952m5 — An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 export const placeEntry: Op<
-  Signed<ListingAsked>,
+  Signed<ListingAsked> & { readonly publicBy?: PublicBySaid | null },
   Placed,
   ArgumentsMalformed | NotASession | NotAnOwner | PlaceRefused,
   "authored"

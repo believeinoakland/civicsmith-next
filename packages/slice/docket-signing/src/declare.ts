@@ -48,12 +48,14 @@ export const DOCKET_SIGNING_PACKAGE: PackageDeclaration<MeaningScope> = Object.f
 // ---- what an owner may ask to sign ----
 
 const editions = anyOf(ordinal, shaped({ through: ordinal }));
+const whereToGet = anyOf(shaped({ address: text }), shaped({ office: text }));
 const printed = orNull(
   anyOf(
     shaped({ is: exactly("none", "covered", "to_cover", "private_list") }),
-    shaped({ is: exactly("public"), where: anyOf(shaped({ address: text }), shaped({ office: text })) }),
+    shaped({ is: exactly("public"), where: whereToGet }),
   ),
 );
+const publicBy = orNull(shaped({ member: text, where: whereToGet }));
 const drafted: Check = (value) => parseDraftMark(value).ok;
 /** The fields of each thing an owner signs, beside `place`, which names it. */
 const ASKED: Readonly<Record<C.EntryAsked["place"], Readonly<Record<string, Check>>>> = {
@@ -180,7 +182,9 @@ const LISTED = EVERY_PLACE.filter((place) => place !== "withdrawal" && place !==
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
 export const PARSE = {
   prepareEntry: parser<C.EntryAsked>(askedOf(...EVERY_PLACE)),
-  placeEntry: parser<C.Signed<C.ListingAsked>>(shaped(signedOf(...LISTED))),
+  placeEntry: parser<Asked<typeof C.placeEntry>>(
+    anyOf(shaped(signedOf(...LISTED)), shaped({ ...signedOf(...LISTED), publicBy })),
+  ),
   withdrawEditions: parser<C.Signed<C.WithdrawalAsked>>(shaped(signedOf("withdrawal"))),
   placings: parser<{ readonly case: string; readonly after: string | null; readonly limit: number }>(
     shaped({ case: text, ...page }),

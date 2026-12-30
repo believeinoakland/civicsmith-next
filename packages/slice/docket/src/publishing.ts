@@ -212,8 +212,8 @@ function captureOf(state: State, ctx: CallContext, document: InformationId): Hel
   return files.find(({ path }) => path === capture) ?? null;
 }
 
-/** An address as an entry states it of a document that wasn't public and of which it leaves something out: of a link that
- *  opens the whole to whoever is given it, the site alone. */
+/** An address as an entry states it of a document of which it leaves something out, and that the record doesn't show to
+ *  have been public: of a link that opens the whole to whoever is given it, the site alone. */
 // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
 function withoutLink(address: string): string {
   const site = privateSite(address);
@@ -248,8 +248,10 @@ function goes(
   // The record goes before any member's word, and a photo's own mark before the filing.
   const known = carries && goesAsCarried(kind) ? photoSaid(renditions, document).publicBy : null;
   const publicBy = known === null ? said : known.by === "member" ? { member: known.member, where: known.where } : null;
-  const isPublic = publicBy !== null || wasPublic(renditions, document);
-  const origin = stated ?? (sealed && !isPublic ? withoutLink(address ?? "") : (address ?? ""));
+  // That anybody can get it elsewhere opens no private link, but for the one that a member says is open to anybody.
+  const isSaidOpen = publicBy !== null && "address" in publicBy.where && publicBy.where.address === address;
+  const isOpen = isSaidOpen || wasPublic(renditions, document);
+  const origin = stated ?? (sealed && !isOpen ? withoutLink(address ?? "") : (address ?? ""));
   const captured: EntryCapture = {
     sha256: seal === null ? file.sha256 : seal.value.fingerprint,
     sealed,

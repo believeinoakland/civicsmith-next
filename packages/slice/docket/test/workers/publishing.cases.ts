@@ -50,6 +50,14 @@ const whyNot = (answer: MayPublish): readonly string[] =>
 type Goes = Extract<MayPublish, { readonly may: true }>;
 const goes = (answer: MayPublish): Goes => (answer.may ? answer : assert.fail(JSON.stringify(answer.why)));
 
+/** A photo that says who made it. */
+const SIGN = Uint8Array.from(
+  atob(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACnRFWHRBdXRob3IAQW5u98X+7wAAAA1JREFUeNpjZPjPUA8AA4YBgFo0fWsAAAAASUVORK5CYII=",
+  ),
+  (one) => one.charCodeAt(0),
+);
+
 export const Cases = casesObject({
   // canon:8ghvb1 — Undetermined is a first-class answer
   "a filing fits an entry as it was stated only where the summary and the origin that the entry carries are its own":
@@ -249,13 +257,7 @@ export const Cases = casesObject({
       });
 
       // Of a photo that says who made it its copy goes, under a fingerprint by which the photo can't be found.
-      const PHOTO = Uint8Array.from(
-        atob(
-          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACnRFWHRBdXRob3IAQW5u98X+7wAAAA1JREFUeNpjZPjPUA8AA4YBgFo0fWsAAAAASUVORK5CYII=",
-        ),
-        (one) => one.charCodeAt(0),
-      );
-      w.pages.set("https://city.example.org/sign.png", { type: "image/png", body: PHOTO });
+      w.pages.set("https://city.example.org/sign.png", { type: "image/png", body: SIGN });
       const photo = await w.fetchedAt("https://city.example.org/sign.png");
       const owners = { document: photo, case: w.edition.case, by: actor("bo"), origin: null, printed: none };
       // It was public, so nobody has to look at it.
@@ -265,7 +267,7 @@ export const Cases = casesObject({
       const { captured, file } = pictured;
       assert.ok(captured?.copy?.as === "photo_copy" && file !== null);
       assert.deepEqual([captured.sealed, captured.sha256, captured.carried], [true, shows.fingerprint, true]);
-      assert.deepEqual([file.sha256, file.sha256 === sha256(PHOTO)], [captured.copy.copy, false]);
+      assert.deepEqual([file.sha256, file.sha256 === sha256(SIGN)], [captured.copy.copy, false]);
 
       // Of a reaction nothing goes; one that wasn't public and tells of a person, or may, is named by a sealed fingerprint
       // alone, and by no link that opens it.
@@ -567,6 +569,19 @@ export const Cases = casesObject({
     });
     assert.deepEqual(goes(await judge(w, owners(office))).file?.publicBy, { member: actor("bo"), where: office });
     assert.deepEqual(whyNot(await judge(w, owners({ office: "" }))), ["home_not_looked_for"]);
+    // That an office gives it opens no private link to the original, where a copy goes in its place; the very link that a
+    // member says is open to anybody is given.
+    const link = "https://city.example.org/sign.png?sig=1";
+    w.pages.set(link, { type: "image/png", body: SIGN });
+    const photo = await w.fetchedAt(link);
+    for (const place of [office, { address: link }]) {
+      await w.done("ann", markPhoto, { document: photo, areas: [], lists: null, publicAt: place });
+      await w.pass(1000);
+      const { captured, file } = goes(await judge(w, { ...owners(office), document: photo } as ToPublish));
+      assert.deepEqual([captured?.sealed, file?.publicBy], [true, { member: actor("ann"), where: place }]);
+      assert.equal(captured?.origin.includes("a private link"), place === office);
+      assert.equal(captured?.origin.includes("sig=1"), place !== office);
+    }
     // The record's own finding goes before anybody's word.
     const open = { ...owners(office), document: await w.fetched("open", w.letter()) } as ToPublish;
     assert.equal(goes(await judge(w, open)).file?.publicBy, null);

@@ -1,11 +1,22 @@
 import assert from "node:assert/strict";
-import { expungeFromDocket, readFiling } from "@civicsmith/slice-docket";
+import { expungeFromDocket, fileToDocket, readFiling, restateFiling } from "@civicsmith/slice-docket";
 import { docketEntryAt } from "@civicsmith/slice-public-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES } from "@civicsmith/world-docket";
+import { actor, DUES } from "@civicsmith/world-docket";
 import { published } from "@civicsmith/world-docket/cases";
 import { placeEntry, prepareEntry } from "../../contract.ts";
-import { givenBack, letterFiled, placed, placedAside, preparedAndSigned, standing, stoppedAt } from "./support.ts";
+import {
+  givenBack,
+  letterFiled,
+  placed,
+  placedAside,
+  prepared,
+  preparedAndSigned,
+  signedFor,
+  standing,
+  stoppedAt,
+  unplaced,
+} from "./support.ts";
 import { type World, world } from "./world.ts";
 
 const MINUTE = 60_000;
@@ -55,6 +66,43 @@ export const Cases = casesObject({
       day: w.today(),
       takenBackBy: null,
     });
+  },
+
+  // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+  "a document goes by a member's word that anybody can get it only where whoever signed was told of that word": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { case: of } = await published(w);
+    const document = await w.fetched("roll?sig=1", "Kim Lee, 41, lives at 12 Elm Street.\n");
+    const files = { kind: "disclosure", case: of, edition: 1, reason: "It bears on the lease." } as const;
+    const states = { ...files, says: "We held this roll.", drafted: null, origin: "the city's roll" };
+    const none = { ...states, printed: { is: "none" } } as const;
+    const { filing } = await w.done("ann", fileToDocket, { states: none, rests: { document, came: null } });
+    const asked = { place: "filing", filing } as const;
+    const before = await preparedAndSigned(w, asked);
+
+    // It is said since that anybody can get it: the entry's text is the same, and doesn't say so.
+    const where = { office: "The clerk's counter" };
+    const { seen } = await w.done("ann", readFiling, { filing });
+    const open = { ...states, printed: { is: "public", where } } as const;
+    await w.done("ann", restateFiling, { filing, seen, states: open, why: "It tells of a home.", copy: null });
+    const now = await prepared(w, asked);
+    assert.equal(now.text, before.text);
+    const differs = { code: "entry_differs", tells: [["entry", 1]] };
+    assert.deepEqual(await unplaced(w, placeEntry, before), differs);
+    const told = now.told.copy?.publicBy ?? assert.fail("nobody's word is told");
+    assert.deepEqual(told, { member: actor("ann"), where });
+    const signed = await signedFor(w, asked, now);
+    const another = { ...signed, publicBy: { ...told, where: { office: "A friend" } } };
+    assert.deepEqual(await unplaced(w, placeEntry, another), differs);
+
+    // Told of it, they sign, and a placing that a stop left goes on by the same word.
+    await stoppedAt(w, 2, placeEntry, { ...signed, publicBy: told } as typeof signed);
+    assert.deepEqual(await standing(w, of), [[1, "filing", "going_on"]]);
+    await w.pass(2 * MINUTE);
+    assert.deepEqual(await standing(w, of), [[1, "filing", "placed"]]);
   },
 
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
