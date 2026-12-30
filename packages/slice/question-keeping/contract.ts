@@ -80,6 +80,7 @@ import {
 import { personsHeld as personsHeldImpl } from "./src/persons.ts";
 import {
   actsTold as actsToldImpl,
+  countTakenUp as countTakenUpImpl,
   QUESTION_FREE_WORDS as QUESTION_FREE_WORDSImpl,
   raisedWordsExpungedUnderHold as raisedWordsExpungedUnderHoldImpl,
 } from "./src/raised.ts";
@@ -301,10 +302,12 @@ export const questionKeepingRebuild: (held: HeldQuestions) => OwnerRebuild = que
 // was raised stands beside.
 //
 //   it stands                             whoever may not see all that the run had read
-//   nobody took it up or worded it        is answered as if there were no question, in every item that takes a context;
-//     otherwise                             a leg on it is withheld
+//   nobody took it up, worded it          is answered as if there were no question, in every item that takes a context;
+//     otherwise or did work on it           a leg on it is withheld
 //   a member took it up as it stood, or   is told all of it: the words, and why, are the members'
 //     owners published it as a finding
+//   nobody took it up, but a member did   counts as taken up as it stood, from the first of it: whatever they did on it but
+//     work on it, or for it                 to set it aside, and what `countTakenUp` is told of
 //   a member worded it otherwise,         is told the question; and neither what it was first, nor why it was raised,
 //     as they took it up or before          each `null` as where there is none
 //
@@ -312,15 +315,22 @@ export const questionKeepingRebuild: (held: HeldQuestions) => OwnerRebuild = que
 // The scheduler's own context is told all, since it answers nobody; whoever uses it to answer a call judges by that call.
 // Where a package opened the question for the machine, why is that package's code, and is told to everybody.
 //
-// Once something that the run had read is expunged, the AI's words go for good: a question that nobody took up or worded
-// otherwise goes whole, with all that was done on it, and what rests on it is flagged; of any other, what was first, why,
-// and why it was set aside. While they are the AI's, the words stand in no document of the record, which keeps every state
-// of one.
+// Once something that the run had read is expunged, the AI's words go for good: a question that nobody took up, worded
+// otherwise or did work on goes whole, and what cites it is flagged; of any other, what was first, why, and why it was set
+// aside. So nothing of a member's goes with them but why they set such a question aside. While they are the AI's, the
+// words stand in no document of the record, which keeps every state of one.
 
 /** Where an AI's own words stand in what `surfaceQuestion` of `slice/inquiry` is sent: the question, which is what is
  *  proposed, and why. */
 // canon:3c03sk — Proposal
 export const QUESTION_FREE_WORDS: FreeWords = QUESTION_FREE_WORDSImpl;
+/** Takes the writing handle, the open transaction of the act, which it joins, and a question, for which a member of whom
+ *  the call has judged that they see it now does work that another package keeps: a step, a hypothesis, an account of its
+ *  support, or a project that draws on it. Where the question stands in an AI's words, it counts as taken up as it stands,
+ *  since that work would else go out of sight with it; any other stays as it is. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const countTakenUp: (writing: HeldQuestionsWriter, open: Transaction, question: string) => void =
+  countTakenUpImpl;
 /** Whose words something holds: the run's id, or the name of the call that sent them, and when they were held. */
 export type RunWords = Pick<MadeBy, "by" | "at">;
 /** A position in the feed of what went of the words that AIs raised questions in. */

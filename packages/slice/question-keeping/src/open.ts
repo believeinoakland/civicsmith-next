@@ -8,7 +8,7 @@ import type * as C from "../contract.ts";
 import { INQUIRY, SUBJECTS_MAX, textJudged } from "./declare.ts";
 import { doneBy, filesOf, land, line, tell, tooLong } from "./effects.ts";
 import { basisSound, limitedBeneath, never, same, unacknowledged } from "./judge.ts";
-import { RAISED_TITLE, raisedOf, tellingTo } from "./raised.ts";
+import { countTakenUp, isMembersCall, RAISED_TITLE, raisedOf, tellingTo } from "./raised.ts";
 import { planned, type Standing } from "./rows.ts";
 import { anyViewOf, askerOf, joined, limitedTo, runIn, State, shaped, viewOf, Writing } from "./state.ts";
 import { BIRTHS, STATES, toldBy } from "./states.ts";
@@ -132,6 +132,8 @@ export const openHeld: typeof C.openHeld = (writing, open, ctx, opening) => {
   const already = alreadyMade(state, ctx, opening, limited);
   if (already !== null) {
     if (!STATES[already.state].closed) addInstances(tx, already.id, surfaced?.instances ?? []);
+    // A member who asks what the machine had raised for the same thing asks it as it stands.
+    if (surfaced === null && isMembersCall(ctx)) countTakenUp(writing, open, already.id);
     return accept({ question: shaped(state, ctx, viewOf(state, ctx, already.id) as never), already: true });
   }
 

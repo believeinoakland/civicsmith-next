@@ -1,8 +1,8 @@
 // The words an AI raised a question in: where they stand, who is told them, whose they are once a member took the question
 // up, and what goes of them once something that its run had read is expunged.
 //
-// Until a member takes the question up or words it otherwise, the words are the AI's and are the question itself. They
-// stand in the table `surfaced` and in no document, since the record keeps every state of a document, and only a member's
+// Until a member takes the question up, words it otherwise or does work on it, the words are the AI's and are the question
+// itself. They stand in the table `surfaced` and in no document, since the record keeps every state of a document, and only a member's
 // own act takes one out of it.
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -13,7 +13,7 @@ import { freeWordsOf, proposalsTold, type WordsForgetter } from "@civicsmith/ker
 import type * as C from "../contract.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
 import { tell } from "./effects.ts";
-import { anyViewOf, editionsHaving, runIn, State } from "./state.ts";
+import { anyViewOf, editionsHaving, joined, runIn, State, Writing } from "./state.ts";
 import {
   ACT,
   ACT_ON,
@@ -48,29 +48,50 @@ export const QUESTION_FREE_WORDS: typeof C.QUESTION_FREE_WORDS = freeWordsOf<{
 /** What the title of a question's document says while the words are the AI's. No reader is given it. */
 export const RAISED_TITLE = "question_raised";
 
+/** What a member does to a question that leaves its words the AI's: setting it aside, and what says nothing of the question
+ *  or is no member's. Whatever else they do on it is work of theirs on the question as it stands, by which it counts as
+ *  taken up, so that nothing of a member's ever goes with an AI's words. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+type Did = C.ActDone | C.HeldAct["did"];
+const LEAVES_THEM: readonly Did[] = [
+  "surfaced",
+  "reworded",
+  "set_aside",
+  "suggestion_set_aside",
+  "handed_back",
+  "expunged",
+];
+export const isMembersCall = (ctx: CallContext): boolean => ctx.class !== "assistant" && ctx.class !== "scheduler";
+export const isWorkOn = (ctx: CallContext, did: Did): boolean => isMembersCall(ctx) && !LEAVES_THEM.includes(did);
+
 /** How the machine raised a question, as far as its own words go. */
 export type Raised = {
   readonly made: C.RunWords;
   /** Its words, where they are kept apart from the document; `null` too of a question from before they were. */
   readonly words: string | null;
-  /** Whether the words that the question stands in are the AI's: nobody took it up or worded it otherwise, nor has a
-   *  published case it as a finding, by which its owners said it in those words. */
+  /** Whether the words that the question stands in are the AI's: nobody took it up, worded it otherwise or did
+   *  work on it, nor has a published case it as a finding, by which its owners said it in those words. */
   readonly isStanding: boolean;
   /** Why it was raised, in the AI's own words, `null` where none stands; and where a package opened it for the machine,
    *  the code that it gave, which is no word of an AI's. */
   readonly why: string | null;
   readonly code: string | null;
-  /** Whether a member took it up as they were told it, or its owners published it so: all it says is theirs. */
+  /** Whether a member took it up, or worked on it, as they were told it, or its owners published it so: all it says is
+   *  theirs. */
   readonly isTheirs: boolean;
   readonly takenAt: string | null;
 };
 export function raisedOf(state: State, question: string): Raised | null {
   const [row] = state.rows(
-    sql`SELECT s.*, q.opened_by, (SELECT a.at FROM ${ACT} AS a WHERE a.question = s.question AND a.did = 'surfaced' ORDER BY a.place LIMIT 1) AS made_at, EXISTS (SELECT 1 FROM ${ACT} AS a WHERE a.question = s.question AND a.did = 'reworded') AS worded_since FROM ${SURFACED} AS s LEFT JOIN ${QUESTION} AS q ON q.question = s.question WHERE s.question = ${question}`,
+    sql`SELECT s.*, q.opened_by, (SELECT a.at FROM ${ACT} AS a WHERE a.question = s.question AND a.did = 'surfaced' ORDER BY a.place LIMIT 1) AS made_at, EXISTS (SELECT 1 FROM ${ACT} AS a WHERE a.question = s.question AND a.did = 'reworded') AS worded_since, EXISTS (SELECT 1 FROM ${ACT} AS a WHERE a.question = s.question AND a.by_actor IS NOT NULL AND a.did NOT IN (SELECT value FROM json_each(${JSON.stringify(LEAVES_THEM)}))) AS worked FROM ${SURFACED} AS s LEFT JOIN ${QUESTION} AS q ON q.question = s.question WHERE s.question = ${question}`,
   );
   if (row === undefined) return null;
   const isTaken = row.taken_by !== null;
-  const isAsRaised = !isTaken && (row.words !== null || row.worded_since === 0);
+  const isAsBefore = row.theirs === null && row.words === null;
+  // One from before that was kept is judged by its history: its document has its words.
+  const isUsed = isTaken ? row.reworded === 0 : row.worded_since === 0 && row.worked === 1;
+  const isMembers = row.theirs === 1 || (isAsBefore && isUsed);
+  const isAsRaised = !isTaken && !isMembers && row.theirs === null && (row.words !== null || row.worded_since === 0);
   const isPublished = isAsRaised && editionsHaving(state, question as C.QuestionId).length > 0;
   const isOfPackage = row.opened_by !== null;
   const why = orNull(row.why);
@@ -80,10 +101,18 @@ export function raisedOf(state: State, question: string): Raised | null {
     isStanding: isAsRaised && !isPublished,
     why: isOfPackage || why === null || why.trim() === "" ? null : why,
     code: isOfPackage ? why : null,
-    isTheirs: isPublished || (isTaken && (row.theirs === null ? row.reworded === 0 : row.theirs === 1)),
+    isTheirs: isPublished || isMembers,
     takenAt: orNull(row.taken_at),
   };
 }
+
+/** Counts a question as taken up as it stands, for work of a member's that another package keeps. The words stay in the
+ *  table until the document is next written. */
+export const countTakenUp: typeof C.countTakenUp = (writing, open, question) => {
+  const state = Writing.of(writing);
+  if (raisedOf(state, question)?.isStanding === true)
+    runIn(joined(state, open), sql`UPDATE ${SURFACED} SET theirs = 1 WHERE question = ${question}`);
+};
 
 const ANY = { proposal: { words: "any" } } as const;
 const WORDS = freeWordsOf<{ readonly words: string }>({ words: "whole" });
@@ -137,7 +166,8 @@ export const actsTold: typeof C.actsTold = (held, ctx, acts) => {
 // ---- once something that a run had read is expunged ----
 
 const REASON = "raised_words_expunged";
-/** The question goes whole, with what was done on it: it was never more than the AI's. What rests on it is flagged. */
+/** The question goes whole: no member took it up or did work on it, so it was never more than the AI's. What cites it is
+ *  flagged. */
 // canon:tnxf4b — The removal of cited material is never silent
 function goesWhole(state: State, tx: Transaction, question: C.QuestionId, rows: ForgettingRows): void {
   const whole = state.given.whole();
@@ -152,7 +182,7 @@ function goesWhole(state: State, tx: Transaction, question: C.QuestionId, rows: 
     runIn(tx, sql`DELETE FROM ${table} WHERE question = ${question}`);
   tell(tx, question, "state", null, state.instant());
 }
-/** Of a question that a member took up or worded, what is still the AI's goes: why it was raised, the words that a member
+/** Of a question that a member took up, worded or worked on, what is still the AI's goes: why it was raised, the words that a member
  *  changed, and why it was set aside before. The question and all that was done on it stay. */
 function losesWords(state: State, tx: Transaction, question: C.QuestionId, raised: Raised, rows: ForgettingRows): void {
   let went = false;

@@ -56,8 +56,8 @@ export const ASKED_IN = table(
  *  is found again; it goes with the words. `over_project` says that the run was over a project, so that in a copy put
  *  back, which no longer knows which, `run` and `why` are told to nobody. `matter_of` is the member in whose own private
  *  matter it was surfaced, who becomes its asker whoever asks it. `words` holds the question itself while it stands in the
- *  AI's words, which its document then doesn't (`raised.ts`); `theirs` is 1 where the member who took it up left them as
- *  they were. A question from before these were kept has neither, and its document has its words. */
+ *  AI's words, which its document then doesn't (`raised.ts`); `theirs` is 1 where a member took them up or
+ *  worked on the question as they were, and 0 where one worded it otherwise first. A question from before these were kept has neither, and its document has its words. */
 export const SURFACED = table(
   "surfaced",
   (t) => [

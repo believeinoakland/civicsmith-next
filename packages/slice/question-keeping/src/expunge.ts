@@ -265,7 +265,8 @@ export const expungeHeld: typeof C.expungeHeld = (writing, open, ctx, before, as
   for (const statement of plan.statements) runIn(tx, statement);
   // Words that are still the AI's stand in no document.
   const isRaised = raised?.isStanding === true;
-  if (isRaised) runIn(tx, sql`UPDATE ${SURFACED} SET words = ${standing.words} WHERE question = ${id}`);
+  if (raised !== null)
+    runIn(tx, sql`UPDATE ${SURFACED} SET words = ${isRaised ? standing.words : null} WHERE question = ${id}`);
   const titled = isRaised ? { ...standing, words: RAISED_TITLE } : standing;
   land(
     state,

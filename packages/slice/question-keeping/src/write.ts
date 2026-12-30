@@ -20,7 +20,7 @@ import {
   unacknowledged,
   versionSound,
 } from "./judge.ts";
-import { RAISED_TITLE, type Raised, raisedOf } from "./raised.ts";
+import { isWorkOn, RAISED_TITLE, type Raised, raisedOf } from "./raised.ts";
 import { planned, type Standing } from "./rows.ts";
 import { mayOpen } from "./start.ts";
 import {
@@ -343,8 +343,10 @@ export const writeHeld: typeof C.writeHeld = (writing, open, ctx, before, next, 
   // ---- written ----
   const document = heldOf(state, ctx, view);
   const raised = raisedOf(state, id);
-  // Until a member takes them up or words the question otherwise, the words are the AI's, and stand in no document.
-  const isRaised = raised?.isStanding === true && !asks && !reworded;
+  // Until a member takes them up, words the question otherwise or works on it, the words are the AI's, and stand in no
+  // document.
+  const isRaised = raised?.isStanding === true && !asks && !reworded && !isWorkOn(ctx, did);
+  const isTheirs = raised !== null && (raised.isTheirs || (raised.isStanding && !isRaised && !reworded));
   const moved = to !== was.state;
   const standing: Standing = {
     ...was,
@@ -377,10 +379,16 @@ export const writeHeld: typeof C.writeHeld = (writing, open, ctx, before, next, 
   if (asks)
     runIn(
       tx,
-      sql`UPDATE ${SURFACED} SET taken_by = ${by}, taken_at = ${now}, reworded = ${reworded ? 1 : 0}, theirs = ${(raised?.isStanding || raised?.isTheirs) && !reworded ? 1 : 0} WHERE question = ${id}`,
+      sql`UPDATE ${SURFACED} SET taken_by = ${by}, taken_at = ${now}, reworded = ${reworded ? 1 : 0} WHERE question = ${id}`,
     );
-  if (raised !== null)
-    runIn(tx, sql`UPDATE ${SURFACED} SET words = ${isRaised ? was.words : null} WHERE question = ${id}`);
+  if (raised !== null) {
+    // Handing back writes no document, so the words stay where they stand.
+    const kept = did === "handed_back" ? raised.words : isRaised ? was.words : null;
+    runIn(
+      tx,
+      sql`UPDATE ${SURFACED} SET words = ${kept}, theirs = ${isTheirs ? 1 : isRaised ? null : 0} WHERE question = ${id}`,
+    );
+  }
   // The rows say who asked it, by which the record lets them open it; and its document may then let a project's
   // statements go. The record keeps the reason for good, so it is given the act alone.
   if (opens) must(releaseRestriction(state.given.record, tx, ctx, { bundle: id, reason: did }), "an opening");
