@@ -64,3 +64,4 @@
 - 16:09 BOB, typed to Port #38: "Finish up your work. Development is about to move to another account. Prepare an initial prompt for the Port session under this other account." So Port #38 starts NO Port #39: Bob gets the prompt.
 - 16:13 JOINT 40 AT REST 8a0951a467: papers on the branch in docs/harvest/br-joint-40/; unread bba4de19e4 ae58708410 3e8e3c6af2; 34 suites, none run. No worker runs.
 - 16:14 1330 ON MAIN 7a4021a240 (joint 39), 34 closed, three raised anew. NEXT: handoff PR; prompt to Bob; stop.
+- 16:16 1332 ON MAIN (handoff). Port #38 STOPS; Bob starts Port #39 on another account.
