@@ -181,7 +181,7 @@ const MONTHS_WRITTEN = [
   new RegExp(`(?<![A-Za-z])(?<month>${MONTH})\\.?,? (?:of |de |del )?(?<year>[12]\\d{3})(?!\\d|[.,]\\d)`, "g"),
   /(?<![\d/])(?<month>\d{1,2})\/(?<year>[12]\d{3})(?![\d/])/g,
 ];
-/** A month's name alone, which "MAY" is not: in a heading all in capitals it is as often the word. */
+/** A month's name alone, which "MAY" is not (`placesOf`). */
 const NAMED = new RegExp(`(?<![A-Za-z])(?!MAY)(?<month>${MONTH})(?![A-Za-z])`, "g");
 
 /** `day` is `null` where a month stands without one, and `year` where none stands beside. */
@@ -200,22 +200,29 @@ const monthOf = (month: string, year: string | undefined): Omit<Day, "day"> => (
   month: MONTHS[month.toLowerCase()] ?? Number(month),
   year: year === undefined ? null : Number(year) + (year.length === 2 ? 2000 : 0),
 });
+/** Every place that is written in one of these ways. "MAY" all in capitals is the word unless a day and a year stand beside
+ *  it: "MEMBERS MAY 5 TIMES A YEAR SPEAK". A way that takes no heed of capitals never told the two apart. */
+const placesOf = (said: string, ways: readonly RegExp[]): RegExpExecArray[] =>
+  ways.flatMap((way) =>
+    [...said.matchAll(way)].filter(
+      ({ groups }) =>
+        way.ignoreCase || groups?.["month"] !== "MAY" || (groups["days"] !== undefined && groups["year"] !== undefined),
+    ),
+  );
 /** Every place where a text writes days of the calendar in one of these ways, with their year where it stands beside
  *  them. */
 const daysAs = (said: string, ways: readonly RegExp[]): DaysWritten[] =>
-  ways
-    .flatMap((way) => [...said.matchAll(way)])
-    .map(({ index, 0: whole, groups }) => {
-      const { days, month = "", year } = groups as { readonly [name: string]: string | undefined };
-      const at = monthOf(month, year);
-      return {
-        ...{ from: index, to: index + whole.length },
-        days:
-          days === undefined
-            ? [{ day: null, ...at }]
-            : (days.match(DAY_WORD) ?? []).map((day) => ({ day: dayOf(day), ...at })),
-      };
-    });
+  placesOf(said, ways).map(({ index, 0: whole, groups }) => {
+    const { days, month = "", year } = groups as { readonly [name: string]: string | undefined };
+    const at = monthOf(month, year);
+    return {
+      ...{ from: index, to: index + whole.length },
+      days:
+        days === undefined
+          ? [{ day: null, ...at }]
+          : (days.match(DAY_WORD) ?? []).map((day) => ({ day: dayOf(day), ...at })),
+    };
+  });
 
 /** What a number is of that stands right after it in its line, and so no day: "Page 3", "Item No. 3", "Page 1 of 3". A
  *  table's "Number" may head a column whose first row begins with a day. */
@@ -233,30 +240,28 @@ const SHORTENED = /^(?:jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec|ene|abr|ago
  *  number without a label counts where no year follows, as in "Minutes 3 March 17". */
 const daysTogether = (said: string, ways: readonly RegExp[]): DaysWritten[] => {
   const spaced = said.replaceAll("\n", " ");
-  return ways
-    .flatMap((way) => [...spaced.matchAll(way)])
-    .flatMap((match) => {
-      const { days = "", month = "", year } = match.groups as { readonly [name: string]: string | undefined };
-      const [from, to] = [match.index, match.index + match[0].length];
-      let own: readonly string[] = days.match(DAY_WORD) ?? [];
-      if (match[0].startsWith(month)) {
-        if (said[from + month.length] === "." && !SHORTENED.test(month)) return [];
-        if (/^:\d\d/.test(said.slice(to, to + 3))) own = own.slice(0, -1);
-      } else {
-        const monthAt = from + match[0].lastIndexOf(month);
-        if (WITH_YEAR.test(spaced.slice(monthAt, monthAt + 24))) return [];
-        // "Pages 3 and 4 March" has no day, and "Page 3, 4 March" and "Page 3 - 4 March" have one.
-        if (LABEL.test(said.slice(Math.max(0, from - 16), from)))
-          own =
-            days
-              .split(/, | - /)
-              .slice(1)
-              .join(", ")
-              .match(DAY_WORD) ?? [];
-      }
-      const at = monthOf(month, year);
-      return own.length === 0 ? [] : [{ from, to, days: own.map((day) => ({ day: dayOf(day), ...at })) }];
-    });
+  return placesOf(spaced, ways).flatMap((match) => {
+    const { days = "", month = "", year } = match.groups as { readonly [name: string]: string | undefined };
+    const [from, to] = [match.index, match.index + match[0].length];
+    let own: readonly string[] = days.match(DAY_WORD) ?? [];
+    if (match[0].startsWith(month)) {
+      if (said[from + month.length] === "." && !SHORTENED.test(month)) return [];
+      if (/^:\d\d/.test(said.slice(to, to + 3))) own = own.slice(0, -1);
+    } else {
+      const monthAt = from + match[0].lastIndexOf(month);
+      if (WITH_YEAR.test(spaced.slice(monthAt, monthAt + 24))) return [];
+      // "Pages 3 and 4 March" has no day, and "Page 3, 4 March" and "Page 3 - 4 March" have one.
+      if (LABEL.test(said.slice(Math.max(0, from - 16), from)))
+        own =
+          days
+            .split(/, | - /)
+            .slice(1)
+            .join(", ")
+            .match(DAY_WORD) ?? [];
+    }
+    const at = monthOf(month, year);
+    return own.length === 0 ? [] : [{ from, to, days: own.map((day) => ({ day: dayOf(day), ...at })) }];
+  });
 };
 
 /** One way of finding a text's days: each way of writing them there is, with each month of a year, and those that count. */
