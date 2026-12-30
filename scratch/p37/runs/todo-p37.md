@@ -30,3 +30,10 @@
 - 10:36 1320 ON MAIN (installer 6b).
 - 10:36 br-ends SECOND READING: three false-firm mended (859789e57 28ddc829f 259a648fc), flaw ncjgt67p4 raised (rare). STARTED: third reader. 1287 at the next free place.
 - 10:42 INSTALLER unit 7 BUILT claude/br-installer-7 ed0aa577d2, unread, no PR; its reader next, then unit 8. STARTED: 1287 (n2455b02g) on claude/br-law-parts, from br-chapter.
+- 10:47 br-chapter FIRST READING: two false 'binds' mended, head 71174defa0. STARTED: second reader.
+- 10:49 ARCH: Port #37 at 37% at 10:47. Land joint 38 first; handover from 42%, close by 50%; 1287 and all unlanded go to Port #38 with branch and state.
+- 10:54 br-ends THIRD READING: reversed votes of policies and impositions mended, ONE judge each (605efabfc1 4ca4482972), ncjgt67p4 closed with it; head 5cdfa8b311. STARTED: fourth reader, those two commits alone.
+- 11:02 br-chapter SECOND READING: b532c3513a cb9909f649 read by Port #37, sound; merge 4327923b2e read by the lander. STARTED: JOINT 38's lander (claude/br-joint-38: br-chapter + br-ai-why + br-stale-sight + main; notes units/br-joint-38); runs wait for br-ends' fourth reader and maybe br-hidden-end (1286).
+- 11:03 1286 BUILT claude/br-hidden-end a4e0957931. STARTED: its reader. It joins joint 38 only if read clean before the runs begin; else alone after.
+- 11:07 br-ends READ TO THE END 35ae60d7ab (read by Port #37, sound); flaw nyxh4t3g3 raised (a policy's page says in force after its vote is reversed). Lander told to take it in, then RUN, then open the PR.
+- 11:07 STARTED: installer: reader of 7 (opens its PR), then unit 8 on claude/br-installer-8. Port #37 at 38%.

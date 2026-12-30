@@ -51,3 +51,48 @@ The new cases of all nine files were read line by line; nothing else in them was
 - A reversal whose own letter counts while the later vote's paper doesn't: raised as a flaw notice on `BindingTurnsOn` (`ncjgt67p4`); it needs a change of a contract.
 - An adoption of another edition by a vote that has no day (put off) is no sign, by paper-read 5.
 - determinations: where an office both adopted and relied on a rule, the event of a reversal is pinned among the reliance's; whoever sees the reliance could be told that something moved. Very rare.
+
+# Third reading, by somebody new, 30 December 2026 (head 259a648fc; mends 605efabfc1, 4ca4482972)
+By reading alone; no test was run. Types pass (109 tasks), biome and package-keys clean, origin/main merged in.
+
+The three commits (859789e57, 28ddc829f, 259a648fc) are right in what they say, and their cases hold against the code. What weighed lay beside them, of the same two kinds.
+
+## Falsely firm still, and mended
+1. **A policy or a law whose enacting vote was reversed.** `madeAt` asked this of an act of adoption alone. An office's own policy, a law that imposes a rule, or a norm that takes one in, enacted by a vote that a later vote reversed or amended, still read "binds", and an act could be "not followed" by it. This is a commoner recording than an adoption's. Now undetermined from that vote. None where that vote enacted the norm's next version: that version tells.
+2. **A reversal told by the project's own letter, its day by another project's paper** (`ncjgt67p4`): was dropped, now a sign from any day. The other way too: one that only another project's letter tells of no longer moves the project's answer.
+3. **"Outside the rule" in a prepared case** (case-checks `boundOver`): where only the day of an adoption or of a decision relied on was in a paper that doesn't count, the case said firmly that the rule doesn't bind. norm-answers had been mended for this; case-checks never was.
+4. **An office's line that ended at an event of which only another project's paper gives the day** was left out whole, so other lines before and after could show the office as part of the body, and its rules as binding. Now it isn't known.
+5. **Who may see:** the letter that says that a vote was taken back was named nowhere among what an answer rests on (norm-answers, success-records, obligations). Now it is.
+
+## One place for each kind
+- **"The act of adopting has itself been undone":** norm-binding `src/taken-back.ts` alone, asked for an adoption's own events and, in `forceOn`, for every norm that an answer turns on.
+- **"Only another project's paper gives the day":** of events and of acts of adoption, norm-binding alone (`bindsWithout`): what is left out gives no day, and the letter that tells of it still does. norm-answers' `isUndated` is gone; case-checks has it by itself.
+- Not in one place: the day from which a *norm* was in force, ended or displaced by the papers that count. That is judged in norm-answers `aloneOn`, `turnsOf`, `cameHere`, `laterKnown`, `saysHere`, since `versionInForce` of norms can't leave a paper out (`nb0k0387x`; norms' contract is at its limit). case-checks doesn't judge it: a leg goes by the whole record there.
+
+## The notice
+`ncjgt67p4` is mended. Its premise, that a relationship names no documents, was wrong: `grounds.basis.cites` names them, so time's contract needs nothing. norm-binding's contract has room (78,984 bytes).
+
+## Looked at and left
+- The rule's own page and `inForce` still say "in force" of a policy whose vote was reversed: norms knows no relation of events. Only whether it binds is open, and with it the outcome.
+- analysis names neither the sign of another edition nor a reversal among what a target's reading rests on (`nzffn05w9`).
+- That a vote took one back is told by no feed (`nagh8xrps`), now of a policy and a law too.
+
+# Fourth reading, by somebody new, 30 December 2026 (head 5cdfa8b311; 605efabfc1 and 4ca4482972 alone)
+By reading alone; no test was run. Types pass (225 tasks), biome and package-keys clean, main had nothing new. Own commit: 35ae60d7ab.
+
+## Falsely firm still, and mended
+**A vote reversed, where only another project's paper holds the version that the later vote enacted.** The reversal was dropped because "the next version tells". Where that version doesn't count in the project, or may not go in a case, nothing there told: the old rule read "binds" though the project's own letter says that its vote was reversed. `reversals` now names that version (`next`); norm-answers and case-checks leave it out where it doesn't count, and the reversal is then a sign. Case: norm-binding `open`; norm-answers and case-checks have none of their own for it.
+
+## Walked and right
+- An ordinary rule whose vote nobody reversed reads firm: no relation, no sign; nor by a canceled vote, nor by one that enacted a next version that counts.
+- Nothing is told of a paper that the reader can't see: a relation, its later event and the next version are each read by the caller's own sight. Who sees the reversal and not the next version reads "not known".
+- app/plane gives `takenBackBy` at the start, and standards fills `registerEditionsReader`; nothing else is new. No other package starts norm-binding.
+- The cases of norm-binding, norm-answers and case-checks that touch these paths were read against the code, and those of determinations, obligations and analysis searched for the reasons and items that changed: none found untrue beyond those already changed.
+- An event left out by which a line begins or ends leaves it open, as an event of no day does in the whole record.
+
+## Looked at and left
+- Between the later vote and the start of the next version, where that vote isn't recorded as what enacted it, the old rule reads not known.
+- Whether another edition was adopted later or earlier is still compared by the whole record's days (`laterEditions`), also where only a paper that doesn't count gives the other's day.
+
+## The notice
+None stood on a policy that still says "in force" after its vote was reversed: raised, `nyxh4t3g3`, on `versionInForce` of substrate/norms. (First raised on `inForce`, where it was joined to `nh6e832yy`, which this branch closes.)

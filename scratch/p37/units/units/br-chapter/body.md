@@ -17,7 +17,7 @@ A law that takes in one chapter of a standard made the whole standard bind, so C
 2. *One record names one part.* Cost: a law that takes in chapters 3 and 5 is recorded twice.
 3. *In a standard, the numbering alone doesn't show that 3.2 lies in chapter 3* (item 1266, reading 4). Cost: many standards number so, and there the member records 3.2 itself. The passages held can't settle it either, since a passage may be a whole page on which the next chapter begins.
 4. *Where an act is judged by the whole of a rule of which only a part was taken in, that is undetermined.* Cost: the member names the provision.
-5. *A provision named by what more than one section may have, as "(a)", "subdivision (a)" or "paragraph 2", stands for itself and not for "(a)(1)" or "paragraph 2(a)".* Cost: more is undetermined where paths were written short.
+5. *A provision named by what more than one section may have, as "(a)", "subdivision (a)", "paragraph 2" or a letter alone ("B", which an outline has under each of its heads), stands for itself and not for "(a)(1)", "paragraph 2(a)" or "B.1".* Cost: more is undetermined where paths were written short.
 6. *Whether a target was met is asked of the whole rule,* since nothing shows in which provision the target stands. Cost: a target of a policy adopted in part reads undetermined.
 7. *Whether a rule that overrides another binds the office is asked of the whole, for a duty.* Cost: where the office took on only a part of the overriding rule, the duty reads undetermined. For the outcome on an act the overriding provision itself is asked.
 8. *A record of another part isn't named in the answer.* Cost: the member sees it only on the rule's page.
