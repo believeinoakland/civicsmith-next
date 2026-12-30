@@ -36,3 +36,6 @@
 - 16:01 JOINT holds acts, registers, plans, packets (conflict only in owed/b16-why.md: mended by hand); types running. STILL TO MERGE IN: votes, aside. Then a reader of the joining (with 419ffccdaf), joint18.py for pr.md, ids.txt, suites once AFTER joint 39 is on main and votes is in, open18.sh joint, bg.sh
 - 16:04 votes SOUND (nqbktftv5 mended too; 8a40581790, e691e19804 = the reader's own: joint reader reads them); merged into the joint. Raised ncxnaaaq0 (takenBack compares raw ids; substrate/norms, small)
 - 16:04 BUILDER of ncxnaaaq0 going on claude/sm-b18-merged (over the joint) -> b18-merged/
+- 16:07 ncxnaaaq0 BUILT fb2a9c24b1, merged into the joint; JOINT READER going -> b18-joint/read.md (fb2a9c24b1, 419ffccdaf, 8a40581790, e691e19804, the joining). aside still to come
+- 16:08 aside BUILT bd7bed6448; READER going -> b18-aside/read-1.md (raises notice(s) for Power, figures, rules: same promise, no page). NEXT UNIT after the joint: those
+- 16:05 Bob: "Finish up your work. Development is about to move to another account. Prepare an initial prompt for the Port B session under this other account." Nothing new begun; both readers ended cleanly. aside merged into the joint (3b6a044502). No suite has run. The page PORT-B-HANDOVER.md governs from here; prompt in runs/PROMPT-PORT-B19.md

@@ -225,4 +225,4 @@ For `found/redaction`: `test/pdf-fonts-anew.test.ts` (six kinds of font, each ab
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
-https://claude.ai/code/session_012hdw2TKGfrfo71shr4rqwv
+https://claude.ai/code/session_012hdw2SyeiPDhzh9xSavtvd
