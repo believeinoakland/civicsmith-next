@@ -26,6 +26,11 @@ Arch #33 counted, on 30 December, 304 requirement, 49 flaw and 22 contract notic
 2. **`n29t204p9`** (`found/redaction`: a covered address is told by its width in some PDF layouts), first of all flaws, since it holds up publishing. Ask Port whether it has anything open there.
 3. Then layer by layer: `kernel`, `found`, `substrate`, `intake`, `fleet`, `edge`, upward; flaws first in each. Known already, ours: `nz5rje4tv` closes with 1240; `n98e54kzd` (`substrate/norms`), `nzaxfgg19` (`substrate/organisations`), `npp6kxhdv` closes with the screens; the two like faults split from `nsqbx2hye`. `notices/work.md` has what each was found to ask.
 
+How, by Arch #33 (30 December):
+- **A layer's mends land together:** all finished mends of `kernel`, `found` and `substrate` in one joint pull request each round, since any of them runs nearly every suite. A layer isn't landed notice by notice.
+- **Where one entry has notices on several packages outside the case,** one worker reads them together and answers them, even across layers; the lowest package lands first.
+- **A notice that asks for something new which the first walk doesn't need** (part C's, or one that wants a design first) stays open, with its reason in `work.md`, and is no part of "done" for the walk. A flaw never stays so.
+
 **C. After the first internal walk (item 1255):** the rest of like cases and of what a government is held to, in the order of [`like-cases.md`](../engineering/slices/port/owed/like-cases.md) and [`held-to.md`](../engineering/slices/port/owed/held-to.md): duties step 4 (`nk11dd1v5`), the count in a project (9b, `slice/policy-use`: `b13-papers/unit-9b.md`, which lacks `g8fs3a`'s new sentence; notices `nd557aecj`, `nscbtw8kt`), rules asked of the assistant (`nn913fa1k`: `b15-assist-acts/read.md` says which of its nine kinds are worth building), 10a, 10b, 6, 11, 12, 13. Until unit 6 no figure over a table of acts goes into a case, a determination or a filing.
 
 **The notices** were sorted on 30 December, about 01:10 UTC (`notices`: `sorted.md`, `work.md`, `verified.md`); sort only what came since. Of 204 on our packages, 72 wait for Arch, Port or a design; those with work stand above. **Nobody's yet,** after the installer, a design first: AIs that read poor pages (items 1120, 1122), the proposed determination (1125, 1127, 1158).
