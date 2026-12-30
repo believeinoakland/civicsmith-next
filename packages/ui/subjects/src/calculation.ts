@@ -190,7 +190,9 @@ function countedApart({ results: { apart, transfersBetweenFunds } }: Calculation
   return [...all.map((one) => note(one)), transfersBetweenFunds ? note("screen.calculation.with-transfers") : null];
 }
 
-/** Whether a target was met, where it binds the body measured; and else only how the figure stands to it. */
+/** Whether a target was met, where it binds the body measured and stood as its limit; and else only how the figure stands
+ *  to it, with why. */
+// canon:7knp8b — Where it is undetermined whether a target binds the body, the result is the comparison with the reason
 // canon:5jqvyt — A comparison gives a labeled computed fact: lower, equal, higher or undetermined
 function againstTarget({ target }: Calculation): ViewPart {
   if (target === null) return null;
@@ -204,7 +206,13 @@ function againstTarget({ target }: Calculation): ViewPart {
           called(" · "),
           reading.binds === false
             ? said("screen.calculation.target-benchmark")
-            : undetermined(said(codeWord("norm-binding", reading.why))),
+            : undetermined(
+                said(
+                  reading.why === "displacement_undetermined"
+                    ? codeWord("analysis", reading.why)
+                    : codeWord("norm-binding", reading.why),
+                ),
+              ),
         ),
     called(" · "),
     link(standardAt(norm), said("screen.calculation.the-target")),

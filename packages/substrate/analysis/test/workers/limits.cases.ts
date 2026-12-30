@@ -1,0 +1,153 @@
+// A figure is told as meeting a target or not only where the target's norm stood as a limit for the body measured: not where
+// another rule displaced a part of it for that body, or may have, nor where another was declared in its place.
+import assert from "node:assert/strict";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { recordOutside } from "@civicsmith/substrate-norm-binding";
+import { holdPortion, type Norm } from "@civicsmith/substrate-norms";
+import { recordOverride } from "@civicsmith/substrate-policies";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { acceptCalculation, createCalculation, readCalculation } from "../../contract.ts";
+import {
+  act,
+  captured,
+  column,
+  entity,
+  event,
+  looked,
+  page,
+  refusedWith,
+  table,
+  targetPolicy,
+  value,
+  type World,
+  world,
+  wrote,
+  YEAR,
+} from "./support.ts";
+
+const LEAST = { value: "0.4", sign: "+", precision: "exact" };
+const textOf = ({ held }: Norm) => (held.state === "text" ? held.text[0] : undefined) ?? assert.fail("it holds text");
+
+/** A policy of the body that wants at least 0.4, with portion 2; limited to project A where asked. */
+async function pledged(w: World, body: string, citation: string, restricted = false, more = {}): Promise<Norm> {
+  const over = { citation, ...more };
+  const held = await targetPolicy(w, body, "at_least", LEAST, false, restricted, undefined, over);
+  await wrote(w, holdPortion, { norm: held.id, path: "2", passage: textOf(held), requires: [] });
+  return held;
+}
+/** Portion 2 of one policy displaces that of another, until a vote that is far off. */
+async function displaces(w: World, by: Norm, target: Norm): Promise<void> {
+  const vote = await event(w, "vote", "2030-01-01");
+  await wrote(w, recordOverride, {
+    ...{ by: { norm: by.id, path: "2" }, target: { norm: target.id, path: "2" }, until: { event: vote.id } },
+    ...{ cites: textOf(by), reason: "The order displaces it for a while." },
+  });
+}
+/** What makes a calculation of one in four measured against a norm, or a portion of it, as the caller given. */
+async function measuring(w: World) {
+  const columns = [column("office")];
+  const part = value(await table(w, "office\r\nClerk\r\n", columns)).written.key;
+  const all = value(await table(w, "office\r\nClerk\r\nClerk\r\nPorts\r\nPorts\r\n", columns)).written.key;
+  return (norm: Norm, { ctx = w.ctx.ann, path = null }: { ctx?: CallContext; path?: string | null } = {}) =>
+    wrote(
+      w,
+      createCalculation,
+      {
+        question: "What share was answered?",
+        terms: { counts: "answers", population: "requests", definition: "answered", measuresOn: null },
+        ...{ period: YEAR, kind: "target", threshold: { norm: norm.id, path } },
+        inputs: [
+          { name: "part", ref: { table: part } },
+          { name: "all", ref: { table: all } },
+        ],
+        recipe: {
+          method: "bio-calc/1",
+          inputs: [
+            { name: "part", kind: "table" },
+            { name: "all", kind: "table" },
+          ],
+          steps: [
+            { as: "n", op: "count", from: "part" },
+            { as: "d", op: "count", from: "all" },
+            { as: "share", op: "ratio", numerator: "n", denominator: "d" },
+          ],
+          output: "share",
+        },
+        ...{ methodNote: null, evidenceOf: [], focus: null },
+      },
+      ctx,
+    );
+}
+const NOT_MET = { binds: true, met: "not_met" };
+const DISPLACED = { binds: "undetermined", comparison: "below", why: "displacement_undetermined" };
+
+export const Cases = casesObject({
+  // canon:m8xvcm — Whether a target was met is a calculation: met or not met where it binds, a labeled comparison where it is a benchmark
+  // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a target that another rule displaced for the body, or may have, is told neither met nor not met, and one made before that isn't accepted":
+    async (s) => {
+      const w = await world(s);
+      const [harbour, library] = [await entity(w, "body", "Harbour Board"), await entity(w, "office", "Library")];
+      const measured = await measuring(w);
+      const pledge = await pledged(w, harbour, "Harbour Pledge 1");
+      const before = await measured(pledge);
+      assert.deepEqual(before.target?.reading, NOT_MET);
+
+      await displaces(w, await pledged(w, harbour, "Harbour Order 2"), pledge);
+      const after = await measured(pledge);
+      assert.deepEqual(after.target?.reading, DISPLACED);
+      assert.deepEqual((await measured(pledge, { path: "2" })).target?.reading, DISPLACED);
+      assert.equal((await looked(w, readCalculation, { calculation: after.id }, w.ctx.bo)).id, after.id);
+      assert.deepEqual((await looked(w, readCalculation, { calculation: before.id })).target?.reading, NOT_MET);
+      const accepting = { calculation: before.id, reason: "It is so." };
+      refusedWith(await act(w, acceptCalculation, accepting), "recompute_differs");
+
+      const other = await pledged(w, harbour, "Harbour Pledge 3");
+      const order = await pledged(w, library, "Library Order 4");
+      await displaces(w, order, other);
+      assert.deepEqual((await measured(other)).target?.reading, DISPLACED, "nothing tells whether it binds the board");
+      const paper = captured(w, true);
+      await wrote(w, recordOutside, {
+        ...{ of: { norm: order.id }, body: harbour, cites: page(paper), from: null, to: null },
+        reason: "It says that it doesn't cover the board.",
+      });
+      const freed = await measured(other);
+      assert.deepEqual(freed.target?.reading, NOT_MET);
+      refusedWith(await act(w, readCalculation, { calculation: freed.id }, w.ctx.bo), "calculation_unknown");
+      assert.deepEqual((await measured(other, { ctx: w.ctx.bo })).target?.reading, DISPLACED);
+    },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "what a rule limited to a project displaces is told to that project alone, and whoever can't see it reads what they read before":
+    async (s) => {
+      const w = await world(s);
+      const harbour = await entity(w, "body", "Harbour Board");
+      const measured = await measuring(w);
+      const pledge = await pledged(w, harbour, "Harbour Pledge 5");
+      await displaces(w, await pledged(w, harbour, "Harbour Order 6", true), pledge);
+      const seen = await measured(pledge);
+      assert.deepEqual(seen.target?.reading, DISPLACED);
+      refusedWith(await act(w, readCalculation, { calculation: seen.id }, w.ctx.bo), "calculation_unknown");
+      assert.deepEqual((await measured(pledge, { ctx: w.ctx.bo })).target?.reading, NOT_MET);
+    },
+
+  // canon:yb0qf8 — A norm not in force for the calculation's period is refused as a threshold, or stated undetermined with the reason
+  // canon:34dfr0 — A threshold is a value, or a held norm cited at its version
+  "a target of a policy that was corrected since is told with the doubt, and that of its correction as it is": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const harbour = await entity(w, "body", "Harbour Board");
+    const measured = await measuring(w);
+    const misread = await pledged(w, harbour, "Harbour Pledge 7");
+    const anew = await pledged(w, harbour, "Harbour Pledge 7", false, { supersedes: misread.id, corrects: true });
+    assert.deepEqual((await measured(misread)).target?.reading, {
+      binds: "undetermined",
+      comparison: "below",
+      why: "in_force_undetermined",
+    });
+    assert.deepEqual((await measured(anew)).target?.reading, NOT_MET);
+  },
+});

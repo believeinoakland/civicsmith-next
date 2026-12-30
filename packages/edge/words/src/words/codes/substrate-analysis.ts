@@ -22,6 +22,7 @@ type Met = Codes<
   | At<Analysis.TargetReading, "reading.met">
   | At<Analysis.TargetReading, "reading.comparison">
   | At<Analysis.TargetReading, "reading.binds">
+  | Analysis.LimitUndetermined
   | Analysis.InputGradeWhy
   | Analysis.RecomputeStatus
   | Datasets.Finding
@@ -164,6 +165,7 @@ export const analysis = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>(
     norm_unknown: "There is no such rule that you can see.",
     not_in_force: "The rule was not in force then.",
     no_target: "The rule states no figure to reach.",
+    displacement_undetermined: "because another rule applied in place of a part of it, or may have",
     too_large: "It is too large for a spreadsheet.",
     resolution: "The period to combine figures over",
     combining: "How the figures of one period are made one",

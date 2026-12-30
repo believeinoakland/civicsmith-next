@@ -61,7 +61,7 @@ import type {
 } from "@civicsmith/substrate-entities";
 import type { Money, MoneyFactId } from "@civicsmith/substrate-money";
 import type { CommitmentsReader, BindingRead as NormBinding, NormBindings } from "@civicsmith/substrate-norm-binding";
-import type { NormId, Norms, ProposalId } from "@civicsmith/substrate-norms";
+import type { InForceAnswer, NormId, Norms, ProposalId } from "@civicsmith/substrate-norms";
 import type {
   ArgumentsMalformed,
   DateMalformed,
@@ -140,6 +140,7 @@ import {
   registerOccurrenceEvidence as registerOccurrenceEvidenceImpl,
   registerProceedingReader as registerProceedingReaderImpl,
   registerTriggerSource as registerTriggerSourceImpl,
+  ruleStands as ruleStandsImpl,
   standsOn as standsOnImpl,
   startedBy as startedByImpl,
   stateKnownOn as stateKnownOnImpl,
@@ -269,14 +270,14 @@ export type RegistrationRefused = "registration_refused";
  *  still ahead too where the due date can come before its trigger, one counted back from two years before it falls and
  *  one stated by itself from two years before its trigger, and each once recorded for as long as the obligation gives
  *  it, and appends a transition only where the state differs from the last recorded, idempotently, going through at
- *  most 200 instances of their triggers a firing, within its budget, and on from there at the next, so that a pass over
- *  any number of events is whole and no firing is long; what is no occurrence, its source not having been in force or its
- *  event lying outside its trigger's condition, gets one only where it was recorded as one before, once, as `discharged`,
- *  and is recorded anew once it is one again; while the days of an event that changes recorded turned on are
- *  being worked out again, as after a purge, nothing more is recorded beside them until the next pass; an event it has not
- *  come to yet, or could not read, gets no transition, no "Noticed" and no live deadline until it does, while members' reads still derive it, and
- *  `occurrencesOf` says so as `transitions` unread) and `obligations-expunged` (once a document is expunged, it takes
- *  out what was read from it, which nobody is shown by then: of an obligation that cites it, by a passage or its
+ *  most 200 instances of their triggers a firing, within its budget, and on from there at the next; what is no
+ *  occurrence, its source not having been in force or its event lying outside its trigger's condition, gets one only
+ *  where it was recorded as one before, once, as `discharged`, and is recorded anew once it is one again; while the days
+ *  of an event that changes recorded turned on are being worked out again, as after a purge, nothing more is recorded
+ *  beside them until the next pass; an event it has not come to yet, or could not read, gets no transition, no "Noticed"
+ *  and no live deadline until it does, while members' reads still derive it, and `occurrencesOf` says so as
+ *  `transitions` unread) and `obligations-expunged` (once a document is expunged, it takes
+ *  out what was read from it: of an obligation that cites it, by a passage or its
  *  matter, all but who did what to it, when and why; and each recorded change with a day read there. The same goes, and
  *  is shown to nobody from then on, of what was read in a file of the document that gave way to a copy without a
  *  passage (`readBefore` of `kernel/passages`): an obligation that names the document as its matter alone stays, and so
@@ -616,12 +617,11 @@ export type ObligationWithdrawn = "obligation_withdrawn";
  *  why), its trigger to be readable, and no field to hold an amount. Each passage it cites is asked of the record: its
  *  document must be released for use and hold it, and one the record cannot place is admitted and said to be so
  *  (`ObligationVersion.passagesUndetermined`). The answer's `removed`, on a revision and an acceptance too, tells what
- *  the call is told went, with a passage of a letter, or a document, removed since, of what the obligor was judged by: a later sector
- *  act of theirs or of the public body's, a line of theirs where none ties them to it, or what bore on whether the law
- *  binds them; `obligor_refused` and `enforcer_missing` tell the same, for each of these as the facts `removed_from`, its
- *  id, and `removed_on`, the day. It is of parties, so of what went as confidential only whoever could see the document
- *  removed is told; it is empty for anybody else, and nothing keeps it. Written at one site, checked at the record's gate. Rung: reversible, by
- *  `withdrawObligation`. */
+ *  the call is told went, with a passage of a letter, or a document, removed since, of what the obligor was judged by: a
+ *  later sector act of theirs or of the public body's, a line of theirs where none ties them to it, or what bore on
+ *  whether the law binds them; `obligor_refused` and `enforcer_missing` tell the same, for each as the facts
+ *  `removed_from`, its id, and `removed_on`, the day. Of what went as confidential only whoever could see the document
+ *  removed is told; nothing keeps it. Rung: reversible, by `withdrawObligation`. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
@@ -859,14 +859,14 @@ export const occurrencesFor: (
 
 /** The occurrence named is not one the obligation derives. */
 export type OccurrenceUnknown = "occurrence_unknown";
-/** The occurrence named was not found, and it cannot be said to be none of the obligation's, since what starts them could
- *  not all be read; `occurrenceAt`'s detail says what (`unread`). */
+/** The occurrence named was not found, and may be the obligation's, since what starts them could not all be read;
+ *  `occurrenceAt`'s detail says what (`unread`). */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type OccurrenceUnread = "occurrence_unread";
 
 /** What one side of an occurrence rests on: the grade held of how it was established, its letter `null` where that is not
- *  held here; and the passages that state it, whose own capture is graded by the package that keeps captures and bounds
- *  this no less. A letter `null` with no passage is undetermined. */
+ *  held here; and the passages that state it, whose own capture's grade bounds this no less. A letter `null` with no
+ *  passage is undetermined. */
 // canon:3h8fv8 — Every fact carries its basis and a grade that says how it was established, never truth
 // canon:nvqmnn — Each step of derivation can only weaken a grade
 export type OccurrenceGround = { readonly grade: Grade; readonly passages: readonly CitedPassage[] };
@@ -897,12 +897,12 @@ export type OccurrenceRead = {
 /** Takes the handle, the call's context, an obligation's id, an occurrence's key and the instant it is read as of, and
  *  answers that one occurrence as `occurrencesOf` derives it, whatever window it lies in and whatever the call's class,
  *  with what a finding citing it is graded by; or refuses. One whose trigger the obligation's current version no longer
- *  gives, or whose trigger the call may not see, is unknown; so is one whose event lies outside the trigger's condition
- *  by what the amounts say now, which the detail then has (`outside`), so that whoever cited it can be told why; so is
- *  one of a recurrence further after that instant than two years, or than `startObligations` says; and so is one of a
- *  day on which the source is known not to have been in force, whose detail says what was recorded of it (`notOwed`), and
- *  has it though nothing was. Of one that is both the detail has `outside` alone. Read by the package that keeps
- *  questions, for a leg resting on an occurrence, and by `substrate/datasets`, for a table of a duty's acts. */
+ *  gives, or the call may not see, is unknown; so is one whose event lies outside the trigger's condition by what the
+ *  amounts say now, which the detail then has (`outside`); so is one of a recurrence further after that instant than two
+ *  years, or than `startObligations` says; and so is one of a day on which the source is known not to have been in force,
+ *  whose detail says what was recorded of it (`notOwed`), and has it though nothing was. Of one that is both the detail
+ *  has `outside` alone. Read by the package that keeps questions, for a leg resting on an occurrence, and by
+ *  `substrate/datasets`, for a table of a duty's acts. */
 // canon:4ahvgz — Every read of occurrences names the date it is read as of
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 export const occurrenceAt: (
@@ -926,9 +926,9 @@ export const occurrenceAt: (
  *  the documents of the amounts and the limits that its trigger's condition was judged by; the event or the payment
  *  matched to it, with what dates that; and the calculation that counted as its evidence. A money fact whose document
  *  isn't told, as a table's, and an item of a trigger source stand by their own ids. Not in it: what the obligation
- *  itself is seen by (`obligationRests`), nor that the event names the entity that the trigger does. With it goes the
- *  source's answer for those days (`sourceInForce`), as an occurrence has it. Of an obligation that the call may not
- *  see its own id is answered, and `null`. Read by `substrate/datasets`, whose tables are shown to others later. */
+ *  itself is seen by (`obligationRests`), nor that the event names the trigger's entity. With it goes the source's
+ *  answer for those days (`sourceInForce`). Of an obligation that the call may not see its own id is answered, and
+ *  `null`. Read by `substrate/datasets`, whose tables are shown to others later. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
 export const standsOn: (
@@ -957,10 +957,10 @@ export type StartedOccurrences = {
 };
 
 /** Takes the handle, the call's context, the name a trigger source is registered under, the source's own id of one item
- *  (`TriggerItem.ref`) and the instant it is read as of, and answers, for each obligation the call may see whose
- *  current version that source sets running, the occurrence the item started, derived as `occurrenceAt` derives it, so
- *  that both say the same of one occurrence; or refuses. Internal: read by `slice/action-dates`, which asks which
- *  adopted duty tells of a date, and whether what that rests on has ended. It answers at once.
+ *  (`TriggerItem.ref`) and the instant it is read as of, and answers at once, for each obligation the call may see whose
+ *  current version that source sets running, the occurrence the item started, derived as `occurrenceAt` derives it; or
+ *  refuses. Internal: read by `slice/action-dates`, which asks which adopted duty tells of a date, and whether what that
+ *  rests on has ended.
  *
  *  The source is asked for the item as `TriggerAsk.ref` has it, whatever the item's date is now, once for each of those
  *  obligations. An item it doesn't answer to this call starts nothing, whether the source holds none or the call may
@@ -968,9 +968,9 @@ export type StartedOccurrences = {
  *  nothing. One registered that sets no obligation running that the call may see isn't asked.
  *
  *  An obligation withdrawn is left out where the item's date is after its withdrawal and no due date had come by then,
- *  and answered otherwise, as `occurrenceAt` does; so what tells whether it stands is the obligation's own read
- *  (`obligationOf`). One whose current version has another trigger is left out, though an earlier version had this one.
- *  One the call may not see is neither answered, counted nor told of, in `unread` either. */
+ *  and answered otherwise, as `occurrenceAt` does; whether it stands, its own read tells (`obligationOf`). One whose
+ *  current version has another trigger is left out. One the call may not see is neither answered, counted nor told of,
+ *  in `unread` either. */
 // canon:4ahvgz — Every read of occurrences names the date it is read as of
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -998,6 +998,20 @@ export const normEnded: (
   due: string,
   today: string,
 ) => SourceEnded | null = normEndedImpl;
+
+/** Takes the handle, the call's context, a held norm, a body and a local day, and answers at once whether the norm, as the
+ *  whole rule by which the body is judged, stood for it then, as a duty's source is asked (`Derivation.sourceInForce`): an
+ *  override counts only by a norm that binds the body, and what was done to a part leaves the whole not known. So does a
+ *  norm declared in its place, unless that surely starts later and corrects nothing. `on` is what must be seen to be told
+ *  it beside the norm's own bounds, empty where nothing else bears; `null` where the call may not see the norm. Read by
+ *  `substrate/analysis`, which judges a figure by a limit that no duty names. */
+// canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const ruleStands: (
+  obligations: Obligations,
+  ctx: CallContext,
+  ask: { readonly norm: NormId; readonly body: EntityId; readonly date: string },
+) => { readonly answer: InForceAnswer; readonly on: readonly Id<string>[] } | null = ruleStandsImpl;
 
 /** Takes the handle, the call's context, an obligation and a local day (YYYY-MM-DD), and answers at once whether the norm or
  *  order it rests on, or the portion alone where it names one, was over by that day, as `Derivation.sourceEnded` has it, for
@@ -1123,8 +1137,7 @@ export const transitionsFor: (
 
 /** Takes the handle, the call's context, an obligation, an occurrence's key and a calendar day, and answers the state
  *  recorded as known on that day (the latest transition recorded on or before it that the call may see), or `null`
- *  when none was recorded, an occurrence just derived included.
- *  A plan step in a project can wait on it by date; no write crosses scopes. */
+ *  when none was recorded. A plan step in a project can wait on it by date; no write crosses scopes. */
 // canon:3w3fb6 — A recorded change of state commits in the obligations' own scope, and a plan step reads it by date
 // canon:y3fgrd — The recorded changes let a plan step wait on what was known on a day
 export const stateKnownOn: (
@@ -1161,11 +1174,10 @@ export const changesAt: (obligations: Obligations, obligation: string, occurrenc
 export type ChangeLimits = { readonly limitedTo: LimitedTo; readonly item: Id<string> | null };
 /** Takes the handle, the context of the scheduler's own calls and one recorded change, as `changeSeen` does, and answers
  *  who may see it, for a package that chooses whom something goes to: shown to nobody. It never names as let in who may
- *  not see it, that `item` aside, nor who would read in it what they were told last, and may leave out who may: an event counts as limited by each of its
- *  attestations, and a change that rests on measured evidence or on a money fact of a table, whose days were recorded
- *  without where they were read, that isn't told to everybody who sees more than one it is told to, or that isn't
- *  recorded, as seen by nobody. A matter's proceeding limits nobody: it is an
- *  entity, which every member sees. */
+ *  not see it, that `item` aside, nor who would read in it what they were told last, and may leave out who may: an event
+ *  counts as limited by each of its attestations, and as seen by nobody a change that rests on measured evidence or on a
+ *  money fact of a table, that isn't told to everybody who sees more than one it is told to, or that isn't recorded. A
+ *  matter's proceeding limits nobody: every member sees an entity. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const changeLimits: (
   obligations: Obligations,
@@ -1182,11 +1194,10 @@ export type OverduePosition = Branded<string, "OverduePosition">;
  *  transitions to overdue of adopted obligations recorded after it that the call may see, each once, with the
  *  position to read after. A position this package did not make for a call that may see it is refused, as is a limit
  *  out of range. An obligation withdrawn is no longer adopted, and its transitions leave the feed; so do those of a duty
- *  that a revision made a power, and of a
- *  person's obligation under a law `substrate/norm-binding` answers is a benchmark for them on the day read, as the
- *  binding reader leaves it out. Whoever can't see what a member matched is told by what they see. A position naming a
- *  change that isn't told to the call any more is refused, and whoever reads begins again, showing none twice. Read by
- *  the slice that shows "Noticed". */
+ *  that a revision made a power, and of a person's obligation under a law that is a benchmark for them on the day read.
+ *  Whoever can't see what a member matched is told by what they see. A position naming a change that isn't told to the
+ *  call any more is refused, and whoever reads begins again, showing none twice. Read by the slice that shows
+ *  "Noticed". */
 // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
 export const overdueNoticed: (
   obligations: Obligations,
@@ -1218,16 +1229,15 @@ export type OverdueNow = Page<OverdueOccurrence> & {
 /** Takes the handle, the call's context, an obligation or `null` for every one, a position (or `null`) and a limit (at
  *  most 500), and answers the occurrences of adopted obligations, or of the one named, that stand overdue as of the
  *  call and that it may see, the latest to become so first (`OverdueOccurrence.since`). Each is worked out at the read,
- *  and none is taken from what `overdueNoticed` once told, so one met since is gone and one not recorded yet is there.
+ *  and not by what `overdueNoticed` told, so one met since is gone and one not recorded yet is there.
  *  They are looked for in the days `occurrencesOf` reads by default, and as far ahead as `startObligations` says where
  *  the due date can come before its trigger. An obligation withdrawn, and a person's under a law that is a benchmark
- *  for them, are left out as `overdueNoticed` leaves them. A call that has gone through some hundreds of the instances
- *  that start occurrences answers what it is then sure of, so a page may hold fewer than the limit, or none, and still
- *  give a position to go on from: all is read once that is `null`. An obligation of which nothing is sure before its
- *  end, since all it starts is due at one moment or no day tells when that is due, is gone through whole, as
- *  `occurrencesOf` goes through it. The position is what the last occurrence answered says of itself, or the moment
- *  looked back to: it holds though that one was met since, and is refused where it is not of this form or its
- *  obligation is not the call's to see. Read by `slice/understanding`, for what it shows as "Noticed". */
+ *  for them, are left out as `overdueNoticed` leaves them. Past some hundreds of the instances that start occurrences a
+ *  call answers what it is sure of, so a page may hold fewer than the limit, or none, and still give a position to go
+ *  on from: all is read once that is `null`. An obligation of which nothing is sure before its end, as where all it
+ *  starts is due at one moment, is gone through whole. The position holds though the last occurrence answered was met
+ *  since, and is refused where it is not of this form or its obligation is not the call's to see. Read by
+ *  `slice/understanding`, for what it shows as "Noticed". */
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 // canon:4ahvgz — Every read of occurrences names the date it is read as of
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it

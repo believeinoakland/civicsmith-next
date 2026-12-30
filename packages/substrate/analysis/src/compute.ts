@@ -34,7 +34,7 @@ import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import type { AsJson, CitedPassage, EntityId } from "@civicsmith/substrate-entities";
 import { binds } from "@civicsmith/substrate-norm-binding";
 import { inForce, isMeasure, type NormId, normOf } from "@civicsmith/substrate-norms";
-import type { PassageUndetermined } from "@civicsmith/substrate-obligations";
+import { type PassageUndetermined, ruleStands } from "@civicsmith/substrate-obligations";
 import { policyDetail } from "@civicsmith/substrate-policies";
 import type {
   Calculation,
@@ -532,11 +532,13 @@ function isWithin(figure: Figure, range: Figure): "met" | "not_met" | "undetermi
 }
 
 /** The reading of whether a target was met: met or not met only where the target binds the body measured on the
- *  period's last day; else the comparison, labeled not binding on the body, or with the reason `substrate/norm-binding`
- *  gives. With it, what its answer rests on. */
+ *  period's last day, and stood for it as its limit then (`ruleStands`); else the comparison, labeled not binding on the
+ *  body, or with the reason `substrate/norm-binding` gives, or that the limit isn't known to have stood. With it, what its
+ *  answer rests on. */
 // canon:m8xvcm — Whether a target was met is a calculation: met or not met where it binds, a labeled comparison where it is a benchmark
 // canon:7knp8b — Where it is undetermined whether a target binds the body, the result is the comparison with the reason
 // canon:v1158f — No result says nonconforming, violated, breach or not met against a norm that does not bind the body measured
+// canon:yb0qf8 — A norm not in force for the calculation's period is refused as a threshold, or stated undetermined with the reason
 // canon:92cya3 — Where a measure's definition differs from the target's own, that is said beside the result
 function targetReading(
   state: AnalysisState,
@@ -571,11 +573,19 @@ function targetReading(
       ? null
       : binds(state.bindings, ctx, { norm: threshold.norm, path: null, body: threshold.body, date: day });
   const { norm, body } = threshold;
+  const isBound = answer !== null && answer.ok && answer.value.answer === "binds";
+  // Nor that an override, or what was done to a part of the norm, leaves the target as it was.
+  const limit = isBound && day !== null ? ruleStands(state.obligations, ctx, { norm, body, date: day }) : null;
   const read = (reading: TargetReading["reading"]) => ({
     target: { norm, body, definition, reading },
-    bound: { norm, on: day, restsOn: answer?.ok ? answer.value.restsOn : [] },
+    bound: { norm, on: day, restsOn: answer?.ok ? answer.value.restsOn : [], limit: limit?.on ?? [] },
   });
-  if (answer !== null && answer.ok && answer.value.answer === "binds") return read({ binds: true, met });
+  if (isBound) {
+    if (limit?.answer.answer === "in_force") return read({ binds: true, met });
+    const isDisplaced = limit !== null && "overriddenBy" in limit.answer.reason;
+    const why = isDisplaced ? "displacement_undetermined" : "in_force_undetermined";
+    return read({ binds: "undetermined", comparison, why });
+  }
   if (answer !== null && answer.ok && answer.value.answer === "benchmark")
     return read({ binds: false, comparison, notBindingOn: body });
   const why =
@@ -584,7 +594,7 @@ function targetReading(
 }
 
 /** What the call is told went of what a threshold's norm being in force rests on, and of what makes the target bind the
- *  body it was read for, as each is answered now: a result and a reading are kept as they were made, alike for every
+ *  body it was read for, or bore on whether another rule displaced it, as each is answered now: a result and a reading are kept as they were made, alike for every
  *  reader. Nothing where no norm is the threshold. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function targetRemoved(
@@ -598,8 +608,12 @@ export function targetRemoved(
   const force = inForce(state.norms, ctx, { ...threshold, date });
   const bound =
     target === null ? null : binds(state.bindings, ctx, { norm: target.norm, path: null, body: target.body, date });
+  const limit =
+    target !== null && bound?.ok && bound.value.answer === "binds"
+      ? ruleStands(state.obligations, ctx, { norm: target.norm, body: target.body, date })
+      : null;
   const [ofForce = [], ofBound = []] = [force.ok ? force.value.removed : [], bound?.ok ? bound.value.removed : []];
-  return { targetRemoved: oneEach([...ofForce, ...ofBound]) };
+  return { targetRemoved: oneEach([...ofForce, ...ofBound, ...(limit?.answer.removed ?? [])]) };
 }
 
 // ---- the passages ----
