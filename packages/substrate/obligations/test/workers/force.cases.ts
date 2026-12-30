@@ -85,7 +85,9 @@ export const Cases = casesObject({
   ) => {
     const w = await world(s);
     const law = await inForceNorm(w, { citation: "Harbour notice 11" });
-    const order = await inForceNorm(w, { kind: "policy", citation: "HSO 4/21" });
+    // The board's own order, which binds it.
+    const board = await entity(w, "body", "Selectboard");
+    const order = await inForceNorm(w, { kind: "policy", citation: "HSO 4/21", issuer: { entity: board } });
     await portion(w, law, "2");
     await portion(w, order, "1");
     const [cites] = order.held.state === "text" ? order.held.text : [];
@@ -97,7 +99,6 @@ export const Cases = casesObject({
         ...{ until: { event: ends.id }, cites: cites as never, reason: "It displaces the notice till the vote." },
       }),
     );
-    const board = await entity(w, "body", "Selectboard");
     const trigger = { kind: "event", eventKind: "hearing", entity: board };
     const due = { basis: "dependency", lead: 3, why: "posted three days before" };
     const source = { kind: "norm", norm: law.id, path: "2" };
