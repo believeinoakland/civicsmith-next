@@ -433,7 +433,7 @@ const OPEN_TELLS: Readonly<Record<OpenTells, number>> = {
 /** What the team says of words that the rule leaves open, set apart from what Civicsmith states: each statement with what
  *  shows it, and that the case doesn't tell how the office reads them, where it doesn't. */
 // canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
-function openShown(facts: Cited, { words, says, unsettledOn }: OpenWords): View {
+export function openShown(facts: Cited, { words, says, unsettledOn }: OpenWords): View {
   return layout(
     "box",
     paragraph(ending("screen.published.rule-open", {}, "words", written(words.map((one) => `“${one}”`).join("; ")))),

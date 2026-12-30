@@ -18,6 +18,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { citesField, citesLine } from "./case-citing.ts";
 import { type CaseView, type Draft, mayWrite } from "./case-seen.ts";
+import { openSeems } from "./case-statements.ts";
 import { type Changed, changedIn, opening, overtaken, saving } from "./case-writing.ts";
 import { piecesOf, TELLING } from "./open-said.ts";
 import { formOf, line, missing, note, orNull, small } from "./parts.ts";
@@ -37,7 +38,8 @@ const piecesIn = (key: string, says: readonly Statement[]): readonly Piece[] => 
   ...says.map((one): Piece => ({ key: `${key} ${one.is} ${one.says}`, of: { says: one } })),
   { key: `${key} new`, of: { says: null } },
 ];
-const statementsBack = (says: readonly Statement[]): unknown[] =>
+/** The statements as they are given back, each hidden cite named by where it stood. */
+export const statementsBack = (says: readonly Statement[]): unknown[] =>
   says.map(({ is, says: words, cites }, at) => ({
     ...{ is, says: words },
     cites: cites.map((cite, place) => ("unseen" in cite ? { keep: { in: at, cite: place } } : cite)),
@@ -45,7 +47,7 @@ const statementsBack = (says: readonly Statement[]): unknown[] =>
 
 /** The part as it is given back with this said of one rule's words; every other rule keeps what was said of it. */
 // canon:343836 — A write over a stale base is never silently applied
-const withOpen = (draft: Draft, rule: RuleOf, open: unknown): unknown[] =>
+export const withOpen = (draft: Draft, rule: RuleOf, open: unknown): unknown[] =>
   rulesBack(draft).map((one) => ("determination" in one && isRule(one, rule) ? { ...one, open } : one));
 
 function wordsForm(view: CaseView, draft: Draft, rule: RuleOf, held: Held, writes: Changed<Piece>): View {
@@ -203,9 +205,10 @@ export function openWords(view: CaseView, draft: Draft, rule: RuleOf): View | nu
                     row({
                       key: piece.key,
                       words: strong(said(codeWord("case-document", one.is))),
-                      beneath: line(
-                        written(one.says),
-                        citesLine(view, draft, one.cites, null, "screen.case.open-shown-by"),
+                      beneath: layout(
+                        "stack",
+                        line(written(one.says), citesLine(view, draft, one.cites, null, "screen.case.open-shown-by")),
+                        openSeems(view, one.says),
                       ),
                       says: writes !== null && isWriting(piece) ? statementForm(view, draft, rule, held, writes) : null,
                       end: layout(
