@@ -54,3 +54,4 @@
 - 08:59 1314: ci failed in ui/shell session.test (its helper asks a page that reloads itself): mended in test/chromium.ts, read by a worker; main with 1313 in; ci runs again; merge26 -> runs/merge-1314b.log; 1312 after it.
 - 09:17 1314 ON MAIN (joint 37), 26 closed; Arch, Port B told. 1312 next.
 - 09:18 14b LANDER STOPPED at f2e5019fd: 9 of 15 passed; next slice/case-preparation, by --behind-main (gate). UNREAD: 2bacc5c15 bea1d5b6a 779caba04 f2e5019fd, merge 41de990a2. PORT #37 goes on.
+- 09:23 1312 ON MAIN (installer unit 5). HANDOVER 1315 merged. Port #36 STOPS; Port #37 follows.
