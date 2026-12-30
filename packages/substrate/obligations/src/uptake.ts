@@ -12,6 +12,10 @@ import { PROPOSAL } from "./tables.ts";
 /** A proposal being taken up: its id, and the uptake kept with it. */
 export type Taking = { readonly id: WorkProposalId; readonly uptake: Uptake<JsonValue> };
 
+/** How a proposal was taken up, as it is kept: `whyKept` once what a member took is gone with a document it cited, where
+ *  they had kept why it was proposed; `wordsGone` once words without which it says nothing went with what an AI had read. */
+export type Taken = Uptake<JsonValue> & { readonly whyKept?: true; readonly wordsGone?: true };
+
 /** Marks the proposal taken up as what the act made, by the caller, now, in the act's own transaction; or refuses one
  *  already taken up, and the refusal, returned from the transaction, undoes the act with it. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up

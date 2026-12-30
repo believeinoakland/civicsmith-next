@@ -4,11 +4,12 @@ import {
   type LayerRegistration,
   openNorms,
   registerLayer,
+  takenBackBy,
 } from "@civicsmith/substrate-norms";
 import { POLICIES_PACKAGE, startPolicies } from "@civicsmith/substrate-policies";
 import { STANDARDS_PACKAGE, startStandards } from "@civicsmith/substrate-standards";
 import { startNormsFamily } from "@civicsmith/world-norms";
-import { dimensionOf } from "./kernel-dimension.ts";
+import { dimensionOf, everyDimension } from "./kernel-dimension.ts";
 import { provenanceOf } from "./kernel-provenance.ts";
 import { entitiesOf } from "./substrate-entities.ts";
 import { timeOf } from "./substrate-time.ts";
@@ -45,6 +46,7 @@ const started = starter("substrate-policies", (w) => {
     jurisdiction: w.jurisdiction,
     readAs: (body) => reading.office(body),
     partsOf: (ctx, body) => reading.parts(ctx, body),
+    takenBackBy: takenBackBy(timeOf(w), everyDimension(w)),
     clock: w.clock,
   });
   const laws = value(

@@ -10,7 +10,6 @@ import type {
   DismissedAs,
   Evidence,
   JoinedBy,
-  JudgedNoConflict,
   JudgmentLabel,
   PairingKey,
   Resolution,
@@ -213,14 +212,6 @@ export function candidatesOver(
     none: none.find(({ inPart }) => !inPart) ?? none[0] ?? null,
   };
 }
-export const noConflictOf = (state: ContradictionState, one: Candidate): JudgedNoConflict => ({
-  judged: one.id,
-  label: one.label === "precision" ? "precision" : "unrelated",
-  by: one.machine ? "machine" : { member: one.by },
-  reason: whyRaised(state, one),
-  at: one.at,
-  readInPart: one.inPart,
-});
 
 /** Whether the call sees what something was joined through. */
 // canon:m3nb22 — A count is a disclosure
@@ -254,6 +245,8 @@ export type Said = {
   readonly reconciledBy?: Extract<Resolution, { readonly kind: "conflict_of_norms" }>["reconciledBy"];
   /** Of an expunging: the words were those of a setting aside. */
   readonly ofAside?: true;
+  /** The same: they were a machine's, of why it raised the candidate. */
+  readonly ofRaised?: true;
 };
 export type Act = {
   readonly n: number;
@@ -339,8 +332,8 @@ export function textsOf(state: ContradictionState, act: string): Texts {
   return { words: text("own"), a: text("a"), b: text("b") };
 }
 
-/** Why a candidate was raised, or judged no conflict. The machine's own words on what was read in a file that gave way
- *  went with it, since they may repeat it; a member's stay. */
+/** Why a candidate was raised, or judged no conflict, whoever may be told it (`tellingTo`). The machine's own words on
+ *  what was read in a file that gave way went with it, since they may repeat it; a member's stay. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const whyRaised = (state: ContradictionState, { id, at, machine }: Candidate): string | null =>
   machine && wentOf(state, id, at) ? null : textsOf(state, id).words;

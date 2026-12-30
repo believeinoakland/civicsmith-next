@@ -121,6 +121,7 @@ export function startContradictionFamily(given: ContradictionFamilyGiven): Contr
       ...holds(CONTRADICTION_PACKAGE),
       record: recordOf(CONTRADICTION_PACKAGE),
       dimension: dimensionOf(CONTRADICTION_PACKAGE),
+      work: workOf(CONTRADICTION_PACKAGE, []),
       items: itemsOf(CONTRADICTION_PACKAGE, UNSEEN_ITEMS),
     }),
   );

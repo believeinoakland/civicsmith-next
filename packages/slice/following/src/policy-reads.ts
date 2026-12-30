@@ -104,6 +104,8 @@ function hasBegun(state: State, ctx: CallContext, went: Went, norm: NormId, date
   went.add(removed);
   if (answer === "in_force") return true;
   if ("excludedBy" in reason) return reason.excludedBy === "end";
+  // Whether it still stood isn't known; that it had begun is.
+  if ("takenBackBy" in reason) return true;
   if ("boundNotStated" in reason) return reason.boundNotStated === "end" ? true : null;
   return "pastCurrentThrough" in reason ? true : null;
 }

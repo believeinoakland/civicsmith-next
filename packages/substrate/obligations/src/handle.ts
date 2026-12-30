@@ -1,7 +1,7 @@
 // The slots higher packages fill at startup, the reads obligations offers the packages above through its handle, and
 // what it offers the slots of lower packages: `substrate/people`'s binding reader, `substrate/norm-binding`'s
 // commitments reader and calendar's live deadlines.
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type { LiveDeadlineSource } from "@civicsmith/substrate-calendar";
@@ -36,6 +36,8 @@ import { overdueNowRead } from "./overdue-now.ts";
 import { heldUsesRead } from "./powers.ts";
 import { obligationOfRead, obligationRestsRead } from "./reads.ts";
 import { listRemoved, passagesRemoved } from "./removed.ts";
+import { recordedOf } from "./rests.ts";
+import { ruleStandsRead } from "./rule-stands.ts";
 import { dayBand, isWords, text, whole } from "./shapes.ts";
 import { standsOnRead } from "./stands-on.ts";
 import { ObligationsState } from "./state.ts";
@@ -196,6 +198,9 @@ export const obligationRests: typeof C.obligationRests = (obligations, ctx, id) 
 export const standsOn: typeof C.standsOn = (obligations, ctx, ask) =>
   standsOnRead(ObligationsState.of(obligations).serve(), ctx, ask);
 
+export const ruleStands: typeof C.ruleStands = (obligations, ctx, ask) =>
+  ruleStandsRead(ObligationsState.of(obligations).serve(), ctx, ask);
+
 export function obligationKinds(obligations: Obligations) {
   return ObligationsState.of(obligations).names();
 }
@@ -221,6 +226,11 @@ export const transitionsFor: typeof C.transitionsFor = (obligations, ctx, ask) =
 
 export const changeSeen: typeof C.changeSeen = (obligations, ctx, change) =>
   changeSeenRead(ObligationsState.of(obligations).serve(), ctx, change);
+
+export const changesAt: typeof C.changesAt = (obligations, obligation, occurrence) =>
+  recordedOf(ObligationsState.of(obligations).serve(), obligation, occurrence).map(
+    ({ recorded_at }) => text(recorded_at) as Instant,
+  );
 
 export const changeLimits: typeof C.changeLimits = (obligations, whole, change) =>
   changeLimitsRead(ObligationsState.of(obligations).serve(), whole, change);

@@ -40,15 +40,25 @@ const drawn = (readings: object, memory: object = {}, subject: string | null = "
     liking: { theme: "device", pace: "promptly", sounds: false, language: "en" },
     now: () => Date.parse("2026-12-24T12:00:00.000Z"),
   } as unknown as ScreenView<Reads, Memory>);
+/** Another rule, whose page lists no provision. */
+const UNLISTED = yes({ given: { portions: [] }, names: NAMES });
 /** The page of the code, with chapter 3 held, whom it binds and what takes it in. */
 const pageOf = (whom: object = {}, links: readonly object[] = [], memory: object = {}) =>
   drawn(
     {
       read: yes({
-        given: { norm: CODE, portions: [PORTION], forces: [], whom: { ...WHOM, ...whom }, knownThrough: [] },
+        given: {
+          norm: CODE,
+          portions: [PORTION],
+          forces: [],
+          overrides: [],
+          whom: { ...WHOM, ...whom },
+          knownThrough: [],
+        },
         names: NAMES,
       }),
       referential: yes({ given: { items: links, next: null }, more: {} }),
+      ...{ "parts-adopt": UNLISTED, "parts-impose": UNLISTED, "parts-relate": UNLISTED },
     },
     memory,
   );

@@ -134,6 +134,20 @@ function whole(view: ActionView, action: Action, given: Proposal["proposal"]): V
   }
 }
 
+/** Removing for good what was proposed and why it was set aside, where the reader is told any word of either. */
+// canon:2fvj3r — Expunging
+function removingWords(view: ActionView, { id, proposal: given, aside }: Proposal): View | null {
+  const said = [
+    aside?.reason,
+    ...("why" in given ? [given.why] : []),
+    ...(given.propose === "clock" ? [given.says] : []),
+    ...(given.propose === "laws" ? given.laws.map((one) => ("citation" in one ? one.citation : null)) : []),
+    ...(given.propose === "layout" ? given.claims.map(({ note }) => note) : []),
+  ];
+  const key = String(id);
+  return said.some((words) => (words ?? "") !== "") ? removingOne(view, `proposal-${key}`, { proposal: key }) : null;
+}
+
 /** Taking a proposal up, as it stands or with changes, and removing its words for good, set aside or not; and, of one that
  *  is open, setting it aside. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -182,7 +196,7 @@ function deciding(view: ActionView, action: Action, one: Proposal): View | null 
             }),
           ),
         ),
-    removingOne(view, `proposal-${key}`, { proposal: key }),
+    removingWords(view, one),
   );
 }
 
@@ -234,9 +248,7 @@ function setAsideHere(view: ActionView, action: Action, kinds: readonly Proposes
               byAndWhen({ by: machine ? null : String(by), at }),
             ),
           ),
-          taken === undefined || !mayHere(view, action)
-            ? null
-            : removingOne(view, `proposal-${key}`, { proposal: key }),
+          taken === undefined || !mayHere(view, action) ? null : removingWords(view, one),
         ),
         ...(taken !== undefined && { taken: { by: called(String(taken.by)), at: taken.at } }),
         act: deciding(view, action, one),

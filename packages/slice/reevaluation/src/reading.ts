@@ -31,6 +31,7 @@ import { basesOf, legsOf } from "./bases.ts";
 import { causeId, isNewer, mayWeaken } from "./causes.ts";
 import { type AllClosings, closingsOf } from "./closed.ts";
 import { seesBoth, thingOfConflict, undisclosedIn, unseenOn } from "./conflicts.ts";
+import { dutyOf } from "./duties.ts";
 import { editionsNow, editionsOf, readsNow, signedAt } from "./editions.ts";
 import { type EventKey, eventKey, flagRead } from "./events.ts";
 import { openFlags } from "./flags.ts";
@@ -106,11 +107,16 @@ const OF_THE_WHOLE: ReadonlySet<C.CauseCode> = new Set([
   "obligation_revised",
   "obligation_withdrawn",
 ]);
-/** Those of them that happen once and are never undone. */
+/** Those of them that happen once and are never undone; but a duty, held still, may be none to one reader from another day
+ *  than to another, and one again. */
 const ONCE: ReadonlySet<C.CauseCode> = new Set(["gone", "edition_withdrawn"]);
 /** Which move of a thing a condition tells of, the same for every leg it is reached through. */
-const moveOf = (code: C.CauseCode, since: Instant | null, move: string): string =>
-  ONCE.has(code) ? "once" : OF_THE_WHOLE.has(code) && since !== null ? since : move;
+const moveOf = (code: C.CauseCode, since: Instant | null, move: string, target: LegTarget): string =>
+  ONCE.has(code) && (since === null || dutyOf(target) === null)
+    ? "once"
+    : OF_THE_WHOLE.has(code) && since !== null
+      ? since
+      : move;
 
 /** The scheduler, for which the consumer looks. It sees everything, and takes no part in what is a member's to read. */
 const isSystem = (ctx: CallContext): boolean => ctx.class === "scheduler";
@@ -250,7 +256,7 @@ export class Reading {
     if (code === null) return null;
     // What another team did to an edition is told by import's own word of it (`#publisherMoved`).
     if (target.kind === "imported_finding" && (code === "later_edition" || code === "edition_withdrawn")) return null;
-    const given = { thing: thingOf(target, code), move: moveOf(code, since, move), since, legs: [leg] };
+    const given = { thing: thingOf(target, code), move: moveOf(code, since, move, target), since, legs: [leg] };
     if (target.kind === "published_case" && code === "edition_withdrawn")
       return held(question, code, { ...given, says: { cited: target.edition } });
     if (target.kind === "published_case" && code === "later_edition") {

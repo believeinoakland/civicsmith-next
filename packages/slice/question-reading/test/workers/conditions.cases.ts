@@ -140,7 +140,7 @@ export const Cases = casesObject({
       const held = nowOf(State.of(t.w.reading), leg.target);
       assert.ok(held.kind === "content" && held.piece !== null);
       const piece = { ...held.piece, earlierSince: at(t.w.clock.now()) };
-      const read = (cleared: boolean) => raisedOn(State.of(t.w.reading), leg, { ...held, piece, cleared }, null);
+      const read = (cleared: boolean) => raisedOn(State.of(t.w.reading), leg, { ...held, piece, cleared });
       assert.deepEqual(
         [read(false), read(true)].map(([one]) => [one?.what, one?.since]),
         [
@@ -395,9 +395,11 @@ export const Cases = casesObject({
         ],
       );
       // Of a leg written while it stood so, that the amount went is told to nobody who couldn't see it.
+      await t.pass(DAY / 12);
       const later = await t.asked("Was the award posted?");
       const second = await t.cited(later.id, t.cites(target));
       await t.done("ann", withdrawFact, { fact: less.fact, reason: "It was of another award." });
+      await t.pass(DAY / 12);
       const told = async (who: "ann" | "bo") =>
         (await t.shown(later.id, second, who)).conditions.map((one) => one.what);
       assert.deepEqual([await told("ann"), await told("bo")], [["occurrence_moved"], []]);
@@ -405,7 +407,11 @@ export const Cases = casesObject({
       // By that one alone it lies outside, and there is no such occurrence.
       await t.done("ann", withdrawFact, { fact: larger.fact, reason: "It was misread." });
       assert.deepEqual((await read("ann"))[0], ["gone"]);
-      assert.deepEqual([(await read("bo"))[0], (await read("bo"))[2]], [[], true]);
+      // To bo no amount of it is held any more, so that he can't tell whether it was ever due.
+      assert.deepEqual([(await read("bo"))[0], (await read("bo"))[2]], [["occurrence_moved"], true]);
+      // Nor is he refused it: that would tell him of the amount.
+      const cites = async (who: "ann" | "bo") => t.judged(await t.held(later.id, who), t.cites(target), false, who);
+      assert.deepEqual([(await cites("ann")).ok, (await cites("bo")).ok], [false, true]);
     },
 
   // canon:zj8j2j — The obligation is derived on read from facts about the target

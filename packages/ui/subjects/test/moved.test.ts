@@ -46,7 +46,14 @@ const WHOM = {
 function saidOn(items: readonly object[], path = "", reason: object = { movedBy: "NRF-1" }): readonly string[] {
   const readings = {
     read: yes({
-      given: { norm: law("STD-1", "OMC 2.20.030"), portions: [], forces: [], whom: WHOM, knownThrough: [] },
+      given: {
+        norm: law("STD-1", "OMC 2.20.030"),
+        portions: [],
+        forces: [],
+        overrides: [],
+        whom: WHOM,
+        knownThrough: [],
+      },
       names: NAMES,
     }),
     temporal: yes({ given: { items, next: null }, more: { "STD-9": yes(law("STD-9", "OMC 2.21.010")) } }),
@@ -63,7 +70,7 @@ function saidOn(items: readonly object[], path = "", reason: object = { movedBy:
 }
 
 // canon:z17m3g — "In force on this date?" has four answers, each with its reason
-test("a rule moved by the day names its new place, or where that is told, and what settles it; and of a provision, that no page can add one", () => {
+test("a rule moved by the day names its new place, or where that is told, and what settles it; and of a provision, that its page has to list it", () => {
   const told = saidOn([MOVE]);
   assert.ok(told.includes("screen.standard.moved-by") && told.includes("screen.standard.moved-text"));
   assert.ok(!told.includes("screen.standard.moved-elsewhere") && !told.includes("screen.standard.moved-provision"));
@@ -101,4 +108,12 @@ test("the rule that may have displaced another is named where it was read, and e
   const unread = said({ is: "waiting" });
   assert.ok(!unread.includes("screen.due-date.other-rule") && unread.includes("screen.due-date.source-displaced"));
   assert.deepEqual(said(yes(law("STD-2", "HSO 4/21"))), [...unread, "screen.due-date.other-rule"]);
+});
+
+// canon:z17m3g — "In force on this date?" has four answers, each with its reason
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a rule whose enactment a later decision took back says so and names that one; and so does a duty under it", () => {
+  const told = saidOn([], "", { takenBackBy: "EVT-1" });
+  for (const one of ["screen.standard.taken-back", "screen.explore.an-event"]) assert.ok(told.includes(one), one);
+  assert.equal(whyUntold({ takenBackBy: "EVT-1" as never }), "screen.due-date.source-taken-back");
 });

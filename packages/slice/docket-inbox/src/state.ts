@@ -18,7 +18,8 @@
 //
 //    That the words of a decided one were expunged is no state: it stands as it stood. An open one is nothing but what
 //    it says, so nothing is left of it to take up. From the moment the file gave way that an AI had read, its suggestion
-//    is answered to nobody and nobody may decide on it.
+//    is answered to nobody and nobody may decide on it. Once something else that the AI's run had read is expunged, one
+//    that is the AI's own words goes too, and of any other these words alone (`forgetSuggestedWords`).
 //
 // Which one place answers each fact:
 //
@@ -33,6 +34,7 @@
 // | how many were sent, and whether a bound is reached | `boundOfKind` of `intake/inbox` |
 // | whether a suggestion was made of a file that gave way since | `readBefore` of `kernel/passages`, by when it was made |
 // | what a suggestion says | `suggestion` while it is open, `suggestion_words` after |
+// | what of that a call is told, whose the words are, and what is left without the AI's | `free-words.ts` |
 // | which filing a suggestion was taken up as | `suggestion_taken` for one that had been set aside, else `suggestion_decided` |
 // | that words were expunged, on what ground, why, and whether a hold stood | `expunged` |
 // | what an expunging named and that hasn't gone yet | `to_expunge` |

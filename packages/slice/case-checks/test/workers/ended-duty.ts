@@ -16,8 +16,8 @@ export type OnDuty = Extract<ChainFinding["legs"][number], { readonly occurrence
 
 /** A finding that rests on a duty due on 1 December, whose law ended on 15 November by the first paragraph of the paper
  *  given, `null` for the law's own; its draft, and the case composed of it as often as is asked. With `isUnlooked` the law
- *  is in a paper that wasn't public and that nobody looked through. */
-export async function begun(w: World, paper: string | null, isUnlooked = false) {
+ *  is in a paper that wasn't public and that nobody looked through. With `until` it ends with that event instead. */
+export async function begun(w: World, paper: string | null, isUnlooked = false, until: string | null = null) {
   const { entity: port } = await w.done("ann", createEntity, { kind: "office", label: "Port Office", aliases: [] });
   const { document: code } = isUnlooked
     ? await bring(w, CODE)
@@ -25,7 +25,8 @@ export async function begun(w: World, paper: string | null, isUnlooked = false) 
   const bound = (on: string, document: string) => ({
     ...{ stated: true, date: day(on), cites: { document, extent: paragraph(0) } },
   });
-  const period = { start: bound("2020-01-01", code), end: bound(ENDED.lastDay, paper ?? code) };
+  const end = until === null ? bound(ENDED.lastDay, paper ?? code) : { stated: true, event: until };
+  const period = { start: bound("2020-01-01", code), end };
   const norm = await normIn(w, code, { period });
   const { obligation } = await w.done("ann", declareObligation, {
     clause: "each year",

@@ -12,7 +12,6 @@
   "dependencies": {
     "@civicsmith/found-civil-time": "workspace:*",
     "@civicsmith/found-passages": "workspace:*",
-    "@civicsmith/kernel-dimension": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
     "@civicsmith/kernel-ops": "workspace:*",
     "@civicsmith/kernel-passages": "workspace:*",
@@ -28,6 +27,7 @@
   },
   "devDependencies": {
     "@civicsmith/found-jurisdictions": "workspace:*",
+    "@civicsmith/kernel-dimension": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",
     "@cloudflare/workers-types": "5.20261216.1",
     "@types/node": "^22",

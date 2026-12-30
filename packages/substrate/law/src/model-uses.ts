@@ -13,7 +13,8 @@ const law = text("The law's id.");
 /** What each op tells a model, by the op's name. */
 export const modelUses: Readonly<Record<string, ModelUse>> = {
   law_addresses_of: {
-    purpose: "Find every citation and portion a provision has been held under, through renumbering and recodification.",
+    purpose:
+      "Find every citation and portion a provision has been held under, through renumbering and recodification. `holds` tells what lies at each: the provision, `more` (a section or law that it lies in: its own number there isn't known, so don't state one), a part of it, or undetermined.",
     args: record("The provision.", {
       norm: law,
       path: orNull(text("The portion's path; null for the whole law.")),
@@ -25,7 +26,7 @@ export const modelUses: Readonly<Record<string, ModelUse>> = {
   },
   read_law_provision: {
     purpose:
-      "Read a law's provision as it stood on a date. `removed` in `inForce` names a document from which something was removed that bore on whether the provision was in force, and `relatedRemoved` one that bore on an exception or a definition, each with the day: say so.",
+      "Read a law's provision as it stood on a date. `removed` in `inForce` names a document from which something was removed that bore on whether the provision was in force, and `relatedRemoved` one that bore on an exception or a definition, each with the day: say so. `related_undetermined` in `limits` tells that an exception, a definition or a reference may not apply, or only to a part: say which, by the portion it names.",
     args: record("The provision and the date.", {
       norm: law,
       path: text("The portion's path."),

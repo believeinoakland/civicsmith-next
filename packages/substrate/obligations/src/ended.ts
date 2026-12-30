@@ -51,6 +51,23 @@ export function endingNorms(
   return found;
 }
 
+/** The same, and beside each of another instrument the versions of that, by which it is told whether it had ended. */
+export function endedBy(
+  state: ObligationsState,
+  ctx: CallContext,
+  source: NormId,
+  listed: Map<string, readonly Norm[]>,
+): readonly NormId[] {
+  const keyOf = ({ instrument }: Norm): string | null => ("key" in instrument ? canonical(instrument.key) : null);
+  const found = endingNorms(state, ctx, source, listed);
+  const own = found.get(source);
+  const others = [...found.values()].filter((one) => keyOf(one) !== null && (!own || keyOf(one) !== keyOf(own)));
+  const versions = others.flatMap((one) =>
+    [...endingNorms(state, ctx, one.id, listed).values()].filter((other) => keyOf(other) === keyOf(one)),
+  );
+  return [...new Set([...found.keys(), ...versions.map(({ id }) => id)])];
+}
+
 function normsOfKind(state: ObligationsState, ctx: CallContext, kind: Norm["kind"]): readonly Norm[] {
   const all: Norm[] = [];
   for (let after: NormId | null = null; ; ) {

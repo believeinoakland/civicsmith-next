@@ -58,7 +58,7 @@ import {
   versionsHeld,
   wordsWritten,
 } from "./held.ts";
-import { actOnText, isToldOf as isProposalTold, textSeen } from "./sight.ts";
+import { actOnText, textSeen, whyTold } from "./sight.ts";
 import { sentencesOf } from "./splitting.ts";
 import { versionSent } from "./standing.ts";
 import { add, keep, runIn, State, sessionRefused } from "./state.ts";
@@ -421,15 +421,16 @@ const reasonsOf = (state: State, proposal: string): readonly Slot[] =>
     )
     .map(({ act, mark, reason }) => ({ act: String(act), slot: reasonSlot(Number(mark), Number(reason)) }));
 
-/** What each thing named wrote and where, or that something of it never held words here or is hidden from the caller, or
- *  why they may not act on it. */
+/** What each thing named wrote and where, or that something of it never held words here or is hidden from the caller, as
+ *  why a machine pointed a sentence out may be, or why they may not act on it. */
 function removalsOf(state: State, ctx: CallContext, what: readonly Named[]) {
   const session = sessionRefused(ctx);
   if (session !== null) return refuse(session);
+  const isWhyTold = whyTold(state, ctx);
   const found = what.map((one) => {
     if ("proposal" in one) {
       const kept = proposalHeld(state, one.proposal);
-      const held = kept !== null && isProposalTold(ctx, kept) ? kept : null;
+      const held = kept !== null && isWhyTold(kept) ? kept : null;
       return { named: one.proposal, from: held?.text ?? null, act: null, there: held !== null, ofTemplate: false };
     }
     const held = actHeld(state, one.act);

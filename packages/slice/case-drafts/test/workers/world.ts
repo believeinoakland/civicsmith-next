@@ -75,7 +75,14 @@ import {
   parseStoreName,
   registerHoldCheck,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, registerRoute, type WorkRequest } from "@civicsmith/kernel-work";
+import {
+  bindWorkPackage,
+  createWork,
+  registerRoute,
+  registerRunReads,
+  type WorkRequest,
+  wordsForgetters,
+} from "@civicsmith/kernel-work";
 import { BIAS_BUNDLE, BIAS_PACKAGE, POLICY_STATEMENTS_WORK, startBias } from "@civicsmith/slice-bias";
 import { CONTENT_PACKAGE, OBSERVATION, passageReader, registerCited, startContent } from "@civicsmith/slice-content";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
@@ -305,6 +312,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     hold: false as boolean | null,
     /** What a litigation hold is told to be on: every project and case alike, but where a case sets it apart. */
     holdOn: (_project: string, _of: string | null): boolean | null => here.hold,
+    /** The callers who may not see all that the assistant's runs had read. */
+    blind: new Set<string>(),
     /** The projects nobody but their creator ever joined. */
     ownMatters: new Set<string>([MINE]),
     /** Each member's position in each project. */
@@ -446,6 +455,14 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   );
   const traverse = value(startTraverse(holdOf(TRAVERSE_PACKAGE), dimensionsReader(dimensions)));
   const work = createWork(randomness);
+  value(
+    registerRunReads(work, {
+      seen:
+        ({ caller }) =>
+        () =>
+          !here.blind.has(caller),
+    }),
+  );
   const requests: WorkRequest[] = [];
   value(
     registerRoute(work, {
@@ -926,6 +943,10 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   whole.ctx = value(await admitCaller(ops, "scheduler"));
   await startScheduler(scheduler);
 
+  /** What case-drafts gives to remove what a run wrote, once something that run had read is expunged. */
+  const forgets = () =>
+    wordsForgetters(work).find(({ owner }) => owner === CASE_DRAFTS_PACKAGE.name)?.forget ??
+    assert.fail("no forgetter was given");
   const as = async (who: CallerName): Promise<CallContext> => value(await admitCaller(ops, who));
 
   return {
@@ -945,6 +966,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     publicDocket,
     publication,
     requests,
+    forgets,
     scheduler,
     as,
     alarm: () => alarm,

@@ -63,6 +63,7 @@ export async function declared(
     readonly kind?: string;
     readonly text?: object;
     readonly issuer?: object;
+    readonly basis?: object;
   } = {},
 ) {
   const cites = { document, extent: paragraph(0) };
@@ -82,7 +83,7 @@ export async function declared(
         through === undefined ? null : { date: through.on, cites: { document: through.by, extent: paragraph(0) } },
     },
     period: { start: other.start ?? bound(from), end: other.end ?? ended },
-    basis: null,
+    basis: other.basis ?? null,
     supersedes: other.supersedes ?? null,
     reason: "The city measures itself by it.",
     inquiry: null,

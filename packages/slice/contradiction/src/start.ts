@@ -7,6 +7,7 @@ import { type CallContext, type Nature, type OffendingItems, type Op, provideOp 
 import { registerRowKind } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
+import { registerWordsForgetter } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { candidateSeen } from "./candidate.ts";
 import { consumerOf } from "./consumer.ts";
@@ -14,6 +15,7 @@ import * as D from "./declare.ts";
 import { declarationOf } from "./dimension.ts";
 import { expungeRun } from "./expunge.ts";
 import { filesGone } from "./files-gone.ts";
+import { forgetWords } from "./free-words.ts";
 import { CANDIDATE_ID } from "./ids.ts";
 import { producer } from "./items.ts";
 import { marksRun } from "./marks.ts";
@@ -51,6 +53,7 @@ export const startContradiction: typeof C.startContradiction = (start) => {
     ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, consumerOf(state))],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, filesGone(state))],
+    ["kernel/work", () => registerWordsForgetter(start.work, forgetWords(state))],
   ];
   for (const [name, register] of registrations) {
     const done = register();
