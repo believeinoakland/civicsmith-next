@@ -19,3 +19,10 @@
 - PLAN: one joint, claude/sm-b17-joint, of low-flaws + obligations + why-rest + why-screens, once each is read; lands after Port's joint if that is near, else before
 - low-flaws read SOUND; reader's 30314c21c read by me; field paper READY with 10 points (paper-field-read.md governs) -> builder next; calendar+analysis blind reader going
 - 30314c21c sound (read by me). NEXT SLOT: field BUILDER on claude/sm-b17-low-flaws (paper-field.md + paper-field-read.md governs), with read.md finding 4: Q within BT..ET sets isMoved in found/redaction content.ts, so a copy states the place
+- why-screens SOUND, reader's e08378d76 read by me, sound. Ready for the joint. AT ITS MERGE raise Port's notice: canon notice packages/ui/shell explained <file> --kind contract --packages ui/action,ui/case,ui/matter (list: b17-why-screens/places.md)
+- asked Arch #34: ui/question head.ts:105 "Run ..." line betrays a hidden project; recommend to show it to nobody
+- field BUILDER going on claude/sm-b17-low-flaws (with Q in BT..ET)
+- 1274 = run told to nobody on ui/question (head.ts, accounts.ts), BUILT by me on why-screens; needs a glance by the joint's reader. Next free 1275. Arch: take n10tadk81 (slice/contradiction) and n0dxbgh4n (slice/docket-inbox) EARLY (1261 step 4), unless Port has them; also open npfx2etvf, n623vknvb. 1298 recorded+folded by Arch in 1302
+- calendar + analysis papers READY (paper-*-read.md govern); BUILDER of both going on claude/sm-b17-sight; raises 2 notices (dueDate part 9; LegCondition staleAt). NEXT SLOT: n10tadk81 + n0dxbgh4n (1261 step 4), ask Port first whether it has those packages; then readers
+- Port: n10tadk81, n0dxbgh4n are OURS; in slice/docket-inbox keep off src/stated.ts (joint changes ~10 lines). Port #35 closes; Port #36 (started by Bob) tells when the joint is on main
+- Port #36 = session_012hdw2RmZueQtGHr6jm3b8v. Port's JOINT = PR 1304, ci running (06:04). When it is on main: 1252 opens, then 1254; norm-binding part of n98e54kzd; obligations part 2 (1272); our joint takes main in

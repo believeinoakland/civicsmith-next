@@ -18,6 +18,8 @@ Read at 7f378a677 (line numbers there). All paths under packages/.
 | ui/question/src/hunches.ts:572, 574 | how a hunch was worked out, and what each source adds (understanding) |
 | ui/question/src/doing.ts:474, 491 | why of a step (steps) |
 | ui/question/src/waiting.ts:289, 316, 353 | why a held document was suggested (review), open and dismissed; how a find was worked out |
+| ui/intake/src/held.ts:337 | why a held document was suggested, where Held is opened from a question (review); added by the reader, e08378d76 |
+| ui/find/src/find-browse.ts:306 | note of a theme placement, proposed or placed (ties); added by the reader, e08378d76 |
 | ui/ai/src/finds.ts:68 | how a find was worked out |
 | ui/subjects/src/calculation-proposed.ts:223, calculation.ts:442 | words of a remark on a formula, proposed and taken up (analysis-proposals) |
 | ui/subjects/src/due-date.ts:365, due-working.ts:265, power.ts:88 | why something is a dependency (obligations) |
