@@ -155,8 +155,8 @@ export type Evidence = {
 
 /** What sentences are checked against: a reader of what each cite holds, `null` for one that names nothing; and the
  *  names any sentence may use, whatever it cites, which for a case are its title, itself held to its evidence
- *  (`textsHeld`), its team's slug, the people it names, the offices, parties and things of the acts it tells, and the
- *  rules beside them.
+ *  (`textsHeld`), its team's slug, the people it tells of, by name and by title, the offices, parties and
+ *  things of the acts it tells, and the rules beside them.
  *  `names` answers for a name alone, never for a figure, a date or a quotation. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 export type SentenceEvidence = {
@@ -1009,7 +1009,7 @@ export type TextHeld = {
 /** Takes a case document and returns every such text with what it is held to: a claim to its own legs; the title to the
  *  relied-on findings; words on a contradiction to its sides and findings; and words on a calculation to that and what
  *  its inputs were read from. A claim with a leg on another edition and an exclusion speak of what the case doesn't
- *  hold. A title each of whose longer words begins with a capital may use every name in it: none can be told there. */
+ *  hold. Of a title each of whose longer words begins with a capital no name can be told, so its words are only told. */
 // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 // canon:kz6rn4 — The disclosure is stated and attributed

@@ -160,6 +160,8 @@ test("a figure is the same amount however either side writes it, and an amount o
     ["It cost more than $2 million.", "$2,013,455"],
     ["It cost nearly $4 million.", "$3,987,654"],
     ["About 25% of it was waived.", "24.6%"],
+    ["Less than 1% of it was waived.", "0.4%"],
+    ["No more than 1% of it was waived.", "0.4%"],
     ["It cost half a million dollars.", "$500,000"],
     ["That was common in the 1990s.", "nothing"],
   ];
@@ -192,6 +194,8 @@ test("a figure is the same amount however either side writes it, and an amount o
     ["It cost about $2 million.", "$2,600,000", "$2 million"],
     ["It cost more than $2 million.", "$1,900,000", "$2 million"],
     ["It cost nearly $4 million.", "$4,100,000", "$4 million"],
+    ["Almost 1% of it was waived.", "0.1%", "1%"],
+    ["Not less than 1% of it was waived.", "0.4%", "1%"],
   ];
   for (const [text, held, what] of other) assert.equal(missing(text, [held]), what, `${text} ${held}`);
 });
@@ -290,11 +294,17 @@ test("a name is found where it stands, in its parts where a sentence joins two, 
     ["Approving Jane Doe took a day.", "Jane Doe"],
     ["In March and on Monday I went.", "2024-03-01"],
     ["He told the Commissioners.", "Each Commissioner was told"],
+    ["The Harbor Leases ended.", "A harbor lease"],
     ["He told the OPD.", "the Oakland Police Department"],
     ["He told the Oakland Police Department.", "OPD was told"],
   ];
   for (const [text, held] of found) assert.equal(missing(text, [held]), null, text);
   const absent: [string, string, string][] = [
+    // Common words are nobody's name, nor what one is short for.
+    ["He paid Banks.", "The bank was paid", "Banks"],
+    ["He paid Walter Allen Smith.", "It was paid", "Walter Allen Smith"],
+    ["He paid Walter Allen Smith.", "THE RENT WAS PAID", "Walter Allen Smith"],
+    ["He paid Adams.", "Adam Chen was paid", "Adams"],
     ["He saw Mr. Roe there.", "He saw Mr. Doe", "Roe"],
     ["The payee: Smith.", "A payee", "Smith"],
     ["Smith's firm won.", "A firm", "Smith"],

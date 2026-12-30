@@ -407,8 +407,8 @@ export type DocumentCheck =
    *    or why it was released from a hold;
    *  - in the team's own words of what it did and chose, such a day with a time of day beside it, or a time of day
    *    where the thing told of is itself dated within a day of one: its own acts, what came of a search, what a hop of
-   *    other material did, a comment, an exclusion, a stake, a tie, a reason, one that a norm binds or was in force
-   *    included, a set of reasons' statement, what would overturn a finding, a bias statement, what a calculation
+   *    other material did, a comment, an exclusion, what a suggestion set aside says and why it was, a
+   *    stake, a tie, a reason, one that a norm binds or was in force included, a set of reasons' statement, what would overturn a finding, a bias statement, what a calculation
    *    counts, its method note and what is disclosed of it, what work it accepted lacks or leaves open, why another
    *    document's author is undetermined, the publisher's words on a contradiction, the cause and the effect a determination gives, why a
    *    document was left out of a question, an
@@ -450,8 +450,8 @@ export type DocumentCheck =
    *  or what one of its sides cites; what is cited for naming a person; the source of an item of the timeline; or what
    *  a calculation's input is not carried for, which is a document or observation here that the input was read from and
    *  that does not travel whole. A person with neither name nor title, or with a blank one, or told of for an act, a
-   *  position, a tie or an interest with nothing cited for it, is one too. So is a fact about people that is blank, has
-   *  no reason or names no finding that it is material to; a reason for naming somebody beside such a fact that is blank,
+   *  position, a tie or an interest, or as a private party, with nothing cited for it, is one too. So is a fact about people
+   *  that is blank, has no reason or names no finding that it is material to; a reason for naming somebody beside such a fact that is blank,
    *  or stands in a case that calls none material; and a contradiction that bears on no finding, a side of one that says
    *  nothing, or one acknowledged under a blank name. */
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
@@ -462,8 +462,9 @@ export type DocumentCheck =
   // canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
   | "reference_unlisted"
   /** A person is named beside their race, ethnicity, sex, age or the like (`NamedPerson.beside`), and nothing cited for
-   *  them is a leg that supports its finding and quotes a document's words. Which of those state the fact no program
-   *  reads: the owner cites the passage that does, and a reader of the case sees it with the reason. */
+   *  them is a leg that supports its finding and quotes a document's words, which a member's own account isn't. Which of
+   *  those state the fact no program reads: the owner cites the passage that does, and a reader of the case sees it with
+   *  the reason. */
   // canon:23w6jr — A person named for what they did is named without their race, ethnicity, sex, age or the like, unless it is material to the case and the words a finding rests on state it
   | "person_fact_not_quoted"
   /** The title, whom the case is addressed to and for what, the area of government, the words of a stake declared, what
@@ -727,7 +728,8 @@ export type StatedCheck =
   /** Words that a member wrote say that somebody violated, broke or failed to follow a rule, or that they followed
    *  one (`accusingUnlessGiven`): in the
    *  title, whom the case is addressed to and for what, the area, a finding's claim, falsifier or a ground's statement, a
-   *  member's form of a finding against an office, a sentence however it is stated, an exclusion, a reason, a stake, a tie, the publisher's words on a contradiction, a
+   *  member's form of a finding against an office, a sentence however it is stated, an exclusion, what a suggestion set aside says, an AI's too, and why it
+   *  was, a reason, a stake, a tie, the publisher's words on a contradiction, a
    *  comment by a member, a calculation's terms or disclosure, an outward act, an item of the timeline,
    *  what is opened of the project's thinking but the words of a question, which says nothing, also where they stand for a conclusion that `why` says is left out, why a sum of money is another one, a bias statement printed, what a determination says the act was, was done, was the cause or came of it, why a
    *  document was left out, what a rule's force or binding rests on, how a source knows or what shows a document genuine,
@@ -879,9 +881,11 @@ export const wordOfOne: (
  *  calculation state that nothing they are held to holds, where a program can't tell that it isn't so, with the text and
  *  the words: an amount rounded without saying so, a count under a hundred, an amount that may be added up or a share that
  *  may be worked out from what is held; a rule's number; an office by its common name, or a name of which its last word or
- *  its word for an office stands there; a name that another part of the case holds; anything in an exclusion, unless it
- *  says that the team doesn't have what it names or left it out, or in a claim with a leg on another edition. It refuses
- *  nothing: an owner is shown each, and judges it. A text with something that is refused is not among them. Never throws. */
+ *  its word for an office stands there; a name that another part of the case holds, though for a finding's claim not where
+ *  another claim alone does; a day that is given in two places, or a quotation, a day or a figure of what a member
+ *  wrote of a calculation; the names of what is said of a calculation, and of a title in capitals, where any word may be
+ *  one; anything in an exclusion, or in a claim with a leg on another edition. It refuses nothing: an owner is shown each,
+ *  and judges it. A text with something that is refused is not among them. Never throws. */
 // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
 // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
 export const wordsToCheck: (document: CaseDocument) => readonly { readonly is: HeldText; readonly says: string }[] =

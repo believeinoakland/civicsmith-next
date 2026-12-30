@@ -698,7 +698,9 @@ export function textsHeld(document: CaseDocument): readonly TextHeld[] {
       is: "title",
       text: title,
       texts: relied,
-      names: isInCapitals(title) ? [title, ...names] : names,
+      // In such a title no name can be told from another word, so of its words that nothing shows the owner is told.
+      names: isInCapitals(title) ? [...titleNames(document, of), ...names] : names,
+      onlyTold: isInCapitals(title) ? "names" : "none",
     },
     ...exclusions.map(
       ({ what, why }, exclusion): TextHeld => ({
