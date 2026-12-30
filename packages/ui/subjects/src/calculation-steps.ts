@@ -19,43 +19,59 @@ import { overSaid } from "./calculation-figures.ts";
 import { DAYS_FIELD } from "./calculation-forms.ts";
 import { gapless, inLine } from "./parts.ts";
 
+/** How the columns of what is counted, and their values, are told by name; as they are written where nothing tells. */
+export type Told = {
+  readonly field: (column: string) => View;
+  readonly value: (column: string, value: string) => View;
+};
+const AS_WRITTEN: Told = { field: called, value: (_, value) => called(value) };
+
 type Steps = NonNullable<Calculation["recipe"]>["steps"];
 /** A field of what a step reads. What a grouping measured goes by the column it measured, never by the grammar's name. */
 // canon:07x2fv — The member works it out, with the method shown and the share with its denominator
-function fieldSaid(steps: Steps, from: string, name: string): View {
+function fieldSaid(steps: Steps, from: string, name: string, told = AS_WRITTEN): View {
   const read = steps.find(({ as }) => as === from);
-  if (read?.op === "select" || read?.op === "span" || read?.op === "sort") return fieldSaid(steps, read.from, name);
-  if (read?.op !== "group" || read.measure.op !== name) return called(name);
+  if (read?.op === "select" || read?.op === "span" || read?.op === "sort")
+    return fieldSaid(steps, read.from, name, told);
+  if (read?.op !== "group" || read.measure.op !== name) return told.field(name);
   return read.measure.op === "count"
     ? said(codeWord("calc", "count"))
-    : fieldSaid(steps, read.from, read.measure.field);
+    : fieldSaid(steps, read.from, read.measure.field, told);
 }
 /** What a step asked of a row, as its recipe has it. */
-export const conditionsOf = ({ recipe }: Pick<Calculation, "recipe">, step: string): readonly ViewPart[] => {
+export const conditionsOf = (
+  { recipe }: Pick<Calculation, "recipe">,
+  step: string,
+  told = AS_WRITTEN,
+): readonly ViewPart[] => {
   const steps = recipe?.steps ?? [];
   const one = steps.find(({ as }) => as === step);
   if (one?.op === "select")
     return one.where.map(({ field: name, test, value }) =>
       inLine(
-        name === DAYS_FIELD ? said("screen.calculation.days-between") : fieldSaid(steps, one.from, name),
+        name === DAYS_FIELD ? said("screen.calculation.days-between") : fieldSaid(steps, one.from, name, told),
         said(`screen.calculation.test-${test}`),
-        called(Array.isArray(value) ? value.join(" – ") : String(value)),
+        together(
+          ...(Array.isArray(value) ? value : [value]).map((each, nth) =>
+            nth === 0 ? told.value(name, String(each)) : together(called(" – "), told.value(name, String(each))),
+          ),
+        ),
       ),
     );
   if (one?.op === "span") return [inLine(called(one.start), called(one.end), said(codeWord("calc", one.unit)))];
   if (one?.op === "group")
     return [
       inLine(
-        one.measure.op === "count" ? null : fieldSaid(steps, one.from, one.measure.field),
+        one.measure.op === "count" ? null : fieldSaid(steps, one.from, one.measure.field, told),
         said(codeWord("calc", one.measure.op)),
         together(
           said("screen.calculation.group-by"),
           gapless,
-          inLine(one.over === undefined ? null : overSaid(one.over), ...one.by.map((name) => called(name))),
+          inLine(one.over === undefined ? null : overSaid(one.over), ...one.by.map((name) => told.field(name))),
         ),
       ),
     ];
-  return one?.op === "sum" ? [fieldSaid(steps, one.from, one.field)] : [];
+  return one?.op === "sum" ? [fieldSaid(steps, one.from, one.field, told)] : [];
 };
 
 type Step = Steps[number];

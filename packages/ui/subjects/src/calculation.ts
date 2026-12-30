@@ -40,7 +40,18 @@ import {
 } from "@civicsmith/ui-shell";
 import { actsOn, askActs, isOfDuty, usesIn } from "./acts-table.ts";
 import { askAboutRemark, askHow, askWhatColumnsHold, forWhichProject, whereItWaits } from "./calculation-asking.ts";
-import { askColumns, askMeasure, askMeasured, isMeasure, measureOn, tableMeasured } from "./calculation-behind.ts";
+import {
+  askColumns,
+  askMeasure,
+  askMeasured,
+  isMeasure,
+  isMeasured,
+  isTwoNumbers,
+  measureInLine,
+  measureOn,
+  methodTold,
+  tableMeasured,
+} from "./calculation-behind.ts";
 import { dataOn } from "./calculation-data.ts";
 import { askDraw, askDrawsFrom, askSamples, cellSaid, drawsListed } from "./calculation-draw.ts";
 import { askLabels, chosenInLine, figureSaid, figuresShown } from "./calculation-figures.ts";
@@ -213,6 +224,7 @@ const LABELS_READ = "labels";
 /** How it was worked out: each step, what went in and how good each is, and where it stands. */
 function method(view: CalculationView, given: Calculation, names: Names, from: From): View {
   const { results, methodNote, inputs, grade, accepted, passagesUndetermined } = given;
+  const told = isMeasure(view, given) ? methodTold(view) : undefined;
   return section(
     "screen.calculation.method",
     together(
@@ -243,7 +255,7 @@ function method(view: CalculationView, given: Calculation, names: Names, from: F
                 beneath: [
                   inputRows === null ? null : said({ key: "screen.calculation.rows-in", values: { count: inputRows } }),
                   ...asideOf(setAside),
-                  ...conditionsOf(given, step),
+                  ...conditionsOf(given, step, told),
                 ],
               }),
             ),
@@ -601,8 +613,14 @@ const overThis = ({ readings, memory, remember, liking }: CalculationView): View
                   key: one.id,
                   mark: withIcon("finding"),
                   words: strong(link(calculationAt(one.id), written(one.question))),
-                  end: resultSaid(one),
-                  beneath: [doubtOf(one), chosenInLine(one), removedSaid(wentOf(one), liking.language)],
+                  // Of a measure before a day and since, its two numbers stand together, beneath.
+                  end: isTwoNumbers(one) ? null : resultSaid(one),
+                  beneath: [
+                    ...(isMeasured(one) ? measureInLine(one) : []),
+                    doubtOf(one),
+                    chosenInLine(one),
+                    removedSaid(wentOf(one), liking.language),
+                  ],
                 }),
               ),
             ),
@@ -628,7 +646,7 @@ const tableOn = (view: CalculationView): View =>
         layout("note", readInBy(table, from)),
         removedSaid([...table.editionsRemoved, ...table.standingRemoved], view.liking.language),
         // No page makes a table of a duty's acts, so none says more of one than that.
-        uses === null ? null : [actsOn(view, table, uses, more), comparingOn(view, table), underTable(view, table)],
+        uses === null ? null : [actsOn(view, table, uses, more), comparingOn(view, table), askedAndOver(view)],
       );
     return together(
       keptInTeam(table),
@@ -674,11 +692,13 @@ const tableOn = (view: CalculationView): View =>
       underTable(view, table),
     );
   });
-/** What stands beneath any table: the work asked for on it, what was worked out over it, and the samples of its rows. */
+/** What stands beneath any table: the work asked for on it, and what was worked out over it. No sample is drawn of acts:
+ *  a visit's yes or no to a question of the member's own would be their word on what the office did. */
+const askedAndOver = (view: CalculationView): View => together(askedHere(view, { but: [] }), overThis(view));
+/** Beneath one that was read in, the samples of its rows too. */
 const underTable = (view: CalculationView, table: Table): View =>
   together(
-    askedHere(view, { but: [] }),
-    overThis(view),
+    askedAndOver(view),
     spotCheckOn(
       view,
       view.memory.draw,
@@ -701,6 +721,11 @@ const keptInTeam = ({ frozen, capture }: Table): ViewPart =>
     people: frozen?.classBy?.by === "table" && frozen.classBy.ofPeople,
     ofActs: capture === null,
   });
+/** Whether a calculation is over a table of acts, whichever recipe it goes by. */
+const isOverActs = (view: CalculationView, is: Calculation): boolean => {
+  const tells = atTimes(view.readings.tells);
+  return isMeasure(view, is) || (tells?.is === "read" && tells.value.ofActs);
+};
 /** The way to compare the acts of a table, where it has any. */
 const comparingOn = (view: CalculationView, table: Table): View =>
   together(
@@ -940,7 +965,9 @@ export const calculation: Screen<Reads, Memory> = {
               ? state(atTimes(view.readings.workbook) ?? { is: "waiting" }, (book) => workbookOn(view, is, book))
               : null,
           ),
-          spotCheckOn(view, view.memory.draw ?? rested, frames, drawsOver(view, is, frames)),
+          rested === null && isOverActs(view, is)
+            ? null
+            : spotCheckOn(view, view.memory.draw ?? rested, frames, drawsOver(view, is, frames)),
         );
       }),
     );

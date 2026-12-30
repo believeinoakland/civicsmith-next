@@ -94,7 +94,7 @@ export const standard: AnyScreen = defineScreen(standardImpl);
  *  and `/app/calculation/<id of a money trail>` works out a total of its figures; `/app/calculation` begins any of these,
  *  lists the tables held and every sample drawn, and shows what is proposed in analysis, for the member to take up, as it
  *  is or changed, or to set aside. It opens what a view names as a `calculation`. The page of a table of what an office did says what it is of and what it
- *  leaves out, and there the member compares its acts; a comparison shows which acts count and which don't, and why,
+ *  leaves out and offers no sample of its acts, and there the member compares its acts; a comparison shows which acts count and which don't, and why,
  *  before what it came to. */
 // canon:x6e7zq — Calculation
 export const calculation: AnyScreen = defineScreen(calculationImpl);

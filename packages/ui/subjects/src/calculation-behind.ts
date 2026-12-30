@@ -27,6 +27,7 @@ import {
   section,
   sideBySide,
   state,
+  strong,
   subsection,
   together,
   undetermined,
@@ -46,6 +47,7 @@ import {
   percent,
   valueSaid,
 } from "./calculation-page.ts";
+import type { Told } from "./calculation-steps.ts";
 import { OPS } from "./ops.ts";
 import { atTimes, type Bundle, bundled, dateShown, gapless, inLine, menuAtOnce, note, wordFor } from "./parts.ts";
 
@@ -126,6 +128,7 @@ export function countedOn({ all, counted, apart, beside }: ActsCounted): View {
   const lacks = lacksSaid(beside);
   return together(
     checked(true, said({ key: "screen.calculation.measure-counts", values: { counted, all } })),
+    apart.length === 0 ? null : strong(said("screen.calculation.measure-apart")),
     apart.length === 0
       ? null
       : layout(
@@ -180,22 +183,43 @@ export const withinSaid = (
 
 // ---- the number ----
 
+/** The two numbers of a comparison before a day and since, each with the step that gives it. */
+const NUMBERS = [
+  ["screen.calculation.measure-before", "before_share"],
+  ["screen.calculation.measure-since", "share"],
+] as const;
+/** The parts of a share by its step, or `null` where there are none. */
+const partsAt = ({ results }: Calculation, step: string) => {
+  const output = results.trace.find((one) => one.step === step)?.output;
+  return output === undefined ? null : partsOfStep(output);
+};
+/** Whether a result is two numbers, before a day and since, of which its value is only the second. */
+export const isTwoNumbers = (is: Calculation): boolean =>
+  is.kind === "before_after" && NUMBERS.every(([, step]) => partsAt(is, step) !== null);
+/** What stands beneath a measure's number in a list: both numbers of one that has two, what it counts, and of which acts. */
+export const measureInLine = (is: Calculation): readonly View[] => [
+  ...(isTwoNumbers(is)
+    ? NUMBERS.flatMap(([name, step]) => {
+        const parts = partsAt(is, step);
+        return parts === null ? [] : [inLine(said(name), partsSaid(parts))];
+      })
+    : []),
+  written(is.terms.counts),
+  ...(is.terms.population === null ? [] : [written(is.terms.population)]),
+];
+
 /** The number, by the two counts it was taken from, and the percentage beside; before a day and since, two such, of which
  *  nothing says that they differ. */
 // canon:3m3nmn — A measure of what an office does shows what it counted and out of how many
 // canon:5bxtm2 — How often like cases ended alike is counted among the acts that have a like
-function numberOn({ results, terms, kind }: Calculation): View {
+function numberOn(is: Calculation): View {
+  const { results, terms, kind } = is;
   if (kind === "before_after")
     return together(
       sideBySide(
-        (
-          [
-            ["screen.calculation.measure-before", "before_share"],
-            ["screen.calculation.measure-since", "share"],
-          ] as const
-        ).map(([name, step]): FactShown => {
+        NUMBERS.map(([name, step]): FactShown => {
           const output = results.trace.find((one) => one.step === step)?.output;
-          const parts = output === undefined ? null : partsOfStep(output);
+          const parts = partsAt(is, step);
           const value = typeof output === "object" && "numerator" in output ? output.value : null;
           return {
             name,
@@ -242,6 +266,7 @@ export function madeOf(
       behind.wordings.length === 0
         ? note("screen.calculation.measure-wordings-none")
         : together(
+            note("screen.calculation.measure-wordings-says"),
             layout(
               "sheet",
               ...behind.wordings.map(({ reason, acts }) =>
@@ -347,6 +372,17 @@ const shownBy = (view: CalculationView, { measures }: Measure, read: ColumnsRead
   );
 };
 
+/** How a measure's own method is told: its columns, and who, which rule and which codes they hold, by name. */
+export const methodTold = (view: CalculationView): Told | undefined => {
+  const { behind, columns } = measuredIn(view);
+  if (behind?.is !== "read") return undefined;
+  const heading = headingsOf(columns?.is === "read" ? columns.value : null);
+  return {
+    field: (column) => columnNamed(column, heading(column)),
+    value: (column, value) => cellNamed(behind.value, column, value),
+  };
+};
+
 /** What a calculation that may be one of the six measures is read with. */
 export const measuredIn = ({ readings }: CalculationView): MeasuredReadings => {
   const measured = atTimes(readings.measured);
@@ -377,10 +413,11 @@ export function measureOn(
       "screen.calculation.measure-counted",
       state(behind, (value) => [askedOn(value, heading), countedOn(value.given.acts), tiedSaid(value.given)]),
     ),
-    numberOn(is),
+    // A number never stands without what it leaves out: while that isn't read, the page says so in its place.
     read === null
       ? null
       : [
+          numberOn(is),
           madeOf(read, null, heading, beneath(read, heading)),
           shownBy(view, read.given.measure, known),
           by === "" ? null : state(shown ?? { is: "waiting" }, (value) => madeOf(value, by, heading)),
