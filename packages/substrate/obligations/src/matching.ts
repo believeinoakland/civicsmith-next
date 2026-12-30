@@ -5,14 +5,14 @@ import { append, sql } from "@civicsmith/kernel-store";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
 import { isOccurrenceKey } from "@civicsmith/substrate-obligation-forms";
 import { type EventId, eventOf } from "@civicsmith/substrate-time";
-import type { Match, OccurrenceKey } from "../contract.ts";
+import type { Match, MatchTakenBack, OccurrenceKey } from "../contract.ts";
 import { markDue } from "./acts.ts";
 import { parseMatch } from "./declare.ts";
 import { hypothesisFence } from "./fields.ts";
 import { forceReader } from "./force.ts";
 import { fieldsOf, seenHeld } from "./held.ts";
 import { triggerNamed } from "./named.ts";
-import { isNotOwed } from "./occurrences.ts";
+import { governingMatch, isNotOwed } from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { idText, memberReason, text } from "./shapes.ts";
 import { inTransaction, isMember, type ObligationsState, runIn } from "./state.ts";
@@ -22,7 +22,8 @@ import { textTold } from "./told.ts";
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
 /** Takes an obligation, an occurrence's key, one of an event, an exception of the current version or the money facts
- *  that pay it, and a reason, and records the member's match with the current version. */
+ *  that pay it, and a reason, and records the member's match with the current version; or, with none of the three, that
+ *  the member takes back the one they see govern. */
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
 // canon:m9j4zm — An occurrence is matched to the events that discharge or miss it
 // canon:y4pe10 — From a clause to a question
@@ -31,7 +32,7 @@ export async function matchRun(
   ctx: CallContext,
   given: unknown,
 ): Answer<
-  Match,
+  Match | MatchTakenBack,
   | "arguments_malformed"
   | "text_malformed"
   | "not_a_member"
@@ -42,6 +43,7 @@ export async function matchRun(
   | "exception_unknown"
   | "fact_unknown"
   | "not_a_pay_obligation"
+  | "nothing_matched"
   | "hypothesis_cited"
   | "hypotheses_unreadable"
 > {
@@ -49,7 +51,7 @@ export async function matchRun(
   if (!args.ok) return args;
   const a = args.value;
   const named = [a.event !== null, a.exception !== null, a.payment !== null].filter(Boolean).length;
-  if (named !== 1) return refuse("arguments_malformed");
+  if (named > 1) return refuse("arguments_malformed");
   if (a.payment !== null && (a.payment.length === 0 || a.payment.some((one) => idText(one) === null)))
     return refuse("arguments_malformed");
   if (!isMember(ctx)) return refuse("not_a_member");
@@ -78,7 +80,10 @@ export async function matchRun(
     for (const fact of a.payment) if (!factOf(state.money, ctx, fact).ok) return refuse("fact_unknown");
   }
   const at = state.now();
-  const written = inTransaction(state, ctx, (tx) => {
+  return inTransaction<Match | MatchTakenBack, "nothing_matched">(state, ctx, (tx) => {
+    // Asked as it is written: of two who take back at once, the second finds nothing.
+    const governs = named === 0 ? governingMatch(state, ctx, id, a.occurrence, at) : null;
+    if (governs?.match === null) return refuse("nothing_matched");
     const [last] = runIn(tx, sql`SELECT MAX(seq) AS seq FROM ${MATCH} WHERE obligation = ${id}`);
     const seq = last === undefined || last.seq === null ? 1 : Number(last.seq) + 1;
     must(
@@ -93,21 +98,21 @@ export async function matchRun(
         reason,
         author: ctx.caller,
         made_at: at,
+        taken_back: governs === null ? null : Number(governs.row?.seq),
       }),
       "a match",
     );
     markDue(tx);
-    return accept(true);
-  });
-  if (!written.ok) return written;
-  return accept({
-    occurrence: a.occurrence as OccurrenceKey,
-    version: Number(held.row.version),
-    event: a.event as EventId | null,
-    exception: a.exception,
-    payment: a.payment === null ? null : ([...new Set(a.payment)] as MoneyFactId[]),
-    reason,
-    by: ctx.caller,
-    at,
+    if (governs !== null) return accept({ match: governs.match, reason, by: ctx.caller, at });
+    return accept({
+      occurrence: a.occurrence as OccurrenceKey,
+      version: Number(held.row.version),
+      event: a.event as EventId | null,
+      exception: a.exception,
+      payment: a.payment === null ? null : ([...new Set(a.payment)] as MoneyFactId[]),
+      reason,
+      by: ctx.caller,
+      at,
+    });
   });
 }
