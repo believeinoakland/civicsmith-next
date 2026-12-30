@@ -13,7 +13,7 @@
 
 ## Decided
 
-- A press is good for one loading of the tool's page: loaded again, it has nothing to look at, and the member presses the tool again (`r3y9ev`, "once for each press").
+- A press is good for one loading of the tool's page: loaded again, it has nothing to look at, and the member presses the tool again (`r3y9ev`, "once for each press"). It says that alone (`cannot.not_pressed`), since the page may have been given before.
 - Each team kept has a "Give this page" of its own, and only a single one stands out, so that with several a team is always picked.
 - Four headings were missing from the closed list of the tool's words: what is taken, what is not, what it costs, and what the copy left out. Without them a list such as "Scripts, sound and video" doesn't say which it is. `ToolPart` of `tool/browser-capture` names them.
 - The scripts aren't minified, so that a store's reviewer and a member can read them. *Tradeoff:* 120 KB on the device in place of about half.
@@ -23,4 +23,4 @@
 
 ## Must act
 
-- `tool/browser-capture` `ToolWordKey`, `ToolWords`, `ToolPart` -> none: `edge/words` has the four words with this.
+- `tool/browser-capture` `ToolWordKey`, `ToolWords`, `ToolPart`, `CannotTake` -> none: `edge/words` has the five words with this.
