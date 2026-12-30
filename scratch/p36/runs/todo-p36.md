@@ -47,3 +47,5 @@
 - 08:42 JOINT 36 = PR 1313, a0e06c9df ba10d659b 7e041101a read by me, sound; merge26 runs (runs/merge-1313.log), 78 ids. AVOIDABLE RUNS in it: 22 test files. STARTED: fresh lander of 12b+13+14b. JOINT 37 nearly through its list.
 - 08:42 8efd3f5fb (removal, last mend) read by me, sound: 1312 merges after 1313 (runs/merge-1312.log). 43%: BEGIN NOTHING NEW. STARTED: handover drafter (claude/p36-handoff).
 - 08:46 JOINT 37 = PR 1314, merges after 1313 (runs/merge-1314.log, 26 ids). SECOND RUNS in it: 29 test files, 26 since I had main (1308) taken in between the once files and the checks: MY ORDER. LESSON: main is taken in before a list begins, never in the middle; if it must be, no once file runs before it.
+- 08:48 6a read and mended: claude/br-installer-6 60d0c2752; UNREAD by another: 07b66250f, 60d0c2752. No PR (after 1312): PORT #37. (The 'unknown' push at 08:45 was our saveloop.)
+- 08:48 HANDOVER DRAFTED claude/p36-handoff fdc44f327 (worktree /home/user/p36-handoff); fill its [..] rows once 1313, 1314, 1312 are in; then merge, start Port #37.

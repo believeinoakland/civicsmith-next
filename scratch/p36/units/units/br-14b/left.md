@@ -1,6 +1,11 @@
 # Left of 12b (item 1269), 13 (item 1278) and 14b (item 1282): they land together from claude/br-14b, worktree /home/user/br-14b
 All parts are written. claude/br-12b (d48f5056d), origin/claude/br-13 (f376a5633) and origin/main (b2ec1e072) are in. NO test was run, `once` neither. Whole typecheck, biome and package-keys pass. This is the ONE list for all three; br-13/left.md's list of runs is given up for it, and its script (run-br-13-run.mjs) isn't run.
 
+## Now (30 December, 09:00 UTC on, the lander)
+Joined, no test: origin/claude/br-joint-36 (7e041101a) and br-joint-37 (a594e4cf6); pushed at the head of claude/br-14b. Whole typecheck, biome, package-keys pass. The runner goes package by package now (each one's `once` files right before its check): state in runs/state.json, progress.txt. **While the list runs, nothing is merged in.** Then origin/main in, no run after it, and the pull request.
+Mended before any run, by reading: "content" (a word avoided) twice in edge/words; slice/case-words in edge/words' package.json, in its test's lists and in app/plane test/names; what the case says of a suggestion set aside and of an event left out as codes (`case-checks.aside`, `case-checks.event`), with ui/case and its tests.
+Read by nobody but the lander: 2bacc5c15; the merge 41de990a2 (two files by hand: edge/words screens.ts, ui/case ceremony-left-out.ts).
+
 ## Read by nobody but its writer
 - The lander's mends of 14b (ui/case, edge/words: the last commit on the branch, two new cases in test/agreeing-moved).
 All else is read: findings.md here, br-13/findings.md and findings-3.md, br-12b/findings.md and findings-2.md.
