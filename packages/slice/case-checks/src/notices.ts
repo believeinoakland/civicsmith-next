@@ -5,7 +5,7 @@ import { debtOf } from "@civicsmith/slice-bias";
 import type { CaseNotice, OnlyAReader, RuleOf } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import { type CaseDay, dayOf, type Travels } from "@civicsmith/slice-case-facts";
-import { recordsNamed } from "@civicsmith/slice-case-judging";
+import { recordsNamed, wordsToCheck } from "@civicsmith/slice-case-judging";
 import { MARKED_MAX, tensionsOn } from "@civicsmith/slice-contradiction";
 import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import { weeksToOpen } from "@civicsmith/slice-network";
@@ -236,6 +236,18 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
   name_in_small_letters: ({ document, now: { making } }) =>
     smallNames(making.state, making.ctx, document).map(({ name, at }) => ({ ...NOWHERE, ...at, name })),
+  // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+  words_to_check: (noticing) => {
+    const { document } = noticing;
+    const seen = new Set<string>(seenOf(noticing).map(({ question }) => question));
+    const isSeen = (key: string): boolean =>
+      document.chain.some((one) => one.key === key && seen.has(one.inquiry as string));
+    return wordsToCheck(document).flatMap(({ is, says }) => {
+      if (is === "title") return [{ ...NOWHERE, says }];
+      if ("claim" in is) return isSeen(is.claim) ? [{ ...NOWHERE, finding: is.claim, says }] : [];
+      return [{ ...NOWHERE, ...is, says }];
+    });
+  },
   left_out: (noticing) =>
     stated(noticing).flatMap(({ material, leftOut }) => leftOut.map((what) => ({ document: material, what }))),
   // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
@@ -431,6 +443,7 @@ const NOTICE_OF: Readonly<Partial<Record<CaseNotice["notice"], EvidencePart>>> =
   method_note: "calculations",
   calculation_inputs_moved: "calculations",
   name_in_small_letters: "people",
+  words_to_check: "chain",
   person_facts: "people",
   bar_not_set: "bar",
   timeline_left_out: "timeline",
