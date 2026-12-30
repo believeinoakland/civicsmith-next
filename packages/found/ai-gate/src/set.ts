@@ -15,7 +15,7 @@ import { FORMS, makeItem } from "./forms.ts";
 
 // Its second half is the version of the words an AI is told, as `fleet/agent` works it out from them, whose test holds
 // the two alike: so no word changes unless this does. The first half is raised for a change of the items or the scoring.
-export const GATE_VERSION = "33.1-b38d083881f5b239";
+export const GATE_VERSION = "34.1-f517cf54bbb7d4e3";
 export const FULL_SET = 10;
 
 /** The earlier versions whose sets this one still draws item for item, from the same secret, and scores: a version

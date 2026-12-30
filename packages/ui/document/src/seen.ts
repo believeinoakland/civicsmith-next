@@ -87,6 +87,8 @@ export type Reads = {
   readonly piece: PieceRead;
   readonly typings: Answer<"typingsOf">;
   readonly proposals: WithSubjects<Answer<"openReadingProposals">>;
+  /** Those that members set aside. */
+  readonly proposalsAside: WithSubjects<Answer<"openReadingProposals">>;
   /** What members stated of it under their own name. */
   readonly stated: WithSubjects<Answer<"statedReadings">>;
   /** What reading it again would take, and what having pages transcribed would. */
@@ -139,6 +141,7 @@ export type ListName =
   | "pieces"
   | "typings"
   | "proposals"
+  | "proposalsAside"
   | "stated"
   | "drawn"
   | "matched"

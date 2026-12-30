@@ -53,6 +53,7 @@ export type BiasReads = {
   readonly passages?: Answer<"search">;
   readonly sentences?: Answer<"readPolicy">;
   readonly proposals?: Answer<"openStatementProposals">;
+  readonly proposalsAside?: Answer<"openStatementProposals">;
   readonly debts?: Debts;
   readonly settled?: Debts;
 };
@@ -129,6 +130,7 @@ export type BiasMemory = {
   readonly policyMissing: Phrase | null;
   readonly policyTurned: Turned;
   readonly proposalsTurned: Turned;
+  readonly asideTurned: Turned;
   readonly askedWork: AskedMemory;
   readonly debtsTurned: Turned;
   readonly settledTurned: Turned;

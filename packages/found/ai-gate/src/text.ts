@@ -1,17 +1,22 @@
 // How words, figures and quotes are compared. Published with the rest, since every score rests on it. A reply may be of
 // any length, so no pattern here goes back over what it has read.
 
-/** The one form a quote is compared in: compatibility characters, spaces, quotation marks and dashes made plain, and
- *  letter case kept. A changed word stays a changed word. */
-export function plain(text: string): string {
-  return text
+const madePlain = (text: string, space: (found: string) => string): string =>
+  text
     .normalize("NFKC")
     .replace(/[‘’‚‛′‵]/g, "'")
     .replace(/[“”„‟″‶«»]/g, '"')
     .replace(/[‐‑‒–—―−]/g, "-")
-    .replace(/\s+/g, " ")
+    .replace(/\s+/g, space)
     .trim();
-}
+
+/** The one form a quote is compared in: compatibility characters, spaces, quotation marks and dashes made plain, and
+ *  letter case kept. A changed word stays a changed word. */
+export const plain = (text: string): string => madePlain(text, () => " ");
+
+/** The same, place for place, but that the end of a line stays "\n", and an empty line or a new page is "\f". */
+const inLines = (text: string): string =>
+  madePlain(text, (space) => (/\n[^\n]*\n|\f/.test(space) ? "\f" : space.includes("\n") ? "\n" : " "));
 
 /** A text without the characters of `ends` it ends in. */
 function without(text: string, ends: string): string {
@@ -129,8 +134,8 @@ const WORDED = `${oneOf(DAY_WORDS)}(?:${BETWEEN}(?:the )?${oneOf(DAY_WORDS)}){0,
 /** What a day may not stand right after, being part of a longer figure there. */
 const APART = "(?<![\\d,.$/])(?<!\\d-)";
 const YEAR = "(?:,? (?:of |de |del )?(?<year>\\d{4})\\b)?";
-/** Each way in which a day is written. */
-const DAYS_WRITTEN = [
+/** Each way in which a day is written with its month's name. */
+const DAYS_NAMED = [
   new RegExp(`${APART}(?<days>${DAYS}) (?:day of |of |de )?(?<month>${MONTH})\\b\\.?${YEAR}`, "g"),
   new RegExp(`${APART}(?<days>\\d{1,2})-(?<month>${MONTH})-(?<year>\\d{4}|\\d{2})(?!\\d)`, "g"),
   new RegExp(
@@ -141,6 +146,9 @@ const DAYS_WRITTEN = [
   new RegExp(`(?<![\\p{L}-])(?<days>${WORDED})(?: day)? of (?<month>${MONTH})\\b\\.?${YEAR}`, "giu"),
   new RegExp(`(?<![\\p{L}-])(?<days>${oneOf(DAY_WORDS_SPANISH)}) de (?<month>${MONTH})(?!\\p{L})${YEAR}`, "giu"),
   new RegExp(`(?<!\\p{L})(?<month>${MONTH}) (?:the )?(?<days>${WORDED})(?!\\p{L})(?:,? (?<year>\\d{4})\\b)?`, "gu"),
+];
+/** And each in figures alone. */
+const DAYS_IN_FIGURES = [
   /(?<![\d/])(?<month>\d{1,2})\/(?<days>\d{1,2})\/(?<year>\d{4}|\d{2})(?![\d/])/g,
   /(?<![\d/.-])(?<year>\d{4})(?<gap>[/.-])(?<month>\d{1,2})\k<gap>(?<days>\d{1,2})(?![\d/-]|\.\d)/g,
   // Written so, either figure may be the month's.
@@ -156,12 +164,14 @@ const MONTH_COUNTED = oneMonth(
   Object.keys(MONTHS).filter((name) => !["ene", "abr", "ago", "sept", "dic"].includes(name)),
 );
 const DAYS_COUNTED = DAYS.replaceAll("|\\.?o", "");
-const DAYS_WRITTEN_COUNTED = [
+const DAYS_NAMED_COUNTED = [
   new RegExp(`(?<![\\d,.$/-])(?<days>${DAYS_COUNTED}) (?:of |de )?(?<month>${MONTH_COUNTED})\\b\\.?${YEAR}`, "g"),
   new RegExp(
     `(?<![A-Za-z])(?<month>${MONTH_COUNTED})\\.? (?:the )?(?<days>${DAYS_COUNTED})(?![\\d%/])(?!,\\d)(?:,? (?<year>\\d{4})\\b)?`,
     "g",
   ),
+];
+const DAYS_IN_FIGURES_COUNTED = [
   /(?<![\d/])(?<month>\d{1,2})\/(?<days>\d{1,2})\/(?<year>\d{4}|\d{2})(?![\d/])/g,
   /(?<![\d-])(?<year>\d{4})-(?<month>\d{2})-(?<days>\d{2})(?![\d-])/g,
 ];
@@ -183,6 +193,11 @@ const dayOf = (written: string): number => {
 };
 const overlaps = (one: DaysWritten, other: DaysWritten): boolean => one.from < other.to && other.from < one.to;
 
+/** The month and the year of a place that writes a day. */
+const monthOf = (month: string, year: string | undefined): Omit<Day, "day"> => ({
+  month: MONTHS[month.toLowerCase()] ?? Number(month),
+  year: year === undefined ? null : Number(year) + (year.length === 2 ? 2000 : 0),
+});
 /** Every place where a text writes days of the calendar in one of these ways, with their year where it stands beside
  *  them. */
 const daysAs = (said: string, ways: readonly RegExp[]): DaysWritten[] =>
@@ -190,10 +205,7 @@ const daysAs = (said: string, ways: readonly RegExp[]): DaysWritten[] =>
     .flatMap((way) => [...said.matchAll(way)])
     .map(({ index, 0: whole, groups }) => {
       const { days, month = "", year } = groups as { readonly [name: string]: string | undefined };
-      const at = {
-        month: MONTHS[month.toLowerCase()] ?? Number(month),
-        year: year === undefined ? null : Number(year) + (year.length === 2 ? 2000 : 0),
-      };
+      const at = monthOf(month, year);
       return {
         ...{ from: index, to: index + whole.length },
         days:
@@ -202,17 +214,73 @@ const daysAs = (said: string, ways: readonly RegExp[]): DaysWritten[] =>
             : (days.match(DAY_WORD) ?? []).map((day) => ({ day: dayOf(day), ...at })),
       };
     });
-/** The same in every way there is, with each month of a year. */
-function daysIn(text: string): DaysWritten[] {
-  const said = plain(text);
-  const days = daysAs(said, DAYS_WRITTEN).filter(({ days: all }) =>
-    all.every(({ day, month }) => month <= 12 && (day ?? 1) <= 31),
-  );
-  return [...days, ...daysAs(said, MONTHS_WRITTEN).filter((one) => !days.some((other) => overlaps(one, other)))];
-}
+
+/** What a number is of that stands right after it in its line, and so no day: "Page 3", "Item No. 3", "Page 1 of 3". A
+ *  table's "Number" may head a column whose first row begins with a day. */
+const LABEL =
+  /(?:(?<![\p{L}\p{N}])(?:pages?|pp?|pgs?|nos?|nrs?|numbers?|sections?|secs?|items?|exhibits?|exhs?|chapters?|articles?|art(?=\.)|paragraphs?|paras?|clauses?|appendix|annex|attachments?|volumes?|vol|lines?|tables?|figures?|fig(?=\.)|parts?|páginas?|págs?|números?|núms?|n\.o|artículos?|sección|secciones|puntos?|anexos?|capítulos?|apartados?|párrafos?|incisos?|cláusulas?|tomos?)\.?|(?<!\p{L})(?:p|pages?|páginas?)\.? \d+ (?:of|de)|[#§]) ?$/iu;
+/** A month whose number after it has a year of its own. */
+const WITH_YEAR = new RegExp(`^(?:${MONTH})\\.? (?:0?[1-9]|[12]\\d|3[01])(?:st|nd|rd|th)?,? [12]\\d{3}\\b`);
+/** The months' names that are shortened, after which a period ends no sentence. */
+const SHORTENED = /^(?:jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec|ene|abr|ago|dic)$/i;
+
+/** The days written with their month's name where the two stand together: one line may end between them, and an empty line
+ *  may not. The number after a month counts, unless it is an hour, as in "3 March 9:30". The one before it counts too,
+ *  unless a label makes it a page's or an item's, or the number after has a year: "Minutes 3 March 17, 2024".
+ *  Known, and let be, since papers write days so too: "3 March 12 June" has 12 March beside its own two days, and a page's
+ *  number without a label counts where no year follows, as in "Minutes 3 March 17". */
+const daysTogether = (said: string, ways: readonly RegExp[]): DaysWritten[] => {
+  const spaced = said.replaceAll("\n", " ");
+  return ways
+    .flatMap((way) => [...spaced.matchAll(way)])
+    .flatMap((match) => {
+      const { days = "", month = "", year } = match.groups as { readonly [name: string]: string | undefined };
+      const [from, to] = [match.index, match.index + match[0].length];
+      let own: readonly string[] = days.match(DAY_WORD) ?? [];
+      if (match[0].startsWith(month)) {
+        if (said[from + month.length] === "." && !SHORTENED.test(month)) return [];
+        if (/^:\d\d/.test(said.slice(to, to + 3))) own = own.slice(0, -1);
+      } else {
+        const monthAt = from + match[0].lastIndexOf(month);
+        if (WITH_YEAR.test(spaced.slice(monthAt, monthAt + 24))) return [];
+        // "Pages 3 and 4 March" has no day, and "Page 3, 4 March" and "Page 3 - 4 March" have one.
+        if (LABEL.test(said.slice(Math.max(0, from - 16), from)))
+          own =
+            days
+              .split(/, | - /)
+              .slice(1)
+              .join(", ")
+              .match(DAY_WORD) ?? [];
+      }
+      const at = monthOf(month, year);
+      return own.length === 0 ? [] : [{ from, to, days: own.map((day) => ({ day: dayOf(day), ...at })) }];
+    });
+};
+
+/** One way of finding a text's days: each way of writing them there is, with each month of a year, and those that count. */
+type Reading = {
+  readonly all: (text: string) => DaysWritten[];
+  readonly counted: (text: string) => DaysWritten[];
+};
+const readingOf = (named: (text: string, ways: readonly RegExp[]) => DaysWritten[]): Reading => ({
+  all: (text) => {
+    const said = plain(text);
+    const days = [...named(text, DAYS_NAMED), ...daysAs(said, DAYS_IN_FIGURES)].filter(({ days: all }) =>
+      all.every(({ day, month }) => month <= 12 && (day ?? 1) <= 31),
+    );
+    return [...days, ...daysAs(said, MONTHS_WRITTEN).filter((one) => !days.some((other) => overlaps(one, other)))];
+  },
+  counted: (text) => [...named(text, DAYS_NAMED_COUNTED), ...daysAs(plain(text), DAYS_IN_FIGURES_COUNTED)],
+});
+/** Every number beside a month's name, on either side of it. */
+const BESIDE = readingOf((text, ways) => daysAs(plain(text), ways));
+/** A day has to stand in its source by both: by the second no page's number makes one, and by the first a day of the
+ *  source that the second leaves out still counts against an answer that names no year. */
+const READINGS: readonly Reading[] = [BESIDE, readingOf((text, ways) => daysTogether(inLines(text), ways))];
+
 /** A text with its days, and each month of a year, taken out. */
 export const withoutDays = (text: string): string =>
-  daysIn(text).reduce(
+  BESIDE.all(text).reduce(
     (rest, { from, to }) => rest.slice(0, from) + " ".repeat(to - from) + rest.slice(to),
     plain(text),
   );
@@ -233,19 +301,21 @@ const isIn =
     written.some(({ days }) => days.some((other) => isOfDay(one, other)));
 /** Whether each day of a text stands in its source, both read in the ways that count. What every other way tells may only
  *  fail an answer: to let one pass by it is Bob's to say. */
-const areCounted = (text: string, source: string): boolean => {
-  const given = daysAs(plain(text), DAYS_WRITTEN_COUNTED);
-  return given.length === 0 || areWithin(given, isIn(daysAs(plain(source), DAYS_WRITTEN_COUNTED)));
+const areCounted = (text: string, source: string, { counted }: Reading): boolean => {
+  const given = counted(text);
+  return given.length === 0 || areWithin(given, isIn(counted(source)));
 };
 
 /** Whether each day, and each month of a year, that a text writes stands in its source as that one, and not as loose
  *  figures and a month. A day without its year is none of those that its source has in several years, unless the text says
  *  which year. */
-export const daysWithin = (text: string, source: string): boolean => {
-  if (!areCounted(text, source)) return false;
-  const given = daysIn(text);
+export const daysWithin = (text: string, source: string): boolean =>
+  READINGS.every((reading) => areWithinBy(reading, text, source));
+const areWithinBy = (reading: Reading, text: string, source: string): boolean => {
+  if (!areCounted(text, source, reading)) return false;
+  const given = reading.all(text);
   if (given.length === 0) return true;
-  const written = daysIn(source);
+  const written = reading.all(source);
   const there = written.flatMap(({ days }) => days);
   // A table may name a month in its row and the year above it.
   const months = [...plain(source).matchAll(NAMED)]
@@ -264,7 +334,9 @@ export const daysWithin = (text: string, source: string): boolean => {
 };
 
 const holdsDays = (text: string, wanted: string): boolean =>
-  areCounted(wanted, text) && areWithin(daysIn(wanted), isIn(daysIn(text)));
+  READINGS.every(
+    (reading) => areCounted(wanted, text, reading) && areWithin(reading.all(wanted), isIn(reading.all(text))),
+  );
 
 /** Whether a text holds every word and figure of another, in any order: "March 4, 2031" holds "4 March 2031". A day is one
  *  thing: "4 June and 6 March 2031" doesn't hold "4 March 2031". `asFigures`: its figures may stand apart, as where
