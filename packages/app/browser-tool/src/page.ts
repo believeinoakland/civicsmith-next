@@ -13,6 +13,10 @@ function pressedOn(): number | null {
   return /^\d+$/.test(named) ? Number(named) : null;
 }
 
+const nothing = (): void => {};
+/** What can be done on a page that was opened by no press. */
+const NO_ACTS: Acts = { give: nothing, stop: nothing, keep: nothing, forget: nothing, save: nothing };
+
 const byId = (id: string): HTMLElement => {
   const found = document.getElementById(id);
   if (found === null) throw new Error(`the page has no ${id}`);
@@ -50,7 +54,15 @@ export async function openPage(browser: ToolBrowser, words: ToolWords): Promise<
     draw();
   };
 
-  const tool = startTool(await hostOf({ browser, tab: pressedOn(), show }));
+  const tab = pressedOn();
+  // Nothing is said of a giving: the page may have been given before this one was loaded again.
+  if (tab === null) {
+    view = { at: "cannot", why: "not_pressed", found: null };
+    main.replaceChildren(...drawn(words, view, null, NO_ACTS));
+    told.textContent = toldOf(words, view);
+    return;
+  }
+  const tool = startTool(await hostOf({ browser, tab, show }));
   const acts: Acts = {
     give: tool.give,
     stop: tool.stop,

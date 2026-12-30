@@ -157,7 +157,7 @@ export function drawn(words: ToolWords, view: ToolView, failed: Failed | null, a
         return [
           paragraph(`cannot.${view.why}`),
           offered(view.found),
-          view.why === "teams_own_page" ? null : paragraph("act.save_it_yourself"),
+          view.why === "teams_own_page" || view.why === "not_pressed" ? null : paragraph("act.save_it_yourself"),
         ];
       case "waiting":
         return [paragraph(`waiting.${view.for}`), el("p", { class: "id" }, view.team), stop()];

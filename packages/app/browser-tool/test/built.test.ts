@@ -131,9 +131,9 @@ test("in Chromium a member keeps their team and gives it one page by one press",
     assert.match(copy, /words/);
     assert.doesNotMatch(copy, /secret/);
 
-    // Loaded again it has nothing to look at: one press was for one page.
+    // Loaded again it has nothing to look at, one press being for one page, and says nothing of what was given.
     await tool.go(String(await tool.run("location.href")));
-    assert.ok((await shows(tool, "at.stopped")).includes(WORDS["stopped.page_gone"]));
+    assert.ok((await shows(tool, "at.cannot")).includes(WORDS["cannot.not_pressed"]));
   } finally {
     await browser.close();
     rmSync(folder, { recursive: true });

@@ -10,14 +10,14 @@ const TEAMS = "teams";
 const WRITING = 60_000;
 
 type Bound = Pick<ToolHost, "browser" | "show"> & {
-  /** The tab the tool was pressed on; `null` where the page was opened by no press. */
-  readonly tab: number | null;
+  /** The tab the tool was pressed on. */
+  readonly tab: number;
 };
 
 export async function hostOf({ browser, tab, show }: Bound): Promise<ToolHost> {
   const version = parseToolVersion(functions.runtime.getManifest().version);
   if (!version.ok) throw new Error("the manifest states no version");
-  const pressed = tab === null ? null : await functions.tabs.get(tab).catch(() => null);
+  const pressed = await functions.tabs.get(tab).catch(() => null);
   /** The document first read, where the browser names it. Nothing runs in another that comes in its place; elsewhere the
    *  mark that the first look left tells the two apart. */
   let first: string | null = null;
@@ -29,7 +29,6 @@ export async function hostOf({ browser, tab, show }: Bound): Promise<ToolHost> {
     privateWindow: pressed?.incognito ?? false,
     // canon:r3y9ev — The browser tool reads one page at a press, asks for no site, holds no credential, and leaves out hidden text and what stands in fields
     async inPage(run, given) {
-      if (tab === null) return { ok: false, code: "page_gone" };
       const target = { tabId: tab, ...(first !== null && { documentIds: [first] }) };
       try {
         const [answered] = await functions.scripting.executeScript({ target, func: run, args: given });
