@@ -19,7 +19,10 @@ import {
   parseProposalsAsked,
   parseProposed,
   parseSettingAside,
+  proposalsTold,
   type SetAside,
+  type Uptake,
+  uptakeKept,
   type WorkProposalId,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
@@ -31,15 +34,15 @@ import type { ObligationFields, ObligationId, ObligationsProposal, OpenObligatio
 import { holdObligation, judgeForWrite, matterDocument } from "./acts.ts";
 import { type Behind, clauseBehind, documentsIn } from "./behind.ts";
 import { type CitationCode, judgeCitations, passageKey } from "./citations.ts";
-import { kindOf } from "./declare.ts";
+import { kindOf, OBLIGATIONS_FREE_WORDS } from "./declare.ts";
 import { addressGiven, type FieldCode, judgeProposed } from "./fields.ts";
-import { isSaidStill, passagesOf } from "./held.ts";
+import { isSaidStill, madeAt, passagesOf } from "./held.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { idText, isObject, json, keysAre, memberReason, memberText, passage, text, textOrNull } from "./shapes.ts";
 import { inTransaction, isMember, type ObligationsState, runIn, seesProject } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
 import { field, tells, textTold } from "./told.ts";
-import { putAside, type Taking, takeUp } from "./uptake.ts";
+import { putAside, type Taken, type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -76,14 +79,19 @@ async function proposedNorm(
   return { proposal: read.value.id, path: path === null ? null : path.path, kind, documents: documentsIn(text) };
 }
 
+/** Why something is proposed, from outside: a text; one of nothing only where an AI may give no reason; or `null`. */
+const whyIn = (value: unknown, isSilent: boolean): string | null =>
+  isSilent && value === "" ? value : memberText(value);
+
 /** A proposal from outside, judged: its fields' shape and what they rest on as the call may see it (a source still a
  *  proposal in the norms as a proposed norm the call may see), the clause it names, the passage it was read from, and
- *  why. */
+ *  why, which may be a text of nothing where it is an AI's (`isSilent`). */
 // canon:9bkqg6 — The machine may propose obligations and powers from charters, codes, contracts, orders and budgets, and a proposal is never an obligation until a member adopts it
 async function judged(
   state: ObligationsState,
   ctx: CallContext,
   value: unknown,
+  isSilent: boolean,
 ): Promise<
   | ObligationsProposal
   | "arguments_malformed"
@@ -95,7 +103,7 @@ async function judged(
 > {
   if (!isObject(value) || !keysAre(value, ["fields", "clause", "from", "why"])) return "arguments_malformed";
   const clause = memberText(value.clause);
-  const why = memberText(value.why);
+  const why = whyIn(value.why, isSilent);
   const from = passage(value.from);
   if (clause === null || why === null || from === null) return "arguments_malformed";
   if (!isObject(value.fields)) return "arguments_malformed";
@@ -156,10 +164,27 @@ async function seen(state: ObligationsState, ctx: CallContext, row: Row): Promis
   if (row.project !== null && !seesProject(ctx, text(row.project))) return false;
   // What a decided one proposed goes with a document it cites that is expunged, or with a file of it that gave way.
   if (!("fields" in held)) return false;
-  const read = await judged(state, ctx, held);
+  const read = await judged(state, ctx, held, true);
   const at = text(row.made_at) as Instant;
   if (!isSaidStill(state, row) || !passagesOf(held).every((one) => state.stands(one, at))) return false;
   return typeof read !== "string" || !UNSEEN.includes(read);
+}
+
+/** What a held proposal is to a call: `null` where that may not see what it names, or what an AI had read before it
+ *  proposed it, since nearly all that is proposed here is in its own words; else as it is held, but that words of an AI's
+ *  which it may not be told are left out. Asked of the runs anew for each, since what it names is waited for. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+async function toldOf(
+  state: ObligationsState,
+  ctx: CallContext,
+  row: Row,
+): Promise<{ readonly proposal: ObligationsProposal; readonly aside?: SetAside } | null> {
+  const taken = row.uptake === null ? null : json<Taken>(row.uptake);
+  if (taken?.wordsGone === true || !(await seen(state, ctx, row))) return null;
+  const made = { by: text(row.proposer), machine: Number(row.machine) === 1, at: madeAt(row) };
+  const held = { proposal: json<JsonValue>(row.proposal), ...(row.aside_by === null ? {} : { aside: asideOf(row) }) };
+  const one = proposalsTold(state.work, ctx, OBLIGATIONS_FREE_WORDS)(made, held, taken);
+  return one === null ? null : { ...one, proposal: one.proposal as unknown as ObligationsProposal };
 }
 
 /** A held proposal as the call reads it and takes it up: the project it names as focus only to who may see it, so that
@@ -202,7 +227,7 @@ export async function proposeRun(
 > {
   const args = parseProposed<ObligationsProposal>(given);
   if (!args.ok) return args;
-  const proposal = await judged(state, ctx, args.value.proposal);
+  const proposal = await judged(state, ctx, args.value.proposal, isMachine(ctx) === 1);
   if (typeof proposal === "string") return refuse(proposal);
   const gaveWay = state.filesOf(documentsOf(proposal));
   if (isMachine(ctx) === 0) {
@@ -255,8 +280,8 @@ export async function openObligationsProposalsRun(
   const { request, after, limit, aside, about } = args.value;
   let position = 0;
   if (after !== null) {
-    const [row] = state.rows(sql`SELECT seq, proposal, behind, project, made_at FROM ${PROPOSAL} WHERE id = ${after}`);
-    if (row === undefined || !(await seen(state, ctx, row))) return refuse("position_malformed");
+    const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${after}`);
+    if (row === undefined || (await toldOf(state, ctx, row)) === null) return refuse("position_malformed");
     position = Number(row.seq);
   }
   const rows = state.rows(
@@ -265,34 +290,31 @@ export async function openObligationsProposalsRun(
   const items: OpenObligationsProposal[] = [];
   for (const row of rows) {
     if (!isMadeAbout(state.work, ctx, madeBy(row), about)) continue;
-    const held = json<ObligationsProposal>(row.proposal);
-    if (!(await seen(state, ctx, row))) continue;
+    const told = await toldOf(state, ctx, row);
+    if (told === null) continue;
     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
     items.push({
       id: text(row.id) as WorkProposalId,
       request: textOrNull(row.request) as WorkRequestId | null,
-      proposal: asSeen(ctx, held),
+      proposal: asSeen(ctx, told.proposal),
       passagesUndetermined: json<OpenObligationsProposal["passagesUndetermined"]>(row.undetermined),
       by: text(row.proposer) as OpenProposal<ObligationsProposal>["by"],
       machine: Number(row.machine) === 1,
       at: text(row.made_at) as Instant,
-      ...(aside ? asideOf(row) : {}),
+      ...(aside && told.aside !== undefined ? { aside: told.aside } : {}),
+      ...(aside && row.uptake !== null
+        ? { taken: { by: text(row.taken_by) as SetAside["by"], at: text(row.taken_at) as Instant } }
+        : {}),
     });
   }
   return accept({ items, next: null });
 }
 
-/** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody
- *  did. */
-const asideOf = (row: Row): Pick<OpenObligationsProposal, "aside" | "taken"> => ({
-  aside: {
-    by: text(row.aside_by) as SetAside["by"],
-    at: text(row.aside_at) as Instant,
-    reason: textOrNull(row.aside_reason),
-  },
-  ...(row.uptake === null
-    ? {}
-    : { taken: { by: text(row.taken_by) as SetAside["by"], at: text(row.taken_at) as Instant } }),
+/** Who set a proposal aside, when and why. */
+const asideOf = (row: Row): SetAside => ({
+  by: text(row.aside_by) as SetAside["by"],
+  at: text(row.aside_at) as Instant,
+  reason: textOrNull(row.aside_reason),
 });
 
 /** Takes a proposal up as the member's own adoption, as proposed, edited or in their own words, checked as a
@@ -314,8 +336,9 @@ export async function acceptRun(
   const id = args.value.proposal;
   const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id}`);
   if (row === undefined || row.uptake !== null) return refuse("proposal_unknown");
-  const held = json<ObligationsProposal>(row.proposal);
-  if (!(await seen(state, ctx, row))) return refuse("proposal_unknown");
+  // What is taken up is what the member was told.
+  const held = (await toldOf(state, ctx, row))?.proposal;
+  if (held === undefined) return refuse("proposal_unknown");
   // Neither kind vouches, so every uptake is taken.
   const uptake = must(judgeUptake(kindOf(held), args.value.taken), "an uptake");
   const taken: unknown = uptake.uptake === "as_proposed" ? asSeen(ctx, held) : uptake.content;
@@ -325,7 +348,7 @@ export async function acceptRun(
   const clause = memberText(content.clause);
   if (clause === null) return refuse("text_malformed", textTold("clause_named", content.clause));
   const at = passage(content.from);
-  const why = memberText(content.why);
+  const why = whyIn(content.why, held.why === "");
   if (at === null || why === null) return refuse("arguments_malformed");
   // Why it was proposed is the proposer's; what a member wrote in its place is a reason of their own, kept with how they
   // took it up.
@@ -342,10 +365,16 @@ export async function acceptRun(
   const unplaced = [...fields.value.passagesUndetermined, ...read.value];
   const passagesUndetermined = [...new Map(unplaced.map((one) => [passageKey(one.passage), one])).values()];
   const adopted = { ...fields.value, passagesUndetermined };
-  const from = { id, by: text(row.proposer), machine: Number(row.machine) === 1, why: textOrNull(held.why) };
+  const proposed = json<ObligationsProposal>(row.proposal);
+  const from = { id, by: text(row.proposer), machine: Number(row.machine) === 1, why: proposed.why || null };
   // The proposal, or what was taken up in its place, may have been read in a file that gave way since.
   if (gaveWay() || fields.value.gaveWay()) return acceptRun(state, ctx, given);
-  const taking: Taking = { id, uptake: uptake as unknown as Taking["uptake"] };
+  const kept = uptakeKept<JsonValue>(
+    json(row.proposal),
+    held as unknown as JsonValue,
+    uptake as unknown as Uptake<JsonValue>,
+  );
+  const taking: Taking = { id, uptake: kept };
   return inTransaction(state, ctx, (tx) => {
     if (!state.sees(ctx, at.document)) return refuse("passage_unknown");
     const held = holdObligation(state, tx, ctx, adopted, clause, from);
@@ -372,9 +401,7 @@ export async function setAsideObligationsProposalRun(
   // The reason's length is `kernel/work`'s to judge, whose parser counts it by code points.
   if (args.value.reason !== null && beginsWithAddress(args.value.reason))
     return refuse("text_malformed", tells(field("reason")));
-  const [row] = state.rows(
-    sql`SELECT proposal, behind, project, made_at FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`,
-  );
-  if (row === undefined || !(await seen(state, ctx, row))) return refuse("proposal_unknown");
+  const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
+  if (row === undefined || (await toldOf(state, ctx, row)) === null) return refuse("proposal_unknown");
   return inTransaction(state, ctx, (tx) => putAside(state, tx, ctx, args.value));
 }

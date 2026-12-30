@@ -24,7 +24,7 @@ import { eventAttestedOnce, eventOf, eventsRemoved } from "@civicsmith/substrate
 import type { ObligationFields, ObligationId, ObligationsProposal, OccurrenceTrigger, Place } from "../contract.ts";
 import type { Behind } from "./behind.ts";
 import { judgeMatter } from "./fields.ts";
-import { areGone, fieldsOf, type Held, passagesOf, seenBy, seenHeld, textsGone, whyHeldFor } from "./held.ts";
+import { areGone, fieldsOf, type Held, passagesOf, seenBy, seenHeld, textsGone, whyOfMachine } from "./held.ts";
 import { matchedRemoved, oneEach, usesRemoved } from "./matched.ts";
 import { itemOf } from "./named.ts";
 import { datedBeside, type EventBeside, entityIds, eventSeen, forceOf, idsIn, type Rests } from "./rests.ts";
@@ -111,11 +111,11 @@ export function passagesRemoved(state: ObligationsState, ctx: CallContext, held:
 
 const whyNoted = (obligation: unknown): NotePlace => ({ of: text(obligation) as Id<string>, field: "why" });
 /** What why an obligation was proposed was read in: the document that the proposal was read from, by which alone it is
- *  seen, and each other of which something that the proposal rests on stands no more; and the project whose words they
- *  are, where they are one's. Nothing where no such reason is
- *  held, or the proposal's words were taken out. */
+ *  seen, and each other of which something that the proposal rests on stands no more. Nothing where no such reason is
+ *  held, or the proposal's words were taken out; nor where they are an AI's still, since who wasn't told them would learn
+ *  that there were some, and nothing kept says who was. */
 function whyRead(state: ObligationsState, row: Row): readonly ReadThen[] {
-  if (row.proposed_why === null) return [];
+  if (row.proposed_why === null || whyOfMachine(state, row) !== null) return [];
   const [held] = state.rows(
     sql`SELECT proposal, behind, made_at FROM ${PROPOSAL} WHERE id = ${textOrNull(row.proposal)}`,
   );
@@ -125,8 +125,7 @@ function whyRead(state: ObligationsState, row: Row): readonly ReadThen[] {
   const at = text(held.made_at) as Instant;
   const documents = [...passagesOf(proposed), ...behindOf(held)].map(({ document }) => document);
   const gone = documents.filter((one) => !state.standsIn(one, at));
-  const project = whyHeldFor(state, row);
-  return [{ readIn: asIds([proposed.from.document, ...gone]), seenBy: project === null ? [] : asIds([project]), at }];
+  return [{ readIn: asIds([proposed.from.document, ...gone]), seenBy: [], at }];
 }
 
 /** What the call is told went from why an obligation was proposed. */

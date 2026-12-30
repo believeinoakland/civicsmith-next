@@ -107,6 +107,7 @@ import {
 import { bindsAt, NORMS_FREE_WORDS, proposals, proposeToNorms, readNorm } from "@civicsmith/substrate-norm-binding";
 import { inForceAt, normsIn } from "@civicsmith/substrate-norms";
 import {
+  OBLIGATIONS_FREE_WORDS,
   obligationsOf,
   occurrencesOf,
   openObligationsProposals,
@@ -620,6 +621,7 @@ const PROPOSALS: readonly Proposal[] = [
     // An act that is owed is kept in the words of what makes it so, and what excuses it in those that state that.
     {
       ...{ parts: [], ofProject: madeFor("fields", "focus"), quotes: ["clause", "act", "exceptions.words"] },
+      free: OBLIGATIONS_FREE_WORDS,
       worded:
         "Give the act in the clause's own words, and an exception in those of its passage, each as a whole sentence where a part of one would say something else.",
     },

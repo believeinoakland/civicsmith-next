@@ -38,6 +38,7 @@ import type {
 } from "@civicsmith/kernel-store";
 import type {
   Acceptance,
+  FreeWords,
   OpenProposal,
   ProposalSetAside,
   ProposalsAsked,
@@ -99,6 +100,7 @@ import {
   matchOccurrence as matchOccurrenceImpl,
   namesOfObligations as namesOfObligationsImpl,
   OBLIGATION_ID as OBLIGATION_IDImpl,
+  OBLIGATIONS_FREE_WORDS as OBLIGATIONS_FREE_WORDSImpl,
   OBLIGATIONS_PACKAGE as OBLIGATIONS_PACKAGEImpl,
   OBLIGATIONS_WORK_KINDS as OBLIGATIONS_WORK_KINDSImpl,
   obligationsOf as obligationsOfImpl,
@@ -269,12 +271,11 @@ export type RegistrationRefused = "registration_refused";
  *  still ahead too where the due date can come before its trigger, one counted back from two years before it falls and
  *  one stated by itself from two years before its trigger, and each once recorded for as long as the obligation gives
  *  it, and appends a transition only where the state differs from the last recorded, idempotently, going through at
- *  most 200 instances of their triggers a firing, within its budget, and on from there at the next, so that a pass over
- *  any number of events is whole and no firing is long; what is no occurrence, its source not having been in force or its
- *  event lying outside its trigger's condition, gets one only where it was recorded as one before, once, as `discharged`,
- *  and is recorded anew once it is one again; while the days of an event that changes recorded turned on are
- *  being worked out again, as after a purge, nothing more is recorded beside them until the next pass; an event it has not
- *  come to yet, or could not read, gets no transition, no "Noticed" and no live deadline until it does, while members' reads still derive it, and
+ *  most 200 instances a firing, and on from there at the next, so that a pass is whole and no firing is long; what is no
+ *  occurrence, its source not in force or its event outside its trigger's condition, gets one only where it was recorded
+ *  as one before, once, as `discharged`, and is recorded anew once it is one again; while the days of an event that
+ *  changes turned on are worked out again, nothing more is recorded beside them; an event not come to yet, or that could
+ *  not be read, gets no transition, no "Noticed" and no live deadline, while members' reads derive it, and
  *  `occurrencesOf` says so as `transitions` unread) and `obligations-expunged` (once a document is expunged, it takes
  *  out what was read from it, which nobody is shown by then: of an obligation that cites it, by a passage or its
  *  matter, all but who did what to it, when and why; and each recorded change with a day read there. The same goes, and
@@ -283,7 +284,7 @@ export type RegistrationRefused = "registration_refused";
  *  does what is read in the copy. Where the document is the text that the obligation was adopted from, its clause's or
  *  that of a norm it names, what a member adopted stays, in the words it has, with what was matched to it and recorded
  *  of it, and only where the passages cited there stood goes: `ObligationVersion`); registers its work kinds (a
- *  proposed obligation, a proposed power) with `kernel/work`; provides every op below; and returns the handle, or
+ *  proposed obligation, a proposed power) and what removes an AI's words with `kernel/work`; provides every op below; and returns the handle, or
  *  refuses. Called once, at startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:7sqce2 — An office's powers are among what the one exploration walks, each hop cited and graded
@@ -491,8 +492,8 @@ export type Withdrawal = { readonly by: Actor; readonly at: Instant; readonly re
 
 /** An obligation as read on a date: its id; its current version and fields; every version, oldest first; how it was
  *  adopted; the proposal it was adopted from, labeled the machine's or a member's (`null` for a member's own
- *  declaration), with why it was proposed, or `null` where the call may not see the passage it was read from, or where
- *  the assistant gave it in a run over a project that the call may not see and the member who took it up didn't keep it;
+ *  declaration), with why it was proposed, or `null` where none was given, where the call may not see the passage it was
+ *  read from, or where it is an AI's that the member who took it up didn't keep, and the call may not be told it;
  *  its withdrawal, or `null`; whether it is in force on the date; for a person named obligor under a law or an order,
  *  whether that law binds them on the date as `substrate/norm-binding` answers it (`binds`, or `undetermined` with why,
  *  the obligation held all the same), derived on the read, and `null` for any other obligor; and, for a power, how many
@@ -1496,6 +1497,10 @@ export type ObligationsProposal = {
   readonly why: string;
 };
 
+/** Where an AI's own words stand in what it proposes (`FreeWords` of `kernel/work`): why, beside it; every other text is
+ *  what is proposed. */
+export const OBLIGATIONS_FREE_WORDS: FreeWords = OBLIGATIONS_FREE_WORDSImpl;
+
 /** An obligations proposal as it is held: what a read of proposals says of every one, and those of the passages it
  *  cites or was read from that the record could not place when it was sent (none where it could place every one). */
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
@@ -1506,8 +1511,8 @@ export type OpenObligationsProposal = OpenProposal<ObligationsProposal> & {
 /** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
  *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none, and the same
  *  sent twice is held twice. A project it names as focus is one the proposer has joined, and is shown, and taken up,
- *  only to who may see it. One of the assistant's is told only to a call that sees the project its run is over, whatever
- *  focus it names. A source still a proposal in the norms is held only as a proposal here, and its uptake
+ *  only to who may see it. An AI's is told, taken up and set aside only by a call that sees the project its run is over
+ *  and all that it had read by then; it may give no reason, and one that a member rewrote stays judged so. A source still a proposal in the norms is held only as a proposal here, and its uptake
  *  takes the norm that proposal was adopted as, or is refused while it is still a proposal. A day said to be law's
  *  (`DueBasis`) is judged under such a source by the kind of norm proposed, where it states one, and again by the norm
  *  adopted. The passages it cites are asked of the record as a declaration's are, one it cannot place stated with the

@@ -8,13 +8,14 @@
 // the occurrence again from what is left; but where only what its source was read to say came from it, that alone goes, and
 // the change stays where it was, since its state doesn't rest on it. What was read in the copy that took a file's place stays; and an obligation
 // that names the document as its matter alone, no place in it, stays with it too.
-import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type DocumentWent,
   despiteHold,
   type ExpungedDocument,
   type FileWent,
+  forgetsWords,
   whenExpunged,
 } from "@civicsmith/kernel-passages";
 import { originalsGone } from "@civicsmith/kernel-record";
@@ -28,23 +29,27 @@ import {
   type TableDeclaration,
   type Transaction,
 } from "@civicsmith/kernel-store";
+import { type WordsForgetter, withoutFreeWords } from "@civicsmith/kernel-work";
 import { limitedTo } from "@civicsmith/substrate-time";
 import type {
   ObligationId,
   Obligations,
+  ObligationsProposal,
   ObligationsUnderHold,
   OccurrenceKey,
   PassageUndetermined,
 } from "../contract.ts";
 import { markDue } from "./acts.ts";
 import type { Behind } from "./behind.ts";
-import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
+import { OBLIGATIONS_FREE_WORDS, PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
 import { tell, tellUnanswered, toldSince } from "./feed.ts";
+import { whyOfMachine } from "./held.ts";
 import { must } from "./outcome.ts";
 import { changeUnder, keepChangeNote, keepListNotes, keepWhyNotes } from "./removed.ts";
-import { canonical, json, placeless, text, whole } from "./shapes.ts";
+import { canonical, json, placeless, text, textOrNull, whole } from "./shapes.ts";
 import { ObligationsState, runIn } from "./state.ts";
 import { CHANGED, EXPUNGED, MATCH, OBLIGATION, PROPOSAL, RUN, SOURCE_SAID, TRANSITION, VERSION } from "./tables.ts";
+import type { Taken } from "./uptake.ts";
 
 /** Before calendar's own (30), and that of every other package beneath, and after that of every package that rests on
  *  obligations. */
@@ -333,7 +338,7 @@ function takeVersions(state: ObligationsState, tx: Transaction, ctx: CallContext
  *  why it was proposed where what was proposed cites it; and what the feed tells of its occurrences by keys that a day
  *  read there may be told from. Of a proposal, what was proposed and what a member took up in its place each go where that
  *  cites it: one not decided goes whole, and one decided keeps who decided it, when, and as what, and whether the member
- *  kept why it was proposed, by which it is told to all or to one project (`whyHeldFor`). */
+ *  kept why it was proposed, by which it is told to all or as an AI's still is (`whyOfMachine`). */
 // canon:2fvj3r — Expunging
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 function takeWords(state: ObligationsState, tx: Transaction, ctx: CallContext, went: Went): void {
@@ -415,6 +420,48 @@ export const obligationsExpunged = (state: ObligationsState): ConsumerSpec =>
         : [],
   });
 
+/** Every place of an AI's own words, each to be left out by itself. */
+const EVERY_WORD = {
+  whole: [],
+  beside: [...OBLIGATIONS_FREE_WORDS.whole, ...OBLIGATIONS_FREE_WORDS.beside],
+} as const;
+
+/** Removes the words of what a run proposed, once something it had read is expunged: one still open whole; of one set aside
+ *  all but the document that it was read from, and why it was; of one taken up what the member changed, and why it was
+ *  proposed where that is the AI's still. What the member made of it stays. */
+// canon:2fvj3r — Expunging
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const forgetObligationsWords = (state: ObligationsState): WordsForgetter =>
+  forgetsWords({
+    store: state.store,
+    producedBy: PRODUCED_BY,
+    forget: (tx, { by, from }, rows) => {
+      for (const row of runIn(
+        tx,
+        sql`SELECT * FROM ${PROPOSAL} WHERE machine = 1 AND proposer = ${by} AND made_at >= ${from}`,
+      )) {
+        const [key, held] = [{ id: text(row.id) }, json<ObligationsProposal>(row.proposal)];
+        const taken = row.uptake === null ? null : json<Taken>(row.uptake);
+        const isWhole = withoutFreeWords<JsonValue>(OBLIGATIONS_FREE_WORDS, json(row.proposal), taken) === null;
+        if (taken === null) {
+          if (isWhole && row.aside_by === null) rows.take(PROPOSAL, key);
+          else if (isWhole) {
+            const proposal = canonical({ from: { document: held.from.document } });
+            rows.put(PROPOSAL, key, row, { proposal, undetermined: "[]", behind: null, aside_reason: null });
+          }
+          continue;
+        }
+        const [made] = runIn(tx, sql`SELECT * FROM ${OBLIGATION} WHERE id = ${textOrNull(row.made)}`);
+        if (made !== undefined && made.proposed_why !== null && whyOfMachine(state, made) !== null)
+          rows.put(OBLIGATION, { id: text(made.id) }, made, { proposed_why: null });
+        const left = canonicalJson(withoutFreeWords<JsonValue>(EVERY_WORD, json(row.proposal), taken));
+        if (left === row.proposal && row.aside_reason === null) continue;
+        const uptake = isWhole ? canonicalJson({ ...taken, wordsGone: true }) : text(row.uptake);
+        rows.put(PROPOSAL, key, row, { proposal: left, uptake, aside_reason: null });
+      }
+    },
+  });
+
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const obligationsExpungedUnderHold = (
   obligations: Obligations,
@@ -424,7 +471,7 @@ export const obligationsExpungedUnderHold = (
   despiteHold(
     ObligationsState.of(obligations).serve().store,
     PACKAGE_NAME,
-    [VERSION, MATCH, TRANSITION, SOURCE_SAID, EXPUNGED.gaveWay],
+    [VERSION, MATCH, TRANSITION, SOURCE_SAID, EXPUNGED.gaveWay, PROPOSAL, OBLIGATION],
     after,
     limit,
   );
