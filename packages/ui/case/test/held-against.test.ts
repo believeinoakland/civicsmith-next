@@ -57,6 +57,13 @@ test("what is out of sight or couldn't be read is never told as nothing against 
   assert.equal(count(hidden.keys, "screen.projects.some-withheld"), 2);
   const unread = at({ standing: standing("owner"), questions: questions(), check: UNREACHED });
   assert.ok(unread.says("screen.case.against-unread"));
+  // Nor is it where the case is checked and what its findings rest on couldn't be read.
+  const wants = [{ want: "readable", part: "chain", told: "owners" }];
+  const untold = (more: object) =>
+    at({ standing: standing("owner"), questions: questions(), check: beside(checked(more)) }).says(
+      "screen.case.against-unread",
+    );
+  assert.deepEqual([untold({ wants }), untold({})], [true, false]);
   assert.ok(!at({ questions: UNREACHED }).says("screen.case.against-nothing"));
   const stands = { as: "published", case: "CASE-1", edition: 1 };
   assert.ok(!at({ questions: questions(), draft: yes(draft({}, { stands })) }).says("screen.case.against"));

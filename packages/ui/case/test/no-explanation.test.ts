@@ -1,9 +1,10 @@
-// What an AI said of a draft or suggested for a docket with no reason that the reader is told: both pages say so in the same
+// What an AI said of a draft or suggested for a docket with no reason that the reader is told: each page says so in the same
 // words, whether it gave none or it isn't told. It needs no browser.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { ceremony } from "../src/ceremony.ts";
 import { docket } from "../src/docket.ts";
-import { at, DRAFT, draft, PROJECT, part, sentence } from "./a-draft.ts";
+import { at, beside, checked, copy, DRAFT, draft, fault, PROJECT, page, part, sentence, standing } from "./a-draft.ts";
 import { AT, drawn, yes } from "./drawn.ts";
 
 const NONE = "screen.shell.no-explanation";
@@ -25,6 +26,24 @@ test("a sentence said not to be borne out, with no reason to show, says that no 
   };
   for (const isAside of [false, true])
     assert.deepEqual([says("", isAside), says("Its cite says less.", isAside)], [true, false]);
+});
+
+test("whoever publishes is told of a flag with no reason in the same words", () => {
+  const says = (why: string) => {
+    const place = { ...fault("words_not_shown"), part: "account", sentence: 0 };
+    const flag = { ...place, notice: "flag_open", says: why, machine: true };
+    const { says: has } = drawn(ceremony, {
+      ...{ subject: PROJECT, within: DRAFT, memory: { kept: { is: "read", held: null } } },
+      readings: {
+        ...{ standing: standing("owner"), draft: yes(draft()), copy: copy(), drafts: yes(page([])) },
+        ...{ court: yes({ tell: false, told: [] }), roster: yes([]), people: yes([]), signings: yes(page([])) },
+        ...{ check: beside(checked({ notices: [flag], replaces: null, over: "o" })), prepared: beside(page([])) },
+      },
+    });
+    assert.ok(has("screen.publish.notices"));
+    return has(NONE);
+  };
+  assert.deepEqual([says(""), says("Its cite says less.")], [true, false]);
 });
 
 // canon:5sn82d — The assistant never writes a member's reason, and tells why it thought there was one only to a member who may see what that rests on

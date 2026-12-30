@@ -47,12 +47,14 @@ function connected(view: CaseView, { basis }: Question): View {
  *  it would be signed now; and where suggestions are decided on, said alike whether any waits or not. */
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 // canon:m3nb22 — A count is a disclosure
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
 function forOwners(view: CaseView, draft: Draft): View | null {
   if (!isChecked(view, draft)) return null;
   const { check } = view.readings;
-  const left = (valueIn(check)?.given.notices ?? []).flatMap((one) =>
-    one.notice === "evidence_left_out" ? [one] : [],
-  );
+  const checked = valueIn(check)?.given;
+  const left = (checked?.notices ?? []).flatMap((one) => (one.notice === "evidence_left_out" ? [one] : []));
+  // Where the findings couldn't be read, the check tells of nothing left out against them.
+  const isUntold = checked?.wants.some((one) => one.want === "readable" && one.part === "chain") ?? isUnread(check);
   return layout(
     "stack",
     left.length === 0
@@ -62,7 +64,7 @@ function forOwners(view: CaseView, draft: Draft): View | null {
           small(said(codeWord("case-checks.notice", "evidence_left_out"))),
           layout("sheet", ...left.map((one, place) => leftRow(view, one, place))),
         ),
-    isUnread(check) ? small(said("screen.case.against-unread")) : null,
+    isUntold ? small(said("screen.case.against-unread")) : null,
     small(said("screen.case.against-suggested")),
     layout("links", way(at("publish", projectOf(view.address), draftOf(view.address) ?? ""), "screen.publish.against")),
   );
