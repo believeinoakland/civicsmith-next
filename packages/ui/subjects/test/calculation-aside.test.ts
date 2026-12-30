@@ -89,6 +89,15 @@ test("one just set aside on the page can be taken up there, once, as it was or c
   before.of(OPS.setAsideAnalysisProposal)[0]?.then?.({ written: {} });
   const [memory = {}] = before.remembered;
   const held = aside("p1", null);
+  // It stands where it waited, for its receipt, until it is told among those set aside.
+  const stands = [page(), page(held)].map((asides) => drawn(page(), asides, memory));
+  assert.deepEqual(
+    stands.map(({ of }) => [of(OPS.setAsideAnalysisProposal).length, of(OPS.acceptAnalysisProposal).length]),
+    [
+      [1, 0],
+      [0, 1],
+    ],
+  );
 
   const changing = drawn(page(), page(held), { ...memory, proposal: held }).of(OPS.acceptAnalysisProposal);
   const content = { lint: { ...LINT, words: "Row 40 is a subtotal." } };

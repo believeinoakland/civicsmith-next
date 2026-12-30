@@ -551,7 +551,8 @@ function asideHere(view: CalculationView): View | null {
   const read: Reading<ProposedRead> = atTimes(readings.proposedAside) ?? { is: "waiting" };
   const { given, more } = read.is === "read" ? read.value : { given: { items: [], next: null }, more: {} };
   const ways = pager("proposed-aside", memory.turnedAside, given.next, (turnedAside) =>
-    remember({ ...cleared(memory), form: "", turnedAside }),
+    // One set aside here would stand again where it waited, once it is on another page of them.
+    remember({ ...cleared(memory), form: "", ...noneDecided(memory), turnedAside }),
   );
   return setAside(
     "proposed",
@@ -591,8 +592,11 @@ function asideHere(view: CalculationView): View | null {
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 export function proposedOn(view: CalculationView): View {
   const { readings, memory, remember } = view;
-  // One taken up from among those set aside is told there.
-  const decidedHere = allDecided(memory).filter(({ aside }) => aside === undefined);
+  const asides = atTimes(readings.proposedAside);
+  const apart = new Set(asides?.is === "read" ? asides.value.given.items.map(({ id }) => id) : []);
+  // One set aside here stands where it waited, for its receipt, until it is told among those set aside; one taken up from
+  // among them is told there alone.
+  const decidedHere = allDecided(memory).filter(({ id, aside }) => aside === undefined && !apart.has(id));
   return section(
     "screen.calculation.proposed",
     together(
@@ -600,7 +604,7 @@ export function proposedOn(view: CalculationView): View {
         atTimes(readings.proposed) ?? { is: "waiting" },
         ({ given: { items, next }, more }) => {
           const listed = new Set(items.map(({ id }) => id));
-          const all = [...items, ...decidedHere.filter(({ id }) => !listed.has(id))];
+          const all = [...items.filter(({ id }) => !apart.has(id)), ...decidedHere.filter(({ id }) => !listed.has(id))];
           return together(
             ...all.sort((one, other) => one.at.localeCompare(other.at)).map((held) => proposedRow(view, held, more)),
             pager("proposed", memory.turnedProposed, next, (turnedProposed) =>
