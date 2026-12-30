@@ -3,19 +3,20 @@
 
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { documentOutside, restingOutside } from "@civicsmith/kernel-passages";
+import { despiteHoldWithWords, documentOutside, restingOutside } from "@civicsmith/kernel-passages";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { type ActionDeed, type ActionId, deedsOf, type EntryShown, kindNow, placeOf } from "@civicsmith/slice-action";
 import type { DueAsk } from "@civicsmith/substrate-calendar";
 import type * as C from "../contract.ts";
 import { goesOn, inOrder } from "./dates.ts";
+import { PACKAGE_NAME } from "./declare.ts";
 import { Eyes } from "./eyes.ts";
 import { clocksCiting, clocksForStep, clocksOf, datedActions, type HeldClock } from "./held.ts";
 import { everyAction } from "./page.ts";
 import { askReminder, reminderOf } from "./reminders.ts";
 import { basisOf, readingOf, takenBack } from "./shown.ts";
 import type { State } from "./state.ts";
-import { CLOCK, DEED, FEED, UNDER_HOLD } from "./tables.ts";
+import { CLOCK, DEED, FEED, PROPOSED, UNDER_HOLD } from "./tables.ts";
 import { accept, limitOf, refuse } from "./values.ts";
 
 const FEED_MAX = 500;
@@ -218,13 +219,29 @@ export function datesExpungedUnderHold(
   after: string | null,
   limit: number,
 ): ReturnType<typeof C.datesExpungedUnderHold> {
+  // A machine's words go by an expunging of another thing and by no act here, so they are told from what they left, after a
+  // place of their own.
+  const [from = "", ofWords = ""] = (after ?? "").split("~");
+  const most = limitOf(limit, FEED_MAX);
   const rows = state.rows(
-    sql`SELECT f.position, u.action AS over, u.project, u.ground, u.by_actor, u.at, u.hold FROM ${UNDER_HOLD} u JOIN ${FEED} f ON f.act = u.act WHERE f.position > ${Number(after ?? 0)} ORDER BY f.position LIMIT ${limitOf(limit, FEED_MAX)}`,
+    sql`SELECT f.position, u.action AS over, u.project, u.ground, u.by_actor, u.at, u.hold FROM ${UNDER_HOLD} u JOIN ${FEED} f ON f.act = u.act WHERE f.position > ${Number(from)} ORDER BY f.position LIMIT ${most}`,
   );
   const removed = rows.map(
     ({ position: _, by_actor, ...row }) =>
       ({ ...row, by: by_actor }) as unknown as ReturnType<typeof C.datesExpungedUnderHold>["removed"][number],
   );
-  const last = lastOf(rows, after);
-  return { removed, next: last === null ? null : String(last) };
+  const words = despiteHoldWithWords(
+    state.given.store,
+    PACKAGE_NAME,
+    [],
+    [PROPOSED],
+    ofWords === "" ? null : Number(ofWords),
+    most - rows.length,
+  );
+  const last = lastOf(rows, from === "" ? null : from);
+  const next = [last ?? "", ...(words.next === null ? [] : [words.next])].join("~");
+  return {
+    removed: [...removed, ...words.expunged.map(({ position: _, ...one }) => ({ ...one, project: null }))],
+    next: next === "" ? null : next,
+  };
 }

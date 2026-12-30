@@ -9,6 +9,7 @@ import type { AsJson } from "@civicsmith/substrate-entities";
 import {
   called,
   day,
+  explained,
   figure,
   fold,
   layout,
@@ -22,7 +23,6 @@ import {
   undetermined,
   type View,
   type ViewPart,
-  written,
 } from "@civicsmith/ui-shell";
 import { space as gapless } from "./parts.ts";
 
@@ -282,7 +282,7 @@ export function workedOut(name: string, told: DueTold, cited: ViewPart = null): 
       [
         basis,
         together(said("screen.due-date.comes-before"), gapless, dayTold(told.trace.precedes)),
-        textOf(told.trace.why) === null ? null : written(textOf(told.trace.why) ?? ""),
+        explained(textOf(told.trace.why)),
         ...ruleSteps(told.trace).slice(2),
         due,
       ].filter((one) => one !== null),

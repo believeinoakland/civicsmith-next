@@ -133,6 +133,7 @@ import type {
 } from "@civicsmith/kernel-store";
 import type {
   Acceptance,
+  FreeWords,
   OpenProposal,
   ProposalHeld,
   ProposalSetAside,
@@ -164,7 +165,6 @@ import type {
   EntryId,
   EntryShown,
   EntryUnknown,
-  ExpungedInAction,
   ForOfficeUntold,
   KindOffered,
   LawAsked,
@@ -198,7 +198,7 @@ import type { OutwardAct, RiskTier } from "@civicsmith/slice-case-facts";
 import type { Determinations, RestsOn } from "@civicsmith/slice-determinations";
 import type { JurisdictionReader } from "@civicsmith/slice-guides";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
-import type { LitigationHolds, SourceTaken } from "@civicsmith/slice-litigation-holds";
+import type { LitigationHolds, RemovedUnderHoldSource, SourceTaken } from "@civicsmith/slice-litigation-holds";
 import type { DemandKindReader, ProjectStances } from "@civicsmith/slice-project-stances";
 import type { ActionReader, StepId, Steps } from "@civicsmith/slice-steps";
 import type { MarkableReader } from "@civicsmith/slice-watches";
@@ -237,6 +237,7 @@ import {
 } from "./src/bound.ts";
 import {
   ACTION_DATES_PACKAGE as ACTION_DATES_PACKAGEImpl,
+  ACTION_FREE_WORDS as ACTION_FREE_WORDSImpl,
   ACTION_WORK as ACTION_WORKImpl,
   acceptForAction as acceptForActionImpl,
   actionHistory as actionHistoryImpl,
@@ -898,6 +899,12 @@ export type ActionProposal = { readonly action: string } & (
     }
 );
 
+/** Where a machine's own words stand in what it proposes (`FreeWords` of `kernel/work`, and the rule of its head): a law's
+ *  citation, what a date is of and why it comes before another are the proposal itself; why, and a note on a claim, stand
+ *  beside it, and may be a text of nothing. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const ACTION_FREE_WORDS: FreeWords = ACTION_FREE_WORDSImpl;
+
 /** The kind of work by which a member has an action looked at. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export const ACTION_WORK: WorkKind<
@@ -941,7 +948,8 @@ export const proposeForAction: Op<
 > = proposeForActionImpl;
 
 /** Answers the proposals no member has decided on, or with `aside` those set aside, that name nothing the call may not
- *  see and nothing since gone; by `about`, those alone for an action of the projects named, or sent in a run over one
+ *  see and nothing since gone, a machine's own words only where it may see all that their run had read
+ *  (`ACTION_FREE_WORDS`); by `about`, those alone for an action of the projects named, or sent in a run over one
  *  or over a question named. One whose words were expunged is in neither. */
 // canon:3c03sk — Proposal
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -1042,7 +1050,8 @@ export const expungeFromAction: Op<
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the acts that expunged
  *  words here while a litigation hold stood over the action, or could not be asked, in order, each once however many
- *  words it took, in the shape `registerRemovedUnderHold` of `slice/litigation-holds` takes; and `next`, the
+ *  words it took, and then those by which a machine's own words went, since something that their run had read was
+ *  expunged (`over` is `null`); in the shape `registerRemovedUnderHold` of `slice/litigation-holds` takes; and `next`, the
  *  position to read after: the one given where nothing followed. An act that took words of `slice/action` too is
  *  told by `actionsExpungedUnderHold` alone. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -1050,7 +1059,7 @@ export const datesExpungedUnderHold: (
   dates: ActionDates,
   after: string | null,
   limit: number,
-) => { readonly removed: readonly ExpungedInAction[]; readonly next: string | null } = datesExpungedUnderHoldImpl;
+) => ReturnType<RemovedUnderHoldSource> = datesExpungedUnderHoldImpl;
 
 // ---- what members are told ----
 
