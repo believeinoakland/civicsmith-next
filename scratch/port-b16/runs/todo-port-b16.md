@@ -79,3 +79,7 @@ nhsc7w00f  flaw  changeSeen  (open)
 - 1265: 2nd reader mended a leak (664960b7e, passed), SOUND; raised nxec5g4wx (staleSince), n3nmrzcw6 (matchOccurrence). TO MERGE into joint-low. Small left: of two calculations a surely late one goes before one known by the month that may be in time (read-2.md 5)
 - duties merged into joint-low (e0c5b288d); page draft: p19/b16-handover-top.md, worktree sm-b16-handover
 - Port: 1270 written on claude/br-claim-out (also slice/counsel-packets saidByAction + a phrase: agreed). Port #36 follows #35 within hours
+- 1264: 3rd reader mended more (2de6709b5, passed); FOURTH reader on those mends alone -> read-4.md; asked Arch on line breaks (proposal: one constant sentence, not listed)
+- Arch agreed: constant sentence on line ends; built on claude/sm-b16-line-ends (ui/document, edge/words), to merge into joint-low; read-4's worker or another reads it. ui/case: Port told of the key screen.document.copy-line-ends
+- joint-low: all seven units merged, types 220 passed, keys + biome clean, who-must-act stated. LEFT: read-4's mends (redaction) + claude/sm-b16-line-ends merged in, joinlow16.py, open16.sh joint-low, then bg.sh <pr> ids ONLY with Bob's word
+- 1264 SOUND fb3948293 (4 readers; last mends read by me); line-ends sentence corrected + a test line; both in joint-low. najfz6f92 STAYS OPEN: a new flaw (a form field loses letters, notice-field.md) was joined to it; ids.txt lacks it. NEXT: check ui/document+edge/words, open the PR
