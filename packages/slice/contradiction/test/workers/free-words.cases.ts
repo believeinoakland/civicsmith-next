@@ -91,6 +91,8 @@ export const Cases = casesObject({
         ["recommendation_set_aside", null],
         ["raised", null],
       ]);
+      const hers = (await w.history(candidate, "bo")).find((each) => each.by === "ann")?.act;
+      assert.equal(await w.refused("bo", C.expungeFromCandidate, expunging({ act: String(hers) })), "nothing_there");
       // He takes a respect, and none of the machine's words.
       const respects = [{ respect: "scope", accepted: scope as never, shownBy: [] }] as const;
       value(await w.act(candidate, { ...DIFFERS, respects }, "bo"));
@@ -102,6 +104,13 @@ export const Cases = casesObject({
       assert.deepEqual([(await told(w, candidate, "cy")).raised, (await told(w, candidate, "bo")).raised], [null, ""]);
       const newest = async (who: CallerName) => (await did(w, candidate, who))[0]?.[0];
       assert.deepEqual([await newest("cy"), await newest("bo")], ["expunged", "said_to_differ"]);
+      await w.done("ann", C.expungeFromCandidate, expunging({ recommendation: scope }));
+      const two = ["expunged", "It errs."];
+      assert.deepEqual((await did(w, candidate, "cy")).slice(0, 2), [two, two]);
+      assert.equal(await newest("bo"), "said_to_differ");
+      // Whoever did it goes on reading that, and why.
+      w.here.blind.add("ann");
+      assert.deepEqual((await did(w, candidate, "ann")).slice(0, 2), [two, two]);
     },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -127,6 +136,19 @@ export const Cases = casesObject({
     const all = await did(w, candidate, "ann");
     assert.deepEqual([all.length, all.slice(2)], [4, gone]);
   },
+
+  // canon:m3nb22 — A count is a disclosure
+  "a conflict on which nothing but the machine's reason went is told as one no member acted on to whoever wasn't told it":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { one, other } = await w.apart();
+      const candidate = await w.judged(one.side, other.side, "record", { reason: "Zanzibar paid both." });
+      w.here.blind.add("bo");
+      const words = [{ raised: true }] as const;
+      await w.done("ann", C.expungeFromCandidate, { candidate, words, ground: UNLAWFUL, reason: "It errs." });
+      const touched = async (who: CallerName) => C.candidateToActOn(w.acting, await w.as(who), { candidate })?.touched;
+      assert.deepEqual([await touched("ann"), await touched("bo")], [true, false]);
+    },
 
   // canon:n6qh7z — A candidate labeled precision or unrelated is never shown as a tension, and is counted
   // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites

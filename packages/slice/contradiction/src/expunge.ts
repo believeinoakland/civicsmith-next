@@ -20,7 +20,6 @@ import type * as C from "../contract.ts";
 import { listToHandBack } from "./acting.ts";
 import {
   type Act,
-  actsSeen,
   type Candidate,
   candidateHeld,
   candidatesOn,
@@ -29,7 +28,7 @@ import {
   seesWhole,
 } from "./candidate.ts";
 import { type Clearing, clear, keepHold } from "./clearing.ts";
-import { tellingTo } from "./free-words.ts";
+import { actsTold, tellingTo } from "./free-words.ts";
 import { wentOf } from "./given-way.ts";
 import { noteLost } from "./gone.ts";
 import { candidateId, drawn } from "./ids.ts";
@@ -163,8 +162,11 @@ function rowOf(eyes: Eyes, one: Candidate, isSeen: boolean, words: C.ExpungedWor
   const isRaising = "raised" in words || words.act === sha256(candidate);
   if (isRaising && !tellingTo(eyes).why(one)) return null;
   const act = isRaising ? candidate : "act" in words ? words.act : "";
-  const done = isRaising ? undefined : actsSeen(eyes, candidate).find((each) => each.act === act);
-  const through = isRaising ? raisedBy(one) : done && { ...OPEN, ...done, aside: isOfAside(done) };
+  // Words that the call isn't told, as why another member set a recommendation aside may be, are none to it.
+  const done = isRaising ? undefined : actsTold(eyes, one).find((each) => each.act === act && each.isWordTold);
+  const through = isRaising
+    ? raisedBy(one)
+    : done && { ...OPEN, ...done, aside: isOfAside(done), raised: done.said.ofRaised === true };
   const row = state.row(sql`SELECT 1 AS held FROM ${WORDS} WHERE act = ${act} AND candidate = ${candidate}`);
   return through === undefined || row === null ? null : { table: WORDS, key: { act, candidate }, through };
 }
@@ -283,16 +285,19 @@ function sameWords(state: ContradictionState, one: Candidate, going: readonly Go
       sql`SELECT w.act, w.beside, a.question, a.recommendation, a.did, a.said FROM ${WORDS} w LEFT JOIN ${ACT} a ON a.act = w.act WHERE w.candidate = ${candidate} AND w.words <> '' AND w.words IN (SELECT value FROM json_each(${JSON.stringify(texts)})) ORDER BY w.act, w.beside`,
     )
     .filter(({ act }) => !named.has(act))
-    .map(({ act = null, beside = null, question, recommendation, did, said }) => ({
-      table: WORDS,
-      key: { act, candidate, beside },
-      through: {
-        question: textOrNull(question),
-        recommendation: textOrNull(recommendation),
-        raised: act === candidate && one.machine,
-        aside: did !== null && isOfAside({ did: String(did) as Act["did"], said: said == null ? {} : json(said) }),
-      },
-    }));
+    .map(({ act = null, beside = null, question, recommendation, did, said }) => {
+      const its: Act["said"] = said == null ? {} : json(said);
+      return {
+        table: WORDS,
+        key: { act, candidate, beside },
+        through: {
+          question: textOrNull(question),
+          recommendation: textOrNull(recommendation),
+          raised: (act === candidate && one.machine) || its.ofRaised === true,
+          aside: did !== null && isOfAside({ did: String(did) as Act["did"], said: its }),
+        },
+      };
+    });
 }
 /** What some words were asked for by, as a refusal names them. */
 function nameOf(words: C.ExpungedWords): string {

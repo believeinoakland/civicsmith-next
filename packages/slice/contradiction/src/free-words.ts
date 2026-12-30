@@ -11,7 +11,7 @@ import {
   withoutFreeWords,
 } from "@civicsmith/kernel-work";
 import type { JudgedNoConflict, RecommendationShown } from "../contract.ts";
-import { type Act, actsSeen, type Candidate, whyRaised } from "./candidate.ts";
+import { type Act, actsSeen, type Candidate, textsOf, whyRaised } from "./candidate.ts";
 import { clear, keepHold } from "./clearing.ts";
 import { accept, type Judged } from "./outcome.ts";
 import type { Eyes } from "./sight.ts";
@@ -72,8 +72,9 @@ export const noConflictOf = ({ why }: Tells, one: Candidate): JudgedNoConflict =
 });
 
 /** The acts on a candidate that the call is told of, the newest first, and which of them may say what they wrote. Left out
- *  is that somebody expunged words of a machine's, or why a recommendation was set aside, where the call wasn't told
- *  them: that some went would tell it that some were hidden. */
+ *  is that somebody expunged words of a machine's, or why a recommendation was set aside, where the call isn't told
+ *  them: that some went would tell it that some were hidden. Whoever named them as they did so goes on reading that, and
+ *  why they did. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:m3nb22 — A count is a disclosure
 export function actsTold(eyes: Eyes, one: Candidate): readonly (Act & { readonly isWordTold: boolean })[] {
@@ -86,8 +87,9 @@ export function actsTold(eyes: Eyes, one: Candidate): readonly (Act & { readonly
   };
   return acts.flatMap((act) => {
     const { did, by, said, recommendation } = act;
+    const isTheirs = by === ctx.caller;
     if (did === "recommendation_set_aside")
-      return [{ ...act, isWordTold: by === ctx.caller || seesRecommended(recommendation) }];
+      return [{ ...act, isWordTold: isTheirs || seesRecommended(recommendation) }];
     // Whoever set it aside knows what they wrote, and is told that it went.
     const isOwn = acts.some(
       (each) =>
@@ -95,8 +97,12 @@ export function actsTold(eyes: Eyes, one: Candidate): readonly (Act & { readonly
     );
     // Nor is it told to whoever expunged them by naming the same words elsewhere, not knowing that they stood here too.
     const isUntold =
-      (said.ofRaised === true && !sees(one)) || (said.ofAside === true && !isOwn && !seesRecommended(recommendation));
-    return isUntold ? [] : [{ ...act, isWordTold: true }];
+      (said.ofRaised === true && !sees(one)) ||
+      (did === "expunged" &&
+        recommendation !== null &&
+        !(said.ofAside === true && isOwn) &&
+        !seesRecommended(recommendation));
+    return isUntold && !(isTheirs && textsOf(state, act.act).words !== null) ? [] : [{ ...act, isWordTold: true }];
   });
 }
 

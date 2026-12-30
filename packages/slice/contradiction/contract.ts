@@ -805,7 +805,7 @@ export const candidates: Op<
 > = candidatesImpl;
 
 /** One thing done on a candidate: what; by whom; when; and the words given, `null` where none were, they were expunged or
- *  the call isn't told them. The candidate has what decides now; this, what did before, and what was undone. */
+ *  the call isn't told them. The candidate has what decides now; this, what did before and what was undone. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:qwvnyq — Resolving is a member's attributed act, never silent, and never deletes or edits either side
 export type CandidateAct = {
@@ -829,7 +829,8 @@ export type CandidateAct = {
 /** Takes a candidate, a position (or `null`) and a limit, and answers what was done on it, newest first. An act
  *  through a question the call may not see is left out, as is one on a recommendation it may not; and that one of a run
  *  over a hidden project was set aside is told there alone, a respect taken from it since or not. An expunging of what
- *  such an act wrote is itself such an act; and one of words that the call wasn't told, as a machine's, is left out. */
+ *  such an act wrote is itself such an act; and one of words that the call isn't told, as a machine's, is told to
+ *  nobody but who named them. */
 // canon:m3nb22 — A count is a disclosure
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export const candidateHistory: Op<

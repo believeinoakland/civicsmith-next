@@ -19,6 +19,7 @@ import {
   seesWhole,
   standingOf,
 } from "./candidate.ts";
+import { actsTold } from "./free-words.ts";
 import { holdersOfBoth } from "./holders.ts";
 import { CONTRADICTION_PAGE_MAX, FEED_MOST } from "./limits.ts";
 import { accept } from "./outcome.ts";
@@ -92,7 +93,8 @@ function toActOn(eyes: Eyes, one: Candidate, takenUp: C.TakenUpAs | null = null)
     madeDuty: madeDuty === null ? null : { act: madeDuty.act, did: madeDuty.did, at: madeDuty.at },
     dismissedAs: standing.state === "dismissed" ? (decided?.said.as ?? null) : null,
     undoable: taken === null && acts.some((act) => isUndoable(act) && !act.undone),
-    touched: acts.length > 0,
+    // As the history has it: one act that the call isn't told of would tell of it here.
+    touched: actsTold(eyes, one).length > 0,
     differences: differencesOf({ eyes, one, standing }),
     recommended: recommendedOn(eyes, one).map(shownRecommendation),
     setAside: asideOn(eyes, one),
