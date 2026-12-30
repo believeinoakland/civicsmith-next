@@ -5,7 +5,13 @@ import type { Source } from "@civicsmith/found-formats-container";
 import type { ListPart } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { AgainstBar, Axis } from "@civicsmith/slice-basis";
-import { type CaseRule, fixedWords, type JudgedRef } from "@civicsmith/slice-case-document";
+import {
+  type CaseDocument,
+  type CaseRule,
+  fixedWords,
+  type JudgedRef,
+  readCaseDocument,
+} from "@civicsmith/slice-case-document";
 import { readCaseFilePath } from "@civicsmith/slice-case-judging";
 import { type Opening, readOpening } from "@civicsmith/slice-seal-format";
 import type {
@@ -30,6 +36,7 @@ import type {
   StatementRef,
   Unconfirmed,
 } from "../contract.ts";
+import { sameActs } from "./acts.ts";
 import { checkCaseFile } from "./check.ts";
 import { readPublishedKeys } from "./keys.ts";
 import { openCaseFile } from "./open.ts";
@@ -53,6 +60,7 @@ type Asked = {
   readonly parts: readonly string[];
   readonly documents: readonly string[];
   readonly seals: readonly string[];
+  readonly others: readonly string[];
   readonly keys: string | null;
   readonly keysAfter: boolean;
   readonly lens: string | null;
@@ -64,6 +72,7 @@ function readArguments(args: readonly string[]): Asked | null {
   const parts: string[] = [];
   const documents: string[] = [];
   const seals: string[] = [];
+  const others: string[] = [];
   let [keys, lens]: [string | null, string | null] = [null, null];
   let [keysAfter, json] = [false, false];
   const left = [...args];
@@ -76,6 +85,7 @@ function readArguments(args: readonly string[]): Asked | null {
       if (value === undefined) return null;
       if (one === "--document") documents.push(value);
       else if (one === "--seal") seals.push(value);
+      else if (one === "--other") others.push(value);
       else if (one === "--keys" && keys === null) keys = value;
       else if (one === "--lens" && lens === null) lens = value;
       else return null;
@@ -83,7 +93,7 @@ function readArguments(args: readonly string[]): Asked | null {
   }
   return parts.length === 0 || (keysAfter && keys === null)
     ? null
-    : { parts, documents, seals, keys, keysAfter, lens, json };
+    : { parts, documents, seals, others, keys, keysAfter, lens, json };
 }
 
 // ---- how it is said ----
@@ -151,6 +161,8 @@ function sayDifference(say: Say, one: Difference, words: Fixed): string {
       return say("differs.signature_fails", { over: sayOver(say, one.over), why: say(`signature.${one.fault}`) });
     case "key_not_published":
       return say("differs.key_not_published", { over: sayOver(say, one.over), key: one.key });
+    case "act_words_differ":
+      return say("differs.act_words_differ", { determination: nth(one.determination) });
     case "key_signs_nothing":
     case "complete_edition_differs":
       return say(`differs.${one.code}`, one.code === "key_signs_nothing" ? { key: one.key } : {});
@@ -472,6 +484,22 @@ function* sealLines(say: Say, seals: readonly SealCheck[], names: readonly strin
   for (const limit of seals[0]?.limits ?? []) yield say(`seal.limit.${limit}`);
 }
 
+/** Which acts of the case are acts of each other case given. */
+// canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
+function* actLines(say: Say, ours: CaseDocument, others: readonly CaseDocument[]): Generator<string> {
+  for (const other of others) {
+    const { case: id, edition, team } = other;
+    const same = sameActs(ours, other);
+    const of = { case: id, edition, team: team.slug };
+    if (same.length === 0) yield say("acts.none_same", of);
+    for (const { first, second } of same)
+      yield say("acts.same", {
+        ...{ ...of, determination: nth(first), other: nth(second) },
+        ...{ office: ours.determinations[first]?.act.office, its: other.determinations[second]?.act.office },
+      });
+  }
+}
+
 const sayMisfit = (say: Say, one: LensMisfit): string =>
   one.no === "statement"
     ? say("misfit.statement", { statement: sayStatement(say, one.statement) })
@@ -544,6 +572,15 @@ async function run(asked: Asked, host: ProgramHost, say: Say): Promise<ProgramSt
     openings.push(read.value);
   }
 
+  const others: CaseDocument[] = [];
+  for (const file of asked.others) {
+    const text = await textOf(file);
+    if (text instanceof Stopped) return text;
+    const read = readCaseDocument(text);
+    if (!read.ok) return new Stopped([say("program.case_not_read", { file })], { ...read, file });
+    others.push(read.value);
+  }
+
   const [parts, supplied] = [await sources(asked.parts), await sources(asked.documents)];
   if (parts instanceof Stopped) return parts;
   if (supplied instanceof Stopped) return supplied;
@@ -570,12 +607,18 @@ async function run(asked: Asked, host: ProgramHost, say: Say): Promise<ProgramSt
   if (!checked.ok || checked.value.state !== "checked") throw new Error("a check that was never paused did not end");
   const { check } = checked.value;
 
-  if (asked.json) tellJson(host, { check, parts: open.parts, unused: open.unused, reweighing: weighed, seals });
+  const beside = others.map((other) => {
+    const { case: id, edition, team } = other;
+    return { team: team.slug, case: id, edition, same: sameActs(open.document, other) };
+  });
+  if (asked.json)
+    tellJson(host, { check, parts: open.parts, unused: open.unused, reweighing: weighed, seals, others: beside });
   else {
     const lines = [
       ...checkLines(say, open, check, asked),
       ...(weighed === null ? [] : lensLines(say, open, weighed)),
       ...sealLines(say, seals, asked.seals),
+      ...actLines(say, open.document, others),
     ];
     for (const line of lines) host.print(`${line}\n`);
   }

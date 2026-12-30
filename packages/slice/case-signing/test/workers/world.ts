@@ -204,6 +204,7 @@ export const NOTHING_DETERMINED: NonNullable<Slots["determined"]> = {
   against: [],
   unmentioned: [],
   unbroken: [],
+  acts: [],
   causeless: [],
   shownNoMore: [],
 };
@@ -393,6 +394,7 @@ export const preparationOf = starter("slice-case-preparation", (w) => {
       position: authority.position,
       activeMember: authority.activeMember,
       everyProject: authority.everyProject,
+      owners: authority.owners,
       demandKinds: w.demandKinds,
       clock: w.clock,
       randomness: w.randomness,

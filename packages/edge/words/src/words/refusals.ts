@@ -1452,7 +1452,7 @@ export const REFUSALS = {
     "Reload the page, and choose from what it shows.",
   ],
   lists_unsaid: [
-    "It isn't said yet whether this document lists private persons with their race, sex, age or the like.",
+    "It isn't said yet whether this lists private persons with their race, sex, age or the like.",
     "Answer that, or say where anybody can get it, and save again.",
   ],
   detail_unplaced: [
@@ -1484,6 +1484,14 @@ export const REFUSALS = {
   prepared_by_another: [
     "Another owner prepared this case, and its text names them as its publisher.",
     "Ask them, or prepare it again under your own name.",
+  ],
+  agrees_by_signing: [
+    "You prepared this case, so you agree to it by signing it.",
+    "Sign it once every other owner agrees. If you don't want it published, leave it unsigned, or end it.",
+  ],
+  owners_not_agreed: [
+    "Not every owner of the project agrees to this case, and nobody can sign it until they do.",
+    "See who is still asked and what they object to. Once all agree, sign it again.",
   ],
   ties_unattested: [
     "You haven't said that you have no undeclared tie to anyone this case concerns.",
@@ -2024,6 +2032,10 @@ export const REFUSALS = {
     "Read the original, or ask an administrator to connect the assistant.",
   ],
   not_a_photo: ["This document is not a photo.", "Choose a photo."],
+  photo_was_public: [
+    "This photo was public, so a case shows it as it is and nothing in it is covered.",
+    "There is nothing to mark. Reload the page to see how it stands.",
+  ],
   not_the_author: ["Only the member who wrote this can do that.", "Ask that member."],
   nothing_to_attest: [
     "There is no typed or read text here to vouch for.",
@@ -4249,8 +4261,12 @@ export const OWNERS_REFUSALS = {
       "This case has its check no more: it was ended or voided, or it is published.",
       "Prepare it again if you need it.",
     ],
+    case_unseen: [
+      "This case rests on something you can't see, so you can't agree to it.",
+      "Ask an owner who can see all of it to share it with you, or to leave it out. You can also say what you object to.",
+    ],
     nothing_there: [
-      "There is no such reason that you can see, or it is already gone.",
+      "There is no such reason or objection that you can see, or it is already gone.",
       "Reload the page to see what is still there.",
     ],
     text_malformed: REASON_TEXT_MALFORMED,

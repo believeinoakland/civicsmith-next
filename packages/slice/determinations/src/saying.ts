@@ -18,7 +18,7 @@ export function saysOf({ state, ctx }: Eyes, act: { readonly event: string; read
   const office = entityOf(state.given.entities, ctx, act.office);
   if (held === null || held.sha256 !== shows.by.sha256 || !event.ok || !office.ok) return null;
   return civicsmithSays(held.holds as unknown as RuleList, shows.worked as unknown as Worked, {
-    what: detailsTold(state, ctx, act, read.dated, null, () => true, true).what,
+    what: detailsTold(state, ctx, act, read.dated, null, () => true, "team").what,
     office: office.value.label,
     reaches: shows.reaches,
     leftOut: shows.aboutOthers,

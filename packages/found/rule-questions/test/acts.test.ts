@@ -71,5 +71,16 @@ test("what is told of an act fits another that holds all of it, and none that la
   assert.equal(fitsToo(named, { ...other, concerned: [] }), false);
   assert.equal(fitsToo({ ...bare, kind: null, days: null }, other), true);
   assert.equal(fitsToo(bare, { ...other, days: null }), false);
+  // Of a larger event whose kind isn't told a reader can't say that it is another than this one.
+  const inLarger = (kind: string | null) => ({ ...bare, within: { kind, days: award.days, rows: [] } });
+  assert.deepEqual(
+    [null, "meeting", "hearing"].map((kind) => fitsToo(inLarger(kind), other)),
+    [true, true, false],
+  );
+  assert.equal(fitsToo(inLarger(null), { ...other, within: null }), false);
   assert.equal(fitsToo({ ...bare, rows: no("41-203", "legistar") }, other), false);
+  // Told as "a person", which no company is.
+  const toPerson = { ...bare, parties: [{ name: null, numbers: [] }] };
+  assert.equal(fitsToo(toPerson, other), false);
+  assert.equal(fitsToo(toPerson, { ...other, parties: [...other.parties, ...toPerson.parties] }), true);
 });

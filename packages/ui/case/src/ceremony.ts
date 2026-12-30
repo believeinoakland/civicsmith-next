@@ -113,6 +113,8 @@ const WANTED_AT: Readonly<Record<CaseWant["want"], Step>> = {
   knows_source: "people",
   genuine_stated: "disclosures",
   own_matter_stated: "people",
+  person_facts_said: "people",
+  act_told_apart: "strength",
   acceptance_words: "strength",
   in_your_sight: "strength",
   falsifier_stated: "strength",

@@ -78,6 +78,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "copy.left_out.notes": "notes beside what is covered",
   "copy.left_out.links": "links beside what is covered",
   "copy.left_out.tracked_changes": "the log of changes",
+  "copy.left_out.whole_cells": "whole cells of a sheet, and results of its formulas, that could tell what is covered",
   "copy.left_out.chart_values": "values a chart kept",
   "copy.left_out.fonts": "letters of its fonts",
   "copy.left_out.hidden_words": "hidden words that may repeat what is covered",
@@ -316,6 +317,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "determination.no_strength":
     "Each is what a member of this team determined of one act of an office, from the findings named with it. It is judged against each norm by itself, and no outcome is made of several. A determination has no grade of its own, and no finding of this case rests on one.",
   "determination.act": "{office}: {what}. When: {when}",
+  "determination.act_more": "Of what it concerned, and of the others who took part, not named above: {names}",
   // canon:7qve85 — The determination judges the office's duty, and the people who acted are recorded as its actors
   "determination.acted_by": "Decided, signed or carried out by: {names}. The duty was the office's.",
   "determination.on.this_case": "Rests on {finding} of this case",
@@ -574,6 +576,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
     "Not carried, because it is taken from {document}, which does not travel as it came: this calculation cannot be recomputed from the case file.",
   "photo.file_bytes_only":
     "The copy's file has SHA-256 {copy}, which is of that file's bytes and only informs. The picture is verified by its pixels: {pixels}.",
+  "photo.by_its_file":
+    "The copy's file has SHA-256 {copy}. Civicsmith can't read this picture's pixels, so the copy is verified by that file's bytes.",
   "thinking.never_relied_on":
     "The publisher opened these. They are the project's thinking and not evidence, and no finding of this case rests on them.",
   // canon:kz6rn4 — The disclosure is stated and attributed
@@ -896,7 +900,11 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.other_side": "The other side, at {at}: {says}",
   "label.publisher_says": "The publisher says: {words}",
   "label.person": "{name}: {basis}",
+  "label.person_beside": "Why the case's owners name them beside their race, ethnicity, sex, age or the like: {why}",
+  "label.person_facts": "Facts about people that this case gives, since its owners say they are material to it:",
+  "label.person_fact": "{fact}: {why}",
   "label.rests_on": "rests on {cites}",
+  "label.matters_to": "matters to {cites}",
   "label.thinking_question": "A question the project drew on: {text}",
   "label.thinking_ruled_out": "Ruled out by {credit} at {at}: {text}",
   "label.thinking_hunch_cleared": "A hunch cleared by {credit} at {at}: {text}",

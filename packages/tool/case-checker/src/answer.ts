@@ -31,6 +31,7 @@ import type {
   RuleCheck,
   SignatureCheck,
 } from "../contract.ts";
+import { actsMiscalled } from "./acts.ts";
 import type { Done, FileFound, Judged } from "./progress.ts";
 import { byOurs, checkRules, documentsOfRules, foundByOurs } from "./rules.ts";
 import { judgeSignature, signaturesOf } from "./signatures.ts";
@@ -59,7 +60,10 @@ function tellFiles({ manifest, document }: OpenCaseFile, files: Files, whose: Wh
     const { findings, calculations } = whose.file(entry);
     const to = (one: One): void => tell(one, findings, calculations);
     const material = "material" in entry ? materials.get(entry.material) : undefined;
-    const photo = entry.is === "copy" && material?.travels.as === "photo_copy" ? material.sha256 : null;
+    const photo =
+      entry.is === "copy" && material?.travels.as === "photo_copy" && material.travels.pixels !== null
+        ? material.sha256
+        : null;
 
     if (found.state === "missing") to({ missing: { code: "file_missing", path, entry, wanted, part } });
     else if (found.state === "unreadable")
@@ -182,6 +186,9 @@ function tellDocument(file: OpenCaseFile, files: Files, whose: Whose, tell: Tell
               : [];
     tell({ differs: { code: "check_fails", fault } }, findings, calculation === null ? [] : [calculation]);
   }
+
+  for (const determination of actsMiscalled(document))
+    tell({ differs: { code: "act_words_differ", determination } }, whose.determination(determination));
 
   // canon:hps4gm — No case file is "import-only": it always carries the complete edition
   const edition = files.get(caseFilePath({ is: "complete_edition" }));

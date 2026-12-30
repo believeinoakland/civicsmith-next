@@ -60,6 +60,7 @@ import type {
   SealedWork,
   SealWeek,
 } from "@civicsmith/slice-seal-format";
+import { sameActs as sameActsImpl } from "./src/acts.ts";
 import { checkCaseFile as checkCaseFileImpl } from "./src/check.ts";
 import { readPublishedKeys as readPublishedKeysImpl } from "./src/keys.ts";
 import { openCaseFile as openCaseFileImpl } from "./src/open.ts";
@@ -425,6 +426,11 @@ export type Difference =
       readonly calculation: Id<"CALC">;
       readonly why: CalculationParts | { readonly on: "stated_otherwise" };
     }
+  /** What the case calls the act of this determination, by its place, is not what its details make (`actCalled` of
+   *  `slice/case-facts`), or the office is told by two names: a reader would then be told of one act, and a copy that
+   *  goes by the details, of another. */
+  // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+  | { readonly code: "act_words_differ"; readonly determination: number }
   /** The complete edition carried is not the page the signed case document gives. */
   // canon:hps4gm — No case file is "import-only": it always carries the complete edition
   | { readonly code: "complete_edition_differs" };
@@ -529,7 +535,7 @@ export type Unconfirmed =
   | { readonly code: "input_not_compared"; readonly calculation: Id<"CALC">; readonly input: string }
   /** A document is said to have been taken from a container, which was not opened to see. */
   | { readonly code: "container_not_opened"; readonly material: Sha256Hex; readonly container: Sha256Hex }
-  /** A photo's carried copy is not, byte for byte, the file the case lists, so it was written again since, and may hold
+  /** The carried copy of a photo whose pixels are stated is not, byte for byte, the file the case lists, so it was written again since, and may hold
    *  camera details or other data the case's own copy did not. Its picture is judged apart, by its pixels. `wanted` is
    *  the digest the case lists and `given` that of the copy given. */
   // canon:fdjans — A published rendering that is an image is verified by its pixels
@@ -761,6 +767,18 @@ export type CaseCheck = {
   readonly notJudged: readonly RecordCheck[];
 };
 
+/** Two determinations of two cases that judge one act, each by its place in its own case. */
+export type SameAct = { readonly first: number; readonly second: number };
+/** Takes two case documents, and returns each act of the first that is an act of the second, as far as the details they
+ *  give settle it (`isSameAct` of `found/rule-questions`): by published numbers, and never by a name or a likeness. An act
+ *  that a case calls otherwise than its details make (`act_words_differ`) is taken for none. One
+ *  that isn't here isn't said to be another act. It checks neither case otherwise. Never throws. */
+// canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
+export const sameActs: (
+  first: Pick<CaseDocument, "determinations">,
+  second: Pick<CaseDocument, "determinations">,
+) => readonly SameAct[] = sameActsImpl;
+
 /** A check that ended, with its answer, or one that paused, with where it stands. */
 export type CheckState =
   | { readonly state: "checked"; readonly check: CaseCheck }
@@ -778,7 +796,7 @@ export type CheckState =
  *     made again; and each passage laid before a rule's question, with every other place of the text that the question
  *     or a term finds;
  *  4. each photo's copy by its pixels: where they are the ones stated, the file's own bytes only inform, and a copy
- *     whose bytes alone are other than listed is not a difference;
+ *     whose bytes alone are other than listed is not a difference; one whose pixels aren't stated, by its bytes;
  *  5. each timestamp against the bytes and the time it is said to give;
  *  6. each recipe over its carried inputs, with the key its result is kept under, and each binding of a workbook, cell
  *     for cell, with its source, and the cells its results are read from with the values stated;
@@ -1056,6 +1074,8 @@ export type CheckerWordKey =
   | `rule.limit.${RuleLimits[number]}`
   | `rule_not_worked_out.${Extract<Missing, { code: "rule_not_worked_out" }>["why"]}`
   | `answer_text_not_searched.${Extract<Unconfirmed, { code: "answer_text_not_searched" }>["why"]}`
+  | "acts.same"
+  | "acts.none_same"
   | "seal.holds"
   | `seal.${SealCheck["differs"][number]["fault"]}`
   | `seal.line.${SealedWork["as"]}`
@@ -1068,7 +1088,8 @@ export type CheckerWordKey =
   | "rests_on.determined"
   | "docket"
   | "program.usage"
-  | "program.file_not_read";
+  | "program.file_not_read"
+  | "program.case_not_read";
 
 /** The program's words, a sentence or a phrase for each key, `{name}` in one filled from what the code stands with: a
  *  field of it by its name, a place counted from one and nothing as a dash; `{why}`, the words of the code it gives as
@@ -1098,13 +1119,15 @@ export type ProgramStatus = 0 | 1 | 2;
  *  it:
  *
  *       <part> [<part> …] [--document <file> …] [--keys <file> [--keys-after]]
- *         [--lens removed|<file>] [--seal <file> …] [--json]
+ *         [--lens removed|<file>] [--seal <file> …] [--other <case document> …] [--json]
  *
  *  `--document` supplies a missing file, and may be given again; `--keys` names a file of the team's published keys, in
  *  the form `readPublishedKeys` reads, and `--keys-after` says that they were taken after the edition was published
  *  (`KeysTaken`); `--lens` also weighs the case with bias removed, or under the reader's own lens as JSON; `--seal`
- *  names an opened seal to check beside the case, and may be given again. Where a file it is named cannot be read, or
- *  the keys, a seal or the lens are refused, a lens that does not fit the case included, it says which and why and ends
+ *  names an opened seal to check beside the case, and may be given again; `--other` names the case document of another
+ *  case, by which it tells which acts of the two are one (`sameActs`), and may be given again. That one isn't checked,
+ *  and nothing of it changes how the program ends. Where a file it is named cannot be read, or
+ *  the keys, another case, a seal or the lens are refused, a lens that does not fit the case included, it says which and why and ends
  *  with 2, having checked nothing.
  *
  *  It prints each finding's result first, then each calculation's, then what came of each rule: Civicsmith's sentences as
@@ -1116,8 +1139,8 @@ export type ProgramStatus = 0 | 1 | 2;
  *  rests on, and always that recreating is not endorsing, whether the keys were compared with the team's, and that the
  *  docket says whether the case still stands or was withdrawn. Under a lens it always prints the limit. For each seal it
  *  prints that it agrees or what does not, then each line it opens, and after the last seal, always, every one of
- *  `SealLimits`. `--json` prints the answers themselves instead, as canonical JSON on one line: `check`, `parts`,
- *  `unused`, `reweighing` and `seals`, or `refused`. A case's own text is printed with every character that is not seen
+ *  `SealLimits`; and for each other case, each act that is one of its acts too, or that nothing settles that any is. `--json` prints the answers themselves instead, as canonical JSON on one line: `check`, `parts`,
+ *  `unused`, `reweighing`, `seals` and `others`, or `refused`. A case's own text is printed with every character that is not seen
  *  shown by its number and never sent to the terminal, in JSON by its escape.
  *
  *  This is the whole of the program but its entry, which the edge builds: with it and the words bundled, it is one file

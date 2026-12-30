@@ -475,6 +475,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   act_required: ["slice/follow-readings", "slice/register-list"],
   act_standing: ["slice/standing-acts", "substrate/money", "substrate/obligations"],
   act_unknown: ["slice/standing-acts"],
+  address_malformed: ["slice/case-evidence", "slice/renditions"],
   arguments_malformed: [
     "kernel/credentials",
     "kernel/instance",
@@ -499,6 +500,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   ],
   capability_missing: ["kernel/members", "slice/guides"],
   capture_unknown: ["kernel/provenance"],
+  case_unseen: ["slice/case-signing"],
   check_unknown: ["slice/ai-catalog"],
   choice_unknown: ["substrate/analysis", "substrate/money-sums"],
   claim_unknown: ["substrate/people"],
@@ -604,6 +606,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   limits_not_told: ["slice/ai-catalog", "slice/web-search"],
   line_unknown: ["substrate/money"],
   link_unknown: ["substrate/judgments"],
+  lists_unsaid: ["slice/case-evidence", "slice/renditions"],
   matter_unknown: ["slice/plans", "slice/watches"],
   mark_unknown: ["slice/renditions"],
   moved: ["slice/project-stances", "slice/understanding"],

@@ -35,6 +35,10 @@ const PLACE = { sha256: sha256(place), text: place };
 const PATHS = [`lists/${LIST.sha256}.json`, `places/${PLACE.sha256}.json`] as const;
 
 const ACT = { what: "the signing of the harbor lease", office: "the Port Board" };
+const NAMED: CaseDocument["determinations"][number]["act"]["named"] = {
+  ...{ kind: "signing", days: null, office: { name: ACT.office, numbers: [] }, concerned: [], parties: [] },
+  ...{ within: null, rows: [], settles: false },
+};
 /** The rule as a case states it where nothing was laid before its questions. */
 const RULE: CaseRule = (() => {
   const named = { rules: [{ list: { sha256: LIST.sha256 }, by: { place: { sha256: PLACE.sha256 } } }] };
@@ -99,7 +103,7 @@ const ruled = (rules: readonly CaseRule[]): Partial<CaseDocument> => ({
   determinations: [
     {
       determination: id<"DETR">("DETR-2026-2k7m2p9qa3xtn6bw"),
-      act: { ...ACT, when: null, actedBy: [] },
+      act: { ...ACT, named: NAMED, when: null, actedBy: [] },
       rests: [{ from: "this_case", finding: "lease" }],
       norms: [],
       rules,

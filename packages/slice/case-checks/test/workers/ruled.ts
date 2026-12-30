@@ -63,7 +63,13 @@ export const byAnotherList = (): CaseRule => {
 export const determinedOn = (question: string, rule: CaseRule = ruled): CaseDetermination =>
   ({
     determination: "DETR-2026-2k7m2p9qa3xtn6bw",
-    act: { ...ACT, when: null, actedBy: [] },
+    act: {
+      ...{ ...ACT, when: null, actedBy: [] },
+      named: {
+        ...{ kind: "signing", days: null, office: { name: ACT.office, numbers: [] }, concerned: [], parties: [] },
+        ...{ within: null, rows: [], settles: false },
+      },
+    },
     rests: [{ from: "this_case", finding: findingKey(question) }],
     ...{ norms: [], rules: [rule], cause: "not_established", effect: null },
     ...{ by: { level: "team" }, at: "2026-01-01T00:00:00Z" },

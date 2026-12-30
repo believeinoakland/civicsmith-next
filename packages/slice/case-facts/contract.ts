@@ -28,6 +28,7 @@ import type {
 import type { DateTime, Office, Weekday } from "@civicsmith/found-civil-time";
 import type { ContentAddress, Extent, Passage } from "@civicsmith/found-passages";
 import type {
+  ActNamed,
   AnswerGiven,
   Asked,
   ListPart,
@@ -48,6 +49,7 @@ import type {
   LegTarget,
   OriginKind,
 } from "@civicsmith/slice-basis";
+import { actCalled as actCalledImpl, type KINDS, thingsUnnamed as thingsUnnamedImpl } from "./src/acts.ts";
 import { calculation as calculationMalformedAtImpl, isFigure as isFigureImpl } from "./src/calculation-shape.ts";
 import {
   calculationKey as calculationKeyImpl,
@@ -532,6 +534,19 @@ export type RuleStated = RuleNamed &
     | { readonly none: "overridden"; readonly overriddenBy: readonly string[] }
   );
 
+/** The kinds of an act that have words, which are those of an event of the record. */
+export type ActKind = keyof typeof KINDS;
+/** Takes an act as it is told, and returns what Civicsmith calls it, for a page, a letter and a case alike, by that alone,
+ *  so that whoever reads a case can make the words again: its kind, its days, whole months and years as such, the other
+ *  parties, what it concerned, the larger event, and its number in a register; three things of a part at most, and how
+ *  many more. That the kind, the days or what it concerned is missing is said in the same words whether it isn't known or
+ *  may not be told; the rest is only given. A kind without words is called an act. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+export const actCalled: (act: ActNamed) => string = actCalledImpl;
+/** The things and the parties that `actCalled` only counts, each as it would name them. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+export const thingsUnnamed: (act: ActNamed) => readonly string[] = thingsUnnamedImpl;
+
 /** The act as the team names it: what was done and by which office, in words, which are a member's; the last day of each
  *  record; and how many documents were left out as being about another act, each counted once. */
 export type ActSaid = {
@@ -751,6 +766,7 @@ export type LeftOutOfCopy =
   | "notes"
   | "links"
   | "tracked_changes"
+  | "whole_cells"
   | "chart_values"
   | "fonts"
   | "hidden_words";
@@ -766,7 +782,9 @@ export type LeftOutOfCopy =
  *  row a leg cites, and never whole, since the rest of it is nobody's evidence here; or, for a list of private persons by
  *  race, sex, age or the like that wasn't public, not at all: its sealed fingerprint is stated, nothing of it is quoted,
  *  and no finding rests on it alone. A photo's copy is verified by
- *  `pixels`, its `pixelsDigest`; `copy` is the digest of that file's bytes, and only informs. A cleaned copy says whether
+ *  `pixels`, its `pixelsDigest`; `copy` is the digest of that file's bytes, and only informs. `pixels` is `null` of a
+ *  copy with nothing covered whose coding Civicsmith doesn't read, as a GIF's, a WebP's or a progressive JPEG's: it is
+ *  verified by `copy`. A cleaned copy says whether
  *  the document held nothing to clean, and then, and only then, the copy is the document's own file, under its own
  *  digest. */
 // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
@@ -779,7 +797,12 @@ export type LeftOutOfCopy =
 // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 export type Travels =
   | { readonly as: "whole"; readonly container: Sha256Hex | null }
-  | { readonly as: "photo_copy"; readonly copy: Sha256Hex; readonly pixels: Sha256Hex; readonly covered: boolean }
+  | {
+      readonly as: "photo_copy";
+      readonly copy: Sha256Hex;
+      readonly pixels: Sha256Hex | null;
+      readonly covered: boolean;
+    }
   | { readonly as: "cleaned_copy"; readonly copy: Sha256Hex; readonly nothingToClean: boolean }
   | {
       readonly as: "covered_copy";

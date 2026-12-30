@@ -30,6 +30,12 @@ export const CHECKER = {
   "differs.picture_differs": "The picture {material} is not as the case says: {why}",
   "differs.timestamp_differs": "A timestamp of {material} (number {attestation}) does not hold: {why}",
   "differs.calculation_differs": "The calculation {calculation} is not as the case says: {why}",
+  "differs.act_words_differ":
+    "Determination {determination}: what the case calls the act isn't what the details it gives of it make.",
+  "acts.same":
+    "Determination {determination} here, of an act of {office}, and determination {other} of the case {case} of {team}, edition {edition}, of an act of {its}, are of the same act, by the published numbers that both give. That case wasn't checked.",
+  "acts.none_same":
+    "Nothing in the two cases settles that an act here is also one in the case {case} of {team}, edition {edition}. That doesn't show that they are different acts.",
   "differs.complete_edition_differs": "The complete edition in the file is not the one the signed case gives.",
   "manifest.manifest_other_case": "it is the list of another case",
   "manifest.path_refused": "it names a file by a path that is not allowed",
@@ -267,8 +273,9 @@ export const CHECKER = {
     "The determination {determination} (number {on}) rests on another published case. Look for it at {address}. The fingerprint of its list of contents is {manifest}.",
   docket: "Whether this case still stands, or was withdrawn, is told in its docket at {address}.",
   "program.usage":
-    "To check a case, name its file, or every part of it:  <part> [<part> ...] [--document <file> ...] [--keys <file> [--keys-after]] [--lens removed|<file>] [--seal <file> ...] [--json]",
+    "To check a case, name its file, or every part of it:  <part> [<part> ...] [--document <file> ...] [--keys <file> [--keys-after]] [--lens removed|<file>] [--seal <file> ...] [--other <case document> ...] [--json]",
   "program.file_not_read": "{file} can't be read.",
+  "program.case_not_read": "{file} isn't the document of a case that this program can read.",
   "not_judged.counsel_matter": "This file alone can't show whether the project is a counsel matter.",
   "not_judged.finding_moved": "This file alone can't show whether a finding has changed in the team's record.",
   "not_judged.contradiction_undisclosed":
@@ -290,7 +297,9 @@ export const CHECKER = {
   "not_judged.home_details_unchecked":
     "This file alone can't show whether a member looked through each document for where a person lives or their telephone number.",
   "not_judged.home_detail_told":
-    "This file alone can't show whether the case tells elsewhere what is covered in one of its documents.",
+    "This file alone can't show whether the case gives an address or a telephone number that it may not give.",
+  "not_judged.person_fact_unsaid":
+    "This file alone can't show whether the case's words give somebody's race, sex, age or the like without saying why that matters to it.",
   "not_judged.unpublished_reference": "This file alone can't show whether everything the case points to is published.",
   "not_judged.independence_misstated":
     "This file alone can't show whether things said to come from different places do.",

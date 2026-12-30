@@ -101,7 +101,7 @@ export const caseChecksCause = vocabulary<Codes<CheckForms.MovedCause>>()({
   register_changed: "A row of a register has changed, gone or come back.",
   actions_changed: "The team's actions, or how much harm a wrong filing could do, have changed.",
   determination_changed:
-    "Something that Civicsmith's statement of a rule was worked out from has changed, or an outcome carried to the case has, or a release corrected its list of questions or its calendar. Prepare the case again.",
+    "Something that Civicsmith's statement of a rule was worked out from has changed, or an outcome carried to the case has, or which acts of the record fit what it says of an act has, or a release corrected its list of questions or its calendar. Prepare the case again.",
   edition_overtaken: "Another edition was published that this one doesn't take account of.",
   material_deleted: "A document was deleted for cause from the public record.",
   check_fails: "A check the case passed doesn't hold any more. Its owners can see which.",
@@ -111,7 +111,8 @@ export const caseChecksCause = vocabulary<Codes<CheckForms.MovedCause>>()({
 export const caseChecksWant = vocabulary<Codes<At<CheckForms.CaseWant, "want">>>()({
   credit: "Somebody hasn't chosen yet how the case names them.",
   credit_asked: "Somebody has to be asked again how the case names them.",
-  photo_check: "A member has to look at this photo and mark what is to be covered.",
+  photo_check:
+    "A member has to look at this photo, mark what is to be covered, and say whether it lists private persons.",
   home_details_check: "A member has to look through this document for where a person lives or their telephone number.",
   sold_text_check:
     "Civicsmith can't read all that is in this file. A member has to open it, and what is attached to it, and say whether a standard that is sold is in it.",
@@ -125,6 +126,10 @@ export const caseChecksWant = vocabulary<Codes<At<CheckForms.CaseWant, "want">>>
   how_they_know: "The case leaves out who the source is, and nobody has said how they came to learn it.",
   knows_source: "Somebody who gave their word for this document hasn't said whether they know its source.",
   genuine_stated: "What shows this document to be genuine has to be stated again.",
+  person_facts_said:
+    "Something in the case may give somebody's race, sex, age or the like, and no owner has said that it doesn't.",
+  act_told_apart:
+    "The case states an outcome of an act, and what it may say of that act would fit another act too. Put a document into the case that gives a detail by which they differ, join the two if they are one act recorded twice, or take the act out of the case.",
   own_matter_stated: "The owner hasn't said that nothing in the case is about a private person in their own matter.",
   acceptance_words: "Something is missing from another team's finding, and nobody has said what in words.",
   in_your_sight:
@@ -144,6 +149,7 @@ export const caseChecksWant = vocabulary<Codes<At<CheckForms.CaseWant, "want">>>
 export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "notice">>>()({
   republishes: "The case publishes these documents in full. Whether it may, copyright included, is yours to judge.",
   covered: "Something about a person is covered in this document.",
+  person_facts: "Read the case for words that tell somebody's race, sex, age or the like.",
   public_by_word: "This document goes with nothing covered, because a member said that anybody can get it.",
   source_shown: "The case tells this of a source, for good.",
   shown_genuine_by:
@@ -172,6 +178,8 @@ export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "noti
   look_again: "Something this finding rests on has changed since the project concluded it.",
   bias_debt: "The case doesn't say that this finding was concluded under the declared bias now in force.",
   rests_on_another_team: "This finding rests on another team's work.",
+  act_fits_another:
+    "What the case may say of this act would fit another act too. A document that gives a detail by which they differ would tell them apart.",
   determination_left_out: "This determination reads undetermined, so the case leaves it out.",
   outcome_left_out:
     "This outcome doesn't hold any more, or the case doesn't state what it is an outcome of, so the case leaves it out.",

@@ -15,6 +15,7 @@ import type { EvidencePart } from "@civicsmith/slice-review-copies";
 import type { Composition } from "./compose.ts";
 import type { Stated } from "./making.ts";
 import { smallNames } from "./persons.ts";
+import { outcomesOf } from "./slots.ts";
 import { acknowledgedAct } from "./standing.ts";
 import { NOWHERE } from "./texts.ts";
 import { orElse } from "./values.ts";
@@ -183,6 +184,14 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
         ? []
         : [{ document: material, by: publicBy.by, where: publicBy.where }],
     ),
+  // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+  // canon:23w6jr — A person named for what they did is named without their race, ethnicity, sex, age or the like, unless it is material to the case and the words a finding rests on state it
+  person_facts: ({ document: { people, personFacts = [] } }) => [
+    {
+      facts: personFacts.map(({ fact }) => fact),
+      beside: people.flatMap(({ name, beside }) => (beside === undefined ? [] : [name])),
+    },
+  ],
   // canon:877fx6 — Consent is obtained for any source identity a case would reveal
   source_shown: (noticing) =>
     stated(noticing).flatMap(({ material, source }) => {
@@ -307,6 +316,14 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
   // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   determination_left_out: ({ now: { pins } }) =>
     pins.leftOut.undetermined.map((determination) => ({ determination: determination as Id<string> })),
+  // Of an act with an outcome it is wanted, and stops the case (`slots.ts`).
+  // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+  act_fits_another: ({ now: { ofRules } }) => {
+    const stated = outcomesOf(ofRules?.determinations ?? []);
+    return (ofRules?.acts ?? []).flatMap(({ determination, fits }) =>
+      fits === null || stated.has(determination) ? [] : [fits],
+    );
+  },
   outcome_left_out: ({ now: { pins, ofRules } }) => [
     ...pins.leftOut.ended.map((carried) => ({ carried, why: "over" }) as const),
     ...(ofRules?.unbroken ?? []).map((carried) => ({ carried, why: "breach_not_stated" }) as const),
@@ -398,6 +415,7 @@ const NOTICE_OF: Readonly<Partial<Record<CaseNotice["notice"], EvidencePart>>> =
   bias_debt: "lens",
   rests_on_another_team: "chain",
   determination_left_out: "determinations",
+  act_fits_another: "determinations",
   waits_for_publication: "determinations",
   outcome_left_out: "outcomes",
   rule_not_stated: "determinations",
@@ -412,6 +430,7 @@ const NOTICE_OF: Readonly<Partial<Record<CaseNotice["notice"], EvidencePart>>> =
   method_note: "calculations",
   calculation_inputs_moved: "calculations",
   name_in_small_letters: "people",
+  person_facts: "people",
   bar_not_set: "bar",
   timeline_left_out: "timeline",
   machine_drafted: "chain",

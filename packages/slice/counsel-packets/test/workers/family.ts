@@ -131,7 +131,7 @@ const preparingOf = starter("slice-case-preparation", (w) => {
       ...{ caseDrafts: draftsOf(w), publication: publicationOf(w) },
       ...{ contribute: w.authority.contribute, position: w.authority.position },
       ...{ activeMember: w.authority.activeMember, everyProject: w.authority.everyProject },
-      ...{ demandKinds: w.demandKinds, clock: w.clock, randomness: w.randomness },
+      ...{ owners: w.authority.owners, demandKinds: w.demandKinds, clock: w.clock, randomness: w.randomness },
     }),
   );
 });

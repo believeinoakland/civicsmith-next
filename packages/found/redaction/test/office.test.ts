@@ -623,11 +623,298 @@ test("cells go with their stored strings and what a chart kept of them, and ever
     assert.equal(was[1], "Maria Gonzalez\t125000\tfirst");
     const r = copied(await redactFile(fixture(file), [cells("Payments", "A2:B2")]));
     const now = await row(r.bytes, format);
-    assert.deepEqual(now, [was[0], `${MARK}\t${MARK}\tfirst`, ...was.slice(2)]);
-    assert.doesNotMatch(holds(r.bytes), /Maria|125000/, file);
-    assert.ok(r.leftOut.includes("chart_values"));
+    // The total that a formula gives of them goes too.
+    assert.deepEqual(now, [was[0], `${MARK}\t${MARK}\tfirst`, was[2], `Total\t${MARK}`]);
+    assert.doesNotMatch(holds(r.bytes), /Maria|125000|223000/, file);
+    assert.ok(r.leftOut.includes("chart_values") && r.leftOut.includes("whole_cells"));
     assert.ok((await said(r.bytes, format)).includes("Lives at 12 Elm Street"));
   }
+});
+
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+test("some characters of a workbook's cell of words go and the rest stays; of a number or a formula all goes, and the copy says so", async () => {
+  const inCell = (cell: string, ...chars: readonly [number, number]): Place => ({
+    at: "extent",
+    extent: { kind: "sheet-cell", ref: cell, sheet: "Payments", cell },
+    chars,
+  });
+  const words = "At 12 Quay Street,  Oakland & Alameda";
+  const [first, rest] = [words.slice(0, 9), words.slice(9).replace("&", "&amp;")];
+  for (const [name, format, part, own] of [
+    ["payments.xlsx", "xlsx", "xl/sharedStrings.xml", `<si><r><t>${first}</t></r><r><t>${rest}</t></r></si>`],
+    [
+      "payments.ods",
+      "ods",
+      "content.xml",
+      `<text:p>${first}<text:span>${rest.replace("  ", ' <text:s text:c="1"/>')}</text:span></text:p>`,
+    ],
+  ] as const) {
+    const file = changed(fixture(name), {
+      [part]: (s) => s.replace(/<(si|text:p)>(?:<t[^>]*>)?first(?:<\/t>)?<\/\1>/, own),
+    });
+    assert.equal((await row(file, format))[1], `Maria Gonzalez\t125000\t${words}`);
+    const r = copied(await redactFile(file, [inCell("C2", 3, 17)]));
+    assert.equal((await row(r.bytes, format))[1], `Maria Gonzalez\t125000\tAt ${MARK},  Oakland & Alameda`);
+    assert.doesNotMatch(holds(r.bytes), /Quay/);
+    assert.ok(!r.leftOut.includes("whole_cells"));
+    const number = copied(await redactFile(file, [inCell("B2", 0, 4)]));
+    assert.equal((await row(number.bytes, format))[1], `Maria Gonzalez\t${MARK}\t${words}`);
+    assert.ok(number.leftOut.includes("whole_cells"));
+    const formula = changed(file, {
+      [format === "xlsx" ? "xl/worksheets/sheet1.xml" : "content.xml"]: (s) =>
+        format === "xlsx"
+          ? s.replace(/<c r="C2".*?<\/c>/, `<c r="C2" t="str"><f>A9</f><v>${words.replace("&", "&amp;")}</v></c>`)
+          : s.replace(/<table:table-cell([^>]*)>(?=<text:p>At 12)/, '<table:table-cell$1 table:formula="of:=[.A9]">'),
+    });
+    const given = copied(await redactFile(formula, [inCell("C2", 3, 17)]));
+    assert.equal((await row(given.bytes, format))[1], `Maria Gonzalez\t125000\t${MARK}`);
+    assert.ok(given.leftOut.includes("whole_cells"));
+  }
+});
+
+/** The first payee's first name, a part of its cell. */
+const covered: Place = {
+  at: "extent",
+  extent: { kind: "sheet-cell", ref: "A2", sheet: "Payments", cell: "A2" },
+  chars: [0, 5],
+};
+/** Relationships to these parts, by their ids. */
+const leading = (to: Readonly<Record<string, string>>) => (rels: string) =>
+  rels.replace(
+    "</Relationships>",
+    `${Object.entries(to)
+      .map(([id, target]) => `<Relationship Id="${id}" Type="http://x.org/${id}" Target="/${target}"/>`)
+      .join("")}</Relationships>`,
+  );
+
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+test("a formula keeps what it gave only where all of it is on the list and no cell it reads is covered or lost its own", async () => {
+  type Formulas = readonly (readonly [formula: string, isKept: boolean])[];
+  const xlsx: Formulas = [
+    ["LEFT(Payments!A2,3)", false],
+    ["LEN('payments'!$A$2)", false],
+    ["COUNTA(Payments!A1:C4)", false],
+    // By a result that went.
+    ["A20&amp;1", false],
+    ["LEFT(Payments!A3,3)", true],
+    ['"Payments!A2"&amp;Payments!C2', true],
+    ["IF(AND(Payments!B3&gt;=1.5E3,TRUE),SUM(Payments!$B$2:$B$3,2%),-1)^2", true],
+    ["A26*2", true],
+    // What isn't on the list goes whatever it reads: a name, a look-up, a whole column or row, a table's column, another
+    // workbook, several sheets, a range that is worked out or spills, an array, a function of a later program's.
+    ["LEN(who)", false],
+    ["LEN(ZIP1)", false],
+    ["PROPER(Payments!C2)", false],
+    ["VLOOKUP(1,Payments!$B$2:$C$3,2)", false],
+    ['SUMIF(Payments!C2:C3,"x",Payments!B2:B3)', false],
+    ["SUM(Payments!B:B)", false],
+    ["SUM(Payments!2:3)", false],
+    ["LEN(Table1[Note])", false],
+    ["[1]Payments!B3", false],
+    ["SUM(Payments:Other!B2)", false],
+    ["SUM(Payments!B2:INDEX(Payments!C3,1))", false],
+    ["SUM(Payments!C3#)", false],
+    ["SUM({1,2})", false],
+    ["_xlfn.CONCAT(Payments!C2)", false],
+    ["", false],
+  ];
+  const cell = (at: string, f: string) => `<c r="${at}" t="str">${f}<v>gave</v></c>`;
+  const book = changed(fixture("payments.xlsx"), {
+    "xl/workbook.xml": (s) =>
+      s.replace(
+        "</sheets>",
+        () =>
+          '</sheets><definedNames><definedName name="Who">Payments!$A$3</definedName><definedName name="ZIP1">1</definedName><definedName name="Proper">Payments!$A$2</definedName></definedNames>',
+      ),
+    "xl/worksheets/sheet2.xml": (s) =>
+      s.replace(
+        "</sheetData>",
+        () =>
+          `${xlsx.map(([f], i) => `<row r="${20 + i}" ht="31">${cell(`A${20 + i}`, `<f>${f}</f>`)}</row>`).join("")}<row r="50" ht="31" customHeight="1">${cell("A50", '<f t="array" ref="A50:B50">LEFT(Payments!B3:C3,3)</f>')}${cell("B50", "")}</row><row r="51" ht="31">${cell("A51", '<f t="dataTable" ref="A51:B51" r1="C1"/>')}${cell("B51", "")}${cell("C51", "")}</row></sheetData>`,
+      ),
+  });
+  const r = copied(await redactFile(book, [covered]));
+  assert.ok(r.leftOut.includes("whole_cells"));
+  const sheet = textOf(unzip(r.bytes)["xl/worksheets/sheet2.xml"]!);
+  const gives = (at: string): string | undefined =>
+    new RegExp(`<c r="${at}"[^>]*>(?:<f[^/]*?(?:/>|>.*?</f>))?<v>(.*?)</v>`).exec(sheet)?.[1];
+  for (const [i, [f, isKept]] of xlsx.entries()) assert.equal(gives(`A${20 + i}`), isKept ? "gave" : MARK, f);
+  assert.deepEqual(["A50", "B50", "A51", "B51", "C51"].map(gives), [MARK, MARK, MARK, MARK, "gave"]);
+  // The formula stays, and the height its result asked for doesn't tell of that.
+  assert.match(sheet, /<row r="20"><c r="A20" t="str"><f>LEFT\(Payments!A2,3\)<\/f>/);
+  assert.match(sheet, /<row r="50" ht="31" customHeight="1">/);
+
+  const ods: Formulas = [
+    ["of:=LEFT([$Payments.A2];3)", false],
+    ["of:=[.A1]&amp;1", false],
+    ["of:=COUNTA([$'Payments'.$A$1:.$C$4])", false],
+    // Words that are none are a result too.
+    ["of:=IF([$Payments.A2]=&quot;x&quot;;1;&quot;&quot;)", false],
+    ["of:=SUM([$Payments.B2:.B3];1.5)", true],
+    ["of:=LEFT([$Payments.A3];3)&amp;[.H1]", true],
+    ["of:=LEN(who)", false],
+    ["of:=SUM([$Payments.B:.B])", false],
+    ["of:=SUM([$Payments.B2:$More.B3])", false],
+    ["of:=SUM([$Payments.B2:.B3]![$Payments.B3])", false],
+    ["of:=LEN('Note')", false],
+  ];
+  const rows = ods.map(
+    ([f]) =>
+      `<table:table-row><table:table-cell table:formula="${f}" office:value-type="string">${f.includes("IF(") ? "" : "<text:p>gave</text:p>"}</table:table-cell></table:table-row>`,
+  );
+  const open = changed(fixture("payments.ods"), {
+    "content.xml": (s) =>
+      s.replace(
+        "<table:named-expressions/>",
+        () =>
+          `<table:table table:name="More">${rows.join("")}</table:table><table:named-expressions><table:named-range table:name="who" table:base-cell-address="$More.$A$1" table:cell-range-address="$Payments.$A$3"/></table:named-expressions>`,
+      ),
+  });
+  const o = copied(await redactFile(open, [covered]));
+  const more = (await said(o.bytes, "ods")).find((text) => text.includes("gave"));
+  assert.deepEqual(
+    more?.split("\n"),
+    ods.map(([, isKept]) => (isKept ? "gave" : MARK)),
+  );
+  assert.ok(textOf(unzip(o.bytes)["content.xml"]!).includes('table:formula="of:=LEFT([$Payments.A2];3)"'));
+});
+
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+test("of what a workbook keeps beside its cells only what is on the list stays; the rest goes, or the copy is refused", async () => {
+  const [book, sheet, vml] = [fixture("payments.xlsx"), "xl/worksheets/sheet1.xml", "xl/drawings/vmlDrawing1.vml"];
+  const [ofSheet, ofBook] = ["xl/worksheets/_rels/sheet1.xml.rels", "xl/_rels/workbook.xml.rels"];
+  const beside = (more: string) => (s: string) => s.replace("<drawing ", () => `${more}<drawing `);
+  const control = (keeps: string) =>
+    `<formControlPr objectType="Spin" fmlaLink="Payments!$C$3" max="9"${keeps}></formControlPr>`;
+  const others = changed(book, {
+    [ofBook]: leading({ rId71: "xl/connections.xml", rId72: "xl/metadata.xml", rId73: "xl/externalLinks/link1.xml" }),
+    "xl/workbook.xml": (s) =>
+      s.replace("</sheets>", '</sheets><externalReferences><externalReference r:id="rId73"/></externalReferences>'),
+    "xl/connections.xml": '<connections><connection command="Mari"/></connections>',
+    "xl/metadata.xml": "<metadata><v>Mari</v></metadata>",
+    "xl/externalLinks/link1.xml":
+      '<externalLink><externalBook><sheetNames><sheetName val="S"/></sheetNames><sheetDataSet><v>Mari</v></sheetDataSet></externalBook></externalLink>',
+    [ofSheet]: leading({ rId74: "xl/namedSheetViews/view1.xml", rId75: "xl/ctrlProps/ctrlProp1.xml" }),
+    "xl/namedSheetViews/view1.xml": '<namedSheetViews><filter val="Mari"/></namedSheetViews>',
+    "xl/ctrlProps/ctrlProp1.xml": control(' val="7"'),
+    // Nothing leads to these two.
+    "xl/worksheets/sheet9.xml": '<worksheet><sheetData><row r="1"><c r="A1"><v>7</v></c></row></sheetData></worksheet>',
+    "xl/media/image9.png": png(2, 2, () => [0, 0, 0]),
+    [sheet]: (s) =>
+      beside(
+        '<scenarios><scenario name="s"><inputCells r="A2" val="Mari"/></scenario></scenarios><controls><control shapeId="1" r:id="rId75"/></controls>',
+      )(s.replace('<c r="C3"', '<c vm="1" cm="1" r="C3"')).replace(
+        "</worksheet>",
+        '<extLst><ext uri="1"><unknown>Mari</unknown></ext><ext uri="2"><sparklineGroups/></ext></extLst></worksheet>',
+      ),
+    [vml]: (s) =>
+      s.replace(
+        "</xml>",
+        () =>
+          "<x:ClientData><x:Val>7</x:Val><x:FmlaLink>Payments!$C$3</x:FmlaLink><x:Max>9</x:Max></x:ClientData></xml>",
+      ),
+    "docProps/custom.xml":
+      '<Properties><property name="a" linkTarget="who"><lpwstr>Mari</lpwstr></property><property name="b"><lpwstr>typed</lpwstr></property></Properties>',
+  });
+  const made = copied(await redactFile(others, [covered]));
+  assert.ok(made.leftOut.includes("program_data"));
+  const now = unzip(made.bytes);
+  assert.deepEqual(
+    Object.keys(unzip(others))
+      .filter((name) => !(name in now))
+      .sort(),
+    [
+      "xl/connections.xml",
+      "xl/media/image9.png",
+      "xl/metadata.xml",
+      "xl/namedSheetViews/view1.xml",
+      "xl/worksheets/sheet9.xml",
+    ],
+  );
+  assert.equal(
+    textOf(now["xl/externalLinks/link1.xml"]!),
+    '<externalLink><externalBook><sheetNames><sheetName val="S"/></sheetNames></externalBook></externalLink>',
+  );
+  // A control forgets what it was set to, whatever cell it is linked to.
+  assert.equal(textOf(now["xl/ctrlProps/ctrlProp1.xml"]!), control(""));
+  assert.ok(
+    textOf(now[vml]!).includes(
+      "<x:ClientData><x:FmlaLink>Payments!$C$3</x:FmlaLink><x:Max>9</x:Max></x:ClientData></xml>",
+    ),
+  );
+  assert.match(textOf(now[sheet]!), /<c r="C3"/);
+  assert.match(textOf(now[sheet]!), /<extLst><ext uri="2"><sparklineGroups\/><\/ext><\/extLst>/);
+  assert.doesNotMatch(textOf(now[sheet]!), /scenario/);
+  assert.match(textOf(now["docProps/custom.xml"]!), /^<Properties><property name="b">/);
+
+  // A chart, and a shape that shows a cell, keep what they say where they are drawn from plain ranges in which nothing
+  // is covered; else a chart keeps nothing but where it is drawn from.
+  const [chart, drawing] = ["xl/charts/chart1.xml", "xl/drawings/drawing1.xml"];
+  const shape = (cell: string) =>
+    `<xdr:absoluteAnchor><xdr:pos x="0" y="0"/><xdr:ext cx="9" cy="9"/><xdr:sp macro="" textlink="${cell}"><xdr:nvSpPr><xdr:cNvPr id="9" name="Box"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr/><xdr:txBody><a:bodyPr/><a:p><a:r><a:t>gave</a:t></a:r></a:p></xdr:txBody></xdr:sp><xdr:clientData/></xdr:absoluteAnchor>`;
+  const drawn = changed(book, {
+    [drawing]: (s) =>
+      s.replace("</xdr:wsDr>", () => `${["Payments!$A$2", "$C$3", "Payments!$C$3"].map(shape).join("")}</xdr:wsDr>`),
+  });
+  const of = async (file: Uint8Array, place: Place, name: string): Promise<string> =>
+    textOf(unzip(copied(await redactFile(file, [place])).bytes)[name]!);
+  assert.deepEqual((await of(drawn, covered, drawing)).match(/<a:t>.*?<\/a:t>/g), [
+    `<a:t>${MARK}</a:t>`,
+    `<a:t>${MARK}</a:t>`,
+    "<a:t>gave</a:t>",
+  ]);
+  const emptied = await of(book, covered, chart);
+  assert.doesNotMatch(emptied, /Maria|Marsh|Amount|98000/);
+  assert.match(emptied, /<c:cat><c:strRef><c:f>Payments!\$A\$2:\$A\$3<\/c:f><\/c:strRef><\/c:cat>/);
+  const note = cells("Payments", "C2");
+  assert.equal(await of(book, note, chart), textOf(unzip(book)[chart]!));
+  const named = changed(book, { [chart]: (s) => s.replace("Payments!$A$2:$A$3", "who") });
+  assert.doesNotMatch(await of(named, note, chart), /Maria|Marsh|98000/);
+
+  const refusal = async (file: Uint8Array) => refused(await redactFile(file, [covered]));
+  const unread = "removal_unproven/part_unread/null";
+  // A picture of the cell can't be told what it says; and a part that the markup names can't go without damage.
+  const pictured = (cell: string) =>
+    changed(book, { [vml]: (s) => s.replace("</xml>", () => `<x:FmlaPict>Payments!${cell}</x:FmlaPict></xml>`) });
+  assert.equal(await refusal(pictured("$A$1:$B$3")), "removal_unproven/picture_unread/null");
+  copied(await redactFile(pictured("$C$3"), [covered]));
+  const active = changed(book, {
+    [ofSheet]: leading({ rId76: "xl/activeX/activeX1.xml" }),
+    "xl/activeX/activeX1.xml": "<ocx/>",
+    [sheet]: beside('<controls><control shapeId="1" r:id="rId76"/></controls>'),
+  });
+  assert.equal(await refusal(active), unread);
+
+  // An OpenDocument workbook by the same rule.
+  const open = fixture("payments.ods");
+  const field = (says: string) => `<form:text form:linked-cell="Other.A1"${says}/>`;
+  const list = (option: string) =>
+    `<form:listbox form:source-cell-range="Payments.C2:Payments.C3"><form:option${option}/></form:listbox>`;
+  const formed = changed(open, {
+    "content.xml": (s) =>
+      s
+        .replace(
+          /<office:forms([^>]*)\/>/,
+          (_, attrs) =>
+            `<office:forms${attrs}>${field(' form:current-value="gave"')}${list(' form:label="first"')}</office:forms>`,
+        )
+        .replace("<table:named-expressions/>", "$&<table:dde-links><text:p>Mari</text:p></table:dde-links>"),
+  });
+  const ods = await of(formed, covered, "content.xml");
+  assert.ok(ods.includes(`${field("")}${list("")}`));
+  assert.doesNotMatch(ods, /dde-links/);
+  const object = "Object 1/content.xml";
+  assert.match(await of(open, note, object), /Maria Gonzalez/);
+  for (const from of ["Payments.A1:Payments.B3 Payments.C:Payments.C", "local-table.A1:.B3"]) {
+    const other = changed(open, { [object]: (s) => s.replace("Payments.A1:Payments.B3", from) });
+    assert.doesNotMatch(await of(other, note, object), /Maria|Marsh|98000/);
+  }
+  for (const [name, from, to] of [
+    ["content.xml", "<table:named-expressions/>", "$&<table:data-pilot-tables/>"],
+    ["content.xml", '<table:table-column table:style-name="co1"', "<table:scenario/>$&"],
+    [object, /<office:chart>.*<\/office:chart>/, "<office:spreadsheet/>"],
+  ] as const)
+    assert.equal(await refusal(changed(open, { [name]: (s) => s.replace(from, to) })), unread);
 });
 
 test("a number that stands in another sheet is still shown there, by its sheet", async () => {
@@ -704,7 +991,7 @@ test("a formula and a defined name that hold a removed cell's words go; a sheet 
   });
   const r = copied(await redactFile(file, [cells("Payments", "A2")]));
   assert.doesNotMatch(holds(r.bytes), /Maria/);
-  assert.match(textOf(unzip(r.bytes)["xl/worksheets/sheet2.xml"]!), /<c r="A9"><v>1<\/v><\/c>/);
+  assert.match(textOf(unzip(r.bytes)["xl/worksheets/sheet2.xml"]!), /<c r="A9" t="str"><v>█████<\/v><\/c>/);
   const named = changed(fixture("payments.xlsx"), {
     "xl/workbook.xml": (s) => s.replace('name="Other"', 'name="Peter Marsh"'),
   });

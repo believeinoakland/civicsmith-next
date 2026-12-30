@@ -101,13 +101,13 @@ export const Cases = casesObject({
 
   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
   // canon:3c03sk — Proposal
-  "a comparison is drawn on once, by its own act's determination or the one in its place, or set aside for good":
+  "a comparison is drawn on once, set aside before or not, by its own act's determination or the one in its place":
     async (state, env) => {
       const w = world(state, env);
       const { office, its, act, proposal } = await begun(w);
       const found = await finding(w);
-      const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
-      const states = { event: act, office, findings: [asked], norms: [its] };
+      const rests = { from: "published", ...(await found.publish()), finding: found.question } as const;
+      const states = { event: act, office, findings: [rests], norms: [its] };
       const by = await stating(w, states);
       const id = await sent(w, aiIn(TIPS), proposal);
       const elsewhere = { ...by.act, event: await event(w, day("2024-07-01")) };
@@ -139,6 +139,18 @@ export const Cases = casesObject({
       assert.deepEqual([who, reason], ["ann", "It is out of date."]);
       assert.deepEqual(await open(w, "ann"), []);
       assert.equal(await w.refused("ann", setComparisonAside, setting), "comparison_unknown");
+
+      // It stands apart, told to who sees all it names, and may be drawn on all the same, both acts kept.
+      const asked = { request: null, after: null, limit: 10, aside: true } as const;
+      const apart = async (who: Who, over: object = {}) =>
+        (await w.done(who, openComparisons, { ...asked, ...over })).map((one) => [one.id, one.aside, one.taken?.by]);
+      const [[, set] = []] = await apart("ann");
+      assert.deepEqual(await apart("ann"), [[other, { ...(set as object), by: "ann", reason }, undefined]]);
+      assert.deepEqual([await apart("bo"), await apart("ann", { about: [DUES] })], [[], []]);
+      const drawnOn = { project: TIPS, ...by, comparison: other };
+      await w.done("ann", beginDetermination, drawnOn);
+      assert.deepEqual(await apart("ann", { about: [TIPS] }), [[other, set, "ann"]]);
+      assert.equal(await w.refused("ann", beginDetermination, drawnOn), "comparison_unknown");
     },
 
   // canon:537qee — Obligation against act is routed to the determination

@@ -60,6 +60,18 @@ export function maySeeAll(state: State, member: Actor, pins: Pins): boolean {
   );
 }
 
+/** The same of a prepared case as it is kept, `null` where that can't be told: so it is of one that states an act, a
+ *  determination or an outcome and holds nothing else out of their sight, since who may be told of those is judged by
+ *  a member's own call alone (`slotSees`). */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function maySeeCase(checking: C.Checking, member: Actor, kept: C.CasePins): ReturnType<typeof C.maySeeCase> {
+  const state = State.of(checking);
+  const pins = pinsOf(kept);
+  if (pins === null) return null;
+  const isSeen = orElse<boolean | null>(() => maySeeAll(state, member, pins), null);
+  return isSeen === true && givenBySlots(pins).length > 0 ? null : isSeen;
+}
+
 /** Whether a call may see a document or an observation that is held. */
 export function seesMaterial({ given }: State, ctx: CallContext, id: Id<string>): boolean {
   if (isObservation(id)) return observationsNamed(given.contents, ctx, [id])[0] != null;

@@ -12,6 +12,7 @@ import {
   type Carried,
   carriageLapsed,
   originalSeal,
+  photoSaid,
   printedDetails,
   privateSite,
   wasPublic,
@@ -33,11 +34,11 @@ import {
   receiptFor,
   textsIn,
 } from "./bars.ts";
-import { filingSeen, type Held, holdsDocument, statedTo } from "./held.ts";
+import { filingSeen, type Held, holdsDocument, publicSaid, statedTo } from "./held.ts";
 import { unknownFiling } from "./judge.ts";
 import { mustBeListed } from "./stands.ts";
 import { State } from "./state.ts";
-import { accept, refuse, textRefused } from "./values.ts";
+import { accept, placeRefused, refuse, textRefused } from "./values.ts";
 import { withdrawalOf, withdrawnOnce } from "./withdrawal.ts";
 
 // ---- weighing ----
@@ -211,14 +212,15 @@ function captureOf(state: State, ctx: CallContext, document: InformationId): Hel
   return files.find(({ path }) => path === capture) ?? null;
 }
 
-/** An address as an entry states it of a document that wasn't public and of which it leaves something out: of a link that
- *  opens the whole to whoever is given it, the site alone. */
+/** An address as an entry states it of a document of which it leaves something out, and that the record doesn't show to
+ *  have been public: of a link that opens the whole to whoever is given it, the site alone. */
 // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
 function withoutLink(address: string): string {
   const site = privateSite(address);
   return site === null ? address : `${site} (a private link, which isn't given here)`;
 }
-/** What goes of a document that nothing bars, as its entry states it; `null` where that can't be told after all. */
+/** What goes of a document that nothing bars, as its entry states it; `null` where that can't be told after all. `said`
+ *  is who said beside it that anybody can get it, by the filing or as the owner who brings it. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 // canon:yq4kcs — Only the submitter redacts its own material
 // canon:41fn5w — A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole
@@ -229,6 +231,7 @@ function goes(
   kind: C.FilingKind,
   document: InformationId,
   stated: string | null,
+  said: C.PublicBySaid | null,
 ): Goes | null {
   const { capturing, renditions } = state.given;
   const file = captureOf(state, ctx, document);
@@ -242,7 +245,13 @@ function goes(
   const sealed = another || (!carries && (seals || sealedInPublic(state, document, file.sha256)));
   const seal = sealed ? originalSeal(renditions, ctx, document) : null;
   if (seal !== null && !seal.ok) return null;
-  const origin = stated ?? (sealed && !wasPublic(renditions, document) ? withoutLink(address ?? "") : (address ?? ""));
+  // The record goes before any member's word, and a photo's own mark before the filing.
+  const known = carries && goesAsCarried(kind) ? photoSaid(renditions, document).publicBy : null;
+  const publicBy = known === null ? said : known.by === "member" ? { member: known.member, where: known.where } : null;
+  // That anybody can get it elsewhere opens no private link, but for the one that a member says is open to anybody.
+  const isSaidOpen = publicBy !== null && "address" in publicBy.where && publicBy.where.address === address;
+  const isOpen = isSaidOpen || wasPublic(renditions, document);
+  const origin = stated ?? (sealed && !isOpen ? withoutLink(address ?? "") : (address ?? ""));
   const captured: EntryCapture = {
     sha256: seal === null ? file.sha256 : seal.value.fingerprint,
     sealed,
@@ -254,7 +263,7 @@ function goes(
   };
   if (!carries) return { brings: document, captured, file: null };
   const { sha256, bytes } = instead?.copy ? { sha256: instead.copy.copy, bytes: instead.bytes } : file;
-  return { brings: document, captured, file: { sha256, bytes, ...cameHow(state, document) } };
+  return { brings: document, captured, file: { sha256, bytes, ...cameHow(state, document), publicBy } };
 }
 
 /** The answer: everything that stands in the way, or what goes. */
@@ -321,7 +330,9 @@ export const mayPublish: typeof C.mayPublish = (docket, ctx, given) => {
     const { document } = what;
     if (!holdsDocument(state, ctx, document)) return answer([{ bar: "document_gone" }], () => null);
     const origin = what.origin === null || textRefused("origin", what.origin) !== null ? null : what.origin;
-    const printed = printedBar(state, document, what.printed, copies);
+    const says = placeRefused(what.printed) === null ? what.printed : null;
+    const printed = printedBar(state, document, says, copies);
+    const said = says?.is === "public" ? { member: what.by, where: says.where } : null;
     const own = { case: what.case, document };
     const bars = [
       ...documentBars(state, ctx, own, document, knownOf(state, ctx, weighed, own)),
@@ -329,7 +340,7 @@ export const mayPublish: typeof C.mayPublish = (docket, ctx, given) => {
       ...(originMissing(state, document, origin) ? (["origin_missing"] as const) : []),
     ];
     const why = againstDocument(state, weighed, document, bars, false);
-    return answer(why, () => goes(state, ctx, weighed, "disclosure", document, origin));
+    return answer(why, () => goes(state, ctx, weighed, "disclosure", document, origin, said));
   }
 
   const held = filingSeen(state, ctx, what.filing);
@@ -351,7 +362,10 @@ export const mayPublish: typeof C.mayPublish = (docket, ctx, given) => {
   const says = statedTo(state, ctx, held);
   return answer(
     againstDocument(state, weighed, document, all, changed),
-    () => (says === null ? null : goes(state, ctx, weighed, held.kind, document, says.origin)),
+    () =>
+      says === null
+        ? null
+        : goes(state, ctx, weighed, held.kind, document, says.origin, publicSaid(state, ctx, held, says)),
     told,
   );
 };

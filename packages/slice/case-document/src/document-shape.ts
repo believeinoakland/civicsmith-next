@@ -2,6 +2,7 @@
 // method reads what is admitted here without checking it again.
 
 import { type ContentAddress, type Extent, readExtent } from "@civicsmith/found-passages";
+import type { ActNamed, Numbered, ThingNamed } from "@civicsmith/found-rule-questions";
 import {
   canonicalJson,
   type GradeLetter,
@@ -25,6 +26,7 @@ import {
 } from "@civicsmith/slice-basis";
 import {
   type AcceptedWork,
+  type ActKind,
   type AgainstOffice,
   type Attestation,
   type AttestationByDay,
@@ -82,6 +84,7 @@ import type {
   Acknowledgments,
   BiasManifest,
   CarriedSide,
+  CaseAct,
   CaseDetermination,
   CaseDocument,
   CaseFinding,
@@ -100,6 +103,7 @@ import type {
   NamedPerson,
   NormJudged,
   OpenedThinking,
+  PersonFact,
   PreviousEdition,
   RelatedWork,
   SaidAndShown,
@@ -506,13 +510,14 @@ const LEFT_OUT: Readonly<Record<LeftOutOfCopy, true>> = {
   notes: true,
   links: true,
   tracked_changes: true,
+  whole_cells: true,
   chart_values: true,
   fonts: true,
   hidden_words: true,
 };
 const travels: Shape<Travels> = tagged<Travels, "as">("as", {
   whole: object({ as: word("whole"), container: orNull(digest) }),
-  photo_copy: object({ as: word("photo_copy"), copy: digest, pixels: digest, covered: flag }),
+  photo_copy: object({ as: word("photo_copy"), copy: digest, pixels: orNull(digest), covered: flag }),
   cleaned_copy: object({ as: word("cleaned_copy"), copy: digest, nothingToClean: flag }),
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   covered_copy: object({
@@ -704,9 +709,24 @@ const determinedOn: Shape<DeterminedOn> = tagged<DeterminedOn, "from">("from", {
     publishedOn: orNull(day),
   }),
 });
+const numbers: Shape<readonly Numbered[]> = list(object<Numbered>({ scheme: text, value: text }));
+const thingNamed: Shape<ThingNamed> = object({ name: orNull(text), numbers });
+const actKind = oneOf<ActKind>({
+  ...{ meeting: true, vote: true, adoption: true, enactment: true, signing: true, award: true, payment: true },
+  ...{ transfer: true, filing: true, order: true, hearing: true, issuance: true, publication: true, statement: true },
+  ...{ communication: true, appointment: true, departure: true, inspection: true, discretion: true, waiver: true },
+  ...{ assessment: true, renewal: true, termination: true, expiry: true, other: true },
+});
+const actFields = { kind: orNull(actKind), days: orNull(object({ first: day, last: day })), rows: numbers };
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+const actNamed: Shape<ActNamed> = object<ActNamed>({
+  ...actFields,
+  ...{ office: thingNamed, concerned: list(thingNamed), parties: list(thingNamed) },
+  ...{ within: orNull(object(actFields)), settles: flag },
+});
 const determinationFields = {
   determination: id("DETR"),
-  act: object({ what: text, office: text, when: orNull(dateTime), actedBy: list(text) }),
+  act: object<CaseAct>({ what: text, named: actNamed, office: text, when: orNull(dateTime), actedBy: list(text) }),
   rests: list(determinedOn),
   cause,
   by: credit,
@@ -815,7 +835,7 @@ const contradiction: Shape<DisclosedContradiction> = tagged<DisclosedContradicti
   held_irreconcilable: object({ ...disclosed, standing: word("held_irreconcilable"), sides: bothSides }),
   not_shown: object({ ...disclosed, standing: word("not_shown"), sides: oneSide }),
 });
-const person: Shape<NamedPerson> = object({
+const personFields = {
   name: text,
   basis: oneOf<NamedPerson["basis"]>({
     act: true,
@@ -827,7 +847,14 @@ const person: Shape<NamedPerson> = object({
     private_party: true,
   }),
   cites: list(cite),
-});
+};
+const person = chosen<NamedPerson>((row) =>
+  has(row, "beside") ? object({ ...personFields, beside: text }) : (object(personFields) as Shape<NamedPerson>),
+);
+const personFact: Shape<PersonFact> = object({ fact: text, why: text, cites: list(cite) });
+/** What a case calls material of people: one that calls nothing so leaves it out. */
+const personFacts: Shape<readonly PersonFact[]> = (value, at) =>
+  Array.isArray(value) && value.length === 0 ? at : list(personFact)(value, at);
 const tie: Shape<TieAttestation> = object({ by: credit, at: moment, signs: flag, ties: list(text) });
 const PARTS: Readonly<Record<Extract<DraftablePart, string>, true>> = {
   title: true,
@@ -913,7 +940,7 @@ const caseId = id("CASE");
 
 // canon:fzgj82 — The case document states its identity, its findings and their roles, the bar, the exclusions and what was searched
 // canon:ta68p1 — A case document without its manifest block is refused
-const always: Fields<Omit<CaseDocument, "rulesLeftOut">> = {
+const always: Fields<Omit<CaseDocument, "rulesLeftOut" | "personFacts">> = {
   format: caseFormat,
   language: word("en"),
   method: object({
@@ -961,10 +988,12 @@ const always: Fields<Omit<CaseDocument, "rulesLeftOut">> = {
   comments: list(object({ by: reader, at: moment, text })),
   thinking: list(thinking),
 };
-const nothingLeftOut = object(always);
-const someLeftOut = object<CaseDocument>({ ...always, rulesLeftOut });
 const fields = chosen<CaseDocument>((row) =>
-  has(row, "rulesLeftOut") ? someLeftOut : (nothingLeftOut as Shape<CaseDocument>),
+  object({
+    ...always,
+    ...(has(row, "rulesLeftOut") ? { rulesLeftOut } : {}),
+    ...(has(row, "personFacts") ? { personFacts } : {}),
+  } as Fields<CaseDocument>),
 );
 
 /** Where a rule says what an edition read that isn't before this one, or `null`. */

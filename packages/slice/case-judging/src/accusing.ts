@@ -143,6 +143,25 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "contradictions[].publisherSays": "member",
   "contradictions[].sides[].says": "other",
   "determinations[].act.actedBy[]": "member",
+  "determinations[].act.named.concerned[].name": "member",
+  "determinations[].act.named.concerned[].numbers[].scheme": "other",
+  "determinations[].act.named.concerned[].numbers[].value": "other",
+  "determinations[].act.named.days.first": "other",
+  "determinations[].act.named.days.last": "other",
+  "determinations[].act.named.kind": "other",
+  "determinations[].act.named.office.name": "member",
+  "determinations[].act.named.office.numbers[].scheme": "other",
+  "determinations[].act.named.office.numbers[].value": "other",
+  "determinations[].act.named.parties[].name": "member",
+  "determinations[].act.named.parties[].numbers[].scheme": "other",
+  "determinations[].act.named.parties[].numbers[].value": "other",
+  "determinations[].act.named.rows[].scheme": "other",
+  "determinations[].act.named.rows[].value": "other",
+  "determinations[].act.named.within.days.first": "other",
+  "determinations[].act.named.within.days.last": "other",
+  "determinations[].act.named.within.kind": "other",
+  "determinations[].act.named.within.rows[].scheme": "other",
+  "determinations[].act.named.within.rows[].value": "other",
   "determinations[].act.office": "member",
   "determinations[].act.what": "member",
   "determinations[].cause.says": "member",
@@ -279,7 +298,10 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "materials[].travels.howToRead": "member",
   "outcomes[].on": "other",
   "outcomes[].says": "member",
+  "people[].beside": "member",
   "people[].name": "other",
+  "personFacts[].fact": "member",
+  "personFacts[].why": "member",
   "previous.findings[].claim": "other",
   "previous.title": "other",
   "relatedWork[].address": "other",
@@ -309,6 +331,10 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "timeline.weDid[].what": "member",
   title: "member",
 };
+const MEMBERS: ReadonlySet<string> = new Set(
+  Object.entries(WHOSE).flatMap(([path, whose]) => (whose === "member" ? [path.replaceAll("[]", "")] : [])),
+);
+export const isMembersText = (path: readonly string[]): boolean => MEMBERS.has(path.join("."));
 
 // ---- the words of a text that accuse ----
 

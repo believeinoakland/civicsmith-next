@@ -3,7 +3,7 @@ import { recordGiver, sourcesOf } from "@civicsmith/intake-sources";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { fileToDocket, type HomeDetailsPrinted, readFiling } from "@civicsmith/slice-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { bytesOf, DUES } from "@civicsmith/world-docket";
+import { actor, bytesOf, DUES } from "@civicsmith/world-docket";
 import { fileOf, MINUTES, published } from "@civicsmith/world-docket/cases";
 import { prepareEntry } from "../../contract.ts";
 import {
@@ -136,6 +136,21 @@ export const Cases = casesObject({
       code: "text_malformed",
       tells: [["field", "origin"]],
     });
+    // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+    const where = { office: "The clerk's counter" };
+    assert.deepEqual(
+      await unprepared(w, disclosing(of, document, null, { is: "public", where: { address: "there" } })),
+      {
+        code: "text_malformed",
+        tells: [["field", "public_at"]],
+      },
+    );
+    const open = await prepared(w, disclosing(of, document, null, { is: "public", where }));
+    assert.deepEqual(
+      open.told.copy?.publicBy,
+      { member: actor("bo"), where },
+      "who said it is told before it is signed",
+    );
     const person = await w.entity("person", "Pat Quillfeather");
     const { told: named } = await prepared(w, disclosing(of, document, "a letter from Pat Quillfeather"));
     assert.deepEqual(

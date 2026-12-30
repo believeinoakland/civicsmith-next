@@ -46,6 +46,7 @@ export const place = either(
   record({ at: word("acknowledgment"), by: either(record({ member: text }), record({ grant: text })), when: text }),
   record({ at: word("recipient"), grant: text }),
   record({ at: word("proposal"), proposal: text }),
+  record({ at: word("proposals_of_gone") }),
   record({ at: word("part"), part }),
   record({ at: word("kept_version"), version: text }),
 );

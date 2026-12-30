@@ -25,6 +25,7 @@ import { ruleKey, sideKey } from "./conflicts.ts";
 import { type EntryOf, type FeedName, type Heads, type Kept, lastAct, readOn, slotMoved } from "./feeds.ts";
 import { foresee } from "./foreseen.ts";
 import { groundsMark } from "./grounds.ts";
+import { contactsObserved, contactsTold, factStood } from "./person-facts.ts";
 import { type Pins, pinsOf } from "./pins.ts";
 import { isLimited, maySeeAll, versionHeld } from "./seen.ts";
 import { acknowledgedAct } from "./standing.ts";
@@ -368,6 +369,7 @@ const ACKNOWLEDGED_AS = {
   conflict: ["contradiction_undisclosed", "conflict_moved"],
   self_attested: ["self_attested_misstated", "check_fails"],
   own_matter: ["person_without_basis", "check_fails"],
+  person_facts: ["person_fact_unsaid", "check_fails"],
 } as const satisfies Readonly<Record<string, readonly [Checked, MovedCause]>>;
 
 /** What owners acknowledged since, in the place of an act the case quotes; and each act it quotes whose words went. */
@@ -396,7 +398,7 @@ type OfSlots = Pick<Heads, "outward_acts" | "determinations">;
 function slotsMoved(
   looking: Looking,
   state: State,
-  { pins, draft }: Looked,
+  { pins, draft, document }: Looked,
   from: OfSlots,
   within?: CallContext,
 ): OfSlots {
@@ -411,6 +413,12 @@ function slotsMoved(
     ...pins.causes.map((determination) => ({ determination: determination as Id<string> })),
     ...pins.carried.map((carried) => ({ carried })),
   ];
+  // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+  const acts = (document.determinations ?? []).flatMap(({ determination, act }) =>
+    pins.actsBy
+      .filter((one) => one.determination === determination)
+      .map(({ zone, fitted }) => ({ determination, told: act.named, zone, fitted })),
+  );
   const told = (was: string | null, moved: (after: string | null) => C.SlotMoved, onMove: () => void) => {
     const one = slotMoved(() => moved(was));
     if (one === null || was === null) looking.untold = true;
@@ -428,7 +436,7 @@ function slotsMoved(
     ),
     determinations: told(
       from.determinations,
-      (was) => state.determinations?.movedAfter(project, { ...asked, words }, was, within) ?? null,
+      (was) => state.determinations?.movedAfter(project, { ...asked, words, acts }, was, within) ?? null,
       () => looking.move("determination_misstated", "determination_changed"),
     ),
   };
@@ -554,9 +562,26 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null, withi
   const held = looking.ask(() => draftHeld(given.caseDrafts, project, draft.draft), null);
   if (held === null) looking.untold = true;
   else {
-    const people = (held.parts.people.words ?? []).map((one) => ({ key: one.key, stood: personStood(one) }));
+    const people = [
+      ...(held.parts.people.words ?? []).map((one) => ({ key: one.key as string, stood: personStood(one) })),
+      ...(held.parts.person_facts.words ?? []).map(factStood),
+    ];
     for (const found of peopleMoved(pins.people, people, document))
       looking.move("person_without_basis", "check_fails", found);
+    // One that a member takes off the list of offices is held to be somebody's own again.
+    const offices = held.parts.offices.words ?? [];
+    const observed = document.materials.flatMap(({ is, document: id, sha256: stated, travels }) =>
+      is === "observation" && travels.as !== "fingerprint" ? [{ id, stated }] : [],
+    );
+    const contacts = [
+      ...looking.ask(() => contactsTold(given.jurisdiction().view, document, offices), []),
+      ...looking.ask(() => contactsObserved(state, given.whole(), observed, offices), []),
+    ];
+    for (const found of contacts) {
+      // One that is gone is told of by the feed of observations.
+      if (found.isUnmade === true) looking.untold ||= !looking.expunged;
+      else looking.move("home_detail_told", "check_fails", found);
+    }
   }
   // The names the record holds of a person may be kept since, and so may that this is a member's own matter.
   const judging = { state, ctx: given.whole(), project, document };

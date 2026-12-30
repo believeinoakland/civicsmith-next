@@ -11,7 +11,7 @@ import { editionAsSigned, editionsNaming } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { type Held, heldBy, isOpen, lastingOf, unended } from "./held.ts";
 import { positionIn, State } from "./state.ts";
-import { ENDED, EXPUNGED, PREPARED } from "./tables.ts";
+import { AGREEMENT, ENDED, EXPUNGED, PREPARED } from "./tables.ts";
 import { fromJson, limitOf, text } from "./values.ts";
 import { toldOf } from "./voiding.ts";
 
@@ -152,7 +152,7 @@ export const preparationsWorkedAfter: typeof C.preparationsWorkedAfter = (prepar
   const worked = State.of(preparing)
     .rows(
       project,
-      sql`SELECT position, preparation, at FROM (SELECT act AS position, preparation, named_at AS at FROM ${PREPARED} WHERE project = ${project} AND act > ${from} UNION ALL SELECT act, preparation, at FROM ${ENDED} WHERE project = ${project} AND act > ${from} AND instr(causes, '"ended"') > 0 UNION ALL SELECT position, preparation, at FROM ${EXPUNGED} WHERE project = ${project} AND position > ${from}) ORDER BY position LIMIT ${limitOf(limit, CASE_PREPARATION_PAGE_MAX)}`,
+      sql`SELECT position, preparation, at FROM (SELECT act AS position, preparation, named_at AS at FROM ${PREPARED} WHERE project = ${project} AND act > ${from} UNION ALL SELECT act, preparation, at FROM ${ENDED} WHERE project = ${project} AND act > ${from} AND instr(causes, '"ended"') > 0 UNION ALL SELECT act, preparation, at FROM ${AGREEMENT} WHERE project = ${project} AND act > ${from} UNION ALL SELECT position, preparation, at FROM ${EXPUNGED} WHERE project = ${project} AND position > ${from}) ORDER BY position LIMIT ${limitOf(limit, CASE_PREPARATION_PAGE_MAX)}`,
     )
     .map((row) => ({
       position: Number(row.position) as C.PreparationPosition,

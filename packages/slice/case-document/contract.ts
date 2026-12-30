@@ -19,7 +19,7 @@ import type {
 } from "@civicsmith/found-calc";
 import type { DateTime, Weekday } from "@civicsmith/found-civil-time";
 import type { EnvelopeItem, Extent } from "@civicsmith/found-passages";
-import type { ListPart, OutcomeKind, QuestionRead, ReadThrough } from "@civicsmith/found-rule-questions";
+import type { ActNamed, ListPart, OutcomeKind, QuestionRead, ReadThrough } from "@civicsmith/found-rule-questions";
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { Id, JsonValue, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
 import type {
@@ -352,8 +352,25 @@ export type DeterminedOn =
       readonly publishedOn: CaseDay | null;
     };
 
+/** An act as a case tells it: `what` Civicsmith calls it, which is `actCalled` of `slice/case-facts` of `named`; the
+ *  office judged, by the name that `named` has of it; `when` it was, as its event gives that, `null` where that is
+ *  undetermined, or the outcome goes by other days; and who decided, signed or carried it out. `named` has every detail
+ *  as data: what it concerned, the other parties, the larger event and their published numbers, by which another team's
+ *  copy, or a stranger, tells whether two cases speak of one act (`isSameAct` of `found/rule-questions`). Each detail is
+ *  there only where a document that states it goes with the case; a person is there without a name or a number; and no
+ *  id of the team's own record is. The checker makes the words again (`act_words_differ` of `tool/case-checker`). */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+// canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
+export type CaseAct = {
+  readonly what: string;
+  readonly named: ActNamed;
+  readonly office: string;
+  readonly when: DateTime | null;
+  readonly actedBy: readonly string[];
+};
+
 /** What the evidence shows of one act of an office, as it stands when the case is prepared: the determination's id; the
- *  act, in words, the office, when the act was, `null` where that is undetermined, and those who decided, signed or
+ *  act, in words and as data (`CaseAct`), the office, when the act was, `null` where that is undetermined, and those who decided, signed or
  *  carried it out, by name, beside the office and never in its place; the findings it rests on; each rule set beside
  *  the act, with what Civicsmith states of it; why the act fell short, or that the cause is not established, and what
  *  came of it, `null` where that is not stated, both a member's words with what shows them and stated only where a rule
@@ -371,12 +388,7 @@ export type DeterminedOn =
 // canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
 export type CaseDetermination = {
   readonly determination: Id<"DETR">;
-  readonly act: {
-    readonly what: string;
-    readonly office: string;
-    readonly when: DateTime | null;
-    readonly actedBy: readonly string[];
-  };
+  readonly act: CaseAct;
   readonly rests: readonly DeterminedOn[];
   readonly norms: readonly NormJudged[];
   readonly rules?: readonly CaseRule[];
@@ -605,14 +617,23 @@ export type DisclosedContradiction = {
 export type CarriedSide = { readonly at: Cite; readonly says: string };
 
 /** A person the case names, and the recorded basis for naming them: a documented act, position, tie or interest that
- *  bears on a finding; consent; prior publication; or that they are named as a private party. */
+ *  bears on a finding; consent; prior publication; or that they are named as a private party. `beside` is why the case's
+ *  owners name them beside their race, ethnicity, sex, age or the like, and is left out where the case doesn't. */
 // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
 // canon:q9592d — A person outside any official, professional or public role is identified only where their documented act, tie or interest bears on the finding
+// canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
 export type NamedPerson = {
   readonly name: string;
   readonly basis: "act" | "position" | "tie" | "interest" | "consent" | "already_public" | "private_party";
+  readonly beside?: string;
   readonly cites: readonly Cite[];
 };
+
+/** A fact about people, such as their race or their age, that the case gives since it is material to it: which, in the
+ *  words of the member who says so; why; and in `cites` the findings it is material to, one at least, with the
+ *  calculations that go by it. */
+// canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+export type PersonFact = { readonly fact: string; readonly why: string; readonly cites: readonly Cite[] };
 
 /** What one member attests of their own ties before the case is signed: that none is undeclared, one to a vendor in the
  *  case's money facts included, when, and each tie they disclose, in their words. `signs` says whether they are a
@@ -767,6 +788,9 @@ export type CaseDocument = {
   // canon:g2hjvc — The disclosure reaches one level, and says so
   readonly contradictions: readonly DisclosedContradiction[];
   readonly people: readonly NamedPerson[];
+  /** Left out where no member said of any such fact that it is material: then the case means to give none. That its words
+   *  give no other is for a reader to see. */
+  readonly personFacts?: readonly PersonFact[];
   readonly ties: readonly TieAttestation[];
   /** Reviewers' comments the publisher chose to include. */
   // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
@@ -847,7 +871,7 @@ export type CaseTooLarge = "case_too_large";
  *  material, calculation or bias statement of one list, and the edition of another team's work where the leg that rests
  *  on it names another. So is a determination with both `norms` and `rules`, or with `rules` and no `effect`, and
  *  `rows` beside an outcome, a reason of `WhyUntold` or words not given, `words_unread` beside words or a passage
- *  that holds them, `rulesLeftOut` that names nothing and says of nothing else, and `before` beside a rule without an outcome, with the outcome that the
+ *  that holds them, `rulesLeftOut` that names nothing and says of nothing else, `personFacts` that hold none, and `before` beside a rule without an outcome, with the outcome that the
  *  rule has now, or of an edition that isn't before this one. The path is the names from the document down, joined by periods, a place
  *  in a list in brackets, from zero, as in `findings[0].claim`. */
 export type CaseMalformed = "case_malformed";
@@ -1204,6 +1228,10 @@ export type FixedLabel =
   | "passage"
   | "passage_no_chain"
   | "person"
+  | "person_beside"
+  | "matters_to"
+  | "person_fact"
+  | "person_facts"
   | "place_area"
   | "place_cell"
   | "place_document"
@@ -1351,6 +1379,7 @@ export type FixedWordKey =
   // canon:16nmcn — Determination
   | "determination.no_strength"
   | "determination.act"
+  | "determination.act_more"
   | "determination.acted_by"
   | `determination.on.${DeterminedOn["from"]}`
   | "determination.its_claim"
@@ -1577,6 +1606,7 @@ export type FixedWordKey =
   | "workbook.nothing_to_clean"
   // canon:fdjans — A published rendering that is an image is verified by its pixels
   | "photo.file_bytes_only"
+  | "photo.by_its_file"
   // canon:50fjkk — Opened to the public, a hidden project's thinking crosses with the signed case, labeled as thinking and never relied on
   | "thinking.never_relied_on"
   // canon:kz6rn4 — The disclosure is stated and attributed

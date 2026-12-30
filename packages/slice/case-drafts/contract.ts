@@ -86,9 +86,9 @@ import type {
   Acceptance,
   DraftMark,
   OpenProposal,
-  OpenProposalsAsked,
   ProposalHeld,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   SettingAside,
   WorkHold,
@@ -241,7 +241,7 @@ export type DraftAside = "draft_aside";
  *  that can be kept as it stands: it holds a control character, or it names a person, or whom the case is addressed to,
  *  who may be one, and holds a telephone number or a street address, by `found/jurisdictions`' `contactFinder`. It is
  *  never cut (rule: what a refusal tells). */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export type TextMalformed = "text_malformed";
 
 /** A list holds more than its bound in `DRAFT_LIMITS`, or the same thing twice; or the draft would be longer than a
@@ -429,12 +429,30 @@ export type DraftDisclosure = {
 };
 
 /** Why the case names a person: who, the recorded basis, and what bears it out. Whether the basis holds is judged as
- *  the case is composed. */
+ *  the case is composed. `beside` says why the case names a private person beside their race, ethnicity, sex, age or the
+ *  like, `null` where nobody said: an owner alone writes it, and it is of the person as the entry then names them, so a
+ *  write by anybody else that gives another reason, or another name or basis to an entry that has one, is
+ *  `NotAnOwner`. */
 // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
+// canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
 export type DraftPerson = {
   readonly key: EntryKey;
   readonly name: string;
   readonly basis: NamedPerson["basis"];
+  readonly beside: string | null;
+  readonly cites: readonly (DraftCite | Unseen)[];
+};
+
+/** A fact about people that this case may tell, since it is material to it: `fact` in the member's own words on one line,
+ *  one fact an entry ("race"); why, never blank; and in `cites` the findings it is material to, one at least, and the
+ *  calculations that go by it. What stands here is material and whatever doesn't is not: nothing written, and an empty
+ *  list, say that nothing is. The same fact twice is `TooMany`, however it is spelled in capitals, and one that names no
+ *  finding is `TextMalformed`. No machine drafts it, and a next edition begins without it. */
+// canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+export type DraftFact = {
+  readonly key: EntryKey;
+  readonly fact: string;
+  readonly why: string;
   readonly cites: readonly (DraftCite | Unseen)[];
 };
 
@@ -451,14 +469,15 @@ export type CommentUnknown = "comment_unknown";
  *    states no rule, which it may.
  *  - `comments` are the reviewers' comments the case is to carry, by id. A comment not here does not travel.
  *  - `offices` are telephone numbers and street addresses in the draft's words that are an office's, an organization's
- *    or a place's, and nobody's own or their home's, by the word of whoever writes this part; each as it is written
- *    there. A reader outside is shown these, and no other number or address (`WordsCovered` of `slice/review-copies`).
- *    No case states this part. */
+ *    or a place's, or none at all, as a case's number that only reads as one, and nobody's own or their home's, by the
+ *    word of whoever writes this part; each as it is written there. A reader outside is shown these, and no other number or address (`WordsCovered` of `slice/review-copies`);
+ *    and a case whose own words hold another isn't signed. No case states this part.
+ *  - `person_facts` are the facts about people that the case gives. */
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 // canon:586dnd — A case is addressed to someone, for something; a finding to no one
 // canon:2cw2bn — Every published work product carries the standard metadata
 // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 // canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
 export type DraftWords = {
   readonly title: string | null;
@@ -470,6 +489,7 @@ export type DraftWords = {
   readonly left_out: LeftOut | null;
   readonly disclosures: readonly DraftDisclosure[] | null;
   readonly people: readonly DraftPerson[] | null;
+  readonly person_facts: readonly DraftFact[] | null;
   readonly related_work: readonly RelatedWork[] | null;
   readonly comments: readonly CommentId[] | null;
   readonly offices: readonly string[] | null;
@@ -505,6 +525,15 @@ export type DraftWordsAsked = {
         readonly key: string | null;
         readonly name: string;
         readonly basis: NamedPerson["basis"];
+        readonly beside: string | null;
+        readonly cites: DraftSentenceAsked["cites"];
+      }[]
+    | null;
+  readonly person_facts:
+    | readonly {
+        readonly key: string | null;
+        readonly fact: string;
+        readonly why: string;
         readonly cites: DraftSentenceAsked["cites"];
       }[]
     | null;
@@ -535,8 +564,8 @@ export type Began =
   | { readonly edition: EditionRef; readonly edited: boolean };
 
 /** The parts in which a machine's draft may stand. The rest are a member's own from the first word: what was left out,
- *  the acknowledgment of bias, why this subject, words on what is disclosed, and why a person is named, each a
- *  statement or a reason somebody stands behind; and the choices. */
+ *  the acknowledgment of bias, why this subject, words on what is disclosed, why a person is named, and why a fact
+ *  about people is material, each a statement or a reason somebody stands behind; and the choices. */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 // canon:581nzs — The assistant may draft the case's account and its drafting part's texts as labeled proposals, but never a member's reason
 // canon:dfk3b4 — Whether a draft is a justification is decided by the field it is for, not by the kind of draft
@@ -935,22 +964,25 @@ export const askForDrafting: Op<
   "authored"
 > = askForDraftingImpl;
 
-/** Takes a project and what `kernel/work` asks of such a read, and answers the proposals no member has decided on, the
- *  oldest first. One that cites what the caller may not see is left out. */
+/** Takes a project and what `kernel/work` asks of such a read, and answers the proposals no member has decided on, or
+ *  with `aside` those set aside, the oldest first; by `about`, none unless it names this project. One that cites what
+ *  the caller may not see is left out, and one whose words were expunged. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export const openDraftings: Op<
-  OpenProposalsAsked & { readonly project: string },
+  ProposalsAsked & { readonly project: string },
   readonly OpenProposal<Drafting>[],
   ArgumentsMalformed | ProjectUnknown,
   "look"
 > = openDraftingsImpl;
 
-/** No open proposal of that id is in the project, or the caller may not see all it names; or it is `flags`, which a
- *  member answers by changing the sentence. */
+/** No proposal of that id is in the project; it is taken up, or set aside where the act is to set it aside, or its words
+ *  were expunged; or the caller may not see all it names; or, to be taken up, it is `flags`, which a member answers by
+ *  changing the sentence. */
 export type DraftingUnknown = "drafting_unknown";
 
-/** Takes a proposal of words, how it is taken up and the stamp of the part it is for, and writes that part: as
+/** Takes a proposal of words, set aside or not, how it is taken up and the stamp of the part it is for, and writes that part: as
  *  proposed, edited, or in the member's own words in its place. The part is this member's from then on. Where the
  *  proposal was machine work, the part keeps that it began as a machine's draft and whether it was edited, save where
  *  they wrote their own; words sent as their own in which any sentence is one the machine proposed, word for word, keep
@@ -976,7 +1008,8 @@ export const takeUpDrafting: Op<
   "authored"
 > = takeUpDraftingImpl;
 
-/** Takes a proposal, flags included, and why or `null`, and sets it aside for good. Rung: terminal. */
+/** Takes a proposal, flags included, and why or `null`, and sets it aside: it is open no more, and stands
+ *  apart with who set it aside, when and why, until a member takes it up. Rung: reversible. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const setDraftingAside: Op<
   SettingAside & { readonly project: string },
@@ -1117,7 +1150,10 @@ export type LinksEnd =
  *  - `comments`: of each id given, whether it is of a comment on this draft that still has its words. What isn't is
  *    `comment_unknown`.
  *  - `sees`: of each cite, whether this caller may see what it names, `false` where it names nothing or that can't be
- *    told. A question, a level, an exclusion and the edition before are judged here and never asked. */
+ *    told. A question, a level, an exclusion and the edition before are judged here and never asked.
+ *  - `gone`: of each cite, a question's too, whether it is known that nobody at all may see what it names any more, as
+ *    where that was removed, or is a bias statement in force no longer; `false` where somebody may, and where that can't
+ *    be told. It asks no caller. A keeper that can't tell leaves it out, and then nothing is taken for gone. */
 // canon:fef1ad — The outside reviewer
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -1130,6 +1166,7 @@ export type CopyKeeper = {
   readonly endLinks: (tx: Transaction, of: DraftAt, how: LinksEnd) => number;
   readonly comments: (of: DraftAt, asked: readonly string[]) => readonly boolean[];
   readonly sees: (ctx: CallContext, project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];
+  readonly gone?: (project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];
 };
 
 /** The keeper of copies is registered already. */
@@ -1240,12 +1277,14 @@ export type NothingThere = "nothing_there";
  *  litigation hold covers the case, and the version kept is then named by itself (rule: what a refusal tells). */
 export type ChangedFirst = "changed_first";
 
-/** A place in a draft whose words may go in an expunging: a proposal, open or decided; one of its parts, once a case
- *  was published from it, with every version kept of that part; or one version kept under a litigation hold, by its
- *  stamp. */
+/** A place in a draft whose words may go in an expunging: a proposal, open or decided; every proposal for the draft,
+ *  open or decided, that names something since gone (`proposals_of_gone`, `CopyKeeper.gone`), which no read shows to
+ *  anybody and whose ids nobody need know; one of its parts, once a case was published from it, with every version kept
+ *  of that part; or one version kept under a litigation hold, by its stamp. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type WordsPlace =
   | { readonly at: "proposal"; readonly proposal: string }
+  | { readonly at: "proposals_of_gone" }
   | { readonly at: "part"; readonly part: DraftPart }
   | { readonly at: "kept_version"; readonly version: string };
 
@@ -1254,8 +1293,10 @@ export type WordsPlace =
  *  check answered (`askHold` of `kernel/store`); and removes for good what stands there, leaving tombstones and, at a
  *  part, that it was done (`PartShown.removed`); or refuses, `place` telling which of the places given, from 0. With
  *  the account go the flags on its sentences, open and decided. A proposal that names what the caller may not see is as
- *  one not there. Where a part goes, the copy is dated by it, as a change of words; else the caller says what changed
- *  (`copyJoined`). Whether the member may expunge and whether the ground is complete and listed, the caller judges
+ *  one not there, by its id, whether that is hidden from them or gone. Of `proposals_of_gone` go those alone of which
+ *  the caller may see all that isn't gone (`CopyKeeper.gone`): one that names a hidden thing too stays, untold, for
+ *  somebody who may see that; and where none goes there is nothing there. Where a part goes, the copy is dated by it, as
+ *  a change of words; else the caller says what changed (`copyJoined`). Whether the member may expunge and whether the ground is complete and listed, the caller judges
  *  first, and the caller takes the evidence away, which `CopyKeeper` is not asked to do from here. A throw or a refusal
  *  undoes the whole act. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -1278,7 +1319,7 @@ export const takeOutWords: (
 /** Takes the handle, a text and what it is, and returns it as it is kept, without the space around it, or refuses it as
  *  a draft's own are (`TextMalformed`): `name` is a person's, on one line and with no telephone number or street
  *  address; `words` are what somebody says, a comment or a reason, within `DRAFT_LIMITS.comment`. It keeps nothing. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const textKept: (
   drafts: CaseDrafts,
   text: string,

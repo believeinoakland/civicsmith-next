@@ -49,6 +49,7 @@
 // document states. They may read, comment, and acknowledge the statement of what was left out, while the link is live.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
+import type { View } from "@civicsmith/found-jurisdictions";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { ArrivalBounds, Inbox, InboxId, Removed } from "@civicsmith/intake-inbox";
 import type { Sources } from "@civicsmith/intake-sources";
@@ -96,6 +97,7 @@ import type {
   DisclosedContradiction,
   FindingRole,
   MachineDraft,
+  PersonFact,
   RelatedWork,
   RulesLeftOut,
   StatementKind,
@@ -135,7 +137,7 @@ import type { Inquiries } from "@civicsmith/slice-inquiry";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import type { InBandStamp, PublicRead } from "@civicsmith/slice-public-read";
 import type { EditionRefusal, Publication } from "@civicsmith/slice-publication";
-import { COVER_MARK as COVER_MARKImpl } from "./src/cover.ts";
+import { COVER_MARK as COVER_MARKImpl, contactsOutside as contactsOutsideImpl } from "./src/cover.ts";
 import {
   acknowledgeStatement as acknowledgeStatementImpl,
   commentOnDraft as commentOnDraftImpl,
@@ -367,7 +369,8 @@ export type CopyMaterial = Material extends infer One
 
 /** The evidence of a case as a publication would state it, but for what a contradiction or a withheld source may still
  *  lack, and the parts that could not be composed, each `null` and named in `undrawn`, since some may be `null` in a case
- *  too. `rulesLeftOut` is no part of its own: it is there only where `determinations` is drawn and something was left out. */
+ *  too. `rulesLeftOut` is no part of its own: it is there only where `determinations` is drawn and something was left out;
+ *  nor is `personFacts`, which goes with `people`, and is there only where the draft calls such a fact material. */
 // canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
 export type CopyEvidence = {
   readonly facts: {
@@ -381,6 +384,8 @@ export type CopyEvidence = {
   } & {
     // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
     readonly rulesLeftOut?: AsData<RulesLeftOut> | null;
+    // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+    readonly personFacts?: AsData<readonly PersonFact[]> | null;
   };
   readonly undrawn: readonly EvidencePart[];
 };
@@ -439,13 +444,20 @@ export const COVER_MARK: "▮▮▮" = COVER_MARKImpl;
  *  alone is covered. `not_shown`: the sentence cites something that may not be shown now, or of which that can't be
  *  told, and no more is said. The last covers the text whole. A member rewords it, takes the cite out, or writes
  *  `offices`. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 // canon:fef1ad — The outside reviewer
 export type WordsCovered = {
   readonly part: DraftPart;
   readonly place: { readonly sentence: number } | { readonly entry: number | null; readonly field: string } | null;
   readonly why: "contact" | "not_shown";
 };
+
+/** Takes a team's view and a draft's `offices`, and returns what takes a text and returns each telephone number and street
+ *  address in it that none of the offices holds whole, as it is written there and in its order: what is `contact`
+ *  above. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export const contactsOutside: (view: View, offices: readonly string[]) => (text: string) => readonly string[] =
+  contactsOutsideImpl;
 
 /** A sentence as a copy shows it: its words, how it is stated, whether it carries framing under a declared bias, and
  *  what it cites, by the places of the evidence beside it, `null` for a cite that names nothing there. */
@@ -965,7 +977,8 @@ export const recordReading: Op<
 
 /** Something held here that no other act takes away: a comment's words; an acknowledgment's words, by its member or its
  *  grant and when it was made; a reader's name, wherever it stands; or one of the draft's own (`WordsPlace`): a
- *  proposal, a version kept under a litigation hold, or, once a case was published from it, a part. */
+ *  proposal, every proposal that names something since gone, a version kept under a litigation hold, or, once a case was
+ *  published from it, a part. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type ExpungedPlace =
   | { readonly at: "comment"; readonly comment: string }
@@ -1132,6 +1145,9 @@ export type ComposeRefused = "not_composed" | "composed_too_large";
  *  - `sees` takes a context, a project and cites, and answers for each whether that caller may see what it names,
  *    `false` for one that names nothing. Questions, levels, exclusions and the edition before are judged by
  *    `slice/case-drafts` and never asked.
+ *  - `gone` takes a project and cites, questions among them, and answers for each whether it is known that nobody at all
+ *    may see what it names any more, as where that was removed; `false` where somebody may, and where it cannot tell. It
+ *    asks no caller. By it a proposal that names such a thing is taken out (`WordsPlace` of `slice/case-drafts`).
  *  - `mayShow` takes a project and cites of any kind but an exclusion and the edition before, which this package
  *    judges, and answers for each whether what it names, and what that rests on, may be shown now to a reader
  *    outside: a finding or a leg by all it rests on. What was removed, destroyed or taken out of use, limited to
@@ -1139,7 +1155,7 @@ export type ComposeRefused = "not_composed" | "composed_too_large";
  *    covered. It asks no caller and waits for nothing. `false` where it cannot tell, and so is a throw. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 // canon:fef1ad — The outside reviewer
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
@@ -1148,6 +1164,7 @@ export type DraftComposer = {
   readonly compose: (ctx: CallContext, draft: DraftWhole) => Promise<Outcome<Composed, ComposeRefused>>;
   readonly stands: (rests: JsonValue) => boolean;
   readonly sees: (ctx: CallContext, project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];
+  readonly gone: (project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];
   readonly mayShow: (project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];
 };
 

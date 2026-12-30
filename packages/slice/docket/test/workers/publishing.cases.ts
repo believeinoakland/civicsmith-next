@@ -20,6 +20,7 @@ import { actor, bytesOf, type CallerName, DUES, TIPS, value } from "@civicsmith/
 import { held } from "@civicsmith/world-published/publishers";
 import {
   arrivalsToName,
+  type FilingStated,
   filingsFitting,
   type MayPublish,
   mayPublish,
@@ -48,6 +49,14 @@ const whyNot = (answer: MayPublish): readonly string[] =>
     : answer.why.map((one) => ("bar" in one ? one.bar : "unlawful" in one ? "unlawful" : "weigh_again")).sort();
 type Goes = Extract<MayPublish, { readonly may: true }>;
 const goes = (answer: MayPublish): Goes => (answer.may ? answer : assert.fail(JSON.stringify(answer.why)));
+
+/** A photo that says who made it. */
+const SIGN = Uint8Array.from(
+  atob(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACnRFWHRBdXRob3IAQW5u98X+7wAAAA1JREFUeNpjZPjPUA8AA4YBgFo0fWsAAAAASUVORK5CYII=",
+  ),
+  (one) => one.charCodeAt(0),
+);
 
 export const Cases = casesObject({
   // canon:8ghvb1 — Undetermined is a first-class answer
@@ -226,7 +235,7 @@ export const Cases = casesObject({
           archived: null,
           carried: true,
         },
-        file: { sha256: digest, bytes, signedIn: false, supplied: true },
+        file: { sha256: digest, bytes, signedIn: false, supplied: true, publicBy: null },
         senderUntold: true,
         withdrawnOnce: false,
         withdrawn: null,
@@ -239,25 +248,26 @@ export const Cases = casesObject({
       const { filing: statement } = await w.file(w.states("statement"), w.on(page.document));
       const said = goes(await judge(w, { filing: statement, as: "whole" }));
       assert.equal(said.captured?.origin, `https://city.example.org/page-${page.sha256}`);
-      assert.deepEqual(said.file, { sha256: page.sha256, bytes: page.bytes, signedIn: false, supplied: false });
+      assert.deepEqual(said.file, {
+        sha256: page.sha256,
+        bytes: page.bytes,
+        signedIn: false,
+        supplied: false,
+        publicBy: null,
+      });
 
-      // Of a photo its copy goes, under a fingerprint by which the photo can't be found.
-      const PHOTO = Uint8Array.from(
-        atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="),
-        (one) => one.charCodeAt(0),
-      );
-      w.pages.set("https://city.example.org/sign.png", { type: "image/png", body: PHOTO });
+      // Of a photo that says who made it its copy goes, under a fingerprint by which the photo can't be found.
+      w.pages.set("https://city.example.org/sign.png", { type: "image/png", body: SIGN });
       const photo = await w.fetchedAt("https://city.example.org/sign.png");
-      const owners = { document: photo, case: w.edition.case, origin: null, printed: none };
-      assert.deepEqual(whyNot(await judge(w, owners)), ["photo_unchecked"]);
-      await w.done("ann", markPhoto, { document: photo, areas: [] });
+      const owners = { document: photo, case: w.edition.case, by: actor("bo"), origin: null, printed: none };
+      // It was public, so nobody has to look at it.
       await w.pass(1000);
       const pictured = goes(await judge(w, owners));
       const shows = await w.done("ann", originalShown, { document: photo });
       const { captured, file } = pictured;
       assert.ok(captured?.copy?.as === "photo_copy" && file !== null);
       assert.deepEqual([captured.sealed, captured.sha256, captured.carried], [true, shows.fingerprint, true]);
-      assert.deepEqual([file.sha256, file.sha256 === sha256(PHOTO)], [captured.copy.copy, false]);
+      assert.deepEqual([file.sha256, file.sha256 === sha256(SIGN)], [captured.copy.copy, false]);
 
       // Of a reaction nothing goes; one that wasn't public and tells of a person, or may, is named by a sealed fingerprint
       // alone, and by no link that opens it.
@@ -321,7 +331,13 @@ export const Cases = casesObject({
         await weighing(w, { filing: other, as: "receipt" }),
       ];
       const page = await w.fetched("stake", w.letter());
-      const owners = await weighing(w, { document: page, case: w.edition.case, origin: null, printed: none });
+      const owners = await weighing(w, {
+        document: page,
+        case: w.edition.case,
+        by: actor("bo"),
+        origin: null,
+        printed: none,
+      });
       const now = async () => [
         ...[whole, receipt, owners].map(async (one) => whyNot(await judging(w, one)).join()),
         receiptFits(w.docket, await w.as("bo"), receipt),
@@ -373,7 +389,7 @@ export const Cases = casesObject({
       const came = await sent("outcome");
       const page = await w.fetched("own", w.letter());
       for (const { filing } of [last, stranger, came]) await judge(w, { filing, as: "whole" });
-      await judge(w, { document: page, case: w.edition.case, origin: null, printed: none });
+      await judge(w, { document: page, case: w.edition.case, by: actor("bo"), origin: null, printed: none });
       assert.deepEqual(
         [last, stranger, came, { document: page }].map(({ document }) => w.whose(document)),
         [[asSubject, asOther], [], w.edition.case, w.edition.case],
@@ -454,19 +470,26 @@ export const Cases = casesObject({
     await w.done("ann", restateFiling, { filing, seen, states, why: "It names nobody.", copy: null });
     for (const one of weighed) assert.deepEqual(whyNot(await judging(w, one)), ["weigh_again"]);
     // Another copy of a photo would go once an area is marked.
-    const PHOTO = "https://city.example.org/sign.png";
+    // A link with a key in it, by which nothing is known to have been public.
+    const PHOTO = "https://city.example.org/sign.png?sig=x1";
     const png = atob(
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
     );
     w.pages.set(PHOTO, { type: "image/png", body: Uint8Array.from(png, (one) => one.charCodeAt(0)) });
     const photo = await w.fetchedAt(PHOTO);
-    await w.done("ann", markPhoto, { document: photo, areas: [] });
+    await w.done("ann", markPhoto, { document: photo, areas: [], lists: false, publicAt: null });
     await w.pass(1000);
-    const pictured = await weighing(w, { document: photo, case: w.edition.case, origin: null, printed: none });
+    const pictured = await weighing(w, {
+      document: photo,
+      case: w.edition.case,
+      by: actor("bo"),
+      origin: null,
+      printed: none,
+    });
     assert.deepEqual(whyNot(await judging(w, pictured)), []);
     await w.pass(1000);
     const area = { box: [0, 0, 1, 1], shows: "person", reason: null } as const;
-    await w.done("ann", markPhoto, { document: photo, areas: [area] });
+    await w.done("ann", markPhoto, { document: photo, areas: [area], lists: false, publicAt: null });
     assert.deepEqual(whyNot(await judging(w, pictured)), ["weigh_again"]);
 
     // Published under an entry and deleted there as unlawful to hold, it is refused until an owner lets it in again.
@@ -481,9 +504,10 @@ export const Cases = casesObject({
     const by = await w.placed({ kind: "copy_deletion", shelf: "listed", entry, ground, reason: "It may not be held." });
     const now = await judge(w, what);
     assert.deepEqual(now, { may: false, why: [{ unlawful: { case: w.edition.case, entry: by } }] });
-    assert.deepEqual(whyNot(await judge(w, { document, case: w.edition.case, origin: null, printed: none })), [
-      "unlawful",
-    ]);
+    assert.deepEqual(
+      whyNot(await judge(w, { document, case: w.edition.case, by: actor("bo"), origin: null, printed: none })),
+      ["unlawful"],
+    );
     assert.deepEqual(whyNot(await judge(w, { filing, as: "receipt" })), []);
     value(letInAgain(w.gives.publicDocket, { case: w.edition.case, entry: by }, actor("bo")));
     const again = await weighing(w, what);
@@ -499,11 +523,67 @@ export const Cases = casesObject({
     await w.done("ann", expungeDocument, { document, ground: unlawful, reason: "it may not be held" } as never);
     assert.deepEqual(whyNot(await judging(w, again)), ["document_gone"]);
     assert.deepEqual(whyNot(await judge(w, { filing, as: "receipt" })), ["document_gone"]);
-    const owners = { document, case: w.edition.case, origin: null, printed: none };
+    const owners = { document, case: w.edition.case, by: actor("bo"), origin: null, printed: none };
     assert.deepEqual(await weigh(w.docket, await w.as("bo"), owners), {
       ok: false,
       code: "document_unknown",
       items: [document],
     });
+  },
+
+  // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+  "a document goes as it is once a member says where anybody can get it, with who first said so": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const paper = await w.fetched("roll?sig=1", "Kim Lee, 41, lives at 12 Elm Street.\n");
+    const at = (where: object) => ({ is: "public", where }) as never;
+    const said = (where: object) => w.states("disclosure", { printed: at(where) });
+    const office = { office: "The clerk's counter" };
+    for (const where of [
+      { address: "the clerk's page" },
+      { address: "https://ann:key@city.example.org/roll" },
+      { office: " " },
+    ])
+      assert.equal(await w.filing(said(where), w.on(paper)), "text_malformed");
+    const { filing } = await w.file(said(office), w.on(paper));
+    assert.deepEqual((await w.shown(filing)).bars, []);
+    const publicBy = async () => goes(await judge(w, { filing, as: "whole" })).file?.publicBy;
+    assert.deepEqual(await publicBy(), { member: actor("ann"), where: office });
+    // Whoever states the rest anew only repeats it; whoever names another place says it anew.
+    const restate = async (states: FilingStated) => {
+      const { seen } = await w.shown(filing, "bo");
+      await w.done("bo", restateFiling, { filing, seen, states: states as never, why: "It says more.", copy: null });
+    };
+    await restate({ ...said(office), says: "Two of us worked for the Port." });
+    assert.deepEqual(await publicBy(), { member: actor("ann"), where: office });
+    const page = { address: "https://city.example.org/roll" };
+    await restate(said(page));
+    assert.deepEqual(await publicBy(), { member: actor("bo"), where: page });
+
+    // Of an owner's own it is the owner's word, and one that can't be kept is not said.
+    const owners = (where: object): ToPublish => ({
+      ...{ document: paper, case: w.edition.case, by: actor("bo"), origin: null },
+      printed: at(where),
+    });
+    assert.deepEqual(goes(await judge(w, owners(office))).file?.publicBy, { member: actor("bo"), where: office });
+    assert.deepEqual(whyNot(await judge(w, owners({ office: "" }))), ["home_not_looked_for"]);
+    // That an office gives it opens no private link to the original, where a copy goes in its place; the very link that a
+    // member says is open to anybody is given.
+    const link = "https://city.example.org/sign.png?sig=1";
+    w.pages.set(link, { type: "image/png", body: SIGN });
+    const photo = await w.fetchedAt(link);
+    for (const place of [office, { address: link }]) {
+      await w.done("ann", markPhoto, { document: photo, areas: [], lists: null, publicAt: place });
+      await w.pass(1000);
+      const { captured, file } = goes(await judge(w, { ...owners(office), document: photo } as ToPublish));
+      assert.deepEqual([captured?.sealed, file?.publicBy], [true, { member: actor("ann"), where: place }]);
+      assert.equal(captured?.origin.includes("a private link"), place === office);
+      assert.equal(captured?.origin.includes("sig=1"), place !== office);
+    }
+    // The record's own finding goes before anybody's word.
+    const open = { ...owners(office), document: await w.fetched("open", w.letter()) } as ToPublish;
+    assert.equal(goes(await judge(w, open)).file?.publicBy, null);
   },
 });

@@ -15,6 +15,7 @@ type Told =
   | "note"
   | "on"
   | "origin"
+  | "public_at"
   | "reason"
   | "received"
   | "says"
@@ -47,6 +48,7 @@ export const docket = vocabulary<Met>()({
   note: "The note",
   on: "The day it came about",
   origin: "Where it came from",
+  public_at: "Where anybody can get it",
   reason: "The reason",
   received: "The day it came",
   says: "What it says",
@@ -78,7 +80,7 @@ export const docket = vocabulary<Met>()({
   private_list:
     "This document lists private persons with their race, sex, age or the like, and it isn't known to have been public, so it can't be published.",
   home_to_cover: "A person's home address or phone number in this document still has to be covered.",
-  photo_unchecked: "Nobody has checked this photo for areas to cover.",
+  photo_unchecked: "A member still has to look at this photo, for areas to cover and for a list of private persons.",
   copy_being_made: "The copy that will be published is still being made.",
   copy_impossible: "No copy of this file can be published. Bring another file of the same thing.",
   holds_whole_standard:
@@ -154,6 +156,7 @@ export const docketHomeDetailsPrinted = vocabulary<Codes<At<Docket.HomeDetailsPr
     "It is itself a redacted copy, or a photo with areas marked, and every person's home address and phone number in it is covered.",
   to_cover: "A person's home address or phone number in it still has to be covered.",
   private_list: "It lists private persons with their race, sex, age or the like, so it can't be published.",
+  public: "Anybody can get it, so it goes with all that it says of people.",
 });
 
 export const docketPressureKind = vocabulary<Codes<Docket.PressureKind>>()({

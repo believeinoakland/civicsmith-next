@@ -1,14 +1,20 @@
 // The comparisons held apart, and what becomes of each. An open one is drawn on by a determination, and leaves for the
-// tables that go along with a copy; or it is set aside, for good.
+// tables that go along with a copy; or it is set aside, and may be drawn on later all the same.
 
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type TableDeclaration, type Transaction } from "@civicsmith/kernel-store";
-import { type DraftId, newDraftId, type WorkProposalId, type WorkRequestId } from "@civicsmith/kernel-work";
+import {
+  type DraftId,
+  newDraftId,
+  type SetAside,
+  type WorkProposalId,
+  type WorkRequestId,
+} from "@civicsmith/kernel-work";
 import type { LaidAsked, NormRead } from "@civicsmith/slice-norm-answers";
 import type * as C from "../contract.ts";
 import { type ActOf, readFor } from "./answers.ts";
-import { type Eyes, eyesOn } from "./eyes.ts";
+import { type Eyes, eyesOn, wholeEyes } from "./eyes.ts";
 import { calculationRead } from "./figures.ts";
 import { isGone } from "./gone.ts";
 import type { DeterminationKept, NormKept } from "./kept.ts";
@@ -18,8 +24,8 @@ import { idOf, runIn, type State } from "./state.ts";
 import { COMPARISON, COMPARISON_CONTENT, COMPARISON_USED, COMPARISON_WORDS } from "./tables.ts";
 import { accept, orNullText, readAs, refuse, written } from "./values.ts";
 
-/** An open one is drawn on, and is then no longer here; or set aside or expunged, and becomes nothing more, but that one
- *  set aside is expunged too. */
+/** An open one, or one set aside, is drawn on, and is then no longer here; an open one is set aside; and either is
+ *  expunged, and becomes nothing more. */
 export type ComparisonState = "open" | "aside" | "expunged";
 export type ComparisonKept = {
   readonly n: number;
@@ -32,6 +38,9 @@ export type ComparisonKept = {
   readonly by: Actor;
   readonly at: Instant;
   readonly state: ComparisonState;
+  /** Who set it aside, when and why, `null` where nobody did; and who drew on it since, and when, or `null`. */
+  readonly aside: SetAside | null;
+  readonly taken: Omit<SetAside, "reason"> | null;
   readonly content: ComparisonContent;
 };
 type Found = C.ComparisonProposal["norms"][number]["found"][number];
@@ -51,6 +60,8 @@ const comparisonIn = (row: Row): ComparisonKept => ({
   by: String(row.by_actor) as Actor,
   at: String(row.at) as Instant,
   state: String(row.state) as ComparisonState,
+  aside: row.aside === null ? null : { ...readAs<Omit<SetAside, "reason">>(row.aside), reason: orNullText(row.reason) },
+  taken: row.taken === null ? null : readAs<Omit<SetAside, "reason">>(row.taken),
 });
 const comparisonNamed = (row: Row) => ({
   proposal: String(row.proposal) as WorkProposalId,
@@ -93,12 +104,24 @@ export function holdApart(
 /** A comparison held apart, open or set aside, where the call may see all that it names; or `null`. */
 export function comparisonSeen(state: State, ctx: CallContext, proposal: string) {
   const row = state.row(
-    sql`SELECT c.*, w.content FROM ${COMPARISON} c JOIN ${COMPARISON_WORDS} w USING (proposal) WHERE c.proposal = ${proposal}`,
+    sql`SELECT c.*, NULL AS taken, w.content, w.reason FROM ${COMPARISON} c JOIN ${COMPARISON_WORDS} w USING (proposal) WHERE c.proposal = ${proposal}`,
   );
-  if (row === null) return null;
+  return row === null ? null : seenIn(state, ctx, row);
+}
+function seenIn(state: State, ctx: CallContext, row: Row) {
   const kept = comparisonIn(row);
   const eyes = eyesOn(state, ctx, kept.project, kept.content.norms);
   return eyes !== null && seesAll(eyes, kept) ? { kept, eyes } : null;
+}
+/** The same of one that was set aside, drawn on since or not. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export function asideSeen(state: State, ctx: CallContext, proposal: string) {
+  const held = comparisonSeen(state, ctx, proposal);
+  if (held !== null) return held.kept.aside === null ? null : held;
+  const row = state.row(
+    sql`SELECT u.*, 'aside' AS state, w.content, w.reason FROM ${COMPARISON_USED} u JOIN ${COMPARISON_CONTENT} w USING (proposal) WHERE u.proposal = ${proposal} AND u.aside IS NOT NULL`,
+  );
+  return row === null ? null : seenIn(state, ctx, row);
 }
 /** The same of one no member has decided on. */
 // canon:3c03sk — Proposal
@@ -106,12 +129,14 @@ export function openSeen(state: State, ctx: CallContext, proposal: string) {
   const seen = comparisonSeen(state, ctx, proposal);
   return seen?.kept.state === "open" ? seen : null;
 }
-/** Which table holds what a comparison says, held apart or drawn on, where the call may see all that it names: `null` once
- *  it was expunged, of which only who sees the project learns; or nothing, where there is none such. */
+/** Which table holds what a comparison says, held apart or drawn on, where the call may see all that it names, unless
+ *  `tells` says by that which it is told of: `null` once it was expunged, of which only who sees the project learns; or
+ *  nothing, where there is none such. */
 export function contentKept(
   state: State,
   ctx: CallContext,
   proposal: string,
+  tells: (eyes: Eyes, named: NamedIn) => boolean = seesAll,
 ): { readonly eyes: Eyes; readonly table: TableDeclaration | null } | null {
   for (const [table, words] of [
     [COMPARISON, COMPARISON_WORDS],
@@ -125,10 +150,21 @@ export function contentKept(
     const eyes = eyesOn(state, ctx, row.project, named?.content.norms);
     if (eyes === null) return null;
     if (named === null) return { eyes, table: null };
-    return seesAll(eyes, named) ? { eyes, table: words } : null;
+    return tells(eyes, named) ? { eyes, table: words } : null;
   }
   return null;
 }
+/** Every comparison of a project whose words are held, open, set aside or drawn on, that names something since gone, and
+ *  of which the call may see all the rest: by its id and the table of its words. */
+export const comparisonsOfGone = (state: State, ctx: CallContext, project: string) =>
+  state
+    .rows(
+      sql`SELECT proposal FROM ${COMPARISON_WORDS} WHERE project = ${project} UNION ALL SELECT proposal FROM ${COMPARISON_CONTENT} WHERE project = ${project}`,
+    )
+    .flatMap(({ proposal }) => {
+      const kept = contentKept(state, ctx, String(proposal), missesOnlyGone);
+      return kept === null || kept.table === null ? [] : [{ proposal: String(proposal), table: kept.table }];
+    });
 type NormNamed = Pick<NormKept, "norm" | "portion">;
 /** Every document that something found would lay. */
 function documentsLaidIn(lays: LaidAsked): readonly string[] {
@@ -172,26 +208,43 @@ export function foundToLay(eyes: Eyes, kept: DeterminationKept, reads: readonly 
   });
 }
 type NamedIn = Pick<ComparisonKept, "proposal" | "event" | "office" | "content">;
-function seesAll(eyes: Eyes, { proposal, event, office, content }: NamedIn): boolean {
-  const seesCalculation = (id: string): boolean => {
-    const read = calculationRead(eyes.state, eyes.ctx, id);
-    return (read.ok || read.code === "calculation_stale") && !eyes.tellsOfSource(id);
-  };
-  return (
-    !eyes.tellsOfSource(proposal) &&
-    eyes.sees(event) &&
-    eyes.seesEntity(office) &&
-    content.norms.every(
-      ({ norm, rows, found }) =>
-        eyes.sees(norm) &&
-        found.every(({ lays }) => documentsLaidIn(lays).every((document) => eyes.sees(document))) &&
-        rows.every(
-          ({ requires, did }) =>
-            eyes.sees(requires.document) &&
-            (did === null || ("piece" in did ? eyes.sees(did.piece.document) : seesCalculation(did.calculation))),
-        ),
-    )
-  );
+type Seeing = (eyes: Eyes) => boolean;
+/** What a comparison names, and itself, each as what tells whether some eyes see it. */
+function* namedIn({ proposal, event, office, content }: NamedIn): Generator<Seeing> {
+  const thing =
+    (id: string): Seeing =>
+    (eyes) =>
+      eyes.sees(id);
+  const calculation =
+    (id: string): Seeing =>
+    (eyes) => {
+      const read = calculationRead(eyes.state, eyes.ctx, id);
+      return (read.ok || read.code === "calculation_stale") && !eyes.tellsOfSource(id);
+    };
+  yield (eyes) => !eyes.tellsOfSource(proposal);
+  yield thing(event);
+  yield (eyes) => eyes.seesEntity(office);
+  for (const { norm, rows, found } of content.norms) {
+    yield thing(norm);
+    for (const { lays } of found) yield* documentsLaidIn(lays).map(thing);
+    for (const { requires, did } of rows) {
+      yield thing(requires.document);
+      if (did !== null) yield "piece" in did ? thing(did.piece.document) : calculation(did.calculation);
+    }
+  }
+}
+function seesAll(eyes: Eyes, named: NamedIn): boolean {
+  for (const isSeenBy of namedIn(named)) if (!isSeenBy(eyes)) return false;
+  return true;
+}
+/** Whether something that a comparison names is gone, so that not even whoever sees the whole record is told of it, and
+ *  the call may see all the rest. What is hidden from it alone is no such thing. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+function missesOnlyGone(eyes: Eyes, named: NamedIn): boolean {
+  const unseen = [...namedIn(named)].filter((isSeenBy) => !isSeenBy(eyes));
+  const whole = wholeEyes(eyes.state, eyes.project);
+  return unseen.length > 0 && unseen.every((isSeenBy) => !isSeenBy(whole));
 }
 
 /** One as it is read: what it proposes, as sent, but that a row against a norm that doesn't bind reads below it, and
@@ -245,6 +298,25 @@ export function* openAfter(state: State, after: string | null, request: string |
   }
 }
 
+/** The same of those set aside, drawn on since or not. A place may be given again once one left it, so two of one place
+ *  are told in the order of their ids. */
+export function* asideAfter(state: State, after: string | null, request: string | null): Generator<string> {
+  const [from] =
+    after === null
+      ? []
+      : state.rows(
+          sql`SELECT n FROM ${COMPARISON} WHERE proposal = ${after} UNION ALL SELECT n FROM ${COMPARISON_USED} WHERE proposal = ${after} AND aside IS NOT NULL`,
+        );
+  for (let [past, last] = [Number(from?.n ?? 0), after ?? ""]; ; ) {
+    const row = state.row(
+      sql`SELECT n, proposal FROM (SELECT n, proposal, request FROM ${COMPARISON} WHERE state = 'aside' UNION ALL SELECT n, proposal, request FROM ${COMPARISON_USED} WHERE aside IS NOT NULL) WHERE (n > ${past} OR (n = ${past} AND proposal > ${last})) AND (${request} IS NULL OR request = ${request}) ORDER BY n, proposal LIMIT 1`,
+    );
+    if (row === null) return;
+    [past, last] = [Number(row.n), String(row.proposal)];
+    yield last;
+  }
+}
+
 /** Sets one aside: its content stays with it, to be counted among what was proposed. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export function putAside(
@@ -259,7 +331,7 @@ export function putAside(
   runIn(tx, sql`UPDATE ${COMPARISON_WORDS} SET reason = ${aside.reason} WHERE proposal = ${proposal}`);
 }
 
-/** Has a determination draw on one: an open one of its project, event and office, or the one that was drawn on by the
+/** Has a determination draw on one: one of its project, event and office, open or set aside, or the one that was drawn on by the
  *  determination whose place it takes. Why any other can't be is not told. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export function drawOn(
@@ -272,17 +344,19 @@ export function drawOn(
   const { state, ctx, project } = eyes;
   const isAgain = inPlaceOf !== null && inPlaceOf.comparison === asked;
   if (isAgain && contentKept(state, ctx, asked) !== null) return accept(inPlaceOf.comparison);
-  const seen = isAgain ? null : openSeen(state, ctx, asked);
+  const seen = isAgain ? null : comparisonSeen(state, ctx, asked);
   if (seen === null || seen.kept.project !== project || !sameAct(state, seen.kept, act))
     return refuse("comparison_unknown", { items: [idOf(asked)] });
   const { proposal } = seen.kept;
+  // Of one set aside both acts are kept.
+  const taken = seen.kept.aside === null ? null : written({ by: ctx.caller, at: state.instant() });
   runIn(
     tx,
-    sql`INSERT INTO ${COMPARISON_USED} (proposal, project, event, office, machine, by_actor, at) SELECT proposal, project, event, office, machine, by_actor, at FROM ${COMPARISON} WHERE proposal = ${proposal}`,
+    sql`INSERT INTO ${COMPARISON_USED} (proposal, project, event, office, machine, by_actor, at, n, request, aside, taken) SELECT proposal, project, event, office, machine, by_actor, at, n, request, aside, ${taken} FROM ${COMPARISON} WHERE proposal = ${proposal}`,
   );
   runIn(
     tx,
-    sql`INSERT INTO ${COMPARISON_CONTENT} (proposal, project, content) SELECT proposal, project, content FROM ${COMPARISON_WORDS} WHERE proposal = ${proposal}`,
+    sql`INSERT INTO ${COMPARISON_CONTENT} (proposal, project, content, reason) SELECT proposal, project, content, reason FROM ${COMPARISON_WORDS} WHERE proposal = ${proposal}`,
   );
   for (const table of [COMPARISON, COMPARISON_WORDS]) runIn(tx, sql`DELETE FROM ${table} WHERE proposal = ${proposal}`);
   return accept(proposal);

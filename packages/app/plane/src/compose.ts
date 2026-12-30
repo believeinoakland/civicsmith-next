@@ -420,7 +420,7 @@ import {
   startFollowing,
 } from "@civicsmith/slice-following";
 import { GUIDE_WORK_KINDS, GUIDES_PACKAGE, registerRulesCheck, startGuides } from "@civicsmith/slice-guides";
-import { IMPORT_PACKAGE, startImport } from "@civicsmith/slice-import";
+import { IMPORT_PACKAGE, outcomesAccepted, startImport } from "@civicsmith/slice-import";
 import {
   IMPORT_ARRIVALS_PACKAGE,
   IMPORT_ITEMS,
@@ -871,7 +871,7 @@ import { limitedLooks, looksTested } from "./limited-looks.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
 import { PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
 import { plansReaders, shortReader } from "./planning.ts";
-import { casesAccepted, casesStating, heldCasesOf, preparationsWorked } from "./prepared.ts";
+import { casesStating, heldCasesOf, preparationsWorked } from "./prepared.ts";
 import { jurisdictionOf } from "./profiles.ts";
 import { archivesHolding, digestsOfDocuments } from "./published.ts";
 import { SCREENS } from "./screens.ts";
@@ -2404,7 +2404,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       organisations,
       sources,
       cases: later(() => (casesMade === null ? undefined : casesStating(casesMade.preparing))),
-      accepted: casesAccepted(importKeeping.held, importing),
+      accepted: () => outcomesAccepted(importing),
       stances,
       profiles: jurisdiction,
     }),
