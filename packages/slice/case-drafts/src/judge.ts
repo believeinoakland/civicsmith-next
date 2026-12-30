@@ -7,6 +7,7 @@ import type { CallContext, RefusalFact } from "@civicsmith/kernel-ops";
 import { type StatementRef, statementInForce } from "@civicsmith/slice-bias";
 import type { NamedPerson, RelatedWork } from "@civicsmith/slice-case-document";
 import type * as C from "../contract.ts";
+import { nameFinder } from "./inside.ts";
 import { DRAFT_LIMITS } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
 import { cited, type SentencePart } from "./parts.ts";
@@ -377,6 +378,22 @@ function peopleOf(
     names.value.map((name, place) => keyOf([name, asked[place]?.basis])),
   );
   if (wrong !== null) return wrong;
+  const told: C.PersonTold[] = [];
+  for (const [place, { told: how }] of asked.entries()) {
+    if (how.is === "by_name") {
+      told.push({ is: how.is });
+      continue;
+    }
+    const title = placed(nameOf(against.shelf.state, how.title), ...at, placeTold(place), fieldTold("person_title"));
+    if (!title.ok) return title;
+    // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+    if (nameFinder([names.value[place] ?? ""])(title.value).length > 0)
+      return refuse(
+        "text_malformed",
+        tells(...at, placeTold(place), fieldTold("person_title"), faultTold("has_the_name")),
+      );
+    told.push({ is: how.is, title: title.value });
+  }
   const reasons: (string | null)[] = [];
   for (const [place, { beside }] of asked.entries()) {
     const why = beside === null ? accept(null) : placed(sentence(beside), ...at, placeTold(place), fieldTold("beside"));
@@ -394,6 +411,7 @@ function peopleOf(
     entries.value.map(({ key, basis }, place) => ({
       key,
       name: names.value[place] ?? "",
+      told: told[place] ?? { is: "by_name" },
       basis: basis as NamedPerson["basis"],
       beside: reasons[place] ?? null,
       cites: cites.value[place] ?? [],
@@ -401,6 +419,8 @@ function peopleOf(
   );
 }
 
+const isToldSo = (a: Pick<C.DraftPerson, "told">, b: Pick<C.DraftPerson, "told">): boolean =>
+  keyOf(a.told) === keyOf(b.told);
 /** Whether a write of the people named gives a reason for naming somebody beside such a fact, or puts another person in
  *  the place of whom one was given for. */
 // canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
@@ -410,7 +430,10 @@ export const givesReason = (
 ): boolean =>
   asked.some((one) => {
     const held = before.find(({ key }) => key === one.key);
-    return one.beside !== null && !(held?.beside === one.beside && held.name === one.name && held.basis === one.basis);
+    return (
+      one.beside !== null &&
+      !(held?.beside === one.beside && held.name === one.name && isToldSo(held, one) && held.basis === one.basis)
+    );
   });
 
 // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case

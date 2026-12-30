@@ -266,7 +266,9 @@ export const Cases = casesObject({
       const sentence = says("It says so.", { cites: [{ to: "material", document: "INFO-1", capture: null }] });
       await w.write(cites, { account: [sentence] });
       await w.write(names, {
-        people: [{ key: null, name: "Ana Ruiz", basis: "act", beside: null, cites: sentence.cites }],
+        people: [
+          { key: null, name: "Ana Ruiz", basis: "act", told: { is: "by_name" }, beside: null, cites: sentence.cites },
+        ],
       });
       const proposed = async (draft: string) => {
         const proposal = { is: "account", project: TIPS, draft, framing: "in_time", sentences: [sentence] };
