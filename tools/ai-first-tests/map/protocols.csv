@@ -147,3 +147,4 @@ claude-haiku-5-5,scan_typed,plain
 claude-haiku-5-5,scan_handwritten,plain
 claude-haiku-5-5,office_copy,plain
 claude-haiku-5-5,office_scan,plain
+gpt-6.2-sol,*,plain
