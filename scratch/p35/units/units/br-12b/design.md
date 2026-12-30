@@ -133,3 +133,14 @@ Then two blind readers (1 with 2a; 2b with 3), and one lander. New cases go into
 6. A statement counts as confirmed by any write after the last edition came out, by whoever may write that part. *Cost:* `r61a2m` asks for the publisher's own act; the account of the bias is offered to owners alone on the page, and the op doesn't ask which owner.
 
 For Arch to fold: `xpbt1b` and `78563s` (the case says it), `wg1gr8` and `yqwgxt` (built; 5), `23zjx3` and `r61a2m` (6), `w6sevv` (built), a package entry for slice/case-words, `f2amss` without the fixed words.
+
+## 11. What part 1 built otherwise (30 December, its writer; over the sections above)
+
+1. **An event left out is always named, never told by `others`.** `rule.left_out_others` says "Something that points the other way was left out", which may be untrue of an event that supports the claim. Where `what` has a word of a name kept inside, give it by its kind alone (`EVENTS[kind]`, slice/case-checks src/timeline.ts), without "concerning …": such words hold no name.
+2. **A duty with `ended` and a due day is no fault of a check but no case at all** (`case_malformed`): the reader takes `due` only as `null` there.
+3. **Shown by one of the two:** `ended.shownIn` or an entry of `leftOut.ends`, never both, since the second says "isn't in this case".
+4. `ended.lastDay` is a plain local day (YYYY-MM-DD) as `SourceEnded` has it, not a `CaseDay`, which is by UTC: so it isn't in `MomentPath`.
+5. **The words** say what canon `xpbt1b` says: "The law or the order behind it ended on {day}, before this fell due, so it was no longer owed." (`label.due_ended`, `label.due_ended_latest`, `label.ended_shown`); `left_out.end` names the leg too.
+6. `left_out_inconsistent` is told at the leg for a duty, and at the event's document for an event. An event from a private list that is named as left out is `private_list_told`, as one in the timeline.
+7. **`statement_unconfirmed` is built whole**, in slice/case-judging (name), case-check-forms (`CHECKED`, the same line), slice/case-checks src/checks.ts (the rule: `at` of the part before `publishedAt` of the case's newest edition, of a case just composed), edge/words and the specification. A code renamed in one package alone doesn't compile in the others. 2b has nothing left of it but its case.
+8. slice/case-words has 25,482 bytes, slice/case-document 75,398, slice/case-facts 98,425.

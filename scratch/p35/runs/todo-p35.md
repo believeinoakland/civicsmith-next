@@ -50,3 +50,16 @@
 - For Bob, joint 36: an observation counts as a place that names someone (277yj4); a basis by name or by title is enough.
 - 04:17 PORT B 1264 (found/redaction): followed also holds covered telephone numbers; ui/case's words by owed/br-1264.md on claude/sm-b16-redaction: LANDER OF JOINT 36 looks at 'these addresses'.
 - 04:22 JOINT: days mended 27b1617a8 (determinations; success-records seals what it keeps of an act): read by me, sound. PORT B 1266 (repeal of 5 reaches 5(a)) needs our filter in success-records src/rests.ts:112: given to br-every-day's worker; TELL PORT B when on main.
+- 04:30 WIZARDS part B WRITTEN 3f0aa7c2c. BLIND READER STARTED; he makes one landing list for plan screen + wizards (1262, 1263): one pull request after the joint.
+- 04:35 1268 WRITTEN claude/br-every-day 316ea29e0; BLIND READER STARTED. n98e54kzd stays open till Port B's norm-binding part. PORT B asked: portionRelation's branch, turns.test.ts passed?, its notice 1 (whole rule with a repealed portion).
+- 04:36 PORT B: sm-b16-norm-days still moves (1266 step 1, portionRelation in found/passages); it NAMES THE COMMIT; theirs lands FIRST, then 1268 with it taken in. So 1268's runs wait. Whole rule with a repealed portion: theirs (nh6e832yy).
+- 04:39 JOINT 36 READ TO THE END at 53c6e2629 (196a8321b, 53c6e2629 read by me): waits for the joint on main, then runs (units/br-joint-36/left.md).
+- 12b PART 1 WRITTEN claude/br-12b b488fe7e8 (unread). STARTED: part 2a (2b if room). Asked Arch: canon entry for slice/case-words, a number for 12b.
+- 1269 = notices unit 12b; next free 1270; Arch sends the key of slice/case-words' entry by about 05:10.
+- 04:40 1268 READ, feecc8231 unread (also ui/matter, edge/words); next reading only WITH Port B's named commit (norm-binding days), then runs. Port B told of the gap between two imposing laws.
+- STARTED: a sorter of our open notices (units/notices/sorted-35.md).
+- slice/case-words = jy9404 (canon), told to 12b's worker.
+- 04:48 WIZARDS + PLAN SCREEN READ TO THE END at 350e4769f (438bcea16 read by me, sound): one pull request after the joint, by units/screens-wizards/landing.md, body-both.md, ids-both.txt (NOT the wizards' ids.txt: canon keys).
+- STARTED: LANDER OF JOINT 36 (lower packages now, edge/words and ui after the joint is on main).
+- 04:52 NOTICES SORTED (units/notices/sorted-35.md): 238 open; 110 in hand; 44 met (20 CLOSED now, 24 as joint/joint 36 merge: met-35.txt); 34 case units; 32 wait; LEFT: n7wa04dfy + 17 of rebuild 12a's action half (asked Arch for its place and 1270). natt9wj3h, n98e54kzd stay OPEN.
+- 1270 = claim and override out (br-claim-out ON ui-wizards), with n7wa04dfy; Arch agreed 04:47; next free 1271. The line in slice/plans to be agreed with Port B.

@@ -19,3 +19,37 @@
   ✔ where the outcomes of two rules go by other days, the act is told without any (23530.216369ms)
   ✔ a cure that another project found is stated and told of to who may read that project, and the case waits for anybody else (33781.306073ms)
   ✔ what a determination or an outcome rests on is told whole, by which a reader outside may be told of it (36396.512769ms)
+  ✔ what says when a norm was in force is among what a determination rests on, and counts for nothing once another project alone holds it (14626.589403ms)
+  ✔ an outcome rests on what showed its cure, though a later judgment of that act finds otherwise (28189.840449ms)
+✔ for-cases.cases.ts (229380.369568ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 230323.640992
+  ✔ once what showed an act, a cause, a cure or a harm put right was purged, it is stated from what shows it still, or left out and said to be (110611.433849ms)
+✔ act-told.cases.ts (238464.678409ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 239638.10876
+ran and passed: packages/slice/success-records/test/for-cases.test.ts
+✔ a rule binds by the ground that makes it, of each day by its own, and never by one looked at before it (0.851854ms)
+✔ a rule that the office is outside of says whose record shows it, of each day by its own (0.208734ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 106.088781
+ran and passed: packages/slice/success-records/test/act-told.test.ts
+ran and passed: packages/slice/success-records/test/said.test.ts

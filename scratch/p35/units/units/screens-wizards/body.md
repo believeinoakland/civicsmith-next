@@ -14,7 +14,17 @@ The step on leaving an event out of a case's timeline (`yqwgxt`) says nothing of
 
 *Tradeoff:* that an act still stands on the screen a step names is held by no test; whoever moves an act changes the step.
 
-A team's own wizards (recording, copying, sharing) come next. What is owed, and where words differ from the canon's: `docs/engineering/slices/port/owed/ui-wizards.md`.
+**A team's own wizards.** Any member who contributes records one: the guide lists the pages opened and the acts answered there, by their fixed names, and never what a page was about or anything typed, chosen or shown. Each step can be taken out, and nothing is kept until the member says so. They then say what each step is and why, reorder or leave out steps, and put the version in use. One of Civicsmith's can be copied and changed. Versions, history and reasons stand with each; one can be retired, and its words removed for good. No member approves another's.
+
+**Between teams.** A wizard is given away as a file that the member sends; the page says first what the file holds. One taken in is offered to nobody until a member approves it (`qb6wyp`, item 150).
+
+Not built: an editor by hand and its grant (`f1x1mf`, `ezwtwp`), and what the assistant would propose, since nothing answers such a request yet.
+
+*Tradeoffs:* "Show me how" always opens the list, one press more where a single wizard starts, so that one can be recorded from there; recording again onto a script gives a version whose steps have no words yet.
+
+**ui/shell** tells the guide only of acts of the page before the member and of its own panel, so that a late answer isn't recorded on another page.
+
+What is owed, and where words differ from the canon's: `docs/engineering/slices/port/owed/ui-wizards.md`.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
