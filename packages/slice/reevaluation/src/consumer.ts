@@ -103,7 +103,8 @@ async function look(state: State, ctx: CallContext, question: string): Promise<v
     );
     for (const one of strengths) meetStrength(state, tx, question, one);
     const flagged = flagsMet(state, question, legs);
-    // What went stale, or moved a duty, to others alone is no cause here, and each of them is told of it by `lookAt` in their own call.
+    // A calculation gone stale, or a duty moved, to others alone is no cause here: each of them is told of it by `lookAt` in
+    // their own call.
     const elsewhere = calculationMoves(state, tx, ctx, bases, marks, at);
     const duties = dutyMoves(state, bases);
     const last = lastLook(state, question);
