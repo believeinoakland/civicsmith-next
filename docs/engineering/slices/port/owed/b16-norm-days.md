@@ -4,7 +4,7 @@ The lower half of the flaw notice `n98e54kzd`, which stays open until the packag
 
 ## For the canon
 
-- To `pegwa2`: an amendment or a repeal bounds the version it acts on, at its effective date. A renumbering or a recodification ends nothing: the law goes on at its new place, so from that day it is undetermined at the old one, naming the new, and never "not in force" by that.
+- To `pegwa2`: an amendment or a repeal bounds the version it acts on, at its effective date. A renumbering or a recodification ends nothing: the law goes on at its new place, so from that day it is undetermined at the old one, naming the new, and never "not in force" by that. An end that may come with the move, on the same day, is part of it: a recodification usually repeals the law where it stood.
 
 ## Must act
 
