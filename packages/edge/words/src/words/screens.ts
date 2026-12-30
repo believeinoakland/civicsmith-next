@@ -8971,9 +8971,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.due-date.met-nearer": { en: "List only the later ones" },
   "screen.due-date.met-nearer-means": { en: "Leaves out the earlier events again." },
   "screen.due-date.met-needed": { en: "Choose the event first." },
-  "screen.due-date.met-no-way-back": {
-    en: "Choose with care. You can say later that something else met it, but you can't yet go back to saying that nothing did.",
-  },
   "screen.due-date.met-none": { en: "No event that you can see is on their timeline in these days." },
   "screen.due-date.met-on": { en: "Met on" },
   "screen.due-date.met-record": { en: "Record what happened, on its timeline" },
@@ -8984,6 +8981,12 @@ const INSIDE_SCREEN_WORDS = {
     en: "You say only which event it was. Whether that was in time is worked out from its day.",
   },
   "screen.due-date.met-since": { en: "Events are listed up to today, from" },
+  "screen.due-date.met-take-back": { en: "Take back what was said to have met it" },
+  "screen.due-date.met-take-back-means": {
+    en: "You can take back what was said to have met it. Then nothing is said to have met it, until somebody says so. What was said stays readable, with your reason.",
+  },
+  "screen.due-date.met-taken-back": { en: "Had been said to have met it" },
+  "screen.due-date.met-taken-back-by": { en: "Who took it back, and why" },
   "screen.due-date.met-theirs": { en: "The events listed are on the timeline of" },
   "screen.due-date.met-undated": {
     en: "An event without a day isn't listed. Give it its day on the timeline first.",
@@ -9002,6 +9005,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.due-date.not-cited": { en: "its rule gives no citation" },
   "screen.due-date.not-counted": { en: "Not counted:" },
+  "screen.due-date.not-due-at-withdrawal": { en: "Not due yet when the duty was withdrawn" },
   "screen.due-date.not-owed": {
     en: "On these days what the duty rests on wasn't in force, so nothing was owed. What was recorded then stays.",
   },
@@ -9020,6 +9024,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "By the amounts that you can see, these lie outside what the duty covers, so it asks nothing of them. What was recorded of them is kept, and counts again if the amount turns out to lie within.",
   },
   "screen.due-date.own-day": { en: "The day your team sets" },
+  "screen.due-date.own-days": { en: "How long it gives, from what starts it" },
   "screen.due-date.part-named": { en: "The part that says so" },
   "screen.due-date.power": { en: "This is a power: it says what an office may decide, so nothing falls due under it." },
   "screen.due-date.purpose": { en: "Where a due date comes from, and how its days were counted." },

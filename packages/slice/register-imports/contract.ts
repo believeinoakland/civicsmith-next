@@ -1340,8 +1340,9 @@ export const proposeForRegisters: Op<
 
 /** Takes a request (`null` for any), a position and a limit, and answers the proposals not yet decided, or with
  *  `aside` those set aside, newest first, to a call that sees the project each is of, a search only to the member who
- *  asked for it, or in whose session it was proposed; by `about`, those alone for projects named. A match whose row was
- *  removed is in neither, and what was said of it goes. Admitted to a member's session and to the assistant. */
+ *  asked for it, or in whose session it was proposed; by `about`, those alone for projects, or of runs over questions,
+ *  named. A match whose row was removed is in neither, and what was said of it goes. Admitted to a member's session
+ *  and to the assistant. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const openRegisterProposals: Op<

@@ -15,11 +15,12 @@ import {
   dueOf,
   dueValue,
   type EventsRead,
+  isEndless,
   type Triggers,
   timedFromTrigger,
   triggersOf,
 } from "./occurrences.ts";
-import { addDays, canonical, dayBand, isCalendarDateText, isObject, text } from "./shapes.ts";
+import { addDays, canonical, dayBand, isCalendarDateText, isObject, secondOf, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
 const DAY_MS = 86_400_000;
@@ -118,7 +119,8 @@ export const passedAt: Moment = (due) => {
 };
 
 /** What a due date counted from the day comes to: the moment asked of it, `null` where that is not to be told of a day
- *  alone; and, where it can't be counted for a reason that is not the day's own, that reason. */
+ *  alone; and, where it can't be counted for a reason that is not the day's own, that reason. So with one that never
+ *  passes, since the closed days of its year aren't known: the year stands beside, as a later year's may be held. */
 type Counted = { readonly at: number | null; readonly why: string | null };
 
 const NOT_COUNTED: Counted = { at: null, why: null };
@@ -152,7 +154,9 @@ export function countedOn(
     const isOfDay =
       "undetermined" in answer && (answer.code === "anchor_undetermined" || answer.code === "rule_not_applicable");
     const why = "undetermined" in answer && !isOfDay ? canonical([answer.code, answer.why]) : null;
-    counted = { at: moment(answer), why };
+    const endless = moment === passedAt && isEndless(dueValue(answer)) ? comesAt(answer) : null;
+    const year = endless === null ? null : dayOf(state, secondOf(endless)).slice(0, 4);
+    counted = { at: moment(answer), why: year === null ? why : canonical(["last_day_unknown", year]) };
     if (!("undetermined" in answer && answer.code === "anchor_undetermined")) return counted;
   }
   return counted;

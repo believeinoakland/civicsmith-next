@@ -145,6 +145,7 @@ import {
   registerQuestionCheck,
   registerSecurityItems,
   runBearers,
+  runSubjectOf,
   SECURITY_ITEMS,
   sessionReader,
   startCredentials,
@@ -223,7 +224,7 @@ import {
   registerHoldCheck,
   writesSoFar,
 } from "@civicsmith/kernel-store";
-import { registerRoute } from "@civicsmith/kernel-work";
+import { registerRoute, registerRunQuestions } from "@civicsmith/kernel-work";
 import { ACTION_ITEMS, ACTION_PACKAGE, actionKindReader, startActions } from "@civicsmith/slice-action";
 import {
   ACTION_DATES_ITEMS,
@@ -1136,6 +1137,16 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const own = recordOf(PLANE_PACKAGE);
   const ownOps = opsOf(PLANE_PACKAGE);
   const sees = (ctx: CallContext, document: Id<string>): boolean => heldAndVisible(own, ctx, document).ok;
+  // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
+  kept(
+    registerRunQuestions(bound.work, {
+      over: (by) => {
+        const subject = runSubjectOf(credentials.root, by);
+        return subject?.kind === "question" ? subject.item : null;
+      },
+      sees,
+    }),
+  );
   const entities = kept(
     startEntities(
       storeOf(ENTITIES_PACKAGE),

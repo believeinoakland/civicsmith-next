@@ -16,6 +16,7 @@ import type {
   Note,
   Observed,
   Office,
+  OwnDaysFrom,
   Refusal,
   Roll,
   RuleAnswer,
@@ -1131,10 +1132,54 @@ export function setBy(
   }
 }
 
-/** A due date with what sets it: a rule counted, a date stated, or a lead counted back from an event. */
+// How many days a text of its own gives, counted as a rule is, for no level: no venue moves the day counted from. Where
+// every day counts and the last is a closed one, whether the text lets it move isn't said, so both days are kept; and
+// where the closed days aren't known, the later one has no end, since nobody knows when the office is open again.
+// canon:f1g411 — Every due date carries its basis kind from the start
+// canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
+// canon:8ghvb1 — Undetermined is a first-class answer
+function ownDays(q: Extract<DueQuery, OwnDaysFrom>): DueAnswer {
+  const set = "statedBy" in q ? STATED[q.statedBy] : STATED.body;
+  const { basisKind, statedBy } = set;
+  const { after, from: anchor, jurisdiction, office } = q;
+  const factOf = q.factOf ?? null;
+  const counted = (roll: boolean) => {
+    const { days: amount, count } = after;
+    const rule = { rule: null, units: "days", amount, count, direction: "forward", roll, starts: "act" };
+    const cited = { ...rule, citation: q.citation } as TimeRule;
+    return evaluateRule({ rule: cited, anchor, jurisdiction, office, level: "unknown", factOf });
+  };
+  const held = counted(false);
+  if (isNo(held)) return { ...held, ...set };
+  const told = (due: Due, notes: readonly Note[] = [], by: RuleTrace = held.trace): DueAnswer => {
+    const calendar = by.calendar === undefined ? {} : { calendar: by.calendar };
+    const trace = { ...held.trace, ...calendar, notes: [...held.trace.notes, ...notes], basisKind, statedBy };
+    return { due, ...set, trace };
+  };
+  if (after.count === "business") return told(held.due);
+  const moved = counted(true);
+  if (isRefusal(moved)) return { ...moved, ...set };
+  if (!("undetermined" in moved)) {
+    const due = either(held.due, moved.due);
+    const [was, is] = [spanned(held.due), spanned(due)];
+    const notes = was.to === is.to ? [] : [note("last_day_closed", { from: was.to, to: is.to })];
+    return told(due, notes, moved.trace);
+  }
+  const [first, last] = [datesOf(held.due)[0], parseDay(spanned(held.due).to)];
+  if (first === undefined || last === null) return { ...moved, ...set };
+  const next = rollDay(last + 1, 1, weekendsOf(jurisdiction, office, factOf), []);
+  if ("undetermined" in next) return { ...moved, ...set };
+  const to = dayText(next.day);
+  const later: DateTime = { value: `${to}/..`, precision: "edtf", zone: first.zone };
+  return told({ candidates: [first, later] }, [note("last_day_unknown", { from: dayText(last), to })]);
+}
+
+/** A due date with what sets it: a rule counted, a date or a number of days stated, or a lead counted back from an
+ *  event. */
 // canon:f1g411 — Every due date carries its basis kind from the start
 export function due(q: DueQuery): DueAnswer {
   if ("rule" in q) return { ...evaluateRule(q), ...COUNTED.rule };
+  if ("after" in q) return ownDays(q);
   if (q.basis !== "dependency") {
     const set = "statedBy" in q ? STATED[q.statedBy] : q.basis === "commitment" ? STATED.body : STATED.team;
     const s = spanOf(newZones(), q.date);
@@ -1208,10 +1253,11 @@ export function overdueOn(q: {
     const pe = past(e);
     const pl = past(l);
     if (isNo(pe)) return pe;
-    if (isNo(pl)) return pl;
-    if (q.side === "group") return pe.over ? "overdue" : "not_overdue";
-    if (pl.over) return "overdue";
+    if (isRefusal(pl)) return pl;
+    // Asked before the latest, which may have no end.
     if (!pe.over) return "not_overdue";
+    if (isNo(pl)) return pl;
+    if (q.side === "group" || pl.over) return "overdue";
     return undetermined(
       "possibly_overdue",
       "day" in pe

@@ -29,7 +29,7 @@ import { awayFor } from "./away.ts";
 import { type Credentials, DAY, exec } from "./credentials.ts";
 import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
-import { aiCaller, aiCredentialOf, CREDENTIALS } from "./names.ts";
+import { aiCaller, aiCredentialNamed, aiCredentialOf, CREDENTIALS } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { digestOf, drawHex } from "./secrets.ts";
 import { AI_CREDENTIALS, BEARERS, RUNS } from "./tables.ts";
@@ -201,6 +201,14 @@ async function openExploring(
     );
     return accept(runOfRow(opened[0] as Row));
   });
+}
+
+/** What the one run of the AI credential that acts under a name is over, or `null` where there is none. */
+export function subjectOfRun(cr: Credentials, caller: string): RunContext | null {
+  const credential = aiCredentialNamed(caller);
+  if (credential === null) return null;
+  const row = cr.one(sql`SELECT kind, item FROM ${RUNS} WHERE credential = ${credential}`);
+  return row === null ? null : contextOfRow(row);
 }
 
 /** What opens the runs that explore. */

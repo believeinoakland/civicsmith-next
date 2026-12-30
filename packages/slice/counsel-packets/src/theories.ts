@@ -5,6 +5,7 @@ import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
   askForWork,
+  isMadeAbout,
   newProposalId,
   type OpenProposal,
   type ProposalsAsked,
@@ -260,11 +261,9 @@ export async function openRun(state: State, ctx: CallContext, asked: ProposalsAs
   if (asked.after !== null && from === null) return accept([]);
   const open: TheoryState = "open";
   const { aside = false, about = null } = asked;
-  const isAbout = ({ project, names }: HeldProposal): boolean =>
-    about === null ||
-    [project, ...names.map(({ named }) => (named.is === "question" ? named.question : null))].some(
-      (one) => one !== null && about.includes(one),
-    );
+  const isAbout = (held: HeldProposal): boolean =>
+    isMadeAbout(state.given.work, ctx, held, about) ||
+    held.names.some(({ named }) => named.is === "question" && about?.includes(named.question));
   // One that a packet took is told of to whoever may know of that packet alone.
   const isTold = ({ packet }: HeldProposal): boolean => packet === null || eyes.packet(packet) !== null;
   const found: OpenProposal<C.TheoryProposal>[] = [];

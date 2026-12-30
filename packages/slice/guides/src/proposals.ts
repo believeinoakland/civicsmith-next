@@ -5,6 +5,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import {
   type Acceptance,
+  isMadeAbout,
   judgeUptake,
   newProposalId,
   type OpenProposal,
@@ -112,7 +113,8 @@ function* listed(
       sql`SELECT p.*, x.body, r.reason FROM ${PROPOSAL} AS p JOIN ${PROPOSAL_TEXT} AS x ON x.proposal = p.id LEFT JOIN ${ASIDE_REASON} AS r ON r.proposal = p.id WHERE iif(${aside ? 1 : 0}, p.aside_by IS NOT NULL, p.uptake IS NULL AND p.aside_by IS NULL) AND p.seq > ${from} AND (${request} IS NULL OR p.request = ${request}) ORDER BY p.seq LIMIT ${BATCH}`,
     );
     for (const row of rows) {
-      if (!seen(ctx, row) || (about !== null && !about.includes(String(row.project)))) continue;
+      const made = { by: String(row.proposer), project: textOrNull(row.project) };
+      if (!seen(ctx, row) || !isMadeAbout(state.given.work, ctx, made, about)) continue;
       const id = String(row.id) as WorkProposalId;
       const held = String(row.body);
       yield {

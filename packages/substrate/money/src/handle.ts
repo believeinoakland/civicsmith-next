@@ -28,7 +28,7 @@ import type {
   SlotClosed,
 } from "../contract.ts";
 import { MONEY_FACT_ID } from "./declare.ts";
-import { concernsSeen, factSeen, factView, flowEnd, withdrawnOf } from "./facts.ts";
+import { concernsSeen, factRow, factSeen, factSight, factView, flowEnd, sourceSight, withdrawnOf } from "./facts.ts";
 import { accept, refuse } from "./outcome.ts";
 import { rowNow } from "./period.ts";
 import { factOfRun, factsOfPartyRun } from "./reads.ts";
@@ -79,6 +79,16 @@ export function registerHypothesisTest(money: Money, test: HypothesisTest): Outc
 
 export function factOf(money: Money, ctx: CallContext, id: unknown, words?: "all") {
   return factOfRun(MoneyState.of(money).serve(), ctx, id, words);
+}
+
+/** The document a fact rests on in the end, which its row keeps with it, whatever facts lie between. */
+// canon:m6svhy — A money fact follows its source's visibility
+export function documentUnder(money: Money, ctx: CallContext, id: Id<string>): Id<string> | null {
+  const state = MoneyState.of(money).serve();
+  const row = factRow(state, id);
+  if (row === null) return null;
+  const sight = sourceSight(state, ctx, row);
+  return factSight(state, ctx, row, state.standing(), sight) === "seen" ? (sight.document as Id<string> | null) : null;
 }
 
 export function factsOfParty(

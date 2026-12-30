@@ -3444,6 +3444,7 @@ export const REFUSALS = {
     "Name the law or the order that states the day, or say whose day it is.",
   ],
   matters_over: ["There are too many matters in one request.", "Choose fewer, up to 200."],
+  nothing_matched: ["Nothing that you can see is said to have met this.", "There is nothing to take back."],
   not_a_pay_obligation: ["This is not a duty to pay, so no payments are matched to it.", "Choose a duty to pay."],
   not_a_power: ["This is not a power, something an office may choose to do.", "Choose a power."],
   not_a_use: ["This event is not a use of a power.", "Choose a decision, a waiver or an assessment."],

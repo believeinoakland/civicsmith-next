@@ -100,6 +100,10 @@ const unitSaid = (units: string, count: string | null): View =>
       ? said(UNITS[units])
       : called(units);
 
+/** How many days after what starts it a duty itself says that it is due. */
+export const daysSaid = ({ days, count }: { readonly days: number; readonly count: string }): View =>
+  together(figure(days), gapless, unitSaid("days", count));
+
 const STARTS: Readonly<Record<string, WordKey>> = {
   received: "screen.due-date.starts-received",
   sent: "screen.due-date.starts-sent",
@@ -187,9 +191,20 @@ function ruleSteps(trace: Trace): readonly ViewPart[] {
 /** What was noted while it was counted, where anything was. */
 const notesOf = (told: DueTold): Trace["notes"] => ("trace" in told && "notes" in told.trace ? told.trace.notes : []);
 /** The notes by which there are two readings, each giving a day: of the rule itself, or of the day of receipt. */
-const READINGS: readonly string[] = ["month_day_missing", "extension_start_open", "rule_amended_open", ...RECEIPTS];
+const READINGS: readonly string[] = [
+  "month_day_missing",
+  "extension_start_open",
+  "rule_amended_open",
+  "last_day_closed",
+  ...RECEIPTS,
+];
 /** The notes by which the day may be any between the first and the last. */
-const RANGES: readonly string[] = ["start_may_be_later", "business_days_open", "office_closures_open"];
+const RANGES: readonly string[] = [
+  "start_may_be_later",
+  "business_days_open",
+  "office_closures_open",
+  "last_day_unknown",
+];
 /** The day it is due, or, where that is left open, both days given for it, and why: one thing that can be read two ways
  *  gives one day or the other; several at once, or a count from something not known to the day, may give a day between
  *  the first and the last. */
@@ -256,9 +271,13 @@ export function workedOut(told: DueTold, cited: ViewPart = null): View {
   // canon:f1g411 — Every due date carries its basis kind from the start
   if (told.basisKind !== "rule" || "statedBy" in told)
     return list(
-      [basis, cited === null ? null : together(said("screen.due-date.stated-in"), gapless, cited), due].filter(
-        (one) => one !== null,
-      ),
+      [
+        basis,
+        cited === null ? null : together(said("screen.due-date.stated-in"), gapless, cited),
+        // Where so many days after another are stated, how they were counted; the first step would cite a rule.
+        ...("amount" in told.trace ? ruleSteps(told.trace).slice(1) : []),
+        due,
+      ].filter((one) => one !== null),
       { numbered: true },
     );
   const { trace, extension, observed = [] } = told;
