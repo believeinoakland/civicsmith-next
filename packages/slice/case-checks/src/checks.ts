@@ -4,9 +4,9 @@
 import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
-import { type CommentId, nameFinder } from "@civicsmith/slice-case-drafts";
+import type { CommentId } from "@civicsmith/slice-case-drafts";
 import type { evidenceStill } from "@civicsmith/slice-case-evidence";
-import { checkCaseDocument, type RecordCheck, recordsNamed } from "@civicsmith/slice-case-judging";
+import { type RecordCheck, recordsNamed, wordOfOne } from "@civicsmith/slice-case-judging";
 import type { EntryRef } from "@civicsmith/slice-public-docket";
 import {
   type EditionRefusal,
@@ -151,24 +151,13 @@ export const filesOutdated = (document: CaseDocument): readonly Found[] =>
   [...new Set(ruleFiles(document).outdated.map(({ at }) => at.determination))].map((determination) => ({
     determination,
   }));
-/** Each leg said to be apart from another that is the word of the same person, told of by title alone: the text can't show
- *  that, and saying so would tell whoever reads it who they are. It is found by the name put back among those named. */
+/** Each leg said to be apart from another that is the word of the same person, told of by title alone, whichever of their
+ *  names a paper has. */
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
-function oneSourceTold({ document, now, kept }: Judging): readonly Found[] {
-  const names = now.making.telling.inside();
-  const isWritten = nameFinder(names);
-  const isTheirs = (who: unknown): boolean =>
-    typeof who === "object" && who !== null && "named" in who && isWritten(String(who.named)).length > 0;
-  if (!document.materials.some(({ author, source }) => isTheirs(author) || isTheirs(source))) return [];
-  if (kept === null && ["chain", "materials", "calculations"].some((part) => now.undrawn.has(part as EvidencePart)))
-    return [];
-  const apart = (of: CaseDocument) => checkCaseDocument(of).filter(({ check }) => check === "independence_overstated");
-  const told = new Set(apart(document).map(({ finding, leg }) => JSON.stringify([finding, leg])));
-  const put = names.map((name): CaseDocument["people"][number] => ({ name, basis: "consent", cites: [] }));
-  return apart({ ...document, people: [...document.people, ...put] }).flatMap(({ finding, leg }) =>
-    told.has(JSON.stringify([finding, leg])) ? [] : [{ finding, leg }],
-  );
-}
+const oneSourceTold = ({ document, now, kept }: Judging): readonly Found[] =>
+  kept === null && ["chain", "materials", "calculations"].some((part) => now.undrawn.has(part as EvidencePart))
+    ? []
+    : wordOfOne(document, now.making.telling.called);
 type OfText = Pick<Judging, "state" | "ctx" | "project" | "document"> & {
   /** How the draft tells of the persons it lists. */
   readonly telling: Telling;
@@ -307,6 +296,8 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
   person_without_basis: (judging) => [
     ...ofText("person_without_basis", judging),
     ...peopleMoved(judging.kept?.people ?? [], judging.now.pins.people, judging.document),
+    // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+    ...judging.now.making.telling.twice().map((name) => ({ name })),
     ...lapsed(judging, "credit_changed"),
   ],
   // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force

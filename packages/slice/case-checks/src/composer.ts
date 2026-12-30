@@ -43,7 +43,7 @@ export const composerOf = (state: State): DraftComposer => ({
  *  copy may be read before its owners put that right. A code of the case, in small letters and one word, is no text. */
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
 function namesCut(telling: Telling, evidence: Composed["evidence"]): Composed["evidence"] {
-  const finder = nameFinder(telling.names());
+  const finder = nameFinder(telling.names(), telling.given());
   const cut = (value: unknown, path: readonly string[]): unknown => {
     if (Array.isArray(value)) return value.map((one) => cut(one, path));
     if (isObject(value))

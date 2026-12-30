@@ -1,7 +1,7 @@
 // Whom a case names. A person the record knows is found by any name it holds of them, wherever the team's own words
 // stand; what a document says in words quoted from it is that document's.
 import type { CaseDocument } from "@civicsmith/slice-case-document";
-import { nameFinder } from "@civicsmith/slice-case-drafts";
+import { nameFinder, surnameOf } from "@civicsmith/slice-case-drafts";
 import { isMembersText } from "@civicsmith/slice-case-judging";
 import { type Entity, entitiesNamed } from "@civicsmith/substrate-entities";
 import type { State } from "./state.ts";
@@ -253,7 +253,7 @@ function toldInside(document: CaseDocument, telling: Telling): readonly Named[] 
   if (names.length === 0) return [];
   const texts = textsOf(document).filter(({ path }) => mayNotName(path));
   return names.flatMap((name) => {
-    const finder = nameFinder([name]);
+    const finder = nameFinder([name], telling.given());
     const [first] = texts.flatMap(({ text, at }) =>
       finder(text).map(({ from, to }) => ({ name: text.slice(from, to), at })),
     );
@@ -267,29 +267,24 @@ export function smallNames(state: State, ctx: Ctx, document: CaseDocument, telli
   const { written, otherwise } = named(state, ctx, document, telling, true);
   return [...[...otherwise].flatMap(([id, one]) => (written.has(id) ? [] : [one])), ...surnames(document, telling)];
 }
-/** The last word of a name that is kept inside, where it stands by itself with a capital in the case's own words: a
- *  surname, or a word that only reads as one. */
+/** The surname of whom the case tells of by title alone, where it stands by itself with a capital in the case's own words,
+ *  the title among them: it may be theirs, or a word that only reads as one. */
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
 function surnames(document: CaseDocument, telling: Telling): readonly Named[] {
-  const names = telling.inside();
+  const names = telling.names();
   if (names.length === 0) return [];
-  const [whole, titles] = [nameFinder(names), document.people.flatMap(({ title }) => title ?? [])];
-  const last = new Set(
-    names.flatMap((name) => {
-      const words = wordsOf(name);
-      const word = words.at(-1) ?? "";
-      return words.length < 2 || [...word].length < 3 || titles.some((one) => wordsOf(one).includes(word))
-        ? []
-        : [word];
-    }),
-  );
+  const [whole, given] = [nameFinder(names), nameFinder(telling.given())];
+  // An initial is no surname.
+  const its = names.flatMap((name) => surnameOf(name)?.toLowerCase() ?? []).filter((word) => [...word].length > 1);
+  const last = new Set(its);
   const found = new Map<string, Named>();
   for (const { text, at, path } of textsOf(document)) {
     if (!mayNotName(path)) continue;
-    const spans = whole(text);
+    const spans = [...whole(text), ...given(text)];
     for (const { 0: word, index } of text.matchAll(WORD)) {
+      const is = word.toLowerCase();
       const isWhole = spans.some(({ from, to }) => from <= index && index < to);
-      if (last.has(word) && !isWhole && !found.has(word)) found.set(word, { name: word, at });
+      if (last.has(is) && isNamely(word) && !isWhole && !found.has(is)) found.set(is, { name: word, at });
     }
   }
   return [...found.values()];
