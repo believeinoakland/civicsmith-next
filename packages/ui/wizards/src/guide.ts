@@ -286,6 +286,7 @@ function recorded({ n, onto, steps }: Recording): View {
                 // A refusal names the step at fault by its number.
                 words: strong(
                   said({ key: "screen.wizards.step-at", values: { step: at + 1 } }),
+                  called(" "),
                   page === null ? called(screen) : said(page),
                 ),
                 beneath: does === null ? said("screen.wizards.only-looks") : said(does),

@@ -523,7 +523,7 @@ export const PLAN_SCREEN_WORDS = {
   "screen.plan.waits": { en: "Dates it waits for" },
   "screen.plan.wants": { en: "What your team wants to come of it" },
   "screen.plan.wants-help": {
-    en: "In your own words, such as a repair, an answer or a change of practice. Leave it empty to say nothing.",
+    en: "In your own words, such as a repair, an answer or a new way of doing things. Leave it empty to say nothing.",
   },
   "screen.plan.wants-keep": { en: "Keep this" },
   "screen.plan.wants-none": { en: "Not said yet" },

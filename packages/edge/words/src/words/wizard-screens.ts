@@ -654,7 +654,7 @@ export const WIZARD_SCREEN_WORDS = {
     en: "Walks you from an option of a plan to an action that is sent and recorded.",
   },
   "screen.wizards.step": { en: "Step {step} of {steps}" },
-  "screen.wizards.step-at": { en: "Step {step}. " },
+  "screen.wizards.step-at": { en: "Step {step}." },
   "screen.wizards.step-down": { en: "Move down" },
   "screen.wizards.step-down-means": { en: "Puts this step after the next one." },
   "screen.wizards.step-out": { en: "Leave this step out" },

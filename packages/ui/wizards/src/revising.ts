@@ -6,6 +6,7 @@
 import {
   act,
   type Choice,
+  called,
   field,
   form,
   layout,
@@ -85,7 +86,11 @@ export function revisingForm(view: WizardsView, { script, newest: read }: Script
     if (one === undefined) return null;
     return row({
       key: `step-${step}`,
-      words: together(strong(said({ key: "screen.wizards.step-at", values: { step: at + 1 } })), placeOf(one)),
+      words: together(
+        strong(said({ key: "screen.wizards.step-at", values: { step: at + 1 } })),
+        called(" "),
+        placeOf(one),
+      ),
       says: layout(
         "stack",
         says(step, "what", "screen.wizards.what"),
