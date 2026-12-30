@@ -27,13 +27,7 @@ export type Told =
   | { readonly is: "sent"; readonly digest: string }
   | { readonly is: "failed"; readonly code: MakingFailed };
 export type MakingFailed =
-  | "dockerfile_refused"
-  | "base_unread"
-  | "base_altered"
-  | "base_unusable"
-  | "file_absent"
-  | "command_failed"
-  | "defect";
+  "dockerfile_refused" | "base_unread" | "base_altered" | "base_unusable" | "file_absent" | "command_failed" | "defect";
 
 /** The port of the container's program. */
 export const PORT = 8080;

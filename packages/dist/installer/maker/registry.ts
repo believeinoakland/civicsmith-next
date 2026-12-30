@@ -125,7 +125,10 @@ export const hashing = (hash: ReturnType<typeof createHash>): Transform =>
 /** How much of a layer is sent at once: less than a request to Cloudflare may hold. */
 const PIECE = 64 * 1024 * 1024;
 
-export type ToSend = { readonly config: Uint8Array; readonly layer: { readonly file: string; readonly digest: string } };
+export type ToSend = {
+  readonly config: Uint8Array;
+  readonly layer: { readonly file: string; readonly digest: string };
+};
 
 /** Sends an image to a repository of the account's registry, and answers its digest there. What an earlier sending
  *  brought there whole isn't sent again. */
@@ -148,7 +151,11 @@ export async function sent(
   const wrong = ({ status }: Response): Error =>
     status === 429 || status >= 500 ? new Error("away") : new Failure("sending_refused");
 
-  const putBlob = (digest: string, size: number, pieceOf: (from: number, to: number) => Promise<Uint8Array<ArrayBuffer>>) =>
+  const putBlob = (
+    digest: string,
+    size: number,
+    pieceOf: (from: number, to: number) => Promise<Uint8Array<ArrayBuffer>>,
+  ) =>
     patiently(async () => {
       if ((await asked(`${base}/blobs/${digest}`, { method: "HEAD" })).ok) return;
       let answer = await asked(`${base}/blobs/uploads/`, { method: "POST" });

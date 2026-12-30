@@ -2,7 +2,7 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
-import { lstat, mkdir, readdir, rm } from "node:fs/promises";
+import { lstat, mkdir, readdir, realpath, rm } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -67,7 +67,6 @@ async function staysIn(root: string, folder: string): Promise<void> {
     const there = await lstat(join(root, path)).catch(() => null);
     if (there === null) return;
     if (!there.isSymbolicLink()) continue;
-    const { realpath } = await import("node:fs/promises");
     const leads = await realpath(join(root, path)).catch(() => null);
     if (leads !== (await realpath(await within(root, path)).catch(() => ""))) throw new Unusable("a link leads out");
   }
@@ -75,18 +74,31 @@ async function staysIn(root: string, folder: string): Promise<void> {
 
 /** Packs all that a folder holds as one layer, but for what the machine puts into every container, and answers the
  *  digests of the layer as it is sent and as it is unpacked. */
-export async function packed(root: string, file: string): Promise<{ readonly digest: string; readonly unpacked: string }> {
+export async function packed(
+  root: string,
+  file: string,
+): Promise<{ readonly digest: string; readonly unpacked: string }> {
   const [inside, outside] = [createHash("sha256"), createHash("sha256")];
   const names = (await readdir(root)).sort();
   const how = ["--numeric-owner", "--sort=name", "--xattrs", "--xattrs-include=*", "--one-file-system"];
   const beside = ["proc", "sys", "dev"].map((name) => `--exclude=./${name}/*`);
-  const tar = spawn("tar", ["-c", "--format=pax", ...how, ...beside, "-C", root, "-f", "-", ...names.map((one) => `./${one}`)], {
-    stdio: ["ignore", "pipe", "ignore"],
-  });
+  const tar = spawn(
+    "tar",
+    ["-c", "--format=pax", ...how, ...beside, "-C", root, "-f", "-", ...names.map((one) => `./${one}`)],
+    {
+      stdio: ["ignore", "pipe", "ignore"],
+    },
+  );
   const ended = new Promise<number | null>((resolve, reject) => tar.on("error", reject).on("close", resolve));
   const [code] = await Promise.all([
     ended,
-    pipeline(Readable.from(tar.stdout), hashing(inside), createGzip({ level: 6 }), hashing(outside), createWriteStream(file)),
+    pipeline(
+      Readable.from(tar.stdout),
+      hashing(inside),
+      createGzip({ level: 6 }),
+      hashing(outside),
+      createWriteStream(file),
+    ),
   ]);
   if (code !== 0) throw new Error("the image can't be packed");
   return { digest: `sha256:${outside.digest("hex")}`, unpacked: `sha256:${inside.digest("hex")}` };

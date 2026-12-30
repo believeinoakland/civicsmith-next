@@ -74,7 +74,8 @@ function writtenIn(text: string): readonly Written[] {
       (stages.at(-1) ?? refuse(line.whole)).lines.push(line);
       continue;
     }
-    const [, from = "", name = null] = /^([^\s$-]\S*)(?:\s+[Aa][Ss]\s+([a-z][\w.-]*))?$/.exec(line.rest) ?? refuse(line.whole);
+    const [, from = "", name = null] =
+      /^([^\s$-]\S*)(?:\s+[Aa][Ss]\s+([a-z][\w.-]*))?$/.exec(line.rest) ?? refuse(line.whole);
     stages.push({ name, from, lines: [] });
   }
   return stages;
@@ -111,7 +112,12 @@ function sourcesOf(source: string, files: readonly string[], line: string): read
   if (wanted.startsWith("/") || wanted.split("/").includes("..") || /[?[\]\\]/.test(wanted)) return refuse(line);
   const nameOf = (path: string): string => path.slice(path.lastIndexOf("/") + 1);
   if (files.includes(wanted)) return [{ from: wanted, to: nameOf(wanted) }];
-  const pattern = new RegExp(`^${wanted.split("*").map((text) => text.replace(/[.+$()|^{}]/g, "\\$&")).join("[^/]*")}$`);
+  const pattern = new RegExp(
+    `^${wanted
+      .split("*")
+      .map((text) => text.replace(/[.+$()|^{}]/g, "\\$&"))
+      .join("[^/]*")}$`,
+  );
   const found = wanted.includes("*")
     ? files.filter((path) => pattern.test(path)).map((path) => ({ from: path, to: nameOf(path) }))
     : files
@@ -145,7 +151,9 @@ class Reader {
     const { from: written, lines } = this.#written[place] ?? refuse("FROM");
     const [, image, digest] = /^([a-z0-9][\w./:-]*)@(sha256:[0-9a-f]{64})$/.exec(written) ?? [];
     const from =
-      image !== undefined && digest !== undefined ? { image, digest } : { stage: this.#before(written, place, written) };
+      image !== undefined && digest !== undefined
+        ? { image, digest }
+        : { stage: this.#before(written, place, written) };
     const stage = this.#read(from, "stage" in from ? this.needs(from.stage).says : NOTHING, lines, place);
     this.stages.set(place, stage);
     return stage;
