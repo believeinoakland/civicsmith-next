@@ -15,5 +15,5 @@ Item 1292, the part of `substrate/obligations`: the lower half of `nsb2171rz` (`
 
 - `substrate/obligations` `OBLIGATIONS_FREE_WORDS` -> none: new, and given by `app/plane` in the same pull request.
 - `substrate/obligations` `openObligationsProposals`, `proposeToObligations` -> none: why may be a text of nothing, for which `ui/projects` says "No explanation is shown." already.
-- `substrate/obligations` `standsOn` -> none: it names more of what must be seen, and `substrate/datasets` keeps what it is given.
+- `substrate/obligations` `standsOn` -> none: it names more of what must be seen, the letters of the lines that a due date was counted by among it, and `substrate/datasets` keeps what it is given.
 - `substrate/obligations` * -> none: the other items' comments say by which lines a change is told, and promise what they did.
