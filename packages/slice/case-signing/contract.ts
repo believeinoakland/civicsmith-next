@@ -398,7 +398,8 @@ export type ToSign = {
   | { readonly ready: false; readonly faults: readonly CaseFault[]; readonly wants: readonly CaseWant[] }
 );
 
-/** The prepared case is signed already, and is being published (`signings`). */
+/** The prepared case is signed already, and is being published (`signings`). A signing that is over, though its stop isn't
+ *  written yet (rule: where a signing stands), stands in no new one's way: whoever signs again writes that stop. */
 export type AlreadySigned = "already_signed";
 
 /** The text can't be published as it was written: this version of Civicsmith reads its form no longer, it names another

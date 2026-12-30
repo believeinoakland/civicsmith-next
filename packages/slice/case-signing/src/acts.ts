@@ -43,6 +43,7 @@ import {
   stampOf,
   standsOf,
   stop,
+  whyOver,
 } from "./signings.ts";
 import type { State } from "./state.ts";
 import { hourToldUntil, statementsOf } from "./statements.ts";
@@ -97,7 +98,12 @@ export async function whatToSignRun(state: State, ctx: CallContext, args: C.Prep
   if (!held.ok) return refusedBy(held.fault);
   const prepared = held.value;
   const { document, sha256: text } = prepared;
-  const isLive = (one: Signing | undefined) => one !== undefined && standsOf(state, one).is === "publishing";
+  /** Whether a signing still stands in the way of another: one that is over doesn't, though its stop isn't written yet. */
+  const isLive = (one: Signing | undefined) => {
+    if (one === undefined) return false;
+    const stands = standsOf(state, one);
+    return stands.is === "publishing" && whyOver(state, one, stands.until) === null;
+  };
   if (isLive(ofPreparation(state, named)[0])) return refuse("already_signed");
   // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
   const foreseen = foreseeEdition(given.publication, prepared.text, ctx.caller);
@@ -222,9 +228,13 @@ export async function signRun(
   const meanwhile = before();
   if (meanwhile !== null) return meanwhile;
   if (positionIn(state, ctx, named.project) !== "owner") return refuse("not_an_owner");
-  // Another live signing of this edition is of a case that this one took the place of.
+  // Another live signing of this edition is of a case that this one took the place of, or an earlier one of this case,
+  // which is over: that one is stopped by its own reason.
   for (const other of signingsOf(state, named.project))
-    if (other.as.case === of.as.case && other.as.edition === of.as.edition) stop(state, other, REPLACED, ctx);
+    if (other.as.case === of.as.case && other.as.edition === of.as.edition) {
+      if (other.preparation === of.preparation) metBy(state, ctx, other);
+      stop(state, other, REPLACED, ctx);
+    }
   const recorded = state.transact(named.project, ctx, (tx) => {
     const signing = record(state, tx, {
       ...of,

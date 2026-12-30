@@ -607,8 +607,9 @@ export const seenOfCase: (
 ) => { readonly findings: readonly QuestionId[]; readonly unseen: boolean } = seenOfCaseImpl;
 
 /** Takes the handle, a member and what a prepared case rests on, and returns whether that member may see all of it, with
- *  no call of theirs, as `whatMoved` asks it of whoever prepared a case; `null` where that can't be told. What the
- *  packages of acts and determinations keep is judged by a member's own call alone (`seenOfCase`) and isn't asked here.
+ *  no call of theirs, by the projects they have joined, as `whatMoved` asks it of whoever prepared a case; `null` where
+ *  that can't be told. What the packages of acts and determinations keep is judged by a member's own call alone
+ *  (`seenOfCase`): so of a case that states any of it, `false` where something else is out of their sight, else `null`.
  *  Internal: it applies no sight of whoever asks. */
 // canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
 export const maySeeCase: (checking: Checking, member: Actor, pins: CasePins) => boolean | null = maySeeCaseImpl;

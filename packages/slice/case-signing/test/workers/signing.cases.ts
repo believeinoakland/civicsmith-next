@@ -313,7 +313,18 @@ export const Cases = casesObject({
     assert.deepEqual(stopped(await w.done("ann", C.signCase, third)), why);
     assert.equal(isOut(w, its), false);
     await agrees();
+
+    // One that is over stands in no new one's way before its stop is written, and is stopped by its own reason.
+    const fourth = await toSign(w, its);
+    storeStands(w, false);
+    assert.equal((await w.done("ann", C.signCase, fourth)).stands.is, "publishing");
+    storeStands(w, true);
+    assert.equal(await w.refused("ann", C.whatToSign, on), "already_signed");
+    await objects();
+    await agrees();
     assert.equal((await signed(w, its)).stands.is, "published");
+    const { items: both } = await w.done("ann", C.signings, { project: TIPS, after: null, limit: 2 });
+    assert.deepEqual(both.map(stopped), ["published", why]);
     const late = { ...on, objection: "It leaves out the rent." };
     assert.equal(await w.refused("bo", withholdAgreement, late), "not_held");
     assert.equal(await w.refused("bo", C.openRequests, on), "not_held");

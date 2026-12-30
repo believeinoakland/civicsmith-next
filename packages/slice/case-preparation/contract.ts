@@ -390,8 +390,9 @@ export type HeldState =
 
 /** Where one owner stands to a prepared case (rule: the owners' agreement): whether they agreed or object, and since
  *  when, or are asked, `at` then `null`; and `seesAll`, whether they may see all that it rests on, without which nobody
- *  can agree. That is told of a case still to be signed, and only to an owner who may see all of it themself, so that
- *  they can share what is missing or leave it out; it is `null` to everybody else, and where it can't be told. */
+ *  can agree, by the projects they have joined (`maySeeCase` of `slice/case-checks`). That is told of a case still to be signed, and only to an owner who may see all of it themself, so that
+ *  they can share what is missing or leave it out; it is `null` to everybody else, and where it can't be told, as of a case
+ *  that states an act of the team's or a determination and holds nothing else out of their sight. */
 // canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type OwnerStands = {

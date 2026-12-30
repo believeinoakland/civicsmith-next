@@ -8,9 +8,10 @@ import { capture } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
 import { concludedFor } from "@civicsmith/world-stances/cases";
+import { determinedOn } from "../../../case-checks/test/workers/ruled.ts";
 import * as C from "../../contract.ts";
 import { draftReady, filesOf, type Id, MINUTES, pause, prepare, publish, readBack, ready, write } from "./support.ts";
-import { preparationOf, slotsOf, world } from "./world.ts";
+import { NOTHING_DETERMINED, preparationOf, slotsOf, world } from "./world.ts";
 
 const project = TIPS as Id<string>;
 const PACKAGE = C.CASE_PREPARATION_PACKAGE;
@@ -207,6 +208,20 @@ export const Cases = casesObject({
         [true, null, null, null],
       );
       assert.equal((await readBack(w, preparation)).objections?.[0]?.words, WORDS);
+    },
+
+  // canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "whether another owner may see all of a case that states a determination can't be told, and never reads as yes":
+    async (state, env) => {
+      const w = world(state, env);
+      const { draft, question } = await ready(w);
+      ownersIn(w).add("bo");
+      slotsOf(w).determined = { ...NOTHING_DETERMINED, determinations: [determinedOn(question)] };
+      const { preparation, owners } = await prepare(w, draft);
+      assert.deepEqual([owners[0]?.stands, owners[0]?.seesAll], ["asked", null]);
+      await agree(w, "bo", preparation);
+      assert.deepEqual(awaited(w, preparation), []);
     },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
