@@ -171,8 +171,12 @@ export const Cases = casesObject({
         norm: policy.id,
         facts: [fact(reliance.id, "reliance"), fact(record.id, "outside", town)],
         lines: ["L1"],
-        // And the day before the record begins, up to which a county's adoption, begun since, would still bind it.
-        days: ["2000-01-01", "2022-12-31", "2024-12-31", "2030-12-31"].flatMap((day) => [day, after(day)]),
+        // Of the line, the policy's own force and the record; and the day before each, up to which a county's adoption,
+        // begun since, would still bind it.
+        days: [
+          ...["1999-12-31", "2000-01-01", "2000-01-02", "2019-12-31", "2020-01-01", "2022-12-31", "2023-01-01"],
+          ...["2024-12-31", "2025-01-01", "2030-12-30", "2030-12-31", "2031-01-01"],
+        ],
         laws: [],
         events: [decision.id],
       });
@@ -238,7 +242,10 @@ export const Cases = casesObject({
       const [turns] = value(bindingTurnsOn(w.bindings, w.ctx.ann, policy.id, (body) => body === port, []));
       assert.deepEqual(
         turns?.days,
-        ["2022-12-31", "2023-12-30", "2024-06-01", "2024-06-30"].flatMap((day) => [day, after(day)]),
+        ["2019-12-31", "2022-12-31", "2023-12-30", "2024-06-01", "2024-06-30", "2030-12-31"].flatMap((day) => [
+          day,
+          after(day),
+        ]),
       );
       part(w, "L2", division, port);
       assert.deepEqual(on(division, "2023-03-01"), [open]);

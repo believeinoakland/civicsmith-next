@@ -99,7 +99,14 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, type WorkRequestId } from "@civicsmith/kernel-work";
+import {
+  bindWorkPackage,
+  createWork,
+  type RunReads,
+  registerRunReads,
+  type WorkKernel,
+  type WorkRequestId,
+} from "@civicsmith/kernel-work";
 import {
   type CitedPassage,
   createEntity,
@@ -411,6 +418,9 @@ export type World = {
   readonly norms: Norms;
   readonly bindings: NormBindings;
   readonly scheduler: Scheduler;
+  readonly work: WorkKernel;
+  /** Whether a call may see all that a run had read: any may, until a case says otherwise. */
+  readonly reads: { seen: RunReads["seen"] };
   /** Whether a litigation hold stands, whatever is asked of. */
   readonly holds: { stands: boolean };
   readonly layers: Layers;
@@ -565,6 +575,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ),
   );
   const work = createWork(randomness);
+  const reads: World["reads"] = { seen: () => () => true };
+  value(registerRunReads(work, { seen: (of) => reads.seen(of) }));
   const time = value(
     startTime({
       store: value(bindPackage(store, TIME_PACKAGE)),
@@ -651,6 +663,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     norms,
     bindings,
     scheduler,
+    work,
+    reads,
     holds,
     layers,
     time,

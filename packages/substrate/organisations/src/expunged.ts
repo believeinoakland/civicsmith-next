@@ -11,16 +11,19 @@ import {
   type DocumentWent,
   type ExpungedDocument,
   type FileWent,
+  forgetsWords,
   readBefore,
   whenExpunged,
 } from "@civicsmith/kernel-passages";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { expunge, type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
-import { PRODUCED_BY } from "./declare.ts";
+import { type Uptake, type WordsForgetter, withoutFreeWords } from "@civicsmith/kernel-work";
+import type { OrganisationsProposal } from "../contract.ts";
+import { ORGANISATIONS_FREE_WORDS, PRODUCED_BY } from "./declare.ts";
 import { countWent, eventsWithin, keepRemoved, moveLinesMark, withdrawalOf } from "./lines.ts";
 import { keepLineNotes } from "./notes.ts";
 import { must } from "./outcome.ts";
-import { text, textOrNull } from "./shapes.ts";
+import { json, text, textOrNull } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
 import { EXPUNGED, LINE, LINE_GIVEN, PROPOSAL, SECTOR } from "./tables.ts";
 
@@ -133,6 +136,30 @@ function takeWords(tx: Transaction, went: Went): void {
     sql`UPDATE ${PROPOSAL} SET uptake = json_remove(uptake, '$.content') WHERE id IN (SELECT value FROM json_each(${citedIn(0)}))`,
   );
 }
+
+/** Removes the words of what a run proposed, once something it had read is expunged: a person still open goes whole; of one
+ *  decided the name goes, unless a member took it up as it was; and of any, why it was set aside. The key names the row
+ *  beside the proposal, by which the feed of what went under a hold tells it from one that went with its line. */
+// canon:2fvj3r — Expunging
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const forgetOrganisationsWords = (state: OrgState): WordsForgetter =>
+  forgetsWords({
+    store: state.store,
+    producedBy: PRODUCED_BY,
+    forget: (tx, { by, from }, rows) => {
+      for (const row of runIn(
+        tx,
+        sql`SELECT * FROM ${PROPOSAL} WHERE machine = 1 AND proposer = ${by} AND made_at >= ${from}`,
+      )) {
+        const [key, held] = [{ id: text(row.id), seq: Number(row.seq) }, json<OrganisationsProposal>(row.proposal)];
+        const taken = row.uptake === null ? null : json<Uptake<OrganisationsProposal>>(row.uptake);
+        const left = withoutFreeWords(ORGANISATIONS_FREE_WORDS, held, taken);
+        if (left === null && taken === null && row.aside_by === null) rows.take(PROPOSAL, key);
+        else if (left === null || row.aside_reason !== null)
+          rows.put(PROPOSAL, key, row, { proposal: canonicalJson(left ?? {}), aside_reason: null });
+      }
+    },
+  });
 
 /** The consumer `organisations-expunged`. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent

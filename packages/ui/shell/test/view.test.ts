@@ -606,7 +606,7 @@ test("what was set aside is one line that counts what nobody took up since, each
   assert.match(JSON.stringify(shown), /"screen.shell.aside-count","values":\{"count":1\}/);
   assert.deepEqual(keysIn(shown).slice(1), [
     ...["screen.shell.aside-says", "screen.shell.aside-by"],
-    ...["screen.shell.aside-no-reason", "screen.shell.aside-taken"],
+    ...["screen.shell.no-explanation", "screen.shell.aside-taken"],
   ]);
   const cut = setAside("x", all, { rest: said("screen.shell.aside-more") });
   assert.ok(cut !== null && !keysIn(cut).includes("screen.shell.aside-count"));

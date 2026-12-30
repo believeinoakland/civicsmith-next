@@ -352,7 +352,7 @@ export const Cases = casesObject({
   },
 
   // canon:8ghvb1 — Undetermined is a first-class answer
-  // canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
+  // canon:fxg4qc — Every AI run starts at a member's act, with four exceptions
   "once there is an assistant no question says there is none, and each reads when its member allows it": async (
     state,
     env,

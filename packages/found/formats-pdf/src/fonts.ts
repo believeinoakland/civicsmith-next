@@ -8,7 +8,7 @@ import { CMAP_RANGES_MAX, getBound } from "./bounds.ts";
 import { binaryString } from "./bytes.ts";
 import type { PdfDoc } from "./document.ts";
 import { Kept } from "./kept.ts";
-import { isArr, isStream, nameIn, type Obj } from "./values.ts";
+import { isArr, isRef, isStream, mapOf, nameIn, type Obj } from "./values.ts";
 
 /** UTF-16BE hex as text; a single-byte target is one code point. */
 function hexToUnicode(hex: string): string {
@@ -361,6 +361,19 @@ const LARGE_CODES = 2000;
 
 export class FontCache {
   private readonly kept = new Kept<string, Font | null>(SMALL_CODES_KEPT, LARGE_CODES_KEPT);
+  private readonly written = new WeakMap<PdfDictMap, string>();
+  private count = 0;
+
+  /** What a font is kept by: its object's number, or, of one written where it is named, the very dictionary, since the
+   *  pages and forms of a file may each write another of the same name. Null for what is no font. */
+  keyOf(font: Obj | undefined): string | null {
+    if (isRef(font)) return `r${font.n}`;
+    const map = mapOf(font);
+    if (map === null) return null;
+    let key = this.written.get(map);
+    if (key === undefined) this.written.set(map, (key = `w${++this.count}`));
+    return key;
+  }
 
   get(k: string): Font | null | undefined {
     return this.kept.get(k);

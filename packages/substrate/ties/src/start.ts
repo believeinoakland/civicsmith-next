@@ -13,7 +13,13 @@ import {
 } from "@civicsmith/kernel-ops";
 import { type Edge, registerCheck, registerEdgeKind, registerRowKind } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
-import { parseAcceptance, parseProposalsAsked, parseProposed, parseSettingAside } from "@civicsmith/kernel-work";
+import {
+  parseAcceptance,
+  parseProposalsAsked,
+  parseProposed,
+  parseSettingAside,
+  registerWordsForgetter,
+} from "@civicsmith/kernel-work";
 import type { ConnectionKind, RegistrationRefused, ThemeProposal, Ties, TiesStart } from "../contract.ts";
 import { assertedRun, assertRun, connectionsOfRun, withdrawRun } from "./asserting.ts";
 import { HUB_BOUND, KINDS } from "./connections.ts";
@@ -64,7 +70,7 @@ import {
 } from "./declare.ts";
 import { chooseRun, derivationDue, deriveChanged, deriveRun } from "./derive.ts";
 import { attachRun, judgeFileRun, judgeSharedRun, markStaleRun, recordFilesRun } from "./evidenced.ts";
-import { tiesExpunged } from "./expunged.ts";
+import { forgetThemeWords, tiesExpunged } from "./expunged.ts";
 import { neighboursOf, rederiveOf } from "./neighbours.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { overlapsRun } from "./overlaps.ts";
@@ -171,6 +177,9 @@ export function startTies(
     const consumer = registerConsumer(start.scheduler, one);
     if (!consumer.ok) return refuse("registration_refused", { kernel: "kernel-scheduler", kernelCode: consumer.code });
   }
+
+  const forgets = registerWordsForgetter(start.work, forgetThemeWords(state));
+  if (!forgets.ok) return refuse("registration_refused", { kernel: "kernel-work", kernelCode: forgets.code });
 
   const served =
     <A, T, C extends string>(

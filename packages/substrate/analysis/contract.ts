@@ -1146,12 +1146,20 @@ export type Staled = {
 };
 
 /** Takes the handle, the call's context, a position (or `null` for the start) and a limit (1 to 500), and answers each
- *  calculation the call may see whole that was marked stale after it, by a cause the call may see, and still is: once,
+ *  calculation the call may see whole that was marked stale after it, by a cause that concerns the call, and still is: a
+ *  table that it sees supersede an input, or that whoever is in its projects came to read the figures otherwise, by what
+ *  they see and from the pass that found it. By their papers four projects are told apart (`APART_MAX` of
+ *  `substrate/obligation-forms`): whoever is in more, and not in all, may be told late. That figures are read otherwise
+ *  is told to nobody here where a frozen set beneath names an id that not everybody sees and of which its package doesn't
+ *  tell whom it is limited to, as an identity claim or a person fact; `calculationForCase` says it. Once,
  *  however many causes came or went while it stayed so, and again only where it was marked anew after its mark was
  *  lifted; and once more each that went with an expunged document, or with a file that gave way, to whoever could see
  *  all it rested on. The hourly pass that marks lifts a mark too, where the table that superseded an input no longer does, as
- *  when a document's date is marked stale; until then the calculation reads as stale. With the position to read after:
- *  the one given where nothing it may see was marked since. */
+ *  when a document's date is marked stale, or the figures read as before; until then, up to an hour, the calculation reads
+ *  as stale, to whoever comes to be concerned meanwhile too, and a duty that it is evidence of can come overdue by that. A
+ *  mark goes at once for whoever doesn't see each paper by which it was made. A paper that an event or a line alone is seen
+ *  by, or by which the figures came to read otherwise after the mark was made, is none of these, and is asked by the pass.
+ *  With the position to read after: the one given where nothing it may see was marked since. */
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 export const staleSince: (
   analysis: Analysis,

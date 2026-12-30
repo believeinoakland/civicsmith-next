@@ -273,19 +273,18 @@ function takeRows(
   }
   const done = expunge(tx, table, { [column]: went.document }, act.ground, act.by, hold);
   if (!done.ok && done.code !== "nothing_to_expunge") must(done, "an expunging of a document's rows");
-  for (const { write_order: order, ...row } of stays) {
-    if (table.mode === "append-only") {
-      must(append(tx, table, row), `a row of ${table.name} again`);
-      continue;
-    }
-    const whole = Object.entries(order === undefined ? row : { ...row, write_order: order });
-    const names = whole.map(([name]) => name).join(", ");
-    const between = whole.slice(1).map(() => ", ");
-    runIn(
-      tx,
-      built(["INSERT INTO ", ` (${names}) VALUES (`, ...between, ")"], [table, ...whole.map(([, one]) => one)]),
-    );
+  for (const row of stays) addAgain(tx, table, row);
+}
+/** Adds a row again that was expunged, each column as it is given. */
+export function addAgain(tx: Transaction, table: TableDeclaration, { write_order: order, ...row }: Row): void {
+  if (table.mode === "append-only") {
+    must(append(tx, table, row), `a row of ${table.name} again`);
+    return;
   }
+  const whole = Object.entries(order === undefined ? row : { ...row, write_order: order });
+  const names = whole.map(([name]) => name).join(", ");
+  const between = whole.slice(1).map(() => ", ");
+  runIn(tx, built(["INSERT INTO ", ` (${names}) VALUES (`, ...between, ")"], [table, ...whole.map(([, one]) => one)]));
 }
 /** A statement whose columns are those that the table's own declaration or its rows name. */
 const built = (text: readonly string[], parts: Parameters<typeof sql>[1][]): Statement =>
@@ -388,21 +387,32 @@ export function whenExpunged(given: OnceExpunged): ConsumerSpec {
 const FEED_MAX = 1000;
 
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export function despiteHold<P extends number>(
+export const despiteHold = <P extends number>(
   store: PackageStore,
   owner: PackageName,
   tables: readonly TableDeclaration[],
   after: P | null,
   limit: number,
+) => despiteHoldWithWords(store, owner, tables, [], after, limit);
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export function despiteHoldWithWords<P extends number>(
+  store: PackageStore,
+  owner: PackageName,
+  tables: readonly TableDeclaration[],
+  words: readonly TableDeclaration[],
+  after: P | null,
+  limit: number,
 ): { readonly expunged: readonly DespiteHold<P>[]; readonly next: P | null } {
   const names = new Set<string>(tables.map(({ name }) => name));
+  const wholly = new Set<string>(words.map(({ name }) => name));
   const most = Number.isInteger(limit) ? Math.min(limit, FEED_MAX) : 0;
   const expunged: DespiteHold<P>[] = [];
   for (let from: number = after ?? 0; expunged.length < most; ) {
     const page = tombstones(store, from, FEED_MAX);
     if (page.tombstones.length === 0) break;
     for (const [at, { owner: by, table, ground, hold, ...left }] of page.tombstones.entries()) {
-      if (by !== owner || !names.has(table) || hold.stands === false || ground.ground === "confidential") continue;
+      const isNamed = names.has(table) || (wholly.has(table) && hold.over.form === "whole");
+      if (by !== owner || !isNamed || hold.stands === false || ground.ground === "confidential") continue;
       // The store gives the position after a page, so a tombstone's own is that after a page ending with it.
       const position = tombstones(store, from, at + 1).next as P;
       const answered = hold.stands === null ? "unknown" : "in_place";

@@ -130,6 +130,7 @@ import {
   age as ageImpl,
   called as calledImpl,
   day as dayImpl,
+  explained as explainedImpl,
   figure as figureImpl,
   forWidth as forWidthImpl,
   foundIn as foundInImpl,
@@ -172,6 +173,12 @@ export const said: (word: Phrase) => View = saidImpl;
 /** Shows words people wrote (a question, a note, a passage quoted), in the serif that says so. */
 // canon:sbqqjh — A serif for words people wrote, a sans for Civicsmith's words, a monospaced face only for identifiers a machine checks
 export const written: (text: string) => View = writtenImpl;
+/** Shows why or how, as somebody or an AI wrote it, between quotation marks where `quoted`; and where no words are there,
+ *  one sentence, the same wherever and for whatever cause: none were given, or these aren't shown to this member. So it
+ *  never tells that something is hidden, and no screen words it otherwise. Every reason or other free words of what was
+ *  proposed go through it, taken up or not. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const explained: (words: string | null, as?: "quoted") => View = explainedImpl;
 /** Shows words people wrote with what was looked for in them marked, each by where it begins and ends among the
  *  characters. */
 export const foundIn: (text: string, marked: readonly { readonly from: number; readonly to: number }[]) => View =

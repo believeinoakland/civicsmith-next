@@ -1,6 +1,8 @@
 // What litigation holds are given of the packages around them: which cases a call may see, and each package's feed of
 // what it removed while a hold stood.
 import { expungedUnderHold as inboxExpungedUnderHold } from "@civicsmith/intake-inbox";
+import { readingWordsExpungedUnderHold } from "@civicsmith/intake-interpretation";
+import { suggestedWordsExpungedUnderHold } from "@civicsmith/intake-review";
 import { detailsExpungedUnderHold } from "@civicsmith/intake-sources";
 import { expungedUnderHold as documentsExpungedUnderHold } from "@civicsmith/intake-withholding";
 import { authorityWordsExpungedUnderHold, type EveryProjectReader } from "@civicsmith/kernel-authority";
@@ -171,6 +173,8 @@ export type HoldFeedsGiven = {
   readonly projects: EveryProjectReader;
   readonly looks: First<typeof wordsExpungedUnderHold>;
   readonly withholding: First<typeof documentsExpungedUnderHold>;
+  readonly reviewing: First<typeof suggestedWordsExpungedUnderHold>;
+  readonly interpreting: First<typeof readingWordsExpungedUnderHold>;
   readonly inbox: First<typeof inboxExpungedUnderHold>;
   readonly sources: First<typeof detailsExpungedUnderHold>;
   readonly calendar: First<typeof calendarExpungedUnderHold>;
@@ -239,6 +243,8 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "kernel/authority": source(authorityWordsExpungedUnderHold, given.authority, ({ project }) => project),
   "slice/looks": source(wordsExpungedUnderHold, given.looks),
   "intake/withholding": source(documentsExpungedUnderHold, given.withholding, ({ document }) => document),
+  "intake/review": source(suggestedWordsExpungedUnderHold, given.reviewing),
+  "intake/interpretation": source(readingWordsExpungedUnderHold, given.interpreting),
   "intake/inbox": source(inboxExpungedUnderHold, given.inbox),
   "intake/sources": source(detailsExpungedUnderHold, given.sources),
   "substrate/calendar": source(calendarExpungedUnderHold, given.calendar),

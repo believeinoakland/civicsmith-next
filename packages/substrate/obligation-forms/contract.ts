@@ -16,7 +16,7 @@ import type { DateTime, Lead, OwnDays, StatedBy } from "@civicsmith/found-civil-
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { Grade, SearchLevel } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
-import type { ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
+import type { ForeignCode, OffendingItems, Sight } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import type { DueAsk, DueDate, OwnDaysAsk } from "@civicsmith/substrate-calendar";
 import type { ClauseRef, Period as ContractPeriod } from "@civicsmith/substrate-contracts";
@@ -45,6 +45,12 @@ import {
   occurrenceKeyOf as occurrenceKeyOfImpl,
 } from "./src/occurrences.ts";
 import { TEXT_MAX as TEXT_MAXImpl } from "./src/shapes.ts";
+import {
+  APART_MAX as APART_MAXImpl,
+  projectsIn as projectsInImpl,
+  readingAmong as readingAmongImpl,
+  setsOf as setsOfImpl,
+} from "./src/told-apart.ts";
 
 // ---- ids ----
 
@@ -360,7 +366,8 @@ export const CONDITION_UNDETERMINED: readonly ConditionUndetermined[] = CONDITIO
  *  within the trigger's condition (`ConditionUndetermined`), which is said before any other; its trigger has no date; the event it is
  *  timed from was put off, and its new day is not known (`substrate/time`'s `Event.putOff`); the rule is not
  *  in the jurisdiction's deadlines; the due date could not be counted; the date asked falls between the due date's
- *  candidate days ("possibly overdue"); the matching event or evidence has no date that settles it; the order of the
+ *  candidate days ("possibly overdue"); the matching event or evidence has no date that settles it; it was due, and it
+ *  can't be told whether what it was matched to had happened (`Match`); the order of the
  *  match and the due date is not settled; a trigger or evidence source could not be read; or it was due, and a
  *  calculation made for it doesn't say whether that was enough. */
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
@@ -372,6 +379,7 @@ export type UndeterminedReason =
   | "due_not_computed"
   | "due_between_days"
   | "match_undated"
+  | "match_unsure"
   | "order_unsettled"
   | "source_unread"
   | "measure_not_judged";
@@ -390,6 +398,16 @@ export type DueRead = AsJson<DueDate>;
  *  An event put off with no new day known, or canceled (`substrate/time`'s `dateGiven`), meets nothing on the day it
  *  still holds: the occurrence it matches reads undetermined (`match_undated`) until its new day is known, or a member
  *  matches it otherwise.
+ *
+ *  What a match names counts once it has surely happened by the instant asked: an event on a day once that local day is
+ *  here, one at a time of day once that comes, and one that may have been on any of several days once the last of these is
+ *  here. Until then the occurrence stands as without the match, which is given beside it all the while: pending until it is
+ *  due, and overdue after, unless measured evidence meets it. Where it may have happened and that can't be told, it is
+ *  pending until it is due, and undetermined after (`match_unsure`). A match that it corrected doesn't come back.
+ *
+ *  A payment has happened only where every one of its money facts stands, not withdrawn, and is of what was actually paid
+ *  or collected: of a figure that was proposed or adopted, or of money encumbered, incurred or assessed, it can't be told.
+ *  One dated by its accounting period alone counts from the first day of that.
  *
  *  A money fact is dated by the first dated event it concerns, and by no date while that event is put off or once it is
  *  canceled, else by its own accounting period. Its limit: where money holds that period undetermined
@@ -488,7 +506,8 @@ export type Derivation = {
 
 /** One occurrence as of the instant asked, shaped as a milestone of the open contracting standard: its key; its
  *  trigger; its due date; its state, with the reason when undetermined; the date it was met (`null` unless met or met
- *  late); the governing match as known then, or `null`; the measured evidence read; its derivation; and its recorded
+ *  late); the governing match as known then, or `null`, which met it only where `met` says when, or where it names an
+ *  exception, as what it names may still be to come (`Match`); the measured evidence read; its derivation; and its recorded
  *  transitions, in the order recorded. `matchTakenBack` is there only where no match governs for the call because the one
  *  that would was taken back. `triggerRemoved` is what the call is told went from the event that set it running
  *  (`Event.removed` of `substrate/time`), whose day may be an older one now: empty where nothing did, and for any other
@@ -733,3 +752,32 @@ export const isOccurrenceKey: (value: unknown) => value is OccurrenceKey = isOcc
 // canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
 export const dueAsked: (fields: ObligationFields, trigger: OccurrenceTrigger) => DueAsk | OwnDaysAsk | null =
   dueAskedImpl;
+
+/** The projects by which readers are told apart, where what is told turns on documents that some may not see: the first
+ *  ones first, and each limit of a document to several of them (`joint`). A **reading** is what whoever is in some of
+ *  them reads, named by those. */
+export type ProjectsApart = {
+  readonly projects: readonly string[];
+  readonly joint?: readonly (readonly string[])[];
+};
+
+/** How many projects are told apart one by one: each more doubles the readings. Whoever is in more of them, and not in
+ *  all, goes by what the first of them show, and so may be told late, or not at all, and never by a document that they
+ *  can't see. */
+export const APART_MAX: number = APART_MAXImpl;
+
+/** Takes projects and a sight, and answers those of them that whoever has it is in. One that is kept from them
+ *  (`Sight.keptAway`) counts as none of theirs, nor does another that a document is limited to beside that one, since they
+ *  don't see it. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const projectsIn: (of: ProjectsApart, sight: Pick<Sight, "projects" | "keptAway">) => readonly string[] =
+  projectsInImpl;
+
+/** Takes the projects by which readers are told apart and those of them that one is in, in the same order, and answers
+ *  which reading that one has: these, or, where they are past `APART_MAX` and not all, the first of them. */
+export const readingAmong: (projects: readonly string[], mine: readonly string[]) => readonly string[] =
+  readingAmongImpl;
+
+/** Takes projects, and answers every reading that they make, the smallest first: by every choice of the first
+ *  `APART_MAX` of them, and by all. */
+export const setsOf: (projects: readonly string[]) => readonly (readonly string[])[] = setsOfImpl;

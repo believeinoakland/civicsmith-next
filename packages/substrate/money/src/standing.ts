@@ -42,7 +42,7 @@ export type StandingJudged = OfNow & { readonly standing: FactStanding };
 
 /** A standing from outside, judged: one of the four with the source's words and the passage they stand in, judged as a
  *  fact's source is; or `undetermined` alone, which says that the source was looked at and says nothing. Words that
- *  stand in the fact's own row of a table (`inRow`) need no passage. */
+ *  stand in the fact's own row of a table (`inRow`) need no passage; and of a machine's none may be given (`mayBeSilent`). */
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export async function readStanding(
@@ -50,6 +50,7 @@ export async function readStanding(
   ctx: CallContext,
   value: unknown,
   inRow: boolean,
+  mayBeSilent = false,
 ): Promise<Judging<StandingJudged, StandingCode>> {
   const malformed = (code: Field) => refuse("arguments_malformed", tells(field(code)));
   if (!isObject(value) || typeof value.standing !== "string") return malformed("standing");
@@ -59,7 +60,7 @@ export async function readStanding(
       : malformed("standing");
   if (!oneOf(STATED, value.standing)) return refuse("vocabulary_unknown", tells(field("standing")));
   if (!keysAre(value, ["standing"], ["words", "passage"])) return malformed("standing");
-  const words = memberText(value.words);
+  const words = mayBeSilent && value.words === "" ? "" : memberText(value.words);
   if (words === null) return refuse("text_malformed", textTold("standing_words", value.words));
   const [contact] = contactFinder(state.jurisdiction().view).in(words);
   if (contact !== undefined) return refuse(`${contact.is}_in_text` as const, tells(field("standing_words")));

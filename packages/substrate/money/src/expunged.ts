@@ -11,17 +11,26 @@ import {
   despiteHold,
   type ExpungedDocument,
   type FileWent,
+  forgetsWords,
   whenExpunged,
 } from "@civicsmith/kernel-passages";
 import { type ConsumerSpec, parsePhase, registerConsumer, type SchedulerHold } from "@civicsmith/kernel-scheduler";
 import { expunge, joinTransaction, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { BindingKey, Money, MoneyExpungedDespiteHold, MoneyUnderHoldPosition, TableKey } from "../contract.ts";
-import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
+import { type Uptake, type WordsForgetter, withoutFreeWords } from "@civicsmith/kernel-work";
+import type {
+  BindingKey,
+  Money,
+  MoneyExpungedDespiteHold,
+  MoneyProposal,
+  MoneyUnderHoldPosition,
+  TableKey,
+} from "../contract.ts";
+import { MONEY_FREE_WORDS, PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
 import { boundOf } from "./facts.ts";
 import { nextPosition, positionAt } from "./feed.ts";
 import { must } from "./outcome.ts";
 import { keepPartyNotes } from "./removed.ts";
-import { text, textOrNull } from "./shapes.ts";
+import { json, text, textOrNull } from "./shapes.ts";
 import { MoneyState, runIn } from "./state.ts";
 import { EXPUNGED, FACT, FUND_TYPE, GONE, PROPOSAL, STANDING_SAID, WITHDRAWAL } from "./tables.ts";
 
@@ -159,13 +168,36 @@ const moneyExpunged = (state: MoneyState): ConsumerSpec =>
     stays: () => [],
   });
 
+/** Removes the words of what a run proposed, once something it had read is expunged: of one open, all of it where they are
+ *  the proposal; of one decided, what a member didn't make their own, and why it was set aside. */
+// canon:2fvj3r — Expunging
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const forgetMoneyWords = (state: MoneyState): WordsForgetter =>
+  forgetsWords({
+    store: state.store,
+    producedBy: PRODUCED_BY,
+    forget: (tx, { by, from }, rows) => {
+      for (const row of runIn(
+        tx,
+        sql`SELECT * FROM ${PROPOSAL} WHERE machine = 1 AND proposer = ${by} AND made_at >= ${from}`,
+      )) {
+        const [key, held] = [{ id: text(row.id) }, json<MoneyProposal>(row.proposal)];
+        const taken = row.uptake === null ? null : json<Uptake<MoneyProposal>>(row.uptake);
+        const left = withoutFreeWords(MONEY_FREE_WORDS, held, taken);
+        if (left === null && taken === null && row.aside_by === null) rows.take(PROPOSAL, key);
+        else if (left !== held || row.aside_reason !== null)
+          rows.put(PROPOSAL, key, row, { proposal: canonicalJson(left ?? {}), aside_reason: null });
+      }
+    },
+  });
+
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const moneyExpungedUnderHold = (
   money: Money,
   after: MoneyUnderHoldPosition | null,
   limit: number,
 ): { readonly expunged: readonly MoneyExpungedDespiteHold[]; readonly next: MoneyUnderHoldPosition | null } =>
-  despiteHold(MoneyState.of(money).serve().store, PACKAGE_NAME, [EXPUNGED.gaveWay], after, limit);
+  despiteHold(MoneyState.of(money).serve().store, PACKAGE_NAME, [EXPUNGED.gaveWay, PROPOSAL], after, limit);
 
 // Once let go of, a table's facts follow the sight of its document, as facts read from its text do, so that one rule holds
 // for both from then on.

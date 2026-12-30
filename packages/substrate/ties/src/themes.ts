@@ -24,6 +24,7 @@ import {
   type Proposed,
   type SettingAside,
   type Uptake,
+  uptakeKept,
   type WorkProposalId,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
@@ -65,7 +66,7 @@ import {
   type WithdrawPlacementArgs,
 } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { isToldOf, standingFor } from "./placed.ts";
+import { type Aside, isToldOf, standingFor, wordsTold } from "./placed.ts";
 import { membersRemoved } from "./removed.ts";
 import {
   fold,
@@ -151,8 +152,6 @@ function asideOf(row: Row): TakenOut | null {
     },
   };
 }
-/** How a hunch taken up since had been set aside: by whom, when and why. */
-type Aside = { readonly by: string; readonly at: Instant; readonly reason: string | null };
 /** What is kept of that as a hunch is taken up, as JSON, or `null` where it stood. */
 const asideKept = (hunch: Row): string | null =>
   hunch.ended === null
@@ -275,12 +274,13 @@ export async function placeRun(
   );
 }
 
-/** A proposal's content from outside, or `null`. */
+/** A proposal's content from outside, or `null`; with a text of nothing for a note, which a machine may give, and whoever
+ *  takes up one that they were told so. */
 function proposalOf(value: unknown): ThemeProposal | null {
   if (!isObject(value) || Object.keys(value).some((key) => !["theme", "target", "note"].includes(key))) return null;
   const target = passage(value.target);
   if (typeof value.theme !== "string" || target === null || typeof value.note !== "string") return null;
-  const note = memberText(value.note, PROSE_MAX);
+  const note = value.note === "" ? "" : memberText(value.note, PROSE_MAX);
   return note === null ? null : { theme: value.theme, target, note };
 }
 
@@ -304,9 +304,11 @@ export async function proposeRun(
   ArgumentsMalformed | CitationRefused | ThemeUnknown | PassageUnknown | TextMalformed | ProposalAside
 > {
   const proposal = proposalOf(args.proposal);
-  if (proposal === null) return refuse("arguments_malformed");
+  const isMachine = ctx.class !== "interface";
+  if (proposal === null || (proposal.note === "" && !isMachine)) return refuse("arguments_malformed");
   // The note is the member's reason once the proposal is taken up, whoever wrote it.
-  if (memberReason(proposal.note) === null) return refuse("text_malformed", textTold("theme_note", proposal.note));
+  if (proposal.note !== "" && memberReason(proposal.note) === null)
+    return refuse("text_malformed", textTold("theme_note", proposal.note));
   if (themeRow(state, proposal.theme) === null) return refuse("theme_unknown");
   if (!state.sees(ctx, proposal.target.document)) return refuse("passage_unknown");
   const { document } = proposal.target;
@@ -338,13 +340,13 @@ export async function proposeRun(
     const targetKey = keyOf(proposal.target);
     const rows: Reads = (statement) => runIn(tx, statement);
     const standing = standingAt(state, ctx, rows, proposal.theme, targetKey);
-    if (standing !== null) return accept(placementOf(standing));
+    if (standing !== null) return accept(placementOf(wordsTold(state, ctx)(standing)));
     // In its own document one whose text, then or now, is unknown bars it too.
     const isBarredBy = (row: Row) =>
       mark === null || row.text_mark === null ? row.document === document : row.text_mark === mark;
     if (asides(rows).some(isBarredBy)) return refuse("proposal_set_aside");
     const [held] = rows(
-      sql`INSERT INTO ${PLACEMENT} (theme, target_key, target, document, unchecked, standing, proposed_by, proposed_at, proposal_note, proposal, request, project, machine) VALUES (${proposal.theme}, ${targetKey}, ${JSON.stringify(proposal.target)}, ${proposal.target.document}, ${unchecked}, 'hunch', ${ctx.caller}, ${state.readAt(proposal.target.document)}, ${proposal.note}, ${newProposalId(state.work)}, ${args.request}, ${project}, ${ctx.class === "interface" ? 0 : 1}) RETURNING *`,
+      sql`INSERT INTO ${PLACEMENT} (theme, target_key, target, document, unchecked, standing, proposed_by, proposed_at, proposal_note, proposal, request, project, machine) VALUES (${proposal.theme}, ${targetKey}, ${JSON.stringify(proposal.target)}, ${proposal.target.document}, ${unchecked}, 'hunch', ${ctx.caller}, ${state.readAt(proposal.target.document)}, ${proposal.note}, ${newProposalId(state.work)}, ${args.request}, ${project}, ${isMachine ? 1 : 0}) RETURNING *`,
     );
     if (held === undefined) throw new TypeError("ties: a hunch written was not read back");
     return accept(placementOf(held));
@@ -372,7 +374,11 @@ function hunchOf(state: TiesState, ctx: CallContext, proposal: string, which: "o
 }
 
 /** A hunch being taken up, and what the member places in its stead. */
-type Taken = { readonly hunch: Row; readonly placed: ThemeProposal };
+type Taken = {
+  readonly hunch: Row;
+  readonly placed: Omit<ThemeProposal, "note"> & { readonly note: string | null };
+  readonly kept: Uptake<ThemeProposal>;
+};
 
 /** Takes a proposal up as the member's act: as proposed, edited, or in the member's own words. The content is placed,
  *  and how the proposal was taken up is kept on the row it was held in, in the same transaction: a hunch at the
@@ -406,18 +412,29 @@ export async function acceptRun(
   if (!judged.ok) return refuse(judged.code as ForeignCode);
   const uptake = judged.value;
   // The hunch as it stands and what the member places, or why it cannot be taken up.
-  const read = (): Outcome<Taken, ProposalUnknown | ThemeUnknown | PassageUnknown | TextMalformed, OffendingItems> => {
+  const read = (): Outcome<
+    Taken,
+    ArgumentsMalformed | ProposalUnknown | ThemeUnknown | PassageUnknown | TextMalformed,
+    OffendingItems
+  > => {
     const hunch = hunchOf(state, ctx, args.proposal, "untaken");
     if (hunch === null) return refuse("proposal_unknown");
-    const placed: ThemeProposal = content ?? {
+    // What is taken up is what the member was told, a note that they weren't told among it.
+    const note = text(wordsTold(state, ctx)(hunch).proposal_note);
+    const told: ThemeProposal = {
       theme: text(hunch.theme),
       target: JSON.parse(text(hunch.target)) as CitedPassage,
-      note: text(hunch.proposal_note),
+      note,
     };
+    const kept = uptakeKept({ ...told, note: text(hunch.proposal_note) }, told, uptake);
+    const sent = content ?? told;
+    if (sent.note === "" && note !== "") return refuse("arguments_malformed");
     // The note becomes the member's reason, as proposed too: a hunch may be held from before such a one was refused.
-    if (memberReason(placed.note) === null) return refuse("text_malformed", textTold("theme_note", placed.note));
+    if (sent.note !== "" && memberReason(sent.note) === null)
+      return refuse("text_malformed", textTold("theme_note", sent.note));
+    const placed = { ...sent, note: sent.note === "" ? null : sent.note };
     if (themeRow(state, placed.theme) === null) return refuse("theme_unknown");
-    return state.sees(ctx, placed.target.document) ? accept({ hunch, placed }) : refuse("passage_unknown");
+    return state.sees(ctx, placed.target.document) ? accept({ hunch, placed, kept }) : refuse("passage_unknown");
   };
   const first = read();
   if (!first.ok) return first;
@@ -428,13 +445,15 @@ export async function acceptRun(
   // Read again, since the hunch may have been taken up while its passage was read.
   const now = read();
   if (!now.ok) return now;
-  const { hunch, placed } = now.value;
+  const { hunch, placed, kept } = now.value;
   return transact(state.store, state.attribution(ctx), (tx) => {
     if (placed.theme === hunch.theme && keyOf(placed.target) === hunch.target_key)
-      return accept(placeIn(tx, state, ctx, placed.theme, placed.target, placed.note, unchecked, { uptake, hunch }));
+      return accept(
+        placeIn(tx, state, ctx, placed.theme, placed.target, placed.note, unchecked, { uptake: kept, hunch }),
+      );
     runIn(
       tx,
-      sql`UPDATE ${PLACEMENT} SET uptake = ${JSON.stringify(uptake)}, aside = ${asideKept(hunch)}, ended_reason = NULL, ended = 'taken_up', ended_by = ${ctx.caller}, ended_at = ${state.readAt(placed.target.document)} WHERE seq = ${Number(hunch.seq)}`,
+      sql`UPDATE ${PLACEMENT} SET uptake = ${JSON.stringify(kept)}, aside = ${asideKept(hunch)}, ended_reason = NULL, ended = 'taken_up', ended_by = ${ctx.caller}, ended_at = ${state.readAt(placed.target.document)} WHERE seq = ${Number(hunch.seq)}`,
     );
     return accept(placeIn(tx, state, ctx, placed.theme, placed.target, placed.note, unchecked));
   });
@@ -500,15 +519,17 @@ export async function openProposalsRun(
     if (row === undefined || !seen(row)) return refuse("position_malformed");
     position = Number(row.seq);
   }
+  const told = wordsTold(state, ctx);
   const isListed = (row: Row) =>
     isMadeAbout(state.work, ctx, { by: text(row.proposed_by), project: textOrNull(row.project) }, about) &&
     seen(row) &&
     (aside || standingAt(state, ctx, rows, text(row.theme), text(row.target_key))?.seq === row.seq);
   const items: OpenThemeProposal[] = [];
-  for (const row of rows(
+  for (const held of rows(
     sql`SELECT p.*, t.name AS theme_name FROM ${PLACEMENT} p JOIN ${THEME} t ON t.id = p.theme WHERE p.proposal IS NOT NULL AND iif(${aside ? 1 : 0}, p.aside IS NOT NULL OR p.ended = 'rejected', p.standing = 'hunch' AND p.ended IS NULL) AND p.seq > ${position} AND (${request} IS NULL OR p.request = ${request}) ORDER BY p.seq`,
   )) {
-    if (!isListed(row)) continue;
+    if (!isListed(held)) continue;
+    const row = told(held);
     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
     items.push({
       id: text(row.proposal) as WorkProposalId,
@@ -624,7 +645,9 @@ export async function readThemeRun(
     ctx,
     state.rows(sql`SELECT * FROM ${PLACEMENT} WHERE theme = ${args.theme} AND ended IS NULL ORDER BY seq`).filter(seen),
   );
-  const list = (as: "member" | "hunch") => standing.filter((row) => row.standing === as).map(placementOf);
+  const told = wordsTold(state, ctx);
+  const list = (as: "member" | "hunch") =>
+    standing.filter((row) => row.standing === as).map((row) => placementOf(told(row)));
   const members = list("member");
   const hunches = list("hunch");
   // A hunch whose content was placed elsewhere ended as taken up, which takes nothing out. One that was set aside before
@@ -634,6 +657,7 @@ export async function readThemeRun(
       sql`SELECT * FROM ${PLACEMENT} WHERE theme = ${args.theme} AND (ended IN ('withdrawn', 'rejected') OR aside IS NOT NULL) ORDER BY seq DESC`,
     )
     .filter(seen)
+    .map(told)
     .flatMap((row) => {
       const aside = isToldOf(ctx, { ...row, standing: "hunch" }) ? asideOf(row) : null;
       const isOut = row.ended === "withdrawn" || row.ended === "rejected";

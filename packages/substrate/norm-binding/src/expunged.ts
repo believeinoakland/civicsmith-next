@@ -9,13 +9,15 @@ import {
   despiteHold,
   type ExpungedDocument,
   type FileWent,
+  forgetsWords,
   whenExpunged,
 } from "@civicsmith/kernel-passages";
 import { parsePhase, registerConsumer, type SchedulerHold } from "@civicsmith/kernel-scheduler";
 import { expunge, type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Uptake, type WordsForgetter, withoutFreeWords } from "@civicsmith/kernel-work";
 import type { PlaceUndetermined } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
-import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
+import { NORMS_FREE_WORDS, PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
 import { namedBy } from "./facts.ts";
 import { type FactKind, tell } from "./feed.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -148,6 +150,35 @@ function takeProposals(tx: Transaction, went: Went): void {
   );
 }
 
+/** Removes the words of what a run proposed, once something it had read is expunged: of one open, all of it where they are
+ *  the proposal; of one decided, what a member didn't make their own, and why it was set aside. */
+// canon:2fvj3r — Expunging
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export const forgetNormsWords = (state: BindingState): WordsForgetter =>
+  forgetsWords({
+    store: state.given.store,
+    producedBy: PRODUCED_BY,
+    forget: (tx, { by, from }, rows) => {
+      for (const row of runIn(
+        tx,
+        sql`SELECT * FROM ${PROPOSAL} WHERE machine = 1 AND proposer = ${by} AND made_at >= ${from} AND proposal <> 'null'`,
+      )) {
+        const [key, held] = [{ id: text(row.id) }, json<C.NormsProposal>(row.proposal)];
+        const taken = row.uptake === null ? null : json<Uptake<C.NormsProposal>>(row.uptake);
+        const left = withoutFreeWords(NORMS_FREE_WORDS, held, taken);
+        if (left === null && row.adopted_as === null && row.aside_by === null) {
+          rows.take(PROPOSAL, key);
+          rows.take(PLACE_UNDETERMINED, { subject: key.id });
+        } else if (left !== held || row.aside_reason !== null)
+          rows.put(PROPOSAL, key, row, {
+            proposal: canonical(left),
+            names: left === null ? null : (row.names ?? null),
+            aside_reason: null,
+          });
+      }
+    },
+  });
+
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
@@ -195,7 +226,7 @@ export const bindingsExpungedUnderHold = (
   despiteHold(
     BindingState.of(bindings).serve().given.store,
     PACKAGE_NAME,
-    [...CITING.map((kind) => TABLE_OF[kind]), PLACE_UNDETERMINED, EXPUNGED.gaveWay],
+    [...CITING.map((kind) => TABLE_OF[kind]), PLACE_UNDETERMINED, PROPOSAL, EXPUNGED.gaveWay],
     after,
     limit,
   );

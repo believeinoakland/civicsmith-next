@@ -1,7 +1,15 @@
 // What is offered to the package that computes: a table, a set or a draw whole; what is told of one without its rows;
 // what superseded a table; and a proposal of a table taken up in one transaction with the proposal's own mark.
-import { canonicalJson, type JsonValue, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import {
+  canonicalJson,
+  type Id,
+  type JsonValue,
+  type Outcome,
+  type Sha256Hex,
+  sha256,
+} from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { sql } from "@civicsmith/kernel-store";
 import type { DocumentId } from "@civicsmith/substrate-entities";
 import type {
   CountedFacts,
@@ -14,6 +22,7 @@ import type {
   SetUnknown,
   SupersessionId,
   TableKey,
+  TablePapers,
   TableTaking,
   TableUnknown,
   TableWhole,
@@ -30,9 +39,11 @@ import {
 } from "./datasets.ts";
 import { accountOf, drawRow, sampleOf, setRow, standingsOf, UNDETERMINED_CAPTURE } from "./drawing.ts";
 import { accept, refuse } from "./outcome.ts";
+import { standsBy } from "./said.ts";
 import { drawOf, setOf } from "./sets.ts";
 import { text } from "./shapes.ts";
 import { DatasetsState } from "./state.ts";
+import { DATA_TABLE } from "./tables.ts";
 
 export function tableWhole(datasets: Datasets, ctx: CallContext, table: TableKey): Outcome<TableWhole, TableUnknown> {
   const state = DatasetsState.of(datasets).serve();
@@ -99,6 +110,22 @@ export const supersessionsOf = (datasets: Datasets, ctx: CallContext, table: Tab
 
 export const supersessionSeen = (datasets: Datasets, ctx: CallContext, supersession: SupersessionId): boolean =>
   isSupersessionSeen(DatasetsState.of(datasets).serve(), ctx, supersession);
+
+/** What `papersOfTable` answers: the documents and the projects by which declarations of a table are seen or not. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+export function papersOfTable(datasets: Datasets, table: TableKey): TablePapers {
+  const state = DatasetsState.of(datasets).serve();
+  const rows = state.rows(
+    sql`SELECT DISTINCT o.seq, o.document, o.focus FROM ${DATA_TABLE} o WHERE o.key = ${table} OR EXISTS (SELECT 1 FROM ${DATA_TABLE} t WHERE t.key = ${table} AND t.vintage_key = o.vintage_key AND t.vintage = o.vintage) ORDER BY o.seq`,
+  );
+  const said = rows.flatMap(({ seq }) => standsBy(state, Number(seq)));
+  const named = (ids: readonly unknown[]) => [...new Set(ids.flatMap((id) => (typeof id === "string" ? [id] : [])))];
+  return {
+    documents: named([...rows.map(({ document }) => document), ...said]) as DocumentId[],
+    projects: named(rows.map(({ focus }) => focus)) as Id<string>[],
+  };
+}
 
 export const takeUpTable = <C extends string>(datasets: Datasets, ctx: CallContext, taking: TableTaking<C>) =>
   takeUpRun(DatasetsState.of(datasets).serve(), ctx, taking);

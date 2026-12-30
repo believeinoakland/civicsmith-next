@@ -99,9 +99,12 @@ import {
 import {
   bindWorkPackage,
   createWork,
+  type RunReads,
   registerRoute,
   registerRunQuestions,
+  registerRunReads,
   type WorkHold,
+  type WorkKernel,
   type WorkRequest,
 } from "@civicsmith/kernel-work";
 import {
@@ -308,6 +311,9 @@ export type World = {
   readonly ties: Ties;
   readonly scheduler: Scheduler;
   readonly work: WorkHold;
+  readonly workKernel: WorkKernel;
+  /** Whether a call may see all that a run had read: any may, until a case says otherwise. */
+  readonly reads: { seen: RunReads["seen"] };
   readonly ctx: Contexts;
   /** The requests the member's route took. */
   readonly requests: WorkRequest[];
@@ -479,6 +485,8 @@ export async function world(
     ),
   );
   const workKernel = createWork({ fill: (bytes) => crypto.getRandomValues(bytes) });
+  const reads: World["reads"] = { seen: () => () => true };
+  value(registerRunReads(workKernel, { seen: (of) => reads.seen(of) }));
   const requests: WorkRequest[] = [];
   value(
     registerRoute(workKernel, {
@@ -563,6 +571,8 @@ export async function world(
     ties,
     scheduler,
     work,
+    workKernel,
+    reads,
     ctx,
     requests,
     origins,

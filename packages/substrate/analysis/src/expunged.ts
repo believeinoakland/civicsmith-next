@@ -219,7 +219,7 @@ function tellGone(state: AnalysisState, tx: Transaction, ctx: CallContext, asked
     // Before the figures, one of which may have come to read otherwise by something else.
     if (!measureSeen(state, ctx, row)) return { id, input: THRESHOLD_NAME };
     // Every input stands, so what went says how settled a figure is, or is another state of one.
-    return { id, input: judgedOtherwise(state, ctx, row) ?? inputsHeld(state, id)[0]?.name ?? THRESHOLD_NAME };
+    return { id, input: judgedOtherwise(state, ctx, row)?.input ?? inputsHeld(state, id)[0]?.name ?? THRESHOLD_NAME };
   });
   for (const { id, input } of told) {
     const staling = must(allocateId(tx, STALING_ID, state.year(), null), "a staling's id");

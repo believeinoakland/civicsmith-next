@@ -5,6 +5,7 @@ import { codeWord } from "@civicsmith/edge-words";
 import {
   act,
   called,
+  explained,
   field,
   fold,
   layout,
@@ -297,12 +298,12 @@ function inTheme(
   const placed = (all: typeof members): View =>
     layout(
       "sheet",
-      ...all.map(({ target, byHandle, note }) =>
+      ...all.map(({ target, standing, byHandle, note }) =>
         row({
           key: `${target.document}-${target.extent.ref}`,
           words: documentAmong(each, target.document),
           beneath: line(placeOf(target.extent), said({ key: "screen.find.placed-by", values: { member: byHandle } })),
-          says: note === null ? null : written(note),
+          says: standing === "hunch" || note !== null ? explained(note) : null,
           end: link(
             screenAddress(AT.findIn, { subject: target.document }),
             withIcon("search", said("screen.find.find-in-it")),

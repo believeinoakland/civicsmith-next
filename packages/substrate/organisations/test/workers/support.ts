@@ -91,7 +91,14 @@ import {
   type Store,
   transact,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, type WorkRequestId } from "@civicsmith/kernel-work";
+import {
+  bindWorkPackage,
+  createWork,
+  type RunReads,
+  registerRunReads,
+  type WorkKernel,
+  type WorkRequestId,
+} from "@civicsmith/kernel-work";
 import { CONTRACTS_PACKAGE } from "@civicsmith/substrate-contracts";
 import {
   addIdentifier,
@@ -304,6 +311,9 @@ export type World = {
   readonly items: (ctx: CallContext, after?: string | null, limit?: number) => Promise<ProducerReading>;
   readonly reader: DimensionsReader;
   readonly scheduler: Scheduler;
+  readonly work: WorkKernel;
+  /** Whether a call may see all that a run had read: any may, until a case says otherwise. */
+  readonly reads: { seen: RunReads["seen"] };
   readonly docs: { readonly store: PackageStore; readonly hold: RecordHold };
   readonly ctx: Contexts;
   /** Ids the hypothesis test calls a hypothesis. */
@@ -442,6 +452,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ),
   );
   const work = createWork(randomness);
+  const reads: World["reads"] = { seen: () => () => true };
+  value(registerRunReads(work, { seen: (of) => reads.seen(of) }));
   const time = value(
     startTime({
       store: value(bindPackage(store, TIME_PACKAGE)),
@@ -572,6 +584,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       value(await readItemsAfter(itemsRead, as, producer, after, limit, new Promise(() => {}))),
     reader,
     scheduler,
+    work,
+    reads,
     docs: { store: docsStore, hold: docsHold },
     ctx,
     hypotheses,

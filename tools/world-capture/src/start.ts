@@ -100,8 +100,8 @@ export type CaptureFamilyGiven = {
   };
   readonly recordOf: (of: OfTheFamily, types: readonly BundleType[]) => RecordHold;
   readonly itemsOf: (of: OfTheFamily, kinds: readonly ItemKind<string>[]) => ItemHold;
-  /** Withholding's hold on work; where a world gives none, one on work of its own, by which no words of a machine are told. */
-  readonly work?: WorkHold;
+  /** A package's hold on work; where a world gives none, one on work of its own, by which no words of a machine are told. */
+  readonly workOf?: (of: OfTheFamily, kinds: readonly never[]) => WorkHold;
   /** A package's own space of the files made from the captured ones. */
   readonly derivedOf: (of: OfTheFamily) => FileStore;
   /** The captured files. */
@@ -160,7 +160,9 @@ const bySight: ProjectFence = ({ sight: { projects } }, project) =>
 
 /** Starts the family over what a world gives, in the order the composition root starts it. */
 export function startCaptureFamily(given: CaptureFamilyGiven): CaptureFamily {
-  const { holds, recordOf, itemsOf, derivedOf, captured, work, ...rest } = given;
+  const { holds, recordOf, itemsOf, derivedOf, captured, workOf, ...rest } = given;
+  const ownWork = createWork(rest.randomness);
+  const toWork = workOf ?? ((of: OfTheFamily) => made(bindWorkPackage(ownWork, of.name, [])));
   const keeping = made(startCapturedFiles({ ...rest, ...holds(CAPTURED_FILES_PACKAGE), files: captured }));
   const files = fileHold(keeping);
   const capturing = made(
@@ -185,6 +187,7 @@ export function startCaptureFamily(given: CaptureFamilyGiven): CaptureFamily {
       ...beneath,
       ...holds(REVIEW_PACKAGE),
       record: recordOf(REVIEW_PACKAGE, []),
+      work: toWork(REVIEW_PACKAGE, []),
       derived: derivedOf(REVIEW_PACKAGE),
       gathering,
     }),
@@ -196,7 +199,7 @@ export function startCaptureFamily(given: CaptureFamilyGiven): CaptureFamily {
       fence: rest.fence ?? bySight,
       record: recordOf(WITHHOLDING_PACKAGE, []),
       items: itemsOf(WITHHOLDING_PACKAGE, WITHHOLDING_ITEMS),
-      work: work ?? made(bindWorkPackage(createWork(rest.randomness), WITHHOLDING_PACKAGE.name, [])),
+      work: toWork(WITHHOLDING_PACKAGE, []),
       gathering,
       reviewing,
     }),

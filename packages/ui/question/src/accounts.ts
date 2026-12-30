@@ -8,11 +8,11 @@ import {
   called,
   empty,
   event,
+  explained,
   field,
   fold,
   form,
   type Given,
-  identifier,
   layout,
   list,
   type Missing,
@@ -296,7 +296,7 @@ function suggestedShown(
           layout("small", line(said(codeWord("basis", leg.role)), ...from)),
           ...notes.map((note) => layout("small", note)),
           wentFrom(view, question, [...went, ...leg.removed]),
-          leg.note === null ? null : layout("small", said("screen.question.note"), space, written(`“${leg.note}”`)),
+          layout("small", said("screen.question.note"), space, explained(leg.note, "quoted")),
         );
       }),
       basis.withheld ? layout("small", said("screen.question.basis-withheld")) : null,
@@ -388,12 +388,8 @@ function readingShown(view: QuestionView, question: Question, one: Listed, worth
           by.by === "machine"
             ? origin({
                 by: "machine",
-                facts: together(
-                  said("screen.question.reading-by-machine"),
-                  suggested?.run == null
-                    ? null
-                    : together(space, said("screen.question.run"), space, identifier(suggested.run)),
-                ),
+                // The run is told to nobody, as on the question itself (item 1274).
+                facts: said("screen.question.reading-by-machine"),
               })
             : together(said("screen.question.written-by"), space, byWhom(by.member, at)),
           waits ? said("screen.question.not-weighed") : null,

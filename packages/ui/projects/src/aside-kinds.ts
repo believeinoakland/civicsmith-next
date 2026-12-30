@@ -8,6 +8,7 @@ import {
   called,
   day,
   each,
+  explained,
   identifier,
   layout,
   look,
@@ -305,7 +306,7 @@ export const KINDS: readonly Kind[] = [
       const question = on.find((id) => by.questions.has(id)) ?? on[0];
       return {
         words: one.propose === "refer" ? said(codeWord("steps.step-proposal.propose", "refer")) : written(one.work),
-        says: written(one.why),
+        says: explained(one.why),
         to: question === undefined ? null : questionAt(by, question),
       };
     },
@@ -346,7 +347,7 @@ export const KINDS: readonly Kind[] = [
     names: ({ document }) => [document],
     told: ({ document, question, reason }, known, by) => ({
       words: known.document(document),
-      says: sentences(said("screen.question.suggested-why"), written(reason)),
+      says: sentences(said("screen.question.suggested-why"), explained(reason)),
       to: questionAt(by, question),
     }),
   }),
@@ -357,7 +358,7 @@ export const KINDS: readonly Kind[] = [
       words: layout(
         "stack",
         ...respects.map(({ respect, reason }) =>
-          sentences(strong(said(codeWord("contradiction", respect))), written(reason)),
+          sentences(strong(said(codeWord("contradiction", respect))), explained(reason)),
         ),
       ),
       to: from("contradiction", by.project, candidate),
@@ -373,7 +374,7 @@ export const KINDS: readonly Kind[] = [
     names: ({ target }) => [target.document],
     told: ({ theme, themeName, target, note }, { document }) => ({
       words: line(document(target.document), called(themeName)),
-      says: written(note),
+      says: explained(note),
       to: screenAddress(AT.themes, { subject: theme }),
     }),
   }),
@@ -394,7 +395,7 @@ export const KINDS: readonly Kind[] = [
       "recipe" in one
         ? { words: written(one.recipe.question) }
         : "lint" in one
-          ? { words: said("screen.calculation.proposed-lint"), says: written(one.lint.words) }
+          ? { words: said("screen.calculation.proposed-lint"), says: explained(one.lint.words) }
           : {
               words: said(
                 "types" in one ? "screen.calculation.proposed-types" : "screen.calculation.proposed-structure",
@@ -408,7 +409,7 @@ export const KINDS: readonly Kind[] = [
     told: (one, { document }) =>
       "fact" in one
         ? { words: line(written(one.fact.figure), document(one.fact.passage.document)) }
-        : { words: said("screen.project-aside.inclusion"), says: written(one.inclusion.reason) },
+        : { words: said("screen.project-aside.inclusion"), says: explained(one.inclusion.reason) },
   }),
   proposed("dates", {
     heading: "screen.project-aside.dates",
@@ -431,7 +432,7 @@ export const KINDS: readonly Kind[] = [
     names: ({ from: passage }) => [passage.document],
     told: ({ clause, from: passage, why }, { document }) => ({
       words: line(written(clause), document(passage.document)),
-      says: written(why),
+      says: explained(why),
     }),
   }),
   proposed("people", {
@@ -459,7 +460,7 @@ export const KINDS: readonly Kind[] = [
     },
     page: ({ items, next }) => ({ next, items: items.map(({ setAside: aside, ...one }) => ({ ...one, aside })) }),
     told: (one) => {
-      if ("norm" in one) return { words: called(one.norm.citation), says: written(one.norm.why) };
+      if ("norm" in one) return { words: called(one.norm.citation), says: explained(one.norm.why) };
       const { why } =
         "force" in one
           ? one.force
@@ -468,7 +469,7 @@ export const KINDS: readonly Kind[] = [
             : "adoption" in one
               ? one.adoption
               : one.imposition;
-      return { words: said("screen.project-aside.of-a-rule"), says: written(why) };
+      return { words: said("screen.project-aside.of-a-rule"), says: explained(why) };
     },
   }),
   proposed("offices", {
@@ -477,7 +478,7 @@ export const KINDS: readonly Kind[] = [
     names: ({ cites }) => [cites.document],
     told: ({ words, cites, why }, { document }) => ({
       words: line(written(words), document(cites.document)),
-      says: written(why),
+      says: explained(why),
     }),
   }),
   proposed("bias", {
@@ -491,7 +492,7 @@ export const KINDS: readonly Kind[] = [
   proposed("follows", {
     heading: "screen.project-aside.follows",
     ask: (asked) => look(OPS.openFollowProposals, asked),
-    told: ({ why }) => ({ words: written(why) }),
+    told: ({ why }) => ({ words: explained(why) }),
   }),
   proposed("standing", {
     heading: "screen.project-aside.standing",
@@ -499,13 +500,13 @@ export const KINDS: readonly Kind[] = [
     names: (one) => (one.of === "watch" ? [one.document] : []),
     told: (one, { document }) => ({
       words: one.of === "watch" ? document(one.document) : written(one.fields.title),
-      says: written(one.why),
+      says: explained(one.why),
     }),
   }),
   proposed("registers", {
     heading: "screen.project-aside.registers",
     ask: (asked) => look(OPS.openRegisterProposals, asked),
-    told: ({ why }) => ({ words: written(why) }),
+    told: ({ why }) => ({ words: explained(why) }),
   }),
   proposed("guides", {
     heading: "screen.project-aside.guides",
@@ -529,13 +530,13 @@ export const KINDS: readonly Kind[] = [
   proposed("theories", {
     heading: "screen.project-aside.theories",
     ask: (asked) => look(OPS.openTheories, asked),
-    told: ({ says, why }) => ({ words: written(says), says: written(why) }),
+    told: ({ says, why }) => ({ words: written(says), says: explained(why) }),
   }),
   proposed("responses", {
     heading: "screen.project-aside.responses",
     ask: (asked) => look(OPS.openSuggestedResponses, asked),
     names: ({ document }) => [document],
-    told: ({ document, why }, known) => ({ words: known.document(document), says: written(why) }),
+    told: ({ document, why }, known) => ({ words: known.document(document), says: explained(why) }),
   }),
   kind("options", {
     heading: "screen.project-aside.options",
