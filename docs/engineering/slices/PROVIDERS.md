@@ -53,7 +53,7 @@ Of the 35 providers, 31 can be connected by API key and 25 through a plan in the
 
 ### Anthropic
 - **By API key: yes.** Its help page names a key as the preferred way to use open-source software.
-- **A Claude plan through Claude Code: yes.** Its page says a person may sign in to the unmodified program with their own plan "including where a platform hosts" it. Whoever hosts it must agree to the Commercial Terms. Team and Enterprise plans already carry them; a team hosting it for personal plans must accept them.
+- **A Claude plan through Claude Code: yes** (canon `j5fgvq`, item 1308). Its page says a person may sign in to the unmodified program with their own plan "including where a platform hosts" it. Whoever hosts it must agree to the Commercial Terms. Team and Enterprise plans already carry them; a team hosting it for personal plans must accept them.
 - **A Claude sign-in through the keyholder: no.** Developers "may not collect, store, or intermediate" its credentials.
 
 ### What was decided from this
