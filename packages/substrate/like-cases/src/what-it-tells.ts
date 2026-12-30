@@ -1,11 +1,12 @@
 // What a calculation goes by: whether any step, its own or of a calculation it takes in, reads how a duty's occurrences
 // stand, or a column of people, whatever name the step before it gave that column; and whether it rests on a frozen
-// table of acts at all.
+// table of acts at all, or on events that a member picked, by a random draw from either too.
 import type { Recipe, Step } from "@civicsmith/found-calc";
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import { type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { CalculationForCase, CalculationId } from "@civicsmith/substrate-analysis";
-import type { TableKey } from "@civicsmith/substrate-datasets";
+import { type DrawKey, drawWhole, type SetKey, setWhole, type TableKey } from "@civicsmith/substrate-datasets";
+import { TIME_PACKAGE } from "@civicsmith/substrate-time";
 import type { LikeCases, ToldBy } from "../contract.ts";
 import { type ActsTable, calculationAt, columnsAt, measureOf, tableAt } from "./asked.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -110,9 +111,39 @@ function sourcesOf({ calculation, workbook }: CalculationForCase, tableOf: (key:
   return calculation.recipe === null ? [] : readIn(calculation.recipe as unknown as Recipe, tables);
 }
 
-/** The tables that a calculation takes itself, as inputs or as what a workbook's cells are tied to. */
-const tablesOf = ({ calculation, workbook }: CalculationForCase): readonly string[] => [
-  ...calculation.inputs.flatMap(({ ref }) => ("table" in ref ? [ref.table] : [])),
+/** Whether an id is an event's, or a part's that somebody took in one: by its form alone, so that one merged, withdrawn
+ *  or kept from the call since is still told. */
+const isOfEvents = (id: string): boolean => TIME_PACKAGE.idKinds.some((kind) => parseId(kind, id).ok);
+/** Nothing for a frozen set that holds no event. One that holds any is given itself, which no table is read by, so that
+ *  it counts as one of acts: a member picked them, and what a question asks of each is words that nothing here judges.
+ *  So is what is no set, or can't be read. */
+// canon:g8fs3a — No member picks the acts by which the use of a policy is counted, and what a count leaves out is said with it
+function pickedIn({ given: { datasets } }: LikeCasesState, ctx: CallContext, key: string): readonly string[] {
+  const read = setWhole(datasets, ctx, key as SetKey);
+  return read.ok && !read.value.ids.some(isOfEvents) ? [] : [key];
+}
+/** The table that a draw is from, or what `pickedIn` gives of the set it is from. A draw that can't be read is given
+ *  itself, and so counts as one of acts too. */
+function drawnFrom(state: LikeCasesState, ctx: CallContext, key: DrawKey): readonly string[] {
+  const read = drawWhole(state.given.datasets, ctx, key);
+  return read.ok ? pickedIn(state, ctx, read.value.draw.set) : [key];
+}
+/** The tables that a calculation takes itself, as inputs, as what a draw among them is from, or as what a workbook's
+ *  cells are tied to; and each set of events among its inputs or drawn from. */
+const tablesOf = (
+  state: LikeCasesState,
+  ctx: CallContext,
+  { calculation, workbook }: CalculationForCase,
+): readonly string[] => [
+  ...calculation.inputs.flatMap(({ ref }) =>
+    "table" in ref
+      ? [ref.table]
+      : "set" in ref
+        ? pickedIn(state, ctx, ref.set)
+        : "draw" in ref
+          ? drawnFrom(state, ctx, ref.draw)
+          : [],
+  ),
   // A tie to a figure names no range, and no table.
   ...(workbook?.bindings ?? []).flatMap(({ source: { input, range } }) => (range === null ? [] : [input])),
 ];
@@ -152,7 +183,7 @@ export function toldBy(
     const read = calculationAt(state, ctx, id);
     if (!read.ok) return refuse("calculation_unknown");
     if (id === calculation) measured = measureOf(state, ctx, read.value) !== null;
-    for (const table of tablesOf(read.value).map(readOf)) {
+    for (const table of tablesOf(state, ctx, read.value).map(readOf)) {
       ofActs ||= table.isFrozen;
       kept ||= table.kept;
     }
