@@ -434,9 +434,10 @@ export function keysInWords(words: Stretch): Set<string> {
     const stated = is !== "date" || isStated(words.of, words.from + from, words.from + to);
     for (const key of of) {
       const other = labeledKey(key);
+      const isOfDay = other !== key;
       // Of what is no day its month and its year still stand there, and no day of the week does.
-      if (stated || (other === key && !DAYS.includes(key.slice(2)))) keys.add(key);
-      if (labeled || !stated) keys.add(other);
+      if (stated || !(isOfDay || DAYS.includes(key.slice(2)))) keys.add(key);
+      if (isOfDay && (labeled || !stated)) keys.add(other);
     }
     if (is === "name") {
       const [key = ""] = of;
