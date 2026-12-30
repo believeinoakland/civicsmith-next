@@ -26,6 +26,7 @@ import { ASSISTANT_LIMITS, act } from "./declare.ts";
 import { move } from "./moves.ts";
 import { carryOn } from "./owed.ts";
 import { type ExpungeAsked, parseExpunge } from "./parsing.ts";
+import { restsFor } from "./read.ts";
 import { inSession, type Run, runAt, runFor } from "./runs.ts";
 import { requestOf, runIn, State } from "./state.ts";
 import { ANSWER, CAPTURE, DRAFT, EXPUNGED, FIND, FIND_WORDS, RUN, UNWATCHED, WORDS } from "./tables.ts";
@@ -100,7 +101,9 @@ type Judged = Outcome<
   { readonly run: Run } | { readonly find: string },
   "not_a_session" | "capability_missing" | C.NothingThere
 >;
-/** Who may remove what: a run its member alone; a find whoever sees its question and what was found. */
+/** Who may remove what: a run its member alone; a find whoever sees its question and what was found, and is told its words
+ *  or set it aside with a reason that still stands. To anybody else there is nothing, whether any stood or not. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 function judge(state: State, ctx: CallContext, what: ExpungeAsked["what"]): Judged {
   if (!inSession(ctx)) return refuse("not_a_session");
@@ -109,7 +112,16 @@ function judge(state: State, ctx: CallContext, what: ExpungeAsked["what"]): Judg
     const seen = runFor(state, ctx, what.run);
     return seen?.as === "member" ? accept({ run: seen.run }) : refuse("nothing_there");
   }
-  return findSeen(state, ctx, what.find) === null ? refuse("nothing_there") : accept({ find: what.find });
+  const row = findSeen(state, ctx, what.find);
+  if (row === null) return refuse("nothing_there");
+  const isTold = restsFor(state, ctx, what.find)?.seen === true || ownReason(state, ctx, row) !== null;
+  return isTold ? accept({ find: what.find }) : refuse("nothing_there");
+}
+/** Why the caller themselves set a find aside, while that is held; `null` for anybody else. */
+export function ownReason(state: State, ctx: CallContext, row: Row): string | null {
+  if (row.aside_by !== ctx.caller) return null;
+  const [words] = state.rows(sql`SELECT why FROM ${FIND_WORDS} WHERE find = ${asText(row.find)}`);
+  return orNothing(words?.why, asText);
 }
 /** A find's row, where the call may see the question it was made for and what was found. */
 export function findSeen(state: State, ctx: CallContext, find: string): Row | null {

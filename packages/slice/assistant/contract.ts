@@ -1086,14 +1086,16 @@ export const answersJudged: Op<
   "look"
 > = answersJudgedImpl;
 
-/** Nothing of that id was ever kept, or the call may not see it. It is no answer for words that are gone already, so
- *  that an expunging stopped midway is repeated. */
+/** Nothing of that id was ever kept, or the call may not see it; or it is a find whose words the call may not remove,
+ *  whether any stood or not. To whoever may, it is no answer for words that are gone already, so that an expunging
+ *  stopped midway is repeated. */
 export type NothingThere = "nothing_there";
 /** Takes a run of the caller's own, or a find, with the ground and why, and removes its words for good: what was asked,
  *  searched for, found and answered, or how the find was judged and why it was set aside. It leaves a tombstone, and a
  *  verdict on an answer, which holds no words, still counts. A run that had not ended ends, as stopped by its member.
  *  With a run for a request go the words of every other the member had for it, since each was asked the same; where the
- *  run named is kept by a hold, none does.
+ *  run named is kept by a hold, none does. A find's words are removed by whoever may see it and all that its AI had read
+ *  for it, or who set it aside, while their reason stands; where nothing says what was read, by the latter alone.
  *
  *  The confidential ground waits, and the other three go on, while a litigation hold covers the project that the run is
  *  over; for a run over none and for a find, which belong to no project, while any stands; and for each where that
@@ -1164,7 +1166,8 @@ export type FindSignal = {
   readonly falseAlarms: Figure;
 };
 /** Something exploring found for a question: what, by its id; the signal; when; and, of a document, one the call may
- *  see with the same data in a later or more final state (`heldLater` of `intake/gathering`), else `null`. Which
+ *  see with the same data in a later or more final state (`heldLater` of `intake/gathering`), else `null`. Why it was
+ *  set aside is told to whoever may see all that the AI had read, and to who set it aside. Which
  *  account paid is told to its owners alone, by `slice/ai-accounts`. */
 export type Find = {
   readonly find: FindId;

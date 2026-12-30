@@ -467,13 +467,14 @@ export const Cases = casesObject({
     state,
     env,
   ) => {
-    const { w, own } = telling(state, env);
+    const { w, own, begin, kept } = telling(state, env);
     await w.ready();
     const { document } = await bring(w, PAID);
     const { document: inTips } = await bring(w, KEPT_IN);
     await limit(w, inTips, [id(TIPS)]);
     const question = await opened(w, "What did the audit cost?");
     for (const who of ["ann", "dee"]) await w.done(who, followQuestion, { question, follow: true });
+    const run = kept(await begin());
     own.transact(null, (tx) => {
       const alarms = JSON.stringify({ met: 1, of: 9, low: 0, high: 1 });
       for (const [find, found] of [
@@ -488,6 +489,8 @@ export const Cases = casesObject({
           tx,
           sql`INSERT INTO ${FIND_WORDS} (find, question, how) VALUES (${find}, ${question}, 'It was judged so.')`,
         );
+        // What its AI had read, which whoever removes its words may see too.
+        rest(tx, run, 1, { role: "found", id: find }, { documents: [id(found)], things: [], work: [] }, own.instant());
       }
       return accept(true);
     });
